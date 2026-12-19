@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -26,17 +25,15 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.catalogName
 import ch.brickinventoryapp.ui.components.focusFrame
-import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtInt
 import coil3.ImageLoader
 import coil3.compose.AsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 /**
  * A row of the table view for parts and figures, one implementation so the two tables cannot drift apart.
@@ -59,7 +56,6 @@ public fun TableRow(
     onClickLabel: String? = null,
     part: Boolean = false,
 ) {
-    val ctx = LocalContext.current
     // onClick: both views open the same dialog as in the web app; one view
     // shouldn't do less than the other. `null` means not clickable.
     Surface(
@@ -80,7 +76,7 @@ public fun TableRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ProductImage(
-                    model = imageUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+                    model = rememberImageRequest(imageUrl),
                     imageLoader = imageLoader,
                     // Without a description: the name sits next to it, TalkBack would otherwise read it twice.
                     contentDescription = null,

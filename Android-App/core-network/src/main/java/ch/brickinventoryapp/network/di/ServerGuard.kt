@@ -3,6 +3,7 @@ package ch.brickinventoryapp.network.di
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.trust.RequestSigner
+import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -15,8 +16,11 @@ import ch.brickinventoryapp.network.util.versionsHint
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -296,6 +300,15 @@ internal fun nextRedirect(request: Request, response: Response, basePath: String
 
 private val PROOF_REFUSED = setOf(ErrorCode.REQUEST_PROOF_REQUIRED, ErrorCode.REQUEST_PROOF_INVALID)
 
+/** The answer the server gives a bound access without proof, made here: the request never leaves the device. */
+internal fun keyLost(request: Request): Response = Response.Builder()
+    .request(request)
+    .protocol(Protocol.HTTP_1_1)
+    .code(401)
+    .message("request key lost")
+    .body("""{"success":false,"code":"request_proof_required"}""".toResponseBody("application/json".toMediaType()))
+    .build()
+
 /**
  * Each hop signed for itself, so the proof names the request that really goes out (path after a redirect, fresh
  * nonce). A refused proof gets one more try: the request may have left before the key existed, or with a clock the
@@ -309,7 +322,13 @@ internal fun proceedSigned(
     clock: ServerClock,
 ): Response {
     val key = signer ?: return chain.proceed(request)
-    val response = chain.proceed(RequestProof.signed(request, basePath, key, clock))
+    val first = try {
+        RequestProof.signed(request, basePath, key, clock)
+    } catch (e: SigningFailed) {
+        // Never unsigned: a key that is gone for good ends the access like the server's own refusal would.
+        if (e.permanent) return keyLost(request) else throw e
+    }
+    val response = chain.proceed(first)
     if (request.header("Authorization") == null) return response
     // Only what came over the network: a cached response carries the time it was stored.
     clock.observe(response.networkResponse?.headers?.getDate("Date"))

@@ -43,7 +43,8 @@ internal class RoomInventory @Inject constructor(
 
     override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> = with(filter) {
         val rows = dao.observeFilter(
-            area, kind.name, searchText?.let(::containsPattern), theme, storageLocation, color, category, sparePart, condition
+            area, kind.name, gramQuery(searchText), searchText?.let(::containsPattern), theme, storageLocation, color, category,
+            sparePart, condition
         )
         combine(rows, dao.observeStatus(area, kind.name)) { r, state -> Local(r.map(::asLocal), state) }
             .distinctUntilChanged().acrossDeviceLock(gate)
@@ -59,7 +60,7 @@ internal class RoomInventory @Inject constructor(
     override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> {
         val f = filter
         val rows = dao.filter(
-            area, kind.name, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
+            area, kind.name, gramQuery(f.searchText), f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
             f.category, f.sparePart, f.condition
         )
         return Local(rows.map(::asLocal), dao.state(area, kind.name))
@@ -77,14 +78,25 @@ internal class RoomInventory @Inject constructor(
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =
         dao.syncRows(area, kind.name, rows.associateBy { it.key }.values.mapIndexed { i, z -> asRow(z, area, kind, i) })
 
+    override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) =
+        dao.upsertOne(area, kind.name, key, row?.let { asRow(it, area, kind, 0) }, replaces, state)
+
+    // Room re-runs this only on writes to stock_revision, i.e. when a list really changed.
+    override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
+        dao.observeRevision(area, kind.name).map { it ?: 0L }.distinctUntilChanged().acrossDeviceLock(gate)
+
     override suspend fun cleanOther(area: String) {
         dao.deleteOtherRows(area)
         dao.deleteOtherStates(area)
+        dao.deleteOtherRevisions(area)
+        dao.deleteOtherGrams(area)
     }
 
     override suspend fun empty() {
         dao.emptyRows()
         dao.emptyStates()
+        dao.emptyRevisions()
+        dao.emptyGrams()
     }
 }
 

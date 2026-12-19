@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -38,6 +37,7 @@ import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
@@ -48,8 +48,6 @@ import ch.brickinventoryapp.uiinventory.ui.SparePartBadge
 import ch.brickinventoryapp.uiinventory.ui.TableRow
 import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 @Composable
 public fun ManualPartTile(
@@ -223,11 +221,10 @@ private fun PartCardImage(
     colorObj: Color?,
     quantity: (@Composable () -> Unit)?,
 ) {
-    val ctx = LocalContext.current
     val soft = !movementReduced()
     Box(modifier) {
         ProductImage(
-            model = imageUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(soft).build() },
+            model = rememberImageRequest(imageUrl, soft),
             imageLoader = imageLoader,
             // Without a description: the name stands below it, TalkBack would otherwise read it twice.
             contentDescription = null,

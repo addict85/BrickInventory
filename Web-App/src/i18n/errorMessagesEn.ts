@@ -281,6 +281,9 @@ export const EN: Record<keyof typeof DE, string> = {
   too_many_shares: 'At most {n} active shares per account.',
   share_not_found: 'This share does not exist.',
   share_revoked: 'This share has been revoked.',
+  share_handoff_invalid:
+    'This link has expired or was already used. Open the share again from the page in your browser.',
+  share_bound_elsewhere: 'This share is already open on another device. Ask the person who shared it for a new link.',
   share_expired: 'This share has expired.',
   share_link_invalid: 'This link is invalid. Please open the full link from the invitation.',
   share_code_invalid: 'The code is wrong or has expired. Request a new one if needed.',

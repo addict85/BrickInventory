@@ -995,6 +995,8 @@
     <string name="app_lock_locked">BrickInventory è bloccata</string>
     <string name="app_lock_new_key">Il blocco dell’app ha una nuova chiave, per esempio perché è stata aggiunta un’impronta. Sblocca una volta con PIN, sequenza o password; dopo l’impronta funziona di nuovo.</string>
     <string name="app_lock_unlock">Sblocca</string>
+    <string name="app_lock_strict">Blocca anche i dati</string>
+    <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
     <string name="step_without_lock_title">Nessun blocco schermo</string>
     <string name="step_without_lock_text">Questo passaggio (%1$s) di norma chiede il blocco schermo, ma questo dispositivo non ne ha. Chiunque tenga in mano il telefono può raggiungere i PIN dei buoni, i codici di recupero e l’amministrazione. Imposta un blocco in Impostazioni → Sicurezza.</string>
     <string name="step_without_lock_next">Continua senza protezione</string>

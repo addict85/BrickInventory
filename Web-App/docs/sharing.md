@@ -145,8 +145,17 @@ Auf Android bietet die Gastseite vor dem Code-Schritt „In der App öffnen“ a
 Verweis (Paket der Release-App `ch.brickinventoryapp`):
 
 ```
-intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
+intent://share/<host[:port]>?h=<handoff>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
 ```
+
+`<handoff>` holt die Seite unmittelbar davor mit `POST /api/v2/share/handoff`: der Token, mit dem
+Datenschlüssel versiegelt (`encryptCookie`, Zweck `share-handoff`), zwei Minuten gültig. Die App tauscht
+ihn mit `POST /api/v2/share/handoff/redeem` gegen den Token, genau einmal (`src/shares/handoff.ts`).
+Eine andere App, die das Schema ebenfalls anmeldet, bekäme so nur einen verbrauchten oder abgelaufenen
+Verweis. Zusätzlich gehört die Freigabe dem ersten App-Gerät, das ihren Code bestätigt
+(`shares.bound_request_key`, Migration 0193): ein anderes Gerät und der Browser bekommen danach
+`share_bound_elsewhere` (403), bis der Besitzer einen neuen Link schickt („Erneut senden“ setzt die
+Bindung zurück).
 
 Kam der Token frisch aus dem Fragment (Link aus der Einladung), ruft die Seite denselben Verweis
 einmal selbst auf, ohne Tippen (`location.replace`), nur mit `tried=1` statt `web=1` in der
@@ -167,11 +176,11 @@ Gastsitzung: ein Telefon, das den Link schon einmal im Browser bestätigt hat, s
   dann weg), mit `web=1`, auf iPhone und Desktop.
 
 - Android baut daraus ein `ACTION_VIEW` mit den Daten
-  `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte
+  `brickinventory://share/<host[:port]>?h=<handoff>[&fp=<fp>]` und dem festen Paket; nur die echte
   App kann es empfangen. Es nimmt der bestehende Link-Filter der App (`LinkEntryPoint`, Host
   `share`); einen https-Filter gibt es nicht, er müsste jeden Host annehmen.
-- Der Token steht nur im App-Link in der Query: ein `brickinventory://`-Link geht an keinen
-  Server. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
+- Der App-Link trägt keinen Token, nur den einmaligen Verweis (`h`); ältere Seiten mit `t=` öffnen
+  weiterhin. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
   `Intent.parseUri` sucht die Extras ab dem letzten, deshalb ist die Rückfall-Adresse
   vollständig prozentkodiert.
 - Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; nach dem Knopf sagt

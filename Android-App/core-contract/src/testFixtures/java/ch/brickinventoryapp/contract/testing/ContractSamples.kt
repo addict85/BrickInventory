@@ -283,6 +283,8 @@ import ch.brickinventoryapp.contract.Share
 import ch.brickinventoryapp.contract.ShareAccess
 import ch.brickinventoryapp.contract.ShareCodeSent
 import ch.brickinventoryapp.contract.ShareConfirmed
+import ch.brickinventoryapp.contract.ShareHandoff
+import ch.brickinventoryapp.contract.ShareHandoffRedeemed
 import ch.brickinventoryapp.contract.ShareLogoutResponse
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
@@ -4597,6 +4599,24 @@ fun testShareConfirmed(
     success = success,
     share = share,
     guestToken = guestToken,
+)
+
+fun testShareHandoff(
+    success: Boolean = false,
+    handoff: String = "",
+    expiresIn: Int = 0,
+): ShareHandoff = ShareHandoff(
+    success = success,
+    handoff = handoff,
+    expiresIn = expiresIn,
+)
+
+fun testShareHandoffRedeemed(
+    success: Boolean = false,
+    token: String = "",
+): ShareHandoffRedeemed = ShareHandoffRedeemed(
+    success = success,
+    token = token,
 )
 
 fun testShareLogoutResponse(

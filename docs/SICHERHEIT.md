@@ -979,11 +979,14 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Bedienelemente, ohne Inline-Skript (CSP und Trusted Types wie die App), mit
   `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
 - **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
-  App fest (`intent://share/<host>?t=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
+  App fest (`intent://share/<host>?h=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
   damit keine andere App den Link bekommt. Eigenes Schema statt `https`: ein https-Filter müsste
-  jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
-  Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
-  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
+  jeden Host annehmen. Weil eine andere App das Schema trotzdem anmelden kann, steht im App-Link
+  kein Token, sondern ein versiegelter Verweis, den der Server nur einmal und zwei Minuten lang
+  gegen den Token tauscht (`src/shares/handoff.ts`); die Freigabe gehört danach dem ersten Gerät,
+  das ihren Code bestätigt (`share_bound_elsewhere`). Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
+  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen, und ein Name, der
+  auf eine private, Loopback- oder Link-Local-Adresse auflöst, wird abgelehnt (`PublicOnlyDns`).
   Ein Link wählt seinen Server frei und kann über einer laufenden Kontositzung ankommen: Ist der
   Host weder der eigene Server des Kontos noch der einer gespeicherten Freigabe noch schon
   bestätigt, nennt der Code-Schritt ihn zuerst als «Fremder Server» und schickt nichts vor dem Ja

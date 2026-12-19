@@ -284,6 +284,10 @@ export const DE = {
   too_many_shares: 'Höchstens {n} aktive Freigaben je Konto.',
   share_not_found: 'Diese Freigabe gibt es nicht.',
   share_revoked: 'Diese Freigabe wurde widerrufen.',
+  share_handoff_invalid:
+    'Dieser Link ist abgelaufen oder wurde schon verwendet. Öffne die Freigabe noch einmal über die Seite im Browser.',
+  share_bound_elsewhere:
+    'Diese Freigabe ist bereits auf einem anderen Gerät geöffnet. Bitte die Person, die sie geteilt hat, um einen neuen Link.',
   share_expired: 'Diese Freigabe ist abgelaufen.',
   share_link_invalid: 'Dieser Link ist ungültig. Bitte den Link aus der Einladung vollständig öffnen.',
   share_code_invalid: 'Der Code stimmt nicht oder ist abgelaufen. Fordere bei Bedarf einen neuen an.',

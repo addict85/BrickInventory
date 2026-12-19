@@ -32,6 +32,12 @@ import org.robolectric.RobolectricTestRunner
  *   patch discarded-never-acknowledged (RoomOutbox.acknowledgeDiscarded deletes nothing)
  *      → red “a discarded item stays in the database until …”
  *   RoomOutbox.settle without dao.remove (seen red 13.12.2026) → red “a settled item is held, keeps its hint …”
+ * Counter-checks (18.12.2026, not yet run):
+ *   upsertOne() deleting and re-adding the list (as adoptOne did) → red “one row is written in place …” (the row
+ *      moves to the end); bump() left out of syncRows() → red “the revision moves only …”; replace() bumping without
+ *      the comparison → red there too (an identical list moves it)
+ *   the grams query `:grams IS NULL OR …` reduced to the LIKE → not red (same result): the index is speed, its proof
+ *      is that „inside a word“ and „a search of two characters“ give the LIKE's answer with it
  */
 @RunWith(RobolectricTestRunner::class)
 class InventoryDatabaseTest {
@@ -43,6 +49,48 @@ class InventoryDatabaseTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun `one row is written in place, the others keep their order, a replaced key goes`() = runBlocking {
+        stock.replace("a", StockKind.SETS, listOf(LocalRow("1", "{}"), LocalRow("7820", "{}"), LocalRow("3", "{}")), 42L)
+        stock.upsertOne("a", StockKind.SETS, "1", LocalRow("1", "{\"q\":2}"), null, 43L)
+        stock.upsertOne("a", StockKind.SETS, "7820-1", LocalRow("7820-1", "{}"), "7820", 44L)
+        val l = stock.read("a", StockKind.SETS)
+        assertEquals(listOf("1", "3", "7820-1"), l.list.map { it.key })
+        assertEquals("{\"q\":2}", l.list.first().content)
+        assertEquals(44L, l.state)
+        stock.upsertOne("a", StockKind.SETS, "3", null, null, null)
+        assertEquals(listOf("1", "7820-1"), stock.read("a", StockKind.SETS).list.map { it.key })
+    }
+
+    @Test
+    fun `the revision moves only when the rows change`() = runBlocking {
+        val rows = listOf(LocalRow("1", "{}"), LocalRow("2", "{}"))
+        stock.replace("a", StockKind.PARTS, rows, 1L)
+        val first = stock.observeRevision("a", StockKind.PARTS).first()
+        stock.replace("a", StockKind.PARTS, rows, 2L)
+        assertEquals("the same list from the server again", first, stock.observeRevision("a", StockKind.PARTS).first())
+        stock.syncRows("a", StockKind.PARTS, listOf(LocalRow("1", "{\"x\":1}"), LocalRow("2", "{}")))
+        val second = stock.observeRevision("a", StockKind.PARTS).first()
+        assertEquals(first + 1, second)
+        stock.upsertOne("a", StockKind.PARTS, "2", LocalRow("2", "{}"), null, null)
+        assertEquals("an unchanged row", second, stock.observeRevision("a", StockKind.PARTS).first())
+    }
+
+    @Test
+    fun `the search finds inside a word, by a short search and after a row changes`() = runBlocking {
+        val part = { key: String, text: String -> LocalRow(key, "{}", FilterColumns(searchText = text)) }
+        stock.replace("a", StockKind.PARTS, listOf(part("p", "3001pr0001\nbrick 2 x 4"), part("q", "3002\nplate")), 1L)
+        val find = { s: String -> runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = s)) }.list.map { it.key } }
+        assertEquals(listOf("p"), find("pr00"))
+        assertEquals(listOf("p"), find("2 x"))
+        assertEquals(listOf("p", "q"), find("30"))
+        assertEquals("no hit across a field", emptyList<String>(), find("01b"))
+        stock.syncRows("a", StockKind.PARTS, listOf(part("p", "3001\nbrick"), part("q", "3002\nplate")))
+        assertEquals("the index follows the change", emptyList<String>(), find("pr00"))
+        stock.upsertOne("a", StockKind.PARTS, "r", part("r", "6141\nround plate"), null, null)
+        assertEquals(listOf("q", "r"), find("plate"))
+    }
 
     @Test
     fun `keeps the order and the state per area`() = runBlocking {

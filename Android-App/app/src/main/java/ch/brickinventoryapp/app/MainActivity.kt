@@ -27,6 +27,7 @@ import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
@@ -47,6 +48,7 @@ import ch.brickinventoryapp.ui.theme.appearance
 import ch.brickinventoryapp.uiauth.AppLockScreen
 import ch.brickinventoryapp.uiauth.AppOverviewProtection
 import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uiauth.LocalStrictMode
 import ch.brickinventoryapp.uiauth.WithoutLockWarning
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,6 +86,9 @@ class MainActivity : OnlyLauncherStart() {
 
     /** Optional, default off: after N minutes in the background continue only after the device lock. */
     @Inject lateinit var appLock: AppLock
+
+    /** Settings' switch for the strict lock (StrictLock): data key behind the fingerprint too. */
+    @Inject lateinit var strictMode: StrictMode
 
     /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var linkInbox: LinkInbox
@@ -161,6 +166,7 @@ class MainActivity : OnlyLauncherStart() {
                 CompositionLocalProvider(
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,
+                    LocalStrictMode provides strictMode,
                 ) {
                     KeyboardWithoutLearn {
                         // App-wide: voucher number and PIN, passwords, codes and
@@ -188,7 +194,7 @@ class MainActivity : OnlyLauncherStart() {
                                     )
                                 ) {
                                     appLock.unlocked()
-                                    foreground.redrawWidget(this@MainActivity)
+                                    foreground.afterUnlock(this@MainActivity)
                                 }
                             }
                         }

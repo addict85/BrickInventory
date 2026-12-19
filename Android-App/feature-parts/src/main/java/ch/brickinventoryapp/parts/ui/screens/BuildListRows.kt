@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -26,8 +25,8 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.colorTranslator
-import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.partName
+import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -36,8 +35,6 @@ import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.ui.theme.windowSurface
 import ch.brickinventoryapp.ui.util.fmtInt
 import coil3.ImageLoader
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 
 /** PDF of the finished list; an error comes as a dialog. The export runs in the ViewModel. */
 @Composable
@@ -122,7 +119,6 @@ internal fun PartListRow(
     serverUrl: String,
     imageLoader: ImageLoader,
 ) {
-    val ctx = LocalContext.current
     // part.imageUrl is already resolved (ui/PartList.kt); a second
     // resolveThumbUrl() would wrap the proxy address a second time. Only a relative path
     // gets the server prepended.
@@ -138,7 +134,7 @@ internal fun PartListRow(
     ) {
         // Image
         ProductImage(
-            model = imgUrl?.let { ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+            model = rememberImageRequest(imgUrl),
             imageLoader = imageLoader,
             contentDescription = part.partName,
             modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),

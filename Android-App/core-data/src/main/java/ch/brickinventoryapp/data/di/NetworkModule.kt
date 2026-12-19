@@ -151,8 +151,9 @@ internal object NetworkModule {
                     maxRequestsPerHost = 6
                 }
             )
-            // HTTP cache for images: conditional requests and the offline fallback
-            // need ETag and expiry date. Encrypted like stock and responses, because the
+            // HTTP cache for full-resolution images: conditional requests and the offline fallback
+            // need ETag and expiry date. Thumbnails never land here (no-store), only in the preview
+            // store, so no image lies on disk twice. Encrypted like stock and responses, because the
             // images show which sets someone owns.
             .cache(
                 context.cacheDir.resolve("image_http_cache").toOkioPath().let { folder ->

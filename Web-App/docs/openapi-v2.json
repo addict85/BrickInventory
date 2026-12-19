@@ -15217,6 +15217,112 @@
         }
       }
     },
+    "/api/v2/share/handoff": {
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareHandoff"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
+    "/api/v2/share/handoff/redeem": {
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareHandoffRedeemed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "handoff": {
+                    "type": "string",
+                    "maxLength": 400
+                  }
+                },
+                "required": [
+                  "handoff"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
+      }
+    },
     "/api/v2/share/info": {
       "get": {
         "tags": [
@@ -21895,6 +22001,8 @@
           "too_many_shares",
           "share_not_found",
           "share_revoked",
+          "share_handoff_invalid",
+          "share_bound_elsewhere",
           "share_expired",
           "share_link_invalid",
           "share_code_invalid",
@@ -32827,6 +32935,46 @@
         "required": [
           "success",
           "share"
+        ],
+        "additionalProperties": {}
+      },
+      "ShareHandoff": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "handoff": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "handoff",
+          "expires_in"
+        ],
+        "additionalProperties": {}
+      },
+      "ShareHandoffRedeemed": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "token"
         ],
         "additionalProperties": {}
       },

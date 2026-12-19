@@ -248,6 +248,8 @@ brickinventory:
       # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
       # switch the lock that also guards the activity's window, and both sit outside a common route.
       - 'LocalAppLock'
+      # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
+      - 'LocalStrictMode'
   OneJson:
     # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true

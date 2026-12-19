@@ -995,6 +995,8 @@
     <string name="app_lock_locked">BrickInventory est verrouillé</string>
     <string name="app_lock_new_key">Le verrouillage de l’app a une nouvelle clé, par exemple parce qu’une empreinte a été ajoutée. Déverrouille une fois avec ton code, ton schéma ou ton mot de passe ; ensuite ton empreinte fonctionne à nouveau.</string>
     <string name="app_lock_unlock">Déverrouiller</string>
+    <string name="app_lock_strict">Verrouiller aussi les données</string>
+    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
     <string name="step_without_lock_title">Pas de verrouillage d’écran</string>
     <string name="step_without_lock_text">Cette étape (%1$s) demande normalement le verrouillage d’écran, mais cet appareil n’en a pas. Toute personne qui tient le téléphone peut accéder aux PIN des bons, aux codes de récupération et à l’administration. Configure un verrouillage sous Paramètres → Sécurité.</string>
     <string name="step_without_lock_next">Continuer sans protection</string>
