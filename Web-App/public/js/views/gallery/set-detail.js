@@ -163,29 +163,33 @@ function detailFailed(d, sn) {
 }
 
 /**
+ * Shown at once with a placeholder: on a slow connection a second tap opened it twice. Returns the card's
+ * picture, shown right away and in full size once the set is loaded.
+ * @param {string} sn
+ */
+function emptyDialog(sn) {
+  G('m-tit').textContent = sn;
+  G('m-subtitle').textContent = '';
+  const card = cardImage(gallerySets.find(x => x.set_number === sn));
+  setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
+  setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
+  // The previous set's chart would otherwise stay visible until this set's history arrives.
+  for (const id of ['m-sparkline-content', 'm-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  const alertFold = document.getElementById('m-alert-fold');
+  if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
+  for (const id of ['m-alert-summary', 'm-instr-count']) if (G(id)) G(id).textContent = '';
+  G('set-modal').dataset.number = sn;
+  return card;
+}
+
+/**
  * @param {string} sn
  */
 async function openModal(sn) {
   // A row of the finances names a set the share may not show: then it does not open.
   if (guestHides('sets')) return;
   const run = ++setDetailState.detailRun;
-  // Shown at once with a placeholder: on a slow connection a second tap opened it twice.
-  G('m-tit').textContent = sn;
-  G('m-subtitle').textContent = '';
-  // The card's own picture right away, the same file in full size once the set is loaded.
-  const card = cardImage(gallerySets.find(x => x.set_number === sn));
-  setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
-  setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
-  // The previous set's chart would otherwise stay visible until this set's history arrives.
-  G('m-sparkline-content')?.replaceChildren();
-  G('m-det-links')?.replaceChildren();
-  G('m-instr').replaceChildren();
-  G('m-alert')?.replaceChildren();
-  const alertFold = document.getElementById('m-alert-fold');
-  if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
-  if (G('m-alert-summary')) G('m-alert-summary').textContent = '';
-  G('m-instr-count').textContent = '';
-  G('set-modal').dataset.number = sn;
+  const card = emptyDialog(sn);
   applySections();
   G('set-modal').classList.add('open');
   const [d, ad, hm] = await Promise.all([
