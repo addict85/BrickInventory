@@ -373,7 +373,7 @@ bräche dort etwas:
 | Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
 | Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
 | Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan oben |
-| `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
+| `isWarning` in Importergebnissen | `src/jobQueue/tracking/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-recipients.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche

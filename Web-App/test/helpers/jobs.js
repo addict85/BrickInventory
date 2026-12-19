@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Imports run as a job in the job process (src/jobQueue/importAsJob.ts);
+ * Imports run as a job in the job process (src/jobQueue/tracking/importAsJob.ts);
  * in the test a worker in this process processes them, otherwise the
  * request would wait in vain.
  *

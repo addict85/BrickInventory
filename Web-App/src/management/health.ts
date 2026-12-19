@@ -4,7 +4,7 @@ import type { ManagementContext } from './context';
 import { publicStartState } from '../jobQueue';
 
 export async function healthReport(k: ManagementContext, admin: boolean) {
-  const start = await k.jobQueue.currentStartState();
+  const start = await k.jobState.currentStartState();
   return {
     status: start.ready ? ('ok' as const) : ('starting' as const),
     ...(admin

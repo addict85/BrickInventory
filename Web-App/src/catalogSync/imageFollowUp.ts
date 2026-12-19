@@ -1,4 +1,4 @@
-/** Hourly, the first one 30 s after startup (src/jobQueue/schedule.ts). */
+/** Hourly, the first one 30 s after startup (src/jobQueue/state/schedule.ts). */
 import { logAndContinue, reportError } from '../infra/error';
 import { NO_COLOR } from '../contract/input';
 import * as enrich from './partsEnrichment';

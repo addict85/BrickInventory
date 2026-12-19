@@ -265,7 +265,7 @@ test('job table', { concurrency: 1 }, async t => {
     });
 
     await t.test('after a scheduled run the next one is pending', async () => {
-      const Z = _req('src/jobQueue/schedule.js');
+      const Z = _req('src/jobQueue/state/schedule.js');
       await db.run(`DELETE FROM jobs WHERE type = 'cleanup'`);
       await Z.planAll();
       await Z.planAll();
@@ -294,7 +294,7 @@ test('job table', { concurrency: 1 }, async t => {
     });
 
     await t.test('a quiet scheduled run leaves only its next plan', async () => {
-      const Z = _req('src/jobQueue/schedule.js');
+      const Z = _req('src/jobQueue/state/schedule.js');
       await db.run(`DELETE FROM jobs WHERE type = 'sign_in_notices'`);
       await Z.planAll();
       assert.equal(await Z.advanceSchedule('sign_in_notices'), true);

@@ -4,7 +4,7 @@ import type { Clock } from '../infra/clock';
 import type { Db } from '../../db/database';
 import { asSystem, bound, type Context } from '../infra/area';
 import type { DevicesReadContract } from './readContract';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices } from '../jobQueue';
 import * as deviceKey from './repository/deviceKeys';
 import * as requestKey from './repository/requestKeys';
 
@@ -14,6 +14,7 @@ export interface DevicesDependencies {
   clock: Clock;
   /** The run state holds the attestation's revocation list (catalog/revocationList.ts loads it). */
   jobQueue: JobsServices;
+  jobState: JobStateServices;
   readContract: DevicesReadContract;
 }
 

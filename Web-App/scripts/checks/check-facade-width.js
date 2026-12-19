@@ -4,7 +4,8 @@
 /**
  * A facade is what routes and higher areas see of an area; past about 30 services it stops
  * telling what the area is for, and every caller depends on all of it. This counts the services
- * of each facade built in a src/<area>/**\/area.ts and fails above MAX_SERVICES. `npm run lint` runs it.
+ * of each facade built in a src/<area>/**\/area.ts and fails above MAX_SERVICES; a wider area splits
+ * into sub-areas with facades of their own (SUB_AREAS in layers.js). `npm run lint` runs it.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,13 +13,6 @@ const { parseSync } = require('@swc/core');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MAX_SERVICES = 30;
-
-/** Areas still wider than the cap, with their current width. An entry may only shrink or go; splitting
- * one means new keys in Services and new Picks in every route, done area by area. */
-/** @type {Record<string, number>} */
-const WIDER = {
-  'src/jobQueue/area.ts': 66, // the queue plus its run state, counters, resubmissions and API budget
-};
 
 /** @param {any} node @returns {any} the expression without parentheses and type assertions */
 function unwrap(node) {
@@ -122,13 +116,9 @@ function problems(widths) {
   const out = [];
   for (const [file, list] of Object.entries(widths)) {
     const widest = Math.max(0, ...list);
-    const allowed = WIDER[file] ?? MAX_SERVICES;
-    if (widest > allowed)
-      out.push(`${file}: a facade with ${widest} services, allowed ${allowed} — split it into sub-areas`);
-    else if (WIDER[file] !== undefined && widest < WIDER[file])
-      out.push(`${file}: now ${widest} services — lower its entry in WIDER (or drop it at ${MAX_SERVICES} or fewer)`);
+    if (widest > MAX_SERVICES)
+      out.push(`${file}: a facade with ${widest} services, allowed ${MAX_SERVICES} — split it into sub-areas`);
   }
-  for (const file of Object.keys(WIDER)) if (!widths[file]) out.push(`${file} is listed in WIDER but has no facade`);
   return out;
 }
 
@@ -147,5 +137,5 @@ function problems(widths) {
     process.exit(1);
   }
   const count = Object.values(widths).flat().length;
-  console.log(`[facade-width] ${count} facades, none above ${MAX_SERVICES} outside the listed exceptions`);
+  console.log(`[facade-width] ${count} facades, none above ${MAX_SERVICES}`);
 }

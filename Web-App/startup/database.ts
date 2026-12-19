@@ -97,7 +97,7 @@ export const LEGACY_STOCK_BRAND = 'altbestand_v2';
 /** Before the first request: decrypt() only reads v2, and a voucher row without number_search would
  * escape the duplicate check. @returns null if the marker is already set */
 export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number; prints: number } | null> {
-  if (await d.jobQueue.readState(LEGACY_STOCK_BRAND)) return null;
+  if (await d.jobState.readState(LEGACY_STOCK_BRAND)) return null;
   const n =
     (await d.vouchers.reencrypt()) +
     (await d.factors.encryptLegacySecrets()) +
@@ -105,7 +105,7 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
   if (n) log.info(`[secret] ${n} secrets re-encrypted to v2 (with context)`);
   const previous = await d.idempotency.deleteOldFingerprints();
   if (previous) log.info(`[idempotency] ${previous} entries with the old fingerprint (SHA-256 of the body) deleted`);
-  await d.jobQueue.setState(LEGACY_STOCK_BRAND, d.clock.date().toISOString());
+  await d.jobState.setState(LEGACY_STOCK_BRAND, d.clock.date().toISOString());
   return { rekeyed: n, prints: previous };
 }
 
@@ -124,7 +124,7 @@ export async function keySwitch(d: Services): Promise<number | null> {
 
 /** The web role must not touch vouchers: it waits for the jobs service to convert the legacy data. */
 export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void> {
-  for (let n = 0; !(await d.jobQueue.readState(LEGACY_STOCK_BRAND)); n++) {
+  for (let n = 0; !(await d.jobState.readState(LEGACY_STOCK_BRAND)); n++) {
     if (n % 15 === 0) log.info('[secret] waiting until the jobs service has moved the secrets to v2');
     await new Promise(r => setTimeout(r, tick));
   }

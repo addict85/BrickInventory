@@ -1,6 +1,6 @@
 import type { AppConfig } from '../infra/config';
 import type { Db } from '../../db/database';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices, JobTrackingServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
 import type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from '../inventory';
@@ -35,6 +35,8 @@ export interface SetsDependencies {
   priceAlerts: PriceAlertsServices;
   household: HouseholdServices;
   jobQueue: JobsServices;
+  jobTracking: JobTrackingServices;
+  jobState: JobStateServices;
   inventory: InventoryServices;
   inventoryTrash: InventoryTrashServices;
   storageLocations: StorageLocationsServices;

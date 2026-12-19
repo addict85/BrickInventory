@@ -4,7 +4,7 @@ import type { CatalogSyncReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
 import type { ConcurrentRateLimiter, ExternalSourcesServices } from '../externalSources';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { ImageMissesServices, ImagesServices } from '../images';
 import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
@@ -26,6 +26,7 @@ export interface CatalogSyncDependencies {
   imageMisses: ImageMissesServices;
   settings: SettingsServices;
   jobQueue: JobsServices;
+  jobState: JobStateServices;
   /** The master data the sync writes into: parts, figures, BrickLink numbers. */
   catalog: CatalogServices;
   catalogPieces: CatalogPiecesServices;

@@ -5,7 +5,7 @@ import type { Compartments } from '../infra/cache';
 import type { ThrottleServices } from '../throttle';
 import type { Db } from '../../db/database';
 import type { ExternalSourcesServices } from '../externalSources';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobTrackingServices } from '../jobQueue';
 import type { CatalogServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import * as instructions from './repository/instructions';
@@ -18,6 +18,7 @@ export interface InstructionsDependencies {
   /** Clients, quota and throttles of this set of services (src/externalSources). */
   externalSources: ExternalSourcesServices;
   jobQueue: JobsServices;
+  jobTracking: JobTrackingServices;
   throttle: ThrottleServices;
   /** Part and figure images of the parts-list PDF are entered in the catalog. */
   catalog: CatalogServices;

@@ -36,7 +36,7 @@ function _fsPathFromLocal(imageLocal: string) {
 
 // With await, otherwise the final state would be lost on a restart.
 async function _redownloadSetStatus(k: CatalogSyncContext, obj: Record<string, unknown>) {
-  await k.jobQueue
+  await k.jobState
     .setState('imgredl_status', JSON.stringify({ ...obj, at: k.clock.now() }))
     .catch(logAndContinue('parts-enrich:set-state'));
 }

@@ -3,7 +3,7 @@ import type { Db } from '../../db/database';
 import { bound, type Context } from '../infra/area';
 import * as setAcquisitions from './repository/setAcquisitions';
 import type { HouseholdServices } from '../household';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobTrackingServices } from '../jobQueue';
 import type { CatalogServices, BricklinkServices } from '../catalog';
 import type { FinancesServices, PriceAlertsServices } from '../finances';
 import type { InventoryServices, InventoryTrashServices } from '../inventory';
@@ -18,6 +18,7 @@ export interface CollectionDependencies {
   db: Db;
   household: HouseholdServices;
   jobQueue: JobsServices;
+  jobTracking: JobTrackingServices;
   catalog: CatalogServices;
   bricklink: BricklinkServices;
   finances: FinancesServices;

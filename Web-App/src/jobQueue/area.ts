@@ -3,24 +3,36 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { Kinds, type JobKindRegistration } from './kinds';
 import * as service from './service';
-import * as own from './own';
-import * as background from './background';
-import * as importAsJob from './importAsJob';
-import * as importJob from './importJob';
-import * as process from './process';
-import * as startState from './startState';
 import * as resubmission from './resubmission';
-import * as schedule from './schedule';
+import { createJobAdmin } from './admin';
+import { createJobState, planNext } from './state';
+import { createJobTracking } from './tracking';
 import { access, type JobsDependencies, type JobsContext } from './context';
 
 export type { JobsDependencies, JobsContext } from './context';
 
-/** The kinds are registered by the wiring (registerKind); until then the queue accepts none. */
-export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, inspect?: Inspect<JobsContext>) {
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<JobsContext> | undefined;
+
+/** The kinds are registered by the wiring (registerKind); until then the queue accepts none. The queue and
+ * its worker side form `jobQueue`; what accounts follow, run state and schedule, and the administrator's
+ * view are facades of their own over the same dependencies (tracking/, state/, admin/). */
+export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, inspect?: InspectFacade) {
   const kinds = new Kinds();
+  const deps: JobsDependencies = { ...a, compartments: new Compartments(), kinds };
+  return {
+    jobQueue: createQueue(deps, inspect?.('jobQueue')),
+    jobTracking: createJobTracking(deps, inspect?.('jobTracking')),
+    jobState: createJobState(deps, inspect?.('jobState')),
+    jobAdmin: createJobAdmin(deps, inspect?.('jobAdmin')),
+  };
+}
+
+function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
+  const { kinds } = deps;
   return buildArea(
-    { ...a, compartments: new Compartments(), kinds },
-    (db: Db) => access(db, a.readContract),
+    deps,
+    (db: Db) => access(db, deps.readContract),
     (k: JobsContext) => ({
       registerKind: (registration: JobKindRegistration) => kinds.register(registration),
       registeredKinds: () => kinds.all(),
@@ -38,30 +50,6 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
       enqueue: bound(k)(service.enqueue),
       enqueueOwn: bound(k)(service.enqueueOwn),
       runAsJobAccount: bound(k)(service.runAsJobAccount),
-      jobsInOverview: bound(k)(background.jobsInOverview),
-      emptyJobKind: bound(k)(background.emptyJobKind),
-      jobKindNow: bound(k)(background.jobKindNow),
-      cancelJob: bound(k)(background.cancelJob),
-      retryJob: bound(k)(background.retryJob),
-      setResult: bound(k)(importAsJob.setResult),
-      setSlotError: bound(k)(importAsJob.setSlotError),
-      waitOnJob: bound(k)(importAsJob.waitOnJob),
-      reportJobStatus: bound(k)(importJob.emitJobStatus),
-      jobGet: bound(k)(importJob.jobGet),
-      jobSet: bound(k)(importJob.jobSet),
-      jobUpdate: bound(k)(importJob.jobUpdate),
-      setImportProgress: bound(k)(importJob.setImportProgress),
-      atImportStatus: bound(k)(importJob.atImportStatus),
-      startJob: bound(k)(importJob.startJob),
-      reportJob: bound(k)(importJob.reportJob),
-      finishJob: bound(k)(importJob.finishJob),
-      isAborted: bound(k)(importJob.isAborted),
-      /** Jobs that an account tracks via their key. */
-      ownJob: bound(k)(own.ownJob),
-      sharedJob: bound(k)(own.sharedJob),
-      deleteOwn: bound(k)(own.deleteOwn),
-      countRunning: bound(k)(own.countRunning),
-      deleteEnded: bound(k)(own.deleteEnded),
       resubmission: {
         rememberBefore: bound(k)(resubmission.rememberBefore),
         forget: bound(k)(resubmission.forget),
@@ -70,41 +58,22 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
         waiting: bound(k)(resubmission.waiting),
         numbers: bound(k)(resubmission.numbers),
       },
-      reportStartState: bound(k)(startState.reportStartState),
-      currentStartState: bound(k)(startState.currentStartState),
-      scheduleChanged: bound(k)(schedule.scheduleChanged),
-      advanceSchedule: bound(k)(schedule.advanceSchedule),
-      planNext: bound(k)(schedule.planNext),
-      planAll: bound(k)(schedule.planAll),
-      dailyTimeOfDay: bound(k)(schedule.dailyTimeOfDay),
-      registerProcess: bound(k)(process.registerProcess),
-      deregisterProcess: bound(k)(process.deregisterProcess),
-      ...fromTable(k),
+      // The worker plans a kind's next run after each run (jobs/jobFailure.ts).
+      planNext: bound(k)(planNext),
+      // Lease, claim and return for the worker (jobs/jobLease.ts, jobs/jobWorker.ts).
+      heartbeat: k.jobs.heartbeat,
+      claimJob: k.jobs.claimJob,
+      giveBack: k.jobs.giveBack,
+      rememberExclusive: k.jobs.rememberExclusive,
+      // Pauses of a kind (throttling CDN, Brickset).
+      pauseKind: k.jobs.pauseKind,
+      readPause: k.jobs.readPause,
     }),
     inspect,
   );
 }
 
-/** What is passed through from table and run state without a rule of its own. */
-function fromTable(k: JobsContext) {
-  return {
-    // Lease, claim and return for the worker (jobs/jobLease.ts, jobs/jobWorker.ts).
-    heartbeat: k.jobs.heartbeat,
-    claimJob: k.jobs.claimJob,
-    giveBack: k.jobs.giveBack,
-    rememberExclusive: k.jobs.rememberExclusive,
-    // Pauses of a kind (throttling CDN, Brickset) and cleaning up finished ones.
-    pauseKind: k.jobs.pauseKind,
-    readPause: k.jobs.readPause,
-    cleanCompletedOn: k.jobs.cleanCompletedOn,
-    // Markers across process boundaries (sign of life, legacy data, reconciliation); read by the admin.
-    readState: k.runState.readState,
-    setState: k.runState.setState,
-    deleteState: k.runState.deleteState,
-    countState: k.runState.countState,
-    // Per kind the running job, otherwise the most recently finished one: the admin's tiles.
-    lastPerKind: k.jobs.lastPerKind,
-  };
-}
-
-export type JobsServices = ReturnType<typeof createJobs>;
+export type JobsServices = ReturnType<typeof createJobs>['jobQueue'];
+export type { JobTrackingServices } from './tracking';
+export type { JobStateServices } from './state';
+export type { JobAdminServices } from './admin';

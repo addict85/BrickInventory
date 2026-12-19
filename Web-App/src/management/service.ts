@@ -130,7 +130,7 @@ export async function priceJobStatus(k: ManagementContext) {
     log?: unknown;
   } = {};
   try {
-    last = JSON.parse((await k.jobQueue.readState('preis_job_stand')) ?? '{}');
+    last = JSON.parse((await k.jobState.readState('preis_job_stand')) ?? '{}');
   } catch (e) {
     reportError('management:price-state', e);
   }
@@ -156,13 +156,13 @@ export async function priceJobStatus(k: ManagementContext) {
 }
 
 /** false if it is already running. */
-export const runPriceJobNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('prices');
+export const runPriceJobNow = (k: ManagementContext) => k.jobState.advanceSchedule('prices');
 /** Only queues the job; if that fails, the admin learns about it instead of the log. */
 export async function reloadMissingImages(k: ManagementContext): Promise<void> {
   await k.jobQueue.enqueue('images_reload', {}, { key: 'images_reload', maxAttempts: 2 });
 }
 
-export const runCatalogSyncNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('csv_sync');
+export const runCatalogSyncNow = (k: ManagementContext) => k.jobState.advanceSchedule('csv_sync');
 
 /** Even beyond the daily quota. */
 export async function retryBrickset(k: ManagementContext, sn: string) {
@@ -202,8 +202,8 @@ export async function setJobSchedule(
 }
 
 export async function rescheduleJobs(k: ManagementContext) {
-  await k.jobQueue.scheduleChanged('csv_sync');
-  await k.jobQueue.scheduleChanged('prices');
+  await k.jobState.scheduleChanged('csv_sync');
+  await k.jobState.scheduleChanged('prices');
   await k.externalSources.brickset.prefer(await k.externalSources.brickset.dueFrom(false));
 }
 

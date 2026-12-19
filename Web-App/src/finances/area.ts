@@ -24,7 +24,7 @@ type InspectFacade = (facade: string) => Inspect<FinancesContext> | undefined;
 /** Valuation and market prices; the price alerts are a facade of their own (alerts/). */
 export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, inspect?: InspectFacade) {
   // The price cache applies per currency: a change requires a full price run.
-  a.settings.onCurrencyChange(() => a.jobQueue.advanceSchedule('prices'));
+  a.settings.onCurrencyChange(() => a.jobState.advanceSchedule('prices'));
   const deps: FinancesDependencies = { ...a, compartments: new Compartments() };
   return {
     finances: createFinancesCore(deps, inspect?.('finances')),

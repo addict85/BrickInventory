@@ -1,9 +1,9 @@
 /** Web UI and app read the same response. */
-import type { JobKind } from './jobs';
-import { pullBefore, repeat, abortJob, endPause } from './service';
-import { hasSchedule, planNext, advanceSchedule } from './schedule';
-import { failDomain } from '../infra/errorTexts';
-import type { JobsContext } from './context';
+import type { JobKind } from '../jobs';
+import { pullBefore, repeat, abortJob, endPause } from '../service';
+import { hasSchedule, planNext, advanceSchedule } from '../state';
+import { failDomain } from '../../infra/errorTexts';
+import type { JobsContext } from '../context';
 
 const HEARTBEAT_APPLIES_SEC = 120;
 const STATUS = ['pending', 'running', 'error', 'cancelled', 'done'] as const;

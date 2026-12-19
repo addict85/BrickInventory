@@ -29,6 +29,7 @@ export function buildApiRouter(
     | 'settings'
     | 'mail'
     | 'jobQueue'
+    | 'jobAdmin'
     | 'household'
     | 'devices'
     | 'account'

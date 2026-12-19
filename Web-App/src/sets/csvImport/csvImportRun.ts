@@ -93,11 +93,11 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
   const userId = Number(n.user_id),
     run = String(n.run),
     rows = n.rows ?? [];
-  const state = await sk.jobQueue.setImportProgress(userId, run);
+  const state = await sk.jobTracking.setImportProgress(userId, run);
   if (!state) return;
   const results = state.results;
   const write = () =>
-    sk.jobQueue.jobUpdate(userId, { done: results.length, results: JSON.stringify(results), current: null }, run);
+    sk.jobTracking.jobUpdate(userId, { done: results.length, results: JSON.stringify(results), current: null }, run);
 
   if (state.current && results.length < rows.length) {
     results.push({
@@ -113,14 +113,14 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
     if (k.ended) throw new JobInterrupted();
     const row = rows[i]!;
     // Aborted, superseded or assigned elsewhere: stop without writing into foreign rows.
-    if (!(await k.heartbeat()) || !(await sk.jobQueue.jobUpdate(userId, { current: row.sn }, run))) return;
-    await sk.jobQueue.reportJobStatus(userId);
+    if (!(await k.heartbeat()) || !(await sk.jobTracking.jobUpdate(userId, { current: row.sn }, run))) return;
+    await sk.jobTracking.reportJobStatus(userId);
     results.push(await importRow(sk, row, userId, run));
     if (!(await write())) return;
-    await sk.jobQueue.reportJobStatus(userId);
+    await sk.jobTracking.reportJobStatus(userId);
   }
-  await sk.jobQueue.jobUpdate(userId, { status: 'done', current: null }, run);
-  await sk.jobQueue.reportJobStatus(userId);
+  await sk.jobTracking.jobUpdate(userId, { status: 'done', current: null }, run);
+  await sk.jobTracking.reportJobStatus(userId);
   log.info(
     `CSV import done: ${results.filter(r => r.success).length} ok, ${results.filter(r => !r.success).length} errors`,
   );
@@ -129,8 +129,8 @@ async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): 
 /** The status line shows the error instead of running forever. */
 async function csvImportGivenUp(k: SetsContext, n: CsvPayload, error: string): Promise<void> {
   log.error(`CSV import fatal error: ${error}`);
-  await k.jobQueue.jobUpdate(Number(n.user_id), { status: 'error', error: error, current: null }, String(n.run));
-  await k.jobQueue.reportJobStatus(Number(n.user_id));
+  await k.jobTracking.jobUpdate(Number(n.user_id), { status: 'error', error: error, current: null }, String(n.run));
+  await k.jobTracking.reportJobStatus(Number(n.user_id));
 }
 
 export { runCsvImportFrom, csvImportGivenUp };

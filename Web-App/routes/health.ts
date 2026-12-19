@@ -9,7 +9,7 @@ import { contractRouter } from '../src/http/contractRouter';
 import { appRelease } from '../src/infra/appVersion';
 import type { Services } from '../src/services';
 
-export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'login' | 'accesses' | 'management'>) {
+export function buildHealthRouter(d: Pick<Services, 'jobState' | 'account' | 'login' | 'accesses' | 'management'>) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/startup-status', async (req, res) => {
@@ -17,7 +17,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'lo
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
     const signedIn = !!valueOr(await attempts('startup-status:login', requestUserId(d, req)), null);
-    res.json(publicStartState(await d.jobQueue.currentStartState(), signedIn));
+    res.json(publicStartState(await d.jobState.currentStartState(), signedIn));
   });
 
   // live = process, ready = database.

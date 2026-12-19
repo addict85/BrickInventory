@@ -101,7 +101,7 @@ export async function attestedKey(
 ): Promise<{ key: string; challenge: string }> {
   const k = kx.config;
   const revoked = applicableList(
-    await kx.jobQueue.readState(REVOCATION_STATE),
+    await kx.jobState.readState(REVOCATION_STATE),
     k.attestationRevocationDays,
     kx.clock.date(),
   );

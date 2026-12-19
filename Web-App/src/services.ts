@@ -1,6 +1,6 @@
 /** The set of services from startup/wiring.ts, here so that routes/ and jobs/ do not depend on
  * startup/, which mounts them; router factories narrow it with Pick<>. */
-import type { JobsServices } from './jobQueue';
+import type { JobsServices, JobTrackingServices, JobStateServices, JobAdminServices } from './jobQueue';
 import type { InventoryServices, StorageLocationsServices, InventoryTrashServices } from './inventory';
 import type { ImagesServices, ImageMissesServices } from './images';
 import type { ThrottleServices } from './throttle';
@@ -42,6 +42,9 @@ export interface Services {
   settings: SettingsServices;
   mail: MailServices;
   jobQueue: JobsServices;
+  jobTracking: JobTrackingServices;
+  jobState: JobStateServices;
+  jobAdmin: JobAdminServices;
   household: HouseholdServices;
   devices: DevicesServices;
   factors: FactorsServices;

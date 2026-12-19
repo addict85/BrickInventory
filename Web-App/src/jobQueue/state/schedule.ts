@@ -1,7 +1,7 @@
-import type { JobKind, PayloadInput } from './jobs';
-import type { Schedule } from './kinds';
-import { wakeWorker, enqueue } from './service';
-import type { JobsContext } from './context';
+import type { JobKind, PayloadInput } from '../jobs';
+import type { Schedule } from '../kinds';
+import { wakeWorker, enqueue } from '../service';
+import type { JobsContext } from '../context';
 
 /** Per scheduled kind exactly one open job `plan:<kind>`: a changed time only moves due_at. */
 const planKey = (kind: JobKind) => `plan:${kind}`;

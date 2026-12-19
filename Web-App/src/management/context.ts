@@ -5,7 +5,7 @@ import type { Db } from '../../db/database';
 import { asSystem, bound, type Context } from '../infra/area';
 import * as management from './repository/management';
 import type { SettingsServices } from '../settings';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices, JobAdminServices } from '../jobQueue';
 import type { AccountAdminServices, AccountServices } from '../account';
 import type { FactorsServices } from '../factors';
 import type { IdempotencyServices } from '../idempotency';
@@ -25,6 +25,8 @@ export interface ManagementDependencies {
   db: Db;
   settings: SettingsServices;
   jobQueue: JobsServices;
+  jobAdmin: JobAdminServices;
+  jobState: JobStateServices;
   account: AccountServices;
   accountAdmin: AccountAdminServices;
   factors: FactorsServices;

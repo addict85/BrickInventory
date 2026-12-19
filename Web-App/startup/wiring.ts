@@ -128,12 +128,15 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const throttle = createThrottle({ db, clock }, show('throttle'));
   const settings = createSettings({ db, clock, throttle, readContract: householdRead }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
-  const jobQueue = createJobs({ db, clock, settings, readContract: accountRead }, show('jobQueue'));
+  const { jobQueue, jobTracking, jobState, jobAdmin } = createJobs(
+    { db, clock, settings, readContract: accountRead },
+    show,
+  );
   const household = createHousehold(
     { db, clock, settings, readContract: { ...accountRead, ...inventoryRead } },
     show('household'),
   );
-  const devices = createDevices({ db, clock, config, jobQueue, readContract: accountRead }, show('devices'));
+  const devices = createDevices({ db, clock, config, jobQueue, jobState, readContract: accountRead }, show('devices'));
   const factors = createFactors({ db, clock, config, settings }, show('factors'));
   const { account, login, registration, accountAdmin, accesses } = createAccount(
     { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors, endShares: endAllShares },
@@ -142,7 +145,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
   const externalSources = createForeignSources(
-    { db, clock, settings, jobQueue, spare: sources },
+    { db, clock, settings, jobQueue, jobState, spare: sources },
     show('externalSources'),
   );
   const { images, imageMisses } = createImages(
@@ -151,6 +154,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       clock,
       config,
       jobQueue,
+      jobState,
       household,
       externalSources,
       imageWorker,
@@ -168,6 +172,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       clock,
       settings,
       jobQueue,
+      jobState,
       externalSources,
       images,
       imageMisses,
@@ -183,6 +188,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
       db,
       clock,
       jobQueue,
+      jobTracking,
       externalSources,
       throttle,
       catalog,
@@ -199,6 +205,9 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     settings: settings,
     mail,
     jobQueue,
+    jobTracking,
+    jobState,
+    jobAdmin,
     household,
     devices,
     factors,
@@ -225,7 +234,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   const foundation = buildFoundation(db, components, show);
   const { throttle, settings, mail, jobQueue, household, factors } = foundation;
   const { account, accountAdmin, idempotency, externalSources, images, imageMisses, catalog, catalogSync } = foundation;
-  const { bricklink, catalogPieces } = foundation;
+  const { bricklink, catalogPieces, jobTracking, jobState, jobAdmin } = foundation;
   const { instructions } = foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
@@ -237,6 +246,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       config,
       settings,
       jobQueue,
+      jobState,
       household,
       catalog,
       bricklink,
@@ -277,6 +287,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       priceAlerts,
       household,
       jobQueue,
+      jobState,
+      jobTracking,
       inventory,
       storageLocations,
       inventoryTrash,
@@ -338,6 +350,7 @@ function buildAreas(db: Db, components: Assigned): Services {
       clock,
       household,
       jobQueue,
+      jobTracking,
       catalog,
       bricklink,
       finances,
@@ -358,6 +371,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       clock,
       settings: settings,
       jobQueue,
+      jobState,
+      jobAdmin,
       factors,
       account,
       accountAdmin,

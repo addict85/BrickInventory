@@ -28,7 +28,7 @@ sendet der Server ein letztes Event und schließt den Stream.
 ## Serverseitige Funktionsweise (routes/api/setsImport.ts)
 
 - Der Import-Job meldet jeden neuen Stand über PostgreSQL `LISTEN/NOTIFY`
-  (`emitJobStatus` in `src/jobQueue/importJob.ts`), damit auch ein Stream in
+  (`emitJobStatus` in `src/jobQueue/tracking/importJob.ts`), damit auch ein Stream in
   einem anderen Webprozess als dem Job-Prozess davon erfährt.
 - Der Stream-Handler abonniert das Signal seines Kontos
   (`subscribeCsvImportStatus`), liest dann den Stand aus der Datenbank und

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
-import * as repo from './repository/jobs';
-import { reportError } from '../infra/error';
-import type { JobsContext } from './context';
+import * as repo from '../repository/jobs';
+import { reportError } from '../../infra/error';
+import type { JobsContext } from '../context';
 
 /** Every claim carries its process's identifier. A process that ends hard
  * (memory, power failure) returns nothing; its lock, however, ends with the

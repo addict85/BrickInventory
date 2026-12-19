@@ -48,7 +48,7 @@ test('revocation list as a job', { concurrency: 1 }, async t => {
   const d = testServices();
 
   await t.test('the scheduled job stores the list and schedules the next run', async () => {
-    await d.jobQueue.advanceSchedule('revocation_list', 0);
+    await d.jobState.advanceSchedule('revocation_list', 0);
     const worker = _req('jobs/startJobs.js').startJobWorker(d, { kinds: ['revocation_list'], tickMs: 50 });
     const planRow = () =>
       db.get(

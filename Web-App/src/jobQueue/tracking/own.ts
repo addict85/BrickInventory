@@ -1,7 +1,7 @@
 /** Jobs an account triggered itself and tracks via their key (e.g. a PDF):
  * reading and deleting happen only under row security and filtered by account. */
-import type { JobKind } from './jobs';
-import type { JobsContext } from './context';
+import type { JobKind } from '../jobs';
+import type { JobsContext } from '../context';
 
 export function ownJob(k: JobsContext, kind: JobKind, key: string, uid: number) {
   return k.ownRows.ownRow(kind, key, uid);

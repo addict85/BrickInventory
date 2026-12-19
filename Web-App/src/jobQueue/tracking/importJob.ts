@@ -1,10 +1,10 @@
-import { reportError, logAndContinue } from '../infra/error';
-import { errorText, responseLanguage, type ErrorCode, type Language } from '../infra/errorTexts';
+import { reportError, logAndContinue } from '../../infra/error';
+import { errorText, responseLanguage, type ErrorCode, type Language } from '../../infra/errorTexts';
 
 /** ONE row per account, so that all UIs show the same bar. */
 
-import type { JobsContext } from './context';
-import { signal } from '../infra/event';
+import type { JobsContext } from '../context';
+import { signal } from '../../infra/event';
 /** An account's state has been rewritten, in this or another process; the payload names the account. */
 const IMPORT_STATE = signal('csv_import_progress');
 

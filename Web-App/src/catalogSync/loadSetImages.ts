@@ -18,7 +18,7 @@ import { log } from '../infra/log';
 export const IMAGE_LOAD_COUNTER = 'imgdl_pending_count';
 async function imageLoadCounter(k: CatalogSyncContext, delta: number): Promise<void> {
   const d = Math.round(Number(delta) || 0);
-  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
+  if (d) await k.jobState.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
 }
 
 /** @param kind Determines target directory and web path. */

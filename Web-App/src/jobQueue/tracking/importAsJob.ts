@@ -1,9 +1,9 @@
 /** A job whose result the request waits for (e.g. an import): if the web process
  * aborts, it keeps running, and third-party fetches do not burden the process that serves the pages. */
-import { enqueue } from './service';
-import type { JobKind, Progress, PayloadInput } from './jobs';
-import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
-import type { JobsContext } from './context';
+import { enqueue } from '../service';
+import type { JobKind, Progress, PayloadInput } from '../jobs';
+import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../../infra/errorTexts';
+import type { JobsContext } from '../context';
 
 /** The request waits this long; afterwards the job keeps running in the background. */
 const IMPORT_WAIT_MS = 10 * 60_000;

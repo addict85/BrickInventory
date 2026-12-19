@@ -132,11 +132,11 @@ export async function startSetCsvImport(
       started: false,
       preview: previewOf(rows, new Set(await presentNumbers(sk, userId)), language),
     };
-  const running = await sk.jobQueue.jobGet(userId);
-  if (running && running.status === 'running') await sk.jobQueue.jobUpdate(userId, { status: 'cancelled' });
+  const running = await sk.jobTracking.jobGet(userId);
+  if (running && running.status === 'running') await sk.jobTracking.jobUpdate(userId, { status: 'cancelled' });
   const run = randomUUID();
   await forgetJournal(sk.db, userId, { before: new Date(sk.clock.now() - UNDO_WINDOW_MS) });
-  await sk.jobQueue.jobSet(userId, {
+  await sk.jobTracking.jobSet(userId, {
     status: 'running',
     total: rows.length,
     done: 0,
@@ -150,11 +150,11 @@ export async function startSetCsvImport(
   } catch (e) {
     await attempts(
       'csv-import:fehler vermerken',
-      sk.jobQueue.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
+      sk.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );
     throw e;
   }
-  await sk.jobQueue.reportJobStatus(userId);
+  await sk.jobTracking.reportJobStatus(userId);
   return { total: rows.length, skipped, existing, started: true };
 }
 
@@ -176,7 +176,7 @@ async function undoSet(t: SetsContext, userId: number, setNumber: string, rows: 
 
 /** Takes back the account's last CSV import run within UNDO_WINDOW_MS. */
 export async function undoSetCsvImport(sk: SetsContext, userId: number) {
-  const state = await sk.jobQueue.jobGet(userId);
+  const state = await sk.jobTracking.jobGet(userId);
   if (!state?.run_id || state.status === 'running') failDomain('conflict', 'import_undo_unavailable');
   const run = state.run_id;
   const since = new Date(sk.clock.now() - UNDO_WINDOW_MS);
@@ -197,24 +197,24 @@ export async function undoSetCsvImport(sk: SetsContext, userId: number) {
 
 export async function cancelSetCsvImport(k: SetsContext, userId: number) {
   // No catch: if recording fails, the import would keep running while the response said "aborted".
-  await k.jobQueue.jobUpdate(userId, { status: 'cancelled' });
-  await k.jobQueue.reportJobStatus(userId);
+  await k.jobTracking.jobUpdate(userId, { status: 'cancelled' });
+  await k.jobTracking.reportJobStatus(userId);
 }
 
 type Header = { headers?: Record<string, unknown> };
 
 export async function csvImportState(k: SetsContext, uid: number, req: Header) {
-  return buildJobStatus(await k.jobQueue.jobGet(uid), req);
+  return buildJobStatus(await k.jobTracking.jobGet(uid), req);
 }
 
 /** In the open stream there is no status code any more: a read error becomes "no import". */
 export async function csvImportStatusForStream(k: SetsContext, uid: number, req: Header, language: Language) {
-  return buildJobStatus(await k.jobQueue.jobGet(uid), req, language);
+  return buildJobStatus(await k.jobTracking.jobGet(uid), req, language);
 }
 
 /** Reports every state of this account's CSV import, from this and from other processes. */
 export function subscribeCsvImportStatus(k: SetsContext, uid: number, report: () => void): () => void {
-  return k.jobQueue.atImportStatus(account => {
+  return k.jobTracking.atImportStatus(account => {
     if (String(account) === String(uid)) report();
   });
 }

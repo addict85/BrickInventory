@@ -64,7 +64,7 @@ export function probe(d: Services): unknown[] {
     d.idempotency.db,
     // Die ausdrücklichen Services dagegen stehen da.
     d.storageLocations.storages,
-    d.jobQueue.readState,
+    d.jobState.readState,
     d.accountAdmin.rememberAdminAction,
   ];
 }

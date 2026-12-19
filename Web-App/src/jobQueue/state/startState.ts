@@ -1,6 +1,6 @@
-import { logAndContinue, reportError } from '../infra/error';
-import type { JobsContext } from './context';
-import { type TextPart, textPart } from './jobs';
+import { logAndContinue, reportError } from '../../infra/error';
+import type { JobsContext } from '../context';
+import { type TextPart, textPart } from '../jobs';
 
 /** The job process loads the catalog; the web process re-reads the state from
  * run_state. The step is codes only: the clients word it in the reader's language. */

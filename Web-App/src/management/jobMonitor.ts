@@ -23,7 +23,7 @@ const count = (ab: Degradations, p: Promise<number>, location: string) => ab.orE
 
 /** A JSON state from run_state; a damaged one counts as none. */
 async function readRunState<T>(k: ManagementContext, ab: Degradations, key: string): Promise<T | null> {
-  const raw = await ab.orElse(key, k.jobQueue.readState(key), null);
+  const raw = await ab.orElse(key, k.jobState.readState(key), null);
   try {
     return raw ? (JSON.parse(raw) as T) : null;
   } catch (e) {
@@ -273,7 +273,7 @@ export async function jobMonitor(k: ManagementContext) {
     count(ab, k.management.bricklinkParts(), 'bl_mapping'),
     count(ab, k.management.rbParts(), 'catalog'),
     count(ab, k.management.rbInventoryParts(), 'catalog'),
-    k.jobQueue.readState('rb_csv_last_sync'),
+    k.jobState.readState('rb_csv_last_sync'),
   ]);
   const blIds = blIdsTile(jobs.blIds ?? {}, mapped, blTotal);
   if (blIds) jobs.blIds = blIds;
