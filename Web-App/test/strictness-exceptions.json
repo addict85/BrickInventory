@@ -555,14 +555,6 @@
     "test/vouchers/vouchers-db.test.js",
     "test/vouchers/vouchers-empty-action-browser.test.js",
     "test/vouchers/vouchers-export-import-db.test.js",
-    "test/vouchers/vouchers-form-ui.test.js",
-    "test/wanted/wanted-add-ui.test.js",
-    "test/wanted/wanted-devices-trash-texts-ui.test.js",
-    "test/wanted/wanted-export-import-db.test.js",
-    "test/wanted/wanted-import-latch.test.js",
-    "test/wanted/wanted-list-route-db.test.js",
-    "test/wanted/wanted-reason-ui.test.js",
-    "test/wanted/wanted-resolution-db.test.js",
-    "test/wanted/wanted-transaction-db.test.js"
+    "test/vouchers/vouchers-form-ui.test.js"
   ]
 }

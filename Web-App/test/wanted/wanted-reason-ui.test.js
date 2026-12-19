@@ -18,12 +18,19 @@ const { reportRow } = buildAndRequire()('src/wanted/wantedWriter.js');
 
 /** A resolution as wantedResolution.ts delivers it. @param {Record<string, unknown>} over */
 const resolution = over => ({
-  items: { blId: '3001', kind: 'part', blColor: 85, quantity: 2, condition: null, maxPrice: null },
-  rbId: null,
-  rbColor: null,
-  rbColorName: null,
-  rbColorHex: null,
-  confidence: null,
+  items: {
+    blId: '3001',
+    kind: 'part',
+    blColor: 85,
+    quantity: 2,
+    condition: /** @type {null} */ (null),
+    maxPrice: /** @type {null} */ (null),
+  },
+  rbId: /** @type {null} */ (null),
+  rbColor: /** @type {null} */ (null),
+  rbColorName: /** @type {null} */ (null),
+  rbColorHex: /** @type {null} */ (null),
+  confidence: /** @type {null} */ (null),
   colorPending: false,
   ...over,
 });
