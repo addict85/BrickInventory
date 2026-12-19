@@ -204,14 +204,14 @@ export async function fetchPrice(
   // i.e. under the same spelling as the table.
   const catalogRow = pre?.catalog
     ? pre.catalog.get(withVersion(setNumber)) || null
-    : await k.catalog.catalogEntry(setNumber);
+    : await k.bricklink.catalogEntry(setNumber);
   if (withoutBricklinkPrice(catalogRow, k.clock.now()))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
   const source: PriceSource = {
     name: `Price ${setNumber}`,
     read: c =>
       pre?.cache ? pre.cache.get(`${setNumber}|${c}`) || null : priceFromCache(k, setNumber, c, currency, ttl),
-    ask: c => k.catalog.priceGuide(setNumber, c, guideType, currency),
+    ask: c => k.bricklink.priceGuide(setNumber, c, guideType, currency),
     remember: async (c, g) => {
       const p = await savePrice(k, setNumber, c, currency, g);
       log.info(`  Price ${setNumber} cond=${c}: avg=${p.avg} qty_avg=${p.qavg}`);

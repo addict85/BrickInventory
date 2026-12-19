@@ -54,8 +54,14 @@ jobs.ts         die Auftragsarten des Bereichs (optional)
 Funktion. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
 Repositories teilen; Vorbild ist `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
 `session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` über dem Kern im
-Wurzelordner). Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` lässt höchstens
-30 Dienste je `area.ts` zu; breitere stehen dort in `WIDER` und dürfen nur sinken.
+Wurzelordner). Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` lässt ohne Ausnahme
+höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
+ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
+eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
+`area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
+`jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`,
+`setInstructions`), `inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`),
+`shares` (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`).
 
 ## Datenzugriff
 

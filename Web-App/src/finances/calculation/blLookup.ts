@@ -50,7 +50,7 @@ async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
   if (st.memo && now - st.time < SUPPLEMENT_TTL_MS) return st.memo;
   if (st.load) return st.load;
   st.load = (async () => {
-    const memo = await k.catalog.blColorChart();
+    const memo = await k.bricklink.blColorChart();
     // An EMPTY table is NOT remembered: before the first reconciliation it is empty,
     // and refusing every translation for ten minutes would mean ignoring the reconciliation.
     if (memo.size) Object.assign(st, { memo, time: now });
@@ -81,8 +81,8 @@ const blPart = (k: FinancesContext) => k.compartments.slot('blPart', () => looku
  * shared memory because it only applies to this account. */
 export async function resolveBlPartNumber(k: FinancesContext, partNumber: string, account: number | null = null) {
   // No catch: with the Rebrickable number the price of another part would come back.
-  if (account !== null) return (await k.catalog.blFetchNumber('part', partNumber, account)) ?? partNumber;
-  return (await blPart(k)(partNumber, n => k.catalog.blFetchNumber('part', n))) ?? partNumber;
+  if (account !== null) return (await k.bricklink.blFetchNumber('part', partNumber, account)) ?? partNumber;
+  return (await blPart(k)(partNumber, n => k.bricklink.blFetchNumber('part', n))) ?? partNumber;
 }
 
 /** In two queries, because the memory does not help within a valuation:
@@ -90,6 +90,6 @@ export async function resolveBlPartNumber(k: FinancesContext, partNumber: string
 export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<void> {
   const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
   if (!open.length) return;
-  // The query lives in src/catalog/blMapping.ts.
-  for (const [rb, bl] of await k.catalog.blFetchNumbers('part', open)) blPart(k).remember(rb, bl);
+  // The query lives in src/catalog/bricklink/blMapping.ts.
+  for (const [rb, bl] of await k.bricklink.blFetchNumbers('part', open)) blPart(k).remember(rb, bl);
 }

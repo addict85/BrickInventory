@@ -77,7 +77,7 @@ async function supplementBlNumbers(
       for (const key of Object.keys(apiParts))
         if (key.startsWith(`${partNumber}|`)) apiParts[key]!.bl_part_num = blNumber;
     }
-    await k.catalog.rememberBlNumbers(
+    await k.bricklink.rememberBlNumbers(
       'part',
       found.map(p => ({ rbId: p.partNumber, blId: p.blNumber })),
     );
@@ -113,9 +113,9 @@ async function rememberPartsForSet(
       blNumber: info.bl_part_num || blMap.get(p.part_num) || null,
     };
   });
-  await k.catalog.rememberSetPartRows(n, rows);
+  await k.catalogPieces.rememberSetPartRows(n, rows);
   // Into the MAPPING: the number belongs to the part, not to set, part and color.
-  await k.catalog.rememberBlNumbers(
+  await k.bricklink.rememberBlNumbers(
     'part',
     rows.map(r => ({ rbId: r.partNumber, blId: r.blNumber ?? '' })),
   );
@@ -125,8 +125,8 @@ async function supplementSetMinifigs(k: CatalogSyncContext, n: string): Promise<
   if (await k.partsEnrichment.minifigsInSetCatalog(n)) return;
   const figs = await k.externalSources.sources.setMinifigs(n);
   if (!figs.length) return;
-  await k.catalog.rememberMinifigs(figs);
-  await k.catalog.rememberSetMinifigs(n, figs);
+  await k.catalogPieces.rememberMinifigs(figs);
+  await k.catalogPieces.rememberSetMinifigs(n, figs);
 }
 
 /** Only numbers that were never looked up go to the API; the BrickLink number is remembered per part. */
@@ -134,7 +134,7 @@ async function lookUpBlNumbers(k: CatalogSyncContext, partNums: Set<string>): Pr
   const known = new Set((await k.partsEnrichment.blMappings([...partNums])).map(r => r.rb_id));
   const needsBl = [...partNums].filter(pn => !known.has(String(pn)));
   for await (const { parts } of k.externalSources.sources.partsByNumbers(needsBl)) {
-    await k.catalog.rememberBlNumbers(
+    await k.bricklink.rememberBlNumbers(
       'part',
       parts.map(p => ({ rbId: p.partNumber, blId: p.blNumber || p.partNumber })),
     );
@@ -153,7 +153,7 @@ async function enrichSetMinifigs(k: CatalogSyncContext, setNumber: string) {
 
   await lookUpBlNumbers(k, new Set(figParts.map(p => p.part_num)));
   // Without the BrickLink number: it is stored once per part in bl_mapping.
-  await k.catalog.rememberSetPartQuantities(
+  await k.catalogPieces.rememberSetPartQuantities(
     figParts.map(p => ({ setNumber: p.set_num, partNumber: p.part_num, colorId: p.color_id, quantity: p.quantity })),
   );
 }

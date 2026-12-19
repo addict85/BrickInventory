@@ -4,10 +4,10 @@ import type { CatalogSyncReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
 import type { ConcurrentRateLimiter, ExternalSourcesServices } from '../externalSources';
-import type { JobsServices } from '../jobQueue';
+import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
-import type { ImagesServices } from '../images';
-import type { CatalogServices } from '../catalog';
+import type { ImageMissesServices, ImagesServices } from '../images';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
 import * as imageState from './repository/imageState';
 import * as csvCatalog from './repository/csvCatalog';
 import * as setContent from './repository/setContent';
@@ -23,10 +23,14 @@ export interface CatalogSyncDependencies {
   /** At most two image fetches from the CDN at a time, one per set of services. */
   cdnThrottle: ConcurrentRateLimiter;
   images: ImagesServices;
+  imageMisses: ImageMissesServices;
   settings: SettingsServices;
   jobQueue: JobsServices;
+  jobState: JobStateServices;
   /** The master data the sync writes into: parts, figures, BrickLink numbers. */
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
+  bricklink: BricklinkServices;
   readContract: CatalogSyncReadContract;
 }
 

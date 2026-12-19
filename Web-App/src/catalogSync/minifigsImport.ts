@@ -47,12 +47,12 @@ export async function rememberSetMinifigs(
   figs: SetFig[],
   fromSource: boolean,
 ) {
-  await k.catalog.rememberMinifigs(
+  await k.catalogPieces.rememberMinifigs(
     figs.map(f => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: f.image_url })),
     k.db,
   );
   if (fromSource)
-    await k.catalog.rememberSetMinifigs(
+    await k.catalogPieces.rememberSetMinifigs(
       setNumber,
       figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
       k.db,

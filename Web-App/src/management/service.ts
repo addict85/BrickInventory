@@ -72,7 +72,7 @@ export async function cacheStats(k: ManagementContext) {
   const [stats, stale, rlBL, rlRB, rlBS] = await Promise.all([
     ab.orElse(
       'cache',
-      Promise.all([k.catalog.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
+      Promise.all([k.bricklink.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
       { prices: 0, subsets: 0, catalog: 0 },
     ),
     ab.orElse('stale-prices', k.management.stalePrices(), 0),
@@ -93,8 +93,8 @@ export async function cacheStats(k: ManagementContext) {
 export async function clearCaches(k: ManagementContext, all: boolean) {
   await k.finances.emptyPriceCache();
   if (all) {
-    await k.catalog.emptySubsetsCache();
-    await k.catalog.emptyCatalogCache();
+    await k.bricklink.emptySubsetsCache();
+    await k.bricklink.emptyCatalogCache();
   }
 }
 
@@ -130,7 +130,7 @@ export async function priceJobStatus(k: ManagementContext) {
     log?: unknown;
   } = {};
   try {
-    last = JSON.parse((await k.jobQueue.readState('preis_job_stand')) ?? '{}');
+    last = JSON.parse((await k.jobState.readState('preis_job_stand')) ?? '{}');
   } catch (e) {
     reportError('management:price-state', e);
   }
@@ -156,13 +156,13 @@ export async function priceJobStatus(k: ManagementContext) {
 }
 
 /** false if it is already running. */
-export const runPriceJobNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('prices');
+export const runPriceJobNow = (k: ManagementContext) => k.jobState.advanceSchedule('prices');
 /** Only queues the job; if that fails, the admin learns about it instead of the log. */
 export async function reloadMissingImages(k: ManagementContext): Promise<void> {
   await k.jobQueue.enqueue('images_reload', {}, { key: 'images_reload', maxAttempts: 2 });
 }
 
-export const runCatalogSyncNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('csv_sync');
+export const runCatalogSyncNow = (k: ManagementContext) => k.jobState.advanceSchedule('csv_sync');
 
 /** Even beyond the daily quota. */
 export async function retryBrickset(k: ManagementContext, sn: string) {
@@ -202,8 +202,8 @@ export async function setJobSchedule(
 }
 
 export async function rescheduleJobs(k: ManagementContext) {
-  await k.jobQueue.scheduleChanged('csv_sync');
-  await k.jobQueue.scheduleChanged('prices');
+  await k.jobState.scheduleChanged('csv_sync');
+  await k.jobState.scheduleChanged('prices');
   await k.externalSources.brickset.prefer(await k.externalSources.brickset.dueFrom(false));
 }
 
@@ -211,7 +211,7 @@ export async function rescheduleJobs(k: ManagementContext) {
  * are counted as well. */
 export async function queueCatalogImages(kx: ManagementContext, allAgain: boolean) {
   const toForgotten = await (allAgain ? kx.management.setImageMisses() : kx.management.setImageMissesWithout404());
-  const discarded = toForgotten.length ? await kx.images.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
+  const discarded = toForgotten.length ? await kx.imageMisses.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
   // What is already finished is not queued again.
   const present: Set<string> = new Set();
   try {
@@ -267,7 +267,7 @@ export async function forgetImageMisses(
   const v = k.management;
   const key = sets?.length ? sets.map(sn => `set:${sn}`) : (await v.setImageMisses()).map(r => r.cache_key);
   if (previews) key.push(...(await v.thumbnailImageMisses()).map(r => r.cache_key));
-  return key.length ? k.images.forgetMissing(key) : 0;
+  return key.length ? k.imageMisses.forgetMissing(key) : 0;
 }
 
 export function serverLogSince(k: ManagementContext, minutes: number) {

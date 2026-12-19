@@ -9,11 +9,11 @@ import * as partColor from './repository/partColor';
 import type { JobsServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
-import type { CatalogServices } from '../catalog';
+import type { CatalogServices, BricklinkServices, CatalogPiecesServices } from '../catalog';
 import type { CatalogSyncServices } from '../catalogSync';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { FinancesServices } from '../finances';
-import type { InventoryServices } from '../inventory';
+import type { InventoryServices, StorageLocationsServices } from '../inventory';
 import type { Clock } from '../infra/clock';
 
 export interface PartsDependencies {
@@ -25,10 +25,13 @@ export interface PartsDependencies {
   jobQueue: JobsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  catalogPieces: CatalogPiecesServices;
+  bricklink: BricklinkServices;
   catalogSync: CatalogSyncServices;
   externalSources: ExternalSourcesServices;
   finances: FinancesServices;
   inventory: InventoryServices;
+  storageLocations: StorageLocationsServices;
 }
 
 export const access = (db: Db) => ({

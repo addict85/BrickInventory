@@ -1,7 +1,7 @@
 # ADR 0005: Papierkorb-Arten `teil` und `figur` werden englisch, in drei Schritten
 
 **Stand:** Schritte 1 und 2 umgesetzt, Schritt 3 offen. **Bereich:** `trash.type`,
-`src/inventory/trash.ts`, `src/contract/inventory.ts`, App `TrashMappings.kt`.
+`src/inventory/trash/trash.ts`, `src/contract/inventory.ts`, App `TrashMappings.kt`.
 
 Der Papierkorb speichert die Art eines Eintrags als `set`, `teil` oder `figur`
 (Spalte `trash.type`, CHECK in der Datenbank), und die veröffentlichte App
@@ -12,7 +12,7 @@ sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
    (`TrashKind` in `src/contract/inventory.ts`). Der Server antwortet mit `part`
    und `minifig`, wenn der Client `X-App-Api` ab `ENGLISH_TRASH_KINDS_FROM` (3)
    sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
-   `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
+   `src/inventory/trash/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
    Die Oberfläche versteht beide (`ICON` in `public/js/components/trash.js`).
    Geprüft: `test/collection/trash-kinds-db.test.js`.
 2. **App (umgesetzt, nächste App-Fassung):** Die App liest beide Schreibweisen

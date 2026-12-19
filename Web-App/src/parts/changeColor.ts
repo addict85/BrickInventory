@@ -23,14 +23,14 @@ type ImageSource = 'present' | 'rebrickable' | null;
 /** After the transaction, never inside it: the fetch may take time and fail without
  * taking the change down with it. */
 async function fetchImageLater(k: PartsContext, partNumber: string, color: number): Promise<ImageSource> {
-  const local = await k.catalog.catalogPart(partNumber, color);
+  const local = await k.catalogPieces.catalogPart(partNumber, color);
   if (local?.imageSource === 'color') return 'present';
 
   // The change already stands; a failed fetch only drops the image.
   const info = await attempts('partColor:lookupPart', () => k.externalSources.sources.lookupPart(partNumber, color));
   if (!info.ok || !info.value?.image_url) return null;
   try {
-    await k.catalog.rememberPartColor(partNumber, color, null, null, info.value.image_url, null);
+    await k.catalogPieces.rememberPartColor(partNumber, color, null, null, info.value.image_url, null);
     return 'rebrickable';
   } catch (e) {
     reportError('colorChange:image from Rebrickable', e);
@@ -67,8 +67,17 @@ export async function changePartColor(
 
     // The TARGET color's catalog entry must exist before the move: the parts list
     // reads name and color code from there, otherwise a color dot with no label.
-    await t.catalog.rememberPartColor(partNumber, fresh, catalogColor?.name, catalogColor?.rgb, null, null, t.db);
-    await t.catalog.rememberPartColor(partNumber, fresh, details.color_name, details.color_hex, null, null, t.db, uid);
+    await t.catalogPieces.rememberPartColor(partNumber, fresh, catalogColor?.name, catalogColor?.rgb, null, null, t.db);
+    await t.catalogPieces.rememberPartColor(
+      partNumber,
+      fresh,
+      details.color_name,
+      details.color_hex,
+      null,
+      null,
+      t.db,
+      uid,
+    );
 
     const target = await repo.lockManualPartRow(t.db, uid, partNumber, fresh);
 

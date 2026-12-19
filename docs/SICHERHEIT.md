@@ -944,7 +944,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Migration 0159); Menge, Zustand und Währung bleiben, die Anzahl je Eintrag braucht sie; die Basistabellen haben für diese Tabellen keine Regel
   `share_read` mehr. Nur die Laufzeitrolle darf die Views lesen, schreiben niemand (Rechte in
   `postgres/app-role.sh`, dazu ein Trigger, der jeden Schreibversuch abweist — `shares-db`).
-- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`,
+- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views/views.ts`,
   `viewsFinances.ts`), in der Form der Besitzerrouten, aber Feld für Feld benannt: keine Lagerorte,
   Notizen, Bezugsquellen, Preisalarme, Gutscheine, Konten- oder Haushaltsdaten; Kaufpreise, Käufe
   und ihre Tage, Einstand und Gewinn nur mit „Kaufpreise zeigen“. Ob der Besitzer ein Set der

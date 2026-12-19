@@ -2,7 +2,7 @@
  * list above. */
 
 /** The market price of a price row (alias `t`), the same rule as marketPriceFrom()
- * in src/catalog/bricklinkPrices.ts: avg_price, otherwise qty_avg_price, 0 is no
+ * in src/catalog/bricklink/bricklinkPrices.ts: avg_price, otherwise qty_avg_price, 0 is no
  * price. NULL means "no price", so as a filter `… IS NOT NULL`. */
 export function marketPriceSql(t = ''): string {
   const p = t ? `${t}.` : '';

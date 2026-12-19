@@ -45,12 +45,12 @@ export async function manualPartPurchase(
  * The input is already checked (NewManualPart in src/contract/parts.ts): by the route, or by the import
  * with parsedInput(). */
 export async function addManualPart(k: PartsContext, uid: number, body: NewManualPart) {
-  // Without a given location, the account's default location applies (src/inventory/storageLocation.ts).
-  const location = await k.inventory.locationService.locationForNewEntry(uid, body.storage);
+  // Without a given location, the account's default location applies (src/inventory/storage/storageLocation.ts).
+  const location = await k.storageLocations.locationForNewEntry(uid, body.storage);
   const result = await addManualPartInternal(k, uid, body);
   if (location && result?.part_number) {
     const color = body.color_id ?? NO_COLOR;
-    await k.inventory.locationService.setLocation('part', [uid], [result.part_number, String(color)], location);
+    await k.storageLocations.setLocation('part', [uid], [result.part_number, String(color)], location);
   }
   return result;
 }
@@ -86,10 +86,10 @@ async function addManualPartInternal(k: PartsContext, uid: number, body: NewManu
   const rbColorCode = await k.manualParts.rbColorHex(color_id);
 
   // Description applies to ALL accounts (catalog), the stock to one.
-  await k.catalog.rememberPart(part_number, found?.part_name, found?.category_name);
-  await k.catalog.rememberPart(part_number, input.name, input.category, k.db, uid);
-  await k.catalog.rememberPartColor(part_number, color_id, null, rbColorCode, found?.image_url);
-  await k.catalog.rememberPartColor(part_number, color_id, color_name, color_hex, input.image, null, k.db, uid);
+  await k.catalogPieces.rememberPart(part_number, found?.part_name, found?.category_name);
+  await k.catalogPieces.rememberPart(part_number, input.name, input.category, k.db, uid);
+  await k.catalogPieces.rememberPartColor(part_number, color_id, null, rbColorCode, found?.image_url);
+  await k.catalogPieces.rememberPartColor(part_number, color_id, color_name, color_hex, input.image, null, k.db, uid);
 
   // Price, condition and quantity live in the acquisition, not on the row.
   await k.inventory.manual.createRow('part', uid, [part_number, color_id]);
@@ -121,7 +121,7 @@ async function partDescription(
   if (part_name) return { part_name, found };
 
   const hasColor = color_id !== NO_COLOR;
-  const local = await k.catalog.catalogPart(part_number, hasColor ? color_id : null, uid);
+  const local = await k.catalogPieces.catalogPart(part_number, hasColor ? color_id : null, uid);
   if (local) {
     part_name = local.name;
     image_url = image_url || local.image;
@@ -347,10 +347,10 @@ async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumb
   }
   // Catalog before stock: better a description without stock than the other way round.
   const colorHex = await k.manualParts.rbColorHex(colorId);
-  if (typed) await k.catalog.rememberPart(partNumber, partName, null, k.db, uid);
-  else await k.catalog.rememberPart(partNumber, partName, categoryName);
-  await k.catalog.rememberPartColor(partNumber, colorId, null, colorHex, imageUrl);
-  await k.catalog.rememberPartColor(partNumber, colorId, colorName, null, null, null, k.db, uid);
+  if (typed) await k.catalogPieces.rememberPart(partNumber, partName, null, k.db, uid);
+  else await k.catalogPieces.rememberPart(partNumber, partName, categoryName);
+  await k.catalogPieces.rememberPartColor(partNumber, colorId, null, colorHex, imageUrl);
+  await k.catalogPieces.rememberPartColor(partNumber, colorId, colorName, null, null, null, k.db, uid);
   await k.inventory.manual.createRow('part', uid, [partNumber, colorId]);
   await k.inventory.bookDailyEntry('part', uid, [partNumber, colorId], acquisition);
   return { part_number: partNumber, action: 'added' };

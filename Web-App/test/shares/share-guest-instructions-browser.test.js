@@ -10,7 +10,7 @@
  *      app's viewer” (no handler: the click leaves the viewer closed)
  *   C  in views/share.html without <template id="pdfjs-source"> → red: the same test (“PDF.js missing”
  *      instead of the pages)
- *   D  in src/shares/views.ts guestRoute() always …/instructions/ → red: “the set dialog lists the
+ *   D  in src/shares/views/views.ts guestRoute() always …/instructions/ → red: “the set dialog lists the
  *      instructions …” (the own upload's link)
  *   E  in public/js/components/set-instructions.js the guest's rows with the remove button → red: the
  *      same test (a control that writes)

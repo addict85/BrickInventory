@@ -29,21 +29,21 @@ export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<
     fs.writeFile(file, String(d.clock.now()), { mode: 0o600 }, e => {
       if (e) reportError('jobs:heartbeat', e);
     });
-  return d.jobQueue.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
+  return d.jobState.setState(HEARTBEAT_KEY, d.clock.date().toISOString()).catch(logAndContinue('jobs:heartbeat'));
 }
 
 /** A second job process is harmless: each claims jobs with SKIP LOCKED. */
 export async function startJobs(d: Services): Promise<JobsRun> {
-  const takenOver = await d.jobQueue.registerProcess();
+  const takenOver = await d.jobState.registerProcess();
   if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);
-  await d.jobQueue.reportStartState({ ready: false, parts: [textPart('catalog_loading')], progress: 0, total: 6 });
-  await d.jobQueue.planAll();
-  await d.jobQueue.advanceSchedule('csv_sync', 0, { onStart: true });
-  await d.jobQueue.advanceSchedule('cleanup', 0);
-  await d.jobQueue.advanceSchedule('prices', 30);
-  await d.jobQueue.advanceSchedule('image_followup', 30);
-  await d.jobQueue.advanceSchedule('cleanup_daily', 60);
-  await d.jobQueue.advanceSchedule('revocation_list', 0);
+  await d.jobState.reportStartState({ ready: false, parts: [textPart('catalog_loading')], progress: 0, total: 6 });
+  await d.jobState.planAll();
+  await d.jobState.advanceSchedule('csv_sync', 0, { onStart: true });
+  await d.jobState.advanceSchedule('cleanup', 0);
+  await d.jobState.advanceSchedule('prices', 30);
+  await d.jobState.advanceSchedule('image_followup', 30);
+  await d.jobState.advanceSchedule('cleanup_daily', 60);
+  await d.jobState.advanceSchedule('revocation_list', 0);
   for (const [step, { afterSeconds }] of Object.entries(FOLLOWUP_RUNS) as [FollowUpStep, { afterSeconds: number }][])
     await d.jobQueue.enqueue('followup', { schritt: step }, { key: `followup:${step}`, afterSeconds, maxAttempts: 3 });
   if (await d.images.openImageDemand()) await d.images.imageDemandKick();
@@ -62,5 +62,5 @@ export async function stopJobs(d: Services, run: JobsRun): Promise<void> {
   const worker = run.worker;
   run.worker = null;
   await worker?.stop().catch(logAndContinue('shutdown:jobs'));
-  d.jobQueue.deregisterProcess();
+  d.jobState.deregisterProcess();
 }

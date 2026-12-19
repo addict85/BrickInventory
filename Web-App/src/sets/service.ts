@@ -176,13 +176,13 @@ async function changeSetQuantity(
       // Quantity 0 goes through the trash, so that a typo can be undone.
       if (ownTarget === 0) {
         dropped = droppedResponse(await repo.setEntriesAsJson(t.db, target, sn));
-        trash = await t.inventory.putInTrash('set', target, sn);
+        trash = await t.inventoryTrash.putInTrash('set', target, sn);
         await deleteSetRows(t, [target], sn);
       } else {
         // Individual purchases go through the trash too: otherwise a purchase price would vanish without a way back.
         const route = await alignEntriesToQuantity(t, target, sn, ownTarget, plan);
         dropped = droppedResponse(route);
-        trash = await t.inventory.putPurchasesInTrash(target, sn, route);
+        trash = await t.inventoryTrash.putPurchasesInTrash(target, sn, route);
       }
     },
     { locks: [{ account: target, key: sn }] },
@@ -264,7 +264,7 @@ export async function setBelongsAccount(sk: SetsContext, uid: number, sn: string
  * it for everyone who looks into it. */
 export async function setLocationForSet(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
   const location = normalizeLocation(storage);
-  const n = await sk.inventory.locationService.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
+  const n = await sk.storageLocations.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
   return { location, n };
 }
 
@@ -272,8 +272,8 @@ export async function setLocationForSet(sk: SetsContext, uid: number, sn: string
  * requester: an inherited star would be a statement about someone else's home. */
 export async function locationsWithDefault(sk: SetsContext, uid: number, owner: string | undefined) {
   const [locations, preset] = await Promise.all([
-    sk.inventory.locationsFor(uid, owner),
-    sk.inventory.locationService.defaultOf(uid),
+    sk.storageLocations.locationsFor(uid, owner),
+    sk.storageLocations.defaultOf(uid),
   ]);
   return { locations, preset };
 }

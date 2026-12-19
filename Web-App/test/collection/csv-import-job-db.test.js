@@ -86,7 +86,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
     ..._req('src/jobQueue/service.js'),
     ...require('../helpers/sources').testArea('jobQueue').jobs,
   });
-  const { jobSet } = _req('src/jobQueue/importJob.js');
+  const { jobSet } = _req('src/jobQueue/tracking/importJob.js');
   const worker = _req('jobs/startJobs.js').startJobWorker(require('../helpers/sources').testServices(), {
     kinds: ['csv_import'],
     tickMs: 50,

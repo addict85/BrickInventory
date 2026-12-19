@@ -53,7 +53,7 @@ async function backfillMinifigsEntries(k: InventoryContext) {
     const price = await k.finances.currentMinifigMarketPrice(
       row.fig_number,
       row.user_id,
-      await k.catalog.blFetchNumber('fig', row.fig_number, row.user_id),
+      await k.bricklink.blFetchNumber('fig', row.fig_number, row.user_id),
       row.condition || null,
     );
     return !!price && (await setEstimatedPrice(k, 'fig', row.id, price));

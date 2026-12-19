@@ -28,7 +28,7 @@ const emptyText = fetch =>
 /** @param {import('../../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {'none' | 'pending' | 'unreachable'} [fetch] */
 function renderInstructions(instr, sn, fetch) {
-  // A share's guest reads the list: the server names each file by its guest route (src/shares/views.ts),
+  // A share's guest reads the list: the server names each file by its guest route (src/shares/views/views.ts),
   // and there is nothing to fetch again, upload or remove.
   const guest = isGuest();
   // Uploaded by hand or imported automatically? The server says so (is_manual, mergeInstructions in

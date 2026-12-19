@@ -59,7 +59,7 @@ export function runImport<T = Record<string, unknown>, Q extends ImportSource = 
 ): Promise<T> {
   // tsc doesn't link Q to the union's branch; it's checked when enqueuing.
   const payload = { user_id: uid, source, input: input } as z.input<typeof ImportPayloadSchema>;
-  return k.jobQueue.waitOnJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
+  return k.jobTracking.waitOnJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
 }
 
 type ImportPayload = z.output<typeof ImportPayloadSchema>;
@@ -74,7 +74,7 @@ async function resultFrom(kx: CollectionContext, n: ImportPayload, k: JobContext
     case 'wanted_csv':
       return csvImportReport(await kx.wanted.importWantedListCsv(n.input.owner, n.input.text));
     case 'alerts_csv':
-      return kx.finances.priceAlert.alertsFromCsv(uid, n.input.currency, n.input.text);
+      return kx.priceAlerts.alertsFromCsv(uid, n.input.currency, n.input.text);
     case 'wanted_xml':
       return importWantedXml(kx, uid, n.input, k);
   }
@@ -83,10 +83,10 @@ async function resultFrom(kx: CollectionContext, n: ImportPayload, k: JobContext
 /** A business error is a result (the request reports it with a code), not a job failure. */
 async function runImportFrom(kx: CollectionContext, n: ImportPayload, k: JobContext, a: JobRow): Promise<void> {
   try {
-    await kx.jobQueue.setResult(a.id, await resultFrom(kx, n, k));
+    await kx.jobTracking.setResult(a.id, await resultFrom(kx, n, k));
   } catch (e) {
     if (!(e instanceof DomainError)) throw e;
-    await kx.jobQueue.setSlotError(a.id, e);
+    await kx.jobTracking.setSlotError(a.id, e);
   }
 }
 

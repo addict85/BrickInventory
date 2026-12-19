@@ -57,7 +57,7 @@
         "asSystem: management.mappedParts"
       ]
     },
-    "src/management/saveSettings.ts": {
+    "src/management/setup/saveSettings.ts": {
       "why": "Global settings are written by the web system role alone (app-role.sh).",
       "sites": [
         "inSystemContext: globale Einstellungen"
@@ -252,7 +252,7 @@
         "inSystemContext: set-number repair"
       ]
     },
-    "src/sets/instructions.ts": {
+    "src/sets/instructions/instructions.ts": {
       "why": "An instruction file is shared: whether another account still uses it crosses accounts.",
       "sites": [
         "inSystemContext: shared instruction file"

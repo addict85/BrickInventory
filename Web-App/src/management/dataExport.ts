@@ -38,7 +38,7 @@ export async function dataZip(
     k.inventory.partsAsCsv(uid),
     k.inventory.minifigsAsCsv(uid),
     k.wanted.wantedListCsv(uid),
-    k.finances.priceAlert.priceAlertsAsCsv(uid),
+    k.priceAlerts.priceAlertsAsCsv(uid),
   ]);
   await zipCsvs(
     {

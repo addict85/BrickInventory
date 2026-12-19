@@ -502,7 +502,7 @@ export const routes = {
     small: true,
     response: GuestPriceHistoryResponse,
   },
-  // A guest set's instructions name these in `local_path` (src/shares/views.ts); clients open it as given.
+  // A guest set's instructions name these in `local_path` (src/shares/views/views.ts); clients open it as given.
   'GET /api/v2/share/sets/:setNumber/instructions/:id': { access: 'guest', kind: 'pdf', linked: true },
   'GET /api/v2/share/sets/:setNumber/uploads/:id': { access: 'guest', kind: 'pdf', linked: true },
   'GET /api/v2/share/parts': { access: 'guest', response: GuestPartsResponse, query: GUEST_PARTS_LIST },

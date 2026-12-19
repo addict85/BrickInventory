@@ -9,6 +9,7 @@ type Deps = Pick<
   Services,
   | 'settings'
   | 'jobQueue'
+  | 'jobAdmin'
   | 'catalog'
   | 'catalogSync'
   | 'account'
@@ -60,15 +61,15 @@ async function getAdminJobQueue(d: Deps, req: ContractRequest<'GET /api/v2/admin
 }
 
 async function postAdminJobQueueCancel(d: Deps, req: ContractRequest<'POST /api/v2/admin/job-queue/:id/cancel'>) {
-  return await d.jobQueue.cancelJob(req.pathArgs.id);
+  return await d.jobAdmin.cancelJob(req.pathArgs.id);
 }
 
 async function postAdminJobQueueRetry(d: Deps, req: ContractRequest<'POST /api/v2/admin/job-queue/:id/retry'>) {
-  return await d.jobQueue.retryJob(req.pathArgs.id);
+  return await d.jobAdmin.retryJob(req.pathArgs.id);
 }
 
 async function postAdminJobQueueKindNow(d: Deps, req: ContractRequest<'POST /api/v2/admin/job-queue/kind/:kind/now'>) {
-  return await d.jobQueue.jobKindNow(req.pathArgs.kind);
+  return await d.jobAdmin.jobKindNow(req.pathArgs.kind);
 }
 
 async function deleteAdminJobQueueKind(d: Deps, req: ContractRequest<'DELETE /api/v2/admin/job-queue/kind/:kind'>) {

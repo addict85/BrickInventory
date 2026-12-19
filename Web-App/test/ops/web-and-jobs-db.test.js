@@ -5,7 +5,7 @@
  * Counter-checks (measured 30.10.2026):
  *   A  in server.ts `const jobs = k.rolle !== 'web'` replaced by `true` →
  *      red: “the web process processes no jobs”
- *   B  in currentStartState (src/jobQueue/startState.ts) the re-read from
+ *   B  in currentStartState (src/jobQueue/state/startState.ts) the re-read from
  *      run_state removed → red: “the web process sees the startup state of the
  *      job process”
  *   C  in server.ts app.use(onlyOwnOrigin) removed → red: “rejects

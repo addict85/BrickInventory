@@ -7,7 +7,7 @@ import { log } from '../infra/log';
 
 export async function loadRevocationList(k: CatalogSyncContext, run?: JobRun): Promise<void> {
   const numbers = readRevocationList(await k.externalSources.sources.revocationListFetch(run?.signal));
-  await k.jobQueue.setState(
+  await k.jobState.setState(
     REVOCATION_STATE,
     JSON.stringify({ state: k.clock.date().toISOString(), nummern: numbers }),
   );

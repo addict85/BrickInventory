@@ -2,48 +2,34 @@
 import type { Db } from '../../db/database';
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
-import * as blMappingService from './blMapping';
-import * as bricklinkLink from './bricklinkLink';
-import * as bricklinkPrices from './bricklinkPrices';
 import * as service from './service';
 import * as colors from './colors';
-import * as catalogMaintenance from './catalogMaintenance';
 import * as rbInventory from './rbInventory';
 import * as rebrickableCatalog from './rebrickableCatalog';
 import * as setMaster from './setMaster';
 import * as catalogImages from './catalogImages';
+import { createBricklink } from './bricklink';
+import { createCatalogPieces } from './pieces';
 import { access, type CatalogDependencies, type CatalogContext } from './context';
 
-export type { CatalogDependencies, CatalogContext } from './context';
+export type { CatalogDependencies } from './context';
 
-export function createCatalog(a: Omit<CatalogDependencies, 'compartments'>, inspect?: Inspect<CatalogContext>) {
-  const d = buildArea(
-    { ...a, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
-    catalogServices,
-    inspect,
-  );
-  return d;
+/** One callback per facade name, so a test can look into each facade's context. */
+type InspectFacade = (facade: string) => Inspect<CatalogContext> | undefined;
+
+/** Catalog sets and their master data; the BrickLink side and the part and figure rows are facades of
+ * their own. All three share one context shape and the compartments (the BrickLink caches). */
+export function createCatalog(a: Omit<CatalogDependencies, 'compartments'>, inspect?: InspectFacade) {
+  const deps: CatalogDependencies = { ...a, compartments: new Compartments() };
+  return {
+    catalog: buildArea(deps, (db: Db) => access(db, deps.readContract), catalogServices, inspect?.('catalog')),
+    bricklink: createBricklink(deps, inspect?.('bricklink')),
+    catalogPieces: createCatalogPieces(deps, inspect?.('catalogPieces')),
+  };
 }
 
 function catalogServices(k: CatalogContext) {
   return {
-    rememberBlNumber: bound(k)(blMappingService.rememberBlNumber),
-    rememberBlNumbers: bound(k)(blMappingService.rememberBlNumbers),
-    rememberOwnBlNumber: bound(k)(blMappingService.rememberOwnBlNumber),
-    blNumberOf: bound(k)(blMappingService.blNumberOf),
-    blFetchNumber: bound(k)(blMappingService.blFetchNumber),
-    blFetchNumbers: bound(k)(blMappingService.blFetchNumbers),
-    rememberBlColorNumbers: bound(k)(blMappingService.rememberBlColorNumbers),
-    blColorChart: bound(k)(blMappingService.blColorChart),
-    resolveBlLinks: bound(k)(bricklinkLink.resolveMany),
-    resolveBlLink: bound(k)(bricklinkLink.resolveSingle),
-    setKnownInCatalog: bound(k)(bricklinkPrices.setKnownInCatalog),
-    catalogEntry: bound(k)(bricklinkPrices.catalogEntry),
-    emptySubsetsCache: bound(k)(bricklinkPrices.clearSubsetsCache),
-    emptyCatalogCache: bound(k)(bricklinkPrices.clearCatalogCache),
-    cacheState: bound(k)(bricklinkPrices.getCacheStats),
-    priceGuide: bound(k)(bricklinkPrices.priceGuideQuery),
     catalogMeta: bound(k)(service.catalogMeta),
     yearDistribution: bound(k)(service.yearDistribution),
     catalogPage: bound(k)(service.catalogPage),
@@ -52,19 +38,6 @@ function catalogServices(k: CatalogContext) {
     catalogFacts: bound(k)(service.catalogFacts),
     checkMissingSet: bound(k)(service.checkMissingSet),
     colorList: bound(k)(colors.colorList),
-    rememberPart: bound(k)(catalogMaintenance.rememberPart),
-    rememberPartColor: bound(k)(catalogMaintenance.rememberPartColor),
-    rememberMinifig: bound(k)(catalogMaintenance.rememberMinifig),
-    rememberSetMinifigs: bound(k)(catalogMaintenance.rememberSetMinifigs),
-    rememberSetPart: bound(k)(catalogMaintenance.rememberSetPart),
-    rememberSetPartRows: bound(k)(catalogMaintenance.rememberSetPartRows),
-    rememberSetPartQuantities: bound(k)(catalogMaintenance.rememberSetPartQuantities),
-    rememberMinifigs: bound(k)(catalogMaintenance.rememberMinifigs),
-    rememberMinifigImageAddress: bound(k)(catalogMaintenance.rememberMinifigImageAddress),
-    setPartImageLocal: bound(k)(catalogMaintenance.setPartImageLocal),
-    setMinifigImageLocal: bound(k)(catalogMaintenance.setMinifigImageLocal),
-    catalogPart: bound(k)(catalogMaintenance.catalogPart),
-    catalogMinifig: bound(k)(catalogMaintenance.catalogMinifig),
     inventoryForCandidates: bound(k)(rbInventory.inventoryForCandidates),
     newestInventory: bound(k)(rbInventory.newestInventory),
     setInfo: bound(k)(rebrickableCatalog.setDetails),
@@ -84,4 +57,6 @@ function catalogServices(k: CatalogContext) {
   };
 }
 
-export type CatalogServices = ReturnType<typeof createCatalog>;
+export type CatalogServices = ReturnType<typeof createCatalog>['catalog'];
+export type { BricklinkServices } from './bricklink';
+export type { CatalogPiecesServices } from './pieces';

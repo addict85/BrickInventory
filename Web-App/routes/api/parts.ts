@@ -20,6 +20,7 @@ type Deps = Pick<
   | 'catalog'
   | 'finances'
   | 'inventory'
+  | 'storageLocations'
   | 'parts'
   | 'collection'
 >;
@@ -128,7 +129,7 @@ async function postPartsOwned(d: Deps, req: ContractRequest<'POST /api/v2/parts/
 /** Hits ALL rows of the part-color pair: whoever enters "Box 3" means the part, not one of its set rows. */
 async function putPartsStorage(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNumber/:colorId/storage'>) {
   const location = normalizeLocation(req.input.storage);
-  const n = await d.inventory.locationService.setLocation(
+  const n = await d.storageLocations.setLocation(
     'part',
     { writer: req.apiUser.user_id },
     [req.pathArgs.partNumber, req.pathArgs.colorId],

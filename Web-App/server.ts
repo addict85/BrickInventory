@@ -147,7 +147,7 @@ async function start(): Promise<void> {
     process.exit(1);
   }
   logToDatabase(access.pool);
-  registerCollectors(access, services.jobQueue);
+  registerCollectors(access, services.jobAdmin);
   if (!web && k.metricsPort) startMetricsServer(k.metricsPort, k.metricsToken);
   await startListeners(services, web);
 

@@ -142,7 +142,7 @@ function rememberRun(k: ImagesContext, result: StackResult): void {
 async function saveRun(k: ImagesContext, result: StackResult): Promise<void> {
   // await: the next tick reads the state via ANOTHER process; without await the tile would report "not
   // run yet".
-  await k.jobQueue
+  await k.jobState
     // The keys are what run_state already holds; the job monitor reads `zeit` from there.
     .setState(RUN_KEY, JSON.stringify({ zeit: k.clock.now(), ergebnis: result }))
     .catch(e => reportError('image-job:set-state', e));
