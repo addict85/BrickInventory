@@ -18,12 +18,4 @@ public class ReceivedViewModel @Inject constructor(private val repository: Share
     public fun remove(id: String) {
         viewModelScope.launch { repository.remove(id) }
     }
-
-    /** Ends every received share, as sign-out hands the device over; [then] runs once all are gone. */
-    public fun removeAll(then: () -> Unit) {
-        viewModelScope.launch {
-            for (share in shares.value) repository.remove(share.id)
-            then()
-        }
-    }
 }

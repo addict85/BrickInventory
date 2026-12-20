@@ -11,6 +11,8 @@ import ch.brickinventoryapp.data.redemption.PendingRedemptions
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpInstructions
+import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
@@ -34,13 +36,15 @@ import javax.inject.Inject
  * with them (offline store, preview names), and after the renewal whatever is left stays unreadable.
  */
 internal enum class CleanupOrder {
-    SESSION, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY, REQUEST_KEY
+    SESSION, GUEST_SHARES, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY, REQUEST_KEY
 }
 
 /** One part of what belongs to the account; Hilt collects them into [DevicesCleanup] (LocalModule, @IntoSet). */
 internal interface CleanupStep {
     val order: CleanupOrder
-    suspend fun run()
+
+    /** [guestShares] matters only to [GuestSharesStep]; every step gets it, so the order stays one list. */
+    suspend fun run(guestShares: GuestShares)
 }
 
 /**
@@ -56,8 +60,8 @@ internal class DevicesCleanup @Inject constructor(steps: Set<@JvmSuppressWildcar
         require(found == CleanupOrder.entries) { "cleanup steps $found, expected each of ${CleanupOrder.entries} once" }
     }
 
-    override suspend fun cleanUp() {
-        for (step in ordered) step.run()
+    override suspend fun cleanUp(guestShares: GuestShares) {
+        for (step in ordered) step.run(guestShares)
     }
 }
 
@@ -69,17 +73,29 @@ internal class SessionEndStep @Inject constructor(
 ) : CleanupStep {
     override val order = CleanupOrder.SESSION
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         prefs.clearSession()
         passwordRequired.done()
         secondFactorRequired.done()
     }
 }
 
+/**
+ * Shares received as a guest are no part of the account and open without one: they go only when the person asks
+ * or the account is deleted. Each one is ended at its server first, as removing it by hand would.
+ */
+internal class GuestSharesStep @Inject constructor(private val shares: GuestShareCleanup) : CleanupStep {
+    override val order = CleanupOrder.GUEST_SHARES
+
+    override suspend fun run(guestShares: GuestShares) {
+        if (guestShares == GuestShares.REMOVE) catchUnlessCancelled { shares.removeAll() }
+    }
+}
+
 internal class AccountDataStep @Inject constructor(private val accountData: AccountDataDeleter) : CleanupStep {
     override val order = CleanupOrder.ACCOUNT_DATA
 
-    override suspend fun run() = accountData.deleteAccountData()
+    override suspend fun run(guestShares: GuestShares) = accountData.deleteAccountData()
 }
 
 /** Voucher PDFs, manuals and the account's files (part lists); each on its own, one failure stops none. */
@@ -89,7 +105,7 @@ internal class AccountFilesStep @Inject constructor(
 ) : CleanupStep {
     override val order = CleanupOrder.FILES
 
-    override suspend fun run() = withContext(io) {
+    override suspend fun run(guestShares: GuestShares) = withContext(io) {
         catchUnlessCancelled { cleanUpConfidentialPdfs(ctx.cacheDir) }
         catchUnlessCancelled { cleanUpInstructions(ctx.cacheDir) }
         catchUnlessCancelled { cleanUpAccountFiles(ctx.filesDir, ctx.getExternalFilesDir(null)) }
@@ -107,7 +123,7 @@ internal class ImageCachesStep @Inject constructor(
     override val order = CleanupOrder.IMAGE_CACHES
 
     @OptIn(ExperimentalCoilApi::class)
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         withContext(io) {
             catchUnlessCancelled { imageHttpClient.cache?.evictAll() }
             catchUnlessCancelled { preview.clearAll() }
@@ -127,7 +143,7 @@ internal class CrashReportsStep @Inject constructor(
 ) : CleanupStep {
     override val order = CleanupOrder.CRASH_REPORTS
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         withContext(io) { catchUnlessCancelled { crashes.delete() } }
     }
 }
@@ -136,7 +152,7 @@ internal class CrashReportsStep @Inject constructor(
 internal class NotificationsStep @Inject constructor(@param:ApplicationContext private val ctx: Context) : CleanupStep {
     override val order = CleanupOrder.NOTIFICATIONS
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         catchUnlessCancelled { NotificationManagerCompat.from(ctx).cancelAll() }
     }
 }
@@ -148,7 +164,7 @@ internal class StoreKeyStep @Inject constructor(
 ) : CleanupStep {
     override val order = CleanupOrder.STORE_KEY
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         withContext(io) { catchUnlessCancelled { store.renew() } }
     }
 }
@@ -163,7 +179,7 @@ internal class TokenKeyStep @Inject constructor(
 ) : CleanupStep {
     override val order = CleanupOrder.TOKEN_KEY
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         catchUnlessCancelled { if (!redemptions.pending()) tokenVault.forgetNow() }
     }
 }
@@ -172,7 +188,7 @@ internal class TokenKeyStep @Inject constructor(
 internal class RequestKeyStep @Inject constructor(private val requestBinding: BindingReset) : CleanupStep {
     override val order = CleanupOrder.REQUEST_KEY
 
-    override suspend fun run() {
+    override suspend fun run(guestShares: GuestShares) {
         catchUnlessCancelled { requestBinding.forget() }
     }
 }

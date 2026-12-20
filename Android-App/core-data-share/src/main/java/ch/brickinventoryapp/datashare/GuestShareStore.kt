@@ -121,6 +121,17 @@ internal class GuestShareStore(
     @Synchronized
     fun delete(id: String) = write(load().filterNot { it.id == id })
 
+    /** Records and trusted hosts gone at once, readable or not: the sign-out that hands the device over. */
+    @Synchronized
+    fun clearAll() {
+        store.edit(commit = true) {
+            remove(KEY)
+            remove(KEY_HOSTS)
+        }
+        records.value = emptyList()
+        hosts = emptySet()
+    }
+
     private fun write(list: List<GuestRecord>) {
         if (list.isEmpty()) {
             store.edit(commit = true) { remove(KEY) }

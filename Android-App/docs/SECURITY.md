@@ -141,9 +141,13 @@ gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTe
 prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen gehören nicht zum Konto und haben
 einen eigenen Schlüssel; öffnen sie sich aber ohne Anmeldung, sähe die nächste Person am
 Gerät fremde Sammlungen. Darum bietet die Abmeldung „Auch „Mit mir geteilt“ entfernen“ an,
-standardmässig an: Jeder Zugang beendet seine Gastsitzung am Server und wird gelöscht, dann
-meldet sich das Konto ab. Wer sie behalten will, wählt die Option ab. Entfernen in „Mit mir
-geteilt“ tut dasselbe für einen Zugang.
+standardmässig an. Die Wahl geht als `GuestShares` bis in die Abmeldung; dort ist das Entfernen
+ein eigener Schritt (`GuestSharesStep`, `CleanupOrder.GUEST_SHARES` direkt nach dem Sitzungsende),
+den `DevicesCleanup` wie jeden anderen erzwingt: Jeder Zugang beendet seine Gastsitzung am Server,
+danach wird die Ablage ganz geleert, auch unlesbare Einträge und die bestätigten fremden Server
+(`ShareRepositoryImpl.removeAll`). Wer sie behalten will, wählt die Option ab. Löschen des Kontos
+entfernt sie immer. Andere Abmeldungen (Ablauf der Sitzung, Passwortwechsel, Serverwechsel) behalten
+sie. Entfernen in „Mit mir geteilt“ tut dasselbe für einen Zugang.
 
 **Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten

@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
@@ -75,7 +76,8 @@ import java.time.Instant
  *  - Patch patch account-page-does-not-load (the refresh on observing the account page
  *    removed): "profile loads with the account page …" red.
  *  - deleteAccount() with `asked = false` → "deleting the account asks for the proof first …" red
- *    (a DELETE before the dialog); its `sessionService.logout()` removed → same check red (not signed out).
+ *    (a DELETE before the dialog); its `sessionService.logout()` removed → same check red (not signed out);
+ *    its logout without GuestShares.REMOVE → same check red (20.12.2026, not yet run).
  *  - Patch step-up-passkey-any-rpid (no rpId check in passkeyStepUp): "a passkey for another server …" red.
  *    StepUpGate.confirmWithPasskey() sending the code field instead of `passkey` → "with the second factor a
  *    passkey proves …" red (no passkey in the body).
@@ -103,6 +105,8 @@ class AccountPageViewModelsTest {
         assertTrue(was, condition())
     }
 
+    private val profileSession = SessionFake { loggedOut = true }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(tick)
@@ -112,7 +116,7 @@ class AccountPageViewModelsTest {
         channel = MessageQueue()
         session = testSession()
         val account = testAccountRepository(server.api)
-        profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())
+        profile = ProfileViewModel(account, channel, session, profileSession, testPasskeyOrigin())
         devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true }, RequestBinding.NONE)
         factor = SecondFactorViewModel(account, channel, session, testPasskeyOrigin())
     }
@@ -493,6 +497,7 @@ class AccountPageViewModelsTest {
         server.enqueue(response("""{"success":true}"""))
         profile.stepUpConfirm("Mein-Passwort-1")
         until("signed out") { loggedOut }
+        assertEquals("the received shares go with the account", GuestShares.REMOVE, profileSession.guestShares)
         val delete = server.takeRequest()
         assertEquals("DELETE", delete.method)
         assertTrue(delete.path.orEmpty(), delete.path.orEmpty().endsWith("/api/v2/auth/account"))

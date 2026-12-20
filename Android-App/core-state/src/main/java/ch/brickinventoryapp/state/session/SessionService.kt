@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.session
 
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
@@ -24,8 +25,8 @@ public interface SessionRepository {
     /** Starts following the store and the server's signals; a second call does nothing. */
     public fun launch()
 
-    /** The job lets a server change wait until everything is gone. */
-    public fun logout(): Job
+    /** The job lets a server change wait until everything is gone; [guestShares] says whether received shares go too. */
+    public fun logout(guestShares: GuestShares = GuestShares.KEEP): Job
 
     /** The second factor is confirmed: load now what the server refused with 403 without it. */
     public fun secondFactorConfigured()
@@ -120,8 +121,8 @@ public class SessionService @Inject constructor(
     }
 
     /** [Session.logouts] starts a new SessionScope in the app; it replaces every screen ViewModel. */
-    override fun logout(): Job = area.launch {
-        signals.loggedOut(logoutProcess.execute())
+    override fun logout(guestShares: GuestShares): Job = area.launch {
+        signals.loggedOut(logoutProcess.execute(guestShares))
         // Signed out, the server answers with its default theme.
         area.launch { accountSync.design() }
     }

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.ui
 
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
@@ -21,9 +22,9 @@ public class Logout @Inject constructor(
     private val logoutState: ServerLogout,
 ) : LogoutProcess {
     /** Reports whether the server revokes the token only later (from the queue). */
-    override suspend fun execute(): LogoutPath? {
+    override suspend fun execute(guestShares: GuestShares): LogoutPath? {
         val gone = if (session.state.value.isLoggedIn) logoutState.atServer() else null
-        cleanup.cleanUp()
+        cleanup.cleanUp(guestShares)
         // Otherwise the widget would keep showing the signed-out account's numbers.
         catchUnlessCancelled { logoutHook.loggedOut() }
         session.loggedOut()

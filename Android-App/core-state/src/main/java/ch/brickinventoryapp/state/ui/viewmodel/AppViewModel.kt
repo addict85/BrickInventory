@@ -2,6 +2,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.AppUiState
@@ -91,7 +92,7 @@ public class AppViewModel @Inject constructor(
 
     public fun secondFactorConfigured(): Unit = mandatory.secondFactorConfigured()
 
-    public fun logout(): Job = sessionService.logout()
+    public fun logout(guestShares: GuestShares = GuestShares.KEEP): Job = sessionService.logout(guestShares)
 
     public fun loadHouseholdMembers(): Unit = sessionService.loadMembers()
 

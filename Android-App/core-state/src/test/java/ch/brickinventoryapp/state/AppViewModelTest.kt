@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.testing.FakeApi
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.Session
@@ -53,8 +54,8 @@ class AppViewModelTest {
     private class SessionSteps : SessionRepository {
         val called = mutableListOf<String>()
         override fun launch() { called += "starte" }
-        override fun logout(): Job {
-            called += "abmelden"
+        override fun logout(guestShares: GuestShares): Job {
+            called += "abmelden:$guestShares"
             return Job().apply { complete() }
         }
         override fun secondFactorConfigured() { called += "faktor" }
@@ -149,7 +150,8 @@ class AppViewModelTest {
     fun `sign-out, second factor and obligations go through to session and store`() {
         vm.logout()
         vm.secondFactorConfigured()
-        assertEquals(listOf("abmelden", "faktor"), steps.called)
+        vm.logout(GuestShares.REMOVE)
+        assertEquals("the received shares stay unless asked", listOf("abmelden:KEEP", "faktor", "abmelden:REMOVE"), steps.called)
         password.report()
         factor.report()
         assertEquals(true, vm.startPasswordNeeded.value)
