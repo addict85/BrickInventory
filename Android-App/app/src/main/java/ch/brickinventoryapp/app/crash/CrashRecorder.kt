@@ -69,6 +69,10 @@ internal class CrashRecorder(
         }
     }
 
+    override fun recordFailure(thread: String?, error: Throwable) {
+        record(BACKGROUND, thread, traceWithoutMessages(error))
+    }
+
     fun record(kind: String, thread: String?, body: String, at: Long = clock()) {
         dir.mkdirs()
         val text = buildString {
@@ -164,6 +168,7 @@ internal class CrashRecorder(
 
         private val ADDRESS = Regex("""[A-Za-z][A-Za-z0-9+.-]*://[^\s"']*""")
         const val JAVA = "crash"
+        const val BACKGROUND = "background failure"
         private const val PREFIX = "crash-"
         private const val SEEN = "exit-seen"
         private const val KEEP = 3

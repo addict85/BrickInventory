@@ -156,6 +156,13 @@ Datei: `datasync/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
 **Zeit aus einer Quelle.** Wandzeit über `Clock` (core-model, Hilt), Fristen über `Uptime` (core-auth); kein
 direkter Aufruf der Systemuhren im Hauptcode. Prüfung: detekt `brickinventory: SystemTime`
 
+**Der Anwendungs-Scope meldet, statt abzustürzen.** `@ApplicationScope` trägt `SupervisorJob` und
+`applicationFailures`: Ein ungefangener Fehler eines Hintergrundauftrags geht ins Log und als Bericht in den
+`CrashRecorder`, der Prozess läuft weiter. Keine detekt-Regel gegen ein blosses `launch`: Den Scope erkennt sie
+nur am Namen (`area`, `scope`, `areas.application`), der Qualifier steht an der Einspritzstelle, und ein Zwang
+zu `try` an jedem Aufruf wickelte genau die Fehler ein, die der Handler an einer Stelle meldet.
+Datei: `data/di/CoroutinesModule.kt` · Test: `ApplicationScopeFailureTest`
+
 ## Zustand und Module
 
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
