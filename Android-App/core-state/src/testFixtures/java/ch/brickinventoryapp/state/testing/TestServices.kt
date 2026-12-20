@@ -25,12 +25,12 @@ import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
-import ch.brickinventoryapp.datacollection.testing.testWantedRepository
-import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testWantedRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.datasync.testing.testStockReconciliation

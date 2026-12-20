@@ -333,8 +333,8 @@ class GalleryViewModelTest {
         }
     }
 
-    @Test
     // The filters go with the ViewModel itself (SessionScopeTest); the sets come from the store, which empties.
+    @Test
     fun `after sign-out the gallery holds no sets`() {
         val vm = vm()
         vm.loadSets()

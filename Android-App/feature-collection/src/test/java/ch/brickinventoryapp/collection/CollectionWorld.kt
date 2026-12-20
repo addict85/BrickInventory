@@ -13,8 +13,8 @@ import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
-import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.domain.Condition
