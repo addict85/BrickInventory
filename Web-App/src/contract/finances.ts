@@ -234,9 +234,7 @@ export const FinanceOverviewResponse = z.looseObject({
   chart: OverviewChart,
   /** Only with `pieces=1`: the valued manual parts and figures of the same snapshot, so the web's finance
    * table needs no second valuation of them. */
-  pieces: z
-    .looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) })
-    .optional(),
+  pieces: z.looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) }).optional(),
 });
 
 /** A period change: only the chart, from the same basis as the last overview's cards. */

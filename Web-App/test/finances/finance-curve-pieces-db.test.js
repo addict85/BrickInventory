@@ -6,7 +6,7 @@
  *
  * Counter-checks (intended, each alone):
  *   A  `pieces` left out of financeOverview()'s answer → red: “the overview carries the valued pieces”
- *   B  financeCurve() without the cached basis (always a fresh snapshot) → red: “a period change reads
+ *   B  financeOverview() ignoring `reuseBasis` (always a fresh snapshot) → red: “a period change reads
  *      the last snapshot” (part_acquisitions is read again)
  *   C  the version left out of basisKey() → red: “a moved price values again”
  *   D  `last_value` → `first_value` in historyBuckets() → red: “a bucket's first and last price” (the

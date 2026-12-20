@@ -53,17 +53,17 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'login' | 'acce
   router.endpoint('GET /api/v2/finance/overview', async req => {
     const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
     const pieces = req.queryArgs.pieces === true;
-    const data = await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period, { pieces });
-    if (!data.pieces) return data;
-    return {
-      ...data,
-      pieces: { parts: translated(data.pieces.parts, req), figs: translated(data.pieces.figs, req) },
-    };
+    const { pieces: valued, ...data } = await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period, {
+      pieces,
+    });
+    if (!valued) return data;
+    return { ...data, pieces: { parts: translated(valued.parts, req), figs: translated(valued.figs, req) } };
   });
 
   router.endpoint('GET /api/v2/finance/curve', async req => {
     const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
-    return await d.finances.financeCurve(req.apiUser.user_id, viewOf(req), period);
+    const o = await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period, { reuseBasis: true });
+    return { as_of: o.as_of, currency: o.currency, chart: o.chart };
   });
   return router;
 }
