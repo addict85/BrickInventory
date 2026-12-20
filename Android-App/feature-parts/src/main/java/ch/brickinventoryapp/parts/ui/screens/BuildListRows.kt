@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.parts.ui.ColorGroup
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
@@ -230,15 +231,15 @@ internal fun BuildListsLegend() {
  * Parts by color, minifigures as their own group at the end (key null): they have
  * no color and otherwise stood between the parts under „(Keine Farbe)“.
  */
-internal fun buildListsGroups(parts: List<PlPart>): List<Pair<String?, List<PlPart>>> {
+internal fun buildListsGroups(parts: List<PlPart>): List<ColorGroup> {
     val afterNumber = Comparator<PlPart> { a, b ->
         comparePartNumbers(a.blPartNumber ?: a.partNumber, b.blPartNumber ?: b.partNumber)
     }
     val (figures, parts) = parts.partition { it.isFig }
-    val colors: List<Pair<String?, List<PlPart>>> = parts.groupBy { it.colorName }.entries
+    val colors = parts.groupBy { it.colorName }.entries
         .sortedWith(compareBy(plColorCollator) { it.key })
-        .map { (color, list) -> color to list.sortedWith(afterNumber) }
-    return if (figures.isEmpty()) colors else colors + (null to figures.sortedWith(afterNumber))
+        .map { (color, list) -> ColorGroup(color, list.sortedWith(afterNumber)) }
+    return if (figures.isEmpty()) colors else colors + ColorGroup(null, figures.sortedWith(afterNumber))
 }
 
 // PartListViewModel.exportPartsPdf runs the PDF export via a WorkManager worker.

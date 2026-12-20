@@ -9,6 +9,7 @@ import { FLAT_INPUT, ErrorBody, PATH, type Access, type PathOf, type Route } fro
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
+import { answerConditionally } from './conditionalList';
 import { log } from '../infra/log';
 import { counter } from '../infra/metrics';
 import { logAndContinue } from '../infra/error';
@@ -49,13 +50,33 @@ function preconditionOk(route: Route, req: Request, res: Response, checked: Chec
   checked.ifMatch = null;
   const raw = route.precondition ? req.get('If-Match') : undefined;
   if (raw === undefined) return true;
-  const m = VERSION_TAG.exec(raw.trim());
-  if (!m?.[1]) {
+  const version = versionOfTag(raw);
+  if (version === null) {
     sendError(req, res, 'invalid', 'precondition_invalid');
     return false;
   }
-  checked.ifMatch = m[1];
+  checked.ifMatch = version;
   return true;
+}
+
+/** The version an If-Match names, or null when it is no entity tag of one (also for the outbox batch). */
+export function versionOfTag(raw: string): string | null {
+  return VERSION_TAG.exec(raw.trim())?.[1] ?? null;
+}
+
+/** Path arguments as the router checks them, by the names in PATH only; otherwise the first name that fails. */
+export function checkedPathArgs(
+  params: Record<string, unknown>,
+): { args: Record<string, unknown> } | { field: string; id: boolean } {
+  const args = Object.create(null) as Record<string, unknown>;
+  for (const [name, schema] of Object.entries(PATH as Record<string, z.ZodType>)) {
+    if (!Object.hasOwn(params, name)) continue;
+    const r = schema.safeParse(params[name]);
+    if (!r.success) return { field: name, id: IDS.has(name) };
+    args[name] = r.data;
+  }
+  const unknownParam = Object.keys(params).find(name => !Object.hasOwn(PATH, name));
+  return unknownParam ? { field: unknownParam.slice(0, 40), id: false } : { args };
 }
 
 /** Each step sends its own error and then answers false. */
@@ -70,20 +91,14 @@ function queryTextsOk(req: Request, res: Response): boolean {
 
 /** Writing only happens under names from PATH, never under one from the request. */
 function pathArgsOk(req: Request, res: Response, checked: Checked): boolean {
-  checked.pathArgs = Object.create(null) as Record<string, unknown>;
-  for (const [name, schema] of Object.entries(PATH as Record<string, z.ZodType>)) {
-    if (!Object.hasOwn(req.params ?? {}, name)) continue;
-    const r = schema.safeParse(req.params[name]);
-    if (!r.success) {
-      if (IDS.has(name)) sendError(req, res, 'invalid', 'id_invalid');
-      else sendError(req, res, 'invalid', 'input_invalid', { field: name });
-      return false;
-    }
-    checked.pathArgs[name] = r.data;
+  const r = checkedPathArgs(req.params ?? {});
+  if ('args' in r) {
+    checked.pathArgs = r.args;
+    return true;
   }
-  const unknownParam = Object.keys(req.params ?? {}).find(name => !Object.hasOwn(PATH, name));
-  if (unknownParam) sendError(req, res, 'invalid', 'input_invalid', { field: unknownParam.slice(0, 40) });
-  return !unknownParam;
+  if (r.id) sendError(req, res, 'invalid', 'id_invalid');
+  else sendError(req, res, 'invalid', 'input_invalid', { field: r.field });
+  return false;
 }
 
 function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked): boolean {
@@ -443,6 +458,7 @@ export function contractRouter<P extends string>(
         async (req: Request, res: Response) => {
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
+          if (route.conditional && req.method === 'GET') answerConditionally(req, res);
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });

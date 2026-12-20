@@ -29,3 +29,6 @@ public data class PlPart(
      */
     val present: Int? = null,
 )
+
+/** One color of the build list with its parts in order; minifigures form the group without color (null). */
+public data class ColorGroup(val color: String?, val parts: List<PlPart>)

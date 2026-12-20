@@ -318,6 +318,7 @@ export const routes = {
   'GET /api/v2/sets/info/:setNumber': { access: 'login', response: SetInfoResponse },
   'GET /api/v2/sets': {
     access: 'login',
+    conditional: true,
     response: SetsResponse,
     query: query({
       accounts: Q.accounts,

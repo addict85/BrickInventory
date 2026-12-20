@@ -113,7 +113,10 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 
 Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
 `StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
-(`GalleryScrollBenchmark`, `FrameTimingMetric`). Sie teilen Anmeldung und Gerät mit dem
+(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart und Blättern mit grossem Bestand
+(`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
+`PROFILE_PARTS=20000` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
+und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
 Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich und auf Abruf mit
 demselben Testserver und vergleicht die Mediane mit

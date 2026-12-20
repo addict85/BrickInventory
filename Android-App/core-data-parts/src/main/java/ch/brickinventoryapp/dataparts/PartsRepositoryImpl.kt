@@ -22,6 +22,7 @@ import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged
+import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
@@ -92,8 +93,8 @@ internal class PartsRepositoryImpl @Inject constructor(
         store.observe(Slots.MANUAL_PARTS, FilterColumns(searchText = search?.ifBlank { null }))
 
     override suspend fun refreshParts(): Outcome<Unit> {
-        val parts = store.refreshPaged(Slots.PARTS, { r -> r.parts.map { it.asView() } }, { it.total }, retry) { page ->
-            safeCall { api.getParts(null, null, null, page, pageSize = 500, excludeManual = "1") }
+        val parts = store.refreshTagged(Slots.PARTS, { r -> r.parts.map { it.asView() } }, { it.total }, retry) { page, tag ->
+            api.getParts(null, null, null, page, pageSize = 500, excludeManual = "1", tag = tag)
         }
         if (parts is Outcome.Failure) return parts
         return refreshManualParts()
@@ -101,8 +102,8 @@ internal class PartsRepositoryImpl @Inject constructor(
 
     /** A list without pages: the total is the length of the response. */
     override suspend fun refreshManualParts(): Outcome<Unit> =
-        store.refreshPaged(Slots.MANUAL_PARTS, { r -> r.parts.map { it.asView() } }, { it.parts.size }, retry) { _ ->
-            safeCall { api.getManualParts(null, null, null) }
+        store.refreshTagged(Slots.MANUAL_PARTS, { r -> r.parts.map { it.asView() } }, { it.parts.size }, retry) { _, tag ->
+            api.getManualParts(null, null, null, tag = tag)
         }
 
     override suspend fun getPartsStats(accounts: AccountSelection?): Outcome<PartsMetricsView?> =

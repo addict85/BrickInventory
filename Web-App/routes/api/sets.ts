@@ -5,11 +5,11 @@ import { contractRouter, type ContractRequest } from '../../src/http/contractRou
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-type Deps = Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'>;
+export type SetsDeps = Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'>;
 
 /** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
  * access a price alert can never fire: the detail explains that instead of showing its fields. */
-async function setPriceHistory(d: Deps, req: ContractRequest<'GET /api/v2/sets/:setNumber/price-history'>) {
+async function setPriceHistory(d: SetsDeps, req: ContractRequest<'GET /api/v2/sets/:setNumber/price-history'>) {
   const sn = req.pathArgs.setNumber;
   const [history, access] = await Promise.all([
     d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn),
@@ -18,7 +18,42 @@ async function setPriceHistory(d: Deps, req: ContractRequest<'GET /api/v2/sets/:
   return { set_number: sn, ...history, bricklink_access: !!access };
 }
 
-export function buildSetsRouter(d: Deps) {
+export async function postSets(d: SetsDeps, req: ContractRequest<'POST /api/v2/sets'>) {
+  const e = req.input;
+  // A job fetches catalog, image and market price; the response says so with `supplement`.
+  const r = await d.sets.acquireSet({
+    requester: req.apiUser.user_id,
+    ownerWish: e.owner_user_id,
+    setNumber: e.set_number,
+    quantity: e.quantity ?? 1,
+    purchasePrice: e.purchase_price ?? null,
+    condition: e.condition?.toUpperCase() ?? null,
+    storage: e.storage ?? null,
+    recordedAt: e.date ?? null,
+    currency: e.currency ?? null,
+    strict: true,
+  });
+  const { owner: _owner, ...reply } = r.action === 'added' ? r : { ...r, owner: null };
+  return { ...reply };
+}
+
+export async function putSets(d: SetsDeps, req: ContractRequest<'PUT /api/v2/sets/:setNumber'>) {
+  const e = req.input;
+  if (
+    e.quantity === undefined &&
+    e.quantity_delta === undefined &&
+    e.purchase_price === undefined &&
+    e.condition === undefined
+  ) {
+    failDomain('invalid', 'acquisition_fields');
+  }
+  // The response carries the total quantity AFTER the change: a decrease capped
+  // at 0 yields a different number than the one sent.
+  const r = await d.sets.changeSet(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
+  return { ...(r || {}) };
+}
+
+export function buildSetsRouter(d: SetsDeps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────
@@ -76,40 +111,8 @@ export function buildSetsRouter(d: Deps) {
     return { set };
   });
 
-  router.endpoint('POST /api/v2/sets', async req => {
-    const e = req.input;
-    // A job fetches catalog, image and market price; the response says so with `supplement`.
-    const r = await d.sets.acquireSet({
-      requester: req.apiUser.user_id,
-      ownerWish: e.owner_user_id,
-      setNumber: e.set_number,
-      quantity: e.quantity ?? 1,
-      purchasePrice: e.purchase_price ?? null,
-      condition: e.condition?.toUpperCase() ?? null,
-      storage: e.storage ?? null,
-      recordedAt: e.date ?? null,
-      currency: e.currency ?? null,
-      strict: true,
-    });
-    const { owner: _owner, ...reply } = r.action === 'added' ? r : { ...r, owner: null };
-    return { ...reply };
-  });
-
-  router.endpoint('PUT /api/v2/sets/:setNumber', async req => {
-    const e = req.input;
-    if (
-      e.quantity === undefined &&
-      e.quantity_delta === undefined &&
-      e.purchase_price === undefined &&
-      e.condition === undefined
-    ) {
-      failDomain('invalid', 'acquisition_fields');
-    }
-    // The response carries the total quantity AFTER the change: a decrease capped
-    // at 0 yields a different number than the one sent.
-    const r = await d.sets.changeSet(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
-    return { ...(r || {}) };
-  });
+  router.endpoint('POST /api/v2/sets', req => postSets(d, req));
+  router.endpoint('PUT /api/v2/sets/:setNumber', req => putSets(d, req));
 
   /** By default in the whole WRITE scope. */
   router.endpoint('DELETE /api/v2/sets/:setNumber', async req => {

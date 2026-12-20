@@ -2021,6 +2021,16 @@ export type OthersEnded = {
   accesses: number;
   [field: string]: unknown;
 };
+export type OutboxBatchResponse = {
+  success: true;
+  results: {
+    key: string;
+    status: number;
+    body: unknown;
+    [field: string]: unknown;
+  }[];
+  [field: string]: unknown;
+};
 export type OverviewCards = {
   cost_basis: number | null;
   market_value: number;
@@ -3554,6 +3564,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/minifigs/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/minifigs/manual'; a: ManualFigsResponse }
   | { m: 'GET'; p: '/v2/minifigs/stats'; a: MinifigStatsResponse }
+  | { m: 'POST'; p: '/v2/outbox/batch'; a: OutboxBatchResponse }
   | { m: 'GET'; p: '/v2/parts'; a: GET_api_v2_parts }
   | { m: 'POST'; p: '/v2/parts'; a: AddPartResponse }
   | { m: 'PUT'; p: `/v2/parts/${string}/${string}`; a: PieceChanged }

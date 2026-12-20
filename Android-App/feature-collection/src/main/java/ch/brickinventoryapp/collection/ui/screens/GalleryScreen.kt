@@ -454,11 +454,11 @@ private fun GalleryRaster(
             verticalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
             if (stats != null) {
-                item(key = "gallery-stats", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "gallery-stats", span = { GridItemSpan(maxLineSpan) }, contentType = "stats") {
                     GalleryMetrics(stats)
                 }
             }
-            itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }) { index, set ->
+            itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }, contentType = { _, _ -> "set" }) { index, set ->
                 Moved {
                     SetCard(
                         set, uiState.app.serverUrl, imageLoader, onSetClick, index,

@@ -82,7 +82,7 @@ class BuildListLegendTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 PartsListScreen(
-                    PartListUiState(parts = listOf(brick, plate, luke), generated = true),
+                    listOf(brick, plate, luke).let { PartListUiState(parts = it, groups = buildListsGroups(it), generated = true) },
                     serverUrl = "",
                     imageLoader = ImageLoader.Builder(compose.activity).build(),
                     onScanBarcode = {}
@@ -107,8 +107,8 @@ class BuildListLegendTest {
     @Test
     fun `the minifigures form their own group at the end`() {
         val groups = buildListsGroups(listOf(luke, brick, sticker, plate))
-        assertEquals(listOf("", "Light Bluish Gray", "Red", null), groups.map { it.first })
-        assertEquals(listOf(sticker), groups.first().second)
-        assertEquals(listOf(luke), groups.last().second)
+        assertEquals(listOf("", "Light Bluish Gray", "Red", null), groups.map { it.color })
+        assertEquals(listOf(sticker), groups.first().parts)
+        assertEquals(listOf(luke), groups.last().parts)
     }
 }

@@ -18,10 +18,11 @@ import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
 import ch.brickinventoryapp.offline.STORED_ITEM_KEY_PREFIX
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -34,21 +35,31 @@ internal class RoomInventory @Inject constructor(
 ) : LocalInventory {
     private val dao get() = db.stock()
 
-    // Room re-runs a query on every write to `stock`, whatever list it touched: comparing the rows costs less
-    // than decoding them all again above.
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
-        combine(dao.observe(area, kind.name), dao.observeStatus(area, kind.name)) { rows, state ->
-            Local(rows.map(::asLocal), state)
-        }.distinctUntilChanged().acrossDeviceLock(gate)
+        onChangeOf(area, kind) { state -> Local(dao.read(area, kind.name).map(::asLocal), state) }
 
     override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> = with(filter) {
-        val rows = dao.observeFilter(
-            area, kind.name, gramQuery(searchText), searchText?.let(::containsPattern), theme, storageLocation, color, category,
-            sparePart, condition
-        )
-        combine(rows, dao.observeStatus(area, kind.name)) { r, state -> Local(r.map(::asLocal), state) }
-            .distinctUntilChanged().acrossDeviceLock(gate)
+        onChangeOf(area, kind) { state ->
+            val rows = dao.filter(
+                area, kind.name, gramQuery(searchText), searchText?.let(::containsPattern), theme, storageLocation, color, category,
+                sparePart, condition
+            )
+            Local(rows.map(::asLocal), state)
+        }
     }
+
+    /**
+     * Room invalidates per table, so watching `stock` itself would re-read every list on any write to any list.
+     * The list's revision and state move only when this list changes (every write path bumps the revision); only
+     * then is the list read again, once, while other lists' writes cost a single-row query.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> onChangeOf(area: String, kind: StockKind, read: suspend (Long?) -> T): Flow<T> =
+        dao.observeMark(area, kind.name)
+            .distinctUntilChanged()
+            .mapLatest { read(it.state) }
+            .distinctUntilChanged()
+            .acrossDeviceLock(gate)
 
     // Room re-runs the query on every write to the table; only a change to this row goes on.
     override fun observeOne(area: String, kind: StockKind, key: String): Flow<LocalRow?> =
@@ -85,11 +96,29 @@ internal class RoomInventory @Inject constructor(
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
         dao.observeRevision(area, kind.name).map { it ?: 0L }.distinctUntilChanged().acrossDeviceLock(gate)
 
+    // One text per list: the tags are read and written whole, never one page alone.
+    override suspend fun tags(area: String, kind: StockKind): List<String>? =
+        dao.tags(area, kind.name)?.split(TAG_SEPARATOR)?.takeIf { it.isNotEmpty() && it.none(String::isEmpty) }
+
+    override suspend fun rememberTags(area: String, kind: StockKind, tags: List<String>?) {
+        if (tags.isNullOrEmpty()) {
+            dao.forgetTags(
+                area,
+                kind.name
+            )
+        } else {
+            dao.setTags(InventoryTags(area, kind.name, tags.joinToString(TAG_SEPARATOR)))
+        }
+    }
+
+    override suspend fun touch(area: String, kind: StockKind, state: Long) = dao.setStatus(InventoryStatus(area, kind.name, state))
+
     override suspend fun cleanOther(area: String) {
         dao.deleteOtherRows(area)
         dao.deleteOtherStates(area)
         dao.deleteOtherRevisions(area)
         dao.deleteOtherGrams(area)
+        dao.deleteOtherTags(area)
     }
 
     override suspend fun empty() {
@@ -97,8 +126,12 @@ internal class RoomInventory @Inject constructor(
         dao.emptyStates()
         dao.emptyRevisions()
         dao.emptyGrams()
+        dao.emptyTags()
     }
 }
+
+/** An ETag is a quoted string without line breaks: a line break cannot occur inside one. */
+private const val TAG_SEPARATOR = "\n"
 
 private fun asLocal(z: InventoryRow) = with(z) {
     LocalRow(key, content, FilterColumns(searchText, theme, storageLocation, color, category, sparePart, condition), shape)

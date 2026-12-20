@@ -129,6 +129,18 @@ Dateien: `offline/OfflineStore.kt`, `offline/StoreShape.kt`, `data/repository/Fe
 **Schema.** Wer das Room-Schema ändert, erhöht die Fassung, schreibt eine Migration und
 checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 
+**Eine Liste liest nur ihre eigene Änderung.** Room invalidiert je Tabelle; ein Beobachter einer
+Liste beobachtet darum Revision und Stand dieser Liste (`observeMark`) und liest die Zeilen erst,
+wenn sich diese bewegen. Jeder Schreibweg, der Zeilen ändert, erhöht die Revision; eine
+unveränderte Liste vom Server schreibt keine Zeile. Dekodiert werden nur Zeilen, deren Text sich
+geändert hat (`RowDecoder`). Dateien: `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`,
+`offline/AreaLists.kt` · Tests: `TargetedObservationTest`, `StoreObservationTest`
+
+**„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
+gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
+den Ausgang ohne Annahme, gehen die Tags seiner Liste (`ListTags.forget`). Dateien:
+`data/repository/TaggedFetch.kt` (`refreshTagged`), `offline/ListTags.kt`, `datasync/Reconcile.kt` · Tests: `TaggedRefreshTest`
+
 **Kein stilles Überschreiben.** Eine Änderung, die Felder überschreibt oder löscht, trägt die
 Fassung, auf der sie gemacht wurde (`Editing.base`, `If-Match`); ein 409 `edit_conflict` wird
 gehalten (`outbox_held`), nie verworfen, auch beim direkten Versuch (`directWithPrecondition`).

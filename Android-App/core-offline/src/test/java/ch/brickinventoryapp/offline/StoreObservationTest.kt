@@ -39,6 +39,8 @@ import java.util.concurrent.Executors
  *      its rows" (the unreadable row outside the filter is logged)
  *   C  distinctUntilChanged left out of OfflineStore.observeOne and RoomInventory.observeOne → red "one row is
  *      observed without the others" (a change to another row emits the same row again)
+ *   D  OfflineStore.observe decoding with lists.decode instead of its RowDecoder → red "a change decodes only the
+ *      rows that changed" (all four rows decoded again) (not yet run, 20.12.2026)
  */
 @RunWith(RobolectricTestRunner::class)
 class StoreObservationTest {
@@ -114,5 +116,18 @@ class StoreObservationTest {
         store.adopt(names, listOf("Brick"))
         job.join()
         assertEquals(listOf("Plate", null), seen)
+    }
+
+    @Test
+    fun `a change decodes only the rows that changed`() = runBlocking {
+        store.adopt(names, listOf("a", "b", "c"))
+        val views = mutableListOf<List<String>>()
+        val job = launch { store.observe(names).map { it.list }.distinctUntilChanged().take(2).toList(views) }
+        while (views.isEmpty()) yield()
+        decodedOn.clear()
+        store.adopt(names, listOf("a", "b", "c", "d"))
+        job.join()
+        assertEquals(listOf("a", "b", "c", "d"), views.last())
+        assertEquals("only the new row is parsed", 1, decodedOn.size)
     }
 }

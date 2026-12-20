@@ -357,6 +357,9 @@ public class OfflineStore(
     /** What the server did not take over, until the user decides. */
     public val held: HeldEdits = HeldEdits(outbox, queue, ::area, current)
 
+    /** The server's page tags of the stored lists, for refreshing them conditionally. */
+    public val tags: ListTags = ListTags(stock, lists)
+
     /** The valid area, scattered; null = not signed in, then nothing is stored. */
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
@@ -375,7 +378,7 @@ public class OfflineStore(
             areaId == null -> flowOf(Local(emptyList(), null))
             filter == FilterColumns() -> stock.observe(areaId, domain.kind)
             else -> stock.observe(areaId, domain.kind, filter)
-        }.map { rows -> lists.decode(domain, rows).let { l -> l.copy(list = arrange(l.list)) } }
+        }.decodedBy(lists.decoder(domain)).map { l -> l.copy(list = arrange(l.list)) }
     }.flowOn(background)
 
     /** One row of [domain] by its key, without reading the whole list; null while there is none. */
@@ -409,8 +412,11 @@ public class OfflineStore(
         return lists.decode(domain, stock.filter(areaId, domain.kind, filter))
     }
 
-    /** Take over the server's whole list; whatever is still waiting lies over it again afterwards. */
-    public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null) {
+    /**
+     * Take over the server's whole list; whatever is still waiting lies over it again afterwards. [tags] are the
+     * server's ETags of the pages it came in; without them (a list not fetched conditionally) the old ones go.
+     */
+    public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null, tags: List<String>? = null) {
         val areaId = area ?: area() ?: return
         stock.cleanOther(areaId)
         // Under the lock: a buffer() between reading the outbox and
@@ -419,7 +425,10 @@ public class OfflineStore(
             val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
             var together = list
             for (w in waiting) together = domain.apply(together, w)
+            // Tags first gone, then the rows, then the new tags: a death in between leaves no tag for rows it did not name.
+            stock.rememberTags(areaId, domain.kind, null)
             stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
+            if (tags != null) stock.rememberTags(areaId, domain.kind, tags)
         }
     }
 
@@ -458,6 +467,12 @@ public class OfflineStore(
 }
 
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
+
+/** One decoder per collection: its cache lives as long as the observer, never shared between two. */
+private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> RowDecoder<T>): Flow<Local<T>> = flow {
+    val d = decoder()
+    collect { emit(d.decode(it)) }
+}
 
 /**
  * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition

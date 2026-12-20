@@ -13,6 +13,8 @@ import ch.brickinventoryapp.contract.HoldingCleared
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetRequest
 import ch.brickinventoryapp.contract.MoveSetResponse
+import ch.brickinventoryapp.contract.OutboxBatchRequest
+import ch.brickinventoryapp.contract.OutboxBatchResponse
 import ch.brickinventoryapp.contract.PartsResponse
 import ch.brickinventoryapp.contract.PdfJobRequest
 import ch.brickinventoryapp.contract.PdfJobResponse
@@ -128,6 +130,8 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Query("page_size") pageSize: Int? = null,
         /** Storage location — its own parameter, not part of the search (see server). */
         @Query("storage") storage: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<SetsResponse>
 
     @GET("api/v2/sets/{setNumber}")
@@ -213,6 +217,8 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Query("condition") condition: String? = null,
         @Query("sort") sort: String? = null,
         @Query("accounts") accounts: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<WantedListResponse>
 
     @POST("api/v2/wanted")
@@ -328,4 +334,13 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     public suspend fun deleteOwnInventory(
         @Body proof: SecondFactorRequest,
     ): Response<HoldingCleared>
+
+    /**
+     * The outbox's waiting edits in one request: each item is the single request it stands for, with its own
+     * Idempotency-Key, and gets its own status and body back (Reconcile, BatchSender).
+     */
+    @POST("api/v2/outbox/batch")
+    public suspend fun postOutboxBatch(
+        @Body request: OutboxBatchRequest,
+    ): Response<OutboxBatchResponse>
 }

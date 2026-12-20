@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PartListsExport
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.domain.PdfStep
@@ -17,6 +19,7 @@ import ch.brickinventoryapp.parts.ui.PartListsSource
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.PlSet
 import ch.brickinventoryapp.parts.ui.normalized
+import ch.brickinventoryapp.parts.ui.screens.buildListsGroups
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
@@ -28,6 +31,7 @@ import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 import ch.brickinventoryapp.uistate.withoutError
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -50,6 +55,8 @@ public class PartListViewModel @Inject constructor(
     private val source: PartListsSource,
     private val export: PartListsExport,
     private val wanted: SavedStateHandle,
+    /** Grouping thousands of rows with an ICU collator stays off the main thread. */
+    @param:Dispatcher(BrickDispatchers.Default) private val default: CoroutineDispatcher,
 ) : ViewModel(), PartListActions, PartListPdfActions {
 
     public val state: StateFlow<AppUiState> = session.state
@@ -112,6 +119,7 @@ public class PartListViewModel @Inject constructor(
         it.copy(
             sets = emptyList(),
             parts = emptyList(),
+            groups = emptyList(),
             status = null,
             generated = false,
             removed = null
@@ -129,7 +137,7 @@ public class PartListViewModel @Inject constructor(
         if (input.isNotBlank()) addAdd(input)
         val start = _uiState.value
         if (start.sets.isEmpty() || start.generating.loading) return
-        setList { it.copy(generating = Load.Loads, generated = false, parts = emptyList()) }
+        setList { it.copy(generating = Load.Loads, generated = false, parts = emptyList(), groups = emptyList()) }
         viewModelScope.launch {
             val server = session.state.value.serverUrl
             val combined = linkedMapOf<String, PlPart>()
@@ -164,7 +172,8 @@ public class PartListViewModel @Inject constructor(
                     Message.Quantity(R.plurals.partslist_summary_parts, piece)
                 )
             )
-            _uiState.update { it.copy(parts = parts, status = status, generating = Load.Data(Unit), generated = true) }
+            val groups = withContext(default) { buildListsGroups(parts) }
+            _uiState.update { it.copy(parts = parts, groups = groups, status = status, generating = Load.Data(Unit), generated = true) }
         }
     }
 
@@ -192,7 +201,8 @@ public class PartListViewModel @Inject constructor(
                     listOf(missingPiece, Message.Quantity(R.plurals.partslist_owned_missing_distinct, missing.size))
                 )
             }
-            _uiState.update { it.copy(parts = newValue, stock = Operation.Done, status = status) }
+            val groups = withContext(default) { buildListsGroups(newValue) }
+            _uiState.update { it.copy(parts = newValue, groups = groups, stock = Operation.Done, status = status) }
         }
     }
 

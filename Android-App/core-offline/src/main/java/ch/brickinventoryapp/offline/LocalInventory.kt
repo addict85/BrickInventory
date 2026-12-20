@@ -72,6 +72,16 @@ public interface LocalInventory {
     /** A mark that changes with every write that changes rows of [kind]; first the current one. */
     public fun observeRevision(area: String, kind: StockKind): Flow<Long>
 
+    /**
+     * The server's tags (ETag) of the pages the stored list was built from, in page order; null when unknown.
+     * [rememberTags] with null forgets them, so the next refresh asks without a condition.
+     */
+    public suspend fun tags(area: String, kind: StockKind): List<String>?
+    public suspend fun rememberTags(area: String, kind: StockKind, tags: List<String>?)
+
+    /** The server confirmed the list unchanged: only its [state] moves, no row is written. */
+    public suspend fun touch(area: String, kind: StockKind, state: Long)
+
     /** Delete everything that does not belong to [area] — on the device only one account is ever signed in. */
     public suspend fun cleanOther(area: String)
     public suspend fun empty()

@@ -74,6 +74,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.parts.ui.ColorGroup
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
@@ -198,7 +199,7 @@ class AccessibilityTest {
         )
         show {
             PartsListScreen(
-                PartListUiState(parts = listOf(part), generated = true),
+                PartListUiState(parts = listOf(part), groups = listOf(ColorGroup(part.colorName, listOf(part))), generated = true),
                 serverUrl = "",
                 imageLoader = images,
                 onScanBarcode = {},

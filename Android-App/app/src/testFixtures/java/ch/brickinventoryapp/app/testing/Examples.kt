@@ -124,7 +124,9 @@ object Examples {
                             ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
                         override fun open(chooserTitle: String) = Unit
                     },
-                    handle
+                    handle,
+                    // The examples run on the main looper; grouping there keeps them deterministic.
+                    kotlinx.coroutines.Dispatchers.Main,
                 )
             )
 

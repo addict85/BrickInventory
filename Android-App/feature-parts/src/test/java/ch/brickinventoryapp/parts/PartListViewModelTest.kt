@@ -40,6 +40,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
 
 /**
@@ -65,8 +67,14 @@ import java.io.File
  *      (not locally runnable, to be checked in CI)
  *   G  openPdf() without `export.open(chooserTitle)` → red “a finished PDF is offered once …”
  *      („The finished list goes to the chooser once“)
+ *   H  createNow() without `groups = groups` (the screen would get no groups) → red “the ViewModel hands the
+ *      screen the list grouped by color”; loadInventory() without it → red there in its second half
+ *      (not yet run, 20.12.2026)
+ *
+ * Robolectric: the grouping sorts with ICU's collator, which a plain JVM test does not have.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class PartListViewModelTest {
 
     private val tick = StandardTestDispatcher()
@@ -119,7 +127,7 @@ class PartListViewModelTest {
         source: Source = Source(),
         export: Export = Export(ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))),
         wanted: SavedStateHandle = SavedStateHandle(),
-    ) = PartListViewModel(t.session, t.hints, source, export, wanted).also { created += it }
+    ) = PartListViewModel(t.session, t.hints, source, export, wanted, tick).also { created += it }
 
     private fun part(nr: String, quantity: Int, color: String = "Rot") =
         PlPart(partNumber = nr, partName = nr, colorName = color, colorHex = null, quantity = quantity, imageUrl = null)
@@ -140,6 +148,21 @@ class PartListViewModelTest {
         assertEquals(listOf("3001"), z.parts.map { it.partNumber })
         assertEquals("The name from the catalog stands at the set", listOf("Name 21318-1"), z.sets.map { it.name })
         assertEquals(listOf("21318-1"), source.asked)
+    }
+
+    @Test
+    fun `the ViewModel hands the screen the list grouped by color`() = runTest(tick) {
+        val source = Source(mapOf("21318-1" to listOf(part("3002", 1, "Rot"), part("3001", 2, "Blau"), part("3003", 1, "Rot"))))
+        val vm = vm(source)
+        vm.createNow("21318")
+        advanceUntilIdle()
+        val groups = vm.uiState.value.groups
+        assertEquals(listOf("Blau", "Rot"), groups.map { it.color })
+        assertEquals(listOf("3002", "3003"), groups.last().parts.map { it.partNumber })
+        source.stock = vm.uiState.value.parts.map { it.copy(present = 1) }
+        vm.loadInventory()
+        advanceUntilIdle()
+        assertEquals("the stock reaches the groups too", listOf(1, 1), vm.uiState.value.groups.last().parts.map { it.present })
     }
 
     @Test

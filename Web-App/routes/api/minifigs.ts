@@ -4,27 +4,48 @@ import { csvReceive } from '../../src/http/fileUpload';
 import type { CsvImportReport } from '../../src/contract/csvFormat';
 import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
-import { contractRouter, ifMatchOf } from '../../src/http/contractRouter';
+import { contractRouter, ifMatchOf, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
-export function buildMinifigsRouter(
-  d: Pick<
-    Services,
-    | 'settings'
-    | 'jobQueue'
-    | 'household'
-    | 'account'
-    | 'login'
-    | 'accesses'
-    | 'finances'
-    | 'inventory'
-    | 'storageLocations'
-    | 'minifigs'
-    | 'collection'
-  >,
-) {
+export type MinifigsDeps = Pick<
+  Services,
+  | 'settings'
+  | 'jobQueue'
+  | 'household'
+  | 'account'
+  | 'login'
+  | 'accesses'
+  | 'finances'
+  | 'inventory'
+  | 'storageLocations'
+  | 'minifigs'
+  | 'collection'
+>;
+
+export async function postMinifigs(d: MinifigsDeps, req: ContractRequest<'POST /api/v2/minifigs'>) {
+  const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
+  const result = await d.minifigs.addManualMinifig(owner, req.input);
+  return { ...result };
+}
+
+export async function putMinifigs(d: MinifigsDeps, req: ContractRequest<'PUT /api/v2/minifigs/:figNumber'>) {
+  // Without the parameter the own account.
+  const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
+  const r = await d.minifigs.updateManualMinifig(owner, req.pathArgs.figNumber, req.input, ifMatchOf(req));
+  return { ...r };
+}
+
+export async function deleteMinifigs(d: MinifigsDeps, req: ContractRequest<'DELETE /api/v2/minifigs/:figNumber'>) {
+  // Without the parameter the own account.
+  const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
+  const deleted = await d.collection.deleteMinifig(owner, req.pathArgs.figNumber, ifMatchOf(req));
+  if (deleted === null) notFound('minifig_not_manual');
+  return { trash: [deleted] };
+}
+
+export function buildMinifigsRouter(d: MinifigsDeps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   router.endpoint('GET /api/v2/minifigs', async req => {
@@ -33,19 +54,8 @@ export function buildMinifigsRouter(
     return { figs: r.figs, total: r.total };
   });
 
-  router.endpoint('POST /api/v2/minifigs', async req => {
-    const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
-    const result = await d.minifigs.addManualMinifig(owner, req.input);
-    return { ...result };
-  });
-
-  router.endpoint('PUT /api/v2/minifigs/:figNumber', async req => {
-    // Without the parameter the own account.
-    const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
-    const fig = req.pathArgs.figNumber;
-    const r = await d.minifigs.updateManualMinifig(owner, fig, req.input, ifMatchOf(req));
-    return { ...r };
-  });
+  router.endpoint('POST /api/v2/minifigs', req => postMinifigs(d, req));
+  router.endpoint('PUT /api/v2/minifigs/:figNumber', req => putMinifigs(d, req));
 
   // Hits all rows of the minifig in the write scope: the minifig is meant, not a row.
   router.endpoint('PUT /api/v2/minifigs/:figNumber/storage', async req => {
@@ -59,13 +69,7 @@ export function buildMinifigsRouter(
     return { storage: location, changed: n };
   });
 
-  router.endpoint('DELETE /api/v2/minifigs/:figNumber', async req => {
-    // Without the parameter the own account.
-    const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
-    const deleted = await d.collection.deleteMinifig(owner, req.pathArgs.figNumber, ifMatchOf(req));
-    if (deleted === null) notFound('minifig_not_manual');
-    return { trash: [deleted] };
-  });
+  router.endpoint('DELETE /api/v2/minifigs/:figNumber', req => deleteMinifigs(d, req));
 
   router.endpoint('GET /api/v2/minifigs/manual', async req => {
     const ab = new Degradations();

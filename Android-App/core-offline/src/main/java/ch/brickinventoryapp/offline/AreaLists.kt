@@ -50,10 +50,39 @@ internal class AreaLists(
     fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
         val read = l.list.mapNotNull { z -> decodeOne(domain, z) }
         val discarded = l.list.size - read.size
-        if (discarded > 0) log("Store ${domain.kind}: $discarded of ${l.list.size} rows unreadable, discarded")
+        if (discarded > 0) reportUnreadable(domain, discarded, l.list.size)
         return Local(read, l.state, discarded)
     }
 
+    fun reportUnreadable(domain: Domain<*>, discarded: Int, of: Int) =
+        log("Store ${domain.kind}: $discarded of $of rows unreadable, discarded")
+
     fun <T : Any> decodeOne(domain: Domain<T>, z: LocalRow): T? =
         runCatching { domain.form.decode(json, z.content, z.shape) }.getOrNull()
+
+    fun <T : Any> decoder(domain: Domain<T>): () -> RowDecoder<T> = { RowDecoder(domain, this) }
+}
+
+/**
+ * Decodes a list again after a change, but parses only rows whose text changed: an edit of one part in a list
+ * of 20,000 decodes one row, the others come from the previous emission. Rows that are gone leave the cache.
+ */
+internal class RowDecoder<T : Any>(private val domain: Domain<T>, private val lists: AreaLists) {
+    private var known: Map<String, Pair<LocalRow, T?>> = emptyMap()
+
+    fun decode(l: Local<LocalRow>): Local<T> {
+        val next = HashMap<String, Pair<LocalRow, T?>>(l.list.size * 2)
+        val read = ArrayList<T>(l.list.size)
+        for (z in l.list) {
+            val before = known[z.key]
+            val value = if (before != null && before.first == z) before.second else lists.decodeOne(domain, z)
+            next[z.key] = z to value
+            value?.let(read::add)
+        }
+        known = next
+        val discarded = l.list.size - read.size
+        return Local(read, l.state, discarded).also {
+            if (discarded > 0) lists.reportUnreadable(domain, discarded, l.list.size)
+        }
+    }
 }

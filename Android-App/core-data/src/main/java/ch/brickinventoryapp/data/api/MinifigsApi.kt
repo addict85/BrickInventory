@@ -33,6 +33,8 @@ public interface MinifigsQueryApi {
         @Query("set_number") setNumber: String? = null,
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<MinifigsResponse>
 }
 
@@ -91,6 +93,8 @@ public interface MinifigsApi : MinifigsQueryApi {
     public suspend fun getManualMinifigs(
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<ManualFigsResponse>
 
     @GET("api/v2/minifigs/stats")

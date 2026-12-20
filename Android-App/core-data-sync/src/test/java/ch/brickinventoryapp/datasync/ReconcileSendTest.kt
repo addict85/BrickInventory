@@ -38,6 +38,9 @@ import org.junit.Test
  *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)
+ *   (20.12.2026, not yet run) heads() taking every item instead of the first per entry → red “later keeps the item
+ *      and holds back only its own entry” (k-3001-b is sent); jobRun returning on the first „later“ as before → red
+ *      there too (10305-1 not sent); STOP_AFTER_LATER check removed → red “two later answers in a row end the run”
  *
  * Counter-checks named, not yet measured:
  *   `adoptCreated(area)` struck before the run in `send()` → red “a created set is adopted once …” (only "new")
@@ -120,15 +123,28 @@ class ReconcileSendTest {
     }
 
     @Test
-    fun `later keeps the item in front and counts the attempt`() = runBlocking {
+    fun `later keeps the item and holds back only its own entry`() = runBlocking {
         bench.enqueue(part)
+        bench.enqueue(part.copy(change = QuantityChange(5)), key = "k-3001-b")
         bench.enqueue(Editing.SetQuantity("10305-1", 1))
         bench.sender.answer("3001", SendOutcome.Later)
         val (outcome, events) = runWithEvents()
-        assertEquals(ReconcileOutcome.LATER, outcome)
-        assertEquals("what stands behind waits", listOf("3001"), bench.sender.sent.map { it.first })
+        assertEquals("the waiting item is tried again later", ReconcileOutcome.LATER, outcome)
+        assertEquals("another entry passes, the same entry waits", listOf("3001", "10305-1"), bench.sender.sent.map { it.first })
         assertEquals(listOf(1, 0), bench.waiting().map { it.attempts })
-        assertEquals("nothing changed, nothing reloads", emptyList<ReconcileEvent>(), events)
+        assertEquals(listOf("k-3001", "k-3001-b"), bench.waiting().map { it.key })
+        assertEquals("only the passed entry's list reloads", listOf(ReconcileEvent.Sent(setOf(StockKind.SETS))), events)
+    }
+
+    @Test
+    fun `two later answers in a row end the run`() = runBlocking {
+        bench.enqueue(part)
+        bench.enqueue(Editing.SetQuantity("10305-1", 1))
+        bench.enqueue(Editing.SetQuantity("21330-1", 1))
+        bench.sender.answer("3001", SendOutcome.Later)
+        bench.sender.answer("10305-1", SendOutcome.Later)
+        assertEquals(ReconcileOutcome.LATER, run())
+        assertEquals("no network: the third entry is not tried", listOf("3001", "10305-1"), bench.sender.sent.map { it.first })
     }
 
     @Test

@@ -17,6 +17,10 @@ const ALLOWED = {
   'PasskeyOptions options.*': 'WebAuthn options: the browser API defines them, the server passes them through',
   'Diagnose *': 'diagnostics an admin reads raw; no client renders their fields',
   'ImportRow vars.*': 'placeholder values of a message text, interpolated by key in every client',
+  'POST /api/v2/outbox/batch requestBody.items.body.*':
+    "the body of the route the item names, checked against that route's own input schema (routes/api/outbox.ts)",
+  'OutboxBatchResponse results.body':
+    "the answer of the route the item names (its response or ErrorBody), read with that route's own types",
 };
 
 /** The allow-list entry that covers a place, if any. @param {string} place @param {Record<string, string>} allowed */

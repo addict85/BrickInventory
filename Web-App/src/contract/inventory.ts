@@ -13,6 +13,7 @@ import {
   CONDITION,
   query,
   Q,
+  CALLERS,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
 /** One account or several, separated by commas (storage locations via the household). */
@@ -150,7 +151,46 @@ const AcquisitionChange = z.strictObject({
     .meta({ deprecated: true, description: 'not evaluated: the owner comes from the row' }),
 });
 
+/** The app's offline outbox, several waiting edits in one request (routes/api/outbox.ts). Each item is the single
+ * request it stands for: method, path with query, body, If-Match and its own Idempotency-Key. */
+const OutboxBatchRequest = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        // The rule of the Idempotency-Key header (src/idempotency/service.ts KEY_PATTERN).
+        key: z.string().regex(/^[A-Za-z0-9._:-]{1,100}$/),
+        method: z.enum(['POST', 'PUT', 'DELETE']),
+        path: z
+          .string()
+          .max(600)
+          .regex(/^\/api\/v2\/[^#]*$/),
+        body: z.record(z.string(), z.unknown()).optional(),
+        if_match: z.string().max(40).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+
+/** One result per item, in the order sent: the status and body the single request would have answered. */
+export const OutboxBatchResponse = z.looseObject({
+  success: z.literal(true),
+  results: z.array(
+    z.looseObject({
+      key: z.string(),
+      status: z.number().int(),
+      body: z.unknown(),
+    }),
+  ),
+});
+
 export const routes = {
+  'POST /api/v2/outbox/batch': {
+    access: 'login',
+    clients: CALLERS.appDevice,
+    input: OutboxBatchRequest,
+    response: OutboxBatchResponse,
+  },
   'GET /api/v2/sets/:setNumber/acquisitions': {
     access: 'login',
     small: true,
