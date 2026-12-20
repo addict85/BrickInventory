@@ -30,7 +30,8 @@ Das Bedrohungsmodell, die Schutzmassnahmen und die bewusst getragenen Restrisike
 [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); was dort als Restrisiko steht, ist bekannt. Dazu gehören
 die Ausnahme bekannter Adressen von der Sperre je Adresse (Sperre je Name und Tagesgrenze gelten
 weiter), die fehlende Sperrlistenprüfung der Android-App unter einem privaten Zertifikats-Pin und
-dass die App-Sperre nur die Oberfläche verdeckt (die Datenschlüssel hängen an der Gerätesperre).
+dass die App-Sperre ohne „strenge Sperre“ nur die Oberfläche verdeckt (die Datenschlüssel hängen
+dann an der Gerätesperre; neu installiert mit Displaysperre ist die strenge Sperre an).
 Die Abläufe von Anmeldung, Kopplung, signierten Anfragen und Freigaben zeigt
 [`docs/security-flows.md`](docs/security-flows.md).
 
@@ -47,4 +48,5 @@ accepted residual risks are documented (in German) in `docs/SICHERHEIT.md`, the 
 request-signing and sharing flows in `docs/security-flows.md`. Known trade-offs include: addresses
 the owner signed in from are exempt from the per-address login lock (the per-name lock and the
 daily limit still apply); the Android app does not check revocation under a private certificate
-pin; the app lock only covers the UI, the data keys depend on the device lock.
+pin; without the strict lock (on by default for a fresh install with a screen lock) the app lock only
+covers the UI and the data keys depend on the device lock.
