@@ -24,8 +24,8 @@ import org.junit.Test
  *   heads() not deduplicating by entry → red “the first edit of every entry goes out together” (both 3001 edits in
  *      the first batch)
  *   jobRun ignoring sendBatch (always single) → red there (no batch recorded)
- *   `batch = batch && fresh.size == 1` → `batch = true` (retrying the missing route every round) → not red, only slower;
- *      a null from sendBatch not falling back → red “an older server gets the edits one by one” (nothing sent)
+ *   `run.batch = run.batch && group.size == 1` struck (retrying the missing route every round) → red “an older server
+ *      gets the edits one by one” (asked twice); a null from sendBatch not falling back → red there (nothing sent)
  *   accepted() ignoring adoptAccepted (always reloading) → red “an accepted edit whose row is up to date reloads nothing”
  *   a whole batch „later“ not ending the run → red “a batch that fails as a whole ends the run” (a second batch)
  *   round() without take(MAX_BATCH) → red “a batch holds at most the server's limit” (51 items in one request)
@@ -51,10 +51,12 @@ class OutboxBatchTest {
     @Test
     fun `an older server gets the edits one by one`() = runBlocking {
         bench.enqueue(part)
+        bench.enqueue(part.copy(change = QuantityChange(5)), key = "k-3001-b")
         bench.enqueue(Editing.SetQuantity("10305-1", 1))
         assertEquals(ReconcileOutcome.DONE, bench.reconcile.send())
         assertEquals(emptyList<List<String>>(), bench.sender.batches)
-        assertEquals(listOf("3001", "10305-1"), bench.sender.sent.map { it.first })
+        assertEquals(listOf("3001", "3001", "10305-1"), bench.sender.sent.map { it.first })
+        assertEquals("the missing route is asked for once per run, not every round", 1, bench.sender.batchAsked)
     }
 
     @Test

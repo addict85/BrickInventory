@@ -11,6 +11,7 @@ import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
 import ch.brickinventoryapp.offline.room.StockGate
+import ch.brickinventoryapp.offline.room.searchGrams
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -49,7 +50,8 @@ import java.util.UUID
  * Counter-checks for 6 → 7 (18.12.2026, not yet run): the backfill of stock_grams left out → red „version 6 becomes
  * 7 …“ (the stored part is not found by „001“); GRAMS_TABLE_7 with another column order → red there too (Room's check).
  * Counter-checks for 7 → 8 (20.12.2026, not yet run): MIGRATION_7_8 left out of MIGRATIONS → red „version 7 becomes
- * 8 …“ (no path from 7 to 8); its table without the primary key → red there too (Room's schema check).
+ * 8 …“ (no path from 7 to 8); its table without the primary key → red there too (Room's schema check). The
+ * version-7 sample without its stock_grams row → red at „every earlier version …“ (POLIZEI finds nothing, 20.12.2026).
  * A change to the schema of the newest version is no use as a counter-check: Room
  * rewrites it when compiling.
  */
@@ -113,6 +115,13 @@ class StockMigrationTest {
                             "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
                         arrayOf(set)
                     )
+                    // From version 7 on the app writes the index pieces with the row; a database of 7 holds them.
+                    if (v >= 7) {
+                        old.execSQL(
+                            "INSERT INTO stock_grams (area, kind, `key`, grams) VALUES ('a', 'SETS', '10002-1', ?)",
+                            arrayOf(searchGrams("10002-1 polizeiwache"))
+                        )
+                    }
                 } else if (v >= 3) {
                     old.execSQL(
                         "INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +

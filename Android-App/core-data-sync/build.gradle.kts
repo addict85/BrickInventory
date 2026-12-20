@@ -84,13 +84,13 @@ tasks.withType<Test>().configureEach {
 
 // pitest (build-logic, Mutation.kt) on the outbox logic. Most tests need Robolectric or the test server, which
 // pitest's minions do not run, so only the outbox's JVM tests are named. The WorkManager worker runs only on a
-// device; its decisions stand in Reconcile and outboxResult, which are mutated. Test strength measured 17.12.2026
-// at 82 % (many mutants time out, which varies with the runner's load), rounded down by two points.
+// device; its decisions stand in Reconcile and outboxResult, which are mutated. The batch's JVM tests belong to the
+// list, else its code counts as covered but unchecked. Many mutants time out, which varies with the runner's load.
 mutation {
     targetClasses.add("ch.brickinventoryapp.datasync.*")
     excludedClasses.addAll("ch.brickinventoryapp.datasync.OutboxWorker", "ch.brickinventoryapp.datasync.OutboxWorker$*",
         "ch.brickinventoryapp.datasync.OutboxWorker_*", "ch.brickinventoryapp.datasync.WorkManager*")
     targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
-        "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest").map { "ch.brickinventoryapp.datasync.$it" })
+        "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest", "OutboxBatchTest", "BatchItemsTest").map { "ch.brickinventoryapp.datasync.$it" })
     threshold.set(80)
 }
