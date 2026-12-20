@@ -43,7 +43,6 @@ include(":app")
 // Dependencies only in this direction: app → feature-* → core-*; no area knows another. The allowed
 // edges have one source: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck), described in docs/MODULES.md.
 include(":core-model")
-include(":core-log")
 include(":core-ui-state")
 include(":core-contract")
 include(":core-resources")

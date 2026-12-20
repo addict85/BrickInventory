@@ -24,8 +24,8 @@ android {
 
 dependencies {
     implementation(project(":core-model"))
-    // Logging: vault warnings only in the debug build.
-    implementation(project(":core-log"))
+    // Logging (AppLog): vault warnings only in the debug build.
+    implementation(project(":core-resources"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)

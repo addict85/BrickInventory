@@ -147,7 +147,6 @@ dependencies {
     implementation(project(":core-data-sync"))
     implementation(project(":core-data-share"))
     implementation(project(":core-data-api"))
-    implementation(project(":core-log"))
     // NetworkPolicy.
     implementation(project(":core-network"))
     implementation(project(":core-security"))

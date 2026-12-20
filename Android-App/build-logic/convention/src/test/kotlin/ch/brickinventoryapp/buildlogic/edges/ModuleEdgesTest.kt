@@ -32,6 +32,8 @@ private const val WIRE = "core-data, core-data-account, core-data-collection, co
  *      branches as above: core-data-collection added to cores["core-data-parts"] or core-data-parts to
  *      cores["core-data"] → red there; an area module removed from `implemented` → red „a test with core-data-api
  *      reaches core-data through Hilt“; one removed from depthCores → red „no area knows network, vault or data layer“
+ *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
+ *      (the merged stem `log` of core-resources counts as outside)
  */
 class ModuleEdgesTest {
 
@@ -120,7 +122,7 @@ class ModuleEdgesTest {
 
     @Test
     fun `vault and network rules do not know each other`() = assertRows(listOf(
-        edge("core-security", "core-log") to null,
+        edge("core-security", "core-resources") to null,
         edge("core-security", "core-network") to "layering of the core modules: core-security depends on core-network",
         edge("core-network", "core-security") to "layering of the core modules: core-network depends on core-security",
         edge("core-security", "core-network", "testImplementation") to null,
@@ -176,8 +178,15 @@ class ModuleEdgesTest {
             ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
         )
         assertEquals(
-            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.uiinventory"),
+            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.uiinventory"),
             ModuleEdges.packageViolations("core-ui-inventory", listOf("main/java/ch/brickinventoryapp/uiinventory", "main/java/ch/brickinventoryapp/ui")),
+        )
+        // A merged module keeps the stem of the module it took in, and only that one.
+        assertEquals(
+            listOf("core-resources: src/main/java/ch/brickinventoryapp/ui lies outside the package stems " +
+                "ch.brickinventoryapp.log, ch.brickinventoryapp.resources"),
+            ModuleEdges.packageViolations("core-resources", listOf("main/java/ch/brickinventoryapp/log", "main/java/ch/brickinventoryapp/resources",
+                "main/java/ch/brickinventoryapp/ui")),
         )
     }
 
