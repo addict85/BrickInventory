@@ -84,12 +84,14 @@ function gridImage(s) {
   return imageTag({ src: thumb || src, alt: '', orig: imgUrl(fullUrl(src)), fade: true, ph: 'set' });
 }
 
-/** The last purchase, not the import day (the same for every set). @param {Tile} s @param {string} buyFmt */
+/** The last purchase, not the import day (the same for every set). A gift was not bought: next to its
+ * badge „Gekauft“ contradicted it. @param {Tile} s @param {string} buyFmt */
 function gridBuyText(s, buyFmt) {
   const buys = Number(s.acq_count) || 0;
-  return buys > 1
-    ? html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> <span class="tile-date-value">${buyFmt}</span>`
-    : html`<span class="tile-date-word">${tRaw('detail.added')}</span> <span class="tile-date-value">${buyFmt}</span>`;
+  if (buys > 1)
+    return html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> <span class="tile-date-value">${buyFmt}</span>`;
+  const word = isGift(s.avg_purchase_price ?? s.max_purchase_price) ? 'gallery.card.received' : 'detail.added';
+  return html`<span class="tile-date-word">${tRaw(word)}</span> <span class="tile-date-value">${buyFmt}</span>`;
 }
 
 /** @param {Tile} s @param {unknown} condBadge @param {boolean} unknown */

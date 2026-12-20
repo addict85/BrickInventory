@@ -273,6 +273,7 @@ window.I18N_EN = {
   'common.condition_badge_new': 'New',
   'gallery.card.bought': 'Bought on',
   'gallery.card.purchases': '{n} purchases, last',
+  'gallery.card.received': 'Received',
   'common.reset_filter': 'Reset filters',
   'gallery.no_results_filter': 'No sets match this filter',
   'common.delete': 'Delete',

@@ -254,6 +254,7 @@ window.I18N_FR = {
   'common.condition_badge_new': 'Neuf',
   'gallery.card.bought': 'Acheté le',
   'gallery.card.purchases': '{n} achats, le dernier',
+  'gallery.card.received': 'Reçu',
   'common.reset_filter': 'Réinitialiser les filtres',
   'gallery.no_results_filter': 'Aucun set ne correspond à ce filtre',
   'common.delete': 'Supprimer',

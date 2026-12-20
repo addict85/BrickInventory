@@ -277,6 +277,7 @@ window.I18N_DE = {
   'common.condition_badge_new': 'Neuware',
   'gallery.card.bought': 'Gekauft am',
   'gallery.card.purchases': '{n} Käufe, zuletzt',
+  'gallery.card.received': 'Erhalten',
   'common.reset_filter': 'Filter zurücksetzen',
   'gallery.no_results_filter': 'Keine Sets passen zu diesem Filter',
   'common.delete': 'Löschen',

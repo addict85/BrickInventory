@@ -253,6 +253,7 @@ window.I18N_IT = {
   'common.condition_badge_new': 'Nuovo',
   'gallery.card.bought': 'Acquistato il',
   'gallery.card.purchases': '{n} acquisti, l’ultimo',
+  'gallery.card.received': 'Ricevuto',
   'common.reset_filter': 'Reimposta filtri',
   'gallery.no_results_filter': 'Nessun set corrisponde a questo filtro',
   'common.delete': 'Elimina',
