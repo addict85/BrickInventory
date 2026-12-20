@@ -120,7 +120,7 @@ class ColorRolesTest {
     }
 
     /**
-     * The loading skeleton (Skeleton.kt) draws skeletonTone on background.
+     * The loading skeleton (Skeleton.kt) draws skeletonTone on the page background (surfaceContainerLow).
      * Counter-check: skeletonTone returning surfaceVariant →
      * red „Ladekacheln heben sich …“ (classic 1.05, brick 1.03, `farbfaecher` 1.05, `noppe` 1.07).
      */
@@ -128,7 +128,7 @@ class ColorRolesTest {
     fun `loading tiles stand out from the background`() {
         val error = mutableListOf<String>()
         for (f in versions) {
-            val k = Contrast.ratio(skeletonTone(f.schema).toArgb(), f.schema.background.toArgb())
+            val k = Contrast.ratio(skeletonTone(f.schema).toArgb(), f.schema.surfaceContainerLow.toArgb())
             if (k < SKELETON_CONTRAST) error += "${f.name} %.2f".format(k)
         }
         assertTrue("loading tiles too pale: $error", error.isEmpty())

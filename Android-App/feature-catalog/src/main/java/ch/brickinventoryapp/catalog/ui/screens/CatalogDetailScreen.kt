@@ -334,7 +334,7 @@ private val IMAGE_AT_MOST = 480.dp
 private fun CatalogTable(detail: CatalogDetailView, wanted: WantedItemView?) {
     Card(
         shape = Shapes.card,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(Modifier.padding(Spacing.edge), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             CatalogDetailRow(stringResource(R.string.catalog_detail_year),   detail.year?.toString() ?: "—")

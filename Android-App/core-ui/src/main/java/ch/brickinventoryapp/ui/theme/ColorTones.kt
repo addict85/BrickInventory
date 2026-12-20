@@ -44,11 +44,11 @@ private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): C
 }
 
 /**
- * Base tone of the loading tiles (Skeleton.kt), measured against the background
- * instead of surface: surfaceVariant and even surfaceContainerHighest sat only
- * 1.03–1.18:1 above background in the light designs, the tiles were barely visible.
+ * Base tone of the loading tiles (Skeleton.kt), mixed from the page background the screens really draw
+ * (surfaceContainerLow, the scaffolds' container): surfaceVariant and even surfaceContainerHighest sat only
+ * 1.03–1.18:1 above it in the light designs, the tiles were barely visible.
  */
-internal fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
+internal fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.surfaceContainerLow, s.onSurface, share)
 
 /** Contrast ratio per WCAG 2 (1 to 21). */
 public fun contrast(a: Color, b: Color): Float {

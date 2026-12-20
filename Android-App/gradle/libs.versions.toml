@@ -129,6 +129,9 @@ androidx-ui                         = { group = "androidx.compose.ui",        na
 androidx-ui-graphics                = { group = "androidx.compose.ui",        name = "ui-graphics" }
 androidx-ui-tooling-preview         = { group = "androidx.compose.ui",        name = "ui-tooling-preview" }
 androidx-material3                  = { group = "androidx.compose.material3", name = "material3" }
+# Tab frame and two-pane view (TabFrame, ListAndDetail); versions from the Compose BOM.
+androidx-material3-adaptive-navigation-suite = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite" }
+androidx-material3-adaptive-layout  = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout" }
 androidx-material-icons-extended    = { group = "androidx.compose.material",  name = "material-icons-extended" }
 androidx-navigation-compose         = { group = "androidx.navigation",        name = "navigation-compose",                version.ref = "navigationCompose" }
 hilt-android                        = { group = "com.google.dagger",          name = "hilt-android",                      version.ref = "hilt" }

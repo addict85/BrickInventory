@@ -41,8 +41,7 @@ import ch.brickinventoryapp.ui.components.LocalShownMessages
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.Tab
-import ch.brickinventoryapp.ui.components.TabBar
-import ch.brickinventoryapp.ui.components.TabSidebar
+import ch.brickinventoryapp.ui.components.TabFrame
 import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withBarCollapse
@@ -122,12 +121,9 @@ fun MainScaffold(
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
-        Row(Modifier.fillMaxSize()) {
-            if (kind == NavigationMode.SIDEBAR) {
-                TabSidebar(bottomNavItems, ::isSelected, ::tabChoose)
-            }
+        TabFrame(kind, bottomNavItems, ::isSelected, ::tabChoose) {
             Scaffold(
-                modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
+                modifier = Modifier.fillMaxSize().nestedScroll(collapse.nestedScrollConnection),
                 topBar = {
                     Column {
                         MainTopBar(title, navController, currentDest, collapse)
@@ -140,11 +136,8 @@ fun MainScaffold(
                         }
                     }
                 },
-                bottomBar = {
-                    if (kind == NavigationMode.BAR_BOTTOM) TabBar(bottomNavItems, ::isSelected, ::tabChoose)
-                },
                 snackbarHost = { SnackbarHost(snackbarHostState, Modifier.onSizeChanged { snackbarHeight = it.height }) },
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ) { padding ->
                 Row(Modifier.fillMaxSize().padding(padding)) {
                     Column(Modifier.weight(1f).fillMaxHeight()) {

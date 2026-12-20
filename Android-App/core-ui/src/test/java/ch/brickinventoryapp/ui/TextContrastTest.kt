@@ -37,6 +37,10 @@ import org.junit.Test
  *      primary/secondary, market value petrol) → red „im Dunkeln leuchtet …“ with
  *      `brick/dunkel.leiste` 0.45, `.detailBar` 0.63, `.markt` 0.17
  *
+ * Page background (the scaffolds draw surfaceContainerLow; as a patch, not yet run):
+ *   F  status.success of classic lightened until it passes on background but not on surfaceContainerLow
+ *      → red „below 4.5:1“ with `classic.erfolg/surfaceContainerLow`
+ *
  * Counter-checks for the color roles (`thema.py` against Compose Desktop; measured red as patches):
  *   container-without-squeeze   → red classic.primary/surfaceContainerHighest 4.18
  *   primarycontainer-blue50    → red classic.primary/primaryContainer 4.24
@@ -77,6 +81,7 @@ class TextContrastTest {
             val surfaces = listOf(
                 "surface" to s.surface,
                 "background" to s.background,
+                "surfaceContainerLow" to s.surfaceContainerLow,
                 "surfaceContainerHighest" to s.surfaceContainerHighest
             )
             surfaces.mapNotNull { (n, fl) -> k(d.muted, fl).takeIf { it < 4.5 }?.let { "${f.name}.gedaempft/$n %.2f".format(it) } } +
@@ -109,7 +114,7 @@ class TextContrastTest {
             pairs["primary/$n"] = s.primary to fl
             pairs["error/$n"] = s.error to fl
         }
-        for (n in listOf("surface", "background", "surfaceContainer")) {
+        for (n in listOf("surface", "background", "surfaceContainerLow", "surfaceContainer")) {
             pairs["erfolg/$n"] = f.status.success to surfaces.getValue(n)
             pairs["fehler/$n"] = f.status.error to surfaces.getValue(n)
         }
@@ -203,7 +208,12 @@ class TextContrastTest {
     @Test
     fun `warning color is visible as a graphic on every surface`() {
         val error = versions.flatMap { f ->
-            listOf("surface" to f.s.surface, "background" to f.s.background, "surfaceContainer" to f.s.surfaceContainer)
+            listOf(
+                "surface" to f.s.surface,
+                "background" to f.s.background,
+                "surfaceContainerLow" to f.s.surfaceContainerLow,
+                "surfaceContainer" to f.s.surfaceContainer,
+            )
                 .mapNotNull { (n, fl) ->
                     k(
                         f.status.warning,
@@ -221,6 +231,7 @@ class TextContrastTest {
             listOf(
                 "surface" to s.surface,
                 "background" to s.background,
+                "surfaceContainerLow" to s.surfaceContainerLow,
                 "surfaceVariant" to s.surfaceVariant,
                 "surfaceContainerHighest" to s.surfaceContainerHighest,
                 "primaryContainer" to s.primaryContainer
