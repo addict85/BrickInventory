@@ -9,7 +9,7 @@ import { publicError } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
-import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
+import { csvChunks, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
 import type { WantedContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -253,13 +253,11 @@ export async function fulfillWantedItem(
 }
 
 /** Only account, set, condition and date: the view derives everything else. */
-export async function wantedListCsv(k: WantedContext, uid: number): Promise<string> {
-  const rows = await k.wanted.wantedListForExport(uid);
-
-  return toCsv(['set_number', 'condition', 'created_at'], rows);
+export function wantedListCsvChunks(k: WantedContext, uid: number) {
+  return csvChunks(['set_number', 'condition', 'created_at'], k.wanted.wantedCsvBatches(uid));
 }
 
-/** The counterpart to wantedListCsv(); runs as a job (src/collection/importJobs.ts). */
+/** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
 

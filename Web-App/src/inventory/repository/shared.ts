@@ -219,4 +219,3 @@ export function deletePartRowById(tx: DbInterface, id: number) {
 export function updatePartRowColor(tx: DbInterface, colorId: number, id: number) {
   return tx.run('UPDATE parts SET color_id = $1 WHERE id = $2', [colorId, id]);
 }
-

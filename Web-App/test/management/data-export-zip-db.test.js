@@ -8,7 +8,7 @@
  *   A  in the route `{ name: 'teile.csv' }` → `{ name: 'teil.csv' }` → red:
  *      “all five files" (teil.csv instead of teile.csv)
  *   B  archive.finalize() removed → red: the archive never ends, time limit 60 s
- *   C  (12.12.2026) in zipCsvs() the '\uFEFF' before the content removed → red: “BOM is missing”
+ *   C  (12.12.2026) in withBom() (src/management/dataExport.ts) the '\uFEFF' removed → red: “BOM is missing”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

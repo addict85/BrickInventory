@@ -1,3 +1,4 @@
+import { cursorBatches } from '../../../db/cursor';
 import {
   storages,
   quantitySumSql,
@@ -121,8 +122,9 @@ const SETS_CSV_SQL = `
    WHERE s.user_id = $1
    ORDER BY s.set_number ASC, a.created_at ASC, a.id ASC`;
 
-export function setsForCsv(db: DbInterface, uid: number) {
-  return db.all<Record<string, unknown>>(SETS_CSV_SQL, [uid]);
+/** In batches through a cursor: inside a transaction. */
+export function setsCsvBatches(db: DbInterface, uid: number) {
+  return cursorBatches<Record<string, unknown>>(db, SETS_CSV_SQL, [uid]);
 }
 
 /** Whitelist instead of interpolation: the value comes from a <select> and must
@@ -486,4 +488,3 @@ export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) 
     [uids, setNumber],
   );
 }
-

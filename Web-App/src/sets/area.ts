@@ -38,6 +38,7 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
       setSupplement: bound(sk)(acquire.setSupplement),
       changeSet: bound(sk)(service.changeSet),
       setsAsCsv: bound(sk)(service.setsAsCsv),
+      setsCsvChunks: bound(sk)(service.setsCsvChunks),
       readSets: bound(sk)(read.readSets),
       readSet: bound(sk)(read.readSet),
       withSetAggregate: bound(sk)(read.withSetAggregate),

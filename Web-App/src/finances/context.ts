@@ -80,7 +80,7 @@ const priceAccess = (db: Db) => ({
     setAlarmBack: bound(db)(priceAlerts.setAlarmBack),
     resolveAlarmFrom: bound(db)(priceAlerts.resolveAlarmFrom),
     setNameFromMaster: bound(db)(priceAlerts.setNameFromMaster),
-    alertsForExport: bound(db)(priceAlerts.alertsForExport),
+    alertsCsvBatches: bound(db)(priceAlerts.alertsCsvBatches),
   },
   priceCache: {
     deleteAllSetPrices: bound(db)(priceCache.deleteAllSetPrices),

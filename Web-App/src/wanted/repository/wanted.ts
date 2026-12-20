@@ -1,3 +1,4 @@
+import { cursorBatches } from '../../../db/cursor';
 import { setHoldings } from '../../inventory/readPort';
 import type { DbInterface, Hit } from '../../../db/database';
 import { marketPriceSql, priceAlertsTable, priceCacheTable } from '../../finances/readPort';
@@ -119,8 +120,10 @@ export function wantedListInScope(db: DbInterface, userIds: number[], f: WantedS
   );
 }
 
-export function wantedListForExport(db: DbInterface, uid: number) {
-  return db.all<Record<string, unknown>>(
+/** In batches through a cursor: inside a transaction. */
+export function wantedCsvBatches(db: DbInterface, uid: number) {
+  return cursorBatches<Record<string, unknown>>(
+    db,
     `SELECT w.set_number,
             w.condition,
             TO_CHAR(w.created_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS created_at

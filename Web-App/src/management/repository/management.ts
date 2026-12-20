@@ -230,3 +230,9 @@ export function lastRunOfType(db: DbInterface) {
   }>(`SELECT status, due_at, progress FROM ${jobRows()} j
       WHERE type = 'prices' AND status IN ('pending', 'running') ORDER BY status = 'running' DESC, due_at LIMIT 1`);
 }
+
+/** For a transaction that streams to a client: waiting on a slow download between two cursor fetches is not
+ * a hanging transaction, so its idle limit (60 s for every connection) is raised for this one only. */
+export async function allowSlowReader(tx: DbInterface): Promise<void> {
+  await tx.run("SET LOCAL idle_in_transaction_session_timeout = '10min'");
+}

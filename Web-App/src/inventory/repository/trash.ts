@@ -254,9 +254,10 @@ export async function trashEverything(
   uid: number,
 ): Promise<{ sets: number[]; parts: number[]; minifigs: number[] }> {
   await tx.get('SELECT count(*) AS n FROM (SELECT 1 FROM sets WHERE user_id = $1 FOR UPDATE) l', [uid]);
-  await tx.get("SELECT count(*) AS n FROM (SELECT 1 FROM parts WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l", [
-    uid,
-  ]);
+  await tx.get(
+    "SELECT count(*) AS n FROM (SELECT 1 FROM parts WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l",
+    [uid],
+  );
   await tx.get(
     "SELECT count(*) AS n FROM (SELECT 1 FROM minifigs WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l",
     [uid],

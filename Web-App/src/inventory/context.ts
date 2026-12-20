@@ -33,8 +33,8 @@ export interface InventoryDependencies {
 
 export const access = (db: Db, l: InventoryReadContract) => ({
   holdingExport: {
-    partsForCsv: withContract(db, l)(holdingExport.partsForCsv),
-    minifigsForCsv: withContract(db, l)(holdingExport.minifigsForCsv),
+    partsCsvBatches: withContract(db, l)(holdingExport.partsCsvBatches),
+    minifigsCsvBatches: withContract(db, l)(holdingExport.minifigsCsvBatches),
   },
   shared: {
     entryMetrics: withContract(db, l)(shared.entryMetrics),

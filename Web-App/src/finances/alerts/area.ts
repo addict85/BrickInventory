@@ -16,7 +16,7 @@ export function createPriceAlerts(a: FinancesDependencies, inspect?: Inspect<Fin
       alertsFor: bound(k)(priceAlert.alertsFor),
       allAlerts: bound(k)(priceAlert.allAlerts),
       triggeredSince: bound(k)(priceAlert.triggeredSince),
-      priceAlertsAsCsv: bound(k)(priceAlert.priceAlertsAsCsv),
+      priceAlertsCsvChunks: bound(k)(priceAlert.priceAlertsCsvChunks),
       deleteAlert: bound(k)(priceAlert.deleteAlert),
       setAlert: bound(k)(priceAlert.setAlert),
       renumberAlerts: bound(k.db, renumber.renumberAlerts),
