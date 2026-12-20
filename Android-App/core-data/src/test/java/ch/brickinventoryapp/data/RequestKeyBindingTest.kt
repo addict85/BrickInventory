@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.api.DeviceApi
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.completingConverter
 import ch.brickinventoryapp.dataapi.session.BindingState
+import ch.brickinventoryapp.model.trust.SigningFailed
 import ch.brickinventoryapp.security.RequestKeyStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -43,6 +44,8 @@ import java.util.concurrent.TimeUnit
  *   H  forget() without journal.clear() → red "sign-out ends the binding"
  *   I  afterSignIn() ignoring the binding at sign-in → red "a key bound at sign-in needs no deposit afterwards"
  *      (the deposit scheduled again); the chain cache dropped → red "a sign-in the server did not bind …" (two keys)
+ *   J  the signing probe in usableChain() removed → red "a key that cannot sign is never bound" (the sign-in sends
+ *      the chain, the server binds it, and every request after sign-in ends the session)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -56,11 +59,12 @@ class RequestKeyBindingTest {
         .getSharedPreferences("binding-${System.nanoTime()}", Context.MODE_PRIVATE)
     private var now = 1_000_000L
 
-    private class FakeKey(val chain: List<ByteArray>) : RequestKeyStore {
+    private class FakeKey(val chain: List<ByteArray>, val signs: Boolean = true) : RequestKeyStore {
         var challenge: ByteArray? = null
         var created = 0
         var discarded = 0
-        override fun sign(message: ByteArray): ByteArray? = null
+        override fun sign(message: ByteArray): ByteArray? =
+            if (signs) byteArrayOf(1) else throw SigningFailed(permanent = true, IllegalStateException("broken key"))
         override fun createWithAttestation(challenge: ByteArray): List<ByteArray> {
             created++
             this.challenge = challenge
@@ -233,5 +237,21 @@ class RequestKeyBindingTest {
         server.enqueue(TestApi.response("""{"success":false,"error":"not found"}""", 404))
         assertEquals(null, binding(key).chainForSignIn())
         assertEquals("an older server: no key made", 0, key.created)
+    }
+
+    @Test
+    fun `a key that cannot sign is never bound`() = runBlocking {
+        val key = FakeKey(listOf(byteArrayOf(1), byteArrayOf(2)), signs = false)
+        server.enqueue(nonceResponse())
+        assertEquals("the sign-in goes out without a key", null, binding(key).chainForSignIn())
+        assertEquals("the broken key is gone", 1, key.discarded)
+
+        val b = binding(key).apply { afterSignIn() }
+        server.enqueue(nonceResponse())
+        assertEquals(BindingStep.DONE, b.attempt())
+        server.takeRequest()
+        server.takeRequest()
+        assertEquals("no deposit either", null, server.takeRequest(200, TimeUnit.MILLISECONDS))
+        assertEquals(2, key.discarded)
     }
 }
