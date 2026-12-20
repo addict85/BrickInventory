@@ -24,7 +24,7 @@ import java.io.File
  * Counter-checks:
  *   A  in safeCall() `code = body.code` omitted → red “the server's code
  *      arrives in the error”
- *   (balance query and PDF import: VoucherRefusalsTest in core-data-finances)
+ *   (balance query and PDF import: VoucherRefusalsTest in core-data-collection)
  * Counter-checks:
  *   error-code-without-connection-text   `zu_viele_verbindungen` deleted from errorCodeText()
  *      → red “upload lock, connection limit and page limit …”

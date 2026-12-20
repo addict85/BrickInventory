@@ -289,8 +289,8 @@ class PartsViewModelTest {
         assertEquals(1, paths.requestsTo("PUT /api/v2/parts/3001/5/storage").size)
     }
 
-    @Test
     // Filter and open sheet go with the ViewModel itself (SessionScopeTest); the parts come from the store.
+    @Test
     fun `after sign-out no parts are left`() {
         val vm = vm()
         vm.loadParts()

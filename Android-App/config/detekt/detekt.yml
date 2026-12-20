@@ -80,7 +80,7 @@ style:
     # core-data and its area modules, core-network and core-contract, so areas and state work on domain types.
     active: true
     excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**', '**/core-data-parts/**',
-      '**/core-data-finances/**', '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
+      '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
       '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'

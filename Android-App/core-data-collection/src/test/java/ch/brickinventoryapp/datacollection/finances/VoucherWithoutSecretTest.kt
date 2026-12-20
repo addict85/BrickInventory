@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.datafinances
+package ch.brickinventoryapp.datacollection.finances
 
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testVoucher

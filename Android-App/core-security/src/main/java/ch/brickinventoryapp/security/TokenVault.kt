@@ -29,20 +29,8 @@ internal object AndroidKeychain : Keychain {
 
     override fun fetch(alias: String): SecretKey? = (keystore().getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.secretKey
 
-    override fun generate(alias: String, onlyUnlocked: Boolean): SecretKey {
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
-        // StrongBox (a dedicated security chip) where available: the key stays
-        // protected even with a compromised TEE in the chip. Without a chip generateKey throws,
-        // and then the Keystore behaves as before. The chip is slow; decryption
-        // only happens for new ciphertext.
-        try {
-            gen.init(vaultSpec(alias, onlyUnlocked).setIsStrongBoxBacked(true).build())
-            return gen.generateKey()
-        } catch (_: java.security.ProviderException) {
-            // StrongBoxUnavailableException is one of those; carry on without the chip.
-        }
-        gen.init(vaultSpec(alias, onlyUnlocked).build())
-        return gen.generateKey()
+    override fun generate(alias: String, onlyUnlocked: Boolean): SecretKey = generateVaultKey(alias, onlyUnlocked) { spec ->
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).apply { init(spec) }.generateKey()
     }
 
     override fun delete(alias: String) = keystore().deleteEntry(alias)
@@ -160,6 +148,20 @@ internal class KeystoreTokenVault(
         private const val LOCKED_SUFFIX = "_sperre"
         private val AAD = "token".toByteArray(Charsets.UTF_8)
     }
+}
+
+/**
+ * StrongBox (a dedicated security chip) first: the key stays protected even with a compromised TEE. Without a chip
+ * the attempt throws (StrongBoxUnavailableException is a ProviderException) and the TEE takes over. Both attempts
+ * carry the same unlocked condition; [generate] is the Keystore on the device and a recorder in the test.
+ */
+internal fun generateVaultKey(alias: String, onlyUnlocked: Boolean, generate: (KeyGenParameterSpec) -> SecretKey): SecretKey {
+    try {
+        return generate(vaultSpec(alias, onlyUnlocked).setIsStrongBoxBacked(true).build())
+    } catch (_: ProviderException) {
+        // No chip: carry on without it.
+    }
+    return generate(vaultSpec(alias, onlyUnlocked).build())
 }
 
 /**

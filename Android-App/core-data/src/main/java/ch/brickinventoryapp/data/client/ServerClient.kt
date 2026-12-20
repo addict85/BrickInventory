@@ -3,17 +3,13 @@ package ch.brickinventoryapp.data.client
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.device.NetworkTrust
 import ch.brickinventoryapp.data.device.TokenMirror
-import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
-import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
@@ -31,47 +27,8 @@ import ch.brickinventoryapp.security.spkiFingerprint
 import ch.brickinventoryapp.security.trustJob
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-
-/**
- * The device's access situation. The values come from the in-memory mirror of the
- * TokenStore; only at cold start is the disk waited for, without
- * runBlocking (TokenStore.waitOnStart).
- */
-private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
-    // Always wait, not only without a mirror value: only afterwards is the old
-    // state of the user CAs reset too. After the cold start it returns immediately.
-    private fun ready() = prefs.waitOnStart()
-
-    // A QR pairing already talks to the new server; the token stays bound to its
-    // origin and does not go there (ServerGuard.setHeaders).
-    override fun serverUrl(): String {
-        ready()
-        return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty()
-    }
-
-    // Locked the mirror holds a placeholder: the request fails like a network error and is
-    // retried later, instead of going out without a token and reading as „signed out“.
-    override fun token(): String {
-        ready()
-        val token = prefs.authTokenState.value.orEmpty()
-        if (token == TokenStore.TOKEN_WIPED) {
-            prefs.restoreAfterLock()
-            throw IOException("Device locked")
-        }
-        return token
-    }
-    override fun tokenOrigin(): String? {
-        ready()
-        return prefs.tokenOriginState.value
-    }
-    override fun generation(): Long {
-        ready()
-        return prefs.tokenGeneration()
-    }
-}
 
 private fun trust(ks: java.security.KeyStore?): javax.net.ssl.X509ExtendedTrustManager {
     val tmf = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
@@ -247,10 +204,4 @@ internal fun jobTrustFactory(prefs: NetworkTrust): (String, String?) -> javax.ne
 internal fun followsTheServer(prefs: NetworkStores, client: OkHttpClient) {
     prefs.token.onServerSwitch { client.dispatcher.cancelAll() }
     prefs.trust.onUserCaSwitch { dropConnections(client.connectionPool) }
-}
-
-/** A refused request proof: only a new sign-in binds this device's key, the person should hear that. */
-internal fun expiryReason(code: ErrorCode?): ExpiryReason = when (code) {
-    ErrorCode.REQUEST_PROOF_REQUIRED, ErrorCode.REQUEST_PROOF_INVALID -> ExpiryReason.DEVICE_UNBOUND
-    else -> ExpiryReason.TOKEN
 }

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.datafinances
+package ch.brickinventoryapp.datacollection.finances
 
 import ch.brickinventoryapp.contract.BalanceReply
 import ch.brickinventoryapp.contract.SecondFactorRequest
