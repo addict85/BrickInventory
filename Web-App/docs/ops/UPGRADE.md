@@ -257,7 +257,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
 | `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
 | `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `JOBS_TABLES` und auf den Kopien vor Migrationen |
-| `brickinventory_system_web` | `app` | ohne `BYPASSRLS`: kontoübergreifend nur Zugangs-, Verwaltungs- und kontolose Tabellen (Policy `system_web`), Sitzungen, Freigabe-Protokoll und Gastseite der Freigaben nur über Funktionen |
+| `brickinventory_system_web` | `app` | ohne `BYPASSRLS` und ohne Policy: als Tabellen nur globale Einstellungen, Anmeldebremse, Verwaltungsprotokoll (lesen, anfügen) und kontolose Tabellen; Konten, Zugänge, Geräte, Haushalt, Kontoeinstellungen und Aufträge nur über die `sys_*`-Funktionen der Eigentümerin (0221–0225), Sitzungen über die von 0171, Freigaben über die von 0220 |
 | `brickinventory_system` | kein Dienst mehr; Reparaturen mit `psql`, eigene Werkzeuge | wie app, mit `BYPASSRLS` |
 
 Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
@@ -572,9 +572,20 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   mit `sh scripts/ops/setup-secrets.sh` anlegen, `postgres/app-role.sh` mit `DB_SYSTEM_JOBS_PASSWORD`
   laufen lassen und `PGSYSTEM_USER` des Jobs-Prozesses umstellen; sonst verweigert er den Start
   ([Jobs-Systemrolle](#jobs-systemrolle)).
+<a id="web-systemrolle-funktionen"></a>
+- **Web-Systemrolle nur über Funktionen (Dezember 2026, Migrationen 0221–0225):** Die Policy
+  `system_web` (`USING (true)`) entfällt ganz. `docker compose up -d` spielt die Migrationen ein und
+  gibt der Web- und der Jobs-Systemrolle die neuen `sys_*`-Funktionen; danach nimmt `db-grants`
+  (`postgres/app-role.sh`) der Web-Systemrolle `users`, `user_settings`, `api_tokens*`, `passkeys`,
+  die Anmelde-Challenges, Geräte- und Anfrageschlüssel, Haushalt, `admin_takeovers`, `jobs`, die
+  Zähler `parts_version_user`/`valuation_version_user` und die Nummernspalten von `sets`, `parts`,
+  `minifigs`. Wer ohne Docker betreibt, ruft danach `postgres/app-role.sh` auf; sonst verweigert der
+  reine Webprozess den Start („still reaches … users … directly“). Eigene Werkzeuge, die mit der
+  Web-Systemrolle Konten lesen, nehmen die Funktionen oder die Eigentümerin.
 <a id="web-systemrolle-ohne-bypass"></a>
 - **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
-  `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit
+  `NOBYPASSRLS` und legte je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an (seit
+  0221–0225 keine mehr, siehe oben). Mit
   `docker compose up -d` geschieht das von selbst (neues Datenbank-Image). Wer `postgres/app-role.sh`
   von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
   („the role for cross-account work is subject to row security“).
