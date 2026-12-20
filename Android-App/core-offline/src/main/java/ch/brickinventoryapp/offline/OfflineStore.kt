@@ -375,7 +375,7 @@ public class OfflineStore(
             areaId == null -> flowOf(Local(emptyList(), null))
             filter == FilterColumns() -> stock.observe(areaId, domain.kind)
             else -> stock.observe(areaId, domain.kind, filter)
-        }.map { rows -> lists.decode(domain, rows).let { l -> l.copy(list = arrange(l.list)) } }
+        }.decodedBy(lists.decoder(domain)).map { l -> l.copy(list = arrange(l.list)) }
     }.flowOn(background)
 
     /** One row of [domain] by its key, without reading the whole list; null while there is none. */
@@ -458,6 +458,12 @@ public class OfflineStore(
 }
 
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
+
+/** One decoder per collection: its cache lives as long as the observer, never shared between two. */
+private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> RowDecoder<T>): Flow<Local<T>> = flow {
+    val d = decoder()
+    collect { emit(d.decode(it)) }
+}
 
 /**
  * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition
