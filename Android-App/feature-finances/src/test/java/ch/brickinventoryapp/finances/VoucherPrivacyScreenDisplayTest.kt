@@ -10,7 +10,7 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.finances.ui.screens.VoucherPdfProtection
 import ch.brickinventoryapp.finances.ui.screens.VouchersRoute
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel

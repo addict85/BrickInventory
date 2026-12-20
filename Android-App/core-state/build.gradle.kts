@@ -32,7 +32,6 @@ dependencies {
     testFixturesApi(testFixtures(project(":core-data-account")))
     testFixturesApi(testFixtures(project(":core-data-collection")))
     testFixturesApi(testFixtures(project(":core-data-parts")))
-    testFixturesApi(testFixtures(project(":core-data-finances")))
     // The outbox's report to the screens (testStockReconciliation).
     testFixturesApi(testFixtures(project(":core-data-sync")))
     // Sessions and the sign-out fake build on their own coroutines.

@@ -225,5 +225,4 @@ public class SettingsViewModel @Inject constructor(
         is Outcome.Success -> true to null
         is Outcome.Failure -> false to messages.messageForSnackbar(this)
     }
-
 }

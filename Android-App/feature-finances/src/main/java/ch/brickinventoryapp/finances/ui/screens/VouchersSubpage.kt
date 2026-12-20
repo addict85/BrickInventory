@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.auth.StepGuard
+import ch.brickinventoryapp.finances.ui.CopyJob
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileRef
@@ -37,19 +38,13 @@ internal fun VouchersRoute(
     PrivacyShield()
     // Copy the PIN and delete vouchers: no tap through an overlay.
     OverlayGuard()
-    // Copying goes via SecretClipboard (empty again after one minute); the
-    // feedback runs through the ViewModel's snackbar like every other message.
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // The feedback of a copy runs through the ViewModel's snackbar like every other message.
     val tag = stringResource(R.string.vouchers_title)
     // The list loads as soon as this page observes the state (VoucherViewModel),
     // not when the settings are opened. The plain text only lives as long as the page is in front.
     DisposableEffect(Unit) { onDispose { gvm.leaveVouchers() } }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { gvm.plaintext.forget() }
-    // Number and PIN together are money: marked as a secret, gone after one minute.
-    val job = voucherState.copyTo
-    LaunchedEffect(job) {
-        if (job == null) return@LaunchedEffect
-        SecretClipboard.copy(context, tag, job.value)
+    VoucherCopy(voucherState.copyTo, tag) { job ->
         gvm.reportVoucherCopied(job.isNumber)
         gvm.plaintext.copyAcknowledge()
     }
@@ -91,6 +86,21 @@ internal fun VouchersRoute(
             onNew = onNew,
             guard = guard,
         )
+    }
+}
+
+/**
+ * Puts [job] on the clipboard. Number and PIN together are money: SecretClipboard marks them sensitive (from
+ * Android 13 neither keyboard nor copy preview show them; below, the card shows SecretCopyWarning) and clears
+ * them after a minute. [onCopied] acknowledges, so the same job is not copied twice.
+ */
+@Composable
+internal fun VoucherCopy(job: CopyJob?, tag: String, onCopied: (CopyJob) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(job) {
+        if (job == null) return@LaunchedEffect
+        SecretClipboard.copy(context, tag, job.value)
+        onCopied(job)
     }
 }
 

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.datafinances.testing
+package ch.brickinventoryapp.datacollection.testing
 
 import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.api.VouchersApi
@@ -6,8 +6,8 @@ import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
-import ch.brickinventoryapp.datafinances.FinancesRepositoryImpl
-import ch.brickinventoryapp.datafinances.VouchersRepositoryImpl
+import ch.brickinventoryapp.datacollection.finances.FinancesRepositoryImpl
+import ch.brickinventoryapp.datacollection.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.OfflineStore
 

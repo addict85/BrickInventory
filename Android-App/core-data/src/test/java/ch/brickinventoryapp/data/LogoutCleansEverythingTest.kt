@@ -312,8 +312,14 @@ class LogoutCleansEverythingTest {
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau3") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
-            parts.writer, AccountDataDeletion(offline), OkHttpClient(), preview, ImageLoader.Builder(ctx).build(),
-            CrashReports.None, storeKey, pending = false,
+            parts.writer,
+            AccountDataDeletion(offline),
+            OkHttpClient(),
+            preview,
+            ImageLoader.Builder(ctx).build(),
+            CrashReports.None,
+            storeKey,
+            pending = false,
         ).cleanUp(GuestShares.REMOVE)
         assertEquals("asked, the received shares go", 1, guestShares.removed)
         assertEquals("received shares go right after the session", listOf("session ended"), seen)

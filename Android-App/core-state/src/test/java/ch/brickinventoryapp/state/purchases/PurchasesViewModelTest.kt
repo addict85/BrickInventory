@@ -4,7 +4,7 @@ import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.text
-import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.domain.ItemKind

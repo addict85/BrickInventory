@@ -113,7 +113,6 @@ public class EntryViewModel @Inject constructor(
     }
 
     override fun cancelCheck(): Unit = scan.cancel()
-
 }
 
 private const val SCAN = "entry.scan"

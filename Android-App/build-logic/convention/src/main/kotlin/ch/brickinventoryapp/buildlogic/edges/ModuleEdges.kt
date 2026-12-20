@@ -32,12 +32,11 @@ object ModuleEdges {
         "core-data-api" to setOf("core-model"),
         // The base: clients, Retrofit interfaces, token, session, caches and the rules every repository shares.
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-log", "core-network", "core-security", "core-offline"),
-        // The area repositories, one module per area of core-data-api, on the base; none knows another, and the
-        // base knows none (what two areas share lies in core-data).
+        // The area repositories on the base; none knows another, and the base knows none (what two share lies in
+        // core-data). Catalogue and finances live in core-data-collection: both read the sets' stock.
         "core-data-account" to setOf("core-model", "core-data-api", "core-contract", "core-log", "core-network", "core-offline", "core-data"),
         "core-data-collection" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-offline", "core-data"),
         "core-data-parts" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
-        "core-data-finances" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-offline", "core-data"),
         // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
         "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
         // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
@@ -66,7 +65,7 @@ object ModuleEdges {
      * Hilt in the app brings the implementation.
      */
     val depthCores: Set<String> = setOf(
-        "core-network", "core-security", "core-offline", "core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-finances",
+        "core-network", "core-security", "core-offline", "core-data", "core-data-account", "core-data-collection", "core-data-parts",
         "core-data-sync", "core-data-share",
     )
 
@@ -76,7 +75,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-log", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data",
-        "core-data-account", "core-data-collection", "core-data-parts", "core-data-finances", "core-data-sync", "core-data-share", "core-services", "core-state",
+        "core-data-account", "core-data-collection", "core-data-parts", "core-data-sync", "core-data-share", "core-services", "core-state",
     )
 
     /**
@@ -90,7 +89,7 @@ object ModuleEdges {
         if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
 
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
-    val wireMarker: Set<String> = setOf("core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-finances", "core-data-share", "core-data-sync")
+    val wireMarker: Set<String> = setOf("core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-share", "core-data-sync")
 
     private val uisPlugins = setOf("brickinventory.android.compose", "brickinventory.android.feature", "kotlin.compose")
 
@@ -141,7 +140,7 @@ object ModuleEdges {
      * its area modules through Hilt, even without a Gradle edge to them.
      */
     private val implemented: Map<String, String> =
-        listOf("core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-finances").associateWith { "core-data-api" }
+        listOf("core-data", "core-data-account", "core-data-collection", "core-data-parts").associateWith { "core-data-api" }
 
     /** The violations among [edges], each as a sentence; empty if all are allowed. */
     fun violations(edges: Collection<ModuleEdge>): List<String> = edges.mapNotNull { k ->
@@ -168,7 +167,7 @@ object ModuleEdges {
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
     val implementations: Set<String> = setOf(
-        "core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-finances", "core-data-sync", "core-data-share", "core-services", "core-network",
+        "core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-sync", "core-data-share", "core-services", "core-network",
         "core-security", "core-offline",
     )
 

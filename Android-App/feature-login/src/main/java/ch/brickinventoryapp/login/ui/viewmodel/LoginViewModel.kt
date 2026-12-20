@@ -128,7 +128,6 @@ internal class LoginViewModel @Inject constructor(
         // would still be showing in the "forgot password" form.
         _loginState.update { it.copy(form = form, message = null, hint = null, account = it.account.withoutError()) }
     }
-
 }
 
 private const val FORM = "login.form"
