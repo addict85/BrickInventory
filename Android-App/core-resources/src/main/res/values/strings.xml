@@ -989,6 +989,10 @@
     <string name="app_lock_unlock">Unlock</string>
     <string name="app_lock_strict">Lock the data too</string>
     <string name="app_lock_strict_hint">Strict: the data on this phone opens only after your fingerprint or screen lock, not just the screen. Sending changes and the widget wait until you unlock again.</string>
+    <string name="app_lock_strict_offer_title">Lock the data too?</string>
+    <string name="app_lock_strict_offer_text">Until now the app lock only hides the screen. In strict mode the data on this phone also opens only after your fingerprint or screen lock. Sending changes and the widget then wait until you unlock. You can change this later in the settings.</string>
+    <string name="app_lock_strict_offer_yes">Turn on</string>
+    <string name="app_lock_strict_offer_no">Not now</string>
     <string name="step_without_lock_title">No screen lock</string>
     <string name="step_without_lock_text">This step (%1$s) normally asks for the screen lock, but this device has none. Anyone holding the phone can reach voucher PINs, recovery codes and administration. Set up a lock under Settings → Security.</string>
     <string name="step_without_lock_next">Continue unprotected</string>

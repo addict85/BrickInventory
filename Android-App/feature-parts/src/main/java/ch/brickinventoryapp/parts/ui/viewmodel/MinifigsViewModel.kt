@@ -34,7 +34,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.fetchedOn
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
@@ -76,10 +75,6 @@ public class MinifigsViewModel @Inject constructor(
 
     internal val sessionValues: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val account = filter.accountFlow(ScopeFilter.View.MINIFIGS)
     private val accountNow get() = filter.accountFor(ScopeFilter.View.MINIFIGS)
@@ -228,13 +223,6 @@ public class MinifigsViewModel @Inject constructor(
     override fun closeSetItem(): Unit = inSets.shutDown()
 
     override fun setPartLocation(number: String, color: Int, location: String): Unit = Unit
-
-    private fun reset() {
-        inSets.shutDown()
-        wanted[F_SEARCH] = ""
-        wanted[F_VIEW] = ListView.CARDS
-        wanted[F_ORDER] = FigureOrder.DEFAULT
-    }
 
     private companion object {
         const val F_SEARCH = "figuren_suche"

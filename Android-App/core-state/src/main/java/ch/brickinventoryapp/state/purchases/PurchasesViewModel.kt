@@ -24,7 +24,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -61,7 +60,6 @@ public class PurchasesViewModel @Inject constructor(
     public val state: StateFlow<AppUiState> = session.state
 
     init {
-        logoutSequence(session) { reset() }
         // If the inventory changes in the store, the entry's purchases and totals may no longer be correct.
         viewModelScope.launch { changes.inventoryChanged().collect { loadNew() } }
     }
@@ -277,8 +275,4 @@ public class PurchasesViewModel @Inject constructor(
         }
     }
 
-    private fun reset() {
-        storageJob?.cancel()
-        _manDetailState.value = ManualItemDetailUiState()
-    }
 }

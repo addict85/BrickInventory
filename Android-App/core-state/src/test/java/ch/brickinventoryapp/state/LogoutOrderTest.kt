@@ -4,6 +4,7 @@ import ch.brickinventoryapp.data.redemption.LogoutState
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
@@ -24,6 +25,8 @@ import org.junit.Test
  *
  * Counter-check: `catchUnlessCancelled` around `logoutHook.loggedOut()` removed in Logout.kt
  * → red "a failing widget hook does not keep the session signed in" (IllegalStateException).
+ * Counter-check (20.12.2026, not yet run): Logout.execute() passing GuestShares.KEEP to the cleanup whatever it got
+ * → red "the device is cleaned before …" (cleanup:KEEP instead of cleanup:REMOVE).
  */
 class LogoutOrderTest {
 
@@ -33,7 +36,7 @@ class LogoutOrderTest {
     private val scope = ScopeService(StorageStore(), testHouseholdRepository(fake.api), testPartsRepository(fake.api))
 
     private fun logout(hook: LogoutHook) = Logout(
-        SessionCleanup { steps += "cleanup" },
+        SessionCleanup { guestShares -> steps += "cleanup:$guestShares" },
         hook,
         session,
         scope,
@@ -43,9 +46,9 @@ class LogoutOrderTest {
     @Test
     fun `the device is cleaned before widget and session forget the account`() = runTest {
         scope.setAccount(ScopeFilter.View.GALLERY, "7")
-        logout { steps += "widget" }.execute()
+        logout { steps += "widget" }.execute(GuestShares.REMOVE)
 
-        assertEquals(listOf("cleanup", "widget"), steps)
+        assertEquals("the choice about received shares reaches the cleanup", listOf("cleanup:REMOVE", "widget"), steps)
         assertFalse(session.state.value.isLoggedIn)
         assertEquals(1L, session.logouts.value)
         assertEquals(ScopeFilter.ALL, scope.accounts.value.scopeModes[ScopeFilter.View.GALLERY] ?: ScopeFilter.ALL)
@@ -53,9 +56,9 @@ class LogoutOrderTest {
 
     @Test
     fun `a failing widget hook does not keep the session signed in`() = runTest {
-        logout { error("widget gone") }.execute()
+        logout { error("widget gone") }.execute(GuestShares.KEEP)
 
-        assertEquals(listOf("cleanup"), steps)
+        assertEquals(listOf("cleanup:KEEP"), steps)
         assertFalse(session.state.value.isLoggedIn)
     }
 }

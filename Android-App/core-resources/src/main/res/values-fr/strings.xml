@@ -997,6 +997,10 @@
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_lock_strict">Verrouiller aussi les données</string>
     <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
+    <string name="app_lock_strict_offer_title">Verrouiller aussi les données ?</string>
+    <string name="app_lock_strict_offer_text">Jusqu’ici, le verrouillage de l’app masque seulement l’affichage. En mode strict, les données sur ce téléphone ne s’ouvrent aussi qu’après ton empreinte ou le verrouillage de l’écran. L’envoi des modifications et le widget attendent alors le déverrouillage. Tu peux changer cela plus tard dans les réglages.</string>
+    <string name="app_lock_strict_offer_yes">Activer</string>
+    <string name="app_lock_strict_offer_no">Pas maintenant</string>
     <string name="step_without_lock_title">Pas de verrouillage d’écran</string>
     <string name="step_without_lock_text">Cette étape (%1$s) demande normalement le verrouillage d’écran, mais cet appareil n’en a pas. Toute personne qui tient le téléphone peut accéder aux PIN des bons, aux codes de récupération et à l’administration. Configure un verrouillage sous Paramètres → Sécurité.</string>
     <string name="step_without_lock_next">Continuer sans protection</string>

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildBaseClient
 import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.testing.testTrustCipher
@@ -111,12 +112,12 @@ class ServerTrustApi36Test {
 
     private val client: OkHttpClient by lazy {
         buildInterceptorClient(
+            buildBaseClient(network, question),
             network,
             isApiClient = true,
             sessionExpired = ExpiredState(),
             ctx = ctx,
             appLanguage = AppCompatLanguage(),
-            question = question
         )
     }
 

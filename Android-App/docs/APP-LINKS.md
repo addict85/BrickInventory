@@ -15,7 +15,7 @@ place: `app/link/OpenLink.kt`.
 | `brickinventory://scan`            | barcode scanner (as the gallery's scan button)  |
 | `brickinventory://add`             | the gallery's "Add set" form                   |
 | `brickinventory://wanted`          | wishlist                                       |
-| `brickinventory://share/{host[:port]}?h={handoff}[&fp={fp}]` (older pages: `t={token}`) | a read-only share received as a guest (feature-share) |
+| `brickinventory://share/{host[:port]}?h={handoff}[&fp={fp}]` (older pages, until 2027-03-01: `t={token}`) | a read-only share received as a guest (feature-share) |
 
 - Scheme and host are case-insensitive; a trailing `/` is allowed.
 - A set number is 1–20 characters of `0-9 A-Z a-z -`.
@@ -23,8 +23,12 @@ place: `app/link/OpenLink.kt`.
   target: the app starts on its normal start screen.
 - `share` is the one form with a query (`ShareLink.kt`): `{host}` is a plain name, an IPv4 (no
   leading zeros) or a bracketed IPv6 literal with an optional port 1–65535 — no user info, path
-  or fragment; `t` is the 43-character base64url token, `fp` (optional, percent-encoded) the SHA-256 of the root's
-  public key in Base64. Only `t` and `fp`, each once. The app always speaks https to `{host}`;
+  or fragment; `h` is the guest page's sealed handoff (40–400 base64url characters), `t` the 43-character base64url
+  token of older pages, `fp` (optional, percent-encoded) the SHA-256 of the root's public key in Base64. Only `h`, `t`
+  and `fp`, each once, and exactly one of `h` and `t`. `t` opens only until `LEGACY_TOKEN_LINKS_UNTIL` (2027-03-01,
+  UTC, `ShareLink.kt`): a link passes through other apps and the clipboard, and the plaintext token in it opens the
+  share; afterwards the link opens nothing. Once the day has passed, the task `legacyShareLinksGate` stops a release
+  build until the `t` branch is removed. The app always speaks https to `{host}`;
   without `fp` the system CAs decide. With `fp` the chain must carry that root (`trustJob`),
   but anyone can make a link, so the root counts only under the QR sign-in's rule
   (`foreignPinCounts`): at once if it is a system root or the root of a share already stored
@@ -42,8 +46,8 @@ place: `app/link/OpenLink.kt`.
   nothing until „Diesem Server vertrauen“ (`RedeemViewModel.trustHost`, `ForeignHostTest`).
   The yes is remembered per host under the guest vault (`GuestShareStore.trustHost`,
   `ForeignHostsTest`); „Abbrechen“ leaves without a request.
-- The token sits in the query because a `brickinventory://` link reaches no server; the web app's
-  mail link and fallback keep it in the fragment.
+- The handoff (or the older token) sits in the query because a `brickinventory://` link reaches no server; the web
+  app's mail link and fallback keep the token in the fragment.
 - Links only navigate; none adds, changes or deletes data, since any app may send one.
 - Without a sign-in the target waits and opens after the sign-in (`AppLink.needsSignIn`).
   `share` is the exception: a guest has neither account nor server, so it opens at once,

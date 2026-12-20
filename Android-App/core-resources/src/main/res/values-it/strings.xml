@@ -997,6 +997,10 @@
     <string name="app_lock_unlock">Sblocca</string>
     <string name="app_lock_strict">Blocca anche i dati</string>
     <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
+    <string name="app_lock_strict_offer_title">Bloccare anche i dati?</string>
+    <string name="app_lock_strict_offer_text">Finora il blocco dell’app nasconde solo la schermata. In modalità rigorosa anche i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo. L’invio delle modifiche e il widget attendono quindi lo sblocco. Puoi cambiarlo più tardi nelle impostazioni.</string>
+    <string name="app_lock_strict_offer_yes">Attiva</string>
+    <string name="app_lock_strict_offer_no">Non ora</string>
     <string name="step_without_lock_title">Nessun blocco schermo</string>
     <string name="step_without_lock_text">Questo passaggio (%1$s) di norma chiede il blocco schermo, ma questo dispositivo non ne ha. Chiunque tenga in mano il telefono può raggiungere i PIN dei buoni, i codici di recupero e l’amministrazione. Imposta un blocco in Impostazioni → Sicurezza.</string>
     <string name="step_without_lock_next">Continua senza protezione</string>

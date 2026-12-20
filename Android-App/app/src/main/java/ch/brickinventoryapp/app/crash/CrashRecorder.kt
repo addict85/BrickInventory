@@ -49,11 +49,7 @@ internal class CrashRecorder(
             val kind = KINDS.getValue(info.reason)
             // A native tombstone is binary protobuf; only an ANR's trace is text worth reading.
             val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) {
-                runCatching {
-                    info.traceInputStream?.let(
-                        ::head
-                    )
-                }.getOrNull()
+                runCatching { info.traceInputStream?.let(::head)?.let(::ownFramesOnly) }.getOrNull()
             } else {
                 null
             }
@@ -103,9 +99,9 @@ internal class CrashRecorder(
         reports().forEach { it.delete() }
     }
 
-    /** At most [MAX_CHARS]; readNBytes would need API 33. */
+    /** At most [RAW_TRACE_CHARS]: enough for every thread before trimming; readNBytes would need API 33. */
     private fun head(stream: InputStream): String = stream.bufferedReader().use { r ->
-        val buf = CharArray(MAX_CHARS)
+        val buf = CharArray(RAW_TRACE_CHARS)
         var n = 0
         while (n < buf.size) {
             val k = r.read(buf, n, buf.size - n)
@@ -121,6 +117,34 @@ internal class CrashRecorder(
          * self-hosted server's name (often a home DynDNS) would stand in a report the person shares publicly.
          */
         fun withoutAddresses(text: String): String = ADDRESS.replace(text, "[address]")
+
+        /**
+         * An ANR trace lists every thread with every frame, the system's and the libraries' included, plus the
+         * device's build and memory. Only the thread headers (who blocked whom) and the app's own frames tell
+         * something about the app; the rest is device detail a shared report does not need. Skipped frames are counted.
+         */
+        fun ownFramesOnly(trace: String): String = buildString {
+            var skipped = 0
+            fun flush() {
+                if (skipped > 0) appendLine("  … $skipped frames outside the app")
+                skipped = 0
+            }
+            for (line in trace.lineSequence()) {
+                val frame = line.trimStart()
+                when {
+                    line.startsWith('"') -> {
+                        flush()
+                        appendLine(line.trimEnd())
+                    }
+                    frame.startsWith("at $OWN_PACKAGE") -> {
+                        flush()
+                        appendLine("  $frame")
+                    }
+                    frame.startsWith("at ") || frame.startsWith("native: ") -> skipped++
+                }
+            }
+            flush()
+        }
 
         /** Like stackTraceToString(), causes and suppressed included, but each throwable only by its class. */
         fun traceWithoutMessages(error: Throwable): String = buildString {
@@ -144,6 +168,8 @@ internal class CrashRecorder(
         private const val SEEN = "exit-seen"
         private const val KEEP = 3
         private const val MAX_CHARS = 64 * 1024
+        private const val RAW_TRACE_CHARS = 512 * 1024
+        private const val OWN_PACKAGE = "ch.brickinventoryapp."
         private const val EXIT_RECORDS = 10
         private const val SAME_CRASH_MS = 60_000L
         private val KINDS = mapOf(

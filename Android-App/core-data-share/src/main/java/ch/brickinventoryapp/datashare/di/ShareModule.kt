@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.datashare.di
 
+import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.SharedContent
@@ -23,4 +24,6 @@ internal abstract class ShareModule {
     @Binds abstract fun sharedPdfs(r: ShareRepositoryImpl): SharedPdfs
 
     @Binds abstract fun ownShares(r: OwnSharesRepositoryImpl): OwnSharesRepository
+
+    @Binds abstract fun guestShareCleanup(r: ShareRepositoryImpl): GuestShareCleanup
 }

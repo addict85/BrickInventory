@@ -85,28 +85,21 @@ internal fun systemRoots(): SystemRoots {
     return SystemRoots { it in fingerprints }
 }
 
+/** One SSLContext for all server clients; new as soon as the user CAs switch. */
+private fun serverTls(prefs: NetworkTrust, tm: PinTrust): RenewableTlsFactory {
+    val factory = RenewableTlsFactory {
+        javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), null) }.socketFactory
+    }
+    prefs.onUserCaSwitch { factory.renew() }
+    return factory
+}
+
 /**
  * System CAs per network_security_config (without user CAs), plus the
  * AndroidCAStore including user CAs for the explicit setting — only for the
  * own server; above that its pinning (security/PinTrust.kt).
  */
-private var trustShared: PinTrust? = null
-private var sharedTls: RenewableTlsFactory? = null
-
-/** One SSLContext for all server clients; new as soon as the user CAs switch. */
-@Synchronized
-private fun serverTls(prefs: NetworkTrust, tm: PinTrust): RenewableTlsFactory {
-    sharedTls?.let { return it }
-    val factory = RenewableTlsFactory {
-        javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), null) }.socketFactory
-    }
-    prefs.onUserCaSwitch { factory.renew() }
-    return factory.also { sharedTls = it }
-}
-
-@Synchronized
 private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): PinTrust {
-    trustShared?.let { return it }
     val system = trust(null)
     return PinTrust(
         userCaTrust = ChoiceTrust(
@@ -118,7 +111,7 @@ private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): Pi
         ownServer = { pinKey(prefs.token.pairingTargetState.value ?: prefs.token.serverUrlState.value.orEmpty()) },
         question = question,
         foreignHosts = system,
-    ).also { trustShared = it }
+    )
 }
 
 /**
@@ -139,6 +132,8 @@ internal class NetworkStores @Inject constructor(
 /** API, image and SSE client: the same guard (ServerGuard.kt), own timeouts. */
 @Suppress("LongParameterList") // One building block for three clients; the parts differ per client.
 internal fun buildInterceptorClient(
+    /** The singleton from [buildBaseClient]; every server client shares its pool, dispatcher and TLS context. */
+    base: OkHttpClient,
     prefs: NetworkStores,
     isApiClient: Boolean,
     sessionExpired: SessionExpiredSignal,
@@ -146,8 +141,6 @@ internal fun buildInterceptorClient(
     appLanguage: LocalizedLanguage,
     /** Where a version hint goes; only the API client reports. */
     messages: MessageChannel? = null,
-    /** Waits for the decision about an unknown certificate. */
-    question: CertificateQuestion,
     /** Swaps the token when the server requires it; only for clients with a token. */
     rotation: RotationReason? = null,
     /** Only the API client: the admin calls arrive there. */
@@ -171,7 +164,7 @@ internal fun buildInterceptorClient(
             )
         }
     }
-    return SharedBase.of(prefs, question).newBuilder()
+    return base.newBuilder()
         .addInterceptor(
             ServerGuard(
                 DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
@@ -195,37 +188,29 @@ internal fun buildInterceptorClient(
 
 /**
  * The one client the server clients derive from with newBuilder(): one connection pool, one dispatcher and its
- * threads, one TLS context for API, rotation, SSE and images instead of one each. It follows a server or CA
- * switch once here; a client with its own dispatcher (images, sign-outs) registers that one itself.
+ * threads, one TLS context for API, rotation, SSE and images instead of one each. NetworkModule holds it as a
+ * singleton, so the stores it reads are the injected ones. It follows a server or CA switch once here; a client
+ * with its own dispatcher (images, sign-outs) registers that one itself.
  */
-private object SharedBase {
-    private var client: OkHttpClient? = null
-
-    @Synchronized
-    fun of(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient {
-        client?.let { return it }
-        val built = OkHttpClient.Builder()
-            .apply {
-                // Outermost on every derived client: image requests too, or their absence in logcat would look
-                // like a finding instead of a gap in observation.
-                if (BuildConfig.DEBUG) addInterceptor(networkRecording())
-            }
-            // No redirect past the guard: it only sees what it sends itself, and
-            // follows only within the same origin (ServerGuard's send).
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .apply {
-                val tm = trustServer(prefs, question)
-                sslSocketFactory(serverTls(prefs.trust, tm), tm)
-            }
-            .connectionSpecs(serverConnectionSpecs())
-            .connectTimeout(15, TimeUnit.SECONDS)
-            // An inter-byte timeout; PDF generation runs via job polling.
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
-        followsTheServer(prefs, built)
-        return built.also { client = it }
-    }
+internal fun buildBaseClient(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient {
+    val tm = trustServer(prefs, question)
+    return OkHttpClient.Builder()
+        .apply {
+            // Outermost on every derived client: image requests too, or their absence in logcat would look
+            // like a finding instead of a gap in observation.
+            if (BuildConfig.DEBUG) addInterceptor(networkRecording())
+        }
+        // No redirect past the guard: it only sees what it sends itself, and
+        // follows only within the same origin (ServerGuard's send).
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .sslSocketFactory(serverTls(prefs.trust, tm), tm)
+        .connectionSpecs(serverConnectionSpecs())
+        .connectTimeout(15, TimeUnit.SECONDS)
+        // An inter-byte timeout; PDF generation runs via job polling.
+        .readTimeout(60, TimeUnit.SECONDS)
+        .build()
+        .also { followsTheServer(prefs, it) }
 }
 
 /**
@@ -233,10 +218,7 @@ private object SharedBase {
  * server), but without the app's guard: the canceller inserts it itself with the job's
  * token.
  */
-internal fun buildRedemptionBase(
-    prefs: NetworkStores,
-    question: CertificateQuestion,
-): OkHttpClient = SharedBase.of(prefs, question).newBuilder()
+internal fun buildRedemptionBase(base: OkHttpClient): OkHttpClient = base.newBuilder()
     // Its own dispatcher: a server switch cancels the shared one, and this client sends the old server's sign-out.
     .dispatcher(okhttp3.Dispatcher())
     .readTimeout(30, TimeUnit.SECONDS)

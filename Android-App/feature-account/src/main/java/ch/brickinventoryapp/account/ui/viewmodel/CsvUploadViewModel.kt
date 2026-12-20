@@ -12,9 +12,7 @@ import ch.brickinventoryapp.model.file.Read
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.failed
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,7 +38,6 @@ internal const val CSV_MAX_BYTES = 15L * 1024 * 1024
  */
 @HiltViewModel
 internal class CsvUploadViewModel @Inject constructor(
-    session: Session,
     private val sync: StockReconciliation,
     private val admin: ManagementRepository,
     private val reader: FileReader,
@@ -48,10 +45,6 @@ internal class CsvUploadViewModel @Inject constructor(
 
     private val _csvUploadState = MutableStateFlow(CsvUploadUiState())
     val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
-
-    init {
-        logoutSequence(session) { csvUploadRoute() }
-    }
 
     fun loadCsvHigh(kind: CsvImportKind, file: FileRef) {
         viewModelScope.launch {

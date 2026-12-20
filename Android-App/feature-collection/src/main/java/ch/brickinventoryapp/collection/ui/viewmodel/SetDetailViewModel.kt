@@ -22,7 +22,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -107,10 +106,6 @@ public class SetDetailViewModel @Inject constructor(
      */
     public val preview: StateFlow<SetView?> = sets.observeSet(setNumber)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PREVIEW_HOLD_MS), null)
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     // Quantity, storage location and alert wait out the debounce period; the jobs run in the
     // ViewModel's scope and so survive navigating back.
@@ -225,11 +220,6 @@ public class SetDetailViewModel @Inject constructor(
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
             }
         }
-    }
-
-    private fun reset() {
-        storageJob?.cancel()
-        _setDetailState.value = SetDetailUiState()
     }
 
     private enum class Section { DETAIL, PRICE, HISTORY, PURCHASES, ALERTS }

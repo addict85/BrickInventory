@@ -4,6 +4,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import ch.brickinventoryapp.log.AppLog
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import java.io.File
 import java.io.IOException
 import java.security.InvalidKeyException
@@ -68,16 +70,51 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
 }
 
 /**
- * Optional strict mode: the store key (database, files) additionally sits under [AuthBoundKey], so the app lock
- * also locks the data instead of only the screen. Off by default: background work (outbox, price alert, widget)
- * then waits for the next authentication. [flag] says which mode new wrappings use; a wrapping already under the
- * strict key needs an authentication to be read, so deleting the flag weakens nothing.
+ * Strict mode: the store key (database, files) additionally sits under [AuthBoundKey], so the app lock also locks
+ * the data instead of only the screen; background work (outbox, price alert, widget) then waits for the next
+ * authentication. On by default for a fresh install with a screen lock ([settleDefault]). [flag] says which mode new
+ * wrappings use; a wrapping already under the strict key needs an authentication to be read, so deleting the flag
+ * weakens nothing.
  */
 public class StrictLock(
     private val flag: File,
     private val key: AuthBoundKey = AndroidAuthBoundKey,
+    /** Whether the default was settled, and whether an existing install still gets the offer. */
+    private val choice: File = File(flag.parentFile, flag.name + "_choice"),
 ) {
     public fun enabled(): Boolean = flag.isFile
+
+    /**
+     * Settles the mode once per installation, before the store key is first read. A fresh install with a screen lock
+     * starts strict while no store key exists: nothing needs re-wrapping, so no authentication is needed now. An
+     * existing install keeps its choice and gets the offer once; without a screen lock nothing is decided yet.
+     */
+    public fun settleDefault(freshInstall: Boolean, deviceSecure: Boolean, storeExists: Boolean) {
+        if (choice.isFile || !deviceSecure && !enabled()) return
+        val decision = when {
+            enabled() -> DECIDED
+            freshInstall && !storeExists && startStrict() -> DECIDED
+            else -> OFFER
+        }
+        choice.parentFile?.mkdirs()
+        choice.writeText(decision)
+    }
+
+    // The Keystore throws provider errors of several kinds here; any of them means: offer instead.
+    private fun startStrict(): Boolean = catchUnlessCancelled {
+        key.create()
+        flag.parentFile?.mkdirs()
+        flag.writeText("1")
+    }.onFailure { AppLog.warning("StrictLock", "Strict default not set", it) }.isSuccess
+
+    /** An existing install that has neither chosen nor been asked yet. */
+    public fun offerPending(): Boolean = !enabled() && choice.isFile && choice.readText() == OFFER
+
+    /** The offer was answered either way; it does not come back. */
+    public fun offerAnswered() {
+        choice.parentFile?.mkdirs()
+        choice.writeText(DECIDED)
+    }
 
     /** Enabled and no authentication within [TIMEOUT_SECONDS]: whatever needs the store key waits. */
     public fun locked(): Boolean = enabled() && !usable()
@@ -166,6 +203,8 @@ public class StrictLock(
         /** How long one authentication opens the key: enough to open the database after unlocking. */
         public const val TIMEOUT_SECONDS: Int = 60
         internal const val PREFIX = "s1:"
+        private const val DECIDED = "decided"
+        private const val OFFER = "offer"
         private val AAD = "strict".toByteArray(Charsets.UTF_8)
     }
 }

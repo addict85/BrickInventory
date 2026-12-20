@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.cache.OfflineCacheFallback
 import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildBaseClient
 import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.client.buildRedemptionBase
 import ch.brickinventoryapp.data.client.dropConnections
@@ -48,24 +49,31 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
 
+    /** The shared base: built once from the injected stores, never cached outside the graph. */
+    @Provides
+    @Singleton
+    @BaseClient
+    fun provideBaseOkHttpClient(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient =
+        buildBaseClient(prefs, question)
+
     @Provides
     @Singleton
     @ApiClient
     fun provideApiOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        @BaseClient base: OkHttpClient,
         prefs: NetworkStores,
         appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         messages: MessageChannel,
-        question: CertificateQuestion,
         swapping: TokenSwap,
         rights: RightsSignal,
         required: PasswordRequired,
         factorRequired: SecondFactorRequired,
     ): OkHttpClient =
         buildInterceptorClient(
-            prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
-            messages = messages, question = question, rotation = swapping, rights = rights, required = required,
+            base, prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
+            messages = messages, rotation = swapping, rights = rights, required = required,
             factorRequired = factorRequired
         )
 
@@ -78,17 +86,17 @@ internal object NetworkModule {
     @RotationClient
     fun provideRotationOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        @BaseClient base: OkHttpClient,
         prefs: NetworkStores,
         appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
-        question: CertificateQuestion,
         rights: RightsSignal,
         required: PasswordRequired,
         factorRequired: SecondFactorRequired,
     ): OkHttpClient =
         buildInterceptorClient(
-            prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
-            question = question, rights = rights, required = required, factorRequired = factorRequired
+            base, prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
+            rights = rights, required = required, factorRequired = factorRequired
         )
 
     @Provides
@@ -108,20 +116,20 @@ internal object NetworkModule {
         // Context for the HTTP cache below — the same notation
         // as for provideImageLoader in this file.
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        @BaseClient base: OkHttpClient,
         prefs: NetworkStores,
         appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         preview: PreviewMemory,
-        question: CertificateQuestion,
         store: StoreKey,
     ): OkHttpClient =
         buildInterceptorClient(
+            base,
             prefs,
             isApiClient = false,
             sessionExpired = sessionExpired,
             ctx = context,
             appLanguage = appLanguage,
-            question = question
         )
             .newBuilder()
             // ── Persistent store of the thumbnails ──
@@ -220,19 +228,19 @@ internal object NetworkModule {
     @SseClient
     fun provideSseOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+        @BaseClient base: OkHttpClient,
         prefs: NetworkStores,
         appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
-        question: CertificateQuestion,
         swapping: TokenSwap,
     ): OkHttpClient =
         buildInterceptorClient(
+            base,
             prefs,
             isApiClient = true,
             sessionExpired = sessionExpired,
             ctx = context,
             appLanguage = appLanguage,
-            question = question,
             rotation = swapping
         )
             .newBuilder()
@@ -244,11 +252,11 @@ internal object NetworkModule {
     @Provides
     @Singleton
     fun provideRedeemer(
+        @BaseClient base: OkHttpClient,
         prefs: NetworkStores,
-        question: CertificateQuestion,
     ): Redeemer =
         Redeemer(
-            buildRedemptionBase(prefs, question),
+            buildRedemptionBase(base),
             NetworkPolicy.development,
             trustFor = jobTrustFactory(prefs.trust)
         )

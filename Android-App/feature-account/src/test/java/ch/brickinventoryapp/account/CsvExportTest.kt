@@ -42,7 +42,7 @@ class CsvExportTest {
         override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null
     }
 
-    private fun vm() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api, Dispatchers.Main), noFiles))
+    private fun vm() = t.track(CsvUploadViewModel(t.sync, testManagementRepository(t.api, Dispatchers.Main), noFiles))
 
     @Before
     fun setUp() {

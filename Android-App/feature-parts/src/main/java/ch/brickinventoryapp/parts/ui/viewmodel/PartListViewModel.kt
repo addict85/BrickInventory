@@ -22,7 +22,6 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.loading
@@ -54,10 +53,6 @@ public class PartListViewModel @Inject constructor(
 ) : ViewModel(), PartListActions, PartListPdfActions {
 
     public val state: StateFlow<AppUiState> = session.state
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val _uiState = MutableStateFlow(
         PartListUiState(sets = wanted.get<ArrayList<String>>(SETS).orEmpty().map { PlSet(it, it) }),
@@ -121,11 +116,6 @@ public class PartListViewModel @Inject constructor(
             generated = false,
             removed = null
         )
-    }
-
-    private fun reset() {
-        _uiState.value = PartListUiState()
-        wanted[SETS] = ArrayList<String>()
     }
 
     override fun setOnlyLose(on: Boolean): Unit = _uiState.update { it.copy(onlyLose = on) }

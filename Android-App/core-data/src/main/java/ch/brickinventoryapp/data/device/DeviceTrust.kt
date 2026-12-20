@@ -1,7 +1,10 @@
 package ch.brickinventoryapp.data.device
 
+import android.content.SharedPreferences
 import androidx.core.content.edit
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.security.TrustCipher
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
@@ -13,7 +16,8 @@ private const val ENABLED_MARKER = "an"
 /**
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
  * synchronous [DeviceMirror], because every connection setup asks. One instance per process: the pins held from a
- * code live only in memory.
+ * code live only in memory. The key of the entries works locked, so the set also carries a seal under a key that
+ * works only unlocked ([TRUST_SEAL]): checked at the first unlocked access, a broken seal drops every entry.
  */
 @Singleton
 public class DeviceTrust @Inject constructor(
@@ -39,6 +43,9 @@ public class DeviceTrust @Inject constructor(
 
         /** Set after the takeover: plaintext that appears afterwards is only deleted. */
         public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
+
+        /** TrustCipher.seal over every trust entry; missing or wrong, the entries count as planted. */
+        public const val TRUST_SEAL: String = "vertrauen_siegel"
     }
 
     private val designMirror by mirror.prefs
@@ -53,6 +60,7 @@ public class DeviceTrust @Inject constructor(
      * names taken over, the abolished cleartext switch removed.
      */
     internal fun prepare() {
+        checkSeal()
         adoptOldCaStatus()
         trustAdoptPlaintext()
         adoptPinNames()
@@ -68,6 +76,7 @@ public class DeviceTrust @Inject constructor(
      * connection setup.
      */
     override fun userCaAllowed(): Boolean {
+        checkSeal()
         trustAdoptPlaintext()
         val secret = designMirror.getString(USER_CA_SECRET, null) ?: return false
         return trustCipher.decrypt(secret, USER_CA) == ENABLED_MARKER
@@ -78,7 +87,7 @@ public class DeviceTrust @Inject constructor(
     override fun setUserCa(on: Boolean) {
         trustAdoptPlaintext()
         val secret = if (on) trustCipher.encrypt(ENABLED_MARKER, USER_CA) else null
-        designMirror.edit { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
+        changeTrust { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
         userCaListener.forEach { it() }
     }
 
@@ -89,7 +98,7 @@ public class DeviceTrust @Inject constructor(
      */
     private fun adoptOldCaStatus() {
         if (designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) return
-        designMirror.edit {
+        changeTrust {
             remove(USER_CA)
             remove(USER_CA_SECRET)
             putBoolean(USER_CA_FROM_APPLIED, true)
@@ -112,7 +121,7 @@ public class DeviceTrust @Inject constructor(
         } else {
             encryptedLegacyStock(old) ?: return
         }
-        designMirror.edit {
+        changeTrust {
             newValue.forEach { (k, v) -> putString(k, v) }
             old.keys.forEach { remove(it) }
             putBoolean(TRUST_ADOPTED, true)
@@ -146,7 +155,7 @@ public class DeviceTrust @Inject constructor(
     private fun adoptPinNames() {
         val old = designMirror.all.filterKeys { it.startsWith(PIN_SECRET_PREFIX) }
         if (old.isEmpty()) return
-        designMirror.edit {
+        changeTrust {
             for ((k, v) in old) {
                 val entry = pinEntry(k.removePrefix(PIN_SECRET_PREFIX)) ?: continue
                 if (v is String && !designMirror.contains(entry)) putString(entry, v)
@@ -161,6 +170,7 @@ public class DeviceTrust @Inject constructor(
     // ([unsecured]), never in plaintext on disk.
     override fun pin(key: String): String? = retained[key] ?: rememberedPin(key)
     internal fun rememberedPin(key: String): String? {
+        checkSeal()
         trustAdoptPlaintext()
         unsecured[key]?.let { return it }
         val secret = pinEntry(key)?.let { designMirror.getString(it, null) }
@@ -172,7 +182,7 @@ public class DeviceTrust @Inject constructor(
         val entry = pinEntry(key)
         val secret = trustCipher.encrypt(fingerprint, PIN_PREFIX + key)
         if (entry != null && secret != null) {
-            designMirror.edit {
+            changeTrust {
                 putString(entry, secret)
                 remove(PIN_SECRET_PREFIX + key)
             }
@@ -182,6 +192,59 @@ public class DeviceTrust @Inject constructor(
         }
         retained.remove(key)
     }
+
+    @Volatile private var sealChecked = false
+
+    /**
+     * Once per process, at the first access the seal key works for (unlocked): a set that does not match its seal
+     * was written by whoever holds only the locked key, so every pin and the user-CA switch go and the user confirms
+     * anew. Locked, the entries apply unchecked until then: TLS cannot wait for an unlock.
+     */
+    @Synchronized
+    private fun checkSeal() {
+        if (sealChecked) return
+        val entries = trustEntries()
+        if (entries.isEmpty()) {
+            sealChecked = true
+            return
+        }
+        val expected = trustCipher.seal(entries) ?: return
+        sealChecked = true
+        val stored = designMirror.getString(TRUST_SEAL, null)
+        if (stored != null && MessageDigest.isEqual(expected.toByteArray(), stored.toByteArray())) return
+        AppLog.warning("Trust", "Pins and user-CA switch do not match their seal; they are dropped")
+        designMirror.edit {
+            entries.keys.forEach { remove(it) }
+            remove(TRUST_SEAL)
+            putBoolean(TRUST_ADOPTED, true)
+        }
+        userCaListener.forEach { it() }
+    }
+
+    /**
+     * Every write of trust entries: checked before, so a planted entry is never sealed along, and sealed after.
+     * Locked the seal cannot be made and goes; the next unlocked start then drops the set rather than trust it.
+     */
+    @Synchronized
+    private fun changeTrust(change: SharedPreferences.Editor.() -> Unit) {
+        checkSeal()
+        val before = trustEntries()
+        designMirror.edit(action = change)
+        if (trustEntries() != before) reseal()
+    }
+
+    internal fun reseal() {
+        val seal = trustCipher.seal(trustEntries())
+        designMirror.edit { if (seal != null) putString(TRUST_SEAL, seal) else remove(TRUST_SEAL) }
+    }
+
+    /** Every entry that grants trust, in any format an earlier version wrote. */
+    private fun trustEntries(): Map<String, String> = designMirror.all
+        .filterKeys {
+            it == USER_CA || it == USER_CA_SECRET || it.startsWith(PIN_PREFIX) || it.startsWith(PIN_SECRET_PREFIX) ||
+                it.startsWith(PIN_NAME_PREFIX)
+        }
+        .mapValues { it.value.toString() }
 
     // New TLS context, empty connection pool: a reused or
     // resumed connection never checked the pin from the code.

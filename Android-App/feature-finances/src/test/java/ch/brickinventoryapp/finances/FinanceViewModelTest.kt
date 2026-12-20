@@ -48,8 +48,8 @@ import java.time.Instant
  *   DEFAULT_PERIOD back to "max" → red “without a choice the chart shows a month” (seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
- *   finances-logout-keeps-state  after sign-out the chosen row kinds of the finance page remain
- *       → red “after sign-out nothing is left”
+ *   finances-logout-keeps-valuation  the valuation not following the store's sign-out
+ *       → red “after sign-out no valuation is left”
  *   finances-without-store  the valuation does not follow the store; a stock change does not reload it
  *       → red “a change of the stock in the store reloads the valuation”
  */
@@ -189,12 +189,11 @@ class FinanceViewModelTest {
     }
 
     @Test
-    fun `after sign-out nothing is left`() {
+    // The chosen row kinds go with the ViewModel itself (SessionScopeTest); the valuation comes from the store.
+    fun `after sign-out no valuation is left`() {
         val vm = vm().shown()
-        vm.toggleFinanceCategory("sets")
         assertTrue("valuation loaded", vm.financeState.value.valuation != null)
         t.signOut()
         assertNull(vm.financeState.value.valuation)
-        assertTrue(vm.financeState.value.categories.isEmpty())
     }
 }

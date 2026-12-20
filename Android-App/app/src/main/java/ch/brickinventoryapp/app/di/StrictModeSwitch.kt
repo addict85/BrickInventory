@@ -38,6 +38,15 @@ internal class StrictModeSwitch @Inject constructor(
     private val _enabled = MutableStateFlow(strict.enabled())
     override val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
+    private val _offered = MutableStateFlow(strict.offerPending())
+    override val offered: StateFlow<Boolean> = _offered.asStateFlow()
+
+    override fun answerOffer(turnOn: Boolean) {
+        strict.offerAnswered()
+        _offered.value = false
+        if (turnOn) request(true)
+    }
+
     override fun request(on: Boolean) {
         if (on == _enabled.value) return
         val host = activity as FragmentActivity

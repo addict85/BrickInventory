@@ -19,6 +19,7 @@ import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
+import ch.brickinventoryapp.data.session.GuestSharesStep
 import ch.brickinventoryapp.data.session.ImageCachesStep
 import ch.brickinventoryapp.data.session.NotificationsStep
 import ch.brickinventoryapp.data.session.PasswordRequiredState
@@ -31,6 +32,8 @@ import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
+import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
@@ -89,6 +92,10 @@ import java.io.File
  *   DevicesCleanup runs the set as given instead of sorted → red "the keys go last, in their order"
  *   STORE_KEY after TOKEN_KEY in CleanupOrder → red there ("store key new" missing)
  *   the init check removed → red "a step missing from the graph …"
+ * Counter-checks (20.12.2026, not yet run):
+ *   GuestSharesStep removing whatever the choice → red "received shares stay unless asked" (after sign-out …)
+ *   GuestSharesStep ignoring REMOVE → red "asked, the received shares go"
+ *   GUEST_SHARES after ACCOUNT_DATA in CleanupOrder → red "received shares go right after the session"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -129,6 +136,16 @@ class LogoutCleansEverythingTest {
     }
     private val tokenVault = PlainVault()
 
+    /** Counts the removals of received shares, and what the session looked like at that moment. */
+    private val guestShares = object : GuestShareCleanup {
+        var removed = 0
+        var atRemove: suspend () -> Unit = {}
+        override suspend fun removeAll() {
+            atRemove()
+            removed++
+        }
+    }
+
     /** One kept report, as CrashRecorder keeps them in the app. */
     private class KeptCrash : CrashReports {
         var text: String? = "java.lang.IllegalStateException\n\tat ch.brickinventoryapp.app.MainActivity.onCreate"
@@ -158,7 +175,8 @@ class LogoutCleansEverythingTest {
                 ctx,
                 Dispatchers.IO
             ),
-            AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
+            AccountDataStep(accountData), GuestSharesStep(guestShares),
+            SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
         ),
     )
 
@@ -237,7 +255,8 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
-        cleanup(parts.writer, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
+        cleanup(parts.writer, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false)
+            .cleanUp(GuestShares.KEEP)
 
         assertEquals(
             "the keys go last, in their order",
@@ -272,6 +291,32 @@ class LogoutCleansEverythingTest {
         )
         assertEquals("the token key is deleted", 1, tokenVault.forgotten)
         assertEquals("the request key is deleted", 1, requestBinding.forgotten)
+        assertEquals("received shares stay unless asked", 0, guestShares.removed)
+    }
+
+    @Test
+    fun `received shares go when asked, right after the session ends`() = runBlocking {
+        val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "gast-${System.nanoTime()}.preferences_pb") }
+        val device = TestDevice(ctx, store, testTrustCipher())
+        val parts = testTokenParts(store, tokenVault, device, area)
+        val prefs = parts.store().also { it.waitOnStart() }
+        prefs.saveAuthToken("token-brickfan")
+        val offline = TestStore()
+        offline.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10179-1")).map { it.asView() })
+        val seen = mutableListOf<String>()
+        guestShares.atRemove = {
+            if (prefs.tokenNow().isEmpty()) seen += "session ended"
+            if (offline.read(Slots.SETS)?.list.isNullOrEmpty()) seen += "account data already gone"
+        }
+        val storeKey = StoreKey(File(ctx.noBackupFilesDir, "gast.key"), PlainVault())
+        val preview =
+            PreviewMemory({ File(ctx.filesDir, "vorschau3") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
+        cleanup(
+            parts.writer, AccountDataDeletion(offline), OkHttpClient(), preview, ImageLoader.Builder(ctx).build(),
+            CrashReports.None, storeKey, pending = false,
+        ).cleanUp(GuestShares.REMOVE)
+        assertEquals("asked, the received shares go", 1, guestShares.removed)
+        assertEquals("received shares go right after the session", listOf("session ended"), seen)
     }
 
     @Test
@@ -292,7 +337,7 @@ class LogoutCleansEverythingTest {
             CrashReports.None,
             storeKey,
             pending = true,
-        ).cleanUp()
+        ).cleanUp(GuestShares.KEEP)
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
         assertEquals("the request key goes even then", 1, requestBinding.forgotten)
     }

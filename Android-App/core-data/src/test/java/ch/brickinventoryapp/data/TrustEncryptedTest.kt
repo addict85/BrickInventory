@@ -25,7 +25,8 @@ import java.util.Base64
  * of the device mirror; plaintext of older versions is taken over once and deleted.
  * What cannot be decrypted means „no pin“ or „switch off“ — the
  * user confirms anew, an uncheckable value never counts as trust. A restart is
- * a new instance on the same SharedPreferences.
+ * a new instance on the same SharedPreferences. Where a test edits the file as the app would have written it,
+ * [resealAsApp] gives the edit a valid seal, so the check named in the test decides, not the seal (TrustSealTest).
  *
  * Counter-checks (Robolectric, each measured red once):
  *   trust-pin-plaintext           rememberPin() additionally writes the plaintext → red
@@ -65,6 +66,9 @@ class TrustEncryptedTest {
         return DeviceTrust(DeviceMirror(ctx), cipher).also { it.prepare() }
     }
 
+    /** The seal the app itself would write over the file as it stands now. */
+    private fun resealAsApp() = DeviceTrust(DeviceMirror(ctx), testTrustCipher()).reseal()
+
     private fun plaintextOnDisk(): List<String> =
         mirror.all.filter { (k, v) -> k == DeviceTrust.USER_CA || k.startsWith(DeviceTrust.PIN_PREFIX) || v == fp }
             .map { (k, v) -> "$k=$v" }
@@ -88,16 +92,22 @@ class TrustEncryptedTest {
             rememberPin(host, fp)
             setUserCa(true)
         }
-        assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
-        assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
         val entry = start().pinEntry(host)!!
         mirror.edit(commit = true) {
             putString(DeviceTrust.USER_CA_SECRET, flip(mirror.getString(DeviceTrust.USER_CA_SECRET, null)!!))
             putString(entry, "kein-base64-%%%")
         }
+        resealAsApp()
         val g = start()
         assertFalse("a changed value does not count as „on“", g.userCaAllowed())
         assertNull("an unreadable pin is no pin — the user confirms anew", g.pin(host))
+
+        start().apply {
+            rememberPin(host, fp)
+            setUserCa(true)
+        }
+        assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
+        assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
     }
 
     @Test
@@ -109,6 +119,7 @@ class TrustEncryptedTest {
             putString(g0.pinEntry(host)!!, secret)
             putString(DeviceTrust.USER_CA_SECRET, secret)
         }
+        resealAsApp()
         val g = start()
         assertNull("Another server's pin does not count for this one", g.pin(host))
         assertFalse("A pin ciphertext does not switch on the user CAs", g.userCaAllowed())
@@ -122,6 +133,7 @@ class TrustEncryptedTest {
             putBoolean(DeviceTrust.USER_CA, true)
             putString(DeviceTrust.PIN_PREFIX + host, fp)
         }
+        resealAsApp()
         val g = start()
         assertEquals("The old pin still applies", fp, g.pin(host))
         assertTrue("The old switch still applies", g.userCaAllowed())
@@ -136,6 +148,7 @@ class TrustEncryptedTest {
             putBoolean(DeviceTrust.USER_CA, true)
             putString(DeviceTrust.PIN_PREFIX + "boese.example.org:443", fp)
         }
+        resealAsApp()
         val g = start()
         assertFalse("plaintext put there later does not count", g.userCaAllowed())
         assertNull(g.pin("boese.example.org:443"))
@@ -161,7 +174,7 @@ class TrustEncryptedTest {
             listOf("${DeviceTrust.USER_CA}=true"),
             plaintextOnDisk()
         )
-        assertTrue("With a key the leftover plaintext is taken over", start().userCaAllowed())
+        assertFalse("Unsealed leftover plaintext is dropped once the seal key works", start().userCaAllowed())
         assertNull("The unsecured pin does not survive the restart", start().pin(host))
     }
 
@@ -187,6 +200,7 @@ class TrustEncryptedTest {
             remove(entry)
             putString(DeviceTrust.PIN_SECRET_PREFIX + host, secret)
         }
+        resealAsApp()
         val g = start()
         assertEquals(fp, g.pin(host))
         assertFalse("The old name is gone", mirror.contains(DeviceTrust.PIN_SECRET_PREFIX + host))

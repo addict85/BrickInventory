@@ -26,6 +26,7 @@ import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
@@ -182,7 +183,7 @@ class TestApp(
 
 private object NoSession : SessionRepository {
     override fun launch() = Unit
-    override fun logout(): Job = Job().apply { complete() }
+    override fun logout(guestShares: GuestShares): Job = Job().apply { complete() }
     override fun secondFactorConfigured() = Unit
     override fun loadSettings() = Unit
     override fun loadMembers() = Unit

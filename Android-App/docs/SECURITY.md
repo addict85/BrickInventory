@@ -141,9 +141,13 @@ gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTe
 prüft das ausgeführt. Gast-Zugänge geteilter Sammlungen gehören nicht zum Konto und haben
 einen eigenen Schlüssel; öffnen sie sich aber ohne Anmeldung, sähe die nächste Person am
 Gerät fremde Sammlungen. Darum bietet die Abmeldung „Auch „Mit mir geteilt“ entfernen“ an,
-standardmässig an: Jeder Zugang beendet seine Gastsitzung am Server und wird gelöscht, dann
-meldet sich das Konto ab. Wer sie behalten will, wählt die Option ab. Entfernen in „Mit mir
-geteilt“ tut dasselbe für einen Zugang.
+standardmässig an. Die Wahl geht als `GuestShares` bis in die Abmeldung; dort ist das Entfernen
+ein eigener Schritt (`GuestSharesStep`, `CleanupOrder.GUEST_SHARES` direkt nach dem Sitzungsende),
+den `DevicesCleanup` wie jeden anderen erzwingt: Jeder Zugang beendet seine Gastsitzung am Server,
+danach wird die Ablage ganz geleert, auch unlesbare Einträge und die bestätigten fremden Server
+(`ShareRepositoryImpl.removeAll`). Wer sie behalten will, wählt die Option ab. Löschen des Kontos
+entfernt sie immer. Andere Abmeldungen (Ablauf der Sitzung, Passwortwechsel, Serverwechsel) behalten
+sie. Entfernen in „Mit mir geteilt“ tut dasselbe für einen Zugang.
 
 **Token und Ablagen unter `setUnlockedDeviceRequired`** (`UnlockVault`): Preisalarm,
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten
@@ -168,13 +172,26 @@ gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu.
 gelöscht (`TrustEncryptedTest`). Wer Code mit der UID der App ausführt,
 kann den Keystore weiterhin benutzen wie die App.
 
+**Siegel über Pins und Schalter:** Der Schlüssel von `vertrauen.schluessel` arbeitet auch gesperrt, weil jede
+TLS-Verbindung (auch ein Widerruf im Hintergrund) die Pins fragt. Damit niemand, der nur diesen Schlüssel nutzen kann,
+einen eigenen Pin oder „Nutzer-CAs an“ unterschiebt, trägt die ganze Menge der Vertrauenseinträge ein HMAC
+(`vertrauen_siegel`, `TrustCipher.seal`) unter einem Schlüssel aus `angaben.schluessel`, der nur entsperrt arbeitet.
+`DeviceTrust` prüft es beim ersten entsperrten Zugriff des Prozesses und vor jedem Schreiben; passt es nicht oder
+fehlt es, fallen alle Pins und der Schalter weg, und der Nutzer bestätigt den Server neu (Zertifikatsfrage). Gesperrt
+gelten die Einträge bis dahin ungeprüft: TLS kann nicht auf das Entsperren warten. Wird gesperrt geschrieben, fehlt
+danach das Siegel und die Menge fällt beim nächsten entsperrten Start weg. Eine Installation aus der Zeit vor dem
+Siegel bestätigt ihren Server deshalb einmal neu; eine stille Übernahme liesse sich durch Löschen des Siegels
+erzwingen (`TrustSealTest`).
+
 **Absturzberichte im Klartext, ohne Meldungstexte:** `CrashRecorder` schreibt die letzten drei
 Abstürze nach `noBackupFilesDir/crashes`, damit jemand ohne adb einen Bericht lesen und selbst
 teilen kann. Der Handler läuft vor Hilt und vor dem Keystore; ein Absturz genau dort soll
 noch aufgezeichnet werden, deshalb keine Verschlüsselung mit `StoreCipher`. Dafür enthält
 der Bericht nur Klassen und Aufrufstellen, keine Texte der Ausnahmen (sie können Serverantworten,
 Namen oder Setnummern tragen), und das Abmelden löscht ihn (`CrashRecorderTest`,
-`LogoutCleansEverythingTest`).
+`LogoutCleansEverythingTest`). Von einem ANR behält er nur die Kopfzeilen der Threads und die Aufrufstellen
+der eigenen Pakete (`ch.brickinventoryapp.`); Gerätekennung, Speicherangaben und fremde Frames fallen weg
+(`CrashRecorder.ownFramesOnly`).
 
 **Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
@@ -212,7 +229,7 @@ Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
-**Strenge Sperre (wählbar, Standard aus):** Einstellungen → „Auch die Daten sperren“. Der
+**Strenge Sperre (neu installiert mit Displaysperre: an):** Einstellungen → „Auch die Daten sperren“. Der
 Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
 Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 `setUserAuthenticationParameters(60 s, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)` (`StrictLock`,
@@ -231,6 +248,11 @@ Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 - Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
   um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
 - Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.
+- Standard (`StrictLock.settleDefault`, einmal je Installation, bevor der Ablage-Schlüssel entsteht): Neu
+  installiert mit Displaysperre und noch ohne `ablage.schluessel` startet die App streng; es gibt nichts
+  umzuschlüsseln, also braucht es dafür keine Authentisierung. Eine bestehende Installation behält ihre Wahl
+  und bekommt einmal das Angebot als Dialog (`StrictModeOffer`); beide Antworten gelten für immer
+  (`strict_lock_choice`). Ohne Displaysperre fällt keine Entscheidung, bis es eine gibt.
 
 Ohne strenge Sperre gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
 

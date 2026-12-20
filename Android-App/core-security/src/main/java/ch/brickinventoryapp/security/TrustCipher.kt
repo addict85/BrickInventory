@@ -6,7 +6,8 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Two keys that survive sign-out. [key] works locked, because pins decide on every TLS connection (error = not trusted);
- * [info] only unlocked, since address and name reveal the account, hence three outcomes ([openDetail]).
+ * [info] only unlocked, since address and name reveal the account, hence three outcomes ([openDetail]). [info] also
+ * seals the pin set ([seal]): what the locked key can write, only the unlocked one can vouch for.
  * Both hand out a fresh array per call, zeroed after use.
  */
 public class TrustCipher(
@@ -54,8 +55,24 @@ public class TrustCipher(
             ?.let { VaultFinding.Readable(it.toString(Charsets.UTF_8)) } ?: VaultFinding.Gone
     }
 
+    /**
+     * HMAC over the whole set of trust entries under a key derived from [info]; null while that key does not work
+     * (locked). Length-prefixed and sorted, so no two different sets give the same text.
+     */
+    public fun seal(entries: Map<String, String>): String? = runCatching {
+        val base = info()
+        val sealKey = try { hmac(base, SEAL) } finally { base.fill(0) }
+        try {
+            val text = entries.toSortedMap().entries.joinToString("\n") { (k, v) -> "${k.length}:$k=${v.length}:$v" }
+            Base64.getEncoder().encodeToString(hmac(sealKey, text))
+        } finally {
+            sealKey.fill(0)
+        }
+    }.getOrNull()
+
     private companion object {
         const val PURPOSE = "vertrauen:"
+        const val SEAL = "siegel"
         const val INFO = "angabe:"
         const val NAMES = "namen"
 

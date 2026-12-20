@@ -64,9 +64,6 @@ import org.junit.Test
  *   J  no manual entry on a failed catalog lookup → red “every
  *      unsuccessful path …”
  *   K  in ScanResolving.cancel() the job not cancelled → red “the abort …”
- *      and “signing out …”
- *   L  in reset() the check not cancelled → red “signing out
- *      clears the check display too”
  *   M  in the error branch of resolveBarcode() again always „nicht gefunden“ →
  *      red “a server error on scan does not mean …”; the code not
  *      checked (always the message) → red “an unsuccessful scan …”
@@ -437,19 +434,6 @@ class EntryViewModelTest {
             "the cancelled fetch still opens the set afterwards",
             vm.barcodeState.value.foundSet
         )
-    }
-
-    @Test
-    fun `sign-out also clears the check display`() {
-        paths.missing += "/api/v2/sets/exists/75192-1"
-        val vm = vm()
-        vm.useScannedSetNumber("75192")
-        assertTrue(vm.entryState.value.check != null)
-        t.session.loggedOut()
-        until("cleared") { vm.entryState.value.check == null }
-        paths.release()
-        clock.advanceUntilIdle()
-        assertNull(vm.barcodeState.value.foundSet)
     }
 
     private fun ownedFalcon() {

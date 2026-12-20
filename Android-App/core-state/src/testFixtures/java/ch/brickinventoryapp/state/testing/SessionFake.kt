@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.testing
 
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.state.session.SessionRepository
 import kotlinx.coroutines.Job
 
@@ -11,9 +12,14 @@ class SessionFake(private val logoutOn: () -> Unit = {}) : SessionRepository {
     var logouts = 0
         private set
 
+    /** What the last sign-out did with the received shares. */
+    var guestShares: GuestShares? = null
+        private set
+
     override fun launch() = Unit
-    override fun logout(): Job {
+    override fun logout(guestShares: GuestShares): Job {
         logouts++
+        this.guestShares = guestShares
         logoutOn()
         return Job().apply { complete() }
     }

@@ -155,7 +155,8 @@ Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTe
 
 **Abmelden räumt jedes ViewModel.** NavController und alle ViewModels unter `LockGate` liegen in einem
 ViewModelStore je Sitzung (`SessionScope`, Schlüssel `AppViewModel.sessionGeneration`); eine Abmeldung leert ihn.
-Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto, auch wenn es `logoutSequence` nicht nutzt.
+Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto. Das ist der einzige Weg: Kein ViewModel setzt
+sich selbst auf `Session.logouts` zurück (ein zweiter Weg liefe mit der Zeit auseinander).
 Datei: `app/SessionScope.kt` · Test: `SessionScopeTest`
 
 **Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,
@@ -319,7 +320,7 @@ Prüfung: detekt `brickinventory: StableModelValues`
 | Klasse | Inhalt | Ablage |
 |---|---|---|
 | geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
-| geheim | Gast-Token geteilter Sammlungen | ein Geheimtext unter eigenem Keystore-Schlüssel (`GuestVault`, nur entsperrt), getrennt vom Konto-Token; weg mit „Entfernen“ oder beim Abmelden des Kontos, solange die Option dort an bleibt (`ShareRepositoryTest`, `MorePageTest`); an einen Geräteschlüssel je Freigabe gebunden (`GuestKeys`, `GuestBindingTest`) |
+| geheim | Gast-Token geteilter Sammlungen | ein Geheimtext unter eigenem Keystore-Schlüssel (`GuestVault`, nur entsperrt), getrennt vom Konto-Token; weg mit „Entfernen“, beim Abmelden des Kontos, solange die Option dort an bleibt, und immer beim Löschen des Kontos (Schritt `GuestSharesStep` der Abmeldung; `ShareRepositoryTest`, `LogoutCleansEverythingTest`, `MorePageTest`); an einen Geräteschlüssel je Freigabe gebunden (`GuestKeys`, `GuestBindingTest`) |
 | geheim | Anfrageschlüssel (signiert jede Anfrage mit Token) | nur im Keystore (TEE), nicht exportierbar, ohne Entsperr-Bedingung, damit Hintergrundarbeit signiert; Abmelden löscht ihn (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
@@ -331,7 +332,7 @@ Prüfung: detekt `brickinventory: StableModelValues`
 | Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `TrustCipher`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
 
 Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
-(`NetworkSecurityTest`), beim Abmelden geleert (ausser den Gast-Zugängen), jede Ablage gehört Server und Konto
+(`NetworkSecurityTest`), beim Abmelden geleert (die Gast-Zugänge nur auf Wunsch oder mit dem Konto), jede Ablage gehört Server und Konto
 (`CacheAreaTest`). Ein neues Fach in `StockKind` ist rot, bis es hier eingeordnet ist.
 
 ## Bewusst getragen

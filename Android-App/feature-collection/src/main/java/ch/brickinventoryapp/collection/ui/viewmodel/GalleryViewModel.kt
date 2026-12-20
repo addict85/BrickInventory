@@ -26,7 +26,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.Load
@@ -65,10 +64,6 @@ public class GalleryViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     public val state: StateFlow<AppUiState> = session.state
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val search = wanted.getStateFlow(SEARCH, "")
     private val theme = wanted.getStateFlow(THEME, "")
@@ -224,13 +219,6 @@ public class GalleryViewModel @Inject constructor(
             val (deleted, sentence) = setDelete(sets, messages, setNumber)
             if (!deleted || successReport) messages.show(sentence)
         }
-    }
-
-    private fun reset() {
-        _reserved.value = null
-        wanted[SEARCH] = ""
-        wanted[THEME] = ""
-        wanted[SORTING] = SetSort.DEFAULT.identifier
     }
 
     private companion object {
