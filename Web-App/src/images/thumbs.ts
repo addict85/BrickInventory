@@ -23,7 +23,7 @@ function previewVariants(thumbFs: string): { small: string; large: string } {
  * they appeared as a white area in dark mode. Delivered with the type from the first bytes. */
 export async function previewType(file: string): Promise<'image/png' | 'image/jpeg'> {
   const header = Buffer.alloc(4);
-  const fd = await fs.promises.open(file, 'r').catch(withoutMissingFile('preview:type', null));
+  const fd = await openReading(file).catch(withoutMissingFile('preview:type', null));
   if (!fd) return 'image/jpeg';
   try {
     await fd.read(header, 0, 4, 0);
@@ -31,6 +31,18 @@ export async function previewType(file: string): Promise<'image/png' | 'image/jp
     await fd.close();
   }
   return header.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'image/png' : 'image/jpeg';
+}
+
+/** On a network mount (NFS) a file replaced on the server leaves a stale handle in the client's cache: the first
+ * open fails with ESTALE, the second looks the name up afresh and succeeds. Node names it only by number. */
+const ESTALE_LINUX = -116;
+async function openReading(file: string): Promise<fs.promises.FileHandle> {
+  try {
+    return await fs.promises.open(file, 'r');
+  } catch (e) {
+    if (errorCode(e) !== 'ESTALE' && (e as { errno?: number }).errno !== ESTALE_LINUX) throw e;
+    return fs.promises.open(file, 'r');
+  }
 }
 
 const reportedUnreadable = new Set<string>();
@@ -41,7 +53,7 @@ const reportedUnreadable = new Set<string>();
 export async function usablePreviewType(file: string): Promise<'image/png' | 'image/jpeg' | null> {
   let fd: fs.promises.FileHandle | null = null;
   try {
-    fd = await fs.promises.open(file, 'r');
+    fd = await openReading(file);
     const header = Buffer.alloc(4);
     if ((await fd.read(header, 0, 4, 0)).bytesRead < 4) return null;
     return header.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'image/png' : 'image/jpeg';
