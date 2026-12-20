@@ -72,7 +72,8 @@ export async function loginResponse(
   };
 }
 
-/** A permanent device access; the mail reports it to the owner. */
+/** A device access minted in the browser; the mail reports it to the owner. It never binds a request key
+ * (no app deposits one), so its hard end is WEB_TOKEN_MAX_DAYS instead of the app's TOKEN_MAX_DAYS. */
 export async function devicesTokenIssue(
   k: AccountContext,
   uid: number,
@@ -81,7 +82,7 @@ export async function devicesTokenIssue(
   ip: string | undefined,
 ) {
   const name = tokenLabel(label, 'Android App');
-  const token = await createToken(k, uid, name, true, null, { scope: tokenScope(scope), ip });
+  const token = await createToken(k, uid, name, true, k.config.webTokenMaxDays, { scope: tokenScope(scope), ip });
   hintInBackground(k, uid, 'token_added', name);
   return { token, label: name, token_info: await tokenDetails(k, token) };
 }

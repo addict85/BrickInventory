@@ -351,9 +351,11 @@ services:
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
       TOKEN_IDLE_DAYS: ${TOKEN_IDLE_DAYS:-}
       TOKEN_MAX_DAYS: ${TOKEN_MAX_DAYS:-}
+      WEB_TOKEN_MAX_DAYS: ${WEB_TOKEN_MAX_DAYS:-}
       REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-}
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
+      HSTS_PRELOAD: ${HSTS_PRELOAD:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
       # Created by the service keys. An older data/.datenschluessel is copied here by keys
@@ -554,6 +556,7 @@ services:
       # The same HSTS as the app (Caddyfile, header block).
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-0}
+      HSTS_PRELOAD: ${HSTS_PRELOAD:-0}
       # Required for Caddy; its start script refuses an empty value (not compose, so that
       # CADDY_ENABLED=0 needs no value).
       UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}

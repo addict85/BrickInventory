@@ -129,12 +129,18 @@ https://{$BRICK_HOST} {
 		}
 	}
 	# Answers Caddy writes itself (404 for /metrics, 413 from request_body, a failed upstream) get the
-	# app's base headers too; `?` only fills what the app did not send. HSTS from the same variables
-	# as the app (src/infra/config.ts), so even an answer without the app keeps the browser on HTTPS;
-	# HSTS_MAX_AGE=0 sends max-age=0, which makes the browser forget the rule.
+	# app's base headers too; `?` only fills what the app did not send. Such an answer is never a page,
+	# so its CSP allows nothing: an error body that echoes input cannot run or load anything. HSTS from
+	# the same variables as the app (src/infra/config.ts), so even an answer without the app keeps the
+	# browser on HTTPS; HSTS_MAX_AGE=0 sends max-age=0, which makes the browser forget the rule.
 	map {env.HSTS_INCLUDE_SUBDOMAINS} {hsts_subdomains} {
 		1 "; includeSubDomains"
 		true "; includeSubDomains"
+		default ""
+	}
+	map {env.HSTS_PRELOAD} {hsts_preload} {
+		1 "; preload"
+		true "; preload"
 		default ""
 	}
 	header {
@@ -142,7 +148,9 @@ https://{$BRICK_HOST} {
 		?X-Content-Type-Options nosniff
 		?X-Frame-Options SAMEORIGIN
 		?Referrer-Policy same-origin
-		?Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}{hsts_subdomains}"
+		?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		?Cross-Origin-Resource-Policy same-origin
+		?Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}{hsts_subdomains}{hsts_preload}"
 	}
 }
 

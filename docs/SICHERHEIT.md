@@ -236,7 +236,8 @@ betreibt, setzt beides ebenso.
   nennen den SHA-256-Fingerabdruck der Wurzel zum Abgleich auf dem Gerät —
   `ca-own-root`.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
-  Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
+  Caddy Rümpfe bis 16 KB und je Adresse 120 Anfragen in der Minute an und gehen
+  ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
   (`src/account/credentials/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
@@ -1379,11 +1380,13 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./secrets/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
-- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
-  und Tempo des Rumpfs, weder gleichzeitige Anmeldungen noch Raten je Adresse.
-  Die Zahl gleichzeitiger Passwortprüfungen begrenzt der Server (Schranke mit
-  Vorrang bekannter Anmeldungen, 503 bei Überlast); eine Flut verlangsamt die
-  Anmeldung für alle, statt den Server zu belegen.
+- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen Grösse und
+  Tempo des Rumpfs und je Client-Adresse 120 Anfragen in der Minute (`rate_limit`,
+  Zone `sign_in` im `Caddyfile`, siehe „Betrieb“), aber keine gleichzeitigen
+  Anmeldungen. Viele Adressen zugleich (Botnetz) bleiben darunter; die Zahl
+  gleichzeitiger Passwortprüfungen begrenzt deshalb der Server (Schranke mit
+  Vorrang bekannter Anmeldungen, 503 bei Überlast): Eine verteilte Flut
+  verlangsamt die Anmeldung für alle, statt den Server zu belegen.
 - **Altbestand im Bildcache**: Bilder, die vor dieser Fassung aus Angaben
   eines Clients geladen wurden, bleiben liegen, bis sie neu geladen werden.
 - **Fremdkontingent**: Nicht-Verwalter bekommen zusammen höchstens die Hälfte;

@@ -46,6 +46,8 @@ export interface AppConfig {
   hstsMaxAge: number;
   /** Off by default: other hosts under the same name may still speak plain http. */
   hstsIncludeSubdomains: boolean;
+  /** Ask for the browsers' preload list (hstspreload.org); needs includeSubDomains and a year. */
+  hstsPreload: boolean;
   /** Without one, /metrics answers only to a loopback client that did not come through a proxy. */
   metricsToken: string | undefined;
   /** Only the jobs-only process opens it, for /metrics alone; null: none. */
@@ -64,6 +66,8 @@ export interface AppConfig {
   tokenIdleDays: number;
   /** Upper bound of a device access from login on; the swap inherits it, then the app signs in again. */
   tokenMaxDays: number;
+  /** The same for a token minted in the browser (POST /auth/token-create): it carries no request key. */
+  webTokenMaxDays: number;
   role: Role;
   /** Who must set up a code generator before anything else works (openFactorRequired). */
   requireSecondFactor: 'admins' | 'all';
@@ -275,6 +279,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),
     hstsIncludeSubdomains: readVariable(env, 'HSTS_INCLUDE_SUBDOMAINS', flag, false, f),
+    hstsPreload: readVariable(env, 'HSTS_PRELOAD', flag, false, f),
     metricsToken: text('METRICS_TOKEN') ?? undefined,
     metricsPort: optionalInt('METRICS_PORT', 1, 65535),
     trustProxy: env.TRUST_PROXY,
@@ -288,8 +293,17 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     sessionAdminMaxHours: int('SESSION_ADMIN_MAX_HOURS', DEFAULT.sessionAdminMaxHours, 1, 87_600),
     tokenIdleDays: int('TOKEN_IDLE_DAYS', 90, 1, 36_500),
     tokenMaxDays: int('TOKEN_MAX_DAYS', 90, 1, 365),
+    webTokenMaxDays: int('WEB_TOKEN_MAX_DAYS', 30, 1, 365),
     role: readVariable(env, 'ROLE', role, 'both', f),
-    requireSecondFactor: readVariable(env, 'REQUIRE_SECOND_FACTOR', secondFactorScope, 'admins', f),
+    // Every account by default; the test runs sign in hundreds of accounts without a factor, the factor
+    // requirement itself is tested with an explicit value (test/account/admin-second-factor-db.test.js).
+    requireSecondFactor: readVariable(
+      env,
+      'REQUIRE_SECOND_FACTOR',
+      secondFactorScope,
+      nodeEnv === 'test' ? 'admins' : 'all',
+      f,
+    ),
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),
@@ -337,6 +351,9 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
+  // The preload list rejects a header without both; a silent partial header would look submitted but not be.
+  if (k.hstsPreload && (!k.hstsIncludeSubdomains || k.hstsMaxAge < 31_536_000))
+    f.push('HSTS_PRELOAD=1 needs HSTS_INCLUDE_SUBDOMAINS=1 and HSTS_MAX_AGE of at least 31536000');
   if (f.length) throw new ConfigError(f);
   return k;
 }
