@@ -7,6 +7,7 @@
  *   A  showPairingAvailability() not called in loadTls() → red “without the address the button …”
  *   B  the admin text passed for everyone → red “a standard account …” (operator variable for every user)
  *   C  `unavailable` read as `!d?.pairing_available` → red “an older server …” (button locked without the field)
+ *   D  `tRaw('toast.error') + ': '` back in front of the QR error → red “a refused QR code …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,5 +69,20 @@ test('with the address the button stays enabled; an older server without the fie
     } finally {
       o.w.close();
     }
+  }
+});
+
+test('a refused QR code shows the reason in red, without a leading „Fehler:“', async () => {
+  const o = await openUi({
+    '/v2/auth/qr-token': { $status: 503, success: false, error: 'Der Server ist beschäftigt.', code: 'unavailable' },
+  });
+  try {
+    o.d.getElementById('btn-gen-qr').click();
+    const hint = o.d.getElementById('qr-hint');
+    assert.ok(await waitFor(() => /beschäftigt/.test(hint.textContent ?? '')));
+    assert.equal(hint.textContent, 'Der Server ist beschäftigt.');
+    assert.ok(hint.classList.contains('tone-error'), 'the colour says it is an error');
+  } finally {
+    o.w.close();
   }
 });

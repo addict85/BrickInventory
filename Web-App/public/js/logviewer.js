@@ -84,7 +84,7 @@
       if (d.success) {
         _logs = d.logs;
         renderLogs();
-      } else el('status').textContent = tx('toast.error') + ': ' + d.error;
+      } else el('status').textContent = d.error;
     } catch (_) {
       el('status').textContent = tx('common.network_error');
     }

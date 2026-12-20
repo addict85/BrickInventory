@@ -246,7 +246,6 @@ window.I18N_EN = {
   'users.deleted': '{name} deleted',
 
   // Misc
-  'toast.error': 'Error',
   'csv.errors_n': '{n} errors',
   'csv.errors_n_one': '{n} error',
   'csv.warnings_n': '{n} warnings',
@@ -328,7 +327,7 @@ window.I18N_EN = {
   'csv.finished': 'Done:',
   'monitor.starting': 'Starting…',
   'pdf.download_error': 'Download failed. Please try again.',
-  'pdf.error_prefix': 'PDF error:',
+  'pdf.not_created': 'PDF not created:',
   'pl.bl_exported': '{n} missing part types exported',
   'pl.bl_exported_one': '{n} missing part type exported',
   'pl.bl_split': 'Split into {n} files — BrickLink accepts at most 200 KB per upload',
