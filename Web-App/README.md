@@ -506,7 +506,7 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 
 Das Passwort steht in `./secrets/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
-`postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
+`postgres/app-role.sql` (`read_columns`). Reparaturen an Zeilen gehen mit
 `psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
 Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 

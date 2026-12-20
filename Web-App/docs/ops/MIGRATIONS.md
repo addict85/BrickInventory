@@ -78,9 +78,9 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
    deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
    (Dienste `db-roles` und `db-grants`). Das gilt seit dem Abbild bis 0147.
-   **Neue Rechte an diese Rollen gehören nach `app-role.sh`, nicht in eine
-   Migration** — etwa eine neue Tabelle für die Web-Systemrolle in
-   `WEB_TABLES`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
+   **Neue Rechte an diese Rollen gehören nach `postgres/app-role.sql`, nicht in eine
+   Migration** (das Shell-Skript liest nur die Passwörter und ruft es auf) — etwa eine
+   neue Tabelle für die Web-Systemrolle als Zeile in `web_tables`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
    `users` nicht liest. Eine Migration, die solche Rechte vergibt, hält das
    Skript beim nächsten Lauf nicht fest. `base-grants-db` vergleicht eine
    Datenbank aus dem Abbild mit einer, die die Migrationen einzeln

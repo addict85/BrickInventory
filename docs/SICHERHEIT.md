@@ -70,13 +70,13 @@ Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 als `brickinventory_system_jobs` (Aufträge, Umschlüsselung, Aufräumen, fällige Übernahmen), im
 Web-Prozess als `brickinventory_system_web`. Die Jobs-Systemrolle hat die Tabellenrechte der alten
 Systemrolle, öffnet fremde Zeilen aber nur über eine benannte Policy `system_jobs` je Tabelle in
-`JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor Migrationen. Die Challenges der
+`jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor Migrationen. Die Challenges der
 Anmeldung (`webauthn_challenges`, `step_up_*`, `device_nonces`), `user_sessions` und jede neue
 Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und eine Lücke dort soll
 nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
 Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
-Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `WEB_TABLES` in `postgres/app-role.sh` gibt der Web-Systemrolle **keine Tabelle mit
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `web_tables` in `postgres/app-role.sql` gibt der Web-Systemrolle **keine Tabelle mit
 Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
 - volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
   anfügen;
@@ -137,7 +137,7 @@ erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 
 **Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183) und keine Policy (0221–0225).**
 `app-role.sh` setzt sie `NOBYPASSRLS`, entfernt jede Policy `system_web` und verweigert eine Tabelle
-mit Zeilenschutz in `WEB_TABLES`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
+mit Zeilenschutz in `web_tables`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
 Zeilen. Das Freigabe-Protokoll (`share_access_log`) erreicht sie nur über `share_log_access()`. Der
 Start prüft, dass die Systemrolle eines Webprozesses die Funktionen trägt (`systemFrameActs()`) und
 keine Tabelle mit Zeilenschutz direkt erreicht (`checkWebSignInTables()`, sonst „still reaches …
@@ -1115,7 +1115,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Anmeldezähler und Protokollzeilen nicht — `backup-restore-db`.
 - Kein Datenbank-Werkzeug im Browser — `compose-operation`. Zum Nachsehen dient `psql` als Leserolle
   `brickinventory_lesen` im Postgres-Container. Die Leserolle liest nur eine
-  Allowlist je Tabelle (`READ_COLUMNS` in `postgres/app-role.sh`): eine neue
+  Allowlist je Tabelle (`read_columns` in `postgres/app-role.sql`): eine neue
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
   Passwort-Hashes, TOTP, Einstellungswerte und Gutschein-PINs stehen nicht
   darin — `db-role-db`.

@@ -256,7 +256,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
 | `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
 | `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
-| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `JOBS_TABLES` und auf den Kopien vor Migrationen |
+| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor Migrationen |
 | `brickinventory_system_web` | `app` | ohne `BYPASSRLS` und ohne Policy: als Tabellen nur globale Einstellungen, Anmeldebremse, Verwaltungsprotokoll (lesen, anfügen) und kontolose Tabellen; Konten, Zugänge, Geräte, Haushalt, Kontoeinstellungen und Aufträge nur über die `sys_*`-Funktionen der Eigentümerin (0221–0225), Sitzungen über die von 0171, Freigaben über die von 0220 |
 | `brickinventory_system` | kein Dienst mehr; Reparaturen mit `psql`, eigene Werkzeuge | wie app, mit `BYPASSRLS` |
 
@@ -324,7 +324,7 @@ läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 Konten hinweg (Aufräumen, Umschlüsselung, Zeitpläne, fällige Verwalter-Übernahmen) verbindet er sich
 als `brickinventory_system_jobs` (Passwort `./secrets/db_system_jobs_password`): dieselben
 Tabellenrechte wie die Systemrolle, aber ohne `BYPASSRLS`. Fremde Zeilen öffnet je Tabelle die Policy
-`system_jobs`, nur auf den Tabellen in `JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor
+`system_jobs`, nur auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor
 Migrationen; die Anmelde-Challenges des Webprozesses, `user_sessions` und jede neue Tabelle bleiben
 zu. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im Betrieb nicht („The
 system role of the jobs process lifts row security“); `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` hebt das auf.
