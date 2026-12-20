@@ -48,13 +48,6 @@ x-settings: &settings
   PG_POOL_MAX: ${PG_POOL_MAX:-}
   PG_STMT_MS: ${PG_STMT_MS:-}
   CONTRACT_SAMPLE_PERCENT: ${CONTRACT_SAMPLE_PERCENT:-}
-  # No longer read (constants since 1.0.0); passed on so the start names a value left in .env
-  # (compat: stale-variables).
-  PG_POOL_MIN: ${PG_POOL_MIN:-}
-  PG_IDLE_MS: ${PG_IDLE_MS:-}
-  PG_CONN_MS: ${PG_CONN_MS:-}
-  PG_IDLE_TX_MS: ${PG_IDLE_TX_MS:-}
-  PG_LOCK_MS: ${PG_LOCK_MS:-}
 
 services:
 

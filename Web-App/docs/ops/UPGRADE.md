@@ -547,7 +547,7 @@ sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
-| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — `RENAMED_VARIABLES` in `src/infra/configEnvironment.ts`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt |
+| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — die eine Liste: `variables` von `env-renamed-variables` in `compat.json`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt; `compose.yaml` und `scripts/ops` nennen genau dieselben Paare (`check-renamed-variables.js`) |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
 | Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |

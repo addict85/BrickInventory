@@ -19,6 +19,7 @@ const GROUPS = {
     'check-compat.js',
     'check-contrast.js',
     'check-system-frames.js',
+    'check-renamed-variables.js',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };
