@@ -168,6 +168,17 @@ gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu.
 gelöscht (`TrustEncryptedTest`). Wer Code mit der UID der App ausführt,
 kann den Keystore weiterhin benutzen wie die App.
 
+**Siegel über Pins und Schalter:** Der Schlüssel von `vertrauen.schluessel` arbeitet auch gesperrt, weil jede
+TLS-Verbindung (auch ein Widerruf im Hintergrund) die Pins fragt. Damit niemand, der nur diesen Schlüssel nutzen kann,
+einen eigenen Pin oder „Nutzer-CAs an“ unterschiebt, trägt die ganze Menge der Vertrauenseinträge ein HMAC
+(`vertrauen_siegel`, `TrustCipher.seal`) unter einem Schlüssel aus `angaben.schluessel`, der nur entsperrt arbeitet.
+`DeviceTrust` prüft es beim ersten entsperrten Zugriff des Prozesses und vor jedem Schreiben; passt es nicht oder
+fehlt es, fallen alle Pins und der Schalter weg, und der Nutzer bestätigt den Server neu (Zertifikatsfrage). Gesperrt
+gelten die Einträge bis dahin ungeprüft: TLS kann nicht auf das Entsperren warten. Wird gesperrt geschrieben, fehlt
+danach das Siegel und die Menge fällt beim nächsten entsperrten Start weg. Eine Installation aus der Zeit vor dem
+Siegel bestätigt ihren Server deshalb einmal neu; eine stille Übernahme liesse sich durch Löschen des Siegels
+erzwingen (`TrustSealTest`).
+
 **Absturzberichte im Klartext, ohne Meldungstexte:** `CrashRecorder` schreibt die letzten drei
 Abstürze nach `noBackupFilesDir/crashes`, damit jemand ohne adb einen Bericht lesen und selbst
 teilen kann. Der Handler läuft vor Hilt und vor dem Keystore; ein Absturz genau dort soll
