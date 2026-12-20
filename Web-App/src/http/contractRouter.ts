@@ -9,6 +9,7 @@ import { FLAT_INPUT, ErrorBody, PATH, type Access, type PathOf, type Route } fro
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
+import { answerConditionally } from './conditionalList';
 import { log } from '../infra/log';
 import { counter } from '../infra/metrics';
 import { logAndContinue } from '../infra/error';
@@ -443,6 +444,7 @@ export function contractRouter<P extends string>(
         async (req: Request, res: Response) => {
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
+          if (route.conditional && req.method === 'GET') answerConditionally(req, res);
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });

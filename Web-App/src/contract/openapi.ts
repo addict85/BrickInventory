@@ -136,13 +136,27 @@ function operation(
         },
       ]
     : [];
-  const all = [...parameters, ...ifMatch];
+  const ifNoneMatch = r.conditional
+    ? [
+        {
+          name: 'If-None-Match',
+          in: 'header',
+          required: false,
+          description: 'The ETag of the page the client holds; unchanged, the answer is 304 without a body.',
+          schema: { type: 'string' },
+        },
+      ]
+    : [];
+  const all = [...parameters, ...ifMatch, ...ifNoneMatch];
   const op: Record<string, unknown> = {
     tags: [tag],
     security: SECURITY[r.access],
     ...(all.length ? { parameters: all } : {}),
     responses: {
-      200: success(r, named),
+      200: r.conditional
+        ? { ...success(r, named), headers: { ETag: { description: 'Tag of this body', schema: { type: 'string' } } } }
+        : success(r, named),
+      ...(r.conditional ? { 304: { description: 'Not modified: the page is the one named in If-None-Match' } } : {}),
       ...(r.precondition
         ? {
             409: {
@@ -158,6 +172,7 @@ function operation(
   if (body) op.requestBody = body;
   if (r.secret) op['x-secret'] = true;
   if (r.small) op['x-small'] = true;
+  if (r.conditional) op['x-conditional'] = true;
   if (r.stepUp) op['x-step-up'] = r.stepUp;
   if (r.clients) op['x-clients'] = r.clients;
   if (r.linked) op['x-linked'] = true;

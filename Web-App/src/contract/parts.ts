@@ -120,6 +120,7 @@ export const BlColorTable = z.looseObject({
 export const routes = {
   'GET /api/v2/parts': {
     access: 'login',
+    conditional: true,
     response: PartsResponse,
     query: query({
       accounts: Q.accounts,
@@ -162,6 +163,7 @@ export const routes = {
   },
   'GET /api/v2/parts/manual': {
     access: 'login',
+    conditional: true,
     response: ManualPartsResponse,
     query: query({ accounts: Q.accounts, search: Q.text(), storage: Q.text(), ...PAGE }),
   },

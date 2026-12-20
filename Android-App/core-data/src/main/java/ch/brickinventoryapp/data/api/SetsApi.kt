@@ -128,6 +128,8 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Query("page_size") pageSize: Int? = null,
         /** Storage location — its own parameter, not part of the search (see server). */
         @Query("storage") storage: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<SetsResponse>
 
     @GET("api/v2/sets/{setNumber}")
@@ -213,6 +215,8 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Query("condition") condition: String? = null,
         @Query("sort") sort: String? = null,
         @Query("accounts") accounts: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<WantedListResponse>
 
     @POST("api/v2/wanted")

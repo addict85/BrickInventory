@@ -65,6 +65,7 @@ export const MinifigParts = z.looseObject({
 export const routes = {
   'GET /api/v2/minifigs': {
     access: 'login',
+    conditional: true,
     response: MinifigsResponse,
     query: query({
       accounts: Q.accounts,
@@ -83,6 +84,7 @@ export const routes = {
   },
   'GET /api/v2/minifigs/manual': {
     access: 'login',
+    conditional: true,
     response: ManualFigsResponse,
     query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE }),
   },

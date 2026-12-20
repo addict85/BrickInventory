@@ -7034,6 +7034,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7045,7 +7054,18 @@
                   "$ref": "#/components/schemas/GET_api_v2_minifigs"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -7057,7 +7077,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -8131,6 +8152,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8142,7 +8172,18 @@
                   "$ref": "#/components/schemas/ManualFigsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -8154,7 +8195,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       }
     },
     "/api/v2/minifigs/stats": {
@@ -8393,6 +8435,15 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8404,7 +8455,18 @@
                   "$ref": "#/components/schemas/GET_api_v2_parts"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -8416,7 +8478,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -9844,6 +9907,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9855,7 +9927,18 @@
                   "$ref": "#/components/schemas/ManualPartsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -9867,7 +9950,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       }
     },
     "/api/v2/parts/owned": {
@@ -10138,6 +10222,15 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10149,7 +10242,18 @@
                   "$ref": "#/components/schemas/SetsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -10161,7 +10265,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -18831,6 +18936,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18842,7 +18956,18 @@
                   "$ref": "#/components/schemas/WantedListResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -18854,7 +18979,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [

@@ -31,6 +31,9 @@ export interface Route {
   stepUp?: { password: string; code?: string };
   /** The list is short by nature (one set, one time span); otherwise PAGE. */
   small?: true;
+  /** A list the app keeps offline: the 200 carries an ETag of its body, and an `If-None-Match` naming it gets
+   * 304 without one, so an unchanged page costs neither the transfer nor the device's decoding and writing. */
+  conditional?: true;
   /** The route takes `If-Match` with the entry's `version` (req.ifMatch); a stale one is a 409 with
    * this body, so an offline edit cannot silently overwrite a newer one (editConflict). */
   precondition?: z.ZodType;
