@@ -10,7 +10,8 @@
  *      the last snapshot” (part_acquisitions is read again)
  *   C  the version left out of basisKey() → red: “a moved price values again”
  *   D  `last_value` → `first_value` in historyBuckets() → red: “a bucket's first and last price” (the
- *      first day shows 110 instead of 100); DISTINCT ON ordered ASC → red: same place (115 instead of 120)
+ *      first month shows 110 instead of 100); DISTINCT ON ordered ASC → red: same place (the second
+ *      month shows 115 instead of 120)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -66,17 +67,19 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
      VALUES ($1, 'N', 'CHF', 130, 130, 125, 135, 3)`,
     [SET],
   );
-  // Two records per day: the first day starts at its first price, the second ends at its last.
-  for (const [day, hour, price] of [
-    [3, 8, 100],
-    [3, 20, 110],
-    [2, 9, 115],
-    [2, 18, 120],
+  // Two records per month (price_history keeps one per day): the first month starts at its first price,
+  // the second ends at its last.
+  for (const [month, day, price] of [
+    [2, 1, 100],
+    [2, 10, 110],
+    [1, 2, 115],
+    [1, 12, 120],
   ])
     await db.run(
       `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
-       VALUES ($1, 'N', 'CHF', $2, $2, date_trunc('day', NOW()) - make_interval(days => $3) + make_interval(hours => $4))`,
-      [SET, price, day, hour],
+       VALUES ($1, 'N', 'CHF', $2, $2,
+               date_trunc('month', NOW()) - make_interval(months => $3) + make_interval(days => $4, hours => 12))`,
+      [SET, price, month, day],
     );
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
@@ -101,7 +104,7 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
   });
 
   await t.test("a bucket's first and last price", async () => {
-    const o = await get('/api/v2/finance/overview?period=week');
+    const o = await get('/api/v2/finance/overview?period=year');
     assert.deepEqual(
       o.chart.points.map((/** @type {{ value: number }} */ p) => p.value),
       [100, 120, 130],

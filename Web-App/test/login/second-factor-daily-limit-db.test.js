@@ -55,10 +55,15 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
       [NAME, `${NAME}@example.org`, bcrypt.hashSync(PASS, 4)],
     )
   ).id;
+  // The address counters carry only its HMAC (loginLimiter.ts), computed here the same way.
+  const ipDigest = _req('src/infra/secret.js').searchValue(
+    'anmeldeadresse',
+    _req('src/infra/throttleAddress.js').throttleAddress(IP),
+  );
   const lockEmpty = () =>
     db.run(`DELETE FROM rate_limit_attempts WHERE (key LIKE 'login%' AND key LIKE $1) OR key LIKE $2`, [
       `%konto:${uid}`,
-      `%${IP}%`,
+      `%${ipDigest}%`,
     ]);
   t.after(async () => {
     await lockEmpty();

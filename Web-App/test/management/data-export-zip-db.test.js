@@ -31,6 +31,8 @@ const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { until } = require('../helpers/time');
 const db = testData();
+// Both tests share the pool: it closes after the last one.
+test.after(() => db.pool.end().catch(() => {}));
 
 test("the data export delivers an unpackable ZIP with the account's data", {
   concurrency: 1,
@@ -56,7 +58,6 @@ test("the data export delivers an unpackable ZIP with the account's data", {
   t.after(async () => {
     fs.rmSync(dir, { recursive: true, force: true });
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
-    await db.pool.end().catch(() => {});
   });
 
   const { base } = testServer(_req, { session: { userId: uid }, t });
@@ -102,7 +103,6 @@ test('data exports wait for each other: one per account, two on the instance', {
   ).id;
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
-    await db.pool.end().catch(() => {});
   });
   const { receiptsAccountSpace, ALL_ACCOUNTS } = _req('src/http/accountLimit.js');
   const { base } = testServer(_req, { session: { userId: uid }, t });

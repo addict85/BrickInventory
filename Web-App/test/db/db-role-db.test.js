@@ -913,6 +913,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       'created_at',
       'updated_at',
       'balance_checked_at',
+      'pdf_bytes',
     ]);
     for (const t of [
       'api_tokens',
