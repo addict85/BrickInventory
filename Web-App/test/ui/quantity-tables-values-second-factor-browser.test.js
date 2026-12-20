@@ -165,7 +165,7 @@ const IMAGE_SIZE = sel => `(() => [...document.querySelectorAll(${JSON.stringify
     let gw = bw, gh = bh;
     if (s.objectFit === 'contain' || s.objectFit === 'scale-down') { if (bw / bh > file) gw = bh * file; else gh = bw / file; }
     const frame = i.closest('.sci, td, .m-header, .modal').getBoundingClientRect();
-    return { nr: (i.currentSrc || i.src).replace(/.*sets\\/|(_thumb)?\\.jpg.*/g, ''), loaded: i.complete && i.naturalWidth > 0,
+    return { nr: (i.currentSrc || i.src).replace(/.*sets\\/|(_thumb(-400)?)?\\.(jpg|webp).*/g, ''), loaded: i.complete && i.naturalWidth > 0,
       file: +file.toFixed(3), painted: +(gw / gh).toFixed(3), fit: s.objectFit,
       result: r.left < frame.left - 0.5 || r.right > frame.right + 0.5 || r.top < frame.top - 0.5 || r.bottom > frame.bottom + 0.5 };
   }))()`;

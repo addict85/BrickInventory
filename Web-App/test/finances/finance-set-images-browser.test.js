@@ -3,8 +3,11 @@
  * preview does not load (the server answered 500 for previews of another owner), the original
  * follows as in the gallery instead of the placeholder.
  *
- * Counter-check (seen red 05.12.2026): in setImage() (public/js/components/finance-rows.js) the `orig:` removed
- * → red: “a failing preview is followed by the original” (placeholder instead of the image).
+ * Counter-checks:
+ *   A  (seen red 05.12.2026) in setImage() (public/js/components/finance-rows.js) the `orig:` removed → red:
+ *      “a failing preview is followed by the original” (placeholder instead of the image).
+ *   B  (20.12.2026) in image-events.js the error handler no longer drops `srcset` → red: the same test (the
+ *      failing WebP variant stays, src never changes to the original).
  *
  * Skipped without Chrome (CHROME_BIN). Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -54,9 +57,9 @@ test('finance table shows the set images', { concurrency: 1, timeout: 300_000 },
     return;
   }
   const { b, until, settle } = app;
-  // The preview of one set fails as it did for a file of another owner.
+  // The previews of one set (WebP variants and JPEG) fail as they did for a file of another owner.
   const answered = new Map();
-  await b.tab('Fetch.enable', { patterns: [{ urlPattern: `*${failing}_thumb.jpg*`, requestStage: 'Request' }] });
+  await b.tab('Fetch.enable', { patterns: [{ urlPattern: `*${failing}_thumb*`, requestStage: 'Request' }] });
   b.listener.push(d => {
     if (d.method === 'Fetch.requestPaused')
       b.tab('Fetch.fulfillRequest', { requestId: d.params.requestId, responseCode: 500, body: '' }).catch(() => {});
@@ -78,7 +81,12 @@ test('finance table shows the set images', { concurrency: 1, timeout: 300_000 },
   await t.test('the row shows the preview', async () => {
     await until(`${cell(fine)}?.loaded === true`, 'preview loaded', 100).catch(() => {});
     assert.deepEqual(await b.evaluate(cell(fine)), { src: `/images/sets/${fine}_thumb.jpg`, loaded: true });
-    assert.equal(answered.get(`/images/sets/${fine}_thumb.jpg`), 200);
+    // The browser takes a WebP variant of the srcset (or the JPEG it is redirected to while missing).
+    const previews = [...answered].filter(([p]) => p.startsWith(`/images/sets/${fine}_thumb`));
+    assert.ok(
+      previews.length > 0 && previews.every(([, status]) => status === 200),
+      `preview answers: ${JSON.stringify(previews)}`,
+    );
   });
 
   await t.test('a failing preview is followed by the original', async () => {

@@ -10,6 +10,8 @@
  *   B  the same in proxyThumbs.ts → red: “createProxyPreview writes …”
  *   C  in imgCacheServe.ts `tst.size < 200` → `< 20` → red: “an
  *      unusably small preview …”
+ *   D  (20.12.2026) in previewFrom() the fallback renamed before the WebP variants → red: “vorschauErzeugenAus
+ *      writes …” (order of the targets)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,19 +64,24 @@ async function withRenameTrack(work) {
   }
 }
 
-/** @param {string} target
+/** Every target in `targets`, in that order, arrived by one rename of a finished temporary file beside it.
  * @param {{ von: string; afterwards: string; targetFound: boolean; size: number; }[]} spur
+ * @param {string[]} targets
  */
-function checkAtomic(spur, target) {
-  assert.equal(spur.length, 1, `${spur.length} Umbenennungen`);
-  const [r] = spur;
-  assert.equal(r.afterwards, target);
-  assert.match(r.von, /\.tmp\.jpg$/, 'the temporary name does not end in .tmp.jpg');
-  assert.equal(path.dirname(r.von), path.dirname(target), 'temporary in another folder: rename would not be atomic');
-  assert.equal(r.targetFound, false, 'the preview was already under its name before the rename');
-  assert.equal(r.size, fs.statSync(target).size, 'an unfinished file was renamed');
+function checkAtomic(spur, targets) {
+  assert.equal(spur.length, targets.length, `${spur.length} Umbenennungen`);
+  for (const [i, target] of targets.entries()) {
+    const r = spur[i];
+    const ext = path.extname(target);
+    assert.equal(r.afterwards, target);
+    assert.ok(r.von.endsWith(`.tmp${ext}`), `the temporary name ${r.von} does not end in .tmp${ext}`);
+    assert.equal(path.dirname(r.von), path.dirname(target), 'temporary in another folder: rename would not be atomic');
+    assert.equal(r.targetFound, false, 'the preview was already under its name before the rename');
+    assert.equal(r.size, fs.statSync(target).size, 'an unfinished file was renamed');
+  }
+  const dir = path.dirname(targets[0]);
   assert.deepEqual(
-    fs.readdirSync(path.dirname(target)).filter(f => f.endsWith('.tmp.jpg')),
+    fs.readdirSync(dir).filter(f => /\.tmp\.(jpg|webp)$/.test(f)),
     [],
   );
 }
@@ -85,7 +92,8 @@ test('vorschauErzeugenAus writes via a temporary file', async () => {
   fs.mkdirSync(dir, { recursive: true });
   const name = `zz-atomar-${process.pid}`;
   const original = path.join(dir, `${name}.jpg`),
-    preview = path.join(dir, `${name}_thumb.jpg`);
+    preview = path.join(dir, `${name}_thumb.jpg`),
+    webp = [path.join(dir, `${name}_thumb.webp`), path.join(dir, `${name}_thumb-400.webp`)];
   await sharp({ create: { width: 400, height: 300, channels: 3, background: '#c00' } })
     .jpeg()
     .toFile(original);
@@ -94,10 +102,10 @@ test('vorschauErzeugenAus writes via a temporary file', async () => {
       _req('src/images/thumbs.js').previewFrom(`/images/sets/${name}.jpg`),
     );
     assert.equal(outcome, `/images/sets/${name}_thumb.jpg`);
-    checkAtomic(spur, preview);
+    // The WebP variants first, the fallback last: its presence says the previews are done.
+    checkAtomic(spur, [...webp, preview]);
   } finally {
-    fs.rmSync(original, { force: true });
-    fs.rmSync(preview, { force: true });
+    for (const f of [original, preview, ...webp]) fs.rmSync(f, { force: true });
   }
 });
 
@@ -115,7 +123,7 @@ test('createProxyPreview writes via a temporary file', async t => {
     _req('src/images/proxyThumbs.js').createProxyPreview(source, target),
   );
   assert.equal(outcome, true);
-  checkAtomic(spur, target);
+  checkAtomic(spur, [target]);
   // 400 × 300 fitted, not cropped (UX check 25, B1).
   assert.deepEqual([(await sharp(target).metadata()).width, (await sharp(target).metadata()).height], [200, 150]);
 });
