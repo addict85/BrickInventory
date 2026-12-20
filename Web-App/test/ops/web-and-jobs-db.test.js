@@ -85,6 +85,15 @@ function hole(port, route, { method = 'GET', token, head = {}, body } = {}) {
   });
 }
 
+/** As in compose.yaml the jobs process carries its cross-account frame as the jobs system role (no BYPASSRLS).
+ * @param {string} role */
+function jobsSystemRole(role) {
+  const template = process.env.TEST_DB_TEMPLATE;
+  if (role !== 'jobs' || !template || !process.env.PGSYSTEM_USER) return {};
+  const r = require('../helpers/roles').roles(template).systemjobs;
+  return { PGSYSTEM_USER: r.name, PGSYSTEM_PASSWORD: r.password };
+}
+
 /** @param {string} role @param {number} port */
 function start(role, port) {
   const p = spawn(process.execPath, [path.join(ROOT, 'dist', 'server.js')], {
@@ -100,6 +109,7 @@ function start(role, port) {
       JOB_DEADLINE_SEC: '600',
       DB_SUPERUSER_ALLOWED: '1',
       APP_BASE_URL_MISSING_OK: '1',
+      ...jobsSystemRole(role),
     },
   });
   const withLog = /** @type {typeof p & { log: string }} */ (p);

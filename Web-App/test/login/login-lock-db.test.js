@@ -273,6 +273,8 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
       DB_SUPERUSER_ALLOWED: '1',
       APP_BASE_URL_MISSING_OK: '1',
       ROLE_COMBINED_CONFIRMED: '1',
+      // The combined process runs jobs; the test run's system role has BYPASSRLS.
+      DB_ALLOW_JOBS_SYSTEM_BYPASS: '1',
     },
   });
   let log = '';

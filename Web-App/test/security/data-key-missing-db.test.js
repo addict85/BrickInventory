@@ -27,6 +27,8 @@ const { dataOrSkip } = require('../helpers/db');
 const db = S.testData();
 const { prepareDataKey, DATA_KEY_IN_USE, LEGACY_STOCK_BRAND, StartRefused } = _req('startup/database.js');
 const { inSystemContext } = _req('src/infra/accountContext.js');
+// Both tests use the pool: it ends with the file.
+test.after(() => db.pool.end().catch(() => {}));
 
 test('a missing data key', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -37,7 +39,6 @@ test('a missing data key', { concurrency: 1 }, async t => {
     for (const r of saved)
       await db.run('INSERT INTO run_state (key, value) VALUES ($1, $2)', [r.key, r.value]).catch(() => {});
     fs.rmSync(dir, { recursive: true, force: true });
-    await db.pool.end().catch(() => {});
   });
   const d = S.testServices();
   const prepare = () => inSystemContext('Test', () => prepareDataKey(d));
