@@ -250,7 +250,9 @@ nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWor
 
 **Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
 nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im Speicher
-(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt.
+(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
+aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
+`PartListsProvider.revokeGrants` jedes Leserecht.
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 

@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.app
 
 import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -58,6 +60,7 @@ import org.robolectric.shadows.ShadowDialog
  *       “the parts list goes out only via the system's chooser” (patch part-list-without-selection)
  *   (h) LinkEntryPoint.onCreate without finish() → red “the entry activities hand the target on …”
  *       („the link entry closes“)
+ *   (i) PartListsProvider.revokeGrants() with an empty body → red “the read grant on the parts list can be ended”
  */
 @RunWith(RobolectricTestRunner::class)
 class ForeignEntryTest {
@@ -197,6 +200,22 @@ class ForeignEntryTest {
             provider?.name
         )
         assertFalse("the parts list provider is exported", provider!!.exported)
+    }
+
+    @Test
+    fun `the read grant on the parts list can be ended`() {
+        val revoked = mutableListOf<Pair<Uri, Int>>()
+        val recording = object : ContextWrapper(ctx) {
+            override fun revokeUriPermission(uri: Uri, modeFlags: Int) {
+                revoked += uri to modeFlags
+            }
+        }
+        val selection = PartListsProvider.selection(ctx, "Teileliste")
+        val target = IntentCompat.getParcelableExtra(selection, Intent.EXTRA_INTENT, Intent::class.java)!!
+
+        PartListsProvider.revokeGrants(recording)
+
+        assertEquals(listOf(target.data!! to Intent.FLAG_GRANT_READ_URI_PERMISSION), revoked)
     }
 }
 

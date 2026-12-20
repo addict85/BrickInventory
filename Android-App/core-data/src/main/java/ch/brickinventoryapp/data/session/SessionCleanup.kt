@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.data.redemption.PendingRedemptions
+import ch.brickinventoryapp.data.service.PartListsProvider
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpInstructions
@@ -109,6 +110,7 @@ internal class AccountFilesStep @Inject constructor(
         catchUnlessCancelled { cleanUpConfidentialPdfs(ctx.cacheDir) }
         catchUnlessCancelled { cleanUpInstructions(ctx.cacheDir) }
         catchUnlessCancelled { cleanUpAccountFiles(ctx.filesDir, ctx.getExternalFilesDir(null)) }
+        catchUnlessCancelled { PartListsProvider.revokeGrants(ctx) }
         Unit
     }
 }
