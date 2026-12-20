@@ -119,6 +119,8 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
     val monState = uiState.monState
     // Expanded belongs to the person: rememberSaveable survives a process death too.
     var queueOpen by rememberSaveable { mutableStateOf(false) }
+    // Once per new job map, not on every pass through the lazy list's content lambda.
+    val jobs = remember(monState.jobs) { monState.jobs.entries.toList() }
 
     // Centered at form width like the settings: on the tablet the cards otherwise
     // stretched across the whole width, and a job's button and state ended up far apart.
@@ -166,7 +168,7 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
         // third place that decides "is this an admin" would be a second truth.
         item(key = "section-log") { LogSection(uiState.admin, actions) }
 
-        items(monState.jobs.entries.toList(), key = { it.key }) { (key, job) ->
+        items(jobs, key = { it.key }, contentType = { "job" }) { (key, job) ->
             JobCard(
                 jobKey   = key,
                 job      = job,
