@@ -185,7 +185,9 @@ teilen kann. Der Handler läuft vor Hilt und vor dem Keystore; ein Absturz genau
 noch aufgezeichnet werden, deshalb keine Verschlüsselung mit `StoreCipher`. Dafür enthält
 der Bericht nur Klassen und Aufrufstellen, keine Texte der Ausnahmen (sie können Serverantworten,
 Namen oder Setnummern tragen), und das Abmelden löscht ihn (`CrashRecorderTest`,
-`LogoutCleansEverythingTest`).
+`LogoutCleansEverythingTest`). Von einem ANR behält er nur die Kopfzeilen der Threads und die Aufrufstellen
+der eigenen Pakete (`ch.brickinventoryapp.`); Gerätekennung, Speicherangaben und fremde Frames fallen weg
+(`CrashRecorder.ownFramesOnly`).
 
 **Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
