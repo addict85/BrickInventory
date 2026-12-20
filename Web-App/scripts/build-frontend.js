@@ -30,7 +30,7 @@ const OUT_REL = 'js/app.bundle.js';
 /** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
 const CHUNKS_REL = 'js/chunks';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
-const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js'];
+const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js', 'shares-entry.js'];
 /** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
  * chunk of GUEST_ENTRY once the share is open. */
 const SHARE_ENTRY = 'js/share-main.js';

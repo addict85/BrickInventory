@@ -14,6 +14,8 @@
  *   E  (14.12.2026) `import './views/finances/finances.js';` statically in main.js → red: same test
  *      (the finance valuation at startup)
  *   F  `import './views/catalog/catalog-detail.js';` statically in main.js → red: same test (cat-m-add at startup)
+ *   G  (20.12.2026, intended) `import './shares-entry.js';` statically in main.js → red: same test
+ *      (the shares page and /extend at startup)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,6 +40,8 @@ const ON_DEMAND_ONLY = {
   'components/value-curve.js': 'bim_finance_period',
   'views/catalog/catalog.js': '/v2/catalog/meta',
   'views/catalog/catalog-detail.js': 'cat-m-add',
+  'views/shares/shares.js': '/extend',
+  'views/shares/markup.js': 'shares-new',
 };
 
 test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {
