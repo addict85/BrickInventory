@@ -18,7 +18,8 @@
  *   G  (14.11.2026) in POST /vouchers/pdf the total limit deleted → red: the same
  *      check (“voucher PDF”: 422 instead of 507)
  *   H  (20.12.2026) rememberInstruction() stores no size → red: “the row books the file's size …”;
- *      measureUploads() skips NULL rows → red: the same test (“measured from the disk”)
+ *      measureUploads() skips NULL rows → red: the same test (“measured from the disk”); ownInstructionsForSet()
+ *      back to `SELECT *` → red: the same test (500, file_bytes is not in the set's contract)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -183,7 +184,15 @@ test('upload an instruction', { concurrency: 1 }, async t => {
 
   await t.test("the row books the file's size, a delete gives it back, old rows get measured", async () => {
     environment({ UPLOAD_QUOTA_MB: undefined });
-    const sets = require('../helpers/sources').testServices().sets.uploads;
+    // In production these run in a frame (the upload's request, the cleanup's system frame); called
+    // without one, row security hides every row under the separated roles of `npm test`.
+    const { inSystemContext } = _req('src/infra/accountContext.js');
+    const uploads = require('../helpers/sources').testServices().sets.uploads;
+    const sets = {
+      uploadedBytes: (/** @type {number} */ u) => inSystemContext('test', () => uploads.uploadedBytes(u)),
+      measureUploads: () => inSystemContext('test', () => uploads.measureUploads()),
+      uploadBytesTotal: () => inSystemContext('test', () => uploads.uploadBytesTotal()),
+    };
     const before = await sets.uploadedBytes(uid);
     const r = await uploadIt(PDF, 'application/pdf', 'gebucht.pdf');
     assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -193,6 +202,13 @@ test('upload an instruction', { concurrency: 1 }, async t => {
     ]);
     assert.equal(Number(row.file_bytes), PDF.length);
     assert.equal(await sets.uploadedBytes(uid), before + PDF.length);
+    // The size stays in the database: the set's answer (checked against its contract) shows the upload without it.
+    const detail = await fetch(`${base}/api/v2/sets/${SET}`);
+    assert.equal(detail.status, 200, await detail.clone().text());
+    const own = (await detail.json()).set.instructions.find(
+      (/** @type {{ local_path: string }} */ i) => i.local_path === r.body.instruction.local_path,
+    );
+    assert.ok(own && !('file_bytes' in own), JSON.stringify(own));
     await db.run('UPDATE instructions SET file_bytes = NULL WHERE id = $1', [row.id]);
     assert.ok((await sets.measureUploads()) >= 1);
     const measured = await db.get('SELECT file_bytes FROM instructions WHERE id = $1', [row.id]);
