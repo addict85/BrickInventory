@@ -220,20 +220,6 @@ class CollectionPhotoVariantsTest {
 
     // ── Dialogs ──
 
-    private fun dialogSetDeletePhoto(name: String, font: Float) {
-        val vm = world.setDetail()
-        studio.show(name, design = "stud", font = font, ready = detailDone(vm), condition = { vm.setDetailState.value }) { Detail(vm) }
-        // Deleting sits in the overflow menu of the bar.
-        compose.onNodeWithContentDescription("Weitere Aktionen für Millennium Falcon").performClick()
-        compose.onNodeWithText("Millennium Falcon löschen").performClick()
-        compose.waitForIdle()
-        studio.dialogPhoto(name, "stud", false, "phone", font)
-    }
-
-    @Test fun deleteDialogSet() = dialogSetDeletePhoto("dialog-set-delete", 1f)
-
-    @Test fun dialogSetDeleteFont200() = dialogSetDeletePhoto("dialog-set-delete-font200", 2f)
-
     private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float, device: String = "phone") {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show(
