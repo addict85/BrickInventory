@@ -24,6 +24,8 @@
  *   H  (28.10.) accountKey() again delivers the raw name → red: “lock per username applies across all addresses” (and the counter per account is missing)
  *   I  (28.10.) waitTimeSeconds() fixed at 1 s → red: “lock per
  *      username applies across all addresses” (no doubling)
+ *   O  (20.12.2026) _key() or _addressKey() again with the plain address → red: “lock per
+ *      username applies across all addresses” (“a login counter stores the plain address”)
  *   N  (01.12.2026) the account's brake answers silently (401 like a failed login, security review 4,
  *      W2); loginAllowed() without the brake per account → red: both tests (200 instead of 401)
  *
@@ -173,6 +175,9 @@ test('lock per username applies across all addresses', { concurrency: 1 }, async
   // Per address: after MAX_ATTEMPTS it is over for this address.
   for (let i = 0; i < MAX_ATTEMPTS; i++) assert.equal(await signIn('falsch', '198.51.100.1'), 401);
   assert.equal(await signIn(PASS, '198.51.100.1'), 429, 'no lock per address');
+  // The reading role reads the counters: the address lands there only as an HMAC.
+  const plain = await db.all("SELECT key FROM rate_limit_attempts WHERE key LIKE '%198.51.100.1%'");
+  assert.deepEqual(plain, [], 'a login counter stores the plain address');
   // Per account: from MAX_ATTEMPTS failed attempts every other address waits too. Silently: the right
   // password gets a failed login's answer, a 429 would tell which names share the account.
   assert.equal(
