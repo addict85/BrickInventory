@@ -14,7 +14,7 @@ const THUMB_SIZE = 200;
 const LARGE_SIZE = 400;
 
 /** The WebP previews next to the fallback `_thumb.jpg`; the UI offers them in srcset. */
-export function previewVariants(thumbFs: string): { small: string; large: string } {
+function previewVariants(thumbFs: string): { small: string; large: string } {
   const stem = thumbFs.replace(/_thumb\.jpg$/, '');
   return { small: `${stem}_thumb.webp`, large: `${stem}_thumb-${LARGE_SIZE}.webp` };
 }

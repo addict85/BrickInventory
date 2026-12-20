@@ -59,7 +59,7 @@ test('images are embedded — JPEG and PNG', async () => {
   // ── Why exactly this ─────────────────────────────────────────────────────
   // jpeg-exif was pdfkit's JPEG reader. If a version jump breaks the embedding,
   // then here — and building instructions consist exclusively of
-  // image pages (src/instructions/instructions.ts, buildImagePDF_fromBuffers).
+  // image pages (src/instructions/pdf/pdfDrawing.ts, buildImagePdf).
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdfkit-'));
   const jpg = path.join(dir, 'p.jpg');
   const png = path.join(dir, 'p.png');

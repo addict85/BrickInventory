@@ -28,7 +28,9 @@ const sharpPath = require.resolve(path.join(ROOT, 'node_modules', 'sharp'));
 const realSharp = require(sharpPath);
 /** @type {string[]} */
 const opened = [];
-require.cache[sharpPath].exports = Object.assign((/** @type {any[]} */ ...a) => {
+const sharpModule = require.cache[sharpPath];
+if (!sharpModule) throw new Error('sharp is not in the module cache');
+sharpModule.exports = Object.assign((/** @type {any[]} */ ...a) => {
   if (typeof a[0] === 'string') opened.push(a[0]);
   return realSharp(...a);
 }, realSharp);

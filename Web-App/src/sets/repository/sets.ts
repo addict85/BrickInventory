@@ -172,7 +172,7 @@ export function setKeyColumns(sort: unknown): KeyColumn[] | null {
 }
 
 /** A value sort over a stored valuation (src/finances, setValuation()): which tile column, which way. */
-export type ValueOrder = {
+type ValueOrder = {
   owner: number;
   scope: string;
   column: 'tile_value_total' | 'tile_pnl_pct';

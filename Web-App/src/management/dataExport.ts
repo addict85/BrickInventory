@@ -69,7 +69,7 @@ async function* withBom(chunks: AsyncIterable<string>): AsyncGenerator<string, v
 
 /** One entry after the other, each pulled from its source only as fast as the target takes it. Rejects on
  * the first error of a source or the archive; archiver alone would then wait for an end that never comes. */
-export async function zipCsvs(files: Record<string, AsyncIterable<string>>, target: Writable): Promise<void> {
+async function zipCsvs(files: Record<string, AsyncIterable<string>>, target: Writable): Promise<void> {
   // archiver 8 is an ES module; from CommonJS only require() works, no import.
   const { ZipArchive } = require('archiver') as { ZipArchive: new (o: object) => ZipArchiveHandle };
   const archive = new ZipArchive({ zlib: { level: ZIP_LEVEL } });
