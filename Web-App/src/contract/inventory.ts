@@ -160,7 +160,10 @@ const OutboxBatchRequest = z.strictObject({
         // The rule of the Idempotency-Key header (src/idempotency/service.ts KEY_PATTERN).
         key: z.string().regex(/^[A-Za-z0-9._:-]{1,100}$/),
         method: z.enum(['POST', 'PUT', 'DELETE']),
-        path: z.string().max(600).regex(/^\/api\/v2\/[^#]*$/),
+        path: z
+          .string()
+          .max(600)
+          .regex(/^\/api\/v2\/[^#]*$/),
         body: z.record(z.string(), z.unknown()).optional(),
         if_match: z.string().max(40).optional(),
       }),

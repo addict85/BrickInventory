@@ -7,7 +7,8 @@
  *   A  runItem() calling the operation without idempotentItem() → red: “a repeated batch replays …” (quantity 4)
  *   B  idempotentItem() fingerprinting the batch's own path instead of the item's → red: “a key sent alone …”
  *      (idempotency_key_mismatch, 422)
- *   C  OUTBOX_ROUTES check removed (any contract route dispatched) → red: “a route outside the outbox …”
+ *   C  runItem() (src/idempotency/http/batch.ts) dispatching a contract route without an operation → red: “a route
+ *      outside the outbox …” (a 500 instead of the 400)
  *   D  runItem() letting a thrown error escape (no capture) → red: “each item answers for itself” (the batch is a 500)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -58,7 +59,12 @@ test('the outbox batch', { concurrency: 1 }, async t => {
     const body = await r.json();
     return Object.fromEntries(body.parts.map((/** @type {any} */ p) => [p.part_number, p.quantity]));
   };
-  const add = { key: `obx-k1-${process.pid}`, method: 'POST', path: '/api/v2/parts', body: { part_number: 'obx3001', part_name: 'Probe', quantity: 2 } };
+  const add = {
+    key: `obx-k1-${process.pid}`,
+    method: 'POST',
+    path: '/api/v2/parts',
+    body: { part_number: 'obx3001', part_name: 'Probe', quantity: 2 },
+  };
   const items = [
     add,
     { key: `obx-k2-${process.pid}`, method: 'DELETE', path: '/api/v2/parts/obx9999/9999' },
@@ -89,7 +95,12 @@ test('the outbox batch', { concurrency: 1 }, async t => {
   });
 
   await t.test('a key sent alone before is replayed in a batch', async () => {
-    const alone = { key: `obx-k4-${process.pid}`, method: 'POST', path: '/api/v2/parts', body: { part_number: 'obx3002', part_name: 'Probe', quantity: 1 } };
+    const alone = {
+      key: `obx-k4-${process.pid}`,
+      method: 'POST',
+      path: '/api/v2/parts',
+      body: { part_number: 'obx3002', part_name: 'Probe', quantity: 1 },
+    };
     const r = await fetch(`${base}/api/v2/parts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'Idempotency-Key': alone.key },

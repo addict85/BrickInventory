@@ -15,7 +15,10 @@ export async function idempotentItem(
   uid: number,
   key: string,
   request: { method: string; path: string; body: unknown; isAdmin: boolean },
-  fail: (kind: 'conflict' | 'unprocessable', code: 'idempotency_key_mismatch' | 'idempotency_running' | 'idempotency_not_repeatable') => ItemAnswer,
+  fail: (
+    kind: 'conflict' | 'unprocessable',
+    code: 'idempotency_key_mismatch' | 'idempotency_running' | 'idempotency_not_repeatable',
+  ) => ItemAnswer,
   run: () => Promise<ItemAnswer>,
 ): Promise<ItemAnswer> {
   const fp = service.fingerprint(request.method, request.path, request.body, request.isAdmin);

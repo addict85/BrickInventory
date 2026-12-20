@@ -61,7 +61,10 @@ async function importInStream(
   if (!res.writableEnded) res.end();
 }
 
-export type WantedDeps = Pick<Services, 'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'>;
+export type WantedDeps = Pick<
+  Services,
+  'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'
+>;
 
 /** All three paths (catalog, set number, barcode) end up here, so the rules do not depend on the path. */
 export async function postWanted(d: WantedDeps, req: ContractRequest<'POST /api/v2/wanted'>) {

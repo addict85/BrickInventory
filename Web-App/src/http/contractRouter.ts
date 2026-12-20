@@ -66,7 +66,7 @@ export function versionOfTag(raw: string): string | null {
 
 /** Path arguments as the router checks them, by the names in PATH only; otherwise the first name that fails. */
 export function checkedPathArgs(
-  params: Record<string, string>,
+  params: Record<string, unknown>,
 ): { args: Record<string, unknown> } | { field: string; id: boolean } {
   const args = Object.create(null) as Record<string, unknown>;
   for (const [name, schema] of Object.entries(PATH as Record<string, z.ZodType>)) {
