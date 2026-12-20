@@ -1612,6 +1612,38 @@ AS $function$
     'CHF')
 $function$;
 
+CREATE OR REPLACE FUNCTION account_of_secret(secret text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
+  found integer;
+BEGIN
+  IF COALESCE(secret, '') = '' THEN
+    RETURN NULL;
+  END IF;
+  SELECT u.id INTO found
+    FROM user_sessions s
+    JOIN users u
+      ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
+   WHERE s.sid = digest AND s.expire > now() AND u.is_active
+     AND u.session_version = CASE
+           WHEN s.sess->>'sessionVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sessionVersion')::integer
+           WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sitzungsVersion')::integer
+           ELSE 0 END;
+  IF found IS NULL THEN
+    SELECT t.user_id INTO found
+      FROM api_tokens t JOIN users u ON u.id = t.user_id
+     WHERE t.token = digest AND u.is_active
+       AND (t.expires_at IS NULL OR t.expires_at > now())
+       AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now());
+  END IF;
+  RETURN found;
+END $function$;
+
 CREATE OR REPLACE FUNCTION account_proof_record(account integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -1744,6 +1776,22 @@ BEGIN
    WHERE target_name IS NOT NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = p.target_id);
   GET DIAGNOSTICS namen = ROW_COUNT;
   RETURN alt + namen;
+END $function$;
+
+CREATE OR REPLACE FUNCTION admin_proven(proof text)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  IF has_table_privilege(session_user, 'users', 'SELECT') THEN
+    RETURN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM users u
+                  WHERE u.id = account_of_secret(proof) AND u.is_admin AND u.is_active) THEN
+    RAISE EXCEPTION 'no administrator proven for this call' USING ERRCODE = '42501';
+  END IF;
 END $function$;
 
 CREATE OR REPLACE FUNCTION assert_account(uid integer)
@@ -2030,6 +2078,19 @@ AS $function$
   SELECT u.id, NULL FROM users u WHERE u.id = uid ON CONFLICT DO NOTHING;
 $function$;
 
+CREATE OR REPLACE FUNCTION household_down(p_uid integer)
+ RETURNS SETOF integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH RECURSIVE tree(id) AS (
+    SELECT p_uid
+    UNION
+    SELECT l.sub_user_id FROM account_links l JOIN tree b ON l.main_user_id = b.id)
+  SELECT tree.id FROM tree
+$function$;
+
 CREATE OR REPLACE FUNCTION image_master(pfad text)
  RETURNS text
  LANGUAGE sql
@@ -2120,27 +2181,8 @@ CREATE OR REPLACE FUNCTION prove_account(secret text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
-  found integer;
+  found integer := account_of_secret(secret);
 BEGIN
-  IF COALESCE(secret, '') <> '' THEN
-    SELECT u.id INTO found
-      FROM user_sessions s
-      JOIN users u
-        ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
-     WHERE s.sid = digest AND s.expire > now() AND u.is_active
-       AND u.session_version = CASE
-             WHEN s.sess->>'sessionVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sessionVersion')::integer
-             WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sitzungsVersion')::integer
-             ELSE 0 END;
-    IF found IS NULL THEN
-      SELECT t.user_id INTO found
-        FROM api_tokens t JOIN users u ON u.id = t.user_id
-       WHERE t.token = digest AND u.is_active
-         AND (t.expires_at IS NULL OR t.expires_at > now())
-         AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now());
-    END IF;
-  END IF;
   PERFORM account_proof_record(found);
   RETURN found;
 END $function$;
@@ -2169,6 +2211,18 @@ BEGIN
   PERFORM share_proof_record(owner, share, views);
   RETURN owner;
 END $function$;
+
+CREATE OR REPLACE FUNCTION qr_row(q qr_login_tokens)
+ RETURNS TABLE(id integer, user_id integer, token_days integer, device text, ip_range text, code_hash text, state text)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT q.id::integer, q.user_id, q.token_days, q.device, q.ip_range, q.code_hash,
+         CASE WHEN q.rejected_at IS NOT NULL THEN 'rejected' WHEN q.picked_up_at IS NOT NULL THEN 'collected'
+              WHEN q.expires_at <= now() THEN 'expired' WHEN q.confirmed_at IS NOT NULL THEN 'confirmed'
+              WHEN q.used_at IS NOT NULL THEN 'waiting' ELSE 'open' END
+$function$;
 
 CREATE OR REPLACE FUNCTION rate_per_eur(w text, t date)
  RETURNS numeric
@@ -2641,3 +2695,1594 @@ BEGIN
   END IF;
   RETURN NULL;
 END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_active_admins()
+ RETURNS SETOF integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.id FROM users u WHERE u.is_admin AND u.is_active AND u.email IS NOT NULL ORDER BY u.id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text)
+ RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_admin, u.is_active, u.email_verified,
+         u.must_change_password, u.created_at, u.session_version, u.registration_pending, u.new_email
+    FROM users u WHERE lower(u.email) = lower(p_email) AND u.is_active AND u.email_verified
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_add(p_proof text, p_username text, p_hash text, p_admin boolean)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  fresh integer;
+BEGIN
+  PERFORM admin_proven(p_proof);
+  INSERT INTO users (username, password_hash, is_admin, must_change_password)
+  VALUES (p_username, p_hash, p_admin, true) RETURNING id INTO fresh;
+  RETURN fresh;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_adopt(p_id integer, p_hash text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  fresh text;
+BEGIN
+  SELECT u.new_email INTO fresh FROM users u WHERE u.id = p_id AND u.new_email_token = p_hash FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  IF EXISTS (SELECT 1 FROM users o
+              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+    RETURN false;
+  END IF;
+  UPDATE users u SET email = u.new_email, email_verified = true, registration_pending = false,
+         new_email = NULL, new_email_token = NULL, new_email_until = NULL, reset_token = NULL,
+         reset_token_expires = NULL
+   WHERE u.id = p_id;
+  RETURN true;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_discard(p_id integer)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+    FROM users prior
+   WHERE u.id = p_id AND prior.id = u.id AND prior.new_email IS NOT NULL AND NOT prior.registration_pending
+  RETURNING prior.new_email
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_remember(p_id integer, p_email text, p_token_hash text, p_until timestamp with time zone, p_revert_hash text, p_revert_until timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET new_email = p_email, new_email_token = p_token_hash, new_email_until = p_until,
+         email_revert_token = p_revert_hash, email_revert_until = p_revert_until, email_revert_to = u.email
+   WHERE u.id = p_id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_take_back(p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL,
+         email = CASE WHEN u.email_revert_to IS NULL OR EXISTS (SELECT 1 FROM users o WHERE o.id <> u.id
+                        AND lower(o.email) = lower(u.email_revert_to)) THEN u.email ELSE u.email_revert_to END,
+         email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL
+   WHERE u.email_revert_token = p_hash AND u.email_revert_until > now()
+  RETURNING u.id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_token_discard(p_id integer, p_hash text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+   WHERE u.id = p_id AND u.new_email_token = p_hash
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_hash text, p_valid_hours integer, p_pause_min integer)
+ RETURNS TABLE(id integer, email text)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET new_email_token = p_hash, new_email_until = now() + make_interval(hours => p_valid_hours)
+    FROM (SELECT min(x.id) AS id FROM users x
+           WHERE x.registration_pending AND lower(x.new_email) = lower(p_email) HAVING count(*) = 1) e
+   WHERE u.id = e.id AND u.is_active
+     AND (u.new_email_until IS NULL
+          OR u.new_email_until < now() + make_interval(hours => p_valid_hours, mins => -p_pause_min))
+  RETURNING u.id, u.new_email
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_by_address(p_email text)
+ RETURNS TABLE(id integer, username text, is_admin boolean, email text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.id, u.username, u.is_admin, u.email FROM users u WHERE lower(u.email) = lower(p_email) $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_by_address_token(p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.id FROM users u WHERE u.new_email_token = p_hash AND u.new_email_until > now() $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_by_reset_token(p_hash text)
+ RETURNS TABLE(id integer, username text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.id, u.username FROM users u WHERE u.reset_token = p_hash AND u.reset_token_expires > now() $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_create_first_admin(p_hash text, p_start_password boolean)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO users (username, password_hash, is_admin, is_active, email_verified, must_change_password)
+  SELECT 'admin', p_hash, true, true, true, p_start_password WHERE NOT EXISTS (SELECT 1 FROM users)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_delete(p_proof text, p_id integer, p_own integer)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM admin_proven(p_proof);
+  DELETE FROM users u WHERE u.id = p_id AND u.id IS DISTINCT FROM p_own
+     AND (NOT (u.is_admin AND u.is_active)
+          OR EXISTS (SELECT 1 FROM users v WHERE v.is_admin AND v.is_active AND v.id <> p_id));
+  IF FOUND THEN
+    PERFORM delete_account_from_backups(p_id);
+    RETURN 'deleted';
+  END IF;
+  RETURN CASE WHEN EXISTS (SELECT 1 FROM users u WHERE u.id = p_id AND u.id IS DISTINCT FROM p_own)
+              THEN 'last_admin' ELSE 'missing' END;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_delete_open_registrations(p_days integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+  n integer := 0;
+BEGIN
+  FOR gone IN DELETE FROM users u
+                WHERE u.registration_pending AND NOT u.email_verified AND NOT u.is_admin
+                  AND u.created_at < now() - make_interval(days => p_days)
+              RETURNING u.id LOOP
+    PERFORM delete_account_from_backups(gone);
+    n := n + 1;
+  END LOOP;
+  RETURN n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_delete_own(p_id integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM users u WHERE u.id = p_id
+     AND (NOT u.is_admin OR EXISTS (SELECT 1 FROM users v WHERE v.is_admin AND v.is_active AND v.id <> p_id));
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  PERFORM delete_account_from_backups(p_id);
+  RETURN true;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_exists(p_id integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT EXISTS (SELECT 1 FROM users u WHERE u.id = p_id) $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_for_login(p_name text)
+ RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, password_hash text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text, passkey_only boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.password_hash, u.is_admin, u.is_active,
+         u.email_verified, u.must_change_password, u.created_at, u.session_version, u.registration_pending,
+         u.new_email, u.passkey_only
+    FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+   ORDER BY u.id LIMIT 2
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_full(p_id integer)
+ RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_admin, u.is_active, u.email_verified,
+         u.must_change_password, u.created_at, u.session_version, u.registration_pending, u.new_email
+    FROM users u WHERE u.id = p_id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_invalid_addresses()
+ RETURNS TABLE(id integer, email text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id, u.email FROM users u
+   WHERE COALESCE(u.email, '') <> ''
+     AND (length(u.email) > 254 OR u.email ~ '[[:cntrl:]]'
+          OR u.email !~ '^[^[:space:]@<>",;:()[\]\\]+@[^[:space:]@<>",;:()[\]\\]+\.[^[:space:]@<>",;:()[\]\\]+$')
+   ORDER BY u.id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_language_put(p_uid integer, p_value text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (p_uid, 'language', p_value, now())
+  ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_list(p_proof text)
+ RETURNS TABLE(id integer, username text, is_admin boolean, is_active boolean, created_at timestamp with time zone, awaiting_confirmation boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM admin_proven(p_proof);
+  RETURN QUERY SELECT u.id, u.username, u.is_admin, u.is_active, u.created_at,
+                      (u.registration_pending AND NOT u.email_verified)
+                 FROM users u ORDER BY u.id;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_login_lookup(p_name text)
+ RETURNS TABLE(identifier text, id integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT lower(p_name),
+         (SELECT u.id FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+           ORDER BY u.id LIMIT 1)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_name_for_address_token(p_hash text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.username FROM users u WHERE u.new_email_token = p_hash AND u.new_email_until > now() $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_name_taken(p_name text, p_except integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM users u
+                  WHERE (lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)) AND u.id <> p_except)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_open_registrations(p_email text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer FROM users u
+   WHERE u.registration_pending AND lower(u.new_email) = lower(p_email) AND u.new_email_until > now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_passkey_only(p_id integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT COALESCE((SELECT u.passkey_only FROM users u WHERE u.id = p_id), false) $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_passkey_only_put(p_id integer, p_on boolean)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE users u SET passkey_only = p_on WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_password_hash(p_id integer)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.password_hash FROM users u WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_password_own(p_id integer, p_hash text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET password_hash = p_hash, must_change_password = false, reset_token = NULL,
+         reset_token_expires = NULL
+   WHERE u.id = p_id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_password_rehash(p_id integer, p_previous text, p_fresh text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE users u SET password_hash = p_fresh WHERE u.id = p_id AND u.password_hash = p_previous $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_password_set(p_id integer, p_hash text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE users u SET password_hash = p_hash, must_change_password = true, reset_token = NULL,
+         reset_token_expires = NULL
+   WHERE u.id = p_id;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_pending_without_link()
+ RETURNS SETOF integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id FROM users u
+   WHERE u.new_email IS NOT NULL AND u.new_email_until IS NULL AND NOT u.registration_pending ORDER BY u.id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_profile(p_id integer)
+ RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, email_verified boolean, new_email text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.email_verified, u.new_email
+    FROM users u WHERE u.id = p_id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_register(p_username text, p_email text, p_token_hash text, p_until timestamp with time zone, p_first_name text, p_last_name text, p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO users (username, new_email, new_email_token, new_email_until, first_name, last_name,
+                            password_hash, is_admin, is_active, email_verified, registration_pending)
+  VALUES (p_username, p_email, p_token_hash, p_until, p_first_name, p_last_name, p_hash, false, true, false, true)
+  RETURNING id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_registration_release(p_id integer)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  fresh text;
+BEGIN
+  SELECT u.new_email INTO fresh FROM users u
+   WHERE u.id = p_id AND u.registration_pending AND NOT u.email_verified FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN 'not_pending';
+  END IF;
+  IF fresh IS NOT NULL AND EXISTS (SELECT 1 FROM users o
+              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+    RETURN 'taken';
+  END IF;
+  UPDATE users u SET email = COALESCE(u.new_email, u.email), email_verified = true,
+         registration_pending = false, new_email = NULL, new_email_token = NULL, new_email_until = NULL
+   WHERE u.id = p_id;
+  RETURN 'ok';
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_rename(p_id integer, p_name text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE users u SET username = p_name WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_reset_password(p_token_hash text, p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET password_hash = p_hash, reset_token = NULL, reset_token_expires = NULL
+   WHERE u.reset_token = p_token_hash AND u.reset_token_expires > now()
+  RETURNING u.id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_reset_token_put(p_id integer, p_hash text, p_valid_min integer, p_pause_min integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE users u SET reset_token = p_hash, reset_token_expires = now() + make_interval(mins => p_valid_min)
+   WHERE u.id = p_id AND (u.reset_token_expires IS NULL
+                          OR u.reset_token_expires < now() + make_interval(mins => p_valid_min - p_pause_min));
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_session_version(p_id integer)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT CASE WHEN u.is_active THEN u.session_version END FROM users u WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_session_version_raise(p_id integer)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE users u SET session_version = u.session_version + 1 WHERE u.id = p_id RETURNING u.session_version
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_set_active(p_proof text, p_id integer, p_yes boolean)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  before boolean;
+BEGIN
+  PERFORM admin_proven(p_proof);
+  UPDATE users u SET is_active = p_yes FROM users prior
+   WHERE u.id = p_id AND prior.id = u.id
+     AND (p_yes OR NOT (prior.is_admin AND prior.is_active)
+          OR EXISTS (SELECT 1 FROM users v WHERE v.is_admin AND v.is_active AND v.id <> p_id))
+  RETURNING prior.is_active INTO before;
+  IF FOUND THEN
+    RETURN before::text;
+  END IF;
+  RETURN CASE WHEN EXISTS (SELECT 1 FROM users u WHERE u.id = p_id) THEN 'last_admin' ELSE 'missing' END;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_set_admin(p_proof text, p_id integer, p_yes boolean)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  before boolean;
+BEGIN
+  PERFORM admin_proven(p_proof);
+  UPDATE users u SET is_admin = p_yes FROM users prior
+   WHERE u.id = p_id AND prior.id = u.id
+     AND (p_yes OR NOT (prior.is_admin AND prior.is_active)
+          OR EXISTS (SELECT 1 FROM users v WHERE v.is_admin AND v.is_active AND v.id <> p_id))
+  RETURNING prior.is_admin INTO before;
+  IF FOUND THEN
+    RETURN before::text;
+  END IF;
+  RETURN CASE WHEN EXISTS (SELECT 1 FROM users u WHERE u.id = p_id) THEN 'last_admin' ELSE 'missing' END;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_setting(p_uid integer, p_key text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT s.value FROM user_settings s
+   WHERE s.user_id = p_uid AND s.key = p_key AND p_key IN ('language', 'currency')
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_setup_status()
+ RETURNS TABLE(existing boolean, start_password boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*) > 0, count(*) FILTER (WHERE u.is_admin AND u.must_change_password) > 0 FROM users u
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_account_short(p_id integer)
+ RETURNS TABLE(id integer, username text, is_admin boolean, must_change_password boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT u.id, u.username, u.is_admin, u.must_change_password FROM users u WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_admin_log_entries(p_proof text, p_count integer)
+ RETURNS TABLE(id integer, occurred_at timestamp with time zone, action text, details text, target_id integer, target_name text, admin_id integer, admin_name text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM admin_proven(p_proof);
+  RETURN QUERY SELECT p.id::integer, p.occurred_at, p.action::text, p.details::text, p.target_id::integer,
+                      p.target_name::text, p.admin_id::integer, u.username
+                 FROM admin_log p LEFT JOIN users u ON u.id = p.admin_id
+                ORDER BY p.occurred_at DESC, p.id DESC LIMIT p_count;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_admin_log_write(p_admin integer, p_target integer, p_action text, p_details text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO admin_log (admin_id, target_id, target_name, action, details)
+  VALUES (p_admin, p_target, (SELECT u.username FROM users u WHERE u.id = p_target), p_action, p_details)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_device_key(p_uid integer, p_since timestamp with time zone, p_unconfirmed_until timestamp with time zone)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT k.public_key FROM device_keys k
+   WHERE k.user_id = p_uid AND k.token_family = p_since AND (k.attested OR now() < p_unconfirmed_until)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_device_key_entry(p_uid integer, p_since timestamp with time zone)
+ RETURNS TABLE(public_key text, attested boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT k.public_key, k.attested FROM device_keys k WHERE k.user_id = p_uid AND k.token_family = p_since $function$;
+
+CREATE OR REPLACE FUNCTION sys_device_key_put(p_uid integer, p_since timestamp with time zone, p_key text, p_deadline_secs double precision)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM device_keys g WHERE g.user_id = p_uid AND NOT token_family_alive(g.user_id, g.token_family);
+  INSERT INTO device_keys AS d (user_id, token_family, public_key, attested)
+  SELECT p_uid, p_since, p_key, true
+   WHERE token_family_alive(p_uid, p_since) AND p_since > now() - make_interval(secs => p_deadline_secs)
+  ON CONFLICT (user_id, token_family) DO UPDATE SET public_key = EXCLUDED.public_key, attested = true,
+     created_at = now() WHERE NOT d.attested;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_device_nonce_put(p_uid integer, p_since timestamp with time zone, p_nonce text, p_deadline_secs double precision, p_open integer, p_from_qr boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM device_nonces n WHERE n.user_id = p_uid AND n.token_family = p_since AND (n.expires_at <= now()
+    OR n.nonce NOT IN (SELECT m.nonce FROM device_nonces m WHERE m.user_id = p_uid AND m.token_family = p_since
+                        ORDER BY m.created_at DESC LIMIT p_open - 1));
+  INSERT INTO device_nonces (nonce, user_id, token_family, from_qr, expires_at)
+  SELECT p_nonce, p_uid, p_since, p_from_qr, p_since + make_interval(secs => p_deadline_secs)
+   WHERE token_family_alive(p_uid, p_since) AND p_since > now() - make_interval(secs => p_deadline_secs);
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_device_nonce_take(p_uid integer, p_since timestamp with time zone, p_nonce text)
+ RETURNS boolean
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH gone AS (DELETE FROM device_nonces n
+                 WHERE n.nonce = p_nonce AND n.user_id = p_uid AND n.token_family = p_since AND n.expires_at > now()
+                RETURNING 1)
+  SELECT EXISTS (SELECT 1 FROM gone)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_device_qr_nonce(p_uid integer, p_since timestamp with time zone)
+ RETURNS TABLE(nonce text, expires_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT n.nonce, n.expires_at FROM device_nonces n
+   WHERE n.user_id = p_uid AND n.token_family = p_since AND n.from_qr AND n.expires_at > now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_held_bricklink_part_count()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT count(DISTINCT p.part_number)::integer FROM parts p WHERE p.source <> 'manual' $function$;
+
+CREATE OR REPLACE FUNCTION sys_held_minifig_images_open()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer FROM minifigs_catalog mc
+   WHERE mc.image_url IS NOT NULL AND mc.image_local IS NULL
+     AND EXISTS (SELECT 1 FROM minifigs m WHERE m.fig_number = mc.fig_number)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_held_sets_without_instructions()
+ RETURNS SETOF text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT DISTINCT s.set_number FROM sets s
+   WHERE NOT EXISTS (SELECT 1 FROM shared_instructions si WHERE si.set_number = s.set_number)
+   ORDER BY s.set_number
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_currency_conflicts(p_uid integer, p_currency text)
+ RETURNS SETOF integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH h AS (SELECT array_agg(d) AS ids FROM household_down(p_uid) d)
+  SELECT DISTINCT l.sub_user_id FROM account_links l, h
+   WHERE l.sub_user_id = ANY (h.ids) AND NOT l.main_user_id = ANY (h.ids)
+     AND COALESCE((SELECT NULLIF(s.value, '') FROM user_settings s
+                    WHERE s.user_id = l.main_user_id AND s.key = 'currency'),
+                  (SELECT NULLIF(g.value, '') FROM global_settings g WHERE g.key = 'default_currency'),
+                  'CHF') <> p_currency
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_currency_put(p_uid integer, p_currency text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO user_settings (user_id, key, value, updated_at)
+  SELECT d, 'currency', p_currency, now() FROM household_down(p_uid) d
+  ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_invite_redeem(p_hash text, p_sub integer)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE account_link_invites i SET used_at = now(), used_by = p_sub
+   WHERE i.token_hash = p_hash AND i.used_at IS NULL AND i.expires_at > now()
+  RETURNING i.main_user_id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_invite_release(p_hash text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE account_link_invites i SET used_at = NULL, used_by = NULL WHERE i.token_hash = p_hash $function$;
+
+CREATE OR REPLACE FUNCTION sys_household_inviter(p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT i.main_user_id FROM account_link_invites i
+   WHERE i.token_hash = p_hash AND i.used_at IS NULL AND i.expires_at > now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_invites_cleanup()
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM account_link_invites i WHERE i.expires_at < now() OR i.used_at IS NOT NULL $function$;
+
+CREATE OR REPLACE FUNCTION sys_household_is_sub(p_uid integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT EXISTS (SELECT 1 FROM account_links l WHERE l.sub_user_id = p_uid) $function$;
+
+CREATE OR REPLACE FUNCTION sys_household_link(p_hash text, p_main integer, p_sub integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM account_link_invites i
+                  WHERE i.token_hash = p_hash AND i.main_user_id = p_main AND i.used_by = p_sub
+                    AND i.used_at > now() - interval '1 hour') THEN
+    RETURN false;
+  END IF;
+  INSERT INTO account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub) ON CONFLICT DO NOTHING;
+  DELETE FROM household_former_links f WHERE f.main_user_id = p_main AND f.sub_user_id = p_sub;
+  RETURN true;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_household_parent_names(p_uid integer)
+ RETURNS SETOF text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT u.username FROM account_links l JOIN users u ON u.id = l.main_user_id
+   WHERE l.sub_user_id = p_uid ORDER BY u.username
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_household_resolve_sub(p_sub integer)
+ RETURNS TABLE(main_names text[], invitations integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  mains integer[];
+  n integer;
+BEGIN
+  WITH gone AS (DELETE FROM account_links l WHERE l.sub_user_id = p_sub RETURNING l.main_user_id)
+  SELECT COALESCE(array_agg(g.main_user_id), '{}') INTO mains FROM gone g;
+  DELETE FROM account_link_invites i WHERE i.main_user_id = p_sub AND i.used_at IS NULL;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN QUERY SELECT COALESCE((SELECT array_agg(u.username ORDER BY u.username) FROM users u
+                                 WHERE u.id = ANY (mains)), '{}'::text[]), n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_abort(p_proof text, p_id bigint)
+ RETURNS TABLE(id text, type text, payload jsonb, user_id integer, dedupe_key text, status text, attempts integer, max_attempts integer, locked_by text, error_message text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+BEGIN
+  PERFORM admin_proven(p_proof);
+  RETURN QUERY
+  UPDATE jobs j SET status = 'cancelled', deadline_at = NULL, updated_at = now(), waiting = false,
+         error_message = COALESCE(j.error_message, 'cancelled')
+   WHERE j.id = p_id AND j.status IN ('pending', 'running')
+  RETURNING j.id::text, j.type, j.payload, j.user_id, j.dedupe_key, j.status, j.attempts, j.max_attempts, j.locked_by,
+            j.error_message;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_add(p_type text, p_payload jsonb, p_uid integer, p_key text, p_max_attempts integer, p_after_secs double precision, p_due timestamp with time zone, p_progress jsonb)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO jobs (type, payload, user_id, dedupe_key, max_attempts, due_at, progress)
+  VALUES (p_type, p_payload, p_uid, p_key, p_max_attempts, COALESCE(p_due, now() + make_interval(secs => p_after_secs)),
+          p_progress)
+  ON CONFLICT (dedupe_key) WHERE status = 'pending' DO NOTHING
+  RETURNING id::text
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_due_at(p_key text, p_due timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE jobs j SET due_at = p_due, updated_at = now() WHERE j.dedupe_key = p_key AND j.status = 'pending'
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_highest_counter(p_key text, p_field text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT COALESCE(max((j.payload->>p_field)::integer), 0) FROM jobs j
+   WHERE j.dedupe_key = p_key AND j.status IN ('pending', 'running')
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_kind_due(p_kind text, p_key text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  n integer;
+BEGIN
+  UPDATE jobs j SET due_at = now(), updated_at = now()
+   WHERE j.type = p_kind AND j.status = 'pending' AND (p_key IS NULL OR j.dedupe_key = p_key);
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_kind_empty(p_proof text, p_kind text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  n integer;
+BEGIN
+  PERFORM admin_proven(p_proof);
+  DELETE FROM jobs j WHERE j.type = p_kind AND j.status = 'pending'
+     AND (j.dedupe_key IS NULL OR j.dedupe_key NOT LIKE 'plan:%');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_kind_running(p_kind text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT EXISTS (SELECT 1 FROM jobs j WHERE j.type = p_kind AND j.status = 'running') $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_kind_status(p_kind text)
+ RETURNS TABLE(status text, n integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT j.status, count(*)::integer FROM jobs j WHERE j.type = p_kind GROUP BY j.status $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_list(p_status text[], p_kind text)
+ RETURNS TABLE(id text, type text, status text, attempts integer, max_attempts integer, due_at timestamp with time zone, deadline_at timestamp with time zone, started_at timestamp with time zone, created_at timestamp with time zone, updated_at timestamp with time zone, progress jsonb, error_message text, scheduled boolean, waiting boolean, set_number text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT j.id::text, j.type, j.status, j.attempts, j.max_attempts, j.due_at, j.deadline_at, j.started_at,
+         j.created_at, j.updated_at, j.progress, j.error_message, COALESCE(j.dedupe_key LIKE 'plan:%', false),
+         j.waiting, j.payload->>'set_number'
+    FROM jobs j
+   WHERE j.status = ANY (p_status) AND (p_kind IS NULL OR j.type = p_kind)
+   ORDER BY CASE j.status WHEN 'running' THEN 0 WHEN 'pending' THEN 1 WHEN 'error' THEN 2 ELSE 3 END, j.due_at, j.id
+   LIMIT 200
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_open_delete(p_key text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM jobs j WHERE j.dedupe_key = p_key AND j.status = 'pending' $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_open_of_kind(p_kind text)
+ RETURNS TABLE(status text, due_at timestamp with time zone, progress jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT j.status, j.due_at, j.progress FROM jobs j
+   WHERE j.type = p_kind AND j.status IN ('pending', 'running')
+   ORDER BY j.status = 'running' DESC, j.due_at LIMIT 1
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_pull_appointment(p_key text, p_secs double precision, p_payload jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE jobs j SET due_at = LEAST(j.due_at, now() + make_interval(secs => p_secs)),
+         payload = j.payload || p_payload, updated_at = now()
+   WHERE j.dedupe_key = p_key AND j.status = 'pending';
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_resubmit(p_type text, p_key text, p_payload jsonb, p_due timestamp with time zone, p_error text, p_max_attempts integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO jobs (type, payload, dedupe_key, max_attempts, due_at, error_message)
+  VALUES (p_type, p_payload, p_key, p_max_attempts, p_due, p_error)
+  ON CONFLICT (dedupe_key) WHERE status = 'pending'
+    DO UPDATE SET payload = EXCLUDED.payload, due_at = EXCLUDED.due_at, error_message = EXCLUDED.error_message,
+                  updated_at = now()
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_job_retry(p_proof text, p_id bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM admin_proven(p_proof);
+  UPDATE jobs a SET status = 'pending', attempts = 0, error_message = NULL, due_at = now(), locked_by = NULL,
+         waiting = false, updated_at = now()
+   WHERE a.id = p_id AND a.status IN ('error', 'cancelled')
+     AND NOT EXISTS (SELECT 1 FROM jobs o WHERE o.dedupe_key = a.dedupe_key AND o.status = 'pending');
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_job_shared(p_kind text, p_key text)
+ RETURNS TABLE(status text, error_message text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT j.status, j.error_message FROM jobs j
+   WHERE j.type = p_kind AND j.dedupe_key = p_key AND j.user_id IS NULL ORDER BY j.id DESC LIMIT 1
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_clean_completed()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  n integer;
+BEGIN
+  DELETE FROM jobs j
+   WHERE (j.status IN ('done', 'cancelled') AND j.updated_at < now() - interval '7 days')
+      OR (j.status = 'error' AND j.updated_at < now() - interval '30 days');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_count(p_kind text)
+ RETURNS TABLE(waiting integer, due integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer, (count(*) FILTER (WHERE j.due_at <= now()))::integer FROM jobs j
+   WHERE j.type = p_kind AND j.status IN ('pending', 'running')
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_count_by_kind_status()
+ RETURNS TABLE(type text, status text, count integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT j.type, j.status, count(*)::integer FROM jobs j GROUP BY j.type, j.status ORDER BY j.type, j.status
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_last_per_kind(p_kinds text[])
+ RETURNS TABLE(type text, status text, progress jsonb, error_message text, updated_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT DISTINCT ON (j.type) j.type, j.status, j.progress, j.error_message, j.updated_at FROM jobs j
+   WHERE j.type = ANY (p_kinds)
+   ORDER BY j.type, CASE j.status WHEN 'running' THEN 0 WHEN 'pending' THEN 2 ELSE 1 END, j.updated_at DESC
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_pull_appointments(p_kind text, p_due timestamp with time zone)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  n integer;
+BEGIN
+  UPDATE jobs j SET due_at = p_due WHERE j.type = p_kind AND j.status = 'pending' AND j.due_at > now();
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_jobs_waiting(p_kind text)
+ RETURNS TABLE(payload jsonb, due_at timestamp with time zone, error_message text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT j.payload, j.due_at, j.error_message, j.created_at FROM jobs j
+   WHERE j.type = p_kind AND j.status IN ('pending', 'running') ORDER BY j.due_at, j.id
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_legacy_hash_cost()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT max(COALESCE(substring(u.password_hash from '^\$2[abxy]?\$(\d\d)\$')::integer, 12))
+    FROM users u WHERE u.password_hash NOT LIKE '$argon2%'
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_passkey_any(p_uid integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT EXISTS (SELECT 1 FROM passkeys p WHERE p.user_id = p_uid) $function$;
+
+CREATE OR REPLACE FUNCTION sys_passkey_by_credential(p_credential_id text, p_uid integer)
+ RETURNS TABLE(id integer, user_id integer, public_key bytea, sign_count double precision, transports text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT p.id, p.user_id, p.public_key, p.sign_count::float8, p.transports FROM passkeys p
+   WHERE p.credential_id = p_credential_id AND (p_uid IS NULL OR p.user_id = p_uid)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_passkey_counter(p_id integer, p_fresh bigint, p_old bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE passkeys p SET sign_count = p_fresh, last_used = now() WHERE p.id = p_id AND p.sign_count = p_old;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_passkeys_delete_of_account(p_uid integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+BEGIN
+  DELETE FROM passkeys p WHERE p.user_id = p_uid;
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_by_pickup(p_pickup text)
+ RETURNS TABLE(id integer, user_id integer, token_days integer, device text, ip_range text, code_hash text, state text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT r.* FROM qr_login_tokens q, qr_row(q) r WHERE q.pickup_code = p_pickup
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_cleanup()
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM qr_login_tokens q WHERE q.expires_at < now() - interval '1 hour' $function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_confirmed(p_id integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE qr_login_tokens q SET confirmed_at = now()
+   WHERE q.id = p_id AND q.used_at IS NOT NULL AND q.confirmed_at IS NULL AND q.rejected_at IS NULL
+     AND q.expires_at > now();
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_create(p_hash text, p_uid integer, p_until timestamp with time zone, p_days integer, p_at_most integer)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO qr_login_tokens (token, user_id, expires_at, token_days)
+  SELECT p_hash, p_uid, p_until, p_days
+   WHERE (SELECT count(*) FROM qr_login_tokens q
+           WHERE q.expires_at > now() AND q.picked_up_at IS NULL AND q.rejected_at IS NULL) < p_at_most
+  RETURNING id::integer
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_failed_attempt(p_id integer)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE qr_login_tokens q SET failed_attempts = q.failed_attempts + 1 WHERE q.id = p_id
+  RETURNING q.failed_attempts
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_picked_up(p_id integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE qr_login_tokens q SET picked_up_at = now()
+   WHERE q.id = p_id AND q.confirmed_at IS NOT NULL AND q.picked_up_at IS NULL AND q.rejected_at IS NULL
+     AND q.expires_at > now();
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_rejected(p_id integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE qr_login_tokens q SET rejected_at = COALESCE(q.rejected_at, now())
+   WHERE q.id = p_id AND q.picked_up_at IS NULL
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_qr_report(p_hash text, p_pickup text, p_code_hash text, p_device text, p_area text, p_deadline_secs double precision)
+ RETURNS TABLE(id integer, user_id integer, token_days integer, device text, ip_range text, code_hash text, state text)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH changed AS (
+    UPDATE qr_login_tokens q SET used_at = now(), pickup_code = p_pickup, code_hash = p_code_hash,
+           device = p_device, ip_range = p_area, expires_at = now() + make_interval(secs => p_deadline_secs)
+     WHERE q.token = p_hash AND q.used_at IS NULL AND q.expires_at > now()
+    RETURNING q.*)
+  SELECT r.* FROM changed c, qr_row(c::qr_login_tokens) r
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_request_key(p_uid integer, p_since timestamp with time zone)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT r.public_key FROM request_keys r WHERE r.user_id = p_uid AND r.token_family = p_since $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_key_put(p_uid integer, p_since timestamp with time zone, p_key text, p_deadline_secs double precision)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM request_keys r WHERE r.user_id = p_uid AND NOT token_family_alive(r.user_id, r.token_family);
+  INSERT INTO request_keys (user_id, token_family, public_key)
+  SELECT p_uid, p_since, p_key
+   WHERE token_family_alive(p_uid, p_since) AND p_since > now() - make_interval(secs => p_deadline_secs)
+  ON CONFLICT (user_id, token_family) DO NOTHING;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_keys_unbound()
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT count(*)::integer FROM (
+    SELECT DISTINCT t.user_id AS uid, date_trunc('milliseconds', t.created_at) AS since FROM api_tokens t
+     WHERE t.replaced_by IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
+       AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())) f
+   WHERE NOT EXISTS (SELECT 1 FROM request_keys r WHERE r.user_id = f.uid AND r.token_family = f.since)
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_request_proof_nonce_take(p_uid integer, p_since timestamp with time zone, p_nonce text, p_window_secs double precision)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM request_proof_nonces n WHERE n.user_id = p_uid AND n.token_family = p_since AND n.expires_at <= now();
+  INSERT INTO request_proof_nonces (user_id, token_family, nonce, expires_at)
+  VALUES (p_uid, p_since, p_nonce, now() + make_interval(secs => p_window_secs)) ON CONFLICT DO NOTHING;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_request_proof_nonces_cleanup()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+BEGIN
+  DELETE FROM request_proof_nonces n WHERE n.expires_at <= now();
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_step_up_approval_open(p_uid integer, p_since timestamp with time zone, p_action text, p_idle_secs double precision, p_max_secs double precision)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO step_up_approvals AS a (user_id, token_family, action, until_at, max_until)
+  VALUES (p_uid, p_since, p_action, now() + make_interval(secs => p_idle_secs), now() + make_interval(secs => p_max_secs))
+  ON CONFLICT (user_id, token_family, action) DO UPDATE SET until_at = EXCLUDED.until_at, max_until = EXCLUDED.max_until
+  RETURNING a.until_at
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_step_up_approval_use(p_uid integer, p_since timestamp with time zone, p_action text, p_idle_secs double precision)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE step_up_approvals a SET until_at = LEAST(now() + make_interval(secs => p_idle_secs), a.max_until)
+   WHERE a.user_id = p_uid AND a.token_family = p_since AND a.action = p_action AND a.until_at > now();
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_step_up_challenge_put(p_uid integer, p_since timestamp with time zone, p_challenge text, p_action text, p_deadline_secs double precision, p_open integer)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  until timestamptz;
+BEGIN
+  DELETE FROM step_up_challenges c WHERE c.user_id = p_uid AND c.token_family = p_since AND (c.expires_at <= now()
+    OR c.challenge NOT IN (SELECT m.challenge FROM step_up_challenges m
+                            WHERE m.user_id = p_uid AND m.token_family = p_since
+                            ORDER BY m.created_at DESC LIMIT p_open - 1));
+  INSERT INTO step_up_challenges AS c (challenge, user_id, token_family, action, expires_at)
+  VALUES (p_challenge, p_uid, p_since, p_action, now() + make_interval(secs => p_deadline_secs))
+  RETURNING c.expires_at INTO until;
+  RETURN until;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_step_up_challenge_take(p_uid integer, p_since timestamp with time zone, p_challenge text)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  DELETE FROM step_up_challenges c
+   WHERE c.challenge = p_challenge AND c.user_id = p_uid AND c.token_family = p_since AND c.expires_at > now()
+  RETURNING c.action
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_takeover_admin_or_recent(p_target integer, p_hours integer)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM users u WHERE u.id = p_target AND u.is_admin)
+      OR EXISTS (SELECT 1 FROM admin_log l WHERE l.target_id = p_target AND l.action = 'admin_revoked'
+                   AND l.occurred_at > now() - make_interval(hours => p_hours))
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_takeover_schedule(p_proof text, p_target integer, p_type text, p_initiated_by integer, p_password_hash text, p_hours integer, p_cancel_hash text)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  effective timestamptz;
+BEGIN
+  PERFORM admin_proven(p_proof);
+  INSERT INTO admin_takeovers AS t (target_id, type, initiated_by, password_hash, effective_at, cancel_hash)
+  VALUES (p_target, p_type, p_initiated_by, p_password_hash, now() + make_interval(hours => p_hours), p_cancel_hash)
+  ON CONFLICT (target_id, type) DO UPDATE SET initiated_by = EXCLUDED.initiated_by,
+     password_hash = EXCLUDED.password_hash, created_at = now(), effective_at = EXCLUDED.effective_at,
+     cancel_hash = EXCLUDED.cancel_hash
+  RETURNING t.effective_at INTO effective;
+  RETURN effective;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_takeover_target_by_cancel(p_hash text)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT t.target_id FROM admin_takeovers t WHERE t.cancel_hash = p_hash LIMIT 1 $function$;
+
+CREATE OR REPLACE FUNCTION sys_takeovers_abort(p_target integer)
+ RETURNS SETOF text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM admin_takeovers t WHERE t.target_id = p_target RETURNING t.type $function$;
+
+CREATE OR REPLACE FUNCTION sys_takeovers_announced(p_proof text)
+ RETURNS TABLE(target_id integer, type text, effective_at timestamp with time zone)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM admin_proven(p_proof);
+  RETURN QUERY SELECT t.target_id, t.type::text, t.effective_at FROM admin_takeovers t ORDER BY t.effective_at;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_takeovers_withdraw(p_target integer, p_initiated_by integer)
+ RETURNS SETOF text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  DELETE FROM admin_takeovers t WHERE t.target_id = p_target AND t.initiated_by = p_initiated_by
+  RETURNING t.type
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_create(p_hash text, p_uid integer, p_label text, p_scope text, p_area text, p_sliding boolean, p_idle_days integer, p_fixed_days integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO api_tokens (token, user_id, label, expires_at, sliding, hard_expires_at, scope, ip_range)
+  VALUES (p_hash, p_uid, p_label,
+          CASE WHEN p_sliding THEN now() + make_interval(days => p_idle_days)
+               ELSE now() + make_interval(days => LEAST(7, p_fixed_days)) END,
+          p_sliding,
+          CASE WHEN p_sliding THEN now() + make_interval(days => p_fixed_days)
+               ELSE now() + make_interval(days => LEAST(7, p_fixed_days)) END,
+          p_scope, p_area)
+  ON CONFLICT DO NOTHING
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_delete(p_hash text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM api_tokens t WHERE t.token = p_hash $function$;
+
+CREATE OR REPLACE FUNCTION sys_token_end_overlap(p_previous text, p_hash text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH gone AS (DELETE FROM api_tokens t WHERE t.token = p_previous AND t.replaced_by = p_hash
+                RETURNING t.token, t.user_id, t.created_at)
+  INSERT INTO api_tokens_consumed (token, user_id, token_family)
+  SELECT g.token, g.user_id, date_trunc('milliseconds', g.created_at) FROM gone g WHERE g.created_at IS NOT NULL
+  ON CONFLICT DO NOTHING;
+  UPDATE api_tokens t SET previous_token = NULL WHERE t.token = p_hash;
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_family(p_hash text)
+ RETURNS TABLE(uid integer, since timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT t.user_id, date_trunc('milliseconds', t.created_at) FROM api_tokens t WHERE t.token = p_hash $function$;
+
+CREATE OR REPLACE FUNCTION sys_token_family_lock(p_hash text, p_grace_secs double precision)
+ RETURNS TABLE(user_id integer, label text)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH v AS (DELETE FROM api_tokens_consumed c
+              WHERE c.token = p_hash AND c.consumed_at < now() - make_interval(secs => p_grace_secs)
+             RETURNING c.user_id, c.token_family),
+       t AS (DELETE FROM api_tokens a USING v
+              WHERE a.user_id = v.user_id AND date_trunc('milliseconds', a.created_at) = v.token_family
+             RETURNING a.label),
+       r AS (DELETE FROM api_tokens_consumed x USING v
+              WHERE x.user_id = v.user_id AND x.token_family = v.token_family AND x.token <> p_hash)
+  SELECT v.user_id, (SELECT t.label FROM t LIMIT 1) FROM v
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_state(p_hash text)
+ RETURNS TABLE(scope text, expires_at timestamp with time zone, hard_expires_at timestamp with time zone, never_expires boolean, rotated_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT t.scope, LEAST(t.expires_at, t.hard_expires_at), t.hard_expires_at, t.never_expires, t.rotated_at
+    FROM api_tokens t WHERE t.token = p_hash
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_swap(p_old text, p_new text, p_idle_days integer, p_area text, p_overlap_secs double precision, p_lock_secs double precision)
+ RETURNS TABLE(outcome text, user_id integer, label text, scope text, expires_at timestamp with time zone, hard_expires_at timestamp with time zone, never_expires boolean, rotated_at timestamp with time zone, old_valid_until timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+DECLARE
+  e api_tokens%ROWTYPE;
+  open_age double precision;
+  open_range text;
+  open_found boolean := false;
+  r_expires timestamptz;
+  r_hard timestamptz;
+  r_rotated timestamptz;
+  r_before timestamptz;
+BEGIN
+  SELECT * INTO e FROM api_tokens t
+   WHERE t.token = p_old AND (t.expires_at IS NULL OR t.expires_at > now())
+     AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT 'none'::text, NULL::integer, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz,
+                        NULL::boolean, NULL::timestamptz, NULL::timestamptz;
+    RETURN;
+  END IF;
+  IF e.replaced_by IS NOT NULL THEN
+    SELECT EXTRACT(EPOCH FROM now() - t.rotated_at)::float8, t.ip_range INTO open_age, open_range
+      FROM api_tokens t WHERE t.token = e.replaced_by AND t.previous_token = p_old;
+    open_found := FOUND;
+  END IF;
+  IF open_found AND open_range IS NOT NULL AND p_area IS NOT NULL AND open_range <> p_area THEN
+    DELETE FROM api_tokens t
+     WHERE t.user_id = e.user_id AND date_trunc('milliseconds', t.created_at) = date_trunc('milliseconds', e.created_at);
+    RETURN QUERY SELECT 'copy'::text, e.user_id, e.label, e.scope, NULL::timestamptz, NULL::timestamptz,
+                        NULL::boolean, NULL::timestamptz, NULL::timestamptz;
+    RETURN;
+  END IF;
+  IF open_found AND open_age < p_lock_secs THEN
+    RETURN QUERY SELECT 'running'::text, e.user_id, NULL::text, NULL::text, NULL::timestamptz, NULL::timestamptz,
+                        NULL::boolean, NULL::timestamptz, NULL::timestamptz;
+    RETURN;
+  END IF;
+  IF e.replaced_by IS NOT NULL THEN
+    DELETE FROM api_tokens t WHERE t.token = e.replaced_by AND t.previous_token = p_old;
+  END IF;
+  INSERT INTO api_tokens AS t (token, user_id, label, created_at, last_used, expires_at, sliding,
+                                      hard_expires_at, never_expires, scope, ip_range, rotated_at, previous_token)
+  VALUES (p_new, e.user_id, e.label, e.created_at, now(),
+          CASE WHEN e.sliding AND e.expires_at IS NOT NULL THEN now() + make_interval(days => p_idle_days)
+               ELSE e.expires_at END,
+          e.sliding, e.hard_expires_at, e.never_expires, e.scope, p_area, now(), p_old)
+  RETURNING LEAST(t.expires_at, t.hard_expires_at), t.hard_expires_at, t.rotated_at INTO r_expires, r_hard, r_rotated;
+  UPDATE api_tokens t
+     SET replaced_by = p_new, sliding = false, never_expires = false,
+         expires_at = LEAST(COALESCE(t.expires_at, 'infinity'::timestamptz), now() + make_interval(secs => p_overlap_secs))
+   WHERE t.token = p_old
+  RETURNING t.expires_at INTO r_before;
+  RETURN QUERY SELECT 'swapped'::text, e.user_id, e.label, e.scope, r_expires, r_hard, e.never_expires, r_rotated,
+                      r_before;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_token_touch(p_hash text, p_idle_days integer, p_area text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE api_tokens t
+     SET last_used = now(), ip_range = COALESCE(p_area, t.ip_range),
+         expires_at = CASE WHEN t.sliding AND t.expires_at IS NOT NULL
+                           THEN now() + make_interval(days => p_idle_days) ELSE t.expires_at END
+   WHERE t.token = p_hash
+     AND (t.last_used IS NULL OR t.last_used < now() - interval '1 day'
+          OR (t.sliding AND t.expires_at < now() + make_interval(days => p_idle_days) - interval '1 day'))
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_token_valid(p_hash text)
+ RETURNS TABLE(user_id integer, expires_at timestamp with time zone, hard_expires_at timestamp with time zone, last_used timestamp with time zone, sliding boolean, never_expires boolean, scope text, rotated_at timestamp with time zone, previous_token text, label text, ip_range text, created_at timestamp with time zone, username text, account_is_admin boolean, must_change_password boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT t.user_id, t.expires_at, t.hard_expires_at, t.last_used, t.sliding, t.never_expires, t.scope, t.rotated_at,
+         t.previous_token, t.label, t.ip_range, t.created_at, u.username, u.is_admin, u.must_change_password
+    FROM api_tokens t JOIN users u ON u.id = t.user_id
+   WHERE t.token = p_hash AND u.is_active
+     AND (t.expires_at IS NULL OR t.expires_at > now())
+     AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_tokens_cap(p_uid integer, p_own text, p_keep integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+BEGIN
+  DELETE FROM api_tokens d WHERE d.token IN (
+    SELECT t.token FROM api_tokens t
+     WHERE t.user_id = p_uid AND t.token <> p_own AND t.replaced_by IS NULL
+     ORDER BY COALESCE(t.last_used, t.created_at) DESC OFFSET p_keep);
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_tokens_delete_of_account(p_uid integer, p_except text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM api_tokens t WHERE t.user_id = p_uid AND t.token IS DISTINCT FROM p_except $function$;
+
+CREATE OR REPLACE FUNCTION sys_tokens_delete_other(p_uid integer, p_own text)
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH gone AS (DELETE FROM api_tokens t
+                 WHERE t.user_id = p_uid
+                   AND (p_own IS NULL OR (t.token <> p_own AND t.replaced_by IS DISTINCT FROM p_own
+                        AND t.token IS DISTINCT FROM (SELECT o.replaced_by FROM api_tokens o WHERE o.token = p_own)))
+                RETURNING t.replaced_by)
+  SELECT (count(*) FILTER (WHERE gone.replaced_by IS NULL))::integer FROM gone
+$function$;
+
+CREATE OR REPLACE FUNCTION sys_webauthn_challenge_consumed(p_hash text, p_purpose text, p_until timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM webauthn_challenges c WHERE c.expires_at < now();
+  INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at)
+  VALUES (p_hash, NULL, p_purpose, p_until) ON CONFLICT (challenge) DO NOTHING;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_webauthn_challenge_put(p_hash text, p_purpose text, p_uid integer, p_until timestamp with time zone, p_at_most integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM webauthn_challenges c WHERE c.expires_at < now();
+  INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at)
+  SELECT p_hash, p_uid, p_purpose, p_until
+   WHERE (SELECT count(*) FROM webauthn_challenges c WHERE c.purpose = p_purpose) < p_at_most;
+  RETURN FOUND;
+END $function$;
+
+CREATE OR REPLACE FUNCTION sys_webauthn_challenge_take(p_hash text, p_purpose text, p_uid integer)
+ RETURNS boolean
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH gone AS (DELETE FROM webauthn_challenges c
+                 WHERE c.challenge = p_hash AND c.purpose = p_purpose AND c.expires_at > now()
+                   AND (p_uid IS NULL OR c.user_id = p_uid)
+                RETURNING 1)
+  SELECT EXISTS (SELECT 1 FROM gone)
+$function$;
+
+CREATE OR REPLACE FUNCTION token_family_alive(p_uid integer, p_since timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM api_tokens t
+                  WHERE t.user_id = p_uid AND date_trunc('milliseconds', t.created_at) = p_since)
+$function$;

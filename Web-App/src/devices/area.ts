@@ -9,7 +9,7 @@ export type { DevicesDependencies, DevicesContext } from './context';
 export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Db) => access(db),
     (k: DevicesContext) => ({
       newNonce: bound(k)(deviceChallenge.newNonce),
       depositKey: bound(k)(deviceChallenge.depositKey),

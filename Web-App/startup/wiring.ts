@@ -31,7 +31,6 @@ import { config, type AppConfig } from '../src/infra/config';
 import { systemClock, type Clock } from '../src/infra/clock';
 import type { Services } from '../src/services';
 import * as accountRead from '../src/account/readPort';
-import * as householdRead from '../src/household/readPort';
 import * as inventoryRead from '../src/inventory/readPort';
 import * as setsRead from '../src/sets/readPort';
 import * as catalogRead from '../src/catalog/readPort';
@@ -128,7 +127,7 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
 /** The areas up to the catalog: they only need each other and the access. */
 function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
   const throttle = createThrottle({ db, clock }, show('throttle'));
-  const settings = createSettings({ db, clock, throttle, readContract: householdRead }, show('settings'));
+  const settings = createSettings({ db, clock, throttle }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
   const { jobQueue, jobTracking, jobState, jobAdmin } = createJobs(
     { db, clock, settings, readContract: accountRead },
@@ -138,7 +137,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     { db, clock, settings, readContract: { ...accountRead, ...inventoryRead } },
     show('household'),
   );
-  const devices = createDevices({ db, clock, config, jobQueue, jobState, readContract: accountRead }, show('devices'));
+  const devices = createDevices({ db, clock, config, jobQueue, jobState }, show('devices'));
   const factors = createFactors({ db, clock, config, settings }, show('factors'));
   const { account, login, registration, accountAdmin, accesses } = createAccount(
     { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors, endShares: endAllShares },

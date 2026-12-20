@@ -53,8 +53,8 @@ async function reportAccountChangeFor(
   if (!(await kx.mail.mailConfigured())) return false;
   const k = await kx.accounts.profileRow(uid);
   if (!k?.email) return false;
-  const lang = String(await kx.settings.userValue(uid, 'language', 'de'));
-  const household = (await kx.household.householdStatus(uid)).parents.map(p => p.username);
+  const lang = (await kx.settings.foreignUserValue(uid, 'language')) ?? 'de';
+  const household = await kx.household.parentNamesOf(uid);
   const r = await kx.mail.mailAccountNotice(k.email, k.username, kind, {
     lang,
     household,

@@ -15,7 +15,7 @@ export function accountCurrencyJoin(table: string, alias = 'kw'): string {
 }
 
 // Tables that statements of higher areas join, as the name only: a subquery with a column list would
-// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// collide with column grants (users for the runtime role). Renaming or
 // splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
 
 /** user_settings (src/settings). */

@@ -1,24 +1,15 @@
 import type { DbInterface } from '../../../db/database';
 import { LIKE_ESCAPE, likeLiteral } from '../../../db/likeSearch';
-// Table names, not column subqueries: the system web role may read only some columns of these (0119).
-import {
-  quantityScalar,
-  setHoldings,
-  setAcquisitions,
-  setsTable,
-  partsTable,
-  minifigsTable,
-} from '../../inventory/readPort';
-import { setImages, rebrickableSets, minifigImages, CATALOG_COUNTS } from '../../catalog/readPort';
+import { quantityScalar, setHoldings, setAcquisitions } from '../../inventory/readPort';
+import { setImages, rebrickableSets, CATALOG_COUNTS } from '../../catalog/readPort';
 import { setPriceCache, setPriceHistory } from '../../finances/readPort';
 import { imageMisses, imageDemand } from '../../images/readPort';
-import { sharedInstructions } from '../../instructions/readPort';
-import { jobRows } from '../../jobQueue/readPort';
 import { logLines } from '../../infra/readPort';
 import type { Columns } from '../../../db/rows';
 
 /** The administration owns no table: it counts and samples through the owners' read ports, in the
- * system frame (context.ts), because its figures span all accounts. */
+ * system frame (context.ts), because its figures span all accounts; what crosses accounts (held numbers,
+ * the job queue) through the owner's functions of migration 0225. */
 
 type ImageRow = { image_url: string | null; image_local: string | null };
 export type AccountImageRow = { account_count: number } & ImageRow;
@@ -112,15 +103,9 @@ export function catalogImagesOpen(db: DbInterface): Promise<number> {
   return count(db, `SELECT COUNT(*)::int AS c FROM ${imageDemand()} w`);
 }
 
+/** Held numbers across accounts only through the owner's functions (0225): never which account holds them. */
 export function setsWithoutInstructions(db: DbInterface): Promise<{ set_number: string }[]> {
-  return db.all<{ set_number: string }>(`
-      SELECT DISTINCT s.set_number
-      FROM ${setsTable()} s
-      WHERE NOT EXISTS (
-        SELECT 1 FROM ${sharedInstructions()} si WHERE si.set_number = s.set_number
-      )
-      ORDER BY s.set_number
-    `);
+  return db.all<{ set_number: string }>('SELECT set_number FROM sys_held_sets_without_instructions() AS set_number');
 }
 
 export function logSince(
@@ -144,7 +129,7 @@ export function mappedParts(db: DbInterface): Promise<number> {
 }
 
 export function bricklinkParts(db: DbInterface): Promise<number> {
-  return count(db, `SELECT COUNT(DISTINCT part_number)::int AS c FROM ${partsTable()} p WHERE source!='manual'`);
+  return count(db, 'SELECT sys_held_bricklink_part_count() AS c');
 }
 
 export function rbParts(db: DbInterface): Promise<number> {
@@ -176,12 +161,7 @@ export function setMinifigImagesOpen(db: DbInterface): Promise<number> {
 /** The EXISTS keeps the set at what the background run really fetches,
  * otherwise the open number would not match the progress. */
 export function holdingMinifigImagesOpen(db: DbInterface): Promise<number> {
-  return count(
-    db,
-    `SELECT COUNT(*)::int AS c FROM ${minifigImages()} mc
-             WHERE mc.image_url IS NOT NULL AND mc.image_local IS NULL
-               AND EXISTS (SELECT 1 FROM ${minifigsTable()} m WHERE m.fig_number = mc.fig_number)`,
-  );
+  return count(db, 'SELECT sys_held_minifig_images_open() AS c');
 }
 
 /** The quantity from the acquisitions — the same sum the valuation sees. */
@@ -227,8 +207,7 @@ export function lastRunOfType(db: DbInterface) {
     due_at: Date;
     /** jsonb as the job writes it (Progress in src/jobQueue). */
     progress: { done?: number; total?: number; text?: string | null } | null;
-  }>(`SELECT status, due_at, progress FROM ${jobRows()} j
-      WHERE type = 'prices' AND status IN ('pending', 'running') ORDER BY status = 'running' DESC, due_at LIMIT 1`);
+  }>(`SELECT * FROM sys_job_open_of_kind('prices')`);
 }
 
 /** For a transaction that streams to a client: waiting on a slow download between two cursor fetches is not

@@ -64,6 +64,7 @@ export const access = (db: Db, l: JobsReadContract) => ({
     countsByKindAndStatus: asSystem(db, MANAGEMENT, jobs.countsByKindAndStatus),
     runningPauses: asSystem(db, QUEUE, jobs.runningPauses),
     jobStatus: bound(db)(jobs.jobStatus),
+    clearOwnResult: bound(db)(jobs.clearOwnResult),
     pullAppointmentsBefore: asSystem(db, QUEUE, jobs.pullAppointmentsBefore),
     writeResult: asSystem(db, QUEUE, jobs.writeResult),
   },

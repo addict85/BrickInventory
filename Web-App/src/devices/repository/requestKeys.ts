@@ -1,13 +1,8 @@
 import type { DbInterface } from '../../../db/database';
-import type { DevicesReadContract } from '../readContract';
 import type { Family } from './deviceKeys';
 
 export async function familyRequestKey(db: DbInterface, f: Family): Promise<string | null> {
-  const row = await db.get<{ public_key: string }>(
-    'SELECT public_key FROM request_keys WHERE user_id = $1 AND token_family = $2::timestamptz',
-    [f.uid, f.since],
-  );
-  return row?.public_key ?? null;
+  return (await db.get<{ k: string | null }>('SELECT sys_request_key($1, $2) AS k', [f.uid, f.since]))?.k ?? null;
 }
 
 /** The `since` of every family of the account with a request key, to the millisecond as Family carries it. */
@@ -19,50 +14,44 @@ export async function boundFamilies(db: DbInterface, uid: number): Promise<strin
 }
 
 /** Living token families of every account without a request key: what REQUEST_PROOF_REQUIRED_FROM would end. */
-export async function unboundFamilies(db: DbInterface, l: DevicesReadContract): Promise<number> {
-  const r = await db.get<{ n: number }>(
-    `SELECT count(*)::int AS n FROM (${l.liveFamiliesSql()}) f
-      WHERE NOT EXISTS (SELECT 1 FROM request_keys r WHERE r.user_id = f.uid AND r.token_family = f.since)`,
-  );
-  return r?.n ?? 0;
+export async function unboundFamilies(db: DbInterface): Promise<number> {
+  return (await db.get<{ n: number }>('SELECT sys_request_keys_unbound() AS n'))?.n ?? 0;
 }
 
 /** Only for a living, young family and never over an existing key: a family stays bound to its first key.
- * Remnants of revoked families are dropped on the way.
  * @returns whether the row was written */
 export async function createRequestKey(
   db: DbInterface,
-  l: DevicesReadContract,
   f: Family,
   public_key: string,
   deadlineS: number,
 ): Promise<boolean> {
-  await db.run(
-    `DELETE FROM request_keys r WHERE r.user_id = $1 AND NOT ${l.familyAlive('r.user_id', 'r.token_family')}`,
-    [f.uid],
+  return (
+    (
+      await db.get<{ ok: boolean }>('SELECT sys_request_key_put($1, $2, $3, $4) AS ok', [
+        f.uid,
+        f.since,
+        public_key,
+        deadlineS,
+      ])
+    )?.ok === true
   );
-  return !!(await db.get<{ user_id: number }>(
-    `INSERT INTO request_keys (user_id, token_family, public_key)
-     SELECT $1, $2::timestamptz, $3 WHERE ${l.familyAlive('$1', '$2')} AND $2::timestamptz > NOW() - make_interval(secs => $4)
-     ON CONFLICT (user_id, token_family) DO NOTHING
-     RETURNING user_id`,
-    [f.uid, f.since, public_key, deadlineS],
-  ));
 }
 
-/** Records the nonce; false if the family already used it. Expired nonces of the family go in the same step,
- * so the table holds at most one time window per family. */
+/** Records the nonce; false if the family already used it. Expired nonces of the family go in the same step. */
 export async function takeProofNonce(db: DbInterface, f: Family, nonce: string, windowS: number): Promise<boolean> {
-  return !!(await db.get<{ nonce: string }>(
-    `WITH expired AS (
-       DELETE FROM request_proof_nonces WHERE user_id = $1 AND token_family = $2::timestamptz AND expires_at <= NOW())
-     INSERT INTO request_proof_nonces (user_id, token_family, nonce, expires_at)
-     VALUES ($1, $2::timestamptz, $3, NOW() + make_interval(secs => $4))
-     ON CONFLICT DO NOTHING RETURNING nonce`,
-    [f.uid, f.since, nonce, windowS],
-  ));
+  return (
+    (
+      await db.get<{ ok: boolean }>('SELECT sys_request_proof_nonce_take($1, $2, $3, $4) AS ok', [
+        f.uid,
+        f.since,
+        nonce,
+        windowS,
+      ])
+    )?.ok === true
+  );
 }
 
 export async function cleanupProofNonces(db: DbInterface): Promise<number> {
-  return (await db.run('DELETE FROM request_proof_nonces WHERE expires_at <= NOW()')).changes;
+  return (await db.get<{ n: number }>('SELECT sys_request_proof_nonces_cleanup() AS n'))?.n ?? 0;
 }

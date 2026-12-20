@@ -267,42 +267,33 @@ export async function rotateToken(kx: AccountContext, previous: string, ip?: str
   const oldHash = tokenDigest(previous);
   const fresh = crypto.randomBytes(32).toString('hex');
   const newHash = tokenDigest(fresh);
-  let copy: { user_id: number; label: string | null } | null = null;
   // The swap comes without a session: the old token is the only credential.
-  const result = await inSystemContext('tokentausch', () =>
-    kx.transact(async t => {
-      const entry = await repo.lockSwapSource(t.db, oldHash);
-      if (!entry) return null;
-      const open = entry.replaced_by ? await repo.unusedSuccessor(t.db, entry.replaced_by, oldHash) : undefined;
-      const area = ipArea(ip);
-      if (open?.ip_range && area && open.ip_range !== area) {
-        await repo.deleteFamily(t.db, entry.user_id, entry.created_at);
-        copy = { user_id: entry.user_id, label: entry.label };
-        return null;
-      }
-      if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
-      if (entry.replaced_by) await repo.deleteUnusedSuccessor(t.db, entry.replaced_by, oldHash);
-      const row = await repo.createSuccessor(t.db, newHash, oldHash, entry, t.config.tokenIdleDays, ipArea(ip));
-      const before = await repo.limitTimePredecessor(t.db, oldHash, newHash, OVERLAP_MS / 1000);
-      return {
-        token: fresh,
-        scope: entry.scope,
-        expires_at: row!.expires_at,
-        hard_expires_at: row!.hard_expires_at,
-        never_expires: entry.never_expires,
-        rotated_at: row!.rotated_at,
-        old_valid_until: before!.expires_at,
-      };
+  const r = await inSystemContext('tokentausch', () =>
+    repo.swapToken(kx.db, {
+      previous: oldHash,
+      fresh: newHash,
+      idleDays: kx.config.tokenIdleDays,
+      area: ipArea(ip),
+      overlapS: OVERLAP_MS / 1000,
+      lockS: SWAP_LOCK_S,
     }),
   );
-  if (result || copy) emptyTokenCache(kx);
-  if (copy) {
-    const k: { user_id: number; label: string | null } = copy;
-    log.warn(`[tokens] second swap from another network — family of account ${k.user_id} locked`);
-    hintInBackground(kx, k.user_id, 'token_reused', k.label ?? undefined);
+  if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(kx);
+  if (r.outcome === 'copy') {
+    log.warn(`[tokens] second swap from another network — family of account ${r.user_id} locked`);
+    hintInBackground(kx, Number(r.user_id), 'token_reused', r.label ?? undefined);
   }
-  if (result === 'running') failDomain('conflict', 'token_swap_running');
-  return result;
+  if (r.outcome === 'running') failDomain('conflict', 'token_swap_running');
+  if (r.outcome !== 'swapped') return null;
+  return {
+    token: fresh,
+    scope: r.scope ?? 'app',
+    expires_at: r.expires_at,
+    hard_expires_at: r.hard_expires_at,
+    never_expires: r.never_expires === true,
+    rotated_at: r.rotated_at as Date,
+    old_valid_until: r.old_valid_until as Date,
+  };
 }
 
 export async function deleteToken(k: AccountContext, token: string): Promise<void> {

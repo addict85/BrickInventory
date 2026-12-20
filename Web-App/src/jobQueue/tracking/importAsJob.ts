@@ -69,7 +69,7 @@ export async function waitOnJob<T, A extends JobKind>(
     const stored = outcome(s, k.clock.now() > deadline);
     if (stored) {
       // Read is read: the result carries names and numbers from the file.
-      await k.jobs.writeResult(id, null);
+      await k.jobs.clearOwnResult(id, uid);
       return (stored.result ?? {}) as T;
     }
     await new Promise(r => setTimeout(r, TICK_MS));

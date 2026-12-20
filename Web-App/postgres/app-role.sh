@@ -166,35 +166,16 @@ shares: id, user_id, views, show_purchase_prices, language, created_at, expires_
 share_access_log: id, share_id, occurred_at, event, client
 '
 
-# What the web system role reaches across accounts: access, administration,
-# account settings, jobs and tables without an account; never vouchers,
-# collection, finances or the copies before migrations. Sessions and the second
-# factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS), the share log through
-# share_log_access (0183), shares, codes, guest sessions and image grants through the functions of 0220.
-# `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
-# gets its own sequences. The role has no BYPASSRLS: a table here with row security gets the policy
-# `system_web` below, every other table keeps its row security for it.
+# What the web system role reaches as tables: global settings, the login throttle, the admin log (read
+# and append) and tables without an account (catalog, price and image stores, run state). Never a table
+# with row security: accounts, sign-in, devices, household, settings of an account, jobs and the
+# collection it reaches only through the owner's `sys_*` functions (migrations 0221–0225), sessions and the
+# second factor through those of 0171, shares through those of 0220. The block below refuses a table with
+# row security here. `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also gets its
+# own sequences.
 export WEB_TABLES='
-account_link_invites: rows
-account_links: rows
-admin_takeovers: rows
-api_tokens: rows
-api_tokens_consumed: rows
-device_keys: rows
-device_nonces: rows
 global_settings: rows
-household_former_links: rows
-jobs: rows
-passkeys: rows
-qr_login_tokens: rows
 rate_limit_attempts: rows
-request_keys: rows
-request_proof_nonces: rows
-step_up_approvals: rows
-step_up_challenges: rows
-user_settings: rows
-users: rows
-webauthn_challenges: rows
 admin_log: SELECT, INSERT
 api_cadence: rows
 api_calls: rows
@@ -234,12 +215,7 @@ set_minifigs: rows
 set_parts: rows
 shared_instructions: rows
 subsets_cache: rows
-parts_version_user: SELECT, INSERT, UPDATE
-valuation_version_user: SELECT, INSERT, UPDATE
 valuation_price_state: SELECT, UPDATE
-parts: SELECT (part_number, source)
-minifigs: SELECT (fig_number)
-sets: SELECT (set_number)
 set_minifigs_catalog: SELECT
 set_parts_catalog: SELECT
 '
@@ -611,22 +587,31 @@ BEGIN
       EXECUTE pg_catalog.format('GRANT USAGE ON SEQUENCE %s TO %I', s.name, web_role);
     END LOOP;
   END LOOP;
-  -- Instead of BYPASSRLS one named policy per table with row security that the list grants: visible in
-  -- pg_policies, and a grant added by hand elsewhere opens no rows. Stale ones (table left the list,
-  -- role renamed) go first; existing ones stay, so a running web process never meets a gap.
-  FOR r IN SELECT p.polrelid::pg_catalog.regclass AS name FROM pg_catalog.pg_policy p
-            WHERE p.polname = 'system_web'
-              AND (NOT (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = web_role) = ANY (p.polroles)
-                   OR NOT (pg_catalog.has_table_privilege(web_role, p.polrelid, 'SELECT, INSERT, UPDATE, DELETE')
-                           OR pg_catalog.has_any_column_privilege(web_role, p.polrelid, 'SELECT, INSERT, UPDATE'))) LOOP
+  -- No policy opens rows to the web system role any more: what it reaches across accounts goes through the
+  -- owner's functions. Policies `system_web` from before migration 0221 go; a table with row security in
+  -- WEB_TABLES is a mistake, not a reason to open it.
+  FOR r IN SELECT p.polrelid::pg_catalog.regclass AS name FROM pg_catalog.pg_policy p WHERE p.polname = 'system_web' LOOP
     EXECUTE pg_catalog.format('DROP POLICY system_web ON %s', r.name);
   END LOOP;
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
             WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
               AND (pg_catalog.has_table_privilege(web_role, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
-                   OR pg_catalog.has_any_column_privilege(web_role, c.oid, 'SELECT, INSERT, UPDATE'))
-              AND NOT EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'system_web') LOOP
-    EXECUTE pg_catalog.format('CREATE POLICY system_web ON %s TO %I USING (true) WITH CHECK (true)', r.name, web_role);
+                   OR pg_catalog.has_any_column_privilege(web_role, c.oid, 'SELECT, INSERT, UPDATE')) LOOP
+    RAISE EXCEPTION 'WEB_TABLES: % has row security; the web system role reaches such a table only through a function', r.name;
+  END LOOP;
+  -- The owner's functions for the web process (0221–0225): one account, hash or job per call. The two other
+  -- system roles read these tables anyway (BYPASSRLS, policies `system_jobs`); the runtime roles never call them.
+  FOR r IN SELECT p.oid::pg_catalog.regprocedure AS name FROM pg_catalog.pg_proc p
+            WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.proname OPERATOR(pg_catalog.~~) 'sys\_%' LOOP
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I', r.name, app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I, %I', r.name, web_role, sys_role, sysjobs_role);
+  END LOOP;
+  FOREACH writer IN ARRAY ARRAY['public.account_of_secret(text)', 'public.admin_proven(text)',
+                                'public.qr_row(public.qr_login_tokens)', 'public.token_family_alive(integer, timestamptz)',
+                                'public.household_down(integer)'] LOOP
+    CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I, %I, %I',
+                   writer, app_role, jobs_role, sys_role, web_role, sysjobs_role);
   END LOOP;
   -- Jobs system role: one policy `system_jobs` per table in JOBS_TABLES, and on every copy before migrations
   -- (re-encryption and emptying old copies run in the jobs service). Stale ones go first, as above.
@@ -776,4 +761,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and the guest side of shares through functions), ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} no table with row security, every account only through the owner's functions, ${DB_LESEN_USER} only reads the allowlist."

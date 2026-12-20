@@ -8,7 +8,7 @@ export const imageMisses = () => `(SELECT cache_key, checked_at, reason FROM ima
 export const imageDemand = () => `(SELECT url, set_number FROM image_wanted)`;
 
 // Tables that statements of higher areas join, as the name only: a subquery with a column list would
-// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// collide with column grants (users for the runtime role). Renaming or
 // splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
 
 /** image_misses (src/images). */
