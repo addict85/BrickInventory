@@ -23,6 +23,8 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks:
  *   A  `@POST("api/v2/sets")` in SetsApi back to `api/v1/sets` → red “the set goes to v2”
  *   B  in ServerSender the owner of DeleteWantedItem dropped → red “the deletion names …”
+ *   C  (20.12.2026) ServerSender.sendBatch treating a 404 like any failure (all „later“) → red “items stored before
+ *      the move …” (LATER instead of DONE): a server without the batch route must still get every item
  */
 @RunWith(RobolectricTestRunner::class)
 class OutboxAfterV2Test {
@@ -33,6 +35,8 @@ class OutboxAfterV2Test {
     @Before
     fun setUp() {
         server = MockWebServer()
+        // A server without the batch route: the items go as single requests, whose paths this test checks.
+        server.enqueue(TestApi.response("""{"success":false,"error":"Not found"}""", 404))
         repeat(3) { server.enqueue(TestApi.response("""{"success":true}""")) }
         server.start()
     }
@@ -66,6 +70,8 @@ class OutboxAfterV2Test {
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 
+        val batch = server.takeRequest()
+        assertEquals("POST /api/v2/outbox/batch", "${batch.method} ${batch.path}")
         val set = server.takeRequest()
         assertEquals("the set goes to v2", "POST /api/v2/sets", "${set.method} ${set.path}")
         val body = JSONObject(set.body.readUtf8())
