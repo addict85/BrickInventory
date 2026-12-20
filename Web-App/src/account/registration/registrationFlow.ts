@@ -3,7 +3,6 @@
 import crypto from 'node:crypto';
 import { logAndContinue, reportAndDeliver } from '../../infra/error';
 import { mailBasisUrl } from '../../infra/baseUrl';
-import { inSystemContext } from '../../infra/accountContext';
 import { tokenDigest } from '../deviceAuth';
 import { computeHowRegistration, register } from '../accounts';
 import { globalThrottled, targetThrottled } from '../credentials';
@@ -25,8 +24,10 @@ const RESET_VALID_MIN = 60,
 /** Exception: the mail goes out even without a readable setting, then in German.
  * The owner's account is not the request's (row-level security). */
 async function mailLanguage(k: AccountContext, uid: number): Promise<string> {
-  const value = inSystemContext('registration', () => k.settings.userValue(uid, 'language', 'de'));
-  return String(await value.catch(reportAndDeliver('registration:language', 'de')));
+  const value = await k.settings
+    .foreignUserValue(uid, 'language')
+    .catch(reportAndDeliver('registration:language', null));
+  return value ?? 'de';
 }
 
 type Mail = (basis: string) => Promise<{ success: boolean }>;
@@ -90,10 +91,7 @@ async function newAccount(k: AccountContext, r: Registration): Promise<Mail> {
     tokenHash: tokenDigest(token),
     until: new Date(k.clock.now() + 24 * HOUR_MS),
   }).catch(asDuplicate('username_or_email_taken'));
-  if (newId)
-    await inSystemContext('registration', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(
-      logAndContinue(`registration:language ${newId}`),
-    );
+  if (newId) await k.settings.setForeignLanguage(newId, r.lang).catch(logAndContinue(`registration:language ${newId}`));
   const several = (await k.accounts.openRegistrations(r.email)) > 1;
   return basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registration', several);
 }

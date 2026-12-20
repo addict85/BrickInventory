@@ -88,7 +88,7 @@ export async function createEntry(
 }
 
 /** As the table delivers them; the table checks `type` via CHECK. */
-export interface TrashRow {
+interface TrashRow {
   id: number;
   user_id: number;
   type: PaperKind;

@@ -2,10 +2,10 @@
 'use strict';
 /**
  * Every place that leaves row security is on an allowlist: asSystem(), inSystemContext() and inSystemFrame()
- * run their query as a system role with BYPASSRLS (docs/SICHERHEIT.md, “Zwei Systemrollen”). A new one is a
- * decision about who may read every account, so it must be named in scripts/checks/system-frames.json, and
- * a name whose call is gone must leave it. Sessions and the second factor are not on it: they go through the
- * functions of migration 0171.
+ * run their query as a system role (docs/SICHERHEIT.md, “Zwei Systemrollen”): in the web process the one that
+ * reaches accounts only through the owner's functions, in the jobs service the one with `system_jobs`. A new
+ * one is a decision about who may read every account, so it must be named in scripts/checks/system-frames.json,
+ * and a name whose call is gone must leave it.
  *
  * Call: node scripts/checks/check-system-frames.js [root]
  */

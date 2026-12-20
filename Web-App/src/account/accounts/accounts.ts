@@ -14,7 +14,7 @@ import type { TakeoverKind } from '../repository/takeovers';
 
 /** Only report, change nothing: only the owner knows which address was meant. */
 export async function reportInvalidAddresses(k: AccountContext): Promise<number[]> {
-  const ids = (await k.accounts.allAddresses()).filter(row => !emailValid(row.email)).map(row => row.id);
+  const ids = (await k.accounts.invalidAddresses()).filter(row => !emailValid(row.email)).map(row => row.id);
   if (ids.length)
     log.warn(
       `⚠️  [account] ${ids.length} account(s) with an email address that is not a single plain address ` +

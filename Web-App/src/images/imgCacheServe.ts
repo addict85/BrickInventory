@@ -18,7 +18,7 @@ export function imageType(raw: string): string {
 
 /** What can be delivered from the disk cache; sending happens in
  * src/images/http/imageCacheDelivery.ts. */
-export interface CacheHits {
+interface CacheHits {
   file: string;
   contentType: string;
   size: number | null;

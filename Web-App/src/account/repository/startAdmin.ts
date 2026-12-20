@@ -1,17 +1,17 @@
 import type { DbInterface } from '../../../db/database';
 
 export async function accountsPresent(db: DbInterface): Promise<boolean> {
-  return !!(await db.get<unknown>('SELECT 1 FROM users LIMIT 1'));
+  return (await db.get<{ existing: boolean }>('SELECT existing FROM sys_account_setup_status()'))?.existing === true;
 }
 
 export async function openStartPassword(db: DbInterface): Promise<boolean> {
-  return !!(await db.get<unknown>('SELECT 1 FROM users WHERE is_admin AND must_change_password LIMIT 1'));
+  return (
+    (await db.get<{ start_password: boolean }>('SELECT start_password FROM sys_account_setup_status()'))
+      ?.start_password === true
+  );
 }
 
+/** Only into an empty installation: the owner's function refuses a second first administrator. */
 export async function createAdmin(db: DbInterface, hash: string, startPassword: boolean): Promise<void> {
-  await db.run(
-    `INSERT INTO users (username, password_hash, is_admin, is_active, email_verified, must_change_password)
-     VALUES ('admin', $1, true, true, true, $2)`,
-    [hash, startPassword],
-  );
+  await db.get('SELECT sys_account_create_first_admin($1, $2)', [hash, startPassword]);
 }

@@ -217,8 +217,8 @@ private fun TakeOverDeletion(entry: NavBackStackEntry, reserve: (ManualDeletion)
     val handed by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_RESERVE, null)
         .collectAsStateWithLifecycle()
     LaunchedEffect(handed) {
-        val (kind, id, color, owner, title) = handed ?: return@LaunchedEffect
-        reserve(ManualDeletion(ItemKind.from(kind), id, color.toInt(), owner.toIntOrNull(), title))
+        val h = handed ?: return@LaunchedEffect
+        reserve(ManualDeletion(ItemKind.from(h[0]), h[1], h[2].toInt(), h[3].toIntOrNull(), h[4]))
         entry.savedStateHandle[DELETE_RESERVE] = null
     }
 }

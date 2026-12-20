@@ -108,8 +108,8 @@ export interface Db extends DbInterface, Access<Db> {
   readonly systemPool: Pool;
   /** The pool for the system frame of HTTP requests; without a role of its own the same as `systemPool`. */
   readonly systemWebPool: Pool;
-  /** Whether the system frame really reaches across accounts (BYPASSRLS, ownership, superuser, or the
-   *  named policy `system_web` / `system_jobs` of the web or jobs system role). */
+  /** Whether the system frame really reaches across accounts (BYPASSRLS, ownership, superuser, the
+   *  policy `system_jobs` of the jobs system role, or the owner's `sys_*` functions of the web system role). */
   systemFrameActs(): Promise<boolean>;
   /** Whether the system frame's role lifts row security outright (BYPASSRLS, ownership or superuser). */
   systemRoleEscapes(): Promise<{ escapes: boolean; superuser: boolean }>;
@@ -127,9 +127,9 @@ export interface Db extends DbInterface, Access<Db> {
   escapesRowSecurity(): Promise<boolean>;
   /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
   mayAssertAccount(): Promise<boolean>;
-  /** The sign-in tables the role of the HTTP system frame still reaches directly instead of through the
-   * functions of migration 0171 (empty in the role form of postgres/app-role.sh), and whether that role
-   * is a superuser, which no REVOKE can narrow. */
+  /** The tables the role of the HTTP system frame still reaches directly instead of through the owner's
+   * functions: the sign-in tables of 0171, then every table with row security (0221–0225). Empty in the
+   * role form of postgres/app-role.sh; also whether that role is a superuser, which no REVOKE can narrow. */
   webSignInTablesOpen(): Promise<{ tables: string[]; superuser: boolean }>;
   /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
   settingOpensAccount(): Promise<boolean>;
@@ -409,15 +409,18 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
   );
 }
 
-/** Neither system role of web or jobs has BYPASSRLS; app-role.sh gives each a named policy (`system_web`,
- *  `system_jobs`) on the tables with row security it reaches, `public.sets` among them. */
+/** Neither system role of web or jobs has BYPASSRLS: the jobs system role carries a named policy
+ *  `system_jobs` on `public.sets` (app-role.sh), the web system role the owner's functions of 0221–0225
+ *  (`sys_account_short` stands for them; a policy `system_web` from before still counts until db-grants ran). */
 async function hasSystemPolicy(pool: Pool): Promise<boolean> {
   return (
     (
       await pool.query<{ yes: boolean }>(
         `SELECT EXISTS (SELECT 1 FROM pg_policy p, pg_roles r
                          WHERE p.polrelid = 'public.sets'::regclass AND p.polname IN ('system_web', 'system_jobs')
-                           AND r.rolname = current_user AND r.oid = ANY (p.polroles)) AS yes`,
+                           AND r.rolname = current_user AND r.oid = ANY (p.polroles))
+                OR COALESCE(has_function_privilege(to_regprocedure('public.sys_account_short(integer)'), 'EXECUTE'), false)
+                   AS yes`,
       )
     ).rows[0]?.yes === true
   );
@@ -533,7 +536,13 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
       const r = await systemWebPool.query<{ tables: string[]; superuser: boolean }>(
         `SELECT ARRAY(SELECT t FROM unnest(ARRAY['user_sessions', 'second_factor', 'second_factor_codes']) t
                        WHERE to_regclass('public.' || t) IS NOT NULL
-                         AND has_table_privilege('public.' || t, 'SELECT, INSERT, UPDATE, DELETE')) AS tables,
+                         AND has_table_privilege('public.' || t, 'SELECT, INSERT, UPDATE, DELETE'))
+                || ARRAY(SELECT c.relname::text FROM pg_class c
+                          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
+                            AND c.relname NOT IN ('user_sessions', 'second_factor', 'second_factor_codes')
+                            AND (has_table_privilege(c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+                                 OR has_any_column_privilege(c.oid, 'SELECT, INSERT, UPDATE'))
+                          ORDER BY 1) AS tables,
                 (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS superuser`,
       );
       return { tables: r.rows[0]?.tables ?? [], superuser: r.rows[0]?.superuser === true };

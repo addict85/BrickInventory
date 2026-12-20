@@ -10,7 +10,7 @@
  *   C  the check hasMainAccount() removed → red: “a sub-account does not change the
  *      household currency”
  *   D  the throttle removed → red: “at most five changes per hour”
- *   E  (02.11.2026) ownHousehold() undirected again (over main AND
+ *   E  (02.11.2026) the household (since 0224: household_down()) undirected again (over main AND
  *      sub-accounts) → red: “a shared sub-account does not pull a foreign main account along” (Missing expected rejection: erik changes along)
  *   F  (02.11.2026) the check sharedWithForeignMain() removed → red: the same
  *      check (Missing expected rejection: dora changes without erik)

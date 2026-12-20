@@ -13,14 +13,6 @@ export function bound<Z>(access: Z, f?: (access: Z, ...a: unknown[]) => unknown)
   return f ? apply(f) : apply;
 }
 
-/** Like bound(), plus the read contract as second parameter: what an area reads from tables of higher
- * ones is handed to it (docs/architecture.md), its repository takes it after the access. */
-export function withContract<Z, L>(access: Z, l: L) {
-  return <A extends unknown[], R>(f: (access: Z, l: L, ...a: A) => R) =>
-    (...a: A) =>
-      f(access, l, ...a);
-}
-
 /** A function of a module with `k` (and the read contract `l`) bound as first parameter(s). */
 type BoundTo<K, F> = F extends (k: K, ...a: infer A) => infer R ? (...a: A) => R : never;
 type BoundToContract<K, L, F> = F extends (k: K, l: L, ...a: infer A) => infer R ? (...a: A) => R : never;
@@ -46,7 +38,8 @@ export function bindAll(k: unknown, m: Record<string, unknown>, names?: readonly
   );
 }
 
-/** bindAll() with the read contract as second parameter, like withContract(). */
+/** bindAll() with the read contract as second parameter: what an area reads from tables of higher ones is
+ * handed to it (docs/architecture.md), its repository takes it after the access. */
 export function bindAllWithContract<K, L, M>(k: K, l: L, m: M): { [P in keyof M]: BoundToContract<K, L, M[P]> };
 export function bindAllWithContract<K, L, M, const N extends string>(
   k: K,

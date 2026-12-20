@@ -53,8 +53,8 @@ Zeilen der Konten lesen und schreiben, deren Sitzung oder Token es der Datenbank
 zeigt; `jobs` als `brickinventory_jobs` (dieselben Zeilen, und es darf das Konto
 eines Auftrags nennen). Für Arbeit über Konten hinweg nutzt `jobs` zusätzlich
 `brickinventory_system_jobs` (Tabellenrechte der Systemrolle, fremde Zeilen nur über die Policy
-`system_jobs` auf den Tabellen, die Aufträge brauchen), `app` `brickinventory_system_web` (nur die
-Zugangstabellen, Policy `system_web`). Keine der beiden hat `BYPASSRLS`; die alte Systemrolle
+`system_jobs` auf den Tabellen, die Aufträge brauchen), `app` `brickinventory_system_web` (keine Tabelle
+mit Zeilenschutz, Konten und Zugänge nur über die `sys_*`-Funktionen der Eigentümerin). Keine der beiden hat `BYPASSRLS`; die alte Systemrolle
 `brickinventory_system` bekommt kein Dienst mehr. Jedes Passwort liegt als
 Datei in `./secrets/` (`SECRETS_DIR`) und geht nur an die Dienste, die es brauchen
 ([Datenbankrollen](UPGRADE.md#eigene-datenbankrolle)).

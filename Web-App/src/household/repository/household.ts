@@ -57,8 +57,21 @@ export async function accountName(db: DbInterface, l: HouseholdReadContract, id:
   return r?.username ?? null;
 }
 
+/** Before joining, the invitee does not see the inviting account: its name through the owner's function. */
+export async function inviterName(db: DbInterface, id: number): Promise<string | null> {
+  return (await db.get<{ username: string }>('SELECT username FROM sys_account_short($1)', [id]))?.username ?? null;
+}
+
+// Invitations and links across two accounts go through the owner's functions of migration 0224.
+/** The main accounts above `uid`, by name: the household line of a notice mail to any account. */
+export async function parentNames(db: DbInterface, uid: number): Promise<string[]> {
+  return (await db.all<{ name: string }>('SELECT name FROM sys_household_parent_names($1) AS name', [uid])).map(
+    r => r.name,
+  );
+}
+
 export async function cleanInvitationsOn(db: DbInterface): Promise<void> {
-  await db.run('DELETE FROM account_link_invites WHERE expires_at < NOW() OR used_at IS NOT NULL');
+  await db.get('SELECT sys_household_invites_cleanup()');
 }
 
 export async function insertInvitation(
@@ -76,34 +89,28 @@ export async function insertInvitation(
 
 /** Claim a valid invitation for `sub`; returns the inviting account or null. */
 export async function receiptsInvitation(db: DbInterface, tokenHash: string, sub: number): Promise<number | null> {
-  const r = await db.get<{ main_user_id: number | string }>(
-    `UPDATE account_link_invites SET used_at = NOW(), used_by = $2
-      WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
-      RETURNING main_user_id`,
-    [tokenHash, sub],
-  );
-  return r ? number(r.main_user_id) : null;
+  const r = await db.get<{ main: number | null }>('SELECT sys_household_invite_redeem($1, $2) AS main', [
+    tokenHash,
+    sub,
+  ]);
+  return r?.main == null ? null : number(r.main);
 }
 
 export async function inviterToCode(db: DbInterface, tokenHash: string): Promise<number | null> {
-  const r = await db.get<{ main_user_id: number | string }>(
-    'SELECT main_user_id FROM account_link_invites WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()',
-    [tokenHash],
-  );
-  return r ? number(r.main_user_id) : null;
+  const r = await db.get<{ main: number | null }>('SELECT sys_household_inviter($1) AS main', [tokenHash]);
+  return r?.main == null ? null : number(r.main);
 }
 
 export async function giveInvitationFree(db: DbInterface, tokenHash: string): Promise<void> {
-  await db.run('UPDATE account_link_invites SET used_at = NULL, used_by = NULL WHERE token_hash = $1', [tokenHash]);
+  await db.get('SELECT sys_household_invite_release($1)', [tokenHash]);
 }
 
-/** Link and delete the note about an earlier separation of the same chain. */
-export async function link(tx: DbInterface, main: number, sub: number): Promise<void> {
-  await tx.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [
-    main,
-    sub,
-  ]);
-  await tx.run('DELETE FROM household_former_links WHERE main_user_id = $1 AND sub_user_id = $2', [main, sub]);
+/** Link and delete the note about an earlier separation of the same chain; only with the invitation `sub`
+ * just redeemed from `main`. @returns false without such an invitation */
+export async function link(tx: DbInterface, tokenHash: string, main: number, sub: number): Promise<boolean> {
+  return (
+    (await tx.get<{ ok: boolean }>('SELECT sys_household_link($1, $2, $3) AS ok', [tokenHash, main, sub]))?.ok === true
+  );
 }
 
 /** Unlink; without `main` all parent accounts of `sub`. @returns count */
@@ -115,17 +122,15 @@ export async function separate(db: DbInterface, main: number | null, sub: number
   return r.changes ?? 0;
 }
 
-/** Unlink all main accounts of `sub` and discard its open invitations. */
+/** Unlink all main accounts of `sub` and discard its open invitations; returns the names of the unlinked. */
 export async function resolveSubAccountAndInvitations(
   tx: DbInterface,
   sub: number,
-): Promise<{ mainAccounts: number[]; invitations: number }> {
-  const route = await tx.all<{ main_user_id: number | string }>(
-    'DELETE FROM account_links WHERE sub_user_id = $1 RETURNING main_user_id',
-    [sub],
-  );
-  const instr = await tx.run('DELETE FROM account_link_invites WHERE main_user_id = $1 AND used_at IS NULL', [sub]);
-  return { mainAccounts: route.map(row => number(row.main_user_id)), invitations: instr.changes ?? 0 };
+): Promise<{ mainAccounts: string[]; invitations: number }> {
+  const r = await tx.get<{ main_names: string[]; invitations: number }>('SELECT * FROM sys_household_resolve_sub($1)', [
+    sub,
+  ]);
+  return { mainAccounts: r?.main_names ?? [], invitations: r?.invitations ?? 0 };
 }
 
 export async function deleteSeparatedHint(db: DbInterface, main: number, sub: number): Promise<number> {
@@ -145,7 +150,7 @@ export async function openInvitations(db: DbInterface, main: number): Promise<nu
   return r?.n ?? 0;
 }
 
-export interface SeparateChain {
+interface SeparateChain {
   id: number;
   username: string;
   via: string | null;

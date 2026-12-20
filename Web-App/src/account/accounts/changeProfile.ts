@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 import { mailBasisUrl } from '../../infra/baseUrl';
 import { failDomain } from '../../infra/errorTexts';
 import { attempts, valueOr } from '../../infra/result';
-import { inSystemContext } from '../../infra/accountContext';
 import { tokenDigest } from '../deviceAuth';
 import { accountThrottled } from '../credentials';
 import { withAccessEnd } from '../accesses';
@@ -107,17 +106,9 @@ async function addressMails(
   token: string,
   revert: string,
 ): Promise<boolean> {
-  // Also that of the owner of an address, another account: in the system frame.
+  // Also that of the owner of an address, another account: through the owner's function (0224).
   const language = async (uid: number) =>
-    String(
-      valueOr(
-        await attempts(
-          'login:language',
-          inSystemContext('adressmail', () => k.settings.userValue(uid, 'language', 'de')),
-        ),
-        'de',
-      ),
-    );
+    valueOr(await attempts('login:language', k.settings.foreignUserValue(uid, 'language')), null) ?? 'de';
   const lang = await language(user.id);
   const basis = mailBasisUrl(k.config.appBaseUrl);
   let sent = false;

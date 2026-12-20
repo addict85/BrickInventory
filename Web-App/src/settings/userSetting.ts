@@ -34,19 +34,18 @@ type Tx = Parameters<Parameters<SettingsContext['transact']>[0]>[0];
 async function currencyInTransaction(t: Tx, userId: number, currency: string) {
   await lockHouseholdCurrency(t.db);
   const old = await repo.storedCurrencyOf(t.db, userId);
-  const subAccount = await repo.hasMainAccount(t.db, t.readContract, userId);
+  const subAccount = await repo.hasMainAccount(t.db, userId);
   if (old !== currency) {
     if (subAccount) failDomain('forbidden', 'currency_main_account_only');
     const rate = await t.throttle.countInWindow(`waehrung|konto:${userId}`, 60);
     if (rate.count > 5) failDomain('too_many', 'too_many_requests', { minutes: rate.waitMin });
   }
   if (subAccount) return old;
-  const household = await repo.ownHousehold(t.db, t.readContract, userId);
-  if ((await repo.sharedWithForeignMain(t.db, t.readContract, household, currency)).length) {
+  if ((await repo.sharedWithForeignMain(t.db, userId, currency)).length) {
     if (old !== currency) failDomain('conflict', 'currency_shared_sub_account');
     return old;
   }
-  await repo.setCurrencyFor(t.db, household, currency);
+  await repo.setCurrencyFor(t.db, userId, currency);
   return old;
 }
 

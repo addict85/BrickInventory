@@ -5,7 +5,6 @@ import type { Compartments } from '../infra/cache';
 import * as repository from './repository/values';
 import type { ThrottleServices } from '../throttle';
 import type { Clock } from '../infra/clock';
-import type { SettingsReadContract } from './readContract';
 
 export interface SettingsDependencies {
   clock: Clock;
@@ -13,7 +12,6 @@ export interface SettingsDependencies {
   /** Who listens for changes to global values; createSettings sets it up. */
   compartments: Compartments;
   throttle: ThrottleServices;
-  readContract: SettingsReadContract;
 }
 
 /** Mail server, registration, keys: none of these redirect an injected query (0117). */
@@ -29,7 +27,16 @@ export const access = (db: Db) => ({
       'userValues',
       'firstValueIn',
     ]),
-    foreignUserValue: asSystem(db, 'Administration: reads another account’s value', repository.userValue),
+    foreignUserValue: asSystem(
+      db,
+      'Another account’s language or currency (mail, household, administration)',
+      repository.foreignValue,
+    ),
+    writeForeignLanguage: asSystem(
+      db,
+      'Registration: the new account is not proven yet',
+      repository.writeForeignLanguage,
+    ),
     writeGlobalValue: asSystem(db, GLOBAL, repository.writeGlobalValue),
     writeGlobalValueAsOwner: bound(db)(repository.writeGlobalValue),
     deleteGlobalValues: asSystem(db, GLOBAL, repository.deleteGlobalValueRows),

@@ -95,21 +95,15 @@ public class StrictLock(
      */
     public fun settleDefault(freshInstall: Boolean, deviceSecure: Boolean, storeExists: Boolean) {
         if (choice.isFile || !deviceSecure && !enabled()) return
-        val decision = when {
-            enabled() -> DECIDED
-            freshInstall && !storeExists && startStrict() -> DECIDED
-            else -> OFFER
-        }
+        // The Keystore throws provider errors of several kinds while creating; any of them means: offer instead.
+        val started = enabled() || freshInstall && !storeExists && catchUnlessCancelled {
+            key.create()
+            flag.parentFile?.mkdirs()
+            flag.writeText("1")
+        }.onFailure { AppLog.warning("StrictLock", "Strict default not set", it) }.isSuccess
         choice.parentFile?.mkdirs()
-        choice.writeText(decision)
+        choice.writeText(if (started) DECIDED else OFFER)
     }
-
-    // The Keystore throws provider errors of several kinds here; any of them means: offer instead.
-    private fun startStrict(): Boolean = catchUnlessCancelled {
-        key.create()
-        flag.parentFile?.mkdirs()
-        flag.writeText("1")
-    }.onFailure { AppLog.warning("StrictLock", "Strict default not set", it) }.isSuccess
 
     /** An existing install that has neither chosen nor been asked yet. */
     public fun offerPending(): Boolean = !enabled() && choice.isFile && choice.readText() == OFFER
@@ -127,7 +121,7 @@ public class StrictLock(
         key.cipher(Cipher.ENCRYPT_MODE, null)
         true
     } catch (_: KeyPermanentlyInvalidatedException) {
-        renew()
+        key.renew()
         false
     } catch (_: UserNotAuthenticatedException) {
         false
@@ -139,7 +133,7 @@ public class StrictLock(
         val c = try {
             key.cipher(Cipher.ENCRYPT_MODE, null)
         } catch (_: KeyPermanentlyInvalidatedException) {
-            renew()
+            key.renew()
             key.cipher(Cipher.ENCRYPT_MODE, null)
         }
         c.updateAAD(AAD)
@@ -164,12 +158,6 @@ public class StrictLock(
         } catch (_: BadPaddingException) {
             null
         }
-    }
-
-    /** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
-    private fun renew() {
-        key.delete()
-        key.create()
     }
 
     /**
@@ -256,3 +244,9 @@ public class StrictVault(
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val IV_LENGTH = 12
 private const val TAG_BITS = 128
+
+/** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
+private fun AuthBoundKey.renew() {
+    delete()
+    create()
+}

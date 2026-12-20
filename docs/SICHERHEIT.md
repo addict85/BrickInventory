@@ -76,29 +76,46 @@ Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und 
 nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
 Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
-Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. Migration 0119 und `WEB_TABLES` in
-`postgres/app-role.sh` geben der Web-Systemrolle
-- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
-  `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
-  `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
-  `household_former_links`, `admin_takeovers`, `global_settings`),
-  auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
-  Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
-- `admin_log` nur lesen und anfügen;
-- volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und
-  Bildspeicher, Laufzustand), die auch die Laufzeitrolle hat;
-- aus dem Bestand nur Nummern ohne Konto (`sets.set_number`,
-  `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
-  Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
-  Löschen eines Kontos hochzählen;
-- Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
-  mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151), die **Anmeldefunktionen von 0171** und die **Gastfunktionen der
-  Freigaben von 0220** (`share_by_token`, `share_claim`, `share_code_*`, `share_session_*`,
-  `share_images_grant`, `share_image_granted`, `share_end_all`): je Aufruf ein Token-Hash, ein
-  Sitzungs-Hash oder eine Freigabe. Auf `shares`, `share_codes`, `share_sessions` und
-  `share_image_grants` hat sie kein Tabellenrecht und keine Policy mehr — `system-role-web-db`.
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `WEB_TABLES` in `postgres/app-role.sh` gibt der Web-Systemrolle **keine Tabelle mit
+Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
+- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
+  anfügen;
+- volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und Bildspeicher,
+  Laufzustand), die auch die Laufzeitrolle hat;
+- Funktionen der Eigentümerin (`SECURITY DEFINER`, fester `search_path`), je Aufruf ein Konto,
+  ein Name, ein Link-, Token- oder Challenge-Hash, eine Token-Familie oder ein Auftrag, und nur die
+  Spalten, die der Aufrufer braucht:
+  - **Konten (0221)** `sys_account_*`: Anmeldung (Hash zu genau einem Namen, nie eine Liste),
+    Adresswechsel und Registrierung je Link-Hash, Passwort-Reset, Sitzungsversion; das erste
+    Konto nur in eine leere Installation (`sys_account_create_first_admin`);
+  - **Tokens und QR-Kopplung (0222)** `sys_token_*`, `sys_qr_*`, der Tausch als ganze Funktion
+    (`sys_token_swap`) unter der Zeilensperre des alten Tokens;
+  - **Passkeys, Challenges, Geräte- und Anfrageschlüssel (0223)**;
+  - **Haushalt und Kontoeinstellungen (0224)**: von einem fremden Konto nur Sprache und Währung
+    (`sys_account_setting`), eine Verknüpfung nur mit der Einladung, die das Unterkonto gerade
+    eingelöst hat (`sys_household_link`);
+  - **Aufträge und Zähler der Verwaltung (0225)**: einstellen, planen, zählen, Liste ohne Nutzlast
+    und ohne Konto; aus dem Bestand nur Zahlen und Nummern (`sys_held_*`);
+  - von früher `accounts_with_set()`, `delete_account_from_backups()`, `confirm_known_device()`
+    (0151), die **Anmeldefunktionen von 0171** und die **Gastfunktionen der Freigaben von 0220**.
+
+**Listen über Konten nur für nachgewiesene Verwalter.** Kontoliste, Verwaltungsprotokoll,
+angekündigte Übernahmen und die Schreibwege der Verwaltung (Konto anlegen, Rolle, Sperre,
+fremdes Konto löschen, Übernahme ankündigen, Auftrag abbrechen, wiederholen, leeren) prüfen in der
+Datenbank selbst, dass das Geheimnis der Anfrage (Sitzungs-ID oder Token, `requestSecret()`) einem
+aktiven Verwalter gehört (`admin_proven()`, dieselbe Suche wie `prove_account`). Eine Rolle, die
+`users` ohnehin liest (Jobs-Systemrolle, Systemrolle, Eigentümerin), braucht den Nachweis nicht:
+fällige Übernahmen laufen im Dienst `jobs`. Die Jobs- und die Systemrolle erhalten die
+`sys_*`-Funktionen ebenfalls, weil sie dieselben Tabellen ohnehin erreichen; die Laufzeitrollen
+nicht — `system-role-web-db`.
+
+Was die Web-Systemrolle so nicht mehr kann: eine Abfrage über alle Passwort-Hashes, Token-Hashes,
+Reset- und Bestätigungslinks oder Aufträge mit Nutzlast. Was bleibt (ehrlich): Die Funktionen
+nehmen ein Konto je Aufruf; wer Code im Web-Prozess ausführt, kann Konto für Konto Namen lesen
+und je Name den Passwort-Hash der Anmeldung holen (argon2 läuft in der App), Konto für Konto
+Tokens anlegen (laut: `sign_in_notices`, 0151) oder Passwörter setzen. Aufräumarbeiten, die alle
+Zeilen einer Tabelle betreffen (abgelaufene Tokens, fällige Übernahmen, Anmeldemeldungen), haben
+keine Funktion für den Web-Prozess und laufen nur im Dienst `jobs`.
 
 **Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
 `user_sessions`, `second_factor` und `second_factor_codes` hat die
@@ -118,32 +135,21 @@ Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
 erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 `app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
 
-**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183).** `app-role.sh` setzt sie
-`NOBYPASSRLS` und gibt ihr auf jeder Tabelle mit Zeilenschutz, die `WEB_TABLES` ihr gewährt,
-genau eine benannte Policy `system_web` (`USING (true)`); auf allen anderen Tabellen gilt der
-Zeilenschutz auch für sie. Ein später von Hand vergebenes Tabellenrecht öffnet so keine Zeilen,
-und was die Rolle quer über Konten erreicht, steht in `pg_policies`. Das Freigabe-Protokoll
-(`share_access_log`) erreicht sie gar nicht mehr, nur über `share_log_access()` (eine Freigabe, ein
-Ereignis, Protokoll gekürzt). Der Start prüft, dass die Systemrolle eines Webprozesses diese Policy
-trägt (`systemFrameActs()`) — `system-role-web-db`.
+**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183) und keine Policy (0221–0225).**
+`app-role.sh` setzt sie `NOBYPASSRLS`, entfernt jede Policy `system_web` und verweigert eine Tabelle
+mit Zeilenschutz in `WEB_TABLES`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
+Zeilen. Das Freigabe-Protokoll (`share_access_log`) erreicht sie nur über `share_log_access()`. Der
+Start prüft, dass die Systemrolle eines Webprozesses die Funktionen trägt (`systemFrameActs()`) und
+keine Tabelle mit Zeilenschutz direkt erreicht (`checkWebSignInTables()`, sonst „still reaches …
+directly“, Abhilfe `db-grants`) — `system-role-web-db`.
 
 **Was quer über Konten geht, steht auf einer Liste.** Jeder Aufruf von
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
-durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0220: rund 200
-gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
-Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
-Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
-Anmeldung, Geräteschlüssel, Haushalt, Auftragswarteschlange und Katalogpflege.
-Die Freigaben gehen seit 0220 nur noch über Funktionen. Die übrigen Tabellen tragen
-die Policy `system_web` (`USING (true)`): `users`, `user_settings`, `api_tokens`,
-`api_tokens_consumed`, `passkeys`, `webauthn_challenges`, `qr_login_tokens`,
-`device_keys`, `device_nonces`, `step_up_challenges`, `step_up_approvals`,
-`request_keys`, `request_proof_nonces`, `account_links`, `account_link_invites`,
-`household_former_links`, `admin_takeovers`, `jobs`, `parts_version_user` und die
-Nummernspalten von `sets`, `parts`, `minifigs`. Sie ganz abzulösen hiesse, diese
-Pfade ebenfalls in Funktionen zu fassen (offen, siehe „Bekannte Restrisiken“).
+durch und verlangt, dass ein entfallener aus der Liste geht. Im Web-Prozess führt ein
+Systemrahmen nur noch zur Web-Systemrolle und damit zu den Funktionen der Eigentümerin; im Dienst
+`jobs` zur Jobs-Systemrolle mit ihren Policies `system_jobs`.
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
 Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
@@ -157,20 +163,19 @@ Eigentümerin), unterliegt den Policies; die Ausnahme steht sichtbar in
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
-erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/db/system-role-web-db.test.js` hält
+erreicht sie nicht, Konten und Zugänge nur je Aufruf über eine Funktion. Fehlt in einem
+Systemrahmen einer Anfrage ein Filter, bleibt der Fehler auf die kontolosen Tabellen beschränkt. `test/db/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
 Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mit
 der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
 Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
-Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
-Hashes, die die Web-Systemrolle in `api_tokens` lesen darf, taugen nicht als
-Nachweis; Sitzungszeilen liest sie nur noch einzeln über ihren Hash (0171).
+Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr; Token-Hashes liest die
+Web-Systemrolle nur noch einzeln zu einem bekannten Hash (0222), Sitzungszeilen ebenso (0171).
 
-Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und `api_tokens`
-(Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und Tokens (über
+`sys_token_create()`/`sys_token_swap()`: Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
 (Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
@@ -201,7 +206,7 @@ Was bleibt, ehrlich:
   liest er dieses Konto ohne neue Zeile, und mit dem Geräte-Geheimnis legt er
   eine Sitzung an, die als bekanntes Gerät gilt.
 - **Mail umleiten oder abschalten:** Die Web-Systemrolle schreibt
-  `global_settings` (SMTP-Server, Benutzer, Absender) und `users.email`. Wer den
+  `global_settings` (SMTP-Server, Benutzer, Absender) und über die Adressfunktionen `users.email`. Wer den
   Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
   Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
   SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
@@ -1289,15 +1294,13 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 ## Bekannte Restrisiken
 
-- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
-  in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
-  Faktor, Freigaben (0220) und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und
-  Status zu einem Namen, Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
-  Haushalt und Auftragswarteschlange erreicht die Rolle weiter zeilenweise (Liste oben unter „Was
-  quer über Konten geht“).
-  Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
-  Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
-  Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.
+- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` (0183), keine Policy und keine Tabelle
+  mit Zeilenschutz (0221–0225): Konten, Zugänge, Geräte, Haushalt und Aufträge nur über
+  Funktionen der Eigentümerin, ein Konto oder Hash je Aufruf, Listen nur für nachgewiesene
+  Verwalter. Codeausführung im Web-Prozess holt Passwort-Hashes deshalb nur noch Konto für Konto
+  über die Anmeldefunktion (Name für Name; argon2 läuft in der App, die Datenbank kann das Passwort
+  nicht selbst prüfen), Token-Hashes gar nicht mehr. Welche Aufrufe einen Systemrahmen nehmen, hält
+  `scripts/checks/system-frames.json` fest.
 
 - **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
   mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die

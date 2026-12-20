@@ -28,7 +28,7 @@ export const masked = (row: { number: string; pin: string | null }) => ({
 type Checked = { number: string; pin: string | null; amount: number; currency: string | null };
 /** What the contract has already checked (src/contract/vouchers.ts): the format of
  * number, PIN and currency. */
-export interface NewVoucher {
+interface NewVoucher {
   number: string;
   pin?: string | null | undefined;
   amount: number | null | undefined;
@@ -133,7 +133,7 @@ export async function createVoucherWithPdf(
   }
 }
 
-export type FromPdf =
+type FromPdf =
   | { kind: 'batch'; report: Awaited<ReturnType<typeof batchCreate>> }
   | { kind: 'created'; row: VoucherRow; parsed: ParsedVoucher };
 
@@ -183,7 +183,7 @@ export async function voucherFromPdf(
   throw new DomainError('unprocessable', code, undefined, { parsed: readAs(read) });
 }
 
-export interface VoucherChange {
+interface VoucherChange {
   number?: string | undefined;
   pin?: string | null | undefined;
   amount?: number | null | undefined;

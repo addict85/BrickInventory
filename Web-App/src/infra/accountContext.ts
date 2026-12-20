@@ -50,8 +50,8 @@ export function currentAccount(): { id: number; admin: boolean } | null {
   return { id, admin };
 }
 
-/** Work across account boundaries: queries then go via the system role (BYPASSRLS, migration 0112), in an HTTP
- * request via the web system role (policies `system_web`, postgres/app-role.sh).
+/** Work across account boundaries: queries then go via the system pool (jobs service: policies `system_jobs`),
+ * in an HTTP request via the web system role, which reaches accounts only through the owner's functions.
  * The reason stands at the call, findable via `inSystemContext(`. */
 export function inSystemContext<T>(reason: string, f: () => T): T {
   return withFrame({ system: reason }, f);
@@ -88,6 +88,14 @@ export function accountProof(): AccountProof | null {
   if (r.system || account === undefined) return null;
   if (!r.web) return { account, job: true };
   return { account, secret: secretOf(r.source, account) };
+}
+
+/** The plaintext secret of the request's own account, also inside a system frame: the owner's functions for
+ * administrators check it themselves (admin_proven, migration 0221). Null outside a request. */
+export function requestSecret(): string | null {
+  const r = now();
+  const account = currentAccount()?.id;
+  return account === undefined ? null : secretOf(r.source, account);
 }
 
 /** A guest of a share only reads: work a read would set going for the owner (price jobs, catalog

@@ -3,7 +3,7 @@ import type { DbInterface } from '../../../db/database';
 /** `ongoing` counts checks currently in flight, so concurrent attempts can't jointly
  * jump the limit. */
 
-export type CounterRow = { count: string; wait_min: string; since: string };
+type CounterRow = { count: string; wait_min: string; since: string };
 
 export function read(db: DbInterface, key: string, windowMin: number) {
   return db.get<CounterRow>(
@@ -34,7 +34,7 @@ export async function increase(db: DbInterface, key: string, windowMin: number):
   );
 }
 
-export type LockState = {
+type LockState = {
   count: string;
   ongoing: string;
   expired: boolean;

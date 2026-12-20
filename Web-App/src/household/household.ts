@@ -183,11 +183,12 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
       const [curMain, curSub] = await Promise.all([
-        t.settings.userValue(mainId, 'currency', DEFAULT_CURRENCY),
-        t.settings.userValue(subId, 'currency', DEFAULT_CURRENCY),
+        t.settings.foreignUserValue(mainId, 'currency'),
+        t.settings.foreignUserValue(subId, 'currency'),
       ]);
-      if (String(curMain) !== String(curSub)) return { main: String(curMain), sub: String(curSub) };
-      await t.repository.link(mainId, subId);
+      const [main, sub] = [curMain ?? DEFAULT_CURRENCY, curSub ?? DEFAULT_CURRENCY];
+      if (main !== sub) return { main, sub };
+      if (!(await t.repository.link(th, mainId, subId))) failDomain('conflict', 'invite_code_expired');
       return null;
     }),
   );
@@ -222,9 +223,8 @@ export async function unlinkAccounts(
  * insight and stays. @returns the unlinked main accounts and the discarded invitations */
 export async function unlinkForeignAccess(k: HouseholdContext, uid: number) {
   const r = await k.repository.resolveSubAccountAndInvitations(parseInt(String(uid), 10));
-  const names = r.mainAccounts.length ? await k.repository.accountNames(r.mainAccounts, 'username') : [];
   if (r.mainAccounts.length || r.invitations) reportHouseholdChange(k);
-  return { mainAccounts: names.map(n => n.username), invitations: r.invitations };
+  return r;
 }
 
 export async function discardSeparated(k: HouseholdContext, uid: number, subUserId: number) {

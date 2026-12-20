@@ -7,7 +7,7 @@
  * Counter-checks (measured 14.11.2026, each on its own):
  *   A  in setPasswordBack() unlinkForeignAccess() replaced by an empty result → red:
  *      “the foreign main account no longer sees the inventory”, “open invitations …”, “the mail names …”
- *   B  in resolveSubAccountAndInvitations() `sub_user_id` replaced by `main_user_id` → red:
+ *   B  in resolveSubAccountAndInvitations() (since 0224: sys_household_resolve_sub) `sub_user_id` replaced by `main_user_id` → red:
  *      “the foreign main account …”, “the own sub-account stays”, “the mail names …”
  *   C  discardPendingAddress() replaced by null → red: “the pending address change
  *      is discarded”, “the mail names …”

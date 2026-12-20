@@ -2,7 +2,7 @@
 import type { AppConfig } from '../infra/config';
 import type { Db, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
-import { bindAll, asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
+import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
 import * as setup from './repository/setup';
 import * as accounts from './repository/accounts';
 import * as log from './repository/log';
@@ -39,7 +39,8 @@ export interface AccountDependencies {
 }
 
 /** Credentials are under row-level security (0112): only whoever works without an account
- * or across all accounts gets the system frame; what an account reads about itself runs without it. */
+ * or across all accounts gets the system frame; what an account reads about itself runs without it.
+ * In the system frame the repositories call the owner's functions (0221, 0222), never the tables. */
 const WITHOUT_ACCOUNT = 'Sign-in or token check: there is no account yet for row security to apply to';
 const ALL_ACCOUNTS = 'Cleanup across all accounts';
 const FOREIGN_ACCOUNT = 'Administration or forgotten password: changes an account the request does not carry';
@@ -76,7 +77,7 @@ const accountAccess = (db: Db) => ({
     switchRegistrationFree: asSystem(db, ACCESS, accounts.switchRegistrationFree),
     pendingWithoutLink: asSystem(db, ADDRESS, accounts.pendingWithoutLink),
     allAccounts: asSystem(db, 'Administration: reads all accounts', accounts.allAccounts),
-    allAddresses: asSystem(db, ADDRESS, accounts.allAddresses),
+    invalidAddresses: asSystem(db, ADDRESS, accounts.invalidAddresses),
     activeAdmin: asSystem(db, ADDRESS, accounts.activeAdmin),
     addAccountOne: asSystem(db, ACCESS, accounts.addAccountOne),
     setAdmin: asSystem(db, ACCESS, accounts.setAdmin),
@@ -96,7 +97,8 @@ const accountAccess = (db: Db) => ({
     resetSetPasswordAfter: asSystem(db, ACCESS, accounts.resetSetPasswordAfter),
     accessesOfAccount: bound(db)(accounts.accessesOfAccount),
     tokenState: asSystem(db, 'Token check: looks up by hash, without an account', accounts.tokenState),
-    ...bindAll(db, accounts, ['deleteAccess', 'deleteOtherAccesses']),
+    deleteAccess: bound(db)(accounts.deleteAccess),
+    deleteOtherAccesses: asSystem(db, FOREIGN_ACCOUNT, accounts.deleteOtherAccesses),
     deleteOtherSessions: asSystem(db, SYSTEM_ROLE_ONLY, accounts.deleteOtherSessions),
     mustChangePassword: bound(db)(accounts.mustChangePassword),
   },
@@ -139,14 +141,6 @@ const sessionAccess = (db: Db) => ({
     endOverlap: asSystem(db, WITHOUT_ACCOUNT, accesses.endOverlap),
     touchToken: asSystem(db, WITHOUT_ACCOUNT, accesses.touchToken),
     createToken: asSystem(db, 'Sign-in: the new token’s session carries no account yet', accesses.insertToken),
-    ...bindAll(db, accesses, [
-      'lockSwapSource',
-      'unusedSuccessor',
-      'deleteFamily',
-      'deleteUnusedSuccessor',
-      'createSuccessor',
-      'limitTimePredecessor',
-    ]),
     lockFamily: asSystem(db, WITHOUT_ACCOUNT, accesses.lockFamily),
     deleteOrphanedConsumed: asSystem(db, ALL_ACCOUNTS, accesses.deleteOrphanedConsumed),
     deleteToken: asSystem(

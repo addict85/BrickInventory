@@ -75,9 +75,6 @@ export const setImages = () => `(SELECT set_number, image_url, image_local FROM 
 /** Rebrickable's set list (src/catalog): set_num, set_img_url. */
 export const rebrickableSets = () => `(SELECT set_num, set_img_url FROM rb_sets)`;
 
-/** Shared minifig rows (src/catalog): fig_number, image_url, image_local. */
-export const minifigImages = () => `(SELECT fig_number, image_url, image_local FROM minifigs_catalog)`;
-
 /** Counts of the catalog for the administration: shared BrickLink part numbers, Rebrickable's parts
  * and inventory rows. */
 export const CATALOG_COUNTS = {
@@ -101,7 +98,7 @@ export const CDN_FOR_IMAGE_MASTER = `
   ) t ORDER BY r LIMIT 1`;
 
 // Tables that statements of higher areas join, as the name only: a subquery with a column list would
-// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// collide with column grants (users for the runtime role). Renaming or
 // splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
 
 /** bl_mapping (src/catalog). */

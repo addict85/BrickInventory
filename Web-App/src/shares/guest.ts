@@ -25,7 +25,7 @@ import {
   type ShareView,
 } from './rules';
 
-export type GuestClient = 'web' | 'app';
+type GuestClient = 'web' | 'app';
 
 /** What a request of a confirmed guest knows; `secret` goes to the database's proof only. */
 export interface Guest {

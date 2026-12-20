@@ -4,7 +4,7 @@
  * old log lines expire in the cleanup run.
  *
  * Counter-checks (measured 05.11.2026, each alone):
- *   A  removeAccountFromBackups() removed in deleteTraces() → red:
+ *   A  delete_account_from_backups() removed from sys_account_delete() (0221) → red:
  *      “the deleted account is in no copy …” (users and sets)
  *   B  the UPDATE on target_name removed in cleanLogOn() → red:
  *      “after the cleanup run the admin log no longer names the name”
