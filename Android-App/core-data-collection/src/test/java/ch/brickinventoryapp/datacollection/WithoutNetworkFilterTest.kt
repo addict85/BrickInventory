@@ -117,7 +117,12 @@ class WithoutNetworkFilterTest {
             val page = parts.drop((page - 1) * 2).take(2)
             return Response.success(testPartsResponse(success = true, total = parts.size, parts = page))
         }
-        override suspend fun getManualParts(accounts: String?, search: String?, storage: String?, tag: String?): Response<ManualPartsResponse> {
+        override suspend fun getManualParts(
+            accounts: String?,
+            search: String?,
+            storage: String?,
+            tag: String?,
+        ): Response<ManualPartsResponse> {
             if (offline) throw ConnectException("aus")
             return Response.success(testManualPartsResponse(success = true, parts = listOf(testPartValuationItem(partNumber = "m1"))))
         }

@@ -184,7 +184,11 @@ class ServerClientsTest {
             val device = TestDevice(ctx, store, testTrustCipher())
             NetworkStores(testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }, device.trust, RequestKeyStore.NONE)
         }
-        assertNotSame("a second graph got the first one's base", base.connectionPool, buildBaseClient(other, CertificateQuestion()).connectionPool)
+        assertNotSame(
+            "a second graph got the first one's base",
+            base.connectionPool,
+            buildBaseClient(other, CertificateQuestion()).connectionPool
+        )
     }
 
     private fun fetch(client: OkHttpClient, address: String) =
