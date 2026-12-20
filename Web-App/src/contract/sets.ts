@@ -333,7 +333,7 @@ export const routes = {
       page: Q.number(),
       page_size: Q.number(),
       storage: Q.text(),
-      /** Keyset pages in the order of the added date: empty for the first page, then next_cursor. */
+      /** Keyset pages in the order of the added date or a value sort: empty for the first page, then next_cursor. */
       cursor: Q.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
       with_total: Q.toggle,

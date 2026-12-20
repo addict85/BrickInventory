@@ -11,6 +11,7 @@ import {
 import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import { fromTable } from '../../infra/validate';
 import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
+import { setValuationJoin } from '../../finances/readPort';
 import type { DbInterface, Row } from '../../../db/database';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import { aliasMatches } from '../readPort';
@@ -170,6 +171,34 @@ export function setKeyColumns(sort: unknown): KeyColumn[] | null {
   return fromTable(SET_KEYS, sort ?? 'added_desc') ?? null;
 }
 
+/** A value sort over a stored valuation (src/finances, setValuation()): which tile column, which way. */
+export type ValueOrder = {
+  owner: number;
+  scope: string;
+  column: 'tile_value_total' | 'tile_pnl_pct';
+  descending: boolean;
+};
+
+/** Sets without a value last in both directions; equal values keep the list's default order (added_desc),
+ * as the in-memory sort over filteredSetNumbers() did. The last column makes the order unique. */
+const valueKeys = (descending: boolean): KeyColumn[] => [
+  { sql: 's.value_missing', descending: false },
+  { sql: 's.sort_value', descending },
+  { sql: 's.added_at', descending: true },
+  { sql: 's.set_number', descending: true },
+];
+export const VALUE_KEY_LENGTH = 4;
+
+/** The row's position for the next cursor of a value sort. */
+export function valueSortKey(r: {
+  value_missing: number;
+  sort_value: number | null;
+  added_key: string;
+  set_number: string;
+}): KeyValue[] {
+  return [r.value_missing, r.sort_value, r.added_key, r.set_number];
+}
+
 /** The row's position for the next cursor. The date as text with microseconds: a JS Date would cut them,
  * and a set added in the same millisecond would be skipped or repeated. */
 export function setSortKey(r: { added_key: string; set_number: string }): KeyValue[] {
@@ -202,6 +231,8 @@ export type SetFilter = {
   only?: string[] | null;
   /** Keyset: continue after this sort key (setSortKey) instead of skipping `page.offset` rows. */
   after?: KeyValue[] | null;
+  /** Instead of `sort`: by a column of the stored valuation; the rows then carry its tile numbers. */
+  value?: ValueOrder | null;
 };
 
 /** The accounts' sets as subquery `s`. In the household one set, ONE row,
@@ -361,14 +392,28 @@ function ownedThemes(db: DbInterface, uids: number[]) {
 /** Several accounts are merged per set; the storage location describes the
  * copy and is therefore enumerated instead of chosen. */
 export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
-  const setsFrom = setsSource(uids);
-  const SET_OWNER_COL = uids.length > 1 ? ', s.owner_ids' : '';
+  let setsFrom = setsSource(uids);
+  let SET_OWNER_COL = uids.length > 1 ? ', s.owner_ids' : '';
   const { whereSql, params } = setListWhere(uids, f);
   // fromTable: direct access also delivers inherited properties.
-  const orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
+  let orderSql = fromTable(SET_SORTS, f.sort, SET_SORTS.added_desc);
 
   const listParams = [...params];
-  const keys = f.after ? setKeyColumns(f.sort) : null;
+  let keys = f.after ? setKeyColumns(f.sort) : null;
+  if (f.value) {
+    listParams.push(f.value.owner, f.value.scope);
+    const owner = '$' + (listParams.length - 1);
+    const scope = '$' + listParams.length;
+    const col = 'v.' + f.value.column;
+    setsFrom = `(SELECT s.*, ${col} AS sort_value, (${col} IS NULL)::int AS value_missing,
+                        v.tile_price, v.tile_pnl_pct, v.tile_source, v.tile_value_total
+                   FROM ${setsFrom}
+                   ${setValuationJoin('s.set_number', owner, scope)}) s`;
+    SET_OWNER_COL += ', s.sort_value, s.value_missing, s.tile_price, s.tile_pnl_pct, s.tile_source, s.tile_value_total';
+    const columns = valueKeys(f.value.descending);
+    orderSql = columns.map(c => c.sql + (c.descending ? ' DESC' : ' ASC')).join(', ');
+    keys = f.after ? columns : null;
+  }
   const where = keys && f.after ? `${whereSql} AND ${afterKey(keys, f.after, listParams)}` : whereSql;
   let limitSql = '';
   if (f.page) {

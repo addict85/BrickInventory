@@ -15,6 +15,7 @@ import * as priceRun from './repository/priceRun';
 import * as priceHistory from './repository/priceHistory';
 import * as setValueOf from './repository/setValue';
 import * as exchangeRates from './repository/exchangeRates';
+import * as valuationState from './repository/valuationState';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices, BricklinkServices } from '../catalog';
@@ -50,6 +51,12 @@ const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
   },
   profitLoss: {
     marketPricesNowAndFirst: bound(db)(profitLoss.marketPricesNowAndFirst),
+  },
+  valuationStore: {
+    state: bound(db)(valuationState.valuationState),
+    lock: bound(db)(valuationState.lockValuation),
+    store: bound(db)(valuationState.storeValuation),
+    stored: bound(db)(valuationState.storedValuations),
   },
   marketPrices: {
     setPriceFromCache: bound(db)(marketPrices.setPriceFromCache),

@@ -20,6 +20,8 @@ export const LOCKS = {
   /** Second value: user_id. */
   PARTS_SUMMARY: 77,
   PARTS_CATALOG: 79,
+  /** Building a stored set valuation; second value: the viewer's user_id. */
+  SET_VALUATION: 84,
   /** Everything that revokes, deactivates or deletes admins; second value 0. */
   ADMIN_INVENTORY: 81,
   /** Second value: hashtext('<user_id>|<key>'). */

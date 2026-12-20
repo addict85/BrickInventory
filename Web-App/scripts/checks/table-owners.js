@@ -67,6 +67,9 @@ const OWNERS = {
     'price_cache',
     'price_history',
     'exchange_rates',
+    'valuation_price_state',
+    'set_valuation_state',
+    'set_valuation',
   ],
   'src/inventory': [
     'minifig_acquisitions',
@@ -77,6 +80,7 @@ const OWNERS = {
     'set_acquisitions',
     'sets',
     'storage_locations',
+    'valuation_version_user',
   ],
   'src/sets': ['instructions', 'set_aliases', 'barcode_sets', 'set_import_journal'],
   'src/parts': ['parts_catalog_pending', 'parts_summary', 'parts_summary_state', 'parts_version_user'],

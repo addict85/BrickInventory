@@ -59,6 +59,7 @@ function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<Financ
       valueParts: bound(k)(readsTogether(pieceValuation.valueParts)),
       gainAndLoss: bound(k)(readsTogether(gainLossService.gainAndLoss)),
       setTiles: bound(k)(gainLossService.setTiles),
+      setValuation: bound(k)(gainLossService.setValuation),
       setState: bound(k)(prices.conditionForSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
