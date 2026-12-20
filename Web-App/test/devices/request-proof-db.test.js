@@ -32,6 +32,9 @@
  *   M  (17.12.2026) versionAccepted() always true → red: "version 2 signs …" (“v1 from API level 3” 200)
  *   L  (15.12.2026) imageUser() asking requestUserId() again after the guard (as before) → red: "a valid proof
  *      also opens images …" (/images 401 instead of 404: the second check spends the proof's nonce again)
+ *   P  (20.12.2026) proofSignatureHolds() checking only the raw target (equivalentTargets() returning [target])
+ *      → red: "a query a proxy decoded still matches the signed one" (401 request_proof_invalid instead of 404);
+ *      a variant that names another value → red: the same test's second case (404 instead of 401)
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -215,6 +218,22 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
       const r = await signed(key, bound, target);
       assert.equal(r.status, 404, `${target}: ${JSON.stringify(r.body)}`);
     }
+  });
+
+  await t.test('a query a proxy decoded still matches the signed one', async () => {
+    // The app signs the query as Java's URLEncoder writes it; a reverse proxy in front may decode it.
+    const signedTarget = '/images/sets/none.jpg?url=https%3A%2F%2Fcdn.rebrickable.com%2Fa+b.jpg&thumb=1';
+    const header = () => proof(key, { method: 'GET', target: signedTarget, token: bound });
+    const decoded = await call('/images/sets/none.jpg?url=https://cdn.rebrickable.com/a%20b.jpg&thumb=1', {
+      token: bound,
+      proofHeader: header(),
+    });
+    assert.equal(decoded.status, 404, JSON.stringify(decoded.body));
+    const other = await call('/images/sets/none.jpg?url=https://cdn.rebrickable.com/c.jpg&thumb=1', {
+      token: bound,
+      proofHeader: header(),
+    });
+    assert.deepEqual([other.status, other.code], [401, 'request_proof_invalid']);
   });
 
   await t.test('the body must be the one signed', async () => {
