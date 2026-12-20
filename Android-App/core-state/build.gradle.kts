@@ -2,7 +2,7 @@ import java.time.LocalDate
 
 // What the areas share without knowing each other: the session (state.session), the scope (Scope.kt),
 // texts, the foundation of the area ViewModels, the AppViewModel and the purchases of an entry
-// (state.purchases) — without Compose; the surroundings of destinations live in core-navigation.
+// (state.purchases) — without Compose; the surroundings of destinations live in core-ui-shell.
 // What only the app knows (widget) comes in as an interface.
 plugins {
     alias(libs.plugins.brickinventory.android.library)

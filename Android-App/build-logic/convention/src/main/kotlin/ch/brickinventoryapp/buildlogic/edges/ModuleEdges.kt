@@ -44,18 +44,17 @@ object ModuleEdges {
         "core-services" to setOf("core-resources", "core-data-api", "core-data"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        // The design system knows no domain, not even the lock: its screens are core-ui-auth.
+        // The design system knows no domain, not even the lock: its screens are in core-ui-shell.
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
-        // What core-auth decides, drawn with the design system's building blocks.
-        "core-ui-auth" to setOf("core-model", "core-resources", "core-ui", "core-auth"),
         // Only presentation: with data or state it would become the detour on which areas know each other after all.
         "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
         // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
         "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api"),
-        // The environment of the areas (NavController, images, snackbar): Compose above the state, so a module of its own.
-        "core-navigation" to setOf("core-model", "core-ui-state", "core-state"),
+        // What every area gets from the app's frame, in Compose above the state: the area environment (NavController,
+        // images, snackbar) and the screens of what core-auth decides, drawn with the design system's building blocks.
+        "core-ui-shell" to setOf("core-model", "core-ui-state", "core-resources", "core-ui", "core-auth", "core-state"),
     )
 
     /**
@@ -65,6 +64,7 @@ object ModuleEdges {
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
         "core-resources" to setOf("log"),
+        "core-ui-shell" to setOf("navigation", "uiauth"),
     )
 
     /**

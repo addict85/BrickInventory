@@ -53,8 +53,8 @@ class ModuleEdgesTest {
 
     @Test
     fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
-        edge("core-state", "core-navigation", "testImplementation") to
-            "core-state tests with core-navigation, which builds on core-state: the test belongs in core-navigation",
+        edge("core-state", "core-ui-shell", "testImplementation") to
+            "core-state tests with core-ui-shell, which builds on core-state: the test belongs in core-ui-shell",
         edge("core-model", "feature-parts", "testImplementation") to
             "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
         edge("core-network", "app", "androidTestImplementation") to
@@ -115,8 +115,8 @@ class ModuleEdgesTest {
 
     @Test
     fun `the design system draws no lock`() = assertRows(listOf(
-        edge("core-ui-auth", "core-auth") to null,
-        edge("core-ui-auth", "core-ui") to null,
+        edge("core-ui-shell", "core-auth") to null,
+        edge("core-ui-shell", "core-ui") to null,
         edge("core-ui", "core-auth") to "layering of the core modules: core-ui depends on core-auth",
     ))
 
@@ -132,7 +132,7 @@ class ModuleEdgesTest {
     fun `core-state does not know the network`() = assertRows(listOf(
         edge("core-state", "core-data-api") to null,
         edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
-        edge("core-navigation", "core-network") to "layering of the core modules: core-navigation depends on core-network",
+        edge("core-ui-shell", "core-network") to "layering of the core modules: core-ui-shell depends on core-network",
         edge("core-model", "core-ui-state") to "layering of the core modules: core-model depends on core-ui-state",
         edge("core-unknown", "core-model") to
             "layering of the core modules: core-unknown depends on core-model (core-unknown has no rule in ModuleEdges.cores)",
