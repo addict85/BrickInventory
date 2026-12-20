@@ -560,6 +560,7 @@ test('logout, deleting in the household, offline banner, contrast mode', {
   const a = await startApp(t, {
     name,
     holding: async (db, uid) => {
+      await require('../helpers/inventory').bricklinkAccess();
       await patternHousehold(db, uid);
       // Two open runs of one kind, one after errors: label and long hint on the phone.
       await db.run(`INSERT INTO jobs (type, due_at, attempts, max_attempts, error_message)

@@ -187,11 +187,11 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
 
 // A client that sends the next file immediately after the response arrived in the
 // full run before 'close' and got 429. Here without network so that it does not depend on the timing.
-test('the slot is free as soon as the response is handed over', () => {
+test('the slot is free as soon as the response is handed over', async () => {
   const { EventEmitter } = require('node:events');
   const { accountGate: accountLimit } = _req('src/account/http/requestLimits.js');
   const limit = accountLimit('voucherPdf');
-  const request = () => {
+  const request = async () => {
     const res = Object.assign(new EventEmitter(), {
       statusCode: 200,
       status(/** @type {number} */ c) {
@@ -206,15 +206,24 @@ test('the slot is free as soon as the response is handed over', () => {
       headersSent: false,
     });
     let next = false;
-    limit({ session: { userId: 987654 }, headers: {}, get: () => /** @type {undefined} */ (undefined) }, res, () => {
-      next = true;
+    /** @type {unknown} */
+    let refused = null;
+    // The gate asks the shared counter first (async); a full slot throws instead of calling next.
+    await limit(
+      { session: { userId: 987654 }, headers: {}, get: () => /** @type {undefined} */ (undefined) },
+      res,
+      () => {
+        next = true;
+      },
+    ).catch((/** @type {unknown} */ e) => {
+      refused = e;
     });
-    return { res, next };
+    return { res, next, refused };
   };
-  const first = request();
+  const first = await request();
   assert.equal(first.next, true);
   first.res.emit('finish');
-  const second = request();
-  assert.equal(second.next, true, `second file rejected (${second.res.statusCode})`);
+  const second = await request();
+  assert.equal(second.next, true, `second file rejected (${String(second.refused)})`);
   second.res.emit('finish');
 });

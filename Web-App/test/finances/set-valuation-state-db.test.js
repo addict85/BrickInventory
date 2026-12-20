@@ -84,7 +84,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
     if (market !== null)
       await db.run(
         `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, qty_avg_price, min_price, max_price, total_quantity)
-         VALUES ($1, $3, 'CHF', $2, $2, $2 - 5, $2 + 5, 3)`,
+         VALUES ($1, $3, 'CHF', $2::numeric, $2::numeric, $2::numeric - 5, $2::numeric + 5, 3)`,
         [sn, market, used ? 'U' : 'N'],
       );
     if (first !== null)

@@ -287,7 +287,8 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
           body: { password: PASS, code: await code() },
         })
       ).body;
-      assert.ok(Math.abs(daysUntil(t2.token_info.hard_expires_at) - 90) < 0.01, 'token-create ends too');
+      // A token made in the browser binds no request key: it ends after WEB_TOKEN_MAX_DAYS (30 by default).
+      assert.ok(Math.abs(daysUntil(t2.token_info.hard_expires_at) - 30) < 0.01, 'token-create ends too');
 
       // A row from before migration 0126 (never_expires, no date) until the cleanup run bounds it.
       await db.run(

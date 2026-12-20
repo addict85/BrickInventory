@@ -62,7 +62,8 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
     await db.pool.end().catch(() => {});
   });
 
-  // What is counted is the token query on the connection, not a call in the source text.
+  // What is counted is the token query on the connection (the owner's sys_token_valid(), 0222), not a call in
+  // the source text.
   // In the pools of the app (runtime, system and web system role), not in the access of the test data.
   const access = require('../helpers/sources').testAccess();
   const pools = [...new Set([access.pool, access.systemPool, access.systemWebPool])];
@@ -70,7 +71,7 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
   let queryList = 0;
   for (const [i, p] of pools.entries())
     p.query = (sql, ...rest) => {
-      if (typeof sql === 'string' && /FROM api_tokens t JOIN users u/.test(sql)) queryList++;
+      if (typeof sql === 'string' && /\bsys_token_valid\(/.test(sql)) queryList++;
       return original[i].call(p, sql, ...rest);
     };
   t.after(() => {

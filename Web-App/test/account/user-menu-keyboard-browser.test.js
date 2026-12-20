@@ -81,14 +81,14 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
     await taste('Escape');
   });
   await t.test('choosing focuses the heading of the view', async () => {
+    // The first entry, the profile: a view without a tab. The second is the source link, which leaves the app.
     await taste('Enter');
-    await taste('ArrowDown'); // the second entry, a view without a tab
     await taste('Enter');
     await settle();
     assert.equal(await open(), false);
     assert.equal(
       await b.evaluate(`document.activeElement.classList.contains('ptitle')
-      && !!document.activeElement.closest('#tab-${entries[1]}')`),
+      && !!document.activeElement.closest('#tab-${entries[0]}')`),
       true,
       `focus on ${await focused()}`,
     );

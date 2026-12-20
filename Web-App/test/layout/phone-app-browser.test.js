@@ -110,6 +110,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       },
     ],
     holding: async (db, uid) => {
+      await require('../helpers/inventory').bricklinkAccess();
       await holdsSet(db, uid, '10300-1', 1, { price: 199 });
       await db.run(`DELETE FROM price_history WHERE set_number = '10300-1'`);
       // Today's market price: the curve covers the positions the cards value.
