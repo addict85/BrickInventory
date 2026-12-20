@@ -2,7 +2,7 @@
 import type { AppConfig } from '../infra/config';
 import type { Db, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
-import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
+import { bindAll, asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
 import * as setup from './repository/setup';
 import * as accounts from './repository/accounts';
 import * as log from './repository/log';
@@ -96,8 +96,7 @@ const accountAccess = (db: Db) => ({
     resetSetPasswordAfter: asSystem(db, ACCESS, accounts.resetSetPasswordAfter),
     accessesOfAccount: bound(db)(accounts.accessesOfAccount),
     tokenState: asSystem(db, 'Token check: looks up by hash, without an account', accounts.tokenState),
-    deleteAccess: bound(db)(accounts.deleteAccess),
-    deleteOtherAccesses: bound(db)(accounts.deleteOtherAccesses),
+    ...bindAll(db, accounts, ['deleteAccess', 'deleteOtherAccesses']),
     deleteOtherSessions: asSystem(db, SYSTEM_ROLE_ONLY, accounts.deleteOtherSessions),
     mustChangePassword: bound(db)(accounts.mustChangePassword),
   },
@@ -140,12 +139,14 @@ const sessionAccess = (db: Db) => ({
     endOverlap: asSystem(db, WITHOUT_ACCOUNT, accesses.endOverlap),
     touchToken: asSystem(db, WITHOUT_ACCOUNT, accesses.touchToken),
     createToken: asSystem(db, 'Sign-in: the new token’s session carries no account yet', accesses.insertToken),
-    lockSwapSource: bound(db)(accesses.lockSwapSource),
-    unusedSuccessor: bound(db)(accesses.unusedSuccessor),
-    deleteFamily: bound(db)(accesses.deleteFamily),
-    deleteUnusedSuccessor: bound(db)(accesses.deleteUnusedSuccessor),
-    createSuccessor: bound(db)(accesses.createSuccessor),
-    limitTimePredecessor: bound(db)(accesses.limitTimePredecessor),
+    ...bindAll(db, accesses, [
+      'lockSwapSource',
+      'unusedSuccessor',
+      'deleteFamily',
+      'deleteUnusedSuccessor',
+      'createSuccessor',
+      'limitTimePredecessor',
+    ]),
     lockFamily: asSystem(db, WITHOUT_ACCOUNT, accesses.lockFamily),
     deleteOrphanedConsumed: asSystem(db, ALL_ACCOUNTS, accesses.deleteOrphanedConsumed),
     deleteToken: asSystem(

@@ -2,7 +2,7 @@
 import type { Db } from '../../db/database';
 import type { AppConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
-import { asSystem, bound, type Context } from '../infra/area';
+import { bindAll, asSystem, type Context } from '../infra/area';
 import * as repository from './repository/shares';
 import type { ThrottleServices } from '../throttle';
 import type { SettingsServices } from '../settings';
@@ -39,16 +39,18 @@ export interface SharesDependencies {
 const GUEST = 'Shares: the guest is found by the hash of a token or session';
 export const access = (db: Db) => ({
   repository: {
-    sharesOf: bound(db)(repository.sharesOf),
-    accessLogOf: bound(db)(repository.accessLogOf),
-    activeShares: bound(db)(repository.activeShares),
-    dropEnded: bound(db)(repository.dropEnded),
-    insertShare: bound(db)(repository.insertShare),
-    shareOf: bound(db)(repository.shareOf),
-    deleteShare: bound(db)(repository.deleteShare),
-    setExpiry: bound(db)(repository.setExpiry),
-    setToken: bound(db)(repository.setToken),
-    revoke: bound(db)(repository.revoke),
+    ...bindAll(db, repository, [
+      'sharesOf',
+      'accessLogOf',
+      'activeShares',
+      'dropEnded',
+      'insertShare',
+      'shareOf',
+      'deleteShare',
+      'setExpiry',
+      'setToken',
+      'revoke',
+    ]),
   },
   guestRepository: {
     shareByToken: asSystem(db, GUEST, repository.shareByToken),

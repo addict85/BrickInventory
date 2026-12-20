@@ -1,6 +1,6 @@
 /** The area's factory. Each sub-area publishes its own facade (login, registration, admin, accesses);
  * this file builds them over one set of dependencies and adds the facade of the accounts themselves. */
-import { bound, type Inspect } from '../infra/area';
+import { bindAll, bound, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
@@ -38,8 +38,7 @@ export function createAccount(a: Omit<AccountDependencies, 'compartments'>, insp
 /** The accounts themselves: profile, list, notices, links from mails and the side runs of cleanup. */
 function accountServices(k: AccountContext) {
   return {
-    onCleanupSteps: bound(k)(sideRuns.onCleanupSteps),
-    addressHints: bound(k)(sideRuns.addressHints),
+    ...bindAll(k, sideRuns),
     accountsList: bound(k)(accounts.accountsList),
     profile: bound(k)(accounts.profile),
     changeProfile: bound(k)(accounts.changeProfile),
@@ -54,9 +53,7 @@ function accountServices(k: AccountContext) {
     addAccount: bound(k)(accounts.addAccount),
     removeAccount: bound(k)(accountRemoveBy),
     jobKinds: () => accountJobKinds(k),
-    adminHintInBackground: bound(k)(accountNotice.adminHintInBackground),
-    hintInBackground: bound(k)(accountNotice.hintInBackground),
-    joinHousehold: bound(k)(accountNotice.joinHousehold),
+    ...bindAll(k, accountNotice),
     countRequest: bound(k)(countRequest),
     targetThrottled: bound(k)(targetThrottled),
     accountThrottled: bound(k)(accountThrottled),

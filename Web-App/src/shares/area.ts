@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import * as owner from './owner';
 import * as guest from './guest';
 import { createGuestViews } from './views';
@@ -21,14 +21,8 @@ function createSharesCore(a: SharesDependencies, inspect?: Inspect<SharesContext
     a,
     access,
     (k: SharesContext) => ({
-      listShares: bound(k)(owner.listShares),
-      createShare: bound(k)(owner.createShare),
-      extendShare: bound(k)(owner.extendShare),
-      revokeShare: bound(k)(owner.revokeShare),
-      resendShare: bound(k)(owner.resendShare),
-      openShare: bound(k)(guest.openShare),
-      confirmShare: bound(k)(guest.confirmShare),
-      guestSession: bound(k)(guest.guestSession),
+      ...bindAll(k, owner),
+      ...bindAll(k, guest, ['openShare', 'confirmShare', 'guestSession']),
       guestBudget: bound(k)(claimGuestBudget),
       noteOpened: bound(k)(guest.noteOpened),
       grantResponseImages: bound(k)(grantResponseImages),

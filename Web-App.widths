@@ -32,9 +32,8 @@ src/management/setup/area.ts 4
 src/minifigs/area.ts 10
 src/parts/area.ts 15
 src/profile/area.ts 4
-src/sets/area.ts 27
+src/sets/area.ts 30
 src/sets/csvImport/area.ts 8
-src/sets/instructions/area.ts 3
 src/sets/prices/area.ts 6
 src/settings/area.ts 25
 src/shares/area.ts 13

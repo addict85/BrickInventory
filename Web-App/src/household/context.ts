@@ -1,6 +1,6 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { Db } from '../../db/database';
-import { asSystem, bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { HouseholdReadContract } from './readContract';
 import type { SettingsServices } from '../settings';
 import type { Compartments } from '../infra/cache';
@@ -20,11 +20,8 @@ export interface HouseholdDependencies {
 const FOREIGN_INVITATION = 'Redeeming: the invitation belongs to the inviting account';
 export const access = (db: Db, l: HouseholdReadContract) => ({
   repository: {
-    subAccounts: bound(db)(repository.subAccounts),
-    parentAccounts: bound(db)(repository.parentAccounts),
-    isLinked: bound(db)(repository.isLinked),
-    accountNames: withContract(db, l)(repository.accountNames),
-    accountName: withContract(db, l)(repository.accountName),
+    ...bindAll(db, repository, ['subAccounts', 'parentAccounts', 'isLinked']),
+    ...bindAllWithContract(db, l, repository, ['accountNames', 'accountName']),
     // Before joining, the invitee does not see the inviting account (0121).
     inviterName: bound(l)(asSystem(db, FOREIGN_INVITATION, repository.accountName)),
     cleanInvitationsOn: asSystem(db, 'Expired invitations of all accounts', repository.cleanInvitationsOn),
@@ -32,14 +29,14 @@ export const access = (db: Db, l: HouseholdReadContract) => ({
     receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
     inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),
     giveInvitationFree: asSystem(db, FOREIGN_INVITATION, repository.giveInvitationFree),
-    link: bound(db)(repository.link),
-    separate: bound(db)(repository.separate),
-    resolveSubAccountAndInvitations: bound(db)(repository.resolveSubAccountAndInvitations),
-    deleteSeparatedHint: bound(db)(repository.deleteSeparatedHint),
-    openInvitations: bound(db)(repository.openInvitations),
-    separateChains: withContract(db, l)(repository.separateChains),
-    entryOwner: withContract(db, l)(repository.entryOwner),
-    userNames: withContract(db, l)(repository.userNames),
+    ...bindAll(db, repository, [
+      'link',
+      'separate',
+      'resolveSubAccountAndInvitations',
+      'deleteSeparatedHint',
+      'openInvitations',
+    ]),
+    ...bindAllWithContract(db, l, repository, ['separateChains', 'entryOwner', 'userNames']),
   },
 });
 export type HouseholdContext = Context<HouseholdDependencies, ReturnType<typeof access>>;
