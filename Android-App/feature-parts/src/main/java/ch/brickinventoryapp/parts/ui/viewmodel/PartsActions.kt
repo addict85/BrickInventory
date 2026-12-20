@@ -65,11 +65,9 @@ internal interface PartEditActions {
         condition: Condition? = null,
         owner: Int? = null
     )
-    fun deletePart(partNumber: String, colorId: Int, owner: Int? = null)
 
-    /** Delete with "Rückgängig"; without a list behind it to offer that, delete right away. */
-    fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String) =
-        deletePart(partNumber, colorId, owner)
+    /** Delete with "Rückgängig": the part goes only once the snackbar ends without it. */
+    fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String)
     fun setPartColor(
         partNumber: String,
         colorId: Int,
@@ -97,10 +95,9 @@ internal interface FiguresActions : SetItemActions {
         condition: Condition? = null,
         owner: Int? = null
     )
-    fun deleteMinifig(figNumber: String, owner: Int? = null)
 
-    /** Delete with "Rückgängig"; without a list behind it to offer that, delete right away. */
-    fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String) = deleteMinifig(figNumber, owner)
+    /** Delete with "Rückgängig": the figure goes only once the snackbar ends without it. */
+    fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String)
     fun setMinifigsOrder(value: FigureOrder) = Unit
 
     /** Figures have no storage location of their own: they are kept in their set. */

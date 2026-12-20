@@ -530,8 +530,6 @@
     <string name="common_loading">Chargement…</string>
     <string name="detail_price_loading">Chargement du prix…</string>
     <string name="vm_saved">Enregistré</string>
-    <string name="vm_part_deleted">Pièce supprimée</string>
-    <string name="vm_minifig_deleted">Minifigurine supprimée</string>
     <string name="vm_set_deleted">« %1$s » supprimé</string>
     <string name="vm_added">« %1$s » ajouté</string>
     <string name="vm_updated">« %1$s » mis à jour</string>
