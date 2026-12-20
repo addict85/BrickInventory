@@ -184,6 +184,8 @@ import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.NewShare
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.OutboxBatchResponse
+import ch.brickinventoryapp.contract.OutboxBatchResponseResultsEntry
 import ch.brickinventoryapp.contract.OverviewCards
 import ch.brickinventoryapp.contract.OverviewChange
 import ch.brickinventoryapp.contract.OverviewChart
@@ -3113,6 +3115,24 @@ fun testOthersEnded(
     accesses = accesses,
 )
 
+fun testOutboxBatchResponse(
+    success: Boolean = false,
+    results: List<OutboxBatchResponseResultsEntry> = emptyList(),
+): OutboxBatchResponse = OutboxBatchResponse(
+    success = success,
+    results = results,
+)
+
+fun testOutboxBatchResponseResultsEntry(
+    key: String = "",
+    status: Int = 0,
+    body: JsonElement? = null,
+): OutboxBatchResponseResultsEntry = OutboxBatchResponseResultsEntry(
+    key = key,
+    status = status,
+    body = body,
+)
+
 fun testOverviewCards(
     costBasis: Double? = null,
     marketValue: Double = 0.0,
@@ -3872,6 +3892,7 @@ fun testPriceHistoryResponse(
     current: PriceHistoryResponseCurrent? = null,
     success: Boolean = false,
     setNumber: String = "",
+    bricklinkAccess: Boolean = false,
     currency: CurrencyCode = CurrencyCode.NONE,
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
@@ -3885,6 +3906,7 @@ fun testPriceHistoryResponse(
     current = current,
     success = success,
     setNumber = setNumber,
+    bricklinkAccess = bricklinkAccess,
     currency = currency,
     historyNew = historyNew,
     historyUsed = historyUsed,
@@ -4451,7 +4473,7 @@ fun testSetResponse(
 
 fun testSetsResponse(
     success: Boolean = false,
-    count: Int = 0,
+    count: Int? = null,
     sets: List<SetItem> = emptyList(),
     total: Int = 0,
     themes: List<String> = emptyList(),
@@ -4780,6 +4802,7 @@ fun testTextPart(
 fun testTlsState(
     success: Boolean = false,
     https: Boolean = false,
+    pairingAvailable: Boolean = false,
     fp: String? = null,
     fpHex: String = "",
     certSha256: String = "",
@@ -4789,6 +4812,7 @@ fun testTlsState(
 ): TlsState = TlsState(
     success = success,
     https = https,
+    pairingAvailable = pairingAvailable,
     fp = fp,
     fpHex = fpHex,
     certSha256 = certSha256,

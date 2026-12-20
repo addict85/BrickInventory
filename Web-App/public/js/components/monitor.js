@@ -21,7 +21,7 @@ const monitorState = viewState(() => ({
 }));
 
 // What logviewer.js writes at runtime, e.g. the changing label of the auto button.
-const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found', 'log.entries', 'toast.error'].concat(
+const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found', 'log.entries'].concat(
   ['log.auto', 'log.stop', 'log.level.info', 'log.level.warn', 'log.level.error', 'log.more_rows'],
   ['log.more_rows_one'],
 );

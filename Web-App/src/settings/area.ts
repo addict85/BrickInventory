@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as settings from './settings';
 import * as userSetting from './userSetting';
@@ -12,27 +12,28 @@ export function createSettings(a: Omit<SettingsDependencies, 'compartments'>, in
     { ...a, compartments: new Compartments() },
     access,
     (k: SettingsContext) => ({
-      userDefaultCondition: bound(k)(settings.userDefaultCondition),
-      globalDefaultCondition: bound(k)(settings.globalDefaultCondition),
+      ...bindAll(k, settings, ['userDefaultCondition', 'globalDefaultCondition']),
       setGlobalValue: bound(k)(settings.setGlobalSetting),
-      syncEntryTimeZone: bound(k)(settings.syncEntryTimeZone),
-      reencryptLegacyGlobalValues: bound(k)(settings.reencryptLegacyGlobalValues),
-      deleteGlobalValues: bound(k)(settings.deleteGlobalValues),
-      setUserSetting: bound(k)(userSetting.setUserSetting),
-      deleteUserSetting: bound(k)(userSetting.deleteUserSetting),
-      setOwnTheme: bound(k)(userSetting.setOwnTheme),
-      onCurrencyChange: bound(k)(userSetting.onCurrencyChange),
-      userSettings: bound(k)(settings.userSettings),
+      ...bindAll(k, settings, [
+        'syncEntryTimeZone',
+        'reencryptLegacyGlobalValues',
+        'deleteGlobalValues',
+        'userSettings',
+      ]),
+      ...bindAll(k, userSetting),
       valueInView: (uids: number[], key: string) => k.repository.firstValueIn(uids, key),
-      foreignUserValue: (uid: number, key: string) => k.repository.foreignUserValue(uid, key),
-      readSettings: bound(k)(settings.readSettings),
-      globalValuesWithoutSecrets: bound(k)(settings.globalValuesWithoutSecrets),
-      themeFor: bound(k)(settings.themeFor),
-      registrationOpen: bound(k)(settings.registrationOpen),
-      conditionForPrice: bound(k)(settings.conditionForPrice),
-      onGlobalChange: bound(k)(settings.onGlobalChange),
-      notifyGlobalChange: bound(k)(settings.notifyGlobalChange),
-      listenForGlobalChanges: bound(k)(settings.listenForGlobalChanges),
+      foreignUserValue: (uid: number, key: 'language' | 'currency') => k.repository.foreignUserValue(uid, key),
+      ...bindAll(k, settings, [
+        'setForeignLanguage',
+        'readSettings',
+        'globalValuesWithoutSecrets',
+        'themeFor',
+        'registrationOpen',
+        'conditionForPrice',
+        'onGlobalChange',
+        'notifyGlobalChange',
+        'listenForGlobalChanges',
+      ]),
       // Overload: mit() would only see the last signature.
       userValue: (<T>(uid: number, key: string, fallback?: T) => settings.getSetting(k, uid, key, fallback)) as {
         (uid: number, key: string): Promise<string | null | undefined>;

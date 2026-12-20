@@ -18,7 +18,6 @@ import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -57,7 +56,6 @@ public class EntryViewModel @Inject constructor(
     private val recording = SetRecording(sets, creator, messages, PageState(_barcodeState), entryVm, viewModelScope)
 
     init {
-        logoutSequence(session) { reset() }
         // A scanned set waiting for "add" survives a process death: scanning again in a shop
         // is the effort the dialog saves. What is running (add, check) does not come back.
         viewModelScope.launch { _barcodeState.collect { saved.storePendingScan(it) } }
@@ -115,11 +113,6 @@ public class EntryViewModel @Inject constructor(
     }
 
     override fun cancelCheck(): Unit = scan.cancel()
-
-    private fun reset() {
-        cancelCheck()
-        _barcodeState.value = BarcodeUiState()
-    }
 }
 
 private const val SCAN = "entry.scan"

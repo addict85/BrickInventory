@@ -105,7 +105,7 @@ Stichtag, und das Abbild muss ihn enthalten.
 
 ## Zwei Schema-Abbilder
 
-Beide Dateien entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
+Die beiden Abbilder entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
 (`npm run build && npm run schema:snapshot`, `scripts/generate/schema-snapshot.js`) und
 werden nie von Hand bearbeitet:
 
@@ -113,6 +113,7 @@ werden nie von Hand bearbeitet:
 |---|---|---|---|
 | `db/base.sql` | wird geladen: eine leere Datenbank bekommt daraus ihr Schema bis zum Stichtag, danach laufen nur jüngere Migrationen | `pg_dump` (Schema und Startzeilen, ohne Rechte) | `schema-base-db` (Text gleich der Ausgabe, lückenlose Folge, Stichtag enthalten), `base-grants-db` (gleiche Rechte, Policies und Startzeilen wie eine Datenbank, die die Migrationen einzeln durchlief) |
 | `db/schema-snapshot.sql` | wird nur gelesen: das ganze Schema nach allen Migrationen an einer Stelle, für Durchsicht und Diff | Katalogabfragen (`schemaText`), unabhängig von der `pg_dump`-Version | `schema-fresh-db` („shows the schema that results“) |
+| `db/foldedMigrations.ts` | wird nur geprüft: Prüfsummen der vor dem Stichtag entfernten Migrationen, damit `checkApplied` eine veränderte Geschichte weiter erkennt | beim Abschneiden von Hand eingetragen | `migration-checksum-db` |
 
 Eine neue Migration ändert also `schema-snapshot.sql` (sonst ist `schema-fresh-db`
 rot), aber nicht `base.sql`: das rückt nur beim jährlichen Abschneiden nach.

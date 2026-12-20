@@ -88,6 +88,9 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.run('INSERT INTO known_devices (user_id, device_hash) VALUES ($1, NULL)', [uid]);
   const restoreMail = await enterMailServer(db);
   const webSystem = testAccess().systemWebPool;
+  // The web system role reaches api_tokens only through the owner's functions (0222); the forgeries below
+  // run as the system role of a combined process, which still writes the table, against the triggers.
+  const tableWriter = testAccess().systemPool;
   t.after(async () => {
     await restoreMail();
     await db.run('DELETE FROM users WHERE id = ANY($1)', [Object.values(ids)]).catch(() => {});
@@ -255,7 +258,12 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     const live = sha(swap.token);
     const forged = sha(crypto.randomBytes(32).toString('hex'));
     const row = (await db.get('SELECT created_at FROM api_tokens WHERE token = $1', [live])).created_at;
-    await webSystem.query(
+    await assert.rejects(
+      webSystem.query(`DELETE FROM api_tokens WHERE token = $1`, [live]),
+      /permission denied/,
+      'the web system role writes api_tokens directly',
+    );
+    await tableWriter.query(
       `INSERT INTO api_tokens (token, user_id, label, created_at, expires_at, hard_expires_at, previous_token)
        VALUES ($1, $2, 'Pixel 9', $3, now() + interval '30 days', now() + interval '30 days', $4)`,
       [forged, app, row, live],
@@ -265,7 +273,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
 
     // Forged with the predecessor ended passes as a renewal; reviving the predecessor is refused.
     const second = sha(crypto.randomBytes(32).toString('hex'));
-    const c = await webSystem.connect();
+    const c = await tableWriter.connect();
     try {
       await c.query('BEGIN');
       await c.query(

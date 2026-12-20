@@ -89,7 +89,7 @@ export const MAIL_IT: typeof MAIL_DE = {
   noticeMail: {
     subject: 'BrickInventory Manager — Modifica al tuo account',
     title: 'Account modificato',
-    note: 'Se non eri tu, ripristina la password tramite «Password dimenticata», controlla Menu → Account e Menu → Nucleo domestico — oppure chiedi all’amministratore.',
+    note: 'Se non eri tu, ripristina la password tramite «Password dimenticata», controlla Altro → Account e impostazioni e Altro → Nucleo domestico — oppure chiedi all’amministratore.',
     cancelButton: 'Annulla la modifica',
     releaseButton: 'Consenti questo accesso',
     household: (names: string) => `Questi account possono vedere e modificare la tua collezione: ${names}.`,

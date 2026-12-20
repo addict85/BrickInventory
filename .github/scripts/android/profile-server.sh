@@ -52,5 +52,10 @@ token=$(api -H 'content-type: application/json' \
   -d "{\"username\":\"$user\",\"password\":\"$password\"}" "$server/api/v2/auth/login" | jq -er .token)
 sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.sets | length')
 if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
+# The benchmark's large stock: a seed that silently failed would let it measure a short list.
+if [ "${PROFILE_PARTS:-0}" -gt 0 ]; then
+  parts=$(api -H "Authorization: Bearer $token" "$server/api/v2/parts/manual" | jq -e '.parts | length')
+  if [ "$parts" -lt "$PROFILE_PARTS" ]; then echo "::error::the profile account sees $parts of $PROFILE_PARTS parts"; exit 1; fi
+fi
 { echo "PROFILE_SERVER=$server"; echo "PROFILE_USER=$user"; echo "PROFILE_PASSWORD=$password"
   echo "PROFILE_FINGERPRINT=$fingerprint"; } >> "$GITHUB_ENV"

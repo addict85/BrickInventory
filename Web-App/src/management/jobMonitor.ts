@@ -77,7 +77,7 @@ async function bricksetTile(k: ManagementContext, ab: Degradations): Promise<Til
     last_run: null,
     sub:
       waiting === 0
-        ? // biome-ignore lint/plugin/german-names: deprecated `sub`, shown by the app of 30.11.; the UI reads sub_parts
+        ? // German on purpose: deprecated `sub`, shown by the app of 30.11.; the UI reads sub_parts
           'Keine ausstehenden Einträge'
         : due > 0
           ? `${due} Sets bereit zum Retry, ${waiting - due} warten`

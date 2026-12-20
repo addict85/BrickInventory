@@ -1,6 +1,6 @@
 /** From an access arise quota, throttles and the clients that receive exactly these:
  * two sets of services in one process share neither keys nor intermediate states. */
-import { bound, buildContext, type Inspect } from '../infra/area';
+import { bindAll, bound, buildContext, type Inspect } from '../infra/area';
 import type { Db } from '../../db/database';
 import * as brickset from './bricksetResubmission';
 import * as apiQuotaService from './apiQuota';
@@ -26,8 +26,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
-    quotaFree: bound(k)(apiQuotaService.quotaFree),
-    setQuotaBack: bound(k)(apiQuotaService.setQuotaBack),
+    ...bindAll(k, apiQuotaService, ['quotaFree', 'setQuotaBack']),
     quotaLimit: bound(k)(apiQuotaService.sourceLimit),
   };
   const clients: ClientsAccess = {
@@ -35,8 +34,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
     count: api => apiQuotaService.checkAndCountQuota(k, api),
     quotaStatus: api => quota.quotaStatus(api),
     throttle,
-    bricksetReserve: bound(k)(brickset.bricksetReserve),
-    bricksetForgotten: bound(k)(brickset.bricksetForgotten),
+    ...bindAll(k, brickset, ['bricksetReserve', 'bricksetForgotten']),
   };
   const services = {
     /** The clients of this access; a test replaces individual ones via `spare`. */

@@ -1,4 +1,5 @@
 import type { DbInterface } from '../../../db/database';
+import { cursorBatches } from '../../../db/cursor';
 import { marketPriceSql } from '../readPort';
 import type { Columns, Tables } from '../../../db/rows';
 import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
@@ -154,14 +155,16 @@ export function setNameFromMaster(db: DbInterface, set_number: string) {
   return db.get<{ name: string | null }>(`SELECT name FROM ${rbSetsTable()} rb_sets WHERE set_num = $1`, [set_number]);
 }
 
-export function alertsForExport(db: DbInterface, uid: number) {
-  return db.all<{
+/** In batches through a cursor: inside a transaction. */
+export function alertsCsvBatches(db: DbInterface, uid: number) {
+  return cursorBatches<{
     set_number: string;
     condition: string;
     direction: string;
     threshold: number | string;
     currency_code: string;
   }>(
+    db,
     `SELECT set_number, condition, direction, threshold, currency_code
        FROM price_alerts
       WHERE user_id = $1

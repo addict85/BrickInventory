@@ -14,8 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.parts.ui.ColorGroup
 import ch.brickinventoryapp.parts.ui.PartListUiState
-import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
@@ -103,19 +103,17 @@ internal fun PartsListStatus(status: String, pdfStatus: String?) {
     }
 }
 
-/** The finished list, grouped by color; with stock, the legend on top. */
+/** The finished list, grouped by color; with stock, the legend on top. The ViewModel groups and sorts. */
 @Composable
-internal fun BuildList(parts: List<PlPart>, listState: LazyListState, serverUrl: String, imageLoader: ImageLoader) {
-    // Grouping and sorting memoized: `parts` rarely changes on a recomposition.
-    val colorGroups = remember(parts) { buildListsGroups(parts) }
-    val withInventory = parts.any { it.present != null }
+internal fun BuildList(groups: List<ColorGroup>, listState: LazyListState, serverUrl: String, imageLoader: ImageLoader) {
+    val withInventory = remember(groups) { groups.any { g -> g.parts.any { it.present != null } } }
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.large)
     ) {
         if (withInventory) item(key = "legende") { BuildListsLegend() }
-        colorGroups.forEachIndexed { groupIdx, (colorName, colorParts) ->
+        groups.forEachIndexed { groupIdx, (colorName, colorParts) ->
             // Content types: a color header every few rows would otherwise take over a row's slot and its
             // composition, and the next row would be built from scratch.
             item(key = "header_${groupIdx}_$colorName", contentType = "header") {

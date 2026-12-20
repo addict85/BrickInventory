@@ -3,6 +3,7 @@ package ch.brickinventoryapp.datashare
 import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.data.client.dropConnections
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
+import ch.brickinventoryapp.data.di.BaseClient
 import ch.brickinventoryapp.model.address.isLocalAddress
 import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.util.GuestProof
@@ -12,6 +13,8 @@ import ch.brickinventoryapp.security.spkiFingerprint
 import ch.brickinventoryapp.security.trustJob
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -20,7 +23,6 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import java.net.InetAddress
 import java.net.UnknownHostException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,6 +37,7 @@ internal class ShareServer(val base: HttpUrl, val http: OkHttpClient, val api: S
  * A client per share server, apart from the account's: no ServerGuard (it would attach the account token), no
  * user CAs. With the link's fingerprint the chain must carry that root (the QR sign-in's rule, trustJob); without
  * one, the system CAs decide and the name must resolve to public addresses (PublicOnlyDns). Always https, no redirects.
+ * All of them derive from one share base (one pool, one dispatcher), and only the last [MAX_SERVERS] stay held.
  */
 @Singleton
 internal class ShareClients(
@@ -42,10 +45,37 @@ internal class ShareClients(
     private val json: Json,
     /** A test lets a host resolve to an address that refuses first, as ::1 does next to 127.0.0.1. */
     private val dns: Dns = Dns.SYSTEM,
+    /** The app's base client; only its settings and threads are shared, never its trust or interceptors. */
+    base: () -> OkHttpClient = { OkHttpClient() },
 ) {
-    @Inject constructor(json: Json) : this(SYSTEM_TRUST, json)
+    @Inject constructor(json: Json, @BaseClient base: dagger.Lazy<OkHttpClient>) : this(SYSTEM_TRUST, json, base = { base.get() })
 
-    private val servers = ConcurrentHashMap<Pair<String, String?>, ShareServer>()
+    /** Which clients exist and which was used last: the least recently used one goes beyond [MAX_SERVERS]. */
+    private val servers = object : LinkedHashMap<Pair<String, String?>, ShareServer>(MAX_SERVERS, LOAD_FACTOR, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String?>, ShareServer>) = size > MAX_SERVERS
+    }
+
+    /**
+     * Its own pool and dispatcher, shared by every share host: a server switch cancels the account's dispatcher, and
+     * drop() may close idle share connections without touching the account's. The interceptors are cleared, a share
+     * request must carry nothing of the account path but the guest proof.
+     */
+    private val shareBase: OkHttpClient by lazy {
+        base().newBuilder()
+            .apply {
+                interceptors().clear()
+                networkInterceptors().clear()
+            }
+            .connectionPool(ConnectionPool())
+            .dispatcher(Dispatcher())
+            .addInterceptor(GuestProof({ token -> signerFor(token) }))
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectionSpecs(serverConnectionSpecs(development = false))
+            .connectTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+            .build()
+    }
 
     /** The key that signs a guest token's requests; the repository sets it, it knows which share a token is. */
     @Volatile var signerFor: (token: String) -> RequestSigner? = { null }
@@ -53,19 +83,19 @@ internal class ShareClients(
     /** Is [fingerprint] a root the system trusts? Such a pin only narrows what is publicly valid anyway. */
     val systemRoots: SystemRoots = SystemRoots { fingerprint -> system().acceptedIssuers.any { spkiFingerprint(it) == fingerprint } }
 
-    fun server(host: String, fingerprint: String?): ShareServer = servers.getOrPut(host to fingerprint) {
+    fun server(host: String, fingerprint: String?): ShareServer = synchronized(servers) {
+        servers.getOrPut(host to fingerprint) { build(host, fingerprint) }
+    }
+
+    // The trust stays per host: the TLS context is part of OkHttp's connection address, so a pooled connection
+    // made under one host's pin is never handed to another host's client.
+    private fun build(host: String, fingerprint: String?): ShareServer {
         val base = "https://$host/".toHttpUrl()
         val system = system()
         val trust = fingerprint?.let { trustJob(system, system, checkNotNull(pinKey(base.toString())), it) } ?: system
-        val http = OkHttpClient.Builder()
+        val http = shareBase.newBuilder()
             .dns(if (fingerprint == null) PublicOnlyDns(dns) else dns)
-            .addInterceptor(GuestProof({ token -> signerFor(token) }))
-            .followRedirects(false)
-            .followSslRedirects(false)
             .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
-            .connectionSpecs(serverConnectionSpecs(development = false))
-            .connectTimeout(TIMEOUT_S, TimeUnit.SECONDS)
-            .readTimeout(TIMEOUT_S, TimeUnit.SECONDS)
             .build()
         val api = Retrofit.Builder()
             .baseUrl(base)
@@ -73,18 +103,22 @@ internal class ShareClients(
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(ShareApi::class.java)
-        ShareServer(base, http, api)
+        return ShareServer(base, http, api)
     }
 
-    /** Forgets the client of [host] with [fingerprint] and closes its idle connections. */
+    /** Forgets the client of [host] with [fingerprint] and closes the idle share connections. */
     fun drop(host: String, fingerprint: String?) {
-        servers.remove(host to fingerprint)?.http?.connectionPool?.let { dropConnections(it) }
+        synchronized(servers) { servers.remove(host to fingerprint) }?.http?.connectionPool?.let { dropConnections(it) }
     }
 
-    private companion object {
-        const val TIMEOUT_S = 20L
+    internal companion object {
+        private const val TIMEOUT_S = 20L
+        private const val LOAD_FACTOR = 0.75f
 
-        val SYSTEM_TRUST: () -> X509ExtendedTrustManager = {
+        /** More share servers than one person follows at once; an evicted one is rebuilt on its next request. */
+        const val MAX_SERVERS = 16
+
+        private val SYSTEM_TRUST: () -> X509ExtendedTrustManager = {
             TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(null as java.security.KeyStore?) }
                 .trustManagers.filterIsInstance<X509ExtendedTrustManager>().first()
         }

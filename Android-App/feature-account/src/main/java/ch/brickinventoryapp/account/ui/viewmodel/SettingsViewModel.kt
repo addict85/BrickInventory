@@ -26,7 +26,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -83,10 +82,6 @@ public class SettingsViewModel @Inject constructor(
                 viewModelScope.launch { loadOccupancy() }
             }
             .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
     public val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
@@ -229,10 +224,5 @@ public class SettingsViewModel @Inject constructor(
     private fun Outcome<Unit>.evaluate(): Pair<Boolean, String?> = when (this) {
         is Outcome.Success -> true to null
         is Outcome.Failure -> false to messages.messageForSnackbar(this)
-    }
-
-    private fun reset() {
-        _alarmOverview.value = AlarmOverviewUiState()
-        occupancy.value = null
     }
 }

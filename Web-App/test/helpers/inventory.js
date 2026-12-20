@@ -395,7 +395,30 @@ async function patternHousehold(db, uid) {
   return kid;
 }
 
+/** A file of the inventory export whole, read in one transaction as the data export reads it (the
+ * export streams through a cursor, which lives only inside a transaction).
+ * @param {'partsCsvChunks' | 'minifigsCsvChunks'} which @param {number} uid @returns {Promise<string>} */
+function inventoryCsv(which, uid) {
+  const dist = (/** @type {string} */ rel) => require(path.join(__dirname, '..', '..', 'dist', rel));
+  const { readTogether } = dist('src/infra/area.js');
+  const { csvText } = dist('src/contract/csvFormat.js');
+  const k = require('./sources').testContext('inventory');
+  return readTogether(k, (/** @type {unknown} */ t) =>
+    csvText(dist('src/inventory/inventoryExport.js')[which](t, uid)),
+  );
+}
+
+/** A BrickLink key in the global settings: without one the set detail explains that no price alert can fire
+ * instead of showing the alert's fields (routes/api/sets.ts, bricklink_access). */
+async function bricklinkAccess() {
+  await require('./sources')
+    .buildAndRequire()('src/settings/settings.js')
+    .setGlobalSetting('bricklink_consumer_key', 'ck');
+}
+
 module.exports = {
+  inventoryCsv,
+  bricklinkAccess,
   catalogSet,
   patternCollection,
   patternHousehold,

@@ -20,6 +20,19 @@ export async function userValue(
   return r?.value ?? null;
 }
 
+/** Another account's language or currency, in the system frame: the owner's function reads no other key. */
+export async function foreignValue(db: DbInterface, userId: number, key: string): Promise<string | null> {
+  return (
+    (await db.get<{ value: string | null }>('SELECT sys_account_setting($1, $2) AS value', [userId, key]))?.value ??
+    null
+  );
+}
+
+/** The registration sets the language of the account it just created, before that account is proven. */
+export async function writeForeignLanguage(db: DbInterface, userId: number, value: string): Promise<void> {
+  await db.get('SELECT sys_account_language_put($1, $2)', [userId, value]);
+}
+
 /** Per key the account's own value and the global one it falls back to, in one round trip, in the
  * order asked. A `null` key reads only the global value. */
 export function ownAndGlobalValues(

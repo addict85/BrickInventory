@@ -90,7 +90,7 @@ export const MAIL_FR: typeof MAIL_DE = {
   noticeMail: {
     subject: 'BrickInventory Manager — Modification de ton compte',
     title: 'Compte modifié',
-    note: 'Si ce n’était pas toi, réinitialise ton mot de passe via « Mot de passe oublié », vérifie Menu → Compte et Menu → Ménage — ou demande à l’administrateur.',
+    note: 'Si ce n’était pas toi, réinitialise ton mot de passe via « Mot de passe oublié », vérifie Plus → Compte et paramètres et Plus → Ménage — ou demande à l’administrateur.',
     cancelButton: 'Annuler la modification',
     releaseButton: 'Autoriser cette connexion',
     household: (names: string) => `Ces comptes peuvent voir et modifier ta collection : ${names}.`,

@@ -103,7 +103,7 @@ export const MAIL_DE = {
   noticeMail: {
     subject: 'BrickInventory Manager — Änderung an deinem Konto',
     title: 'Konto geändert',
-    note: 'Warst du das nicht, setze dein Passwort über «Passwort vergessen» zurück und prüfe Menü → Konto und Menü → Haushalt — oder wende dich an den Administrator.',
+    note: 'Warst du das nicht, setze dein Passwort über «Passwort vergessen» zurück und prüfe Mehr → Konto & Einstellungen und Mehr → Haushalt — oder wende dich an den Administrator.',
     cancelButton: 'Änderung abbrechen',
     releaseButton: 'Anmeldung freigeben',
     household: (names: string) => `Diese Konten sehen und ändern deine Sammlung: ${names}.`,

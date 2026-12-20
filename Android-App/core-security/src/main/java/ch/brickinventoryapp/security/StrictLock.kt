@@ -4,6 +4,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import ch.brickinventoryapp.log.AppLog
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import java.io.File
 import java.io.IOException
 import java.security.InvalidKeyException
@@ -37,24 +39,9 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
 
     override fun exists(): Boolean = keystore().containsAlias(ALIAS)
 
-    // Invalidated by a new fingerprint: someone who learned the screen lock must not add their finger and
-    // read the data. The price is the local stock and outbox; StrictLock renews the key and the app reloads.
     override fun create() {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setUserAuthenticationRequired(true)
-                .setUserAuthenticationParameters(
-                    StrictLock.TIMEOUT_SECONDS,
-                    KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
-                )
-                .setInvalidatedByBiometricEnrollment(true)
-                .setUnlockedDeviceRequired(true)
-                .build()
-        )
+        gen.init(strictSpec(ALIAS))
         gen.generateKey()
     }
 
@@ -68,16 +55,64 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
 }
 
 /**
- * Optional strict mode: the store key (database, files) additionally sits under [AuthBoundKey], so the app lock
- * also locks the data instead of only the screen. Off by default: background work (outbox, price alert, widget)
- * then waits for the next authentication. [flag] says which mode new wrappings use; a wrapping already under the
- * strict key needs an authentication to be read, so deleting the flag weakens nothing.
+ * The strict key's conditions. Invalidated by a new fingerprint: someone who learned the screen lock must not add
+ * their finger and read the data. The price is the local stock and outbox; StrictLock renews the key and the app
+ * reloads.
+ */
+internal fun strictSpec(alias: String): KeyGenParameterSpec =
+    KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setKeySize(256)
+        .setUserAuthenticationRequired(true)
+        .setUserAuthenticationParameters(
+            StrictLock.TIMEOUT_SECONDS,
+            KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+        )
+        .setInvalidatedByBiometricEnrollment(true)
+        .setUnlockedDeviceRequired(true)
+        .build()
+
+/**
+ * Strict mode: the store key (database, files) additionally sits under [AuthBoundKey], so the app lock also locks
+ * the data instead of only the screen; background work (outbox, price alert, widget) then waits for the next
+ * authentication. On by default for a fresh install with a screen lock ([settleDefault]). [flag] says which mode new
+ * wrappings use; a wrapping already under the strict key needs an authentication to be read, so deleting the flag
+ * weakens nothing.
  */
 public class StrictLock(
     private val flag: File,
     private val key: AuthBoundKey = AndroidAuthBoundKey,
+    /** Whether the default was settled, and whether an existing install still gets the offer. */
+    private val choice: File = File(flag.parentFile, flag.name + "_choice"),
 ) {
     public fun enabled(): Boolean = flag.isFile
+
+    /**
+     * Settles the mode once per installation, before the store key is first read. A fresh install with a screen lock
+     * starts strict while no store key exists: nothing needs re-wrapping, so no authentication is needed now. An
+     * existing install keeps its choice and gets the offer once; without a screen lock nothing is decided yet.
+     */
+    public fun settleDefault(freshInstall: Boolean, deviceSecure: Boolean, storeExists: Boolean) {
+        if (choice.isFile || !deviceSecure && !enabled()) return
+        // The Keystore throws provider errors of several kinds while creating; any of them means: offer instead.
+        val started = enabled() || freshInstall && !storeExists && catchUnlessCancelled {
+            key.create()
+            flag.parentFile?.mkdirs()
+            flag.writeText("1")
+        }.onFailure { AppLog.warning("StrictLock", "Strict default not set", it) }.isSuccess
+        choice.parentFile?.mkdirs()
+        choice.writeText(if (started) DECIDED else OFFER)
+    }
+
+    /** An existing install that has neither chosen nor been asked yet. */
+    public fun offerPending(): Boolean = !enabled() && choice.isFile && choice.readText() == OFFER
+
+    /** The offer was answered either way; it does not come back. */
+    public fun offerAnswered() {
+        choice.parentFile?.mkdirs()
+        choice.writeText(DECIDED)
+    }
 
     /** Enabled and no authentication within [TIMEOUT_SECONDS]: whatever needs the store key waits. */
     public fun locked(): Boolean = enabled() && !usable()
@@ -86,7 +121,7 @@ public class StrictLock(
         key.cipher(Cipher.ENCRYPT_MODE, null)
         true
     } catch (_: KeyPermanentlyInvalidatedException) {
-        renew()
+        key.renew()
         false
     } catch (_: UserNotAuthenticatedException) {
         false
@@ -98,7 +133,7 @@ public class StrictLock(
         val c = try {
             key.cipher(Cipher.ENCRYPT_MODE, null)
         } catch (_: KeyPermanentlyInvalidatedException) {
-            renew()
+            key.renew()
             key.cipher(Cipher.ENCRYPT_MODE, null)
         }
         c.updateAAD(AAD)
@@ -123,12 +158,6 @@ public class StrictLock(
         } catch (_: BadPaddingException) {
             null
         }
-    }
-
-    /** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
-    private fun renew() {
-        key.delete()
-        key.create()
     }
 
     /**
@@ -166,6 +195,8 @@ public class StrictLock(
         /** How long one authentication opens the key: enough to open the database after unlocking. */
         public const val TIMEOUT_SECONDS: Int = 60
         internal const val PREFIX = "s1:"
+        private const val DECIDED = "decided"
+        private const val OFFER = "offer"
         private val AAD = "strict".toByteArray(Charsets.UTF_8)
     }
 }
@@ -213,3 +244,9 @@ public class StrictVault(
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val IV_LENGTH = 12
 private const val TAG_BITS = 128
+
+/** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
+private fun AuthBoundKey.renew() {
+    delete()
+    create()
+}

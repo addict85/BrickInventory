@@ -50,7 +50,7 @@ gleichnamige Tabelle gilt ohnehin als kein Nachweis. Aufträge handeln ohne
 Geheimnis: `assert_account()` darf nur die Jobs-Rolle `brickinventory_jobs`
 ausführen, die nur der Dienst `jobs` hat. Vor dem COMMIT prüft die
 Datenbankschicht, dass das nachgewiesene Konto noch das des Aufrufrahmens ist
-(`contextCheckSql`, `db/transaction.ts`); eine Sitzung, die mitten in der Anfrage
+(`assert_context_unchanged()` über `CONTEXT_CHECK`, `db/transaction.ts`); eine Sitzung, die mitten in der Anfrage
 endet, bricht sie mit 401 ab. Kosten: rund 0,1–0,2 ms je Transaktion mit Konto
 (gemessen im Commit dieser Änderung) — `account-proof-db`, `rls-context-guard-db`.
 
@@ -66,28 +66,56 @@ sie nur das eigene Konto und den Haushalt, in `account_links` nur Verknüpfungen
 mit dem eigenen Konto (0121) — `accounts-rows-protection-db`. Gebundene
 Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 
-**Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
-`brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
-Aufräumen über alle Konten). Der Web-Prozess hat nur
-`brickinventory_system_web`; Migration 0119 und `WEB_TABLES` in
-`postgres/app-role.sh` geben ihr
-- volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
-  `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
-  `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
-  `household_former_links`, `admin_takeovers`, `global_settings`, die Freigaben),
-  auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
-  Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
-- `admin_log` nur lesen und anfügen;
-- volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und
-  Bildspeicher, Laufzustand), die auch die Laufzeitrolle hat;
-- aus dem Bestand nur Nummern ohne Konto (`sets.set_number`,
-  `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
-  Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
-  Löschen eines Kontos hochzählen;
-- Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
-  mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151) und die **Anmeldefunktionen von 0171**.
+**Zwei Systemrollen, keine mit `BYPASSRLS`.** Arbeit über Konten hinweg läuft im Dienst `jobs`
+als `brickinventory_system_jobs` (Aufträge, Umschlüsselung, Aufräumen, fällige Übernahmen), im
+Web-Prozess als `brickinventory_system_web`. Die Jobs-Systemrolle hat die Tabellenrechte der alten
+Systemrolle, öffnet fremde Zeilen aber nur über eine benannte Policy `system_jobs` je Tabelle in
+`JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor Migrationen. Die Challenges der
+Anmeldung (`webauthn_challenges`, `step_up_*`, `device_nonces`), `user_sessions` und jede neue
+Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und eine Lücke dort soll
+nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
+Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
+`system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `WEB_TABLES` in `postgres/app-role.sh` gibt der Web-Systemrolle **keine Tabelle mit
+Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
+- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
+  anfügen;
+- volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und Bildspeicher,
+  Laufzustand), die auch die Laufzeitrolle hat;
+- Funktionen der Eigentümerin (`SECURITY DEFINER`, fester `search_path`), je Aufruf ein Konto,
+  ein Name, ein Link-, Token- oder Challenge-Hash, eine Token-Familie oder ein Auftrag, und nur die
+  Spalten, die der Aufrufer braucht:
+  - **Konten (0221)** `sys_account_*`: Anmeldung (Hash zu genau einem Namen, nie eine Liste),
+    Adresswechsel und Registrierung je Link-Hash, Passwort-Reset, Sitzungsversion; das erste
+    Konto nur in eine leere Installation (`sys_account_create_first_admin`);
+  - **Tokens und QR-Kopplung (0222)** `sys_token_*`, `sys_qr_*`, der Tausch als ganze Funktion
+    (`sys_token_swap`) unter der Zeilensperre des alten Tokens;
+  - **Passkeys, Challenges, Geräte- und Anfrageschlüssel (0223)**;
+  - **Haushalt und Kontoeinstellungen (0224)**: von einem fremden Konto nur Sprache und Währung
+    (`sys_account_setting`), eine Verknüpfung nur mit der Einladung, die das Unterkonto gerade
+    eingelöst hat (`sys_household_link`);
+  - **Aufträge und Zähler der Verwaltung (0225)**: einstellen, planen, zählen, Liste ohne Nutzlast
+    und ohne Konto; aus dem Bestand nur Zahlen und Nummern (`sys_held_*`);
+  - von früher `accounts_with_set()`, `delete_account_from_backups()`, `confirm_known_device()`
+    (0151), die **Anmeldefunktionen von 0171** und die **Gastfunktionen der Freigaben von 0220**.
+
+**Listen über Konten nur für nachgewiesene Verwalter.** Kontoliste, Verwaltungsprotokoll,
+angekündigte Übernahmen und die Schreibwege der Verwaltung (Konto anlegen, Rolle, Sperre,
+fremdes Konto löschen, Übernahme ankündigen, Auftrag abbrechen, wiederholen, leeren) prüfen in der
+Datenbank selbst, dass das Geheimnis der Anfrage (Sitzungs-ID oder Token, `requestSecret()`) einem
+aktiven Verwalter gehört (`admin_proven()`, dieselbe Suche wie `prove_account`). Eine Rolle, die
+`users` ohnehin liest (Jobs-Systemrolle, Systemrolle, Eigentümerin), braucht den Nachweis nicht:
+fällige Übernahmen laufen im Dienst `jobs`. Die Jobs- und die Systemrolle erhalten die
+`sys_*`-Funktionen ebenfalls, weil sie dieselben Tabellen ohnehin erreichen; die Laufzeitrollen
+nicht — `system-role-web-db`.
+
+Was die Web-Systemrolle so nicht mehr kann: eine Abfrage über alle Passwort-Hashes, Token-Hashes,
+Reset- und Bestätigungslinks oder Aufträge mit Nutzlast. Was bleibt (ehrlich): Die Funktionen
+nehmen ein Konto je Aufruf; wer Code im Web-Prozess ausführt, kann Konto für Konto Namen lesen
+und je Name den Passwort-Hash der Anmeldung holen (argon2 läuft in der App), Konto für Konto
+Tokens anlegen (laut: `sign_in_notices`, 0151) oder Passwörter setzen. Aufräumarbeiten, die alle
+Zeilen einer Tabelle betreffen (abgelaufene Tokens, fällige Übernahmen, Anmeldemeldungen), haben
+keine Funktion für den Web-Prozess und laufen nur im Dienst `jobs`.
 
 **Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
 `user_sessions`, `second_factor` und `second_factor_codes` hat die
@@ -107,27 +135,21 @@ Ein reiner Webprozess, dessen Systemrolle eine der drei Tabellen noch direkt
 erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 `app-role.sh` erneut, Dienst `db-grants`) — `system-role-web-db`.
 
-**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183).** `app-role.sh` setzt sie
-`NOBYPASSRLS` und gibt ihr auf jeder Tabelle mit Zeilenschutz, die `WEB_TABLES` ihr gewährt,
-genau eine benannte Policy `system_web` (`USING (true)`); auf allen anderen Tabellen gilt der
-Zeilenschutz auch für sie. Ein später von Hand vergebenes Tabellenrecht öffnet so keine Zeilen,
-und was die Rolle quer über Konten erreicht, steht in `pg_policies`. Das Freigabe-Protokoll
-(`share_access_log`) erreicht sie gar nicht mehr, nur über `share_log_access()` (eine Freigabe, ein
-Ereignis, Protokoll gekürzt). Der Start prüft, dass die Systemrolle eines Webprozesses diese Policy
-trägt (`systemFrameActs()`) — `system-role-web-db`.
+**Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183) und keine Policy (0221–0225).**
+`app-role.sh` setzt sie `NOBYPASSRLS`, entfernt jede Policy `system_web` und verweigert eine Tabelle
+mit Zeilenschutz in `WEB_TABLES`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
+Zeilen. Das Freigabe-Protokoll (`share_access_log`) erreicht sie nur über `share_log_access()`. Der
+Start prüft, dass die Systemrolle eines Webprozesses die Funktionen trägt (`systemFrameActs()`) und
+keine Tabelle mit Zeilenschutz direkt erreicht (`checkWebSignInTables()`, sonst „still reaches …
+directly“, Abhilfe `db-grants`) — `system-role-web-db`.
 
 **Was quer über Konten geht, steht auf einer Liste.** Jeder Aufruf von
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
-durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0171: rund 200
-gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
-Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
-Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
-Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
-Katalogpflege. Diese Tabellen tragen deshalb die Policy `system_web`; sie ganz
-abzulösen hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
-„Bekannte Restrisiken“).
+durch und verlangt, dass ein entfallener aus der Liste geht. Im Web-Prozess führt ein
+Systemrahmen nur noch zur Web-Systemrolle und damit zu den Funktionen der Eigentümerin; im Dienst
+`jobs` zur Jobs-Systemrolle mit ihren Policies `system_jobs`.
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
 Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
@@ -141,20 +163,19 @@ Eigentümerin), unterliegt den Policies; die Ausnahme steht sichtbar in
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
-erreicht sie nicht. Fehlt in einem Systemrahmen einer Anfrage ein Filter, bleibt
-der Fehler auf diese Tabellen beschränkt. `test/db/system-role-web-db.test.js` hält
+erreicht sie nicht, Konten und Zugänge nur je Aufruf über eine Funktion. Fehlt in einem
+Systemrahmen einer Anfrage ein Filter, bleibt der Fehler auf die kontolosen Tabellen beschränkt. `test/db/system-role-web-db.test.js` hält
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
 Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mit
 der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
 Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
-Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
-Hashes, die die Web-Systemrolle in `api_tokens` lesen darf, taugen nicht als
-Nachweis; Sitzungszeilen liest sie nur noch einzeln über ihren Hash (0171).
+Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr; Token-Hashes liest die
+Web-Systemrolle nur noch einzeln zu einem bekannten Hash (0222), Sitzungszeilen ebenso (0171).
 
-Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und `api_tokens`
-(Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und Tokens (über
+`sys_token_create()`/`sys_token_swap()`: Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
 (Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
@@ -185,7 +206,7 @@ Was bleibt, ehrlich:
   liest er dieses Konto ohne neue Zeile, und mit dem Geräte-Geheimnis legt er
   eine Sitzung an, die als bekanntes Gerät gilt.
 - **Mail umleiten oder abschalten:** Die Web-Systemrolle schreibt
-  `global_settings` (SMTP-Server, Benutzer, Absender) und `users.email`. Wer den
+  `global_settings` (SMTP-Server, Benutzer, Absender) und über die Adressfunktionen `users.email`. Wer den
   Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
   Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
   SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
@@ -221,7 +242,7 @@ betreibt, setzt beides ebenso.
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.
 
-## Schutzmaßnahmen
+## Schutzmassnahmen
 
 ### Transport (1)
 - HTTPS als Standard: Caddy vor der App, die App veröffentlicht keinen Port;
@@ -236,7 +257,8 @@ betreibt, setzt beides ebenso.
   nennen den SHA-256-Fingerabdruck der Wurzel zum Abgleich auf dem Gerät —
   `ca-own-root`.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
-  Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
+  Caddy Rümpfe bis 16 KB und je Adresse 120 Anfragen in der Minute an und gehen
+  ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
   (`src/account/credentials/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
@@ -254,7 +276,7 @@ betreibt, setzt beides ebenso.
   Anmeldewege ganz (`request_buffers 32KB`, grösser als `max_size`), bevor er
   ihn weiterreicht; Köpfe müssen in 10 s da sein. Die App
   selbst: Kopf 15 s, ganze Anfrage 5 min (Uploads), ohne Anmeldung Rumpf
-  10 s (sonst 408 `anfrage_zu_langsam`): `Caddyfile`, `server.ts`,
+  10 s (sonst 408 `request_too_slow`): `Caddyfile`, `src/infra/httpDeadlines.ts`,
   `bodyDeadline` in `src/account/http/requestLimits.ts` — `caddy-login-brake`,
   `security-server-limits-db`.
 - Die Wurzel signiert die Blätter (`sign_with_root`) und steht in der
@@ -267,9 +289,9 @@ betreibt, setzt beides ebenso.
   vergleicht ihn beim ersten Kontakt und bricht bei Abweichung ab
   (`CODE_MISMATCH`, nicht bestätigbar); fehlt das Feld (ältere Server), gilt die
   gewöhnliche Kettenprüfung: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
-  `tls-root-db`, `CertificatePinTest` (Gegenprobe `code-leaf-unchecked`).
+  `tls-root-db`, `CertificatePinTest`.
 - `TRUST_PROXY` nennt genau Caddy; dahinter Cookie mit `Secure` und HSTS:
-  `src/infra/config.ts` (`cookieSicher`), `server.ts` — `tls-root-db`, `hsts`.
+  `src/infra/config.ts` (`cookieSecure`), `startup/app.ts` — `tls-root-db`, `hsts`.
 - Die Schlüssel der CA bleiben bei Caddy: Die App sieht den Ordner nur lesend
   und als Nicht-root nur die vom Entrypoint kopierte Wurzel.
 
@@ -435,7 +457,7 @@ betreibt, setzt beides ebenso.
   laufenden Anfrage zurückgeschriebene Zeile gilt damit nicht mehr:
   `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
-  IPv4: `drosselAdresse` in `src/account/credentials/loginLimiter.ts` — `throttle-ipv6-db`.
+  IPv4: `throttleAddress()` in `src/infra/throttleAddress.ts` — `throttle-ipv6-db`.
 - App-Anmeldung: Token mit fester Höchstdauer ab Anmeldung, die der Tausch erbt:
   `TOKEN_MAX_DAYS`, Vorgabe 90<!-- = TOKEN_MAX_DAYS --> Tage. Jeder Zugang endet so; ein
   Wunsch der App nach mehr wird auf diese Grenze gekürzt, Altbestände ohne Ende kappt der
@@ -463,7 +485,7 @@ betreibt, setzt beides ebenso.
   beide Richtungen den Step-up, Einschalten einen Passkey; jede Änderung meldet eine Mail,
   das Abschalten mit „Konto sperren“. Ohne Passkey (letzter entfernt, „Konto sperren“) gilt das
   Passwort wieder — `passkey-only-db`.
-- `REQUIRE_SECOND_FACTOR=all` (Vorgabe `admins`): Jedes Konto ohne TOTP und ohne wirksames
+- `REQUIRE_SECOND_FACTOR=all` (Vorgabe; nur in Tests `admins`): Jedes Konto ohne TOTP und ohne wirksames
   „Nur Passkey“ bekommt nach der Anmeldung nur die Einrichtung des Code-Generators (403
   `second_factor_mandatory` für alles andere, wie bei Verwaltern): `openFactorRequired()` in
   `src/account/accounts/accounts.ts` — `admin-second-factor-db`.
@@ -532,9 +554,11 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. April
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. Februar
     2027 (`REQUEST_PROOF_DEFAULT_DAY`), in jedem Betrieb ausser `NODE_ENV=test`: Apps binden seit
-    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. Danach bekommt
+    android-v2026.12.13.1, das lässt älteren Fassungen sieben Wochen fürs Update. Ein im Browser
+    angelegter Token (`token-create`) bindet nie und endet deshalb schon nach `WEB_TOKEN_MAX_DAYS`
+    (Vorgabe 30 Tage). Danach bekommt
     ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
     und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
     `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
@@ -546,7 +570,7 @@ betreibt, setzt beides ebenso.
     oder „Nicht gerätegebunden“ (`request_bound`) — `request-proof-required-db`.
   - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
-- Passwörter vergleicht nur `passwortPasst` (`src/account/credentials/passwordHash.ts`):
+- Passwörter vergleicht nur `passwordFits()` (`src/account/credentials/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
   (`DELETE /auth/users/:id/zweiter-faktor`) gibt es nur für fremde Konten.
@@ -581,7 +605,7 @@ betreibt, setzt beides ebenso.
   ausserdem, was ein Eindringling angelegt haben könnte: die Verknüpfung mit
   Hauptkonten über diesem Konto (der Haushalt nach oben), offene
   Haushaltseinladungen und eine ausstehende Adressänderung; die Hinweis-Mail
-  nennt, was wegfiel (`setzePasswortZurueck` in `src/account/accounts/accounts.ts`) —
+  nennt, was wegfiel (`setPasswordBack()` in `src/account/accounts/accounts.ts`) —
   `password-forgotten-foreign-access-db`. Der Wechsel widerruft Passkeys auf
   Wunsch der API (`passkeys_widerrufen`); die Oberfläche belegt das Häkchen vor. Hinweis-Mail bei neuem Passkey und bei
   Passwortwechsel/-rücksetzung, mit den Konten, die die Sammlung sehen —
@@ -594,9 +618,9 @@ betreibt, setzt beides ebenso.
   die Mail geht danach ohne Warten hinaus, damit die Laufzeit des Mailservers den Fall nicht
   verrät. `email_sent` heisst darum „Mail unterwegs“ — `security-across-cut-db`.
 - Startpasswort (`must_change_password`): bis zum Wechsel nur
-  `change-password`, `logout` und `POST /geraet/schluessel` (der
+  `change-password`, `logout` und `POST /device/key` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
-  annimmt), sonst 403 `passwort_wechsel_noetig`: `VOR_DEM_WECHSEL` in
+  annimmt), sonst 403 `password_change_required`: `BEFORE_SWITCH` in
   `src/account/http/inbox.ts` — `password-required-switch-db`, `step-protection-db`.
 - Benutzernamen ohne Rücksicht auf Gross-/Kleinschreibung eindeutig
   (Index, Migration 0090) — `account-create-db`.
@@ -605,7 +629,7 @@ betreibt, setzt beides ebenso.
 - Mailadressen stehen im Protokoll nur maskiert — `household-join-db`.
 - In Produktion kein Start mit Beispiel-`SESSION_SECRET` oder
   Beispiel-Datenbankpasswort: `server.ts`, `src/infra/configChecks.ts` (`startBans`) — `start-bans`.
-- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `health-db`.
+- `/api/v2/startup-status` nennt Schritt und Unterstand nur angemeldet — `public-entrance-db`.
 
 ### Herkunft der Client-Adresse (1)
 - `TRUST_PROXY` vertraut nur ausdrücklich genannten Adressen oder kleinen
@@ -619,21 +643,21 @@ betreibt, setzt beides ebenso.
   und `APP_BASE_URL`; Cookie-Sitzung ohne Herkunft wird abgelehnt, Bearer
   ohne Cookie ausgenommen: `src/http/origin.ts` — `origin`.
 - Die App antwortet nur unter dem Namen aus `APP_BASE_URL` (sonst 421
-  `fremder_host`), gegen DNS-Rebinding im Klartextbetrieb; ohne
+  `foreign_host`), gegen DNS-Rebinding im Klartextbetrieb; ohne
   `APP_BASE_URL` (nur mit `APP_BASE_URL_MISSING_OK=1`) unter keinem Namen. Frei
   bleiben Loopback, IP-Adressen, `/ca.crt` und die Gesundheitspfade:
-  `nurEigenerHost` in `src/http/origin.ts` — `security-server-limits-db`, `origin`.
+  `onlyOwnHost` in `src/http/origin.ts` — `security-server-limits-db`, `origin`.
 - E-Mail-Bestätigung erst per Knopf: `GET /verify` zeigt die Seite,
   `POST /auth/email-bestaetigen` bestätigt; ein Link-Scanner bestätigt nichts
   — `security-server-limits-db`.
 
 ### Zugriff auf fremde Daten (3)
-- Jede Abfrage über `scopeIds()`/`writableIds()` (Haushalt):
+- Jede Abfrage über `scopeIds()`, jedes Schreiben für ein anderes Konto über `mayWriteFor()` (Haushalt):
   `src/household/household.ts` — `entry-foreign-delete-db`, `vouchers-db`, `pdf-jobs-db`.
-- Uploads nur für Besitzer und Hauptkonto: `routes/dataFiles.ts` — `data-files-db`, `media-auth`.
+- Uploads nur für Besitzer und Hauptkonto: `routes/dataFiles.ts` — `media-auth`, `files-inbound-lock-db`.
 - Kaufpreis umhängen: Eine fremde Erfassungs-ID antwortet wie eine fehlende
-  (404 `kaufpreis_nicht_gefunden`), kein Orakel für vergebene IDs:
-  `acquisitionMoveSource` in `src/household/household.ts` — `security-server-limits-db`.
+  (404 `purchase_price_not_found`), kein Orakel für vergebene IDs:
+  `moveSource()` in `src/household/household.ts` — `security-server-limits-db`.
 - Set-, Teile- und Figurenbilder (`/images/…`) sind Katalog: jedes angemeldete Konto und jeder
   Gast bekommt sie, ebenso `image_local` in Katalog, `/sets/info` und `/sets/barcode` (seit 0105
   zeigt die Katalogsuche Set-Bilder allen; `imageReleased()` in `src/images/imageScope.ts` prüft nur
@@ -647,9 +671,9 @@ betreibt, setzt beides ebenso.
 - Teile-Import (`POST /sets/:setNumber/parts`) nur für Sets im Blickfeld, für
   deren Besitzer: `routes/api/sets.ts` — `parts-import-ownership-db`.
 - Die Haushaltswährung stellt nur das Hauptkonto (Unterkonto: 403
-  `waehrung_nur_hauptkonto`) und nur für seinen Haushalt abwärts; hängt ein
+  `currency_main_account_only`) und nur für seinen Haushalt abwärts; hängt ein
   Unterkonto auch an einem fremden Hauptkonto mit anderer Währung: 409
-  `waehrung_geteiltes_unterkonto`: `src/settings/userSetting.ts` — `household-currency-db`.
+  `currency_shared_sub_account`: `src/settings/userSetting.ts` — `household-currency-db`.
 - Gutscheine nie über den Haushalt, auch nicht für Verwalter — `vouchers-db`.
 - Datenbankrechte nach Rolle (Migration 0117, `postgres/app-role.sh`): Die
   Laufzeitrolle schreibt in `users` nur Vor- und Nachname und liest
@@ -660,14 +684,14 @@ betreibt, setzt beides ebenso.
   sieht nur das eigene Konto (0118) — `db-role-db`, `rows-protection-db`.
 
 ### Gemeinsame Daten (3)
-- Bildcache nur aus geprüften Katalogadressen (`bild_von IS NULL`), nie aus
-  Angaben des Clients: `src/catalog/pdf/pdfGeneration.ts`, `src/catalog/imageFollowUp.ts` —
+- Bildcache nur aus geprüften Katalogadressen, nie aus Angaben des Clients
+  (`imagesFromCatalog()`): `src/instructions/pdf/pdfGeneration.ts`, `src/catalogSync/imageFollowUp.ts` —
   `image-cache-source-db`.
 - Setnummer für den Bild-Job nur aus einer reinen Rebrickable-Setadresse:
   `routes/imgProxy.ts` — `image-cache-source-db`.
 - Geteilte Anleitungen ersetzen (löschen und neu holen) nur der Verwalter;
   wer das Set hat, holt nur fehlende, einmal je Set und Tag:
-  `routes/api/sets.ts` — `instruction-new-load-db`.
+  `routes/api/setsInstructions.ts` — `step-protection-db`.
 
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
@@ -678,6 +702,13 @@ betreibt, setzt beides ebenso.
   Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
   deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
   Instanzen ein Rest von einer Datei — `upload-reservation`.
+- Gleichzeitig je Konto höchstens 2 Uploads, ein Gutschein-PDF und 6 Ereignisströme, über alle
+  Web-Prozesse: Jeder Platz ist ein Advisory Lock auf einer eigenen Verbindung je Prozess
+  (`src/http/accountLimit.ts`); ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei —
+  `upload-limit-db`, `account-slots-shared-db`.
+- Die API liest nur JSON-Rümpfe (kein `urlencoded`-Parser): Ein Formular einer fremden Seite, das ohne
+  CORS-Vorabfrage abgeschickt werden kann, kommt als leerer Rumpf an (400) —
+  `form-body-ignored-db`.
 - Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
@@ -685,8 +716,8 @@ betreibt, setzt beides ebenso.
 ### Abrufe nach aussen (SSRF, 5)
 - Die Guthaben-Abfrage bei lego.com geht über `src/infra/fetch.ts`: nur
   `www.lego.com`, auch nach einer Umleitung; ein POST folgt keiner; Antworten
-  höchstens 4 MB (Seite) bzw. 512 KB (Abfrage), 20 s — `voucher-balance-fetch`.
-- Ein Weg nach draussen: `src/infra/fetch.ts` (`holeHttps`, `oeffneHttps`).
+  höchstens 4 MB (Seite) bzw. 512 KB (Abfrage), 20 s — `balance-lookup-paths`, `redirects`.
+- Ein Weg nach draussen: `src/infra/fetch.ts` (`fetchHttps()`, `openHttps()`).
   Nur https, Host-Liste für Start und jeden Sprung, relative `Location`
   aufgelöst, höchstens 5 Umleitungen, Byte-Grenze (angesagt und gezählt),
   Gesamtfrist, `Authorization`/`Cookie` fallen bei Hostwechsel weg; jeder
@@ -695,7 +726,7 @@ betreibt, setzt beides ebenso.
   im Protokoll — `fetch-helper` (echter TLS-Server), `redirects` (niemand
   sonst ruft `https.get`/`fetch`), `download-limits`, `img-proxy-size`.
   Hosts exakt (Unterdomänen nur über `*.`-Eintrag, nur bei `lego.com`), nur
-  Standardport, keine Userinfo: `hostErlaubt` in `src/infra/foreignAddresses.ts` — `redirects`.
+  Standardport, keine Userinfo: `hostAllowed()` in `src/infra/foreignAddresses.ts` — `redirects`.
   Ausgenommen sind nur `scripts/ops/loadtest.js` und `scripts/checks/check-api-contract.js`,
   die von der Kommandozeile den eigenen Server rufen.
 - Bild-Proxy: Cache-Schlüssel ohne Zeitstempel im Anfrageteil, CDN-Abrufe je
@@ -703,22 +734,22 @@ betreibt, setzt beides ebenso.
   (`IMAGE_CACHE_MAX_MB`), Antworten `Cache-Control: private`:
   `routes/imgProxy.ts`, `src/images/imgCacheServe.ts` — `image-proxy-cap`.
   Hinaus geht nur ein Bildtyp aus einer Liste (JPEG, PNG, GIF, WebP, AVIF),
-  nie der rohe Kopf des CDN; sonst JPEG (`bildTyp`) — `img-cache-serve`,
+  nie der rohe Kopf des CDN; sonst JPEG (`imageType()`) —
   `image-proxy-cap`. Jede Antwort des Proxys trägt wie hochgeladene Dateien
   `Content-Security-Policy: sandbox; default-src 'none'` statt der App-CSP
   (`routes/imgProxy.ts`) — `guest-image-proxy-db`.
-- Nummern als kodiertes Pfadsegment (`pfadSegment`) — `foreign-paths-db`.
+- Nummern als kodiertes Pfadsegment (`pathSegment()`) — `foreign-paths-db`.
 
 ### Eingaben (2, 3)
-- Teileliste des PDF-Auftrags nach Schema (`PdfEingabe`): höchstens 5000
+- Teileliste des PDF-Auftrags nach Schema (`PdfInput`): höchstens 5000
   Posten, Feldlängen, Menge 1–9999; nur bekannte Felder gehen in den Auftrag
   — `pdf-jobs-db`.
 - Rumpf und Abfrage im Betrieb gegen den API-Vertrag, unmittelbar vor der
-  Route (`eingabePruefen` in `src/http/contractRouter.ts`): falscher Typ,
+  Route (`checkInput()` in `src/http/contractRouter.ts`): falscher Typ,
   zu langer Text oder wiederholter Abfrageparameter ergeben 400
-  `eingabe_ungueltig` — `input-contract-db`. Routen ohne `eingabe` im
+  `input_invalid` — `input-contract-db`. Routen ohne `input` im
   Vertrag prüfen selbst (`src/contract/input.ts`).
-- Vor-/Nachname ohne Steuerzeichen und Webadressen (`nameGueltig`). Mails an
+- Vor-/Nachname ohne Steuerzeichen und Webadressen (`nameValid()`). Mails an
   unbestätigte Adressen (Bestätigung, Rücksetzen, „Name vergeben“) grüssen
   ohne Namen; die Konsole zeigt nur den vom Absender übergebenen Link:
   `src/mail/transport.ts`, `src/mail/mailer.ts` — `mail-foreign-text-db`, `mail-link-console`.
@@ -726,18 +757,22 @@ betreibt, setzt beides ebenso.
 ### Ausgabe und Kopfzeilen (2)
 - CSP ohne Inline-Skripte, `X-Frame-Options`, `nosniff`, HSTS nur bei
   `req.secure` (also hinter dem vertrauten Proxy), nicht nach einem rohen
-  `X-Forwarded-Proto`: `server.ts` — `csp-actions`, `hsts`, `frontend-escaping`.
+  `X-Forwarded-Proto`: `securityHeaders()` in `startup/app.ts` — `hsts`, `csp-report`, `styles-csp-browser`, `frontend-escaping`.
   `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1` (Vorgabe aus): Andere Namen
-  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`.
+  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`. Empfohlen für eine
+  öffentliche eigene Domain: `HSTS_INCLUDE_SUBDOMAINS=1` und `HSTS_PRELOAD=1` (`preload`,
+  danach Eintrag auf hstspreload.org); `HSTS_PRELOAD` ohne die Subdomains oder mit weniger als
+  einem Jahr verweigert der Start. Caddy setzt dieselbe Zeile auf seine eigenen Antworten
+  (413, 404 für `/metrics`, 502), dazu eine CSP `default-src 'none'`, die nichts erlaubt.
 - Bilder: kein Decoder nimmt mehr als 40 MP. sharp mit `limitInputPixels` (auch für
   Formate, die die Kopfprüfung nicht kennt), Jimp nur nach der Kopfprüfung
   (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.
 - Ströme und Sammelberichte (Erfassungsstrom, CSV-/XML-Importe) melden
-  Fachfehler mit Code, alles andere als `interner_fehler`; der Text steht nur
-  im Protokoll: `oeffentlicherFehler` in `src/infra/error.ts` — `error-text-internal-db`.
+  Fachfehler mit Code, alles andere als `internal_error`; der Text steht nur
+  im Protokoll: `publicError()` in `src/infra/error.ts` — `route-error-responses`.
 - 4xx ohne Code nennen nie den Text einer Bibliothek (Parser, Dateipfad,
-  zlib), sondern `anfrage_ungueltig`, `nicht_gefunden` oder
-  `anfrage_zu_gross`; eigene Sätze tragen die Klasse `Meldung`:
+  zlib), sondern `request_invalid`, `not_found` oder
+  `request_too_large`; eigene Sätze tragen die Klasse `Meldung`:
   `handleRouteError` — `security-server-limits-db`.
 - Aktions-Dispatcher kein Skript-Gadget: kein `mouseenter`, je Ereignis nur
   die genutzten Handler, kein Rückfall auf `window`; Löschen, Konto, Tokens
@@ -751,15 +786,15 @@ betreibt, setzt beides ebenso.
 
 ### Protokoll und Kontingente
 - Guthaben-Abfrage bei lego.com: zuerst höchstens 20 je Konto und Stunde
-  (429 `zu_viele_anfragen`, `grund: konto`), dann eine je 30 s über alle
+  (429 `too_many_requests`), dann eine je 30 s über alle
   Konten; die Pause nach dem Bot-Schutz löst nur eine Abfrage aus, die beide
   Grenzen passiert hat: `src/vouchers/balanceThrottle.ts` —
-  `voucher-balance-db`.
+  `voucher-remove-empty-db`.
 - `X-Request-Id` nur aus `[A-Za-z0-9._:-]{1,64}`, sonst eigene Kennung;
   Caddy setzt je Anfrage eine neue: `src/infra/log.ts` — `log`.
 - Fremdkontingent: je Nicht-Verwalter ein Viertel, alle zusammen die Hälfte;
   Aufträge zählen beim Konto, das sie eingestellt hat:
-  `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts` — `api-quota-account-db`.
+  `src/externalSources/apiQuota.ts`, `src/jobQueue/jobs.ts`.
 - Je Zieladresse (gehasht, `name+tag@` zählt als `name@`): Registrierung 3/h (429),
   „Passwort vergessen“ 3/h (still keine Mail): `src/account/credentials/targetThrottle.ts` —
   `mail-foreign-text-db`, `security-across-cut-db`.
@@ -779,7 +814,7 @@ betreibt, setzt beides ebenso.
   Auftragsstart (PDF, Import, Export) 25 und zusätzlich höchstens 20<!-- = JOB_BUDGET -->
   Aufträge je Fenster; 429 `too_many_requests` mit `Retry-After`: `src/http/apiThrottle.ts`,
   gezählt in der Datenbank (`api_budget`), damit alle Web-Prozesse dasselbe Budget sehen —
-  `api-quota`.
+  `rate-limit-shared-db`.
 - Gäste einer Freigabe haben kein Konto: Ihre Anfragen zählen in ein Budget je Freigabe,
   300<!-- = GUEST_BUDGET --> Anfragen je 5 Minuten für alle Gastsitzungen zusammen, für die
   Wertkurve der Finanzen (`/share/finances/overview`, `/share/finances`) zusätzlich
@@ -791,8 +826,8 @@ betreibt, setzt beides ebenso.
   Schalter (Datenbank, APP_BASE_URL, TLS, CA, Konto, Rebrickable), den
   Fingerabdruck der CA und den Download; Konten und Schlüssel stehen nicht
   darin, nach `einrichtung_erledigt` nur noch „erledigt“. Ohne Verwaltersitzung
-  fehlen die Basis-URL und das Startpasswort („Konto“ heißt dann nur „es gibt
-  eines“): `src/profile/setupStatus.ts` — `setup-status-db`.
+  fehlen die Basis-URL und das Startpasswort („Konto“ heisst dann nur „es gibt
+  eines“): `src/profile/setupStatus.ts`.
 - Bestätigungslink: Vor dem Einlösen nennt `POST /auth/email-bestaetigen/vorschau`
   nur den Benutzernamen des Kontos (30/h je Adresse), die Seite und ihr Knopf
   nennen ihn; nennen mehrere offene Registrierungen die Adresse, verweist die
@@ -808,7 +843,10 @@ betreibt, setzt beides ebenso.
   PIN- oder Schlüsselfelder und ist ein HMAC mit eigenem Teilschlüssel des
   Datenschlüssels — `idempotency-secret-db`.
 - Geheimnisse und Gutschein-PDFs mit dem Datenschlüssel: `src/infra/secret.ts`
-  — `secrets-encrypted-db`, `account-files-db`.
+  — `secrets-encrypted-db`, `account-files-db`. Fehlt der Schlüssel, legt der Start
+  einen neuen nur für eine Datenbank an, die noch keinen hatte (Marke `data_key_in_use`
+  in `run_state`); sonst verweigert er den Start, statt alle Geheimnisse still
+  unlesbar zu machen (`prepareDataKey` in `startup/database.ts`) — `data-key-missing-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
   `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
@@ -851,7 +889,7 @@ betreibt, setzt beides ebenso.
   `fetch-test.crt`, selbstsigniert, `CN=abruf-test`, SHA-256
   `25:B4:03:BD:C0:2F:3B:87:7B:DC:7F:B6:69:4D:C3:AF:FE:79:C1:42:C9:CE:DD:1E:C1:B2:6C:EF:F7:96:B3:BC`)
   steht seit Commit `227229e` öffentlich in der Historie. Er war nie
-  produktiv: Nur zwei Tests (`fetch-helper`, `voucher-balance-fetch`)
+  produktiv: Nur Tests (`fetch-helper`)
   starten damit einen HTTPS-Server auf `127.0.0.1` und reichen das Zertifikat
   ihrem eigenen Client als `ca` — kein Image, kein Truststore, keine
   Konfiguration enthält es. Trotz der Namen im Zertifikat (`localhost`,
@@ -860,9 +898,9 @@ betreibt, setzt beides ebenso.
   getäuscht. Die Historie bleibt unverändert.
 - PDF.js lädt ohne eval (`isEvalSupported: false`) und ohne Skripte im PDF;
   die ausgelieferten Dateien enthalten weder `eval(` noch `new Function(` —
-  `pdf-zoom`, `pdfjs-version`.
+  `pdf-zoom`.
 - PDF.js als `pdfjs-dist` mit exakter Fassung; `public/vendor/pdfjs/` ist eine
-  beim Bauen geschriebene, byte-gleiche Kopie — `pdfjs-version`. Als
+  beim Bauen geschriebene, byte-gleiche Kopie. Als
   devDependency fehlt es in `npm audit --omit=dev`; web-ci.yml prüft es
   deshalb zusätzlich im vollen `npm audit`.
 - Build-Kontext ohne `.env`, `backups/`, `keys/`, `schluessel/`, `data/` — `dockerfile`.
@@ -899,8 +937,7 @@ betreibt, setzt beides ebenso.
 - `docker-publish.yml` baut ohne Cache (`no-cache: true`): Den GHA-Cache auf
   `main` beschreibt auch die CI mit allen Entwicklungspaketen. Vor `cosign
   sign` prüft Trivy den veröffentlichten Digest; `web-ci.yml` prüft nach
-  `npm ci` die Registry-Signaturen (`npm audit signatures`) — nur der Schritt selbst, ohne eigene
-  Prüfung (der frühere Quelltext-Test `workflow-location` ist abgebaut).
+  `npm ci` die Registry-Signaturen (`npm audit signatures`).
 
 ### Freigaben zum Ansehen (5)
 
@@ -1165,8 +1202,9 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   (`setUnlockedDeviceRequired` in `core-security/…/TokenVault.kt`): Ohne Displaysperre schützt
   der Keystore sie nicht vor jemandem, der das entsperrte Gerät in der Hand hat, und die
   App-Sperre allein hält nur den Blick auf die Oberfläche auf.
-  Eine „strenge Sperre“, die den Datenbankschlüssel an das Entsperren der App bindet, ist als
-  Entwurf beschrieben (`Android-App/docs/SECURITY.md`, „Strenge Sperre“), nicht umgesetzt.
+  Die „strenge Sperre“ bindet zusätzlich den Ablage-Schlüssel an eine frische Authentisierung
+  (`Android-App/docs/SECURITY.md`, „Strenge Sperre“); neu installiert mit Displaysperre ist sie an,
+  eine bestehende Installation bekommt sie einmal angeboten.
 - **Keine Sperrprüfung unter einem privaten Pin**: Gilt der Pin einer eigenen Wurzel (interne
   CA aus dem QR-Code oder bestätigter Erstkontakt), prüft die App die Kette bis zu ihm ohne
   Sperrlisten oder OCSP (`isRevocationEnabled = false` in `fitsToPin()`,
@@ -1255,14 +1293,13 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 ## Bekannte Restrisiken
 
-- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
-  in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
-  Faktor und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und Status zu einem Namen,
-  Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
-  Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
-  Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
-  Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
-  Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.
+- **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` (0183), keine Policy und keine Tabelle
+  mit Zeilenschutz (0221–0225): Konten, Zugänge, Geräte, Haushalt und Aufträge nur über
+  Funktionen der Eigentümerin, ein Konto oder Hash je Aufruf, Listen nur für nachgewiesene
+  Verwalter. Codeausführung im Web-Prozess holt Passwort-Hashes deshalb nur noch Konto für Konto
+  über die Anmeldefunktion (Name für Name; argon2 läuft in der App, die Datenbank kann das Passwort
+  nicht selbst prüfen), Token-Hashes gar nicht mehr. Welche Aufrufe einen Systemrahmen nehmen, hält
+  `scripts/checks/system-frames.json` fest.
 
 - **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
   mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die
@@ -1330,12 +1367,12 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
   [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
-- **Zweiter Faktor für normale Konten bei älteren Installationen nur auf Wunsch**: Eine neue
-  Installation übernimmt `REQUIRE_SECOND_FACTOR=all` aus `.env.example`. Eine bestehende `.env`
-  ohne die Zeile behält `admins`: Dort reicht für ein normales Konto das Passwort. Ein Konto ohne
-  TOTP kann sich mit Passkey ODER Passwort anmelden; erst „Nur Passkey“ schaltet das Passwort
-  ab. Wer das für alle will, setzt `REQUIRE_SECOND_FACTOR=all`. Passkeys brauchen einen Namen
-  in `APP_BASE_URL` (keine IP-Adresse).
+- **Zweiter Faktor abschaltbar**: Ohne Eintrag gilt `REQUIRE_SECOND_FACTOR=all`
+  (`factorDefault()` in `src/infra/config.ts`). Wer `admins` setzt, lässt normale Konten mit dem
+  Passwort allein herein; jeder Start warnt dann (`startWarnings()` in
+  `src/infra/configChecks.ts`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
+  erst „Nur Passkey“ schaltet das Passwort ab. Passkeys brauchen einen Namen in `APP_BASE_URL`
+  (keine IP-Adresse).
 - **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
   Passkeys widerrufen und mit „Passwort vergessen“ ein neues Passwort setzen; danach gilt das
   Passwort wieder. Das ist der Rückweg des Inhabers, der alle Passkeys verloren hat, und so
@@ -1379,11 +1416,13 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./secrets/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
-- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
-  und Tempo des Rumpfs, weder gleichzeitige Anmeldungen noch Raten je Adresse.
-  Die Zahl gleichzeitiger Passwortprüfungen begrenzt der Server (Schranke mit
-  Vorrang bekannter Anmeldungen, 503 bei Überlast); eine Flut verlangsamt die
-  Anmeldung für alle, statt den Server zu belegen.
+- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen Grösse und
+  Tempo des Rumpfs und je Client-Adresse 120 Anfragen in der Minute (`rate_limit`,
+  Zone `sign_in` im `Caddyfile`, siehe „Betrieb“), aber keine gleichzeitigen
+  Anmeldungen. Viele Adressen zugleich (Botnetz) bleiben darunter; die Zahl
+  gleichzeitiger Passwortprüfungen begrenzt deshalb der Server (Schranke mit
+  Vorrang bekannter Anmeldungen, 503 bei Überlast): Eine verteilte Flut
+  verlangsamt die Anmeldung für alle, statt den Server zu belegen.
 - **Altbestand im Bildcache**: Bilder, die vor dieser Fassung aus Angaben
   eines Clients geladen wurden, bleiben liegen, bis sie neu geladen werden.
 - **Fremdkontingent**: Nicht-Verwalter bekommen zusammen höchstens die Hälfte;
@@ -1430,7 +1469,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   bietet die App den Passkey im Step-up-Dialog an, sobald der zweite Faktor aktiv ist
   (Credential Manager mit den Optionen `second_factor` des Servers, rpId gegen die
   eingetragene Server-Adresse geprüft: `PasskeyStepUp.kt`, `StepUpGate`, `StepUpDialog`) —
-  `AccountViewModelTest`. Ohne zweiten Faktor ist der Step-up das Passwort (siehe oben).
+  `PasskeyAddTest`. Ohne zweiten Faktor ist der Step-up das Passwort (siehe oben).
   Konto löschen gibt es auch in der App, mit demselben Step-up (Menü → Konto).
 - **Passkey als Step-up-Beweis nur mit zweitem Faktor**: Anlegen und Löschen verlangen
   immer den Step-up (ohne TOTP das Passwort); als Beweis für einen Step-up zählt ein
@@ -1448,7 +1487,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
 | Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion; App-Token mit Anfrageschlüssel nur mit Signatur des Geräts | `step-up-db`, `session-version-db`, `session-idle-db`, `request-proof-db` |
-| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter, mit `REQUIRE_SECOND_FACTOR=all` für alle), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für alle Konten, Vorgabe `REQUIRE_SECOND_FACTOR=all`), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
 | Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |

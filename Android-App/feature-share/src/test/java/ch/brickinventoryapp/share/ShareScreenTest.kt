@@ -24,7 +24,6 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,7 +57,6 @@ import java.time.Duration
  *      ShareResult.Failure as Other (not by Outcome.Failure.transient) → red there too (no offline hint)
  *   M  ShareScreen without the collection switcher → red „two parts of the collection …“
  *   J  GuestGallery.theme filter calling search instead → red „theme and sort go to the server …“
- *   N  ReceivedViewModel.removeAll() calling [then] before the removals → red „sign-out with the shares …“
  *      (signed out while the share still stood)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -178,16 +176,6 @@ class ShareScreenTest {
         compose.onNodeWithText(guest.text(R.string.share_remove_title)).assertExists()
         compose.onNode(hasText(guest.text(R.string.share_remove)) and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, guest.removed)
-    }
-
-    @Test
-    fun `sign-out with the shares ends each one at its server before the account leaves`() {
-        val vm = ReceivedViewModel(server)
-        var leftWith: List<String>? = null
-        vm.removeAll { leftWith = server.shares.value.map { it.id } }
-        compose.waitForIdle()
-        assertEquals(listOf("remove s1"), server.calls.filter { it.startsWith("remove") })
-        assertEquals("the account left only after every share", emptyList<String>(), leftWith)
     }
 
     @Test

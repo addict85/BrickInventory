@@ -1,4 +1,4 @@
-import { buildArea, bound, type Inspect } from '../infra/area';
+import { bindAll, buildArea, type Inspect } from '../infra/area';
 import * as counter from './counter';
 import { access, type ThrottleDependencies, type ThrottleContext } from './context';
 
@@ -11,14 +11,7 @@ export function createThrottle(a: ThrottleDependencies, inspect?: Inspect<Thrott
     a,
     access,
     (k: ThrottleContext) => ({
-      counterState: bound(k)(counter.counterState),
-      countAttempt: bound(k)(counter.countAttempt),
-      reserve: bound(k)(counter.reserve),
-      releaseSlot: bound(k)(counter.releaseSlot),
-      forgetCounter: bound(k)(counter.forgetCounter),
-      countInWindow: bound(k)(counter.countInWindow),
-      cleanUp: bound(k)(counter.cleanUp),
-      oncePerDay: bound(k)(counter.oncePerDay),
+      ...bindAll(k, counter),
       hourlyState: k.counter.hourlyState,
       countHour: k.counter.countHour,
       claimApiBudget: k.apiBudget.claim,

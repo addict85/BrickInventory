@@ -1,156 +1,145 @@
-# Einstieg für Prüfende
+# Leitfaden für Prüfende
 
-Diese Seite ist der kürzeste Weg durch das Repository für eine Code-, Architektur- oder
-Sicherheitsprüfung. Jede Aussage hier verweist auf die Datei, die Zeile oder den Test, der sie
-belegt; die ausführliche Fassung steht jeweils dort, wohin der Verweis führt. Zeilennummern
-gelten für den Stand dieser Seite (17.12.2026); verschiebt sich eine Zeile, führt der genannte
-Name (Funktion, Test) weiter.
+Der kürzeste Weg durch das Repository für eine Prüfung von Architektur, Sicherheit, Bedienbarkeit
+und Leistung. Jede Aussage nennt ihren Beleg: Datei und Zeile, Test oder Messwert. Zeilenangaben
+gelten für den Stand vom 20.12.2026; verschiebt sich eine Zeile, führt der genannte Name weiter.
 
-## In fünf Minuten ausprobieren
+| Thema | Vertiefung |
+|---|---|
+| Bedrohungsmodell und alle Massnahmen | [`docs/SICHERHEIT.md`](SICHERHEIT.md), App-Seite [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.md) |
+| Abläufe (Anmeldung, Kopplung, Signatur, Freigabe) | [`docs/security-flows.md`](security-flows.md) |
+| Selbstbewertung OWASP ASVS 4.0.3, Stufe 2 | [`docs/ASVS-L2.md`](ASVS-L2.md) |
+| Usability-Test (Protokoll, SUS, Auswertung) | [`docs/USABILITY-TEST.md`](USABILITY-TEST.md) |
+| Barrierefreiheit der App (TalkBack) | [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.md) |
+
+## Demo starten
 
 ```bash
 cd Web-App
-npm ci --ignore-scripts && npm rebuild esbuild
-# PostgreSQL mit einem Benutzer, der Datenbanken anlegen darf, z. B.:
+npm ci --ignore-scripts && npm rebuild esbuild && npm run build
 docker run -d --name bim-demo-pg -e POSTGRES_PASSWORD=demo -p 5432:5432 postgres:18-alpine
 DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo
 ```
 
-[`Web-App/scripts/ops/demo.js`](../Web-App/scripts/ops/demo.js) legt die Datenbank
-`brickinventory_demo` neu an, führt die Migrationen aus und startet den gebauten Server unter
-`http://localhost:3000` mit drei Konten (Passwort jeweils `Demo-Passwort-2026`):
+[`scripts/ops/demo.js`](../Web-App/scripts/ops/demo.js) legt `brickinventory_demo` neu an, führt
+die Migrationen aus und startet `dist/server.js` unter `http://localhost:3000`. Passwort aller
+Konten: `Demo-Passwort-2026`.
 
-| Konto | Zweck |
+| Konto | Inhalt |
 |---|---|
 | `demo` | 300 erfundene Sets mit Kaufpreis, Lagerort und einem Jahr Preisverlauf |
-| `leer` | leere Zustände, erster Eindruck |
+| `leer` | leere Zustände |
 | `admin` | Verwalter mit zweitem Faktor; TOTP-Geheimnis und ein Wiederherstellungscode stehen auf der Konsole |
 
-Mit `NODE_ENV=production` verweigert das Skript den Start; Ctrl+C löscht die Datenbank wieder
-(`--keep` behält sie). Einzelheiten: [`Web-App/README.md`](../Web-App/README.md#demo-mit-beispieldaten).
+`NODE_ENV=production` verweigert das Skript; Ctrl+C löscht die Datenbank (`--keep` behält sie).
+Die Demo verlangt den zweiten Faktor nur vom Verwalter (`REQUIRE_SECOND_FACTOR=admins`, im Betrieb
+gilt `all`).
 
-## Architektur auf einen Blick
+## Architektur in Kürze
 
-```mermaid
-flowchart LR
-  subgraph Clients
-    B[Browser<br/>Vanilla-JS, CSP + Trusted Types]
-    A[Android-App]
-  end
-  subgraph Host["Docker Compose (Web-App/compose.yaml)"]
-    C[Caddy<br/>TLS, eigene CA oder ACME]
-    W["app (ROLE=web)<br/>Express 5, /api/v2"]
-    J["jobs (ROLE=jobs)<br/>Auftragstabelle, SKIP LOCKED"]
-    M["migration<br/>einmal je Start"]
-    P[("PostgreSQL 18<br/>Row-Level Security<br/>Rollen: app, jobs, system,<br/>system_web, migration")]
-  end
-  X[(Rebrickable, BrickLink,<br/>Brickset, LEGO, EZB)]
-  B -- HTTPS --> C
-  A -- "HTTPS, Pin der eigenen CA,<br/>signierte Anfragen" --> C
-  C --> W
-  W -- "Laufzeitrolle,<br/>Konto je Anfrage" --> P
-  J -- Jobs-Rolle --> P
-  M -- Migrationsrolle --> P
-  J -- "fetch.ts, Host-Liste" --> X
-  W -- "Bild-Proxy, Suche, Host-Liste" --> X
-
-  subgraph Android["Android-App (Gradle-Module)"]
-    direction TB
-    app[app] --> feat["feature-*"] --> state["core-state"] --> dataapi[core-data-api]
-    areas["core-data-account, -collection,<br/>-parts, -finances (Repositories)"] -.implementiert.-> dataapi
-    sync["core-data-sync<br/>(Ausgang)"] & share["core-data-share<br/>(Freigaben)"] -.implementiert.-> dataapi
-    areas & sync & share --> data[core-data]
-    data -.implementiert.-> dataapi
-    data --> net[core-network] & sec[core-security] & off["core-offline<br/>(Room + SQLCipher)"] & contract[core-contract]
-  end
-
-  subgraph Shared["shared/ (Vertrag und gemeinsame Werte)"]
-    Z["Zod-Schemas<br/>Web-App/src/contract"] -- "npm run contract" --> O[docs/openapi-v2.json]
-    O -- erzeugt --> contract
-    AI[shared/app-interface.json] -- "prüft Server" --> Z
-    T["design-tokens, password-rule,<br/>color-/category-words"] -- erzeugt --> Both[CSS / JS / Kotlin]
-  end
-```
-
-- **Zwei Prozesse, eine Datenbank.** `app` beantwortet Anfragen, `jobs` arbeitet die Tabelle
-  `jobs` ab; beide aus demselben Image, getrennt über `ROLE`
-  ([`Web-App/compose.yaml`](../Web-App/compose.yaml), Abschnitt „Web- und Job-Prozess“ in
-  [`Web-App/README.md`](../Web-App/README.md#web--und-job-prozess)).
-- **Schichten im Server** und wo was hingehört:
+- **Web-App:** Node 26, Express 5, TypeScript strict, PostgreSQL 18. Ein Image, zwei Prozesse:
+  `app` (`ROLE=web`, HTTP) und `jobs` (`ROLE=jobs`, Auftragstabelle mit `FOR UPDATE SKIP LOCKED`),
+  davor Caddy für TLS ([`compose.yaml`](../Web-App/compose.yaml)). Schichten und Bereiche:
   [`Web-App/docs/architecture.md`](../Web-App/docs/architecture.md); die Importregeln prüft
-  dependency-cruiser (`npm run deps`, [`Web-App/.dependency-cruiser.cjs`](../Web-App/.dependency-cruiser.cjs)).
-- **Android-Module** und ihre erlaubten Kanten:
-  [`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.md), geprüft von
-  `moduleEdgesCheck` ([`ModuleEdges.kt`](../Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt)).
-  Regeln, die kein Werkzeug prüft: [`Android-App/INVARIANTEN.md`](../Android-App/INVARIANTEN.md).
-- **Gemeinsamer Vertrag:** Was beide Apps gleich beantworten müssen und was daraus erzeugt wird:
+  dependency-cruiser ([`.dependency-cruiser.cjs`](../Web-App/.dependency-cruiser.cjs)).
+- **Vertrag zuerst:** Zod-Schemas in `Web-App/src/contract` erzeugen
+  [`openapi-v2.json`](../Web-App/docs/openapi-v2.json), daraus die Kotlin-Typen der App
+  (`npm run contract`; die CI bricht bei einer Abweichung ab). Gemeinsame Werte:
   [`shared/README.md`](../shared/README.md).
+- **Android-App:** Kotlin, Compose, Hilt; 32 Gradle-Module (`app`, `core-*`, `feature-*`) mit
+  erlaubten Kanten, die `moduleEdgesCheck` prüft
+  ([`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.md)). Offline-Ablage in Room mit
+  SQLCipher, Änderungen über einen Ausgang ([`Android-App/docs/outbox.md`](../Android-App/docs/outbox.md)).
+  Regeln, die kein Werkzeug prüft: [`Android-App/INVARIANTEN.md`](../Android-App/INVARIANTEN.md).
 
-## Die wichtigsten Sicherheitsentscheide
+Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 
-Das vollständige Bedrohungsmodell mit allen Massnahmen steht in
-[`docs/SICHERHEIT.md`](SICHERHEIT.md), die App-Seite in
-[`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.md).
+| ADR | Entscheid |
+|---|---|
+| [0001](../Web-App/docs/adr/0001-frontend-stays-javascript.md) · [0009](../Web-App/docs/adr/0009-frontend-without-framework.md) | Oberfläche in JavaScript mit JSDoc-Typen, ohne Framework |
+| [0002](../Web-App/docs/adr/0002-inventory-owns-stock-tables.md) | Der Bestand gehört einem Bereich |
+| [0003](../Web-App/docs/adr/0003-two-pdf-libraries.md) | Zwei PDF-Bibliotheken |
+| [0004](../Web-App/docs/adr/0004-german-names-that-stay.md) · [0005](../Web-App/docs/adr/0005-trash-kinds-english.md) · [0006](../Web-App/docs/adr/0006-wire-names-outside-the-rule.md) | Deutsche Werte, die gespeichert oder auf der Leitung bleiben |
+| [0007](../Web-App/docs/adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis |
+| [0008](../Web-App/docs/adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
+| [0010](../Web-App/docs/adr/0010-web-processes.md) | Getrennte Web- und Jobs-Prozesse |
+| [0011](../Web-App/docs/adr/0011-request-signing.md) | Signierte Anfragen der App |
+| [0012](../Web-App/docs/adr/0012-contract-first-api.md) | Vertrag zuerst |
+| [0013](../Web-App/docs/adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen (ETag) und gebündelter Ausgang |
 
-| # | Entscheid | Code | Beweis (Test) |
+## Sicherheitsentscheide mit Beleg
+
+| # | Entscheid | Code | Beleg |
 |---|---|---|---|
-| 1 | **Zeilenschutz in der Datenbank statt nur im Code:** jede Anfrage läuft im Kontext ihres Kontos, PostgreSQL-RLS filtert die Zeilen; ein Prozess, dessen Rolle RLS umgehen würde (Eigentümerin, `BYPASSRLS`, Superuser), startet im Betrieb nicht, ausser mit dem jeweiligen Schalter (`DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS`, `DB_ALLOW_WEB_ACCOUNT_ASSERT`). | [`accountContext.ts` `asWebRequest`](../Web-App/src/infra/accountContext.ts#L65), [`startup/database.ts` `warnAtRowSecurityBypass`](../Web-App/startup/database.ts#L42) | [`rls-coverage-db`](../Web-App/test/db/rls-coverage-db.test.js), [`idor-matrix-db`](../Web-App/test/security/idor-matrix-db.test.js), [`foreign-account-all-routes-db`](../Web-App/test/security/foreign-account-all-routes-db.test.js) |
-| 2 | **Getrennte Datenbankrollen ohne Superuser:** Migration besitzt das Schema, Laufzeit- und Jobs-Rolle nur Zeilen (`NOBYPASSRLS`), nur die Systemrolle am Zeilenschutz vorbei. | [`postgres/app-role.sh`](../Web-App/postgres/app-role.sh#L314), [`warnAtSuperuser`](../Web-App/startup/database.ts#L27) | [`roles-separation-db`](../Web-App/test/db/roles-separation-db.test.js), [`db-role-db`](../Web-App/test/db/db-role-db.test.js) |
-| 3 | **Passwörter mit argon2id** (64 MiB, t=3), alte bcrypt-Hashes werden beim Anmelden ersetzt. | [`passwordHash.ts`](../Web-App/src/account/credentials/passwordHash.ts#L9) | [`admin-hash-rounds-db`](../Web-App/test/account/admin-hash-rounds-db.test.js), [`login-time-equal-db`](../Web-App/test/login/login-time-equal-db.test.js) |
-| 4 | **Zweiter Faktor:** TOTP-Geheimnis mit dem Datenschlüssel verschlüsselt, Wiederherstellungscodes nur als HMAC je Konto; Pflicht für Verwalter. | [`secondFactor.ts`](../Web-App/src/factors/secondFactor.ts#L96) (HMAC), [`#L131`](../Web-App/src/factors/secondFactor.ts#L131) (Verschlüsselung) | [`second-factor-db`](../Web-App/test/login/second-factor-db.test.js), [`secrets-encrypted-db`](../Web-App/test/security/secrets-encrypted-db.test.js), [`admin-second-factor-db`](../Web-App/test/account/admin-second-factor-db.test.js) |
-| 5 | **Step-up für alles Dauerhafte:** E-Mail, Passwort, Faktor, Löschen und jeder neue Zugang (Token, QR, Passkey, Haushalt, Freigabe) verlangen einen frischen Beweis. | [`docs/SICHERHEIT.md`](SICHERHEIT.md#anmeldung-und-sitzung-2-3) | [`step-up-db`](../Web-App/test/login/step-up-db.test.js) |
-| 6 | **Host- und Origin-Prüfung** gegen DNS-Rebinding und CSRF, zusätzlich zu `SameSite=Strict` und `__Host-`-Cookie. | [`origin.ts` `onlyOwnOrigin`](../Web-App/src/http/origin.ts#L29), [`onlyOwnHost`](../Web-App/src/http/origin.ts#L64) | [`origin`](../Web-App/test/security/origin.test.js) |
-| 7 | **CSP ohne `unsafe-inline`, mit Trusted Types:** Markup nur über eine Policy, Bilder nur über den eigenen Proxy. | [`startup/app.ts`](../Web-App/startup/app.ts#L179) | [`trusted-types-browser`](../Web-App/test/security/trusted-types-browser.test.js), [`xss-views-browser`](../Web-App/test/security/xss-views-browser.test.js), [`csp-report`](../Web-App/test/security/csp-report.test.js) |
-| 8 | **Ein Weg nach aussen (SSRF):** nur https, feste Host-Liste für Start und jede Umleitung, Byte- und Zeitgrenzen. | [`foreignAddresses.ts` `hostAllowed`](../Web-App/src/infra/foreignAddresses.ts#L34), [`fetch.ts`](../Web-App/src/infra/fetch.ts) | [`redirects`](../Web-App/test/clients/redirects.test.js), [`fetch-helper`](../Web-App/test/clients/fetch-helper.test.js) |
-| 9 | **Startverbote im Betrieb:** Platzhalter- oder kurzes Sitzungsgeheimnis, Beispiel-DB-Passwort, fehlende `APP_BASE_URL`, Reset-Links im Log beenden den Start. | [`configChecks.ts` `startBans`](../Web-App/src/infra/configChecks.ts#L59), [`sessionSecretRule`](../Web-App/src/infra/configChecks.ts#L109) | [`start-bans`](../Web-App/test/ops/start-bans.test.js) |
-| 10 | **App-Zugänge an das Gerät gebunden:** ein Keystore-Schlüssel mit Key Attestation signiert jede Anfrage eines gebundenen Zugangs, ein kopierter Token allein reicht dann nicht; ab `REQUEST_PROOF_REQUIRED_FROM` gilt das für jeden App-Zugang. | [`RequestKey.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt), [`RequestProof.kt`](../Android-App/core-network/src/main/java/ch/brickinventoryapp/network/util/RequestProof.kt) | [`request-proof-db`](../Web-App/test/devices/request-proof-db.test.js), [`RequestKeyBindingTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/RequestKeyBindingTest.kt) |
-| 11 | **Android nur über HTTPS, eigene CA nur für den eigenen Server:** kein Klartext, Vertrauen in die Wurzel über den Fingerabdruck aus dem QR-Code. | [`network_security_config.xml`](../Android-App/app/src/main/res/xml/network_security_config.xml), [`PinTrust.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt) | [`NetworkSecurityTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/NetworkSecurityTest.kt), [`CertificatePinTest`](../Android-App/feature-login/src/test/java/ch/brickinventoryapp/login/CertificatePinTest.kt) |
-| 12 | **Lieferkette:** Actions per SHA, zizmor, signierte Images (cosign, SLSA-Provenance, SBOM), Freigabe-Environments nur von `main`. | [`.github/zizmor.yml`](../.github/zizmor.yml), [`release-guard.js`](../.github/scripts/release-guard.js), [`check-image.sh`](../Web-App/scripts/check-image.sh) | [`release-paths.test.js`](../Android-App/tools/release-paths.test.js), Abschnitt [„Lieferkette“](SICHERHEIT.md#lieferkette-5) |
+| 1 | **Zeilenschutz in PostgreSQL:** Jede Anfrage weist ihr Konto mit dem Klartext von Sitzung oder Token nach (`prove_account`); RLS filtert. Ein Prozess, dessen Rolle RLS umgeht, startet im Betrieb nicht. | [`asWebRequest`](../Web-App/src/infra/accountContext.ts#L66), [`warnAtRowSecurityBypass`](../Web-App/startup/database.ts#L39), [`checkAccountProof`](../Web-App/startup/database.ts#L55) | `rls-coverage-db`, `idor-matrix-db`, `foreign-account-all-routes-db`, `account-proof-db` |
+| 2 | **Rollen ohne Superuser:** Migration besitzt das Schema; `brickinventory_app` und `brickinventory_jobs` sind `NOBYPASSRLS`; Arbeit über Konten läuft als `brickinventory_system_web` (nur `sys_*`-Funktionen, Migrationen 0220–0225) bzw. `brickinventory_system_jobs` (Policy `system_jobs` je Tabelle). Der Start prüft beide. | [`app-role.sh`](../Web-App/postgres/app-role.sh#L361), [`WEB_TABLES`](../Web-App/postgres/app-role.sh#L176), [`JOBS_TABLES`](../Web-App/postgres/app-role.sh#L227), [`checkJobsSystemRole`](../Web-App/startup/database.ts#L80), [`checkWebSignInTables`](../Web-App/startup/database.ts#L97) | `roles-separation-db`, `db-role-db`, `system-role-web-db`, `system-role-jobs-db` |
+| 3 | **Passwörter mit argon2id** (64 MiB, t=3, p=1); bcrypt-Hashes werden beim Anmelden ersetzt. | [`ARGON2_COST`](../Web-App/src/account/credentials/passwordHash.ts#L9) | `admin-hash-rounds-db`, `login-time-equal-db` |
+| 4 | **Zweiter Faktor für alle Konten** (Vorgabe `REQUIRE_SECOND_FACTOR=all`); TOTP-Geheimnis mit dem Datenschlüssel verschlüsselt, Wiederherstellungscodes als HMAC je Konto. | [`factorDefault`](../Web-App/src/infra/config.ts#L258), [`hashCode`](../Web-App/src/factors/secondFactor.ts#L96), [`encrypt`](../Web-App/src/factors/secondFactor.ts#L131) | `second-factor-db`, `admin-second-factor-db`, `secrets-encrypted-db` |
+| 5 | **Step-up für alles Dauerhafte:** E-Mail, Passwort, Faktor, Löschen und jeder neue Zugang (Token, QR, Passkey, Haushalt, Freigabe). | [`requireStepUp`](../Web-App/src/account/http/stepUp.ts#L15) | `step-up-db` |
+| 6 | **Host- und Origin-Prüfung** gegen CSRF und DNS-Rebinding, zusätzlich `SameSite=Strict` und `__Host-`-Cookie. | [`onlyOwnOrigin`](../Web-App/src/http/origin.ts#L29), [`onlyOwnHost`](../Web-App/src/http/origin.ts#L64) | `origin` |
+| 7 | **CSP ohne `unsafe-inline`, mit Trusted Types;** fremde Bilder nur über den eigenen Proxy. Caddy setzt auf eigene Antworten `default-src 'none'`. | [`startup/app.ts`](../Web-App/startup/app.ts#L168), [`Caddyfile`](../Web-App/Caddyfile) | `trusted-types-browser`, `xss-views-browser`, `csp-report`, `hsts` |
+| 8 | **Ein Weg nach aussen (SSRF):** nur https, feste Host-Liste für Start und jede Umleitung, Byte- und Zeitgrenzen. | [`hostAllowed`](../Web-App/src/infra/foreignAddresses.ts#L32), [`fetchHttps`](../Web-App/src/infra/fetch.ts#L229) | `redirects`, `fetch-helper` |
+| 9 | **Startverbote im Betrieb:** Platzhalter- oder kurzes Sitzungsgeheimnis, Beispiel-DB-Passwort, fehlende `APP_BASE_URL`; `HSTS_PRELOAD` nur mit Subdomains und einem Jahr. | [`startBans`](../Web-App/src/infra/configChecks.ts#L60), [`sessionSecretRule`](../Web-App/src/infra/configChecks.ts#L112), [`checkHstsPreload`](../Web-App/src/infra/config.ts#L261) | `start-bans`, `hsts` |
+| 10 | **Bremse am Rand:** Caddy lässt je Client-Adresse 120 Anfragen pro Minute auf die offenen Anmeldepfade, Rumpf höchstens 16 KB; feinere Grenzen bleiben im Server. | [`Caddyfile`](../Web-App/Caddyfile#L49) | `caddy-login-brake` |
+| 11 | **App-Zugänge gerätegebunden:** Ein Keystore-Schlüssel mit Key Attestation signiert jede Anfrage; ab `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe 2027-02-01) gilt das für jeden App-Zugang. Im Browser angelegte Tokens enden nach `WEB_TOKEN_MAX_DAYS` (30 Tage). | [`REQUEST_PROOF_DEFAULT_DAY`](../Web-App/src/infra/configEnvironment.ts#L42), [`webTokenMaxDays`](../Web-App/src/infra/config.ts#L311), [`RequestKey.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt) | `request-proof-db`, [`RequestKeyBindingTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/RequestKeyBindingTest.kt) |
+| 12 | **Android nur über HTTPS;** eigene CA nur für den eigenen Server, Wurzel über den Fingerabdruck im QR-Code. | [`network_security_config.xml`](../Android-App/app/src/main/res/xml/network_security_config.xml), [`PinTrust.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt) | [`NetworkSecurityTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/NetworkSecurityTest.kt), [`CertificatePinTest`](../Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificatePinTest.kt) |
+| 13 | **Daten auf dem Gerät:** strenge Sperre (Schlüssel nur nach Authentisierung) neu installiert mit Displaysperre an; Pins und Schalter unter einem Siegel, das nur entsperrt entsteht. | [`settleDefault`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt#L96), [`TrustCipher.seal`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt#L62) | [`StrictLockTest`](../Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt), [`TrustSealTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/TrustSealTest.kt), [`LogoutCleansEverythingTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/LogoutCleansEverythingTest.kt) |
+| 14 | **Lieferkette:** Actions per SHA, zizmor, signierte Images (cosign, SLSA-Provenance, SBOM), Freigaben nur von `main`. | [`.github/zizmor.yml`](../.github/zizmor.yml), [`release-guard.js`](../.github/scripts/release-guard.js), [`check-image.sh`](../Web-App/scripts/ops/check-image.sh) | [`release-paths.test.js`](../Android-App/tools/release-paths.test.js) |
+
+## Leistung: Budgets und Messwerte
+
+- **API-Latenz:** p95 bei 5000 Sets und 100 000 Teilen, CI-Job `perf-budget`: Galerie 500 ms,
+  Galerie nach Wert 700 ms, GuV 1500 ms, Finanzübersicht 2000 ms, Export 5000 ms
+  ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Gemessen am 19.12.2026:
+  26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78). Am 20.12.2026 lokal:
+  GuV p95 rund 500 ms (vorher 2900), Finanzübersicht rund 500 ms (vorher 2900)
+  ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
+- **Browser:** Lighthouse gegen die Demo, angemeldet: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für
+  Galerie, Finanzen, Setdetail ([`lighthouserc.json`](../Web-App/lighthouserc.json)).
+- **Server:** bedingte Listen mit starkem ETag und `304`
+  ([`listTag`](../Web-App/src/http/conditionalList.ts#L6), `list-conditional-db`); gespeicherte
+  Setbewertung (Migration 0212); höchstens 15 Verbindungen je Prozess
+  ([`DEFAULT_POOL`](../Web-App/db/database.ts#L52)).
+- **App:** Ausgang gebündelt, höchstens 50 Posten je Anfrage, Reihenfolge je Eintrag
+  ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts#L10), `outbox-batch-db`,
+  [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
+  Makrobenchmarks mit 20 000 Teilen gegen Schwellen
+  ([`benchmark-thresholds.json`](../Android-App/baselineprofile/benchmark-thresholds.json));
+  warum ohne Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
 
 ## Bewusst getragene Restrisiken
 
-Alle stehen mit ihrer ausgleichenden Kontrolle in
-[`docs/SICHERHEIT.md` → Bekannte Restrisiken](SICHERHEIT.md#bekannte-restrisiken) und in der
-Tabelle [„Ausgleichende Kontrollen im Überblick“](SICHERHEIT.md#ausgleichende-kontrollen-im-überblick).
-Die gewichtigsten:
+Vollständig mit ausgleichender Kontrolle:
+[`docs/SICHERHEIT.md` → Bekannte Restrisiken](SICHERHEIT.md#bekannte-restrisiken); App-seitig
+[`INVARIANTEN.md` → Bewusst getragen](../Android-App/INVARIANTEN.md#bewusst-getragen).
 
-- **Erbeutete Sitzung:** liest und ändert die Sammlung, solange sie lebt; Übernahme und
-  Festsetzen verhindert der Step-up.
-- **Step-up ohne zweiten Faktor ist das Passwort:** Phishing von Sitzung und Passwort zusammen
-  besteht ihn; die Oberfläche empfiehlt deshalb TOTP oder Passkey.
-- **Verwalter setzen jedes Konto zurück:** nur erkennbar (24-Stunden-Ankündigung, Mails,
-  anfügbares Verwaltungsprotokoll), nicht verhinderbar.
-- **Datenschlüssel auf demselben Rechner:** schützt Sicherungen von `data/`, nicht einen
-  übernommenen Rechner.
-- **Erste Kopplung des Wurzelzertifikats im Browser:** Abgleich des Fingerabdrucks von Hand; die
-  App bekommt ihn über den QR-Code.
-- **Gemeinsamer Set-Katalog:** verrät, dass jemand auf dem Server ein Set erfasst hat.
-
-App-seitig getragene Entscheide: [`Android-App/INVARIANTEN.md` → Bewusst getragen](../Android-App/INVARIANTEN.md#bewusst-getragen).
+- **Erbeutete Sitzung** liest und ändert die Sammlung, solange sie lebt; Dauerhaftes verlangt den Step-up.
+- **Step-up ohne zweiten Faktor ist das Passwort**, wenn ein Betreiber `REQUIRE_SECOND_FACTOR=admins` setzt.
+- **Verwalter setzen jedes Konto zurück:** erkennbar (Ankündigung, Mails, Protokoll), nicht verhinderbar.
+- **Datenschlüssel auf demselben Rechner:** schützt Sicherungen, nicht einen übernommenen Host.
+- **Code im Web-Prozess** kann über die `sys_*`-Funktionen Konto für Konto handeln, aber keine Liste aller Hashes ziehen.
+- **Erste Kopplung der eigenen CA im Browser:** Fingerabdruck von Hand; die App bekommt ihn per QR-Code.
+- **Ältere App-Fassungen:** Gast-Links mit Klartext-Token (`t=`) öffnen bis 2027-03-01, unsignierte Zugänge bis 2027-02-01.
 
 ## Alle Prüfungen ausführen
-
-Dieselben Befehle wie in der CI ([`CLAUDE.md`](../CLAUDE.md#prüfen-vor-dem-push),
-[`CONTRIBUTING.md`](../CONTRIBUTING.md)):
 
 ```bash
 # Web-App (in Web-App/)
 npm run lint && npm run format:check && npm run deps
 npm run typecheck && npm run typecheck:frontend && npm run typecheck:tests
-TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest REQUIRE_DB=1 npm test
-# Chrome über CHROME_BIN; ohne Chrome nur ausdrücklich mit SKIP_BROWSER=1
+TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest REQUIRE_DB=1 \
+  CHROME_BIN=/usr/bin/chromium npm test        # ohne Chrome nur mit SKIP_BROWSER=1
+node scripts/test-run.js test/security          # ein Bereich einzeln
 
 # Android-App (in Android-App/)
 ./gradlew testDebugUnitTest detekt :app:lintRelease moduleEdgesCheck koverVerifyApp
+./gradlew :core-security:pitest :core-network:pitest :core-offline:pitest \
+  :core-data-sync:pitest :core-auth:pitest :core-data:pitest
 ```
 
-`REQUIRE_DB=1` ist Pflicht: Ohne die Variable überspringen sich die Datenbank-Tests, und ein
-grüner Lauf belegt nichts. Der Benutzer von `TEST_DATABASE_URL` braucht `CREATEDB`. Wie die
-Suite aufgebaut ist und was jede Variable tut: Abschnitt „Tests“ in
-[`Web-App/README.md`](../Web-App/README.md#tests); CI, Mutationstests und Abhängigkeiten der App:
-[`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
-
-Was die Werkzeuge statt Tests prüfen (Biome mit `Web-App/biome/*.grit`, dependency-cruiser,
-TypeScript strict, detekt, Android-Lint mit Warnungen als Fehler, `moduleEdgesCheck`, zizmor),
-steht in [`CLAUDE.md`](../CLAUDE.md#tests). Jeder Test nennt im Kopf seine **Gegenprobe**: was
-absichtlich kaputt gemacht wurde und welcher Teil dann rot war.
+`REQUIRE_DB=1` ist Pflicht: Ohne die Variable überspringen sich die Datenbanktests. Der Benutzer
+von `TEST_DATABASE_URL` braucht `CREATEDB`. Was Werkzeuge statt Tests prüfen (Biome mit
+`biome/*.grit`, dependency-cruiser, `scripts/checks/*`, detekt, Lint mit Warnungen als Fehler,
+`moduleEdgesCheck`, zizmor): [`Web-App/docs/checks.md`](../Web-App/docs/checks.md),
+[`Android-App/docs/CI.md`](../Android-App/docs/CI.md). Jeder Test nennt im Kopf seine
+**Gegenprobe**: was absichtlich kaputt gemacht wurde und welcher Teil dann rot war.

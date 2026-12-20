@@ -1,6 +1,6 @@
 /** Sets and purchases belong to the inventory (docs/architecture.md); the areas above write via this. */
 import type { AcquisitionKind } from './readPort';
-import { bound } from '../infra/area';
+import { bindAll, bound } from '../infra/area';
 import * as acquisitions from './repository/acquisitions';
 import * as shared from './repository/shared';
 import * as purchases from './repository/purchases';
@@ -24,8 +24,8 @@ async function change(k: InventoryContext, kind: AcquisitionKind, id: number, ac
 }
 
 export const writePaths = (k: InventoryContext) => ({
-  createSet: bound(k.db, shared.createSet),
-  setNewest: bound(k.db, purchases.setNewest),
+  ...bindAll(k.db, shared, ['createSet']),
+  ...bindAll(k.db, purchases, ['setNewest']),
   acquisition: {
     inWriteScope: bound(k.db, acquisitions.entryInWriteField),
     change: bound(k)(change),

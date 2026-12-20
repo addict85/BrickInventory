@@ -141,8 +141,23 @@ function settleOlder(file: string, previous: string, own: boolean, older: { f: s
 
 /** Order: DATA_KEY, the own file, a key under a name from before (with a warning); if
  * everything is missing, the own file is created. Older keys that differ stop the start:
- * guessing would lock away whatever the other one encrypted. A key in data/ leaves it. */
+ * guessing would lock away whatever the other one encrypted. A key in data/ leaves it.
+ * The server start asks existingDataKey() first (startup/database.ts prepareDataKey). */
 export function dataKey(): Buffer {
+  const k = existingDataKey();
+  if (k) return k;
+  const file = keyFile();
+  // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
+  if (file.startsWith('/run/secrets/'))
+    throw new Error(
+      `Docker secret ${file} missing: compose.data-key-secret.yaml expects ./secrets/data_key (UPGRADE.md#datenschluessel-secret)`,
+    );
+  S.loaded = saveKey(file, crypto.randomBytes(32));
+  return S.loaded;
+}
+
+/** The key if one exists anywhere dataKey() looks, without creating one. */
+export function existingDataKey(): Buffer | null {
   if (S.loaded) return S.loaded;
   const env = config().dataKey;
   if (env) {
@@ -164,18 +179,10 @@ export function dataKey(): Buffer {
     throw new Error(
       `two different data keys: ${file} and ${differing.f}. Keep the valid one, remove the other (UPGRADE.md).`,
     );
-  if (k) {
-    settleOlder(file, previous, own !== null, older, k);
-    S.loaded = k;
-    return k;
-  }
-  // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
-  if (file.startsWith('/run/secrets/'))
-    throw new Error(
-      `Docker secret ${file} missing: compose.data-key-secret.yaml expects ./secrets/data_key (UPGRADE.md#datenschluessel-secret)`,
-    );
-  S.loaded = saveKey(file, crypto.randomBytes(32));
-  return S.loaded;
+  if (!k) return null;
+  settleOlder(file, previous, own !== null, older, k);
+  S.loaded = k;
+  return k;
 }
 
 /** The previous key of a rotation: what only it opens stays readable until startup

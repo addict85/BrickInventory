@@ -14,6 +14,8 @@
  *      one year, without subdomains”
  *   E  (30.11.2026) includeSubDomains always set again → red: “over TLS one year, without
  *      subdomains”; never set → red: “HSTS_INCLUDE_SUBDOMAINS=1 adds the subdomains”
+ *   F  (20.12.2026, not yet run) `preload` dropped from securityHeaders() → red: “HSTS_PRELOAD=1 adds preload”;
+ *      always appended → red: “HSTS_INCLUDE_SUBDOMAINS=1 adds the subdomains”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -101,6 +103,7 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
     withoutProxy: { TRUST_PROXY: 'false' },
     disabled: { TRUST_PROXY: '', HSTS_MAX_AGE: '0' },
     subdomains: { TRUST_PROXY: '', HSTS_INCLUDE_SUBDOMAINS: '1' },
+    preload: { TRUST_PROXY: '', HSTS_INCLUDE_SUBDOMAINS: '1', HSTS_PRELOAD: '1' },
   }))
     await t.test(`Server ${name}`, async st => {
       const hole = await startServer(st, env);
@@ -120,6 +123,10 @@ test('HSTS only over TLS', { concurrency: 1, timeout: 180_000 }, async t => {
   await t.test('HSTS_INCLUDE_SUBDOMAINS=1 adds the subdomains', async () => {
     assert.equal(k.subdomains.tls.get('strict-transport-security'), 'max-age=31536000; includeSubDomains');
     assert.equal(k.subdomains.without.get('strict-transport-security'), null);
+  });
+
+  await t.test('HSTS_PRELOAD=1 adds preload', async () => {
+    assert.equal(k.preload.tls.get('strict-transport-security'), 'max-age=31536000; includeSubDomains; preload');
   });
 
   await t.test('without TLS no header', async () => {

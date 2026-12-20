@@ -1,4 +1,4 @@
-import { bound, buildArea, readsTogether, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import * as queries from './queries';
 import * as service from './service';
 import * as manualMinifigs from './manualMinifigs';
@@ -13,10 +13,9 @@ export function createMinifigs(a: MinifigsDependencies, inspect?: Inspect<Minifi
     (k: MinifigsContext) => ({
       readMinifigs: bound(k)(readsTogether(queries.readMinifigs)),
       minifigStats: bound(k)(queries.computeMinifigStats),
-      readManualMinifigs: bound(k)(queries.readManualMinifigs),
-      partsOfMinifig: bound(k)(service.partsOfMinifig),
-      addManualMinifig: bound(k)(manualMinifigs.addManualMinifig),
-      updateManualMinifig: bound(k)(manualMinifigs.updateManualMinifig),
+      ...bindAll(k, queries, ['readManualMinifigs']),
+      ...bindAll(k, service),
+      ...bindAll(k, manualMinifigs, ['addManualMinifig', 'updateManualMinifig']),
       guardedMinifigWrite: bound(k)(manualMinifigs.guardedMinifigWrite),
       minifigStillAt: bound(k)(manualMinifigs.minifigStillAt),
       minifigAcquisitions: bound(k)(manualMinifigs.minifigAcquisitionsInScope),

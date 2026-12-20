@@ -1458,6 +1458,16 @@
               "name": "search",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
+              ]
             }
           ]
         }
@@ -1627,6 +1637,16 @@
               "name": "search",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
+              ]
             }
           ],
           "doc": [
@@ -1754,6 +1774,16 @@
               "default": "null",
               "doc": [
                 "/** Storage location — its own parameter, not part of the search (see server). */"
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
               ]
             }
           ]
@@ -2154,6 +2184,16 @@
               "name": "storage",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
+              ]
             }
           ],
           "doc": [
@@ -2330,6 +2370,16 @@
               "default": "null",
               "doc": [
                 "/** Storage location — its own parameter, not part of the search (see server). */"
+              ]
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
               ]
             }
           ],
@@ -2529,6 +2579,16 @@
               "name": "accounts",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-None-Match",
+              "name": "tag",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** The ETag of the page held offline; unchanged, the server answers 304 without a body. */"
+              ]
             }
           ],
           "doc": [
@@ -2812,6 +2872,22 @@
           ],
           "doc": [
             "/** Every own set, manual part and figure into the trash; never what a linked account holds. Step-up as for emptyTrash. */"
+          ]
+        },
+        {
+          "name": "postOutboxBatch",
+          "route": "POST /api/v2/outbox/batch",
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "doc": [
+            "/**",
+            " * The outbox's waiting edits in one request: each item is the single request it stands for, with its own",
+            " * Idempotency-Key, and gets its own status and body back (Reconcile, BatchSender).",
+            " */"
           ]
         }
       ],

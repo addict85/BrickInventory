@@ -47,6 +47,9 @@ internal data class InventoryRow(
     val shape: Int? = null,
 )
 
+/** What moves when a list changes: its revision (rows) and its state (the server's delivery). */
+internal data class ListMark(val revision: Long?, val state: Long?)
+
 /** When the server last delivered a list — for „Offline – Stand von …“. */
 @Entity(tableName = "stock_state", primaryKeys = ["area", "kind"])
 internal data class InventoryStatus(val area: String, val kind: String, val state: Long)
@@ -57,6 +60,13 @@ internal data class InventoryStatus(val area: String, val kind: String, val stat
  */
 @Entity(tableName = "stock_revision", primaryKeys = ["area", "kind"])
 internal data class InventoryRevision(val area: String, val kind: String, val revision: Long)
+
+/**
+ * The server's page tags (ETag) of a list, joined by line breaks (since version 8). A table of its own: writing
+ * them must not wake the observers of the rows or the state.
+ */
+@Entity(tableName = "stock_tag", primaryKeys = ["area", "kind"])
+internal data class InventoryTags(val area: String, val kind: String, val tags: String)
 
 /**
  * An outbox item; [id] rises and is the order of sending.
@@ -117,28 +127,8 @@ internal abstract class InventoryDao {
         condition: String?,
     ): List<InventoryRow>
 
-    @Query(FILTER)
-    abstract fun observeFilter(
-        area: String,
-        kind: String,
-        grams: String?,
-        search: String?,
-        theme: String?,
-        storageLocation: String?,
-        color: String?,
-        category: String?,
-        sparePart: Boolean?,
-        condition: String?,
-    ): Flow<List<InventoryRow>>
-
-    @Query("SELECT state FROM stock_state WHERE area = :area AND kind = :kind")
-    abstract fun observeStatus(area: String, kind: String): Flow<Long?>
-
     @Query("SELECT state FROM stock_state WHERE area = :area AND kind = :kind")
     abstract suspend fun state(area: String, kind: String): Long?
-
-    @Query("DELETE FROM stock WHERE area = :area AND kind = :kind")
-    abstract suspend fun deleteList(area: String, kind: String)
 
     @Insert
     abstract suspend fun addOne(rows: List<InventoryRow>)
@@ -157,9 +147,6 @@ internal abstract class InventoryDao {
 
     @Insert
     abstract suspend fun addGrams(rows: List<InventoryGrams>)
-
-    @Query("DELETE FROM stock_grams WHERE area = :area AND kind = :kind")
-    abstract suspend fun deleteGramsList(area: String, kind: String)
 
     @Query("DELETE FROM stock_grams WHERE area = :area AND kind = :kind AND `key` IN (:key)")
     abstract suspend fun deleteGramsKeys(area: String, kind: String, key: List<String>)
@@ -191,20 +178,24 @@ internal abstract class InventoryDao {
     @Query("SELECT revision FROM stock_revision WHERE area = :area AND kind = :kind")
     abstract fun observeRevision(area: String, kind: String): Flow<Long?>
 
+    /** Revision and state in one query: a write that moves both emits once, not twice. */
+    @Query(
+        "SELECT (SELECT revision FROM stock_revision WHERE area = :area AND kind = :kind) AS revision, " +
+            "(SELECT state FROM stock_state WHERE area = :area AND kind = :kind) AS state"
+    )
+    abstract fun observeMark(area: String, kind: String): Flow<ListMark>
+
     private suspend fun bump(area: String, kind: String) {
         if (raiseRevision(area, kind) == 0) firstRevision(InventoryRevision(area, kind, 1))
     }
 
-    /** All or nothing: a reader never sees a half-replaced list. The revision moves only when a row differs. */
+    /**
+     * All or nothing: a reader never sees a half-replaced list. An unchanged list writes no row, a changed one
+     * only its differences ([writeDifferences]): a periodic refresh of thousands of rows mostly changes none.
+     */
     @Transaction
     open suspend fun replace(area: String, kind: String, rows: List<InventoryRow>, state: Long?) {
-        val changed = read(area, kind) != rows
-        deleteList(area, kind)
-        addOne(rows)
-        if (changed) {
-            deleteGramsList(area, kind)
-            indexed(rows)
-        }
+        val changed = writeDifferences(area, kind, rows)
         if (state != null) setStatus(InventoryStatus(area, kind, state))
         if (changed) bump(area, kind)
     }
@@ -235,12 +226,17 @@ internal abstract class InventoryDao {
         if (changed) bump(area, kind)
     }
 
-    /**
-     * Bring the list to [rows] while writing only differences: a local
-     * edit usually changes one row, not hundreds. Positions see [positions].
-     */
+    /** Bring the list to [rows] while writing only differences: a local edit usually changes one row, not hundreds. */
     @Transaction
     open suspend fun syncRows(area: String, kind: String, rows: List<InventoryRow>) {
+        if (writeDifferences(area, kind, rows)) bump(area, kind)
+    }
+
+    /**
+     * Writes new, changed and gone rows of [rows] and their index pieces; true if any row differed. Positions
+     * follow [positions], so a staying row keeps its place and an unchanged row compares equal.
+     */
+    private suspend fun writeDifferences(area: String, kind: String, rows: List<InventoryRow>): Boolean {
         val old = read(area, kind).associateBy { it.key }
         val pos = positions(old.mapValues { it.value.position }, rows.map { it.key })
         val newValue = rows.mapIndexed { i, z -> z.copy(position = pos[i]) }
@@ -253,8 +249,23 @@ internal abstract class InventoryDao {
         val dropped = gone + search.map { it.key }
         if (dropped.isNotEmpty()) deleteGramsKeys(area, kind, dropped.toList())
         indexed(search + fresh)
-        if (gone.isNotEmpty() || known.isNotEmpty() || fresh.isNotEmpty()) bump(area, kind)
+        return gone.isNotEmpty() || known.isNotEmpty() || fresh.isNotEmpty()
     }
+
+    @Query("SELECT tags FROM stock_tag WHERE area = :area AND kind = :kind")
+    abstract suspend fun tags(area: String, kind: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun setTags(row: InventoryTags)
+
+    @Query("DELETE FROM stock_tag WHERE area = :area AND kind = :kind")
+    abstract suspend fun forgetTags(area: String, kind: String)
+
+    @Query("DELETE FROM stock_tag WHERE area != :area")
+    abstract suspend fun deleteOtherTags(area: String)
+
+    @Query("DELETE FROM stock_tag")
+    abstract suspend fun emptyTags()
 
     @Query("DELETE FROM stock WHERE area != :area")
     abstract suspend fun deleteOtherRows(area: String)
@@ -275,7 +286,7 @@ internal abstract class InventoryDao {
     abstract suspend fun emptyStates()
 }
 
-/** The query of [InventoryDao.filter] and [InventoryDao.observeFilter]; [grams] narrows by the index first. */
+/** The query of [InventoryDao.filter]; [grams] narrows by the index first. */
 private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = :kind
         AND (:grams IS NULL OR `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :grams AND area = :area AND kind = :kind))
         AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
@@ -338,8 +349,9 @@ internal interface HeldDao {
 @Database(
     entities = [
         InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class, InventoryRevision::class, InventoryGrams::class,
+        InventoryTags::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 internal abstract class InventoryDatabase : RoomDatabase() {
@@ -352,7 +364,7 @@ internal abstract class InventoryDatabase : RoomDatabase() {
 
         /** All migrations, in the order of the versions. */
         val MIGRATIONS: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
         /**
          * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
@@ -363,7 +375,13 @@ internal abstract class InventoryDatabase : RoomDatabase() {
         fun build(builder: RoomDatabase.Builder<InventoryDatabase>, autoCloseMs: Long = AUTO_CLOSE_MS): InventoryDatabase =
             builder.addMigrations(*MIGRATIONS).setAutoCloseTimeout(autoCloseMs, TimeUnit.MILLISECONDS).build()
 
-        private const val AUTO_CLOSE_MS = 30_000L
+        /**
+         * Auto-close must stay on (it is how a file StockLock closed reopens), but the device lock does not rely
+         * on its timeout: StockLock closes at once. Unlocked, every close costs a SQLCipher reopen and Room's
+         * observer setup on the next read; 5 minutes spans a session's pauses and still frees the file soon
+         * after the app went to the background.
+         */
+        private val AUTO_CLOSE_MS = TimeUnit.MINUTES.toMillis(5)
     }
 }
 
@@ -498,6 +516,16 @@ internal val MIGRATION_6_7 = object : Migration(6, 7) {
                 arrayOf<Any>(area, kind, key, searchGrams(text)),
             )
         }
+    }
+}
+
+/** 7 → 8: the page tags of the lists. Only a new table; without tags the next refresh simply asks unconditionally. */
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `stock_tag` (`area` TEXT NOT NULL, `kind` TEXT NOT NULL, `tags` TEXT NOT NULL, " +
+                "PRIMARY KEY(`area`, `kind`))"
+        )
     }
 }
 

@@ -103,9 +103,10 @@ export async function readManualMinifigs(
   const figs = await k.minifigsList.manualMinifigsList(
     uids,
     search,
-    size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : null,
+    size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 },
     figNumber,
   );
+  await preloadImageLocals(figs.map(f => f.image_local));
   const mapped = figs.map(f => ({ ...f, image_local: resolveImageLocal(f.image_local) }));
   const withCondition = await k.inventory.setManualCondition(uids, mapped, 'fig');
 

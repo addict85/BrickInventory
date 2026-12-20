@@ -6,13 +6,30 @@ import { viewState } from '../core/view-state.js';
 // placeholder of its kind instead of the browser icon.
 
 /**
+ * A local preview (`…_thumb.jpg`) has WebP versions at 200 and 400 px beside it (src/images/thumbs.ts); the
+ * browser picks by width and screen density, `src` stays the JPEG/PNG fallback.
+ * @param {string} src
+ */
+function previewSrcset(src) {
+  const m = /^(\/images\/.+)_thumb\.jpg$/.exec(src);
+  return m ? `${m[1]}_thumb.webp 200w, ${m[1]}_thumb-400.webp 400w` : '';
+}
+
+/**
  * A broken image gets the placeholder of its kind (`ph`); `nearView` waits in data-src for loadNearView().
+ * `sizes`: the rendered width for srcset, by default a 200 px tile.
  * @param {{ src: string, alt: string, ph?: 'set'|'part'|'minifig', class?: string,
- *           orig?: string, fade?: boolean, nearView?: boolean }} o
+ *           orig?: string, fade?: boolean, nearView?: boolean, sizes?: string }} o
  */
 export function imageTag(o) {
   const source = o.nearView ? html`data-src="${safeUrl(o.src)}"` : html`src="${safeUrl(o.src)}"`;
-  return html`${html`<img ${source} alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html` />`}`;
+  const set = previewSrcset(o.src);
+  const srcset = !set
+    ? ''
+    : o.nearView
+      ? html` data-srcset="${safeUrl(set)}" sizes="${o.sizes || '200px'}"`
+      : html` srcset="${safeUrl(set)}" sizes="${o.sizes || '200px'}"`;
+  return html`${html`<img ${source}${srcset} alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html` />`}`;
 }
 
 /**
@@ -256,7 +273,9 @@ const nearViewImage = box => /** @type {HTMLImageElement | null} */ (box.querySe
 
 /** @param {HTMLImageElement} img */
 function startNearView(img) {
-  if (img.dataset.near && !img.dataset.waiting && !img.getAttribute('src')) img.src = img.dataset.src ?? '';
+  if (!img.dataset.near || img.dataset.waiting || img.getAttribute('src')) return;
+  if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+  img.src = img.dataset.src ?? '';
 }
 
 /**

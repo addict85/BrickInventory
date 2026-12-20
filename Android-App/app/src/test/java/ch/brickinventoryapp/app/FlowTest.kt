@@ -207,12 +207,14 @@ class FlowTest {
         assertTrue(w.paths.bodyBytes.any { it.contains("\"quantity_delta\":1") })
     }
 
-    /** One safeguard suffices: with “Undo” below no confirmation, without it there is one. */
+    /**
+     * A set goes to the trash with “Undo”, so the menu deletes without a question (docs/ui-glossary.md).
+     * Counter-check: bring back the confirmation in SetDetailScreen → `deleted` stays empty and a dialog exists.
+     */
     @Test
-    fun `a set deletes immediately with undo, without undo only after confirmation`() {
+    fun `a set deletes from the menu right away, without a confirmation`() {
         val w = Examples.World().also { world = it }
         val vm = w.setDetail()
-        var undo by mutableStateOf(true)
         val deleted = mutableListOf<String>()
         show {
             SetDetailRoute(
@@ -222,7 +224,6 @@ class FlowTest {
                 imageLoader = coil3.ImageLoader.Builder(ctx).build(),
                 onBack = {},
                 onDelete = { deleted += it },
-                undoPossible = undo,
                 addresses = NetworkAddressRules
             )
         }
@@ -230,21 +231,11 @@ class FlowTest {
         val name = vm.setDetailState.value.setDetail?.name ?: Examples.SET
         // Deleting sits in the overflow menu of the bar, not as an icon of its own.
         compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_set_delete, name)).assertCountEquals(0)
-        val trash = {
-            compose.onNodeWithContentDescription(ctx.getString(R.string.set_detail_menu_cd, name)).performClick()
-            compose.onNodeWithText(ctx.getString(R.string.cd_set_delete, name)).performClick()
-        }
-        trash()
+        compose.onNodeWithContentDescription(ctx.getString(R.string.set_detail_menu_cd, name)).performClick()
+        compose.onNodeWithText(ctx.getString(R.string.cd_set_delete, name)).performClick()
         compose.waitForIdle()
-        assertEquals("with undo marked right away", listOf(Examples.SET), deleted)
+        assertEquals(listOf(Examples.SET), deleted)
         compose.onNode(androidx.compose.ui.test.isDialog()).assertDoesNotExist()
-
-        undo = false
-        compose.waitForIdle()
-        trash()
-        compose.waitForIdle()
-        assertEquals("without undo only after the confirmation", 1, deleted.size)
-        compose.onNode(androidx.compose.ui.test.isDialog()).assertExists()
     }
 
     /** The state of the voucher card; the tests of the confirmation change it. */

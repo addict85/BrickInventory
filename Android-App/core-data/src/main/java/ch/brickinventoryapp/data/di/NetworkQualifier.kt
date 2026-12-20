@@ -24,3 +24,11 @@ public annotation class SseClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 internal annotation class RotationClient
+
+/**
+ * The base every client derives from with newBuilder(): one pool, one dispatcher, one TLS context. Public so
+ * the share clients reuse its pool and settings instead of building a whole client per host.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+public annotation class BaseClient

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildBaseClient
 import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.client.buildRedemptionBase
 import ch.brickinventoryapp.data.client.serverConnectionSpecs
@@ -39,7 +40,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +73,9 @@ import java.util.concurrent.TimeUnit
  * store”. PreviewCacheInterceptor behind the offline fallback stays green: the tap then catches the connection error itself.
  * Counter-check (run here): expiryReason() answering TOKEN for every code → red "a refused request proof is reported
  * as an unbound device …".
+ * Counter-checks (run here): base-cached-globally  buildBaseClient() keeping its first result in a top-level var
+ * (the earlier SharedBase) → red "… each graph builds its own base"; image-own-pool  the image client with
+ * `.connectionPool(ConnectionPool())` → red "every server client derives …" (image).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -101,13 +107,16 @@ class ServerClientsTest {
         }
     }
 
+    /** One base per test, as the singleton graph holds one per process. */
+    private val base: OkHttpClient by lazy { buildBaseClient(network, CertificateQuestion()) }
+
     private fun apiClient() = buildInterceptorClient(
+        base,
         network,
         isApiClient = true,
         sessionExpired = ExpiredState(),
         ctx = ctx,
         appLanguage = AppCompatLanguage(),
-        question = CertificateQuestion()
     )
 
     private val previews = PreviewMemory({
@@ -116,20 +125,20 @@ class ServerClientsTest {
 
     private fun imageClient() = NetworkModule.provideImageOkHttpClient(
         ctx,
+        base,
         network,
         AppCompatLanguage(),
         ExpiredState(),
         previews,
-        CertificateQuestion(),
         StoreKey(File(ctx.noBackupFilesDir, "clients.schluessel"), PlainVault)
     )
 
     private fun sseClient() = NetworkModule.provideSseOkHttpClient(
         ctx,
+        base,
         network,
         AppCompatLanguage(),
         ExpiredState(),
-        CertificateQuestion(),
         TokenSwap(
             state = { error("not used") },
             replace = { _, _, _ -> false },
@@ -148,7 +157,7 @@ class ServerClientsTest {
             "api" to apiClient(),
             "image" to imageClient(),
             "sse" to sseClient(),
-            "sign-out" to buildRedemptionBase(network, CertificateQuestion())
+            "sign-out" to buildRedemptionBase(base)
         )
         for ((name, c) in clients) {
             assertEquals("$name: TLS specs", listOf(ConnectionSpec.RESTRICTED_TLS), c.connectionSpecs.filter { it.isTls })
@@ -162,6 +171,26 @@ class ServerClientsTest {
         assertEquals("release: no plaintext spec at all", listOf(ConnectionSpec.RESTRICTED_TLS), serverConnectionSpecs(development = false))
     }
 
+    /** The base comes from the graph: whoever builds it with other stores gets another one, not the first caller's. */
+    @Test
+    fun `every server client derives from the injected base, and each graph builds its own base`() {
+        val api = apiClient()
+        for ((name, c) in listOf("api" to api, "image" to imageClient(), "sse" to sseClient(), "sign-out" to buildRedemptionBase(base))) {
+            assertSame("$name: a pool of its own", base.connectionPool, c.connectionPool)
+        }
+        assertSame("api: a dispatcher of its own", base.dispatcher, api.dispatcher)
+        val other = runBlocking {
+            val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "other-${System.nanoTime()}.preferences_pb") }
+            val device = TestDevice(ctx, store, testTrustCipher())
+            NetworkStores(testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }, device.trust, RequestKeyStore.NONE)
+        }
+        assertNotSame(
+            "a second graph got the first one's base",
+            base.connectionPool,
+            buildBaseClient(other, CertificateQuestion()).connectionPool
+        )
+    }
+
     private fun fetch(client: OkHttpClient, address: String) =
         client.newCall(Request.Builder().url(address).build()).execute().use { it.code to it.body.string() }
 
@@ -173,13 +202,14 @@ class ServerClientsTest {
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
         val signal = ExpiredState()
+        val stores = NetworkStores(token, device.trust, RequestKeyStore.NONE)
         val client = buildInterceptorClient(
-            NetworkStores(token, device.trust, RequestKeyStore.NONE),
+            buildBaseClient(stores, CertificateQuestion()),
+            stores,
             isApiClient = true,
             sessionExpired = signal,
             ctx = ctx,
             appLanguage = AppCompatLanguage(),
-            question = CertificateQuestion(),
         )
         fun refused(code: String): ExpiryReason {
             signal.acknowledge()

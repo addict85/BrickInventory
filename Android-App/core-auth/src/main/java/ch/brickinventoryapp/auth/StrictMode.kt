@@ -11,4 +11,10 @@ public interface StrictMode {
 
     /** Asks for the fingerprint or screen lock, then switches; [enabled] shows what took effect. */
     public fun request(on: Boolean)
+
+    /** An existing install that never chose: the mode is offered once, prominently, instead of only in settings. */
+    public val offered: StateFlow<Boolean>
+
+    /** Answers the offer for good; yes goes on to [request]. */
+    public fun answerOffer(turnOn: Boolean)
 }

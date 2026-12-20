@@ -152,6 +152,7 @@ export const WantedItemDeleted = GenericResponse.extend({ deleted: whole });
 export const routes = {
   'GET /api/v2/wanted': {
     access: 'login',
+    conditional: true,
     response: WantedListResponse,
     query: query({
       accounts: Q.accounts,

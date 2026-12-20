@@ -80,10 +80,29 @@ function promiseEnded(e, today) {
     : [];
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Every fallback names the day it goes (`sunset`), so an operator and an old client know it in advance;
+ * a route kept for old clients sends it as the Sunset header (src/contract/legacy.ts).
+ * @param {{ id: string, promisedUntil?: string, sunset?: string, since?: string }} e @param {string} today
+ * @returns {string[]}
+ */
+function sunsetProblems(e, today) {
+  if (!e.sunset || !DAY.test(e.sunset)) return [`compat.json: ${e.id} needs a sunset date (YYYY-MM-DD)`];
+  const out = [];
+  if (e.promisedUntil && DAY.test(e.promisedUntil) && e.sunset < e.promisedUntil)
+    out.push(`compat.json: ${e.id} sunset ${e.sunset} is before promisedUntil ${e.promisedUntil}`);
+  if (e.since !== undefined && (!DAY.test(e.since) || e.since > e.sunset))
+    out.push(`compat.json: ${e.id} since ${e.since} is no date before its sunset`);
+  if (today >= e.sunset) out.push(`compat.json: ${e.id} reached its sunset ${e.sunset}; remove the fallback`);
+  return out;
+}
+
 /** @param {string} root @param {string} [today] YYYY-MM-DD, for the promised end dates @returns {string[]} findings */
 function check(root, today = new Date().toISOString().slice(0, 10)) {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
-  /** @type {{ entries: { id: string, removeAfter: string, promisedUntil?: string, why: string }[] }} */
+  /** @type {{ entries: { id: string, removeAfter: string, promisedUntil?: string, sunset?: string, since?: string, why: string }[] }} */
   const registry = JSON.parse(fs.readFileSync(path.join(root, 'compat.json'), 'utf8'));
   const findings = [];
   const current = semver(version);
@@ -99,7 +118,7 @@ function check(root, today = new Date().toISOString().slice(0, 10)) {
     if (!due) findings.push(`compat.json: ${e.id} removeAfter ${e.removeAfter} is no semantic version`);
     else if (compare(current, due) >= 0)
       findings.push(`compat.json: ${e.id} was due with ${e.removeAfter} (now ${version}); remove the fallback`);
-    findings.push(...promiseEnded(e, today));
+    findings.push(...promiseEnded(e, today), ...sunsetProblems(e, today));
     if (!e.why?.trim()) findings.push(`compat.json: ${e.id} says no why`);
     if (!found.has(e.id)) findings.push(`compat.json: ${e.id} has no \`compat: ${e.id}\` marker in the code`);
   }

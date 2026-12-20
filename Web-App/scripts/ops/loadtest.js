@@ -17,6 +17,8 @@ if (/prod|live/i.test(DB_URL)) {
   process.exit(1);
 }
 process.env.DATABASE_URL = DB_URL;
+// The measured account has no code generator; with the default `all` every call would answer 403.
+process.env.REQUIRE_SECOND_FACTOR ??= 'admins';
 
 // ── Arguments ───────────────────────────────────────────────────────────────
 /**
@@ -32,6 +34,14 @@ function arg(name, fallback) {
 const USERS = arg('users', 20); // concurrent virtual users
 const DURATION_S = arg('dauer', 10); // measurement duration per pass
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
+const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the CI budget run takes 20 × 5,000
+// With --latency the p95 of the budgeted endpoints is checked against scripts/ops/latency-budget.json
+// (sequential calls, no side load); over it, exit code 1. The concurrent pass is left out then.
+const LATENCY = process.argv.includes('--latency')
+  ? /** @type {{ runs: number, endpoints: Record<string, { p95_ms: number, runs?: number }> }} */ (
+      require(path.join(__dirname, 'latency-budget.json'))
+    )
+  : null;
 // With --budget the cost per request is checked against scripts/ops/loadtest-budget.json; over it, exit code 1.
 const BUDGET = process.argv.includes('--budget')
   ? /** @type {Record<string, { statements: number; connections: number }>} */ (
@@ -142,16 +152,16 @@ async function seed() {
   await db.run(
     `INSERT INTO part_catalog (part_number, part_name)
      SELECT DISTINCT (3000 + (g*13 + p) % 900)::text, 'Part '||((g*13+p)%900)
-       FROM generate_series(1, $1) g, generate_series(1, 75) p
+       FROM generate_series(1, $1) g, generate_series(1, $2) p
      ON CONFLICT (part_number) DO NOTHING`,
-    [N_SETS],
+    [N_SETS, PARTS_PER_SET],
   );
   await db.run(
     `INSERT INTO part_color_catalog (part_number, color_id, color_name)
      SELECT DISTINCT (3000 + (g*13 + p) % 900)::text, (p % 60), 'Color '||(p % 60)
-       FROM generate_series(1, $1) g, generate_series(1, 75) p
+       FROM generate_series(1, $1) g, generate_series(1, $2) p
      ON CONFLICT (part_number, color_id) DO NOTHING`,
-    [N_SETS],
+    [N_SETS, PARTS_PER_SET],
   );
   // BrickLink numbers already looked up: otherwise every parts list starts a reload over the network.
   await db.run(
@@ -162,9 +172,9 @@ async function seed() {
   await db.run(
     `INSERT INTO set_parts (set_number, part_number, color_id, quantity)
      SELECT (10000+g)||'-1', (3000 + (g*13 + p) % 900)::text, (p % 60), 1 + (p % 4)
-       FROM generate_series(1, $1) g, generate_series(1, 75) p
+       FROM generate_series(1, $1) g, generate_series(1, $2) p
      ON CONFLICT DO NOTHING`,
-    [N_SETS],
+    [N_SETS, PARTS_PER_SET],
   );
   await db.run(
     `INSERT INTO parts (user_id, set_number, part_number, color_id, source)
@@ -192,6 +202,23 @@ async function seed() {
     [USER.id],
   );
 
+  // Manual parts with a purchase each: the data export writes one line per purchase, and GuV and overview
+  // value every manual part. Without them a statement per part would never show in the cost budget; outside
+  // the latency run 200 are enough for that and keep the concurrent run comparable with earlier ones.
+  await db.run(
+    `INSERT INTO parts (user_id, part_number, color_id, source)
+     SELECT $1::int, part_number, color_id, 'manual' FROM part_color_catalog
+      ORDER BY part_number, color_id LIMIT $2
+     ON CONFLICT DO NOTHING`,
+    [USER.id, LATENCY ? null : 200],
+  );
+  await db.run(
+    `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price)
+     SELECT $1, part_number, color_id, 1 + (color_id % 5), 0.05 + (color_id % 40) / 100.0
+       FROM parts WHERE user_id = $1 AND source = 'manual'`,
+    [USER.id],
+  );
+
   // Market prices per condition — without them the finance endpoints compute on nothing.
   await db.run(
     `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity)
@@ -213,6 +240,9 @@ async function seed() {
   // The parts summary as the job builds it: the statistics and list then read it, as in a real household.
   const rebuild = services.jobQueue.registeredKinds().find((/** @type {any} */ k) => k.kind === 'parts_summary');
   await rebuild.run({ user_id: USER.id }, {});
+  // Statistics as a database in use has them: otherwise the plans of the first seconds depend on whether
+  // autovacuum (naptime one minute) has looked at the fresh tables yet.
+  await db.run('ANALYZE');
 
   /** @param {string} t table name — hard-wired below, no input */
   const countRows = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;
@@ -252,6 +282,18 @@ const PATHS = [
   ['valuation', 'Bewertung Sets', '/api/v2/finance/valuation'],
   ['pnl', 'GuV', '/api/v2/finance/pnl'],
   ['overview', 'Finanzübersicht', '/api/v2/finance/overview?period=year'],
+];
+
+// What --latency measures against scripts/ops/latency-budget.json: the large reads of a big collection.
+// The id names the endpoint there.
+/** @type {Array<[string, string, string]>} */
+const LATENCY_PATHS = [
+  ['gallery', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
+  ['gallery-value', 'Galerie nach Wert (Seite 1)', '/api/v2/sets?sort=value_desc&page=1&page_size=60'],
+  ['gallery-value-deep', 'Galerie nach Wert (Seite 40)', '/api/v2/sets?sort=pnl_desc&page=40&page_size=60'],
+  ['pnl', 'GuV', '/api/v2/finance/pnl'],
+  ['overview', 'Finanzübersicht', '/api/v2/finance/overview?period=year'],
+  ['export', 'Datenexport (ZIP)', '/api/v2/settings/export/data'],
 ];
 
 /**
@@ -316,11 +358,52 @@ async function measureCost(base) {
   } else console.log('\n✅ Every endpoint within its budget.');
 }
 
+/**
+ * p95 of sequential calls per budgeted endpoint; over the budget the exit code is 1. A failed call is
+ * red as well: a fast error is no fast endpoint.
+ * @param {string} base
+ * @param {NonNullable<typeof LATENCY>} budget
+ */
+async function measureLatency(base, budget) {
+  console.log(`\np95 of ${budget.runs} sequential calls (scripts/ops/latency-budget.json):`);
+  /** @type {string[]} */
+  const over = [];
+  for (const [id, name, p] of LATENCY_PATHS) {
+    const limit = budget.endpoints[id];
+    if (!limit) {
+      over.push(`no budget for ${id}`);
+      continue;
+    }
+    // The first call builds what a session builds once (stored valuation, query plans).
+    await miss(base, p);
+    const w = [];
+    for (let i = 0; i < (limit.runs ?? budget.runs); i++) {
+      const r = await miss(base, p);
+      if (!r.ok) over.push(`${name}: HTTP ${r.status}`);
+      w.push(r.ms);
+    }
+    const p95 = percentile(w, 0.95);
+    console.log(`  ${name.padEnd(30)} p95 ${p95.toFixed(0).padStart(6)} ms   budget ${limit.p95_ms} ms`);
+    if (p95 > limit.p95_ms) over.push(`${name}: p95 ${p95.toFixed(0)} ms, budget ${limit.p95_ms} ms`);
+  }
+  if (over.length) {
+    process.exitCode = 1;
+    console.log('\n⚠️  Over the latency budget:');
+    for (const line of over) console.log(`  ${line}`);
+  } else console.log('\n✅ Every endpoint within its latency budget.');
+}
+
 async function main() {
   await seed();
   const app = buildApp();
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}`;
+  if (LATENCY) {
+    await measureLatency(base, LATENCY);
+    srv.close();
+    await db.pool.end();
+    return;
+  }
 
   // Warm-up: the first hit builds caches and query plans.
   for (const [, , path] of PATHS) await miss(base, path).catch(() => {});

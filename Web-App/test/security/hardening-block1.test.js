@@ -195,6 +195,8 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
         DB_SUPERUSER_ALLOWED: '1',
         APP_BASE_URL_MISSING_OK: '1',
         COOKIE_SECURE: '0',
+        // Production asks every account for a second factor by default; this case is about shutdown.
+        REQUIRE_SECOND_FACTOR: 'admins',
       },
     });
     let log = '';

@@ -1,4 +1,4 @@
-import { bound, buildArea, readsTogether, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as queries from './queries';
 import * as manualPartsService from './manualParts';
@@ -21,13 +21,12 @@ export function createParts(a: Omit<PartsDependencies, 'compartments'>, inspect?
       readManualParts: bound(k)(queries.manualPartsList),
       ownedQuantities: bound(k)(queries.ownedQuantitiesQuery),
       blColorMap: bound(k)(queries.blColorMapQuery),
-      addManualPart: bound(k)(manualPartsService.addManualPart),
-      changeManualPart: bound(k)(manualPartsService.changeManualPart),
+      ...bindAll(k, manualPartsService, ['addManualPart', 'changeManualPart']),
       guardedPartWrite: bound(k)(manualPartsService.guardedPartWrite),
       partStillAt: bound(k)(manualPartsService.partStillAt),
       partAcquisitions: bound(k)(manualPartsService.listPartAcquisitions),
-      importPartsCsv: bound(k)(manualPartsService.importPartsCsv),
-      changePartColor: bound(k)(changeColorService.changePartColor),
+      ...bindAll(k, manualPartsService, ['importPartsCsv']),
+      ...bindAll(k, changeColorService),
       jobKinds: () => partsJobKinds(k),
     }),
     inspect,

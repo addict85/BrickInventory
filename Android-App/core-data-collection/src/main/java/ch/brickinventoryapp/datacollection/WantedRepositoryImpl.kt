@@ -12,7 +12,7 @@ import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.refreshPaged
+import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.rememberOrder
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.sorted
@@ -53,8 +53,8 @@ internal class WantedRepositoryImpl @Inject constructor(
 
     /** The wishlist comes whole, without pages: the total is the length of the response. */
     override suspend fun refreshWanted(): Outcome<Unit> =
-        store.refreshPaged(Slots.WANTED_LIST, { r -> r.item.map { it.asView() } }, { it.item.size }, retry) { _ ->
-            safeCall { api.getWantedList(null, null, null, null) }
+        store.refreshTagged(Slots.WANTED_LIST, { r -> r.item.map { it.asView() } }, { it.item.size }, retry) { _, tag ->
+            api.getWantedList(null, null, null, null, tag = tag)
         }
 
     override suspend fun createWantedItem(

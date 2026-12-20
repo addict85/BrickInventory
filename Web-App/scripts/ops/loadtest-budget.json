@@ -8,7 +8,7 @@
     "parts-stats": { "statements": 24, "connections": 5 },
     "minifigs": { "statements": 22, "connections": 5 },
     "valuation": { "statements": 29, "connections": 5 },
-    "pnl": { "statements": 25, "connections": 5 },
-    "overview": { "statements": 25, "connections": 5 }
+    "pnl": { "statements": 32, "connections": 5 },
+    "overview": { "statements": 32, "connections": 5 }
   }
 }

@@ -300,7 +300,8 @@ public data class SetResponse(
 @Serializable
 public data class SetsResponse(
     @SerialName("success") val success: Boolean,
-    @SerialName("count") val count: Int,
+    @Deprecated("Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead", level = DeprecationLevel.ERROR)
+    @SerialName("count") val count: Int? = null,
     @SerialName("sets") val sets: List<SetItem>,
     @SerialName("total") val total: Int,
     @SerialName("themes") val themes: List<String> = emptyList(),

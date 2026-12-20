@@ -1,19 +1,18 @@
 import type { SetPartRow } from '../catalog';
 import path from 'node:path';
 import { type JobRun, textPart } from '../jobQueue';
-import fs from 'node:fs';
-import { PART_IMAGES_DIR } from '../infra/appPaths';
+import { PART_IMAGES_DIR, fileExists } from '../infra/appPaths';
 import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { logAndContinue, reportError } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
 import type { CatalogSyncContext } from './context';
 
 /** The local file of a part image, if it was already downloaded. */
-function localPartImage(partNum: string, colorId: number, imageUrl: string | null): string | null {
+async function localPartImage(partNum: string, colorId: number, imageUrl: string | null): Promise<string | null> {
   if (!imageUrl) return null;
   try {
     const file = `${partNum}_${colorId}${path.extname(new URL(imageUrl).pathname) || '.png'}`;
-    return fs.existsSync(path.join(PART_IMAGES_DIR, file)) ? `/images/parts/${file}` : null;
+    return (await fileExists(path.join(PART_IMAGES_DIR, file))) ? `/images/parts/${file}` : null;
   } catch (e) {
     reportError('parts-import:image-path', e);
     return null;
@@ -21,7 +20,7 @@ function localPartImage(partNum: string, colorId: number, imageUrl: string | nul
 }
 
 /** Sorted by part and color: a fixed lock order against deadlocks. */
-function setPartRows(raw: RbSetPart[]): SetPartRow[] {
+async function setPartRows(raw: RbSetPart[]): Promise<SetPartRow[]> {
   const rows: SetPartRow[] = [];
   for (const t of raw) {
     const p = t.part || ({} as RbSetPart['part']),
@@ -37,7 +36,7 @@ function setPartRows(raw: RbSetPart[]): SetPartRow[] {
       colorName: color.name || 'Unknown',
       colorHex: color.rgb || null,
       imageUrl,
-      imageLocal: localPartImage(p.part_num, colorId, imageUrl),
+      imageLocal: await localPartImage(p.part_num, colorId, imageUrl),
       quantity: t.quantity || 1,
       isSpare: !!t.is_spare,
       blNumber: firstBlNumber(p.external_ids),
@@ -56,7 +55,7 @@ export async function loadSetParts(
   const n = withVersion(setNumber);
   const raw: RbSetPart[] | null = await k.catalog.allSetParts(n);
   if (!raw?.length) return null;
-  const rows = setPartRows(raw);
+  const rows = await setPartRows(raw);
   return rows.length ? { n, rows } : null;
 }
 

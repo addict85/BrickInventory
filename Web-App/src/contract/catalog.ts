@@ -111,5 +111,7 @@ export const routes = {
     response: BricklinkLinks,
     query: query({ sets: Q.text(4000) }),
     deprecated: 'No client calls it: every set row carries its `bricklink` link. Dropped with API version 3.',
+    // compat: catalog-bricklink-route
+    legacy: { entry: 'catalog-bricklink-route' },
   },
 } satisfies Record<string, Route>;

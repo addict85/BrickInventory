@@ -1,5 +1,5 @@
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { ConcurrentRateLimiter } from '../externalSources';
 import * as imageState from './imageState';
@@ -28,10 +28,7 @@ export function createCatalogSync(
 
 function imageServices(k: CatalogSyncContext) {
   return {
-    fillFromBrickset: bound(k)(imageState.fillFromBrickset),
-    reloadSetImages: bound(k)(imageState.reloadSetImages),
-    backfillThumbnails: bound(k)(imageState.backfillThumbnails),
-    enterSetImageLocal: bound(k)(imageState.enterSetImageLocal),
+    ...bindAll(k, imageState, ['fillFromBrickset', 'reloadSetImages', 'backfillThumbnails', 'enterSetImageLocal']),
     imagesFromCatalog: bound(k)(imageState.imagesFromCatalog),
     missingCatalogImages: (setNumbers: string[]) => k.imageState.missingCatalogImages(setNumbers),
     downloadImage: bound(k)(partsEnrichment.downloadImage),
@@ -45,13 +42,8 @@ function catalogSyncServices(k: CatalogSyncContext) {
     bricksetList: bound(k)(bricksetQueue.bricksetList),
     syncAllMissing: bound(k)(catalogReconcile.syncAllMissing),
     backfillPartColorsImages: bound(k)(catalogReconcile.backfillPartColorsImages),
-    minifigsFromCatalog: bound(k)(minifigsImport.minifigsFromCatalog),
-    loadSetMinifigs: bound(k)(minifigsImport.loadSetMinifigs),
-    rememberSetMinifigs: bound(k)(minifigsImport.rememberSetMinifigs),
-    loadSetParts: bound(k)(partsImport.loadSetParts),
-    rememberSetParts: bound(k)(partsImport.rememberSetParts),
-    enqueueSetPartImages: bound(k)(partsImport.enqueueSetPartImages),
-    reloadBlNumbers: bound(k)(partsImport.reloadBlNumbers),
+    ...bindAll(k, minifigsImport),
+    ...bindAll(k, partsImport, ['loadSetParts', 'rememberSetParts', 'enqueueSetPartImages', 'reloadBlNumbers']),
     enrichSetParts: bound(k)(partsEnrichment.enrichSetParts),
     enrichSetMinifigs: bound(k)(partsEnrichment.enrichSetMinifigs),
     jobKinds: (importProcess: string) => catalogSyncJobKinds(k, importProcess),

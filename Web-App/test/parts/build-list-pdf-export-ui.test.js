@@ -139,7 +139,7 @@ test('an error event of the stream is shown with the server’s text', async () 
     assert.ok(await waitFor(() => ui.streams().length === 1), 'no stream opened');
     ui.streams()[0].send({ ...STATE, status: 'error', error: 'image server gone' });
     assert.ok(
-      await waitFor(() => ui.toasts().some(t => t === 'PDF error: image server gone')),
+      await waitFor(() => ui.toasts().some(t => t === 'PDF not created: image server gone')),
       ui.toasts().join(' | '),
     );
     assert.deepEqual(ui.saved, [], 'nothing is downloaded');
@@ -157,7 +157,7 @@ test('polling without a stream: the server’s error ends the waiting with its t
   try {
     ui.button.click();
     assert.ok(await waitFor(() => /~9s left/.test(ui.button.textContent), 4000), ui.button.textContent);
-    assert.ok(await waitFor(() => ui.toasts().includes('PDF error: no images'), 6000), ui.toasts().join(' | '));
+    assert.ok(await waitFor(() => ui.toasts().includes('PDF not created: no images'), 6000), ui.toasts().join(' | '));
     assert.equal(polls, 2);
     assert.equal(ui.button.disabled, false, 'the button is usable again');
     assert.deepEqual(ui.saved, []);
@@ -177,7 +177,7 @@ test('a status the server cannot deliver ends the waiting at once', async () => 
   try {
     ui.button.click();
     assert.ok(
-      await waitFor(() => ui.toasts().includes('PDF error: PDF error on the server'), 4000),
+      await waitFor(() => ui.toasts().includes('PDF not created: PDF error on the server'), 4000),
       ui.toasts().join(' | '),
     );
     assert.equal(polls, 1, 'no further polling after an error status');
@@ -196,7 +196,7 @@ test('a download the server refuses is named, not saved', async () => {
     assert.ok(await waitFor(() => ui.streams().length === 1), 'no stream opened');
     ui.streams()[0].send({ ...STATE, status: 'done' });
     assert.ok(
-      await waitFor(() => ui.toasts().some(t => t.startsWith('PDF error: Download failed'))),
+      await waitFor(() => ui.toasts().some(t => t.startsWith('PDF not created: Download failed'))),
       ui.toasts().join(' | '),
     );
     assert.deepEqual(ui.saved, []);

@@ -17,6 +17,7 @@ import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
+import ch.brickinventoryapp.parts.ui.screens.buildListsGroups
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -132,7 +133,7 @@ class PartsPhotoVariantsTest {
             ),
         ),
         generated = true,
-    )
+    ).let { it.copy(groups = buildListsGroups(it.parts)) }
 
     private fun buildListPhoto(name: String, uiState: PartListUiState, font: Float) {
         studio.show(name, font = font) {

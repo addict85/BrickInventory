@@ -103,6 +103,13 @@ export async function writeUserSetting(k: SettingsContext, userId: number, key: 
   await k.repository.writeUserValue(userId, key, v);
 }
 
+/** The language of an account the request does not carry (registration), validated like the own value. */
+export async function setForeignLanguage(k: SettingsContext, userId: number, value: unknown): Promise<void> {
+  const v = String(value).trim();
+  if (!isValidUserValue('language', v)) failDomain('invalid', 'value_invalid');
+  await k.repository.writeForeignLanguage(userId, v);
+}
+
 /** A global value as its type, with the registry's default for a missing or unreadable row. */
 export async function globalSetting<K extends TypedGlobalKey>(k: SettingsContext, key: K): Promise<GlobalValue<K>> {
   return parseGlobal(key, await getGlobalSetting(k, key));

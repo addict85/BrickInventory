@@ -12,8 +12,8 @@ import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
-import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel

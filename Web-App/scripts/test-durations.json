@@ -391,7 +391,6 @@
  "test/ops/caddy-access-log.test.js": 0.1,
  "test/ops/caddy-login-brake.test.js": 0.2,
  "test/ops/caddy-upstream.test.js": 1.8,
- "test/ops/check-comment-symbols.test.js": 0.3,
  "test/ops/check-counter-checks.test.js": 0.2,
  "test/ops/ci-scripts.test.js": 1.6,
  "test/ops/compose-env-settings.test.js": 0.9,

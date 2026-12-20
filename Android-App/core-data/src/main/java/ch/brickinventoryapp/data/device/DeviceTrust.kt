@@ -1,7 +1,10 @@
 package ch.brickinventoryapp.data.device
 
+import android.content.SharedPreferences
 import androidx.core.content.edit
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.security.TrustCipher
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
@@ -13,7 +16,8 @@ private const val ENABLED_MARKER = "an"
 /**
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
  * synchronous [DeviceMirror], because every connection setup asks. One instance per process: the pins held from a
- * code live only in memory.
+ * code live only in memory. The key of the entries works locked, so the set also carries a seal under a key that
+ * works only unlocked ([TRUST_SEAL]): checked at the first unlocked access, a broken seal drops every entry.
  */
 @Singleton
 public class DeviceTrust @Inject constructor(
@@ -39,6 +43,9 @@ public class DeviceTrust @Inject constructor(
 
         /** Set after the takeover: plaintext that appears afterwards is only deleted. */
         public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
+
+        /** TrustCipher.seal over every trust entry; missing or wrong, the entries count as planted. */
+        public const val TRUST_SEAL: String = "vertrauen_siegel"
     }
 
     private val designMirror by mirror.prefs
@@ -49,13 +56,32 @@ public class DeviceTrust @Inject constructor(
     private val unsecured = ConcurrentHashMap<String, String>()
 
     /**
-     * Once before the first connection setup (TokenStore waits for it): user CAs off, plaintext and old pin
-     * names taken over, the abolished cleartext switch removed.
+     * Once before the first connection setup (TokenStore waits for it): user CAs off even if an older version had
+     * them on (asked again on the first TLS error, CertificateQuestion), plaintext taken over, pins of older versions
+     * moved from host-and-port names to derived names (unnameable ones stay and apply until the next start), the
+     * abolished cleartext switch removed.
      */
+    @Synchronized
     internal fun prepare() {
-        adoptOldCaStatus()
+        checkSeal()
+        if (!designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) {
+            changeTrust {
+                remove(USER_CA)
+                remove(USER_CA_SECRET)
+                putBoolean(USER_CA_FROM_APPLIED, true)
+            }
+        }
         trustAdoptPlaintext()
-        adoptPinNames()
+        val oldNames = designMirror.all.filterKeys { it.startsWith(PIN_SECRET_PREFIX) }
+        if (oldNames.isNotEmpty()) {
+            changeTrust {
+                for ((k, v) in oldNames) {
+                    val entry = pinEntry(k.removePrefix(PIN_SECRET_PREFIX)) ?: continue
+                    if (v is String && !designMirror.contains(entry)) putString(entry, v)
+                    remove(k)
+                }
+            }
+        }
         designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
     }
 
@@ -68,6 +94,7 @@ public class DeviceTrust @Inject constructor(
      * connection setup.
      */
     override fun userCaAllowed(): Boolean {
+        checkSeal()
         trustAdoptPlaintext()
         val secret = designMirror.getString(USER_CA_SECRET, null) ?: return false
         return trustCipher.decrypt(secret, USER_CA) == ENABLED_MARKER
@@ -78,22 +105,8 @@ public class DeviceTrust @Inject constructor(
     override fun setUserCa(on: Boolean) {
         trustAdoptPlaintext()
         val secret = if (on) trustCipher.encrypt(ENABLED_MARKER, USER_CA) else null
-        designMirror.edit { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
+        changeTrust { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
         userCaListener.forEach { it() }
-    }
-
-    /**
-     * Once before the first connection setup (the latch waits for it): user CAs off, even if they were on
-     * before. Whoever needs them is asked on the first TLS error (CertificateQuestion) — a silent permission
-     * from an older version should not keep applying.
-     */
-    private fun adoptOldCaStatus() {
-        if (designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) return
-        designMirror.edit {
-            remove(USER_CA)
-            remove(USER_CA_SECRET)
-            putBoolean(USER_CA_FROM_APPLIED, true)
-        }
     }
 
     @Volatile private var trustChecked = false
@@ -110,9 +123,9 @@ public class DeviceTrust @Inject constructor(
         val newValue: Map<String, String> = if (designMirror.getBoolean(TRUST_ADOPTED, false)) {
             emptyMap()
         } else {
-            encryptedLegacyStock(old) ?: return
+            trustCipher.encryptedLegacyStock(old) ?: return
         }
-        designMirror.edit {
+        changeTrust {
             newValue.forEach { (k, v) -> putString(k, v) }
             old.keys.forEach { remove(it) }
             putBoolean(TRUST_ADOPTED, true)
@@ -120,40 +133,8 @@ public class DeviceTrust @Inject constructor(
         trustChecked = true
     }
 
-    /** The new entries for the plaintext; null as soon as one cannot be encrypted. */
-    private fun encryptedLegacyStock(old: Map<String, *>): Map<String, String>? {
-        val newValue = mutableMapOf<String, String>()
-        for ((k, v) in old) {
-            when {
-                k == USER_CA && v == true -> newValue[USER_CA_SECRET] = trustCipher.encrypt(ENABLED_MARKER, USER_CA) ?: return null
-                k.startsWith(PIN_PREFIX) && v is String ->
-                    newValue[pinEntry(k.removePrefix(PIN_PREFIX)) ?: return null] = trustCipher.encrypt(v, k) ?: return null
-            }
-        }
-        return newValue
-    }
-
     /** Where the pin for [key] lies; null if the pins' key is not working right now. */
-    internal fun pinEntry(key: String): String? =
-        trustCipher.name(PIN_PREFIX + key)?.let { PIN_NAME_PREFIX + it }
-
-    /**
-     * Pins of older versions carry host and port in the name. The same ciphertext (its binding
-     * is the host, not the name) goes under the derived name; what cannot be named
-     * stays until the next start and keeps applying until then (rememberedPin).
-     */
-    @Synchronized
-    private fun adoptPinNames() {
-        val old = designMirror.all.filterKeys { it.startsWith(PIN_SECRET_PREFIX) }
-        if (old.isEmpty()) return
-        designMirror.edit {
-            for ((k, v) in old) {
-                val entry = pinEntry(k.removePrefix(PIN_SECRET_PREFIX)) ?: continue
-                if (v is String && !designMirror.contains(entry)) putString(entry, v)
-                remove(k)
-            }
-        }
-    }
+    internal fun pinEntry(key: String): String? = trustCipher.pinEntry(key)
 
     // Pins per host and port (util/ServerTrust.kt); the held one (holdBefore) goes first.
     // An unreadable ciphertext is no pin: the connection counts as first contact, the
@@ -161,6 +142,7 @@ public class DeviceTrust @Inject constructor(
     // ([unsecured]), never in plaintext on disk.
     override fun pin(key: String): String? = retained[key] ?: rememberedPin(key)
     internal fun rememberedPin(key: String): String? {
+        checkSeal()
         trustAdoptPlaintext()
         unsecured[key]?.let { return it }
         val secret = pinEntry(key)?.let { designMirror.getString(it, null) }
@@ -172,7 +154,7 @@ public class DeviceTrust @Inject constructor(
         val entry = pinEntry(key)
         val secret = trustCipher.encrypt(fingerprint, PIN_PREFIX + key)
         if (entry != null && secret != null) {
-            designMirror.edit {
+            changeTrust {
                 putString(entry, secret)
                 remove(PIN_SECRET_PREFIX + key)
             }
@@ -181,6 +163,51 @@ public class DeviceTrust @Inject constructor(
             unsecured[key] = fingerprint
         }
         retained.remove(key)
+    }
+
+    @Volatile private var sealChecked = false
+
+    /**
+     * Once per process, at the first access the seal key works for (unlocked): a set that does not match its seal
+     * was written by whoever holds only the locked key, so every pin and the user-CA switch go and the user confirms
+     * anew. Locked, the entries apply unchecked until then: TLS cannot wait for an unlock.
+     */
+    @Synchronized
+    private fun checkSeal() {
+        if (sealChecked) return
+        val entries = designMirror.trustEntries()
+        if (entries.isEmpty()) {
+            sealChecked = true
+            return
+        }
+        val expected = trustCipher.seal(entries) ?: return
+        sealChecked = true
+        val stored = designMirror.getString(TRUST_SEAL, null)
+        if (stored != null && MessageDigest.isEqual(expected.toByteArray(), stored.toByteArray())) return
+        AppLog.warning("Trust", "Pins and user-CA switch do not match their seal; they are dropped")
+        designMirror.edit {
+            entries.keys.forEach { remove(it) }
+            remove(TRUST_SEAL)
+            putBoolean(TRUST_ADOPTED, true)
+        }
+        userCaListener.forEach { it() }
+    }
+
+    /**
+     * Every write of trust entries: checked before, so a planted entry is never sealed along, and sealed after.
+     * Locked the seal cannot be made and goes; the next unlocked start then drops the set rather than trust it.
+     */
+    @Synchronized
+    private fun changeTrust(change: SharedPreferences.Editor.() -> Unit) {
+        checkSeal()
+        val before = designMirror.trustEntries()
+        designMirror.edit(action = change)
+        if (designMirror.trustEntries() != before) reseal()
+    }
+
+    internal fun reseal() {
+        val seal = trustCipher.seal(designMirror.trustEntries())
+        designMirror.edit { if (seal != null) putString(TRUST_SEAL, seal) else remove(TRUST_SEAL) }
     }
 
     // New TLS context, empty connection pool: a reused or
@@ -202,3 +229,29 @@ public class DeviceTrust @Inject constructor(
         retainedLeaf.remove(key)
     }
 }
+
+/** Where the pin for [key] lies; null if the pins' key is not working right now. */
+private fun TrustCipher.pinEntry(key: String): String? =
+    name(DeviceTrust.PIN_PREFIX + key)?.let { DeviceTrust.PIN_NAME_PREFIX + it }
+
+/** The encrypted entries for an older version's plaintext; null as soon as one cannot be encrypted. */
+private fun TrustCipher.encryptedLegacyStock(old: Map<String, *>): Map<String, String>? {
+    val newValue = mutableMapOf<String, String>()
+    for ((k, v) in old) {
+        when {
+            k == DeviceTrust.USER_CA && v == true ->
+                newValue[DeviceTrust.USER_CA_SECRET] = encrypt(ENABLED_MARKER, DeviceTrust.USER_CA) ?: return null
+            k.startsWith(DeviceTrust.PIN_PREFIX) && v is String ->
+                newValue[pinEntry(k.removePrefix(DeviceTrust.PIN_PREFIX)) ?: return null] = encrypt(v, k) ?: return null
+        }
+    }
+    return newValue
+}
+
+/** Every entry that grants trust, in any format an earlier version wrote. */
+private fun SharedPreferences.trustEntries(): Map<String, String> = all
+    .filterKeys {
+        it == DeviceTrust.USER_CA || it == DeviceTrust.USER_CA_SECRET || it.startsWith(DeviceTrust.PIN_PREFIX) ||
+            it.startsWith(DeviceTrust.PIN_SECRET_PREFIX) || it.startsWith(DeviceTrust.PIN_NAME_PREFIX)
+    }
+    .mapValues { it.value.toString() }

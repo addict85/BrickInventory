@@ -82,19 +82,45 @@ export function proofSignatureHolds(
 ): boolean {
   if (Math.abs(nowS - p.ts) > PROOF_WINDOW_S) return false;
   const key = readKey(publicKey);
+  if (!key) return false;
+  return equivalentTargets(r.target).some(target => {
+    try {
+      const message = Buffer.from(proofMessage({ ...r, target }, p), 'utf8');
+      return verify('sha256', message, { key, dsaEncoding: 'der' }, Buffer.from(p.sig, 'base64'));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Java's URLEncoder, as the app encodes query values: only A-Z a-z 0-9 . - * _ stay, a space becomes +. */
+const javaEncoded = (v: string) =>
+  encodeURIComponent(v)
+    .replace(/[!'()~]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/%20/g, '+');
+
+/** The target as it arrived, then the same query re-encoded as the app writes it. A reverse proxy may decode or
+ * re-encode a query (`%3A%2F%2F` of the image proxy's address) without changing what it names; every variant
+ * decodes to the same request, and the nonce still applies once. */
+function equivalentTargets(target: string): string[] {
+  const at = target.indexOf('?');
+  if (at < 0) return [target];
+  const pathPart = target.slice(0, at);
+  let decoded: [string, string][];
   try {
-    return (
-      !!key &&
-      verify(
-        'sha256',
-        Buffer.from(proofMessage(r, p), 'utf8'),
-        { key, dsaEncoding: 'der' },
-        Buffer.from(p.sig, 'base64'),
-      )
-    );
+    decoded = target
+      .slice(at + 1)
+      .split('&')
+      .map(pair => {
+        const eq = pair.indexOf('=');
+        const raw = eq < 0 ? [pair, ''] : [pair.slice(0, eq), pair.slice(eq + 1)];
+        return raw.map(x => decodeURIComponent(x.replace(/\+/g, ' '))) as [string, string];
+      });
   } catch {
-    return false;
+    return [target];
   }
+  const rebuilt = `${pathPart}?${decoded.map(([n, v]) => `${javaEncoded(n)}=${javaEncoded(v)}`).join('&')}`;
+  return rebuilt === target ? [target] : [target, rebuilt];
 }
 
 export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedRequest): Promise<ProofCheck> {

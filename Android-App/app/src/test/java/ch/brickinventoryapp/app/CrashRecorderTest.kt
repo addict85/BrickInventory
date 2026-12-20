@@ -28,6 +28,10 @@ import java.io.File
  *   takeExitReasons() without the SEEN marker         → red “an exit record is taken once”
  *   the handler back on stackTraceToString()           → red “no exception message reaches the report”
  *   record() without withoutAddresses()                → red “no server address reaches the report” (seen red 13.12.2026)
+ *   takeExitReasons() without ownFramesOnly()          → red “an ANR keeps only thread headers and the app's own
+ *                                                        frames” (20.12.2026, not yet run; the build fingerprint and
+ *                                                        android.os frames stay)
+ *   ownFramesOnly() dropping thread headers without own frames → red there too (the "Signal Catcher" header missing)
  */
 @RunWith(RobolectricTestRunner::class)
 class CrashRecorderTest {
@@ -114,5 +118,42 @@ class CrashRecorderTest {
         recorder.delete()
         recorder.takeExitReasons(am, ctx.packageName)
         assertNull("an exit record is taken once", recorder.latest())
+    }
+
+    @Test
+    fun `an ANR keeps only thread headers and the app's own frames`() {
+        val trace = """
+            ----- pid 4711 at 2026-12-20 10:00:00.000 -----
+            Cmd line: ch.brickinventoryapp
+            Build fingerprint: 'google/husky/husky:15/AP4A/1234:user/release-keys'
+            Heap: 12% free, 40MB/46MB
+            DALVIK THREADS (2):
+            "main" prio=5 tid=1 Blocked
+              | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72a1 self=0xb400
+              | sysTid=4711 nice=-10 cgrp=top-app sched=0/0 handle=0x7f
+              at ch.brickinventoryapp.app.Waiting.hold(Waiting.kt:12)
+              - waiting to lock <0x0f2a> (a java.lang.Object) held by thread 21
+              at android.os.Handler.handleCallback(Handler.java:942)
+              at android.os.Looper.loop(Looper.java:288)
+              native: #00 pc 000a1b2c  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+28)
+
+            "Signal Catcher" daemon prio=10 tid=2 Runnable
+              native: #00 pc 000c3d4e  /system/lib64/libart.so (art::DumpNativeStack+104)
+        """.trimIndent()
+        val am = ctx.getSystemService(ActivityManager::class.java)
+        shadowOf(am).addApplicationExitInfo(
+            ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(ctx.packageName).setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(clock - 5_000)
+                .setDescription("Input dispatching timed out").setTraceInputStream(trace.byteInputStream())
+                .build()
+        )
+        recorder.takeExitReasons(am, ctx.packageName)
+        val report = recorder.latest()!!
+        assertTrue(report, "\"main\" prio=5 tid=1 Blocked" in report && "at ch.brickinventoryapp.app.Waiting.hold" in report)
+        assertTrue("a thread without own frames keeps its header: $report", "\"Signal Catcher\" daemon" in report)
+        assertTrue("skipped frames are counted: $report", "… 3 frames outside the app" in report)
+        for (detail in listOf("Build fingerprint", "Heap:", "android.os.Handler", "libc.so", "sysTid", "0x0f2a")) {
+            assertTrue("$detail reaches the report: $report", detail !in report)
+        }
     }
 }

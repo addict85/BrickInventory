@@ -1,11 +1,11 @@
 /**
  * The context `t` of a transaction arises once per connection, not per transaction
- * (db/database.ts connectionAccess, src/infra/area.ts buildContext). That it is persistent
+ * (db/database.ts connectionAccess, src/infra/area.ts contexts()). That it is persistent
  * must redirect nothing: a straggler of an ended transaction whose connection
  * already carries the next one does not query into the foreign one. Pool with one connection.
  *
  * Counter-checks (14.11.2026, each on its own):
- *   A  in buildContext `fn(ueber(tx.db))` → `fn(buildContext(rebuild(a, tx.db), zugang))` → red:
+ *   A  in contexts() `fn(at(tx.db))` → `fn(make(overDb(a, tx.db)))` uncached → red:
  *      “two transactions on one connection share t”
  *   B  in newSpace the condition `runningTx() !== stand` deleted → red: “a straggler …”
  *      (its query ran in the second transaction)

@@ -88,7 +88,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
- *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null)
+ *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (20.12.2026, not yet run) removeAll() without its remove() loop → red „removing all ends each share at its
+ *      server …“ (no logout request); without store.clearAll() → red there too (the trusted host stays on disk)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -279,6 +280,21 @@ class ShareRepositoryTest {
         // Nothing of the removed share's server stays open: its client is gone with its idle connections.
         assertEquals("open connections after removal", 0, held.http.connectionPool.connectionCount())
         assertNotSame("the removed share's client stays", held, clients.server(host(), null))
+    }
+
+    @Test
+    fun `removing all ends each share at its server and leaves nothing of the guest`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to LOGGED_OUT)
+        val store = GuestShareStore(ctx, vault, BrickJson, lockWipe)
+        val repo = repository(store = store)
+        confirmed(repo)
+        store.trustHost("fremd.example")
+        repo.removeAll()
+        assertTrue(repo.shares.value.isEmpty())
+        repeat(2) { server.takeRequest() }
+        assertEquals("/api/v2/share/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.path)
+        val left = ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE).all.keys
+        assertTrue("nothing of the guest stays: $left", left.isEmpty())
     }
 
     /** The last 32 hex characters, as the guest copies them from the owner's web app or the browser. */

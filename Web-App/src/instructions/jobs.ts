@@ -4,6 +4,7 @@ import { jobKind, type JobKindRegistration } from '../jobQueue';
 import { bricksetJobKind } from '../externalSources';
 import * as loadInstruction from './loadInstruction';
 import * as bricksetFollowUp from './bricksetFollowUp';
+import { buildInstructionPdf } from './instructions';
 import * as pdfGeneration from './pdf/pdfGeneration';
 import type { InstructionsContext } from './context';
 import { LANGUAGES } from '../infra/errorTexts';
@@ -32,11 +33,17 @@ const PdfPayload = z.object({
   language: z.enum(LANGUAGES).optional(),
 });
 const InstructionPayload = z.object({ set_number: SET_NUMBER, nur_ausweichquelle: z.boolean().optional() });
+const ImagePdfPayload = z.object({
+  set_number: SET_NUMBER,
+  base_url: z.string().max(300).startsWith('https://lego.brickinstructions.com/'),
+  page_url: z.string().max(300).startsWith('https://lego.brickinstructions.com/'),
+});
 
 declare module '../jobQueue/jobs' {
   interface JobPayloads {
     pdf: typeof PdfPayload;
     instructions: typeof InstructionPayload;
+    instruction_pdf: typeof ImagePdfPayload;
   }
 }
 
@@ -54,6 +61,13 @@ export function instructionJobKinds(k: InstructionsContext): JobKindRegistration
       kind: 'instructions',
       payload: InstructionPayload,
       run: (n, l) => loadInstruction.loadInstruction(k, n, l),
+      exclusive: true,
+    }),
+    // Exclusive like `instructions`: both fetch from small sites that block parallel bursts.
+    jobKind({
+      kind: 'instruction_pdf',
+      payload: ImagePdfPayload,
+      run: (n, l) => buildInstructionPdf(k, n, l),
       exclusive: true,
     }),
     bricksetJobKind((n, l) => bricksetFollowUp.bricksetFollowUp(k, n, l)),

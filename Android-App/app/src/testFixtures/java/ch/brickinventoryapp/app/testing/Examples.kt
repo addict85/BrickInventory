@@ -20,9 +20,9 @@ import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PartListsExport
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
-import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
@@ -124,7 +124,9 @@ object Examples {
                             ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
                         override fun open(chooserTitle: String) = Unit
                     },
-                    handle
+                    handle,
+                    // The examples run on the main looper; grouping there keeps them deterministic.
+                    kotlinx.coroutines.Dispatchers.Main,
                 )
             )
 

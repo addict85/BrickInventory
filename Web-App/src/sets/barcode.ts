@@ -1,7 +1,7 @@
 /** Set for a barcode: remembered answers, own catalog, Rebrickable, Brickset and EAN sources. */
 import type { z } from 'zod';
 import { isGuess, setNumberCandidates } from '../catalog';
-import { resolveImageLocal } from '../images';
+import { preloadImageLocals, resolveImageLocal } from '../images';
 import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
 import { withVersion, normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/setDetail';
@@ -46,6 +46,7 @@ async function barcodeResult(
 
   const minifigs = local?.minifigs ?? figures;
   const image_url = rbData?.set_img_url || local?.image_url || o.fallbackImage || null;
+  if (local?.image_local) await preloadImageLocals([local.image_local]);
   const image_local = (local?.image_local ? resolveImageLocal(local.image_local) : null) ?? null;
   const uncertain = isGuess(source);
 

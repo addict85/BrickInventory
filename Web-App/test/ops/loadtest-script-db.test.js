@@ -14,6 +14,9 @@
  *      budget” (Finanzübersicht over its connections; every query takes its own); the same with
  *      readTogether() in partsQuery → red there (Teile-Liste)
  *   E  the budget of `overview` deleted from scripts/ops/loadtest-budget.json → red: “no budget for overview”
+ *   F  (20.12.2026) traceParts back to resolving the BrickLink color per part (blColorResolver not used;
+ *      the seed has no rb_colors, an empty chart is not remembered) → red: GuV and Finanzübersicht
+ *      269 statements, budget 32
  *
  * @superuser
  */
@@ -38,7 +41,7 @@ test('the load script runs through without errors and within the database budget
   const out = `${r.stdout}\n${r.stderr}`;
   assert.doesNotMatch(r.stdout, /Over budget/, `within budget\n${out}`);
   assert.equal(r.status, 0, out);
-  assert.match(r.stdout, /sets 20, parts 1500, minifigs 80, price_history 900/, out);
+  assert.match(r.stdout, /sets 20, parts 1700, minifigs 80, price_history 900/, out);
   for (const name of ['Galerie (Seite 1)', 'Teile-Liste', 'Minifiguren', 'Bewertung Sets', 'Finanzübersicht'])
     assert.match(r.stdout, new RegExp(`^  ${name.replace(/[()]/g, '\\$&')}\\s+\\d+ ms$`, 'm'), name);
   assert.match(r.stdout, /^ {2}Galerie \(Seite 1\)\s+[\d.]+ statements\s+[\d.]+ connections$/m, out);

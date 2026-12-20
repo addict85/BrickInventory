@@ -375,6 +375,9 @@
     .cost-basis-line,.axis-break{pointer-events:none}
     .pnl-pos{color:var(--profit,var(--g700));font-weight:700}.pnl-neg{color:var(--r700);font-weight:700}.pnl-new{color:var(--mut)}
     .sparkline-wrap{width:100%;overflow:hidden;margin:.5rem 0}
+    /* The price curve's height (priceChartSVG: 200 px grown by 60 % of the font factor) while it loads,
+       so the sections below do not slide down when it arrives. */
+    .sparkline-wrap:has(> .chart-pending){min-height:calc(80px + 7.5rem)}
     .chart-wrap{width:100%;overflow-x:auto}
     .chart-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:1.5rem 1rem;color:var(--mut);font-size:var(--fs-2)}
     .chart-empty strong{color:var(--txt);font-weight:600}
@@ -529,6 +532,9 @@
     /* As tall as the other controls of the finances on a desktop. */
     .fsub .access-enter{min-height:32px}
     .fsub:empty{display:none}
+    /* The hero's sublines arrive with the numbers; an empty one keeps its line so the chart below stays put. */
+    .fin-hero .fsub:empty:not([hidden]){display:block}
+    .fin-hero .fsub:empty:not([hidden])::before{content:"\00a0"}
     /* Basis of the four cards: what is computed and what is not. */
     .fin-basis{display:flex;gap:8px;align-items:flex-start;margin:-0.5rem 0 1.5rem;font-size:var(--fs-2);color:var(--mut);line-height:1.45}
     .fin-basis[hidden],.fgrid[hidden]{display:none}
@@ -571,6 +577,9 @@
     .color-dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--color-dot-border);flex-shrink:0}
     /* Key figures: in every theme the same row of tiles above the content. */
     .brick-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.75rem),1fr));gap:12px;margin:0 0 var(--sp-5)}
+    /* Collection row: four tracks whether or not every tile shows. Tiles without content hide once the
+       numbers arrive; with auto-fit the remaining tiles then widened and slid sideways. */
+    #tab-gallery .brick-stats{grid-template-columns:repeat(auto-fill,minmax(max(min(100%,8.75rem),calc((100% - 3 * 12px) / 4)),1fr))}
     .bstat{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad);padding:12px 16px;box-shadow:var(--sh0);min-width:0}
     .bstat .bstat-l{overflow-wrap:break-word;hyphens:auto;font-size:var(--fs-1);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
     .bstat .bstat-s{font-size:var(--fs-1);color:var(--mut);margin-top:2px}
@@ -681,8 +690,11 @@
     .mhd > *{min-width:0}
     /* After the base rule .modal: checks read its first match. */
     .ovl.open > .modal{animation:slide-up .2s ease-out}
+    /* The set detail fills in stages (details, curve, instructions): anchored at the top it grows downwards
+       instead of sliding up by half of each step, as a centred dialog does. */
+    @media (min-width:641px){ #set-modal{align-items:flex-start} #set-modal > .modal{margin-top:5vh} }
     svg.chart{display:block;max-width:100%}
-    .msubtitle{font-size:var(--fs-1);color:var(--mut);margin-top:2px}
+    .msubtitle{font-size:var(--fs-1);color:var(--mut);margin-top:2px;min-height:1lh}
     .msubtitle .setnr{font-family:var(--mono)}
     /* Wide windows: image left, details right — otherwise the image stands alone on the first screen. */
     @media (min-width:900px){
@@ -1278,6 +1290,11 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* The change in the chosen period belongs to the chart, not next to the cost-basis figure. */
 .period-value{display:flex;justify-content:center;margin-top:.5rem;font-size:var(--fs-2)}
 .period-value:has(#portfolio-pnl:empty){display:none}
+/* The value curve's height (portfolioLayout: 180 px grown by 60 % of the font factor) before the snapshot
+   arrives; the change line waits in its place while loading. Otherwise the cards below jumped down. */
+#portfolio-chart{min-height:calc(72px + 6.75rem);display:grid;align-content:center}
+#portfolio-chart-section:has(#portfolio-chart > :is(.chart-hint,.load-skeleton)) .period-value{display:flex;visibility:hidden}
+#portfolio-chart-section:has(#portfolio-chart > :is(.chart-hint,.load-skeleton)) #portfolio-pnl:empty::before{content:"\00a0"}
 .fin-banner{display:flex;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad);padding:.85rem 1.25rem;margin-bottom:.75rem;align-items:center;justify-content:space-between}
 .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem}
 .right-aligned{margin-left:auto}

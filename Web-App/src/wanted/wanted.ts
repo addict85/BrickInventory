@@ -9,7 +9,7 @@ import { publicError } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
-import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
+import { csvChunks, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
 import type { WantedContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
@@ -178,27 +178,30 @@ export async function wantedItemsOf(
 
   // Order the image here: the proxy only leaves a note for previews, but the
   // detail view asks for the full image.
-  return rows.map(({ alarm_direction, alarm_threshold, alarm_triggered, ...r }) => {
-    // Synchronous and cached — no filesystem access per row. Same naming rule
-    // as when storing it (src/images/setImages.ts).
-    const local = imageIfPresent(`/images/sets/${String(r.set_number).replace(/[^a-z0-9-]/gi, '_')}.jpg`) ?? null;
-    if (!local && r.image_url) k.images.rememberUsed(String(r.image_url), String(r.set_number));
-    return {
-      ...r,
-      currency,
-      owned: !!r.owned,
-      price_comparison_url: forSet(r.set_number, r.name),
-      image_local: local,
-      alarm:
-        alarm_direction == null
-          ? null
-          : {
-              direction: alarm_direction,
-              threshold: Number(alarm_threshold),
-              triggered: !!alarm_triggered,
-            },
-    };
-  });
+  return Promise.all(
+    rows.map(async ({ alarm_direction, alarm_threshold, alarm_triggered, ...r }) => {
+      // Cached per file; a miss checks the disk without blocking, all rows at once. Same naming rule
+      // as when storing it (src/images/setImages.ts).
+      const local =
+        (await imageIfPresent(`/images/sets/${String(r.set_number).replace(/[^a-z0-9-]/gi, '_')}.jpg`)) ?? null;
+      if (!local && r.image_url) k.images.rememberUsed(String(r.image_url), String(r.set_number));
+      return {
+        ...r,
+        currency,
+        owned: !!r.owned,
+        price_comparison_url: forSet(r.set_number, r.name),
+        image_local: local,
+        alarm:
+          alarm_direction == null
+            ? null
+            : {
+                direction: alarm_direction,
+                threshold: Number(alarm_threshold),
+                triggered: !!alarm_triggered,
+              },
+      };
+    }),
+  );
 }
 
 /** Via acquireSet(): without network, so with removing the wanted item in one
@@ -250,13 +253,11 @@ export async function fulfillWantedItem(
 }
 
 /** Only account, set, condition and date: the view derives everything else. */
-export async function wantedListCsv(k: WantedContext, uid: number): Promise<string> {
-  const rows = await k.wanted.wantedListForExport(uid);
-
-  return toCsv(['set_number', 'condition', 'created_at'], rows);
+export function wantedListCsvChunks(k: WantedContext, uid: number) {
+  return csvChunks(['set_number', 'condition', 'created_at'], k.wanted.wantedCsvBatches(uid));
 }
 
-/** The counterpart to wantedListCsv(); runs as a job (src/collection/importJobs.ts). */
+/** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
 

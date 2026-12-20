@@ -107,7 +107,7 @@ export interface ComponentHeader {
   total_quantity: number;
 }
 
-export interface ComponentResponse {
+interface ComponentResponse {
   item: ComponentHeader | null;
   sets: UsingSet[];
 }

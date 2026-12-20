@@ -1,18 +1,41 @@
-import type { DbInterface, Hit } from '../../../db/database';
+import type { DbInterface } from '../../../db/database';
 import type { JobsReadContract } from '../readContract';
 import { randomUUID } from 'node:crypto';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { attemptsKeyLock, giveKeyLockFree } from '../../../db/txLock';
 import type { JobKind, Enqueue, JobRow, Claim, Progress, Pause, JobStatus } from '../jobs';
 import type { Columns } from '../../../db/rows';
+import { requestSecret } from '../../infra/accountContext';
 export * from './jobMonitor';
 
 /** Only the SQL here; waking, waiting times and working on behalf of an account
- * live in the service. */
+ * live in the service. What the web process does across accounts (enqueue, schedule, cancel, count) goes
+ * through the owner's functions of migration 0225; claiming, beating and finishing run in the jobs
+ * service, whose system role holds the table. */
 type State = { s: string } | undefined;
 
 /** @returns the identifier, or null if the same job is already open */
 export async function addJob(db: DbInterface, kind: JobKind, payload: object, o: Enqueue = {}): Promise<string | null> {
+  const row = await db.get<{ id: string | null }>('SELECT sys_job_add($1, $2, $3, $4, $5, $6, $7, $8) AS id', [
+    kind,
+    JSON.stringify(payload),
+    o.userId ?? null,
+    o.key ?? null,
+    o.maxAttempts ?? 5,
+    o.afterSeconds ?? 0,
+    o.dueFrom ?? null,
+    o.progress ? JSON.stringify(o.progress) : null,
+  ]);
+  return row?.id ? String(row.id) : null;
+}
+
+/** An account's own job under row security, without a system frame (src/jobQueue/context.ts). */
+export async function addOwnJob(
+  db: DbInterface,
+  kind: JobKind,
+  payload: object,
+  o: Enqueue = {},
+): Promise<string | null> {
   const row = await db.get<{ id: string }>(
     `INSERT INTO jobs (type, payload, user_id, dedupe_key, max_attempts, due_at, progress)
      VALUES ($1, $2, $3, $4, $5, COALESCE($7::timestamptz, NOW() + make_interval(secs => $6)), $8)
@@ -31,9 +54,6 @@ export async function addJob(db: DbInterface, kind: JobKind, payload: object, o:
   );
   return row ? String(row.id) : null;
 }
-
-/** The same write path bound without a system frame (src/jobQueue/context.ts). */
-export const addOwnJob = addJob;
 
 /** Per key one open job that adds the list's new entries to its own:
  * a new list is not a new job. If one is running, at most one open job arises
@@ -237,12 +257,7 @@ export async function giveBack(db: DbInterface, a: Claim): Promise<void> {
   );
 }
 export async function cleanCompletedOn(db: DbInterface): Promise<number> {
-  const r = await db.run(
-    `DELETE FROM jobs
-      WHERE (status IN ('done', 'cancelled') AND updated_at < NOW() - INTERVAL '7 days')
-         OR (status = 'error' AND updated_at < NOW() - INTERVAL '30 days')`,
-  );
-  return r?.changes ?? 0;
+  return (await db.get<{ n: number }>('SELECT sys_jobs_clean_completed() AS n'))?.n ?? 0;
 }
 export async function readPause(db: DbInterface, kind: JobKind): Promise<Pause | null> {
   return (
@@ -270,47 +285,23 @@ export async function pauseKind(
 export async function deletePause(db: DbInterface, kind: JobKind): Promise<void> {
   await db.run('DELETE FROM job_pauses WHERE type = $1', [kind]);
 }
-/** A running one stops at its next sign of life. */
+/** A running one stops at its next sign of life. Administrators only: the function checks the secret. */
 export async function setAborted(db: DbInterface, id: string): Promise<JobRow | null> {
-  const row = await db.get<RawRow>(
-    `UPDATE jobs SET status = 'cancelled', deadline_at = NULL, updated_at = NOW(), waiting = false,
-            error_message = COALESCE(error_message, 'cancelled')
-      WHERE id = $1 AND status IN ('pending', 'running') RETURNING ${COLUMNS}`,
-    [id],
-  );
+  const row = await db.get<RawRow>('SELECT * FROM sys_job_abort($1, $2)', [requestSecret(), id]);
   return row ? asRow(row) : null;
 }
 export async function placeAgainOne(db: DbInterface, id: string): Promise<boolean> {
-  const r = await db.run(
-    `UPDATE jobs a SET status = 'pending', attempts = 0, error_message = NULL, due_at = NOW(), locked_by = NULL, waiting = false,
-            updated_at = NOW()
-      WHERE a.id = $1 AND a.status IN ('error', 'cancelled')
-        AND NOT EXISTS (SELECT 1 FROM jobs o WHERE o.dedupe_key = a.dedupe_key AND o.status = 'pending')`,
-    [id],
-  );
-  return (r?.changes ?? 0) > 0;
+  return (await db.get<{ ok: boolean }>('SELECT sys_job_retry($1, $2) AS ok', [requestSecret(), id]))?.ok === true;
 }
 /** A scheduled appointment stays. */
 export async function emptyKind(db: DbInterface, kind: JobKind): Promise<number> {
-  const r = await db.run(
-    `DELETE FROM jobs WHERE type = $1 AND status = 'pending' AND (dedupe_key IS NULL OR dedupe_key NOT LIKE 'plan:%')`,
-    [kind],
-  );
-  return r?.changes ?? 0;
+  return (await db.get<{ n: number }>('SELECT sys_job_kind_empty($1, $2) AS n', [requestSecret(), kind]))?.n ?? 0;
 }
 export async function makeDue(db: DbInterface, kind: JobKind, key?: string): Promise<number> {
-  const r = await db.run(
-    `UPDATE jobs SET due_at = NOW(), updated_at = NOW()
-      WHERE type = $1 AND status = 'pending' AND ($2::text IS NULL OR dedupe_key = $2)`,
-    [kind, key ?? null],
-  );
-  return r?.changes ?? 0;
+  return (await db.get<{ n: number }>('SELECT sys_job_kind_due($1, $2) AS n', [kind, key ?? null]))?.n ?? 0;
 }
 export function statusNumbers(db: DbInterface, kind: JobKind) {
-  return db.all<{ status: JobStatus; n: number }>(
-    'SELECT status, COUNT(*)::int AS n FROM jobs WHERE type = $1 GROUP BY status',
-    [kind],
-  );
+  return db.all<{ status: JobStatus; n: number }>('SELECT * FROM sys_job_kind_status($1)', [kind]);
 }
 /** The role as it is now, not as at queuing time. */
 export function accountRole(db: DbInterface, l: JobsReadContract, uid: number) {
@@ -324,10 +315,7 @@ type RawRow = Omit<JobRow, 'id'> & { id: unknown };
 const asRow = (row: RawRow): JobRow => ({ ...row, id: String(row.id) });
 
 export async function setDueDate(db: DbInterface, key: string, dueFrom: Date): Promise<void> {
-  await db.run(`UPDATE jobs SET due_at = $2, updated_at = NOW() WHERE dedupe_key = $1 AND status = 'pending'`, [
-    key,
-    dueFrom,
-  ]);
+  await db.get('SELECT sys_job_due_at($1, $2)', [key, dueFrom]);
 }
 
 export async function pullAppointmentBefore(
@@ -336,27 +324,24 @@ export async function pullAppointmentBefore(
   seconds: number,
   payload: object,
 ): Promise<boolean> {
-  const r = await db.run(
-    `UPDATE jobs SET due_at = LEAST(due_at, NOW() + make_interval(secs => $2)),
-            payload = payload || $3::jsonb, updated_at = NOW()
-      WHERE dedupe_key = $1 AND status = 'pending'`,
-    [key, seconds, JSON.stringify(payload)],
+  return (
+    (
+      await db.get<{ ok: boolean }>('SELECT sys_job_pull_appointment($1, $2, $3) AS ok', [
+        key,
+        seconds,
+        JSON.stringify(payload),
+      ])
+    )?.ok === true
   );
-  return (r.changes ?? 0) > 0;
 }
 
 export async function runningKind(db: DbInterface, kind: string): Promise<boolean> {
-  return !!(await db.get<Hit>(`SELECT 1 FROM jobs WHERE type = $1 AND status = 'running'`, [kind]));
+  return (await db.get<{ yes: boolean }>('SELECT sys_job_kind_running($1) AS yes', [kind]))?.yes === true;
 }
 
 /** The highest counter `feld` of the payload among the waiting jobs of this key. */
 export async function highestCounter(db: DbInterface, key: string, field: string): Promise<number> {
-  const row = await db.get<{ v: number }>(
-    `SELECT COALESCE(MAX((payload->>$2)::int), 0) AS v FROM jobs
-      WHERE dedupe_key = $1 AND status IN ('pending', 'running')`,
-    [key, field],
-  );
-  return row?.v ?? 0;
+  return (await db.get<{ v: number }>('SELECT sys_job_highest_counter($1, $2) AS v', [key, field]))?.v ?? 0;
 }
 
 /** An already open job with the same key is rescheduled, not duplicated. */
@@ -367,16 +352,16 @@ export async function writeResubmission(
   payload: object,
   o: { dueFrom: Date; error: string; maxAttempts: number },
 ): Promise<void> {
-  await db.run(
-    `INSERT INTO jobs (type, payload, dedupe_key, max_attempts, due_at, error_message)
-     VALUES ($5, $2, $1, $6, $3, $4)
-     ON CONFLICT (dedupe_key) WHERE status = 'pending'
-       DO UPDATE SET payload = EXCLUDED.payload, due_at = EXCLUDED.due_at,
-                     error_message = EXCLUDED.error_message, updated_at = NOW()`,
-    [key, JSON.stringify(payload), o.dueFrom, o.error, kind, o.maxAttempts],
-  );
+  await db.get('SELECT sys_job_resubmit($1, $2, $3, $4, $5, $6)', [
+    kind,
+    key,
+    JSON.stringify(payload),
+    o.dueFrom,
+    o.error,
+    o.maxAttempts,
+  ]);
 }
 
 export async function openDelete(db: DbInterface, key: string): Promise<void> {
-  await db.run(`DELETE FROM jobs WHERE dedupe_key = $1 AND status = 'pending'`, [key]);
+  await db.get('SELECT sys_job_open_delete($1)', [key]);
 }

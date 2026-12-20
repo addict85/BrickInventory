@@ -15,6 +15,9 @@ import { countFlagged } from './queries';
 import type { HeldSet, SetEntryRow } from '../readModel';
 import { toCents, inTenThousandths, sumFrom } from '../../contract/money';
 import type * as repo from '../repository/profitLoss';
+import type { StoredValuation, ValuationKey } from '../repository/valuationState';
+import { guestReading } from '../../infra/accountContext';
+import { logAndContinue } from '../../infra/error';
 import { marketPriceFrom } from '../../catalog';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
@@ -196,8 +199,27 @@ function itemPosition(kind: 'part' | 'fig', r: ReturnType<typeof itemRow>, trace
 const estimatedIn = (rows: Array<{ price_estimated?: boolean | null; purchase_price?: unknown }>) =>
   rows.filter(a => a.price_estimated && a.purchase_price != null).length;
 
+/** Acquisitions the cards name apart: in another currency, converted, with an estimated price. */
+type Flagged = { foreign: number; converted: number; estimated: number };
+
+function flaggedIn(rows: Acquisition[]): Flagged {
+  return {
+    foreign: countFlagged(rows, 'purchase_price_foreign'),
+    converted: countFlagged(rows, 'purchase_price_converted'),
+    estimated: estimatedIn(rows),
+  };
+}
+
+type SetRows = {
+  flagged: Flagged;
+  /** Per set, so a stored valuation can sum them again. */
+  flaggedPerSet: Map<string, Flagged>;
+  values: MarketValues;
+  setResults: ReturnType<typeof pnlSetRow>[];
+};
+
 /** The set rows of /pnl, for all sets in scope or only `only`: the gallery asks for one page. */
-async function setRows(k: FinancesContext, uids: number[], currency: string, only?: string[]) {
+async function setRows(k: FinancesContext, uids: number[], currency: string, only?: string[]): Promise<SetRows> {
   const sets = await k.holdings.setsWithEntries(uids, only);
   // From the acquisitions, so that gallery, detail and finances show the same numbers.
   const acqRows = sets.length ? await k.holdings.loadSetEntries(uids, currency, only) : [];
@@ -208,7 +230,8 @@ async function setRows(k: FinancesContext, uids: number[], currency: string, onl
     else perSet.set(a.set_number, [a]);
   }
   const values = await setMarketValues(k, sets, perSet, currency);
-  return { acqRows, values, setResults: sets.map(s => pnlSetRow(s, values)) };
+  const flaggedPerSet = new Map([...perSet].map(([sn, rows]) => [sn, flaggedIn(rows)]));
+  return { flagged: flaggedIn(acqRows), flaggedPerSet, values, setResults: sets.map(s => pnlSetRow(s, values)) };
 }
 
 /** The tile numbers of some sets (gallery page), from the same rows as /pnl. */
@@ -217,6 +240,129 @@ export async function setTiles(k: FinancesContext, viewerId: number, idsChoice: 
   const uids = await k.household.scopeFrom(idsChoice);
   const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
   return tileValues((await setRows(k, uids, currency, setNumbers)).setResults);
+}
+
+// ── Stored valuation ─────────────────────────────────────────────────────────
+// The whole collection's set valuation is kept per viewer and scope (migration 0212), valid while the price
+// counter and the accounts' counters match what it was built from. The gallery sorts by its tile columns in
+// SQL; /pnl reads the rest from `valued` and joins the live set rows (names, condition) as before.
+
+/** One set's valuation as stored: short keys, the JSON repeats for every set. */
+type Valued = {
+  p: number | null;
+  f: number | null;
+  b: number | null;
+  q: number;
+  r: { min: number; max: number };
+  s: { condition: 'N' | 'U'; quantity: number }[];
+  a: string | null;
+  c: [number, number, number];
+};
+
+const valuationKey = (owner: number, uids: number[], currency: string): ValuationKey => ({
+  owner,
+  scope: `${[...uids].sort((a, b) => a - b).join(',')}|${currency}`,
+});
+
+function storedRowsOf(rows: SetRows): StoredValuation[] {
+  const tiles = tileValues(rows.setResults);
+  const v = rows.values;
+  return rows.setResults.map(({ set_number: sn }) => {
+    const tile = tiles.get(sn) ?? NO_TILE;
+    const flagged = rows.flaggedPerSet.get(sn) ?? { foreign: 0, converted: 0, estimated: 0 };
+    const trace = v.trace.get(sn);
+    const valued: Valued = {
+      p: v.price.get(sn) ?? null,
+      f: v.firstPrice.get(sn) ?? null,
+      b: v.purchase.get(sn) ?? null,
+      q: v.quantity.get(sn) ?? 0,
+      r: v.range.get(sn) ?? { min: 0, max: 0 },
+      s: trace?.split ?? [],
+      a: trace?.pricedAt ? trace.pricedAt.toISOString() : null,
+      c: [flagged.foreign, flagged.converted, flagged.estimated],
+    };
+    return { set_number: sn, ...tile, valued };
+  });
+}
+
+/** The set rows from the stored valuation and the live set rows; null if a set has no stored row. */
+async function storedSetRows(k: FinancesContext, key: ValuationKey, uids: number[]): Promise<SetRows | null> {
+  const sets = await k.holdings.setsWithEntries(uids);
+  const stored = new Map((await k.valuationStore.stored(key)).map(r => [r.set_number, r.valued as Valued]));
+  const values: MarketValues = {
+    price: new Map(),
+    firstPrice: new Map(),
+    purchase: new Map(),
+    quantity: new Map(),
+    range: new Map(),
+    trace: new Map(),
+  };
+  const flagged: Flagged = { foreign: 0, converted: 0, estimated: 0 };
+  for (const { set_number: sn } of sets) {
+    const x = stored.get(sn);
+    if (!x) return null;
+    if (x.p !== null) values.price.set(sn, x.p);
+    if (x.f !== null) values.firstPrice.set(sn, x.f);
+    if (x.b !== null) values.purchase.set(sn, x.b);
+    values.quantity.set(sn, x.q);
+    values.range.set(sn, x.r);
+    values.trace.set(sn, {
+      split: x.s,
+      history: { kind: 'set', number: sn, color: 0, estimated: false },
+      pricedAt: x.a ? new Date(x.a) : null,
+    });
+    flagged.foreign += x.c[0];
+    flagged.converted += x.c[1];
+    flagged.estimated += x.c[2];
+  }
+  return { flagged, flaggedPerSet: new Map(), values, setResults: sets.map(s => pnlSetRow(s, values)) };
+}
+
+/** The stored valuation of the scope, built first when the counters moved. `key` is null when this request
+ * may not store it (a share's guest only reads; another request is building it): `rows` then is this
+ * request's own calculation, the same numbers. */
+async function valuationFor(
+  k: FinancesContext,
+  viewerId: number,
+  uids: number[],
+  currency: string,
+  rowsWanted: boolean,
+): Promise<{ key: ValuationKey | null; rows: SetRows | null }> {
+  const key = valuationKey(viewerId, uids, currency);
+  const state = await k.valuationStore.state(key, uids);
+  if (state.built === state.current) {
+    if (!rowsWanted) return { key, rows: null };
+    const rows = await storedSetRows(k, key, uids);
+    if (rows) return { key, rows };
+  }
+  const rows = await setRows(k, uids, currency);
+  if (guestReading()) return { key: null, rows };
+  // Best effort: in a reading transaction the store is a savepoint, outside it a short transaction of its
+  // own. A failed write must not abort the read; the request then answers from its own calculation.
+  const stored = await k
+    .transact(async t => {
+      if (!(await t.valuationStore.lock(viewerId))) return false;
+      await t.valuationStore.store(key, state.current, storedRowsOf(rows));
+      return true;
+    })
+    .catch(e => {
+      logAndContinue('valuation:store')(e);
+      return false;
+    });
+  return { key: stored ? key : null, rows };
+}
+
+/** For the gallery's value sorts: the stored valuation to sort by in SQL, or, where it cannot be stored, the
+ * tiles of every set to sort in memory. */
+export async function setValuation(
+  k: FinancesContext,
+  viewerId: number,
+  idsChoice: Viewer | Scope,
+): Promise<{ key: ValuationKey; tiles: null } | { key: null; tiles: Map<string, TileValue> }> {
+  const uids = await k.household.scopeFrom(idsChoice);
+  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
+  const { key, rows } = await valuationFor(k, viewerId, uids, currency, false);
+  return key ? { key, tiles: null } : { key: null, tiles: tileValues(rows?.setResults ?? []) };
 }
 
 /** ONE calculation for /pnl and /finance/overview: rows for the response and the positions
@@ -228,7 +374,8 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
   const read = await k.settings.userValues(viewerId, { currency: DEFAULT_CURRENCY }, ['price_cache_ttl']);
   const currency = read.user.currency,
     ttl = read.global.price_cache_ttl;
-  const { acqRows, values, setResults } = await setRows(k, uids, currency);
+  const valuation = await valuationFor(k, viewerId, uids, currency, true);
+  const { flagged, values, setResults } = valuation.rows ?? (await setRows(k, uids, currency));
   const tile = tileValues(setResults);
   // One after the other: both may report missing prices behind a savepoint of the same transaction.
   const partsTrace = await traceParts(k, viewerId, uids, { currency, ttl });
@@ -268,13 +415,9 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
     pnl_pct: totalPnlPct,
     pnl_percent: totalPnlPct === null ? null : Number(totalPnlPct),
     foreign_currency_purchases:
-      countFlagged(acqRows, 'purchase_price_foreign') +
-      (partsVal.foreign_currency_purchases ?? 0) +
-      (figsVal.foreign_currency_purchases ?? 0),
+      flagged.foreign + (partsVal.foreign_currency_purchases ?? 0) + (figsVal.foreign_currency_purchases ?? 0),
     converted_purchase_prices:
-      countFlagged(acqRows, 'purchase_price_converted') +
-      (partsVal.converted_purchase_prices ?? 0) +
-      (figsVal.converted_purchase_prices ?? 0),
+      flagged.converted + (partsVal.converted_purchase_prices ?? 0) + (figsVal.converted_purchase_prices ?? 0),
     // From the same items as pnl_pct: calculated from all of them, every item
     // without a market price would count as a loss.
     pnl_purchase: comparable.purchase.toFixed(2),
@@ -296,7 +439,7 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
       parts: { purchase: totals.parts_purchase, value: sectionValue(partsResults) },
       figs: { purchase: totals.figs_purchase, value: sectionValue(figsResults) },
     },
-    estimatedPurchasePrices: estimatedIn(acqRows) + estimatedIn(manualAcquisitions),
+    estimatedPurchasePrices: flagged.estimated + estimatedIn(manualAcquisitions),
   };
 }
 

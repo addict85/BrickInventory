@@ -115,7 +115,7 @@ async function plExportPdf() {
     toast(tRaw('pdf.created'), 'success');
   } catch (e) {
     console.error('PDF error:', e);
-    toast(tRaw('pdf.error_prefix') + ' ' + errorMessage(e), 'error');
+    toast(tRaw('pdf.not_created') + ' ' + errorMessage(e), 'error');
   } finally {
     free();
   }

@@ -3,7 +3,11 @@
  *
  * @superuser
  *
- * Counter-check: the sets CSV query (src/sets/repository/sets.ts) ordered by created_at DESC → red “sets export: one row per acquisition, without an acquisition the set row”.
+ * Counter-checks:
+ *   A  the sets CSV query (src/sets/repository/sets.ts) ordered by created_at DESC → red “sets export: one row
+ *      per acquisition, without an acquisition the set row”.
+ *   B  (20.12.2026) cursorBatches() (db/cursor.ts) in batches of 10 instead of 1000 → red: “sets export needs
+ *      ONE query …” (3 FETCH for 25 rows)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,8 +17,36 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
-const { holdsMinifig, holdsSet, holdsPart } = require('../helpers/inventory');
+const { holdsMinifig, holdsSet, holdsPart, inventoryCsv } = require('../helpers/inventory');
 const db = testData();
+const path = require('node:path');
+const ROOT = path.join(__dirname, '..', '..');
+const pg = require(path.join(ROOT, 'node_modules', 'pg'));
+
+/** The statements a call sends that name `table`: the exports read through a cursor inside a transaction,
+ * so a counter at pool.query sees nothing; this one sits at the client of every connection.
+ * @param {string} table @param {() => Promise<string>} call */
+async function statementsNaming(table, call) {
+  /** @type {string[]} */
+  const sent = [];
+  const proto = pg.Client.prototype;
+  const query = proto.query;
+  proto.query = function (/** @type {any[]} */ ...a) {
+    const text = typeof a[0] === 'string' ? a[0] : a[0]?.text;
+    if (typeof text === 'string') sent.push(text);
+    return query.apply(this, a);
+  };
+  try {
+    const csv = await call();
+    return {
+      csv,
+      naming: sent.filter(x => x.includes(table)).length,
+      fetches: sent.filter(x => /^\s*FETCH\b/.test(x)).length,
+    };
+  } finally {
+    proto.query = query;
+  }
+}
 
 // Without closing the connection pool the test process never ends: the pool
 // holds open connections, and node waits for them. The same line stands for
@@ -112,8 +144,6 @@ test('sets export needs ONE query, independent of the number of sets', { concurr
   const u = await db.get('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id', [user, 'x']);
   const uid = u.id;
 
-  // Counted at pool.query, NOT at db.all
-  const realQuery = db.pool.query.bind(db.pool);
   try {
     for (let i = 1; i <= 25; i++) {
       const sn = `9${String(i).padStart(3, '0')}-1`;
@@ -125,27 +155,21 @@ test('sets export needs ONE query, independent of the number of sets', { concurr
       );
     }
 
-    let queryList = 0;
-    db.pool.query = (...args) => {
-      queryList++;
-      return realQuery(...args);
-    };
-    const csv = await require('../helpers/sources').areaPage('sets').setsAsCsv(uid);
-    db.pool.query = realQuery;
+    const { csv, naming, fetches } = await statementsNaming('set_acquisitions', () =>
+      require('../helpers/sources').areaPage('sets').setsAsCsv(uid),
+    );
 
     assert.equal(lines(csv).length, 25, 'all 25 sets are in the export');
-    // Lower bound: if the patch counted nothing at all, the upper bound below would be
-    // trivially fulfilled — exactly the state this test was in at first.
-    assert.ok(queryList >= 1, 'the counter recorded nothing — the patch no longer works');
-    assert.ok(
-      queryList <= 2,
-      `${queryList} queries for 25 sets. The export used to fetch the acquisitions ` +
-        `per set individually — for 700 sets that was 701 round trips. The LEFT JOIN ` +
-        `in SETS_CSV_SQL turns that into one; 2 are allowed because the fallback path ` +
-        `(missing migration) costs a second query.`,
+    // Lower bound: if the patch counted nothing at all, the upper bound below would be trivially fulfilled.
+    assert.ok(naming >= 1, 'the counter recorded nothing — the patch no longer works');
+    assert.equal(
+      naming,
+      1,
+      `${naming} statements on set_acquisitions for 25 sets. The export used to fetch the acquisitions ` +
+        `per set individually — for 700 sets that was 701 round trips; the LEFT JOIN in the sets CSV query makes one.`,
     );
+    assert.equal(fetches, 1, '25 rows fit into one batch of the cursor');
   } finally {
-    db.pool.query = realQuery;
     await db.run('DELETE FROM set_acquisitions WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM sets WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
@@ -160,7 +184,6 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
   const u = await db.get('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id', [user, 'x']);
   const uid = u.id;
 
-  const realQuery = db.pool.query.bind(db.pool);
   try {
     // fig-a  without entry         → minifigure line
     // fig-b  entry without price   → empty field
@@ -186,13 +209,9 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
       [uid],
     );
 
-    let queryList = 0;
-    db.pool.query = (...args) => {
-      queryList++;
-      return realQuery(...args);
-    };
-    const csv = await _req('src/inventory/inventoryExport.js').minifigsCsv(uid);
-    db.pool.query = realQuery;
+    const { csv, naming } = await statementsNaming('minifig_acquisitions', () =>
+      inventoryCsv('minifigsCsvChunks', uid),
+    );
 
     const r = lines(csv);
     assert.equal(r.length, 2, `2 rows expected, got ${r.length}:\n${csv}`);
@@ -211,14 +230,13 @@ test('minifigures export: the same rule, the same single query', { concurrency: 
     // Since migration 0047 the condition is mandatory; what is checked is that it gets through.
     assert.equal(b.condition, 'U');
 
-    assert.ok(queryList >= 1, 'the counter recorded nothing — the patch no longer works');
-    assert.ok(
-      queryList <= 2,
-      `${queryList} queries for 2 minifigs. Previously one query ran PER MINIFIG; ` +
-        `FIGS_CSV_SQL turns that into one.`,
+    assert.ok(naming >= 1, 'the counter recorded nothing — the patch no longer works');
+    assert.equal(
+      naming,
+      1,
+      `${naming} statements on minifig_acquisitions for 2 minifigs. Previously one query ran PER MINIFIG.`,
     );
   } finally {
-    db.pool.query = realQuery;
     await db.run('DELETE FROM minifig_acquisitions WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM minifigs WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
@@ -234,7 +252,6 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
   const u = await db.get('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id', [user, 'x']);
   const uid = u.id;
 
-  const realQuery = db.pool.query.bind(db.pool);
   try {
     // 3001 / color 4   two entries           → two lines, oldest first
     // 3001 / color 1   NO entry              → parts line, not the one of color 4
@@ -268,13 +285,7 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
       [uid],
     );
 
-    let queryList = 0;
-    db.pool.query = (...args) => {
-      queryList++;
-      return realQuery(...args);
-    };
-    const csv = await _req('src/inventory/inventoryExport.js').partsCsv(uid);
-    db.pool.query = realQuery;
+    const { csv, naming } = await statementsNaming('part_acquisitions', () => inventoryCsv('partsCsvChunks', uid));
 
     const r = lines(csv);
     assert.equal(r.length, 4, `4 rows expected (2+1+1), got ${r.length}:\n${csv}`);
@@ -300,13 +311,13 @@ test('parts export: the same rule, the same single query', { concurrency: 1 }, a
     assert.equal(withoutPrice.unit_price, '', 'an acquisition without a price must export empty — not as 0');
     assert.equal(withoutPrice.condition, 'U');
 
-    assert.ok(queryList >= 1, 'the counter recorded nothing — the patch no longer works');
-    assert.ok(
-      queryList <= 2,
-      `${queryList} queries for 3 parts. Previously one query ran PER PART; ` + `PARTS_CSV_SQL turns that into one.`,
+    assert.ok(naming >= 1, 'the counter recorded nothing — the patch no longer works');
+    assert.equal(
+      naming,
+      1,
+      `${naming} statements on part_acquisitions for 3 parts. Previously one query ran PER PART.`,
     );
   } finally {
-    db.pool.query = realQuery;
     await db.run('DELETE FROM part_acquisitions WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM parts WHERE user_id = $1', [uid]).catch(() => {});
     await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});

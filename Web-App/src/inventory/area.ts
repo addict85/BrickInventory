@@ -1,5 +1,5 @@
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import * as acquisitions from './acquisitions';
 import * as inventoryExportService from './inventoryExport';
 import * as sharedService from './shared';
@@ -32,32 +32,24 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
     a,
     (db: Db) => access(db, a.readContract),
     (k: InventoryContext) => ({
-      renumberHoldings: bound(k.db, renumber.renumberHoldings),
-      dropRenumberedSet: bound(k.db, renumber.dropRenumberedSet),
+      ...bindAll(k.db, renumber),
       bookDailyEntry: bound(k)(acquisitions.addPurchaseAtTag),
       entryAtSameTag: bound(k)(acquisitions.purchaseAtSameTag),
       setEstimatedPrice: bound(k)(acquisitions.setEstimatedPrice),
       acquisitionsInAccountCurrency: bound(k)(acquisitions.acquisitionsInAccountCurrency),
-      partsAsCsv: bound(k)(inventoryExportService.partsCsv),
-      minifigsAsCsv: bound(k)(inventoryExportService.minifigsCsv),
-      usingSets: bound(k)(sharedService.usingSets),
-      deleteManual: bound(k)(sharedService.deleteManual),
+      ...bindAll(k, inventoryExportService),
+      ...bindAll(k, sharedService, ['usingSets', 'deleteManual']),
       setContent: {
-        enterParts: bound(k)(content.enterParts),
-        enterMinifigs: bound(k)(content.enterMinifigs),
+        ...bindAll(k, content, ['enterParts', 'enterMinifigs']),
         remove: bound(k)(content.removeContent),
         copy: bound(k)(content.copy),
       },
       manual: {
-        createRow: bound(k)(content.createRow),
-        partsOfAccount: bound(k)(content.partsOfAccount),
-        minifigsOfAccount: bound(k)(content.minifigsOfAccount),
-        recolorPartRow: bound(k)(content.recolorPartRow),
+        ...bindAll(k, content, ['createRow', 'recolorPartRow']),
       },
       setManualCondition: bound(k)(sharedService.setManualCondition),
       inventoryMetrics: bound(k)(metricsService.getStats),
-      quantityMarketPrice: bound(k)(manualQuantity.quantityMarketPrice),
-      adjustManualQuantity: bound(k)(manualQuantity.adjustManualQuantity),
+      ...bindAll(k, manualQuantity, ['quantityMarketPrice', 'adjustManualQuantity']),
       backfillPurchasePrices: bound(k)(purchasePriceBackfill.run),
       ...writePaths(k),
     }),

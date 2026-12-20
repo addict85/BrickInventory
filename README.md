@@ -16,24 +16,27 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 </div>
 
 > **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
-> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), die bewusst
-> getragenen Restrisiken und alle Prüfbefehle. Eine Demo mit Beispieldaten startet mit
-> `npm run demo` im Ordner `Web-App/`.
+> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
+> bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
+> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.md), Protokoll für einen
+> [Usability-Test](docs/USABILITY-TEST.md) und die
+> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.md). Eine Demo mit
+> Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
 
 ---
 
 ## Die Oberfläche
 
-<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktwert">
+<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktpreis">
 
-*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Wertentwicklung;
+*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum, Marktpreis und Gewinn / Verlust;
 über den Umschalter oben rechts auch Teile und Minifiguren. Suchen, nach Thema,
 Konto und Lagerort filtern, sortieren; anlegen einzeln oder über «Importieren»
-(CSV, BrickLink-XML). Die Bilder zeigen ein Demo-Konto mit erfundenen Sets.*
+(CSV, BrickLink-XML).*
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn und Verlauf der Sammlung mit Tabelle"></td>
+<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn / Verlust und Verlauf der Sammlung mit Tabelle"></td>
 <td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set-Detail mit Kaufpreis, Marktpreis, Preisalarm und Lagerort"></td>
 </tr>
 <tr>
@@ -44,19 +47,22 @@ Minifigur.</td>
 Marktpreis mit Verlauf, Preisalarm und die Anleitungen.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Stückpreis"></td>
+<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Marktpreis"></td>
 <td><img src="docs/screenshots/03-minifiguren.png" alt="Minifiguren, manuell erfasst und aus Sets"></td>
 </tr>
 <tr>
 <td><b>Teile</b> — einzeln erfasst oder aus Sets übernommen, mit Farbe,
-Zustand, Stückpreis und Lagerort.</td>
+Zustand, Marktpreis und Lagerort.</td>
 <td><b>Minifiguren</b> — manuell erfasst oder aus den Sets der Sammlung
 abgeleitet.</td>
 </tr>
 </table>
 
-> Die Aufnahmen stammen aus einer echten Sammlung. Alle Beträge sind
-> unkenntlich gemacht.
+> Das Set-Detail (05) erzeugt `npm run screenshots` aus einem Demo-Konto mit
+> erfundenen Sets; die Bilder 01–04 zeigen Set-Bilder und sind von Hand
+> aufgenommen, die Beträge unkenntlich gemacht. Die Bilder der App
+> (`docs/screenshots/android/`, hell, dunkel und 200 % Schrift) erzeugt
+> `DocsPhotoTest` mit `-Pdocsphotos=true`.
 
 ---
 
@@ -166,7 +172,7 @@ gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85
 Kotlin und Jetpack Compose, `minSdk 30` (Android 11), `compileSdk`/`targetSdk` 37.
 Spricht ausschliesslich über `/api/v2/` mit Bearer-Token — die
 Geräteverwaltung (Browser und Apps) liegt in der Weboberfläche unter *Konto & Einstellungen → Geräte*.
-Anmeldung wahlweise über den QR-Code im Menü unter dem Benutzernamen → *Android-App*.
+Anmeldung wahlweise über den QR-Code unter *Mehr → Android-App*.
 
 <br clear="left">
 
@@ -223,11 +229,11 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~65 000 Zeilen im Server, mit Kommentaren) | Kotlin (789 Dateien) |
-| Tests | 633 Testdateien | 519 Testdateien, ~2 400 Prüfungen (`@Test`) |
+| Sprache | TypeScript (~69 000 Zeilen im Server, mit Kommentaren) | Kotlin (838 Dateien unter `src/main`) |
+| Tests | 711 Testdateien | 578 Testdateien, ~2 650 Prüfungen (`@Test`) |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
 
-Zahlen Stand 17.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
+Zahlen Stand 20.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
 bzw. `Web-App/test/**/*.test.js`).
 
 Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);

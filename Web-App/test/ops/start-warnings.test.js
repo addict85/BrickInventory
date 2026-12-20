@@ -30,6 +30,12 @@
  *      start warning → red: “request signing …” (“operation without NODE_ENV=production …”)
  *   T  (17.12.2026) PG_LOCK_MS dropped from STALE in config.ts → red: “a pool knob that is no longer read …”
  *      (not named); PG_LOCK_MS read again with a range check → red: the same (the start stops on "abc")
+ *   U  (20.12.2026, not yet run) the REQUIRE_SECOND_FACTOR default back to 'admins' → red: “every account needs
+ *      a second factor by default …”; the branch on `admins` removed from startWarnings() → red: the same test
+ *      (no warning line)
+ *   V  (20.12.2026, not yet run) WEB_TOKEN_MAX_DAYS not read (always TOKEN_MAX_DAYS) → red: “a token made in the
+ *      browser has a shorter hard end …”; the preload check removed from loadConfig() → red: “HSTS_PRELOAD
+ *      needs the subdomains and a year”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -143,12 +149,12 @@ test('app mass deletion asks for the proof from a default day; `off` is never', 
   assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
   assert.equal(
     loadConfig({ ...env, NODE_ENV: 'development' }).requestProofRequiredFrom?.toISOString(),
-    '2027-04-01T00:00:00.000Z',
+    '2027-02-01T00:00:00.000Z',
     'outside production the default day applies too',
   );
   assert.equal(loadConfig({ ...env, NODE_ENV: 'test' }).requestProofRequiredFrom, null, 'tests stay opt-in');
   const production = { ...env, NODE_ENV: 'production' };
-  assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2027-04-01T00:00:00.000Z');
+  assert.equal(loadConfig(production).requestProofRequiredFrom?.toISOString(), '2027-02-01T00:00:00.000Z');
   assert.equal(loadConfig({ ...production, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
 });
 
@@ -170,4 +176,38 @@ test('remote database without verified TLS: warning', () => {
     { DATABASE_URL: 'postgres://u:p@db-brickinventory:5432/x' },
   ])
     assert.deepEqual(tls(near), [], JSON.stringify(near));
+});
+
+test('every account needs a second factor by default; admins is a decision the start repeats', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
+  assert.equal(loadConfig({ ...env, NODE_ENV: 'production' }).requireSecondFactor, 'all');
+  assert.equal(loadConfig(env).requireSecondFactor, 'all', 'development too');
+  assert.equal(
+    loadConfig({ ...env, NODE_ENV: 'production', REQUIRE_SECOND_FACTOR: 'admins' }).requireSecondFactor,
+    'admins',
+  );
+  const about = (/** @type {Record<string, string>} */ e) =>
+    startWarnings({ ...DECIDED, ...e }).filter((/** @type {string} */ x) => x.includes('REQUIRE_SECOND_FACTOR'));
+  assert.equal(about({ REQUIRE_SECOND_FACTOR: 'admins' }).length, 1);
+  assert.deepEqual(about({ REQUIRE_SECOND_FACTOR: 'all' }), []);
+  assert.deepEqual(about({}), [], 'the default needs no warning');
+});
+
+test('a token made in the browser has a shorter hard end than an app sign-in', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x', NODE_ENV: 'production' };
+  assert.equal(loadConfig(env).webTokenMaxDays, 30);
+  assert.equal(loadConfig(env).tokenMaxDays, 90);
+  assert.equal(loadConfig({ ...env, WEB_TOKEN_MAX_DAYS: '7' }).webTokenMaxDays, 7);
+  assert.throws(() => loadConfig({ ...env, WEB_TOKEN_MAX_DAYS: '0' }), /WEB_TOKEN_MAX_DAYS/);
+});
+
+test('HSTS_PRELOAD needs the subdomains and a year', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x', NODE_ENV: 'production' };
+  assert.equal(loadConfig(env).hstsPreload, false);
+  assert.throws(() => loadConfig({ ...env, HSTS_PRELOAD: '1' }), /HSTS_PRELOAD=1 needs/);
+  assert.throws(
+    () => loadConfig({ ...env, HSTS_PRELOAD: '1', HSTS_INCLUDE_SUBDOMAINS: '1', HSTS_MAX_AGE: '86400' }),
+    /HSTS_PRELOAD=1 needs/,
+  );
+  assert.equal(loadConfig({ ...env, HSTS_PRELOAD: '1', HSTS_INCLUDE_SUBDOMAINS: '1' }).hstsPreload, true);
 });

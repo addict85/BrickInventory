@@ -7034,6 +7034,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7045,7 +7054,18 @@
                   "$ref": "#/components/schemas/GET_api_v2_minifigs"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -7057,7 +7077,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -8131,6 +8152,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8142,7 +8172,18 @@
                   "$ref": "#/components/schemas/ManualFigsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -8154,7 +8195,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       }
     },
     "/api/v2/minifigs/stats": {
@@ -8216,6 +8258,105 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/outbox/batch": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxBatchResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "POST",
+                            "PUT",
+                            "DELETE"
+                          ]
+                        },
+                        "path": {
+                          "type": "string",
+                          "maxLength": 600,
+                          "pattern": "^\\/api\\/v2\\/[^#]*$"
+                        },
+                        "body": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "if_match": {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "method",
+                        "path"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/parts": {
@@ -8393,6 +8534,15 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8404,7 +8554,18 @@
                   "$ref": "#/components/schemas/GET_api_v2_parts"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -8416,7 +8577,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -9844,6 +10006,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9855,7 +10026,18 @@
                   "$ref": "#/components/schemas/ManualPartsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -9867,7 +10049,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       }
     },
     "/api/v2/parts/owned": {
@@ -10138,6 +10321,15 @@
                 "false"
               ]
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -10149,7 +10341,18 @@
                   "$ref": "#/components/schemas/SetsResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -10161,7 +10364,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -18831,6 +19035,15 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the page the client holds; unchanged, the answer is 304 without a body.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -18842,7 +19055,18 @@
                   "$ref": "#/components/schemas/WantedListResponse"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Tag of this body",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
+          },
+          "304": {
+            "description": "Not modified: the page is the one named in If-None-Match"
           },
           "default": {
             "description": "Error",
@@ -18854,7 +19078,8 @@
               }
             }
           }
-        }
+        },
+        "x-conditional": true
       },
       "post": {
         "tags": [
@@ -28526,6 +28751,43 @@
         ],
         "additionalProperties": {}
       },
+      "OutboxBatchResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "body": {}
+              },
+              "required": [
+                "key",
+                "status",
+                "body"
+              ],
+              "additionalProperties": {}
+            }
+          }
+        },
+        "required": [
+          "success",
+          "results"
+        ],
+        "additionalProperties": {}
+      },
       "OverviewCards": {
         "type": "object",
         "properties": {
@@ -30796,6 +31058,9 @@
           "set_number": {
             "type": "string"
           },
+          "bricklink_access": {
+            "type": "boolean"
+          },
           "currency": {
             "type": "string"
           },
@@ -32592,7 +32857,9 @@
           "count": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "deprecated": true,
+            "description": "Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead"
           },
           "sets": {
             "type": "array",
@@ -33402,6 +33669,9 @@
           "https": {
             "type": "boolean"
           },
+          "pairing_available": {
+            "type": "boolean"
+          },
           "fp": {
             "type": [
               "string",
@@ -33427,6 +33697,7 @@
         "required": [
           "success",
           "https",
+          "pairing_available",
           "fp"
         ],
         "additionalProperties": {}

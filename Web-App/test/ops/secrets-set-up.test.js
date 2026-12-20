@@ -41,6 +41,7 @@ const NAMES = [
   'db_jobs_password',
   'db_migration_password',
   'db_password',
+  'db_system_jobs_password',
   'db_system_password',
   'db_system_web_password',
   'pgweb_db_password',

@@ -24,7 +24,7 @@
  *      “device list: …” (the exchanged device stood there twice)
  *   J  (22.11.2026) the cleanup step `boundUnlimited` deleted → red: “no access without an
  *      end, …” (the legacy row keeps never_expires)
- *   K  (02.11.2026) in createSuccessor() hard_expires_at set to NOW() + 180
+ *   K  (02.11.2026) in the successor's INSERT of sys_token_swap (0222) hard_expires_at set to NOW() + 180
  *      days → red: the same check („der Tausch verlängert …“)
  *   L  (09.11.2026) in deleteAccess() the predecessor (`left(replaced_by, 16)`)
  *      not deleted along → red: “device list: …” (the predecessor lives on)
@@ -287,7 +287,8 @@ test('tokens with scope, expiry and rotation', { concurrency: 1 }, async t => {
           body: { password: PASS, code: await code() },
         })
       ).body;
-      assert.ok(Math.abs(daysUntil(t2.token_info.hard_expires_at) - 90) < 0.01, 'token-create ends too');
+      // A token made in the browser binds no request key: it ends after WEB_TOKEN_MAX_DAYS (30 by default).
+      assert.ok(Math.abs(daysUntil(t2.token_info.hard_expires_at) - 30) < 0.01, 'token-create ends too');
 
       // A row from before migration 0126 (never_expires, no date) until the cleanup run bounds it.
       await db.run(

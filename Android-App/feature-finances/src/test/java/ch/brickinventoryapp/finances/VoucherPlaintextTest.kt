@@ -8,7 +8,7 @@ import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.finances.ui.CopyJob
 import ch.brickinventoryapp.finances.ui.VoucherPdfTarget
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel

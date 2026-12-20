@@ -35,6 +35,9 @@ process.env.DATABASE_URL = URL_DB;
 const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { roles } = require('../helpers/roles');
+// As in compose.yaml the jobs process carries its cross-account frame as the jobs system role.
+const template = process.env.TEST_DB_TEMPLATE;
 const { catalogSet } = require('../helpers/inventory');
 const { dataOrSkip } = require('../helpers/db');
 const { sleep } = require('../helpers/time');
@@ -121,6 +124,9 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
   const addr = cdn.address();
   const cdnPort = typeof addr === 'object' && addr ? addr.port : 0;
 
+  // Both processes share the test run's data key: this database already holds values encrypted with it,
+  // and a fresh APP_ROOT without the key file is refused (startup/database.ts, prepareDataKey).
+  const dataKey = (_req('src/infra/secret.js').existingDataKey() ?? crypto.randomBytes(32)).toString('base64');
   /** @type {(import('node:child_process').ChildProcess & { log: string })[]} */
   const processes = [];
   const start = (/** @type {string} */ role, /** @type {number} */ port) => {
@@ -138,6 +144,12 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
           NODE_ENV: 'production',
           DB_SUPERUSER_ALLOWED: '1',
           APP_BASE_URL_MISSING_OK: '1',
+          DATA_KEY: dataKey,
+          // Production asks every account for a second factor by default; this case is about images.
+          REQUIRE_SECOND_FACTOR: 'admins',
+          ...(role === 'jobs' && template && process.env.PGSYSTEM_USER
+            ? { PGSYSTEM_USER: roles(template).systemjobs.name, PGSYSTEM_PASSWORD: roles(template).systemjobs.password }
+            : {}),
           CDN_REDIRECT_PORT: String(cdnPort),
           NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require ${path.join(__dirname, '..', 'helpers', 'cdn-redirect.js')}`,
         },

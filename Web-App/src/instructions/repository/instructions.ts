@@ -2,7 +2,7 @@ import type { DbInterface, Hit } from '../../../db/database';
 import type { InstructionsReadContract } from '../readContract';
 import { jobsTable } from '../../jobQueue/readPort';
 
-export interface InstructionRow {
+interface InstructionRow {
   id: number;
   set_number: string;
   url: string;

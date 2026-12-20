@@ -13,8 +13,10 @@ import {
   CONDITION,
   query,
   Q,
+  CALLERS,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
+import { ENGLISH_TRASH_KINDS_FROM } from './version';
 /** One account or several, separated by commas (storage locations via the household). */
 const STORAGE_ACCOUNTS = z.string().regex(/^[0-9,]{0,200}$/);
 
@@ -102,7 +104,7 @@ export const StoragesResponse = z.looseObject({
 /** `teil`/`figur` are the stored kinds the released app compares; a client with X-App-Api >= 3 gets
  * `part`/`minifig` (ENGLISH_TRASH_KINDS_FROM). */
 // compat: trash-kinds-old-app
-// biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+// German on purpose: stored trash kinds, read by the released app
 const TrashKind = z.enum(['set', 'teil', 'figur', 'part', 'minifig']).meta({
   description: 'below X-App-Api 3 the stored German kinds; from 3 on part and minifig instead',
 });
@@ -150,7 +152,46 @@ const AcquisitionChange = z.strictObject({
     .meta({ deprecated: true, description: 'not evaluated: the owner comes from the row' }),
 });
 
+/** The app's offline outbox, several waiting edits in one request (routes/api/outbox.ts). Each item is the single
+ * request it stands for: method, path with query, body, If-Match and its own Idempotency-Key. */
+const OutboxBatchRequest = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        // The rule of the Idempotency-Key header (src/idempotency/service.ts KEY_PATTERN).
+        key: z.string().regex(/^[A-Za-z0-9._:-]{1,100}$/),
+        method: z.enum(['POST', 'PUT', 'DELETE']),
+        path: z
+          .string()
+          .max(600)
+          .regex(/^\/api\/v2\/[^#]*$/),
+        body: z.record(z.string(), z.unknown()).optional(),
+        if_match: z.string().max(40).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+
+/** One result per item, in the order sent: the status and body the single request would have answered. */
+export const OutboxBatchResponse = z.looseObject({
+  success: z.literal(true),
+  results: z.array(
+    z.looseObject({
+      key: z.string(),
+      status: z.number().int(),
+      body: z.unknown(),
+    }),
+  ),
+});
+
 export const routes = {
+  'POST /api/v2/outbox/batch': {
+    access: 'login',
+    clients: CALLERS.appDevice,
+    input: OutboxBatchRequest,
+    response: OutboxBatchResponse,
+  },
   'GET /api/v2/sets/:setNumber/acquisitions': {
     access: 'login',
     small: true,
@@ -252,7 +293,13 @@ export const routes = {
     input: z.strictObject({ id: IDENTIFIER.nullable().optional() }),
     response: StorageDefaultResponse,
   },
-  'GET /api/v2/trash': { access: 'login', small: true, response: Trash },
+  'GET /api/v2/trash': {
+    access: 'login',
+    small: true,
+    response: Trash,
+    // compat: trash-kinds-old-app
+    legacy: { entry: 'trash-kinds-old-app', appBelow: ENGLISH_TRASH_KINDS_FROM },
+  },
   'POST /api/v2/trash/:id/restore': { access: 'login', input: WITHOUT_BODY, response: Restored },
   'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...legacyConfirmation() },
   'DELETE /api/v2/trash': { access: 'login', response: TrashEmptied, ...stepUpProof() },

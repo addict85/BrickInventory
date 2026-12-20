@@ -85,7 +85,7 @@ internal class RequestBindingImpl @Inject constructor(
         signInChain?.let { (at, chain) -> if (nowMillis - at < REUSE_MILLIS) return chain }
         val nonce = (safeCall { api.bindNonce() } as? Outcome.Success)?.data?.nonce ?: return null
         val challenge = catchUnlessCancelled { Base64.getUrlDecoder().decode(nonce) }.getOrNull() ?: return null
-        val chain = withContext(io) { catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() }
+        val chain = withContext(io) { usableChain(challenge) }
         if (chain == null || chain.size < 2) return null
         return chain.map { Base64.getEncoder().encodeToString(it) }.also { signInChain = nowMillis to it }
     }
@@ -135,9 +135,23 @@ internal class RequestBindingImpl @Inject constructor(
     private suspend fun freshChain(): List<ByteArray>? {
         val nonce = (safeCall { api.keyNonce() } as? Outcome.Success)?.data?.nonce ?: return null
         val challenge = catchUnlessCancelled { Base64.getUrlDecoder().decode(nonce) }.getOrNull() ?: return null
-        val chain = withContext(io) { catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() }
+        val chain = withContext(io) { usableChain(challenge) }
         // Without attestation the keystore only gives the key's own certificate, which the server refuses.
         return if (chain == null || chain.size < 2) emptyList() else chain
+    }
+
+    /**
+     * A new key only if it can also sign: a bound key that fails on the first request would end every session
+     * right after sign-in. A key that cannot sign is discarded, so the access stays unbound as on a device
+     * without attestation.
+     */
+    private fun usableChain(challenge: ByteArray): List<ByteArray>? {
+        val chain = catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() ?: return null
+        val signs = catchUnlessCancelled { key.sign(PROBE) != null }.getOrDefault(false)
+        if (signs) return chain
+        AppLog.warning("Binding", "The new request key does not sign; the access stays unbound")
+        catchUnlessCancelled { key.discard() }
+        return emptyList()
     }
 
     private suspend fun unsupported(): BindingStep {
@@ -148,6 +162,7 @@ internal class RequestBindingImpl @Inject constructor(
 
     private companion object {
         const val PURPOSE = "request"
+        val PROBE = "BrickInventory-Probe".toByteArray()
 
         /** Below the server's ten minutes for a bind nonce, with room for a slow second factor. */
         const val REUSE_MILLIS = 5 * 60 * 1000L

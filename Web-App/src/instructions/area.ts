@@ -1,5 +1,5 @@
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as instructions from './instructions';
 import * as instructionJob from './instructionJob';
@@ -23,15 +23,16 @@ export function createInstructions(
 
 function instructionServices(k: InstructionsContext) {
   return {
-    backfillInstructions: bound(k)(instructionJob.backfillInstructions),
-    enqueueInstruction: bound(k)(instructionJob.enqueueInstruction),
-    instructionCount: bound(k)(instructions.instructionCount),
+    ...bindAll(k, instructionJob),
+    ...bindAll(k, instructions, ['instructionCount']),
     renumberSharedInstructions: k.instructions.renumberShared,
-    instructionsToSet: bound(k)(instructions.instructionsToSet),
-    instructionFetchState: bound(k)(instructions.instructionFetchState),
-    instructionNewLoadAllowed: bound(k)(instructions.instructionNewLoadAllowed),
-    deleteInstructions: bound(k)(instructions.deleteInstructions),
-    loadSetInstructions: bound(k)(instructions.loadSetInstructions),
+    ...bindAll(k, instructions, [
+      'instructionsToSet',
+      'instructionFetchState',
+      'instructionNewLoadAllowed',
+      'deleteInstructions',
+      'loadSetInstructions',
+    ]),
     /** PDF jobs of an account: trigger, track, discard; the cleanup across all. */
     pdf: {
       start: bound(k)(pdfJobs.startPdfJob),

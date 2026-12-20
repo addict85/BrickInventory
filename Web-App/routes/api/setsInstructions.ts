@@ -9,7 +9,7 @@ import { INSTRUCTION_ROOT } from '../../src/sets';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'setInstructions' | 'instructions' | 'config'>;
+type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'sets' | 'instructions' | 'config'>;
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -30,11 +30,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     // The administrator deletes shared instructions: the same step guard as every administrator route.
     const admin = isAdmin(req);
     if (admin && !(await released(d, req, res, 'admin'))) return;
-    const { instructions, job } = await d.setInstructions.reloadInstructions(
-      req.apiUser.user_id,
-      req.pathArgs.setNumber,
-      admin,
-    );
+    const { instructions, job } = await d.sets.reloadInstructions(req.apiUser.user_id, req.pathArgs.setNumber, admin);
     res.status(202);
     return { instructions, count: instructions.length, job_id: job };
   });
@@ -62,13 +58,13 @@ export function buildSetsInstructionsRouter(d: Deps) {
         sn = req.pathArgs.setNumber;
       const desc = (req.input.description || req.file.originalname).substring(0, 200);
       const relPath = `/data/uploads/${uid}/${req.file.filename}`;
-      await d.setInstructions.rememberInstruction(uid, sn, relPath, desc);
+      await d.sets.rememberInstruction(uid, sn, relPath, desc);
       return { instruction: { url: relPath, description: desc, local_path: relPath } };
     },
   );
 
   router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:id', async req => {
-    await d.setInstructions.deleteInstruction(signedInUserId(req), req.pathArgs.id);
+    await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.id);
     return {};
   });
   return router;

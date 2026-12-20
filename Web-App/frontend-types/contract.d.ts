@@ -2021,6 +2021,16 @@ export type OthersEnded = {
   accesses: number;
   [field: string]: unknown;
 };
+export type OutboxBatchResponse = {
+  success: true;
+  results: {
+    key: string;
+    status: number;
+    body: unknown;
+    [field: string]: unknown;
+  }[];
+  [field: string]: unknown;
+};
 export type OverviewCards = {
   cost_basis: number | null;
   market_value: number;
@@ -2503,6 +2513,7 @@ export type PriceHistoryResponse = {
   };
   success: boolean;
   set_number?: string;
+  bricklink_access?: boolean;
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -2874,6 +2885,7 @@ export type SetResponse = {
 };
 export type SetsResponse = {
   success: boolean;
+  /** @deprecated Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead */
   count: number;
   sets: SetItem[];
   total: number;
@@ -3067,6 +3079,7 @@ export type TextPart = {
 export type TlsState = {
   success: true;
   https: boolean;
+  pairing_available: boolean;
   fp: string | null;
   fp_hex?: string;
   cert_sha256?: string;
@@ -3552,6 +3565,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/minifigs/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/minifigs/manual'; a: ManualFigsResponse }
   | { m: 'GET'; p: '/v2/minifigs/stats'; a: MinifigStatsResponse }
+  | { m: 'POST'; p: '/v2/outbox/batch'; a: OutboxBatchResponse }
   | { m: 'GET'; p: '/v2/parts'; a: GET_api_v2_parts }
   | { m: 'POST'; p: '/v2/parts'; a: AddPartResponse }
   | { m: 'PUT'; p: `/v2/parts/${string}/${string}`; a: PieceChanged }

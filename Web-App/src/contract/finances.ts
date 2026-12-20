@@ -259,6 +259,8 @@ export const PriceHistoryResponse = z.looseObject({
   success: z.boolean(),
   /** Only for the set. */
   set_number: z.string().optional(),
+  /** Only for the set: whether market prices (and so price alerts) can arrive at all. */
+  bricklink_access: z.boolean().optional(),
   currency: z.string(),
   history_new: z.array(PriceHistoryPoint),
   history_used: z.array(PriceHistoryPoint),

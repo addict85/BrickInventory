@@ -233,15 +233,47 @@ function drawPart(doc: Doc, p: Row, images: Map<string, Buffer | null>, newPage:
   doc.y = rowY + rowHeight + 2;
 }
 
-type ThreadJob = { kind: 'draw-pdf'; sets: PdfSet[]; parts: PdfPart[]; target: string; language: Language | undefined };
+/** One page per image file, fitted to landscape A4, written straight to `target`: neither the images nor
+ * the PDF are held whole in memory. pdfkit writes each image into the stream when it is placed. */
+async function buildImagePdf(pages: string[], target: string): Promise<void> {
+  const doc = new PDFDocument({ autoFirstPage: false, margin: 0 });
+  const out = fs.createWriteStream(target);
+  const written = new Promise<void>((resolve, reject) => {
+    out.once('finish', resolve);
+    out.once('error', reject);
+    doc.once('error', reject);
+  });
+  doc.pipe(out);
+  let drawn = 0;
+  for (const page of pages) {
+    try {
+      const image = await fsp.readFile(page);
+      doc.addPage({ size: 'A4', layout: 'landscape', margin: 0 });
+      doc.image(image, 0, 0, { fit: [doc.page.width, doc.page.height], align: 'center', valign: 'center' });
+      drawn++;
+    } catch (e) {
+      reportError('instructions:image', e);
+    }
+  }
+  doc.end();
+  await written;
+  if (!drawn) throw new Error('no readable instruction page');
+}
+
+type ThreadJob =
+  | { kind: 'draw-pdf'; sets: PdfSet[]; parts: PdfPart[]; target: string; language: Language | undefined }
+  | { kind: 'image-pdf'; pages: string[]; target: string };
+
+const runJob = (job: ThreadJob): Promise<void> =>
+  job.kind === 'draw-pdf'
+    ? buildPdf(job.sets, job.parts, job.target, job.language)
+    : buildImagePdf(job.pages, job.target);
 
 /** From the TypeScript sources (tsx) there is no .js file for the thread; then drawing happens here. */
-function drawPdfInThread(sets: PdfSet[], parts: PdfPart[], target: string, language?: Language): Promise<void> {
-  if (__filename.endsWith('.ts')) return buildPdf(sets, parts, target, language);
+function inThread(job: ThreadJob): Promise<void> {
+  if (__filename.endsWith('.ts')) return runJob(job);
   return new Promise((resolve, reject) => {
-    const w = new Worker(__filename, {
-      workerData: { kind: 'draw-pdf', sets, parts, target, language } satisfies ThreadJob,
-    });
+    const w = new Worker(__filename, { workerData: job });
     w.once('message', (m: { ok: boolean; error?: string }) => (m.ok ? resolve() : reject(new Error(m.error))));
     w.once('error', reject);
     w.once('exit', code => {
@@ -250,13 +282,19 @@ function drawPdfInThread(sets: PdfSet[], parts: PdfPart[], target: string, langu
   });
 }
 
-if (!isMainThread && parentPort && (workerData as ThreadJob | undefined)?.kind === 'draw-pdf') {
-  const { sets, parts, target, language } = workerData as ThreadJob;
+const drawPdfInThread = (sets: PdfSet[], parts: PdfPart[], target: string, language?: Language) =>
+  inThread({ kind: 'draw-pdf', sets, parts, target, language });
+
+/** Instruction pages scraped as images become one PDF, embedded off the main thread. */
+const imagePdfInThread = (pages: string[], target: string) => inThread({ kind: 'image-pdf', pages, target });
+
+const threadKind = (workerData as ThreadJob | undefined)?.kind;
+if (!isMainThread && parentPort && (threadKind === 'draw-pdf' || threadKind === 'image-pdf')) {
   const port = parentPort;
-  buildPdf(sets, parts, target, language).then(
+  runJob(workerData as ThreadJob).then(
     () => port.postMessage({ ok: true }),
     (e: unknown) => port.postMessage({ ok: false, error: e instanceof Error ? e.message : String(e) }),
   );
 }
 
-export { buildPdf, drawPdfInThread };
+export { buildPdf, drawPdfInThread, imagePdfInThread };

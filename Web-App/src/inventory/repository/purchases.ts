@@ -1,7 +1,7 @@
 import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../readPort';
 import type { DbInterface } from '../../../db/database';
 
-export type NewestField = 'price' | 'condition';
+type NewestField = 'price' | 'condition';
 
 /** The set literally: there is exactly one place that describes the last set acquisition. */
 function newestSetEntry(db: DbInterface, field: NewestField, value: number | string | null, uid: number, sn: string) {

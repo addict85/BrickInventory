@@ -89,6 +89,10 @@ const OMITTED = new Map([
   ],
   ['POST /api/v2/device/step/challenge', 'nur mit App-Token und Schlüssel; geprüft in schrittschutz-db'],
   ['POST /api/v2/device/step/approval', 'braucht eine Signatur des Geräteschlüssels; geprüft in schrittschutz-db'],
+  [
+    'POST /api/v2/outbox/batch',
+    'führt die Einträge über die Handler ihrer eigenen Routen aus, die hier schon laufen; geprüft in outbox-batch-db',
+  ],
   ['POST /api/v2/share/open', 'Gastroute ohne Konto, braucht einen Freigabe-Token; geprüft in shares-db'],
   ['POST /api/v2/share/confirm', 'Gastroute, braucht Freigabe-Token und gemailten Code; geprüft in shares-db'],
   ['POST /api/v2/share/logout', 'Gastroute, braucht eine Gastsitzung; geprüft in shares-db'],

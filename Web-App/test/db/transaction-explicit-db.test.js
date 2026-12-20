@@ -8,7 +8,7 @@
  *   A  in openTx() (db/database.ts) the check `t.db === r.self`
  *      deleted → red: “k.db in the body throws …”, “a captured k …”, “a service of
  *      another scope …” (k.household ran silently in the transaction)
- *   B  in rebuild() (src/infra/area.ts) the dependencies passed on unwrapped
+ *   B  in overDb() (src/infra/area.ts) the dependencies passed on unwrapped
  *      (`aus[name] = wert`) → red: “a service of another scope via t …”
  *      (UnboundQuery from the household)
  *   C  in transaction() (db/database.ts) the preamble with lockInventories() deleted → red:

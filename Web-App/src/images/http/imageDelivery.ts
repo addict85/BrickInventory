@@ -34,6 +34,24 @@ function rebuildPreview(originalWeb: string): void {
     .finally(() => rebuilding.delete(originalWeb));
 }
 
+/** Endings an original may have; a WebP preview names only the stem. */
+const ORIGINAL_ENDINGS = ['.jpg', '.png', '.jpeg', '.webp', '.gif'];
+
+/** A WebP preview that does not exist yet (made before the variants, or not yet built): the browser asked
+ * for it from srcset and cannot fall back to src by itself, so it is sent to the JPEG/PNG preview, and the
+ * variants are built from the original on the side. */
+async function webpVariantMissing(res: Response, segments: string[], stem: string): Promise<void> {
+  const dir = segments.slice(0, -1);
+  for (const ending of ORIGINAL_ENDINGS) {
+    const original = safeDataPath('images', [...dir, stem + ending]);
+    if (original && (await imageFilePresent(original))) {
+      rebuildPreview('/images/' + [...dir, stem + ending].join('/'));
+      break;
+    }
+  }
+  res.redirect(302, '/images/' + [...dir, `${stem}_thumb.jpg`].map(encodeURIComponent).join('/'));
+}
+
 /** Sends the file; calls `unusable` instead of answering when it is missing or cannot be read
  * (send() reports a read error such as EACCES as 500). An error with its own number (416) stays. */
 function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown>): void {
@@ -49,7 +67,11 @@ function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown
 
 /** If the preview cannot be served, the original goes out and the preview is rebuilt on the side;
  * if that failed on capture, there would otherwise be no second chance. */
-function originalInsteadOfPreview(res: Response, segments: string[], next: () => Promise<unknown>): boolean {
+async function originalInsteadOfPreview(
+  res: Response,
+  segments: string[],
+  next: () => Promise<unknown>,
+): Promise<boolean> {
   const rawPath = segments.join('/');
   if (!/_thumb(\.[^.]+)$/.test(rawPath)) return false;
   const originalSegs = rawPath
@@ -58,7 +80,7 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
     .filter(Boolean);
   const originalPath = safeDataPath('images', originalSegs);
   // An empty original would go out as a broken image; via the proxy it is fetched again.
-  if (!originalPath || !imageFilePresent(originalPath)) return false;
+  if (!originalPath || !(await imageFilePresent(originalPath))) return false;
   const originalWeb = '/images/' + originalSegs.join('/');
   sendOr(res, originalPath, next);
   res.once('finish', () => {
@@ -86,11 +108,18 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
     if (cdn) return res.redirect(302, IMG_PROXY_PATH + '?url=' + encodeURIComponent(cdn));
     fileMissing(res);
   };
+  const webpStem = /^(.+)_thumb(?:-\d+)?\.webp$/.exec(segments.at(-1) ?? '')?.[1];
+  if (webpStem && !(await imageFilePresent(filePath))) {
+    await webpVariantMissing(res, segments, webpStem);
+    return;
+  }
   if (/_thumb\.jpg$/.test(filePath)) {
     const type = await usablePreviewType(filePath);
-    if (!type) return originalInsteadOfPreview(res, segments, viaCdn) || viaCdn();
+    if (!type) return (await originalInsteadOfPreview(res, segments, viaCdn)) || viaCdn();
     res.type(type);
   }
-  if (!/_thumb\.jpg$/.test(filePath) && !imageFilePresent(filePath)) return viaCdn();
-  sendOr(res, filePath, () => (originalInsteadOfPreview(res, segments, viaCdn) ? Promise.resolve() : viaCdn()));
+  if (!/_thumb\.jpg$/.test(filePath) && !(await imageFilePresent(filePath))) return viaCdn();
+  sendOr(res, filePath, async () => {
+    if (!(await originalInsteadOfPreview(res, segments, viaCdn))) await viaCdn();
+  });
 }

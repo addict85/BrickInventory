@@ -81,7 +81,9 @@ test('migration 0093: own catalog details', { concurrency: 1 }, async t => {
     ['merke_teilekatalog_beide', 'remember_parts_catalog_both'],
   ]) {
     const def = (await c.query(`SELECT pg_get_functiondef('public.${fresh}()'::regprocedure) AS d`)).rows[0].d;
-    await c.query(def.replace(`public.${fresh}(`, `${SCHEMA}.${previous}(`));
+    // …and with the transition tables of that time (0251 renamed them to old_rows/new_rows).
+    const then = def.replace(/\bold_rows\b/g, 'alt').replace(/\bnew_rows\b/g, 'neu');
+    await c.query(then.replace(`public.${fresh}(`, `${SCHEMA}.${previous}(`));
   }
   await c.query(MIGRATION);
 

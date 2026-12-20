@@ -16,21 +16,25 @@ import type { Query } from '../contract';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
 
-type TileFields = { tile_value_total: number | null; tile_pnl_pct: number | null };
-type ValueSort = { key: (t: TileFields) => number | null; descending: boolean };
+type TileValue = typeof NO_TILE;
+type ValueSort = { column: 'tile_value_total' | 'tile_pnl_pct'; descending: boolean };
 
 /** Sorts by what finances compute per set (market value, development). The valuation has one path
- * (finances/setValue.ts); a copy in SQL would be a second truth. So the filtered set numbers are valued
- * first, and only the page's rows are read in full. Sets without a value come last. */
+ * (finances/setValue.ts); the finances keep its result per scope (setValuation()), so the database sorts
+ * and pages by it. Sets without a value come last. */
 const VALUE_SORTS: Record<string, ValueSort> = {
-  value_desc: { key: t => t.tile_value_total, descending: true },
-  value_asc: { key: t => t.tile_value_total, descending: false },
-  pnl_desc: { key: t => t.tile_pnl_pct, descending: true },
-  pnl_asc: { key: t => t.tile_pnl_pct, descending: false },
+  value_desc: { column: 'tile_value_total', descending: true },
+  value_asc: { column: 'tile_value_total', descending: false },
+  pnl_desc: { column: 'tile_pnl_pct', descending: true },
+  pnl_asc: { column: 'tile_pnl_pct', descending: false },
 };
 
-function byValue<T>(rows: T[], tileOf: (r: T) => TileFields, sort: ValueSort) {
-  const keyed = rows.map((r, i) => ({ r, i, v: sort.key(tileOf(r)) }));
+const valueSortOf = (sort: unknown): ValueSort | null =>
+  typeof sort === 'string' && Object.hasOwn(VALUE_SORTS, sort) ? VALUE_SORTS[sort]! : null;
+
+/** The in-memory order where no stored valuation is at hand: the same order as the SQL one. */
+function byValue<T>(rows: T[], tileOf: (r: T) => TileValue, sort: ValueSort) {
+  const keyed = rows.map((r, i) => ({ r, i, v: tileOf(r)[sort.column] }));
   keyed.sort((a, b) => {
     if (a.v === null || b.v === null) return a.v === b.v ? a.i - b.i : a.v === null ? 1 : -1;
     return (sort.descending ? b.v - a.v : a.v - b.v) || a.i - b.i;
@@ -39,33 +43,93 @@ function byValue<T>(rows: T[], tileOf: (r: T) => TileFields, sort: ValueSort) {
 }
 
 type PageCut = { size: number; offset: number };
+type ListedRow = Awaited<ReturnType<typeof repo.setList>>['sets'][number];
+type ValuedRow = ListedRow & TileValue & { sort_value: number | null; value_missing: number };
 
 /** Without page_size (older apps) a list stops here: a response must not hold an unbounded inventory.
  * Far above any real collection, so those apps still get everything. */
 export const SET_UNPAGED_LIMIT = 5000;
 
-/** A value sort: every filtered set is valued, the page is cut from that order and only its rows are read. */
+/** A value sort over the stored valuation: ORDER BY and keyset in SQL, the page's tiles come along. */
 async function valueSortedPage(
   sk: SetsContext,
   uids: number[],
   viewer: number,
   query: Query<'GET /api/v2/sets'>,
   sort: ValueSort,
-  pageCut: PageCut,
-  themes: boolean,
+  page: { cut: PageCut; paged: boolean; themes: boolean; keyset: KeysetRequest | null },
 ) {
   const filter = { search: query.search, theme: query.theme, storage: query.storage };
-  const numbers = (await repo.filteredSetNumbers(sk.db, uids, filter)).map(r => r.set_number);
-  const tiles = await sk.finances.setTiles(viewer, uids, numbers);
-  const ordered = byValue(numbers, n => tiles.get(n) ?? NO_TILE, sort);
-  const page = ordered.slice(pageCut.offset, pageCut.offset + pageCut.size);
-  const listed = await repo.setList(sk.db, uids, { ...filter, only: page, page: null, themes });
-  const rowOf = new Map(listed.sets.map(r => [r.set_number, r]));
+  const valuation = await sk.finances.setValuation(viewer, uids);
+  if (!valuation.key) return valueSortedInMemory(sk, uids, filter, sort, page, valuation.tiles);
+  const listed = await repo.setList(sk.db, uids, {
+    ...filter,
+    page: page.cut,
+    after: page.keyset?.after ?? null,
+    count: page.paged && page.keyset?.knownTotal == null,
+    themes: page.themes,
+    value: { ...valuation.key, ...sort },
+  });
+  const rows = listed.sets as ValuedRow[];
+  const countRow =
+    !page.paged && rows.length >= page.cut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
+  const keys = new Map(rows.map(r => [r.set_number, repo.valueSortKey(r)]));
   return {
-    sets: page.flatMap(n => rowOf.get(n) ?? []),
+    sets: rows.map(
+      ({
+        sort_value: _v,
+        value_missing: _m,
+        tile_price: _p,
+        tile_pnl_pct: _q,
+        tile_source: _s,
+        tile_value_total: _t,
+        ...r
+      }) => r,
+    ),
+    countRow,
+    themeRows: listed.themeRows,
+    tiles: new Map<string, TileValue>(
+      rows.map(r => [
+        r.set_number,
+        {
+          tile_price: r.tile_price,
+          tile_pnl_pct: r.tile_pnl_pct,
+          tile_source: r.tile_source,
+          tile_value_total: r.tile_value_total,
+        },
+      ]),
+    ),
+    keyOf: (r: ListedRow) => keys.get(r.set_number) ?? repo.setSortKey(r),
+  };
+}
+
+/** Where the valuation cannot be stored (a share's guest, another request building it): every filtered
+ * set is valued in memory, the page is cut from that order and only its rows are read. */
+async function valueSortedInMemory(
+  sk: SetsContext,
+  uids: number[],
+  filter: { search: unknown; theme: unknown; storage: unknown },
+  sort: ValueSort,
+  page: { cut: PageCut; themes: boolean; keyset: KeysetRequest | null },
+  tiles: Map<string, TileValue>,
+) {
+  const numbers = (await repo.filteredSetNumbers(sk.db, uids, filter)).map(r => r.set_number);
+  const ordered = byValue(numbers, n => tiles.get(n) ?? NO_TILE, sort);
+  const after = page.keyset?.after;
+  const from = after ? ordered.indexOf(String(after[after.length - 1])) + 1 || ordered.length : page.cut.offset;
+  const cut = ordered.slice(from, from + page.cut.size);
+  const listed = await repo.setList(sk.db, uids, { ...filter, only: cut, page: null, themes: page.themes });
+  const rowOf = new Map(listed.sets.map(r => [r.set_number, r]));
+  const tileOf = (n: string) => tiles.get(n) ?? NO_TILE;
+  return {
+    sets: cut.flatMap(n => rowOf.get(n) ?? []),
     countRow: { c: ordered.length },
     themeRows: listed.themeRows,
     tiles,
+    keyOf: (r: ListedRow) => {
+      const v = tileOf(r.set_number)[sort.column];
+      return [v === null ? 1 : 0, v, r.added_key, r.set_number];
+    },
   };
 }
 
@@ -80,9 +144,9 @@ async function setPage(
   keyset: KeysetRequest | null,
 ) {
   const { search, theme, sort, page = 1 } = query;
-  const valueSort = typeof sort === 'string' && Object.hasOwn(VALUE_SORTS, sort) ? VALUE_SORTS[sort]! : null;
+  const valueSort = valueSortOf(sort);
   const themes = paged && parseInt(String(page), 10) <= 1 && !keyset?.after;
-  if (valueSort) return valueSortedPage(sk, uids, viewer, query, valueSort, pageCut, themes);
+  if (valueSort) return valueSortedPage(sk, uids, viewer, query, valueSort, { cut: pageCut, paged, themes, keyset });
   const filter = { search, theme, sort, storage: query.storage };
   const listed = await repo.setList(sk.db, uids, {
     ...filter,
@@ -94,7 +158,16 @@ async function setPage(
   // An unpaged list counts only when it reached the limit: then the total says what was cut.
   const countRow =
     !paged && listed.sets.length >= pageCut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
-  return { ...listed, countRow, tiles: null };
+  return { ...listed, countRow, tiles: null, keyOf: repo.setSortKey };
+}
+
+/** Keyset pages (cursor) in the order of the added date and of the value sorts; a deep page then costs as
+ * much as the first. Other sorts page with `page`. */
+function keysetOf(query: Query<'GET /api/v2/sets'>): KeysetRequest | null {
+  const byValue = !!valueSortOf(query.sort);
+  const keyset = keysetRequest(query.cursor, byValue ? repo.VALUE_KEY_LENGTH : repo.SET_KEY_LENGTH, query.with_total);
+  if (keyset && !byValue && !repo.setKeyColumns(query.sort)) failDomain('invalid', 'cursor_invalid');
+  return keyset;
 }
 
 /** Filtering and sorting on the server, so that they work together with page-wise
@@ -116,10 +189,9 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
     : { size: SET_UNPAGED_LIMIT, offset: 0 };
   // The tile's amounts come computed from finances, so that no client multiplies money.
   const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
-  // Keyset pages (cursor) only in the order of the added date; a deep page then costs as much as the first.
-  const keyset = keysetRequest(query.cursor, repo.SET_KEY_LENGTH, query.with_total);
-  if (keyset && !repo.setKeyColumns(query.sort)) failDomain('invalid', 'cursor_invalid');
-  const { sets, countRow, themeRows, tiles: valued } = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
+  const keyset = keysetOf(query);
+  const listedPage = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
+  const { sets, countRow, themeRows, tiles: valued } = listedPage;
 
   // Instructions only for the sets of THIS page; without sets both queries are dropped.
   const pageSetNumbers = sets.map(r => r.set_number);
@@ -166,7 +238,7 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
     sets: withOwners,
     total,
     ...(themeRows ? { themes: themeRows.map(r => r.theme) } : {}),
-    ...(keyset ? { next_cursor: nextCursor(sets, pageCut.size, total, repo.setSortKey) } : {}),
+    ...(keyset ? { next_cursor: nextCursor(sets, pageCut.size, total, listedPage.keyOf) } : {}),
   };
 }
 
@@ -225,6 +297,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
     }),
     Promise.resolve(forSet(setNumber, set.name)),
   ]);
+  await preloadImageLocals([set.image_local]);
   const { owner_ids, ...withoutIds } = set;
   const [withOwners] = await sk.household.attachOwners(uids, [
     uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds,

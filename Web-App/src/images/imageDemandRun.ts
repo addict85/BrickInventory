@@ -154,7 +154,7 @@ type StackStatus = { result: StackResult; reasons: string[]; somethingToDo: bool
 /** The file is there, at most the preview is missing. Do not touch known failures:
  * every webp image would otherwise cost a run on EVERY pass. */
 async function onlyPreview(k: ImagesContext, setNumber: string, preview: string, st: StackStatus): Promise<void> {
-  if (imageFilePresent(preview)) {
+  if (await imageFilePresent(preview)) {
     st.result.skipped++;
     return;
   }
@@ -216,7 +216,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   // weak hardware.
   const file = path.join(SET_IMAGES_DIR, `${r.set_number}.jpg`);
   const preview = path.join(SET_IMAGES_DIR, `${r.set_number}_thumb.jpg`);
-  if (imageFilePresent(file)) {
+  if (await imageFilePresent(file)) {
     // no second download
     await onlyPreview(k, r.set_number, preview, st);
     if (!(await reportSetImageLoaded(k, r.set_number, r.url))) result.withoutEntry = (result.withoutEntry ?? 0) + 1;

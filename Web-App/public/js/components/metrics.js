@@ -24,6 +24,12 @@ function metric(id, key, n) {
   label.textContent = tRaw(key, { n });
 }
 
+/** @param {string} id @param {number | null | undefined} n */
+function hideWhenZero(id, n) {
+  const tile = G(id)?.closest('.bstat');
+  if (tile instanceof HTMLElement) tile.hidden = !n;
+}
+
 export async function loadStats() {
   // Metrics with the same account filter as the list: otherwise the whole household's total kept
   // showing under "mine only".
@@ -55,8 +61,9 @@ export async function loadStats() {
     G('bstat-hint').textContent = explanation;
     metric('bstat-minifigs', 'gallery.stat.minifigs', d.stats.total_minifigs || 0);
     metric('bstat-instr', 'gallery.stat.instructions', d.stats.total_instructions || 0);
-    // "0 Anleitungen" leads nowhere: the tile appears with the first instruction (docs/ui-glossary.md).
-    const instructions = G('bstat-instr')?.closest('.bstat');
-    if (instructions instanceof HTMLElement) instructions.hidden = !d.stats.total_instructions;
+    // "0 Minifiguren" and "0 Anleitungen" lead nowhere: each tile appears with its first entry
+    // (docs/ui-glossary.md). They start hidden (gallery.html), so none flashes before this answer.
+    hideWhenZero('bstat-minifigs', d.stats.total_minifigs);
+    hideWhenZero('bstat-instr', d.stats.total_instructions);
   }
 }

@@ -26,6 +26,7 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
 import ch.brickinventoryapp.ui.components.OfflineHint
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -224,6 +225,8 @@ private fun InviteSection(state: HouseholdUiState, onCreateInvite: () -> Unit) {
             Text(stringResource(R.string.household_invite_create))
         }
         state.inviteCode?.let { c ->
+            // The code joins a household until it expires: no screenshot, no app preview, no overlay tap while shown.
+            PrivacyShield()
             OutlinedTextField(
                 value = c,
                 onValueChange = {},

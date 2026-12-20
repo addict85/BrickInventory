@@ -74,7 +74,6 @@ function setDetailHtml(sn, acqs) {
     : '';
 
   const left = html`${priceRow}${pnlRow}`;
-  setHtml(G('m-sparkline-content'), html`<span class="text-small">${tRaw('common.loading')}</span>`);
   // The catalog's counts (the set as sold), unlike the owned pieces in the tiles above.
   const right = html`<dl>
     ${acqRows}
@@ -124,6 +123,7 @@ function loadSetFollowups(sn, acqs) {
   api('GET', `/v2/sets/${sn}/price-history`).then(ph => {
     if (!openSet || openSet.set_number !== sn) return;
     renderMarketRows(ph);
+    if (ph?.success && ph.bricklink_access === false) alertWithoutAccess();
     const el = G('m-sparkline-content');
     if (!el) return;
     // Both conditions in ONE chart — see priceChartSVG().
@@ -134,6 +134,18 @@ function loadSetFollowups(sn, acqs) {
         : html`<span class="text-small">${tRaw(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
     );
   });
+}
+
+/** Without BrickLink access no market price comes, so an alert could never fire: a sentence with the way
+ * out stands where the fields were, and the folded summary says so too. */
+function alertWithoutAccess() {
+  const target = G('m-alert');
+  if (isGuest() || !target) return;
+  const way = loggedInAccount?.isAdmin
+    ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
+    : html` ${tRaw('finance.no_access_ask')}`;
+  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tRaw('detail.alert_no_access')}${way}</p>`);
+  if (G('m-alert-summary')) G('m-alert-summary').textContent = `· ${tRaw('detail.alert_unavailable')}`;
 }
 
 /** Usually a link to a set that is (not yet) in this account: say so and offer to add it.
@@ -174,7 +186,9 @@ function emptyDialog(sn) {
   setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
   setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
   // The previous set's chart would otherwise stay visible until this set's history arrives.
-  for (const id of ['m-sparkline-content', 'm-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  for (const id of ['m-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  // .chart-pending holds the curve's height until the history arrives (styles.css).
+  setHtml(G('m-sparkline-content'), html`<span class="text-small chart-pending">${tRaw('common.loading')}</span>`);
   const alertFold = document.getElementById('m-alert-fold');
   if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
   for (const id of ['m-alert-summary', 'm-instr-count']) if (G(id)) G(id).textContent = '';
@@ -243,6 +257,7 @@ function ownersFields(sn, set) {
   // The folded alert says in its summary whether one is set, so nobody has to open it to find out.
   background(
     loadAlert(sn).then(() => {
+      if (G('m-alert-no-access')) return;
       const state = G('m-alert-state')?.textContent || '';
       if (G('m-alert-summary')) G('m-alert-summary').textContent = state ? `· ${state}` : '';
     }),

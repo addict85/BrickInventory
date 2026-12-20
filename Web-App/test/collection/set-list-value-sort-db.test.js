@@ -1,12 +1,13 @@
 /**
- * The gallery sorted by value: every filtered set is valued by finances (one valuation path), the page is
- * cut from that order and only its rows are read. Pages concatenated give the unpaged order, sets without
+ * The gallery sorted by value: finances value every set (one valuation path) and keep the result per
+ * scope; the database sorts and pages by it. Pages concatenated give the unpaged order, sets without
  * a value come last, and each tile holds the numbers the set detail shows. The list reads in one
  * transaction (one pool connection), and without page_size it stops at SET_UNPAGED_LIMIT with the real
  * total.
  *
  * Counter-checks (17.12.2026, each alone):
- *   A  valueSortedPage() cuts the page from the unsorted set numbers → red: “pages of a value sort …”
+ *   A  in valueKeys() (src/sets/repository/sets.ts) the s.sort_value column dropped → red: “pages of a value
+ *      sort …”
  *   B  readSets() without readTogether() → red: “the list reads over one connection” (10 instead of 1)
  *   C  the unpaged cut with size 1_000_000 instead of SET_UNPAGED_LIMIT → red: “without page_size …” (5001)
  *   D  the count of a cut unpaged list left out → red: the same test (total 5000)

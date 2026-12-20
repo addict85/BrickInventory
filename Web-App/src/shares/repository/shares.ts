@@ -1,8 +1,7 @@
 /** SQL over shares, codes, guest sessions and the access log. The owner's side runs under row
- * security; the guest's side in the web system frame (context.ts says where). */
+ * security; the guest's side in the web system frame, through the owner's functions (migration 0220). */
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
-import { usersTable } from '../../account/readPort';
 
 export type ShareRow = Columns<
   'shares',
@@ -122,56 +121,37 @@ export async function revoke(db: DbInterface, uid: number, id: number): Promise<
 }
 
 /** Every share of the account ends with its other accesses (src/account endAccesses), sessions and
- * codes with it. Runs in the account area's transaction, in the system frame. @returns active ones ended */
+ * codes with it. Runs in the account area's transaction, in the system frame; through the owner's function
+ * (migration 0220), since no system role holds the share tables. @returns active ones ended */
 export async function endAllShares(db: DbInterface, uid: number): Promise<number> {
-  const ended = await db.all<{ active: boolean }>(
-    `UPDATE shares SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL
-     RETURNING expires_at > now() AS active`,
-    [uid],
-  );
-  await db.run('DELETE FROM share_sessions WHERE share_id IN (SELECT id FROM shares WHERE user_id = $1)', [uid]);
-  await db.run('DELETE FROM share_codes WHERE share_id IN (SELECT id FROM shares WHERE user_id = $1)', [uid]);
-  return ended.filter(r => r.active).length;
+  return (await db.get<{ n: number }>('SELECT public.share_end_all($1) AS n', [uid]))?.n ?? 0;
 }
 
-// ── The guest's side (web system frame) ───────────────────────────────────────
+// ── The guest's side (web system frame, the functions of migration 0220) ──────
 
 export function shareByToken(db: DbInterface, tokenHash: string): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM shares WHERE token_hash = $1`, [tokenHash]);
+  return db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM public.share_by_token($1)`, [tokenHash]);
 }
 
 /** Binds the share to [key] if it is not bound yet; null [key] only reads. @returns the bound key, or null */
 export async function claimShare(db: DbInterface, shareId: number, key: string | null): Promise<string | null> {
-  const row = await db.get<{ bound: string | null }>(
-    `WITH b AS (UPDATE shares SET bound_request_key = $2
-                 WHERE id = $1 AND bound_request_key IS NULL AND $2::text IS NOT NULL RETURNING bound_request_key)
-     SELECT COALESCE((SELECT bound_request_key FROM b), (SELECT bound_request_key FROM shares WHERE id = $1)) AS bound`,
-    [shareId, key],
-  );
+  const row = await db.get<{ bound: string | null }>('SELECT public.share_claim($1, $2) AS bound', [shareId, key]);
   return row?.bound ?? null;
 }
 
 export async function putCode(db: DbInterface, shareId: number, hash: string, expiresAt: Date): Promise<void> {
-  await db.run(
-    `INSERT INTO share_codes (share_id, code_hash, expires_at) VALUES ($1, $2, $3)
-     ON CONFLICT (share_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0`,
-    [shareId, hash, expiresAt],
-  );
+  await db.run('SELECT public.share_code_put($1, $2, $3)', [shareId, hash, expiresAt]);
 }
 
 export type CodeRow = Columns<'share_codes', 'code_hash' | 'expires_at' | 'attempts'>;
 
 /** Counts the attempt before the comparison: two requests at once both count. */
 export function attemptCode(db: DbInterface, shareId: number): Promise<CodeRow | undefined> {
-  return db.get<CodeRow>(
-    `UPDATE share_codes SET attempts = attempts + 1 WHERE share_id = $1
-     RETURNING code_hash, expires_at, attempts`,
-    [shareId],
-  );
+  return db.get<CodeRow>('SELECT code_hash, expires_at, attempts FROM public.share_code_attempt($1)', [shareId]);
 }
 
 export async function dropCode(db: DbInterface, shareId: number): Promise<void> {
-  await db.run('DELETE FROM share_codes WHERE share_id = $1', [shareId]);
+  await db.run('SELECT public.share_code_drop($1)', [shareId]);
 }
 
 export async function insertSession(
@@ -181,12 +161,7 @@ export async function insertSession(
   client: string,
   requestKey: string | null,
 ): Promise<void> {
-  await db.run('INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES ($1, $2, $3, $4)', [
-    hash,
-    shareId,
-    client,
-    requestKey,
-  ]);
+  await db.run('SELECT public.share_session_open($1, $2, $3, $4)', [hash, shareId, client, requestKey]);
 }
 
 export type SessionRow = ShareRow &
@@ -197,32 +172,29 @@ export type SessionRow = ShareRow &
 /** With the owner's state: prove_share() refuses a deactivated owner, the guard says so first. */
 export function sessionByHash(db: DbInterface, hash: string): Promise<SessionRow | undefined> {
   return db.get<SessionRow>(
-    `SELECT ${SHARE_COLUMNS.replace(/(^|, )/g, '$1s.')}, ss.client, ss.last_used_at, ss.request_key, u.is_active AS owner_active
-       FROM share_sessions ss JOIN shares s ON s.id = ss.share_id JOIN ${usersTable()} u ON u.id = s.user_id
-      WHERE ss.session_hash = $1`,
+    `SELECT ${SHARE_COLUMNS}, client, last_used_at, request_key, owner_active FROM public.share_session_of($1)`,
     [hash],
   );
 }
 
 export async function touchSession(db: DbInterface, hash: string): Promise<void> {
-  await db.run('UPDATE share_sessions SET last_used_at = now() WHERE session_hash = $1', [hash]);
+  await db.run('SELECT public.share_session_touch($1)', [hash]);
 }
 
 export async function deleteSession(db: DbInterface, hash: string): Promise<void> {
-  await db.run('DELETE FROM share_sessions WHERE session_hash = $1', [hash]);
+  await db.run('SELECT public.share_session_close($1)', [hash]);
 }
 
 /** Remembers the image addresses a response of the share carried (keys from imageGrantKey). */
 export async function grantImages(db: DbInterface, shareId: number, keys: string[]): Promise<void> {
-  await db.run(
-    `INSERT INTO share_image_grants (share_id, image_key) SELECT $1, k FROM unnest($2::text[]) AS k
-     ON CONFLICT DO NOTHING`,
-    [shareId, keys],
-  );
+  await db.run('SELECT public.share_images_grant($1, $2::text[])', [shareId, keys]);
 }
 
 export async function imageGranted(db: DbInterface, shareId: number, key: string): Promise<boolean> {
-  return !!(await db.get('SELECT 1 FROM share_image_grants WHERE share_id = $1 AND image_key = $2', [shareId, key]));
+  return (
+    (await db.get<{ granted: boolean }>('SELECT public.share_image_granted($1, $2) AS granted', [shareId, key]))
+      ?.granted === true
+  );
 }
 
 /** Appends and keeps only the newest entries of the share per event: the log stays bounded by itself,

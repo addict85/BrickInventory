@@ -81,15 +81,25 @@ function gridImage(s) {
   const src = s.image_local || s.image_url || '';
   if (!src) return html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
   const thumb = imgUrl(thumbUrl(src) || src, true);
-  return imageTag({ src: thumb || src, alt: '', orig: imgUrl(fullUrl(src)), fade: true, ph: 'set' });
+  // Two columns on a phone, otherwise tiles of 11.5rem and wider (styles.css .sgrid).
+  return imageTag({
+    src: thumb || src,
+    alt: '',
+    orig: imgUrl(fullUrl(src)),
+    fade: true,
+    ph: 'set',
+    sizes: '(max-width: 600px) 50vw, 240px',
+  });
 }
 
-/** The last purchase, not the import day (the same for every set). @param {Tile} s @param {string} buyFmt */
+/** The last purchase, not the import day (the same for every set). A gift was not bought: next to its
+ * badge „Gekauft“ contradicted it. @param {Tile} s @param {string} buyFmt */
 function gridBuyText(s, buyFmt) {
   const buys = Number(s.acq_count) || 0;
-  return buys > 1
-    ? html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> <span class="tile-date-value">${buyFmt}</span>`
-    : html`<span class="tile-date-word">${tRaw('detail.added')}</span> <span class="tile-date-value">${buyFmt}</span>`;
+  if (buys > 1)
+    return html`<span>${tRaw('gallery.card.purchases', { n: buys })}</span> <span class="tile-date-value">${buyFmt}</span>`;
+  const word = isGift(s.avg_purchase_price ?? s.max_purchase_price) ? 'gallery.card.received' : 'detail.added';
+  return html`<span class="tile-date-word">${tRaw(word)}</span> <span class="tile-date-value">${buyFmt}</span>`;
 }
 
 /** @param {Tile} s @param {unknown} condBadge @param {boolean} unknown */

@@ -50,6 +50,29 @@ internal class ScriptedSender : EditingSender {
     override suspend fun adopt(set: CreatedSet, area: String) {
         adopted += set to area
     }
+
+    /** With [batching] the heads go out together, recorded per request; without, the server has no batch route. */
+    var batching = false
+    val batches = mutableListOf<List<String>>()
+
+    /** How often a batch was asked for, answered or not. */
+    var batchAsked = 0
+
+    override suspend fun sendBatch(items: List<Pair<Editing, String>>): List<SendOutcome>? {
+        batchAsked++
+        if (!batching) return null
+        batches += items.map { it.first.target }
+        return items.map { (e, key) -> send(e, key) }
+    }
+
+    /** Whether an accepted edit's row is brought up to date (no reload); recorded per target. */
+    var adoptsRows = false
+    val adoptedRows = mutableListOf<String>()
+
+    override suspend fun adoptAccepted(b: Editing, accepted: SendOutcome.Accepted, area: String): Boolean {
+        if (adoptsRows) adoptedRows += b.target
+        return adoptsRows
+    }
 }
 
 /** A sender that only answers; tests of created sets take [ScriptedSender], which records them. */

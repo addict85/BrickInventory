@@ -120,6 +120,8 @@ public data class SetItemUiState(
 public data class PartListUiState(
     val sets: List<PlSet> = emptyList(),
     val parts: List<PlPart> = emptyList(),
+    /** [parts] grouped by color and sorted, computed by the ViewModel off the main thread. */
+    val groups: List<ColorGroup> = emptyList(),
     val generated: Boolean = false,
     /** Generating the list; errors on individual sets are named by [status]. */
     val generating: Load<Unit> = Load.Data(Unit),

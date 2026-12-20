@@ -1,19 +1,20 @@
 /** The order of the routers here is not critical: no path pattern and no middleware of one router hits a path of
  * another, so a new router can go anywhere. Within a router it matters (fixed paths before `:setNumber` in sets.ts). */
-import { buildSetsRouter } from './sets';
+import { buildSetsRouter, postSets, putSets } from './sets';
 import { buildSetsStorageRouter } from './setsStorage';
 import { buildSetsImportRouter } from './setsImport';
 import { buildSetsInstructionsRouter } from './setsInstructions';
 import { buildPdfRouter } from './pdf';
 import { buildAcquisitionsRouter } from './acquisitions';
-import { buildPartsRouter } from './parts';
-import { buildMinifigsRouter } from './minifigs';
+import { buildPartsRouter, deleteParts, postParts, putParts } from './parts';
+import { buildMinifigsRouter, deleteMinifigs, postMinifigs, putMinifigs } from './minifigs';
 import { buildFinanceRouter } from './finance';
 import { buildSettingsRouter } from './settings';
 import { buildAdminRouter } from './admin';
 import { buildMiscRouter } from './misc';
 import { buildCatalogRouter } from './catalog';
-import { buildWantedRouter } from './wanted';
+import { buildWantedRouter, deleteWanted, postWanted } from './wanted';
+import { buildOutboxRouter } from './outbox';
 import { buildVouchersRouter } from './vouchers';
 import { buildTrashRouter } from './trash';
 import { buildDeviceRouter } from './device';
@@ -51,7 +52,6 @@ export function buildApiRouter(
     | 'sets'
     | 'setCsvImport'
     | 'setPrices'
-    | 'setInstructions'
     | 'parts'
     | 'minifigs'
     | 'wanted'
@@ -64,6 +64,7 @@ export function buildApiRouter(
     | 'config'
     | 'clock'
     | 'throttle'
+    | 'idempotency'
   >,
 ) {
   const router = contractRouter('/api/v2', null);
@@ -87,6 +88,21 @@ export function buildApiRouter(
   router.attachOne(buildDeviceRouter(d)); // /device — the app's device key and step release (see 0103)
   router.attachOne(buildSharesRouter(d)); // /shares — the owner's read-only shares
   router.attachOne(buildShareGuestRouter(d)); // /share — the guest of a share (access 'guest')
+  // /outbox/batch — the app's waiting edits in one request, each through the handler its own route uses.
+  router.attachOne(
+    buildOutboxRouter(d, {
+      'POST /api/v2/sets': req => postSets(d, req),
+      'PUT /api/v2/sets/:setNumber': req => putSets(d, req),
+      'POST /api/v2/wanted': req => postWanted(d, req),
+      'DELETE /api/v2/wanted/:setNumber/:condition': req => deleteWanted(d, req),
+      'POST /api/v2/parts': req => postParts(d, req),
+      'PUT /api/v2/parts/:partNumber/:colorId': req => putParts(d, req),
+      'DELETE /api/v2/parts/:partNumber/:colorId': req => deleteParts(d, req),
+      'POST /api/v2/minifigs': req => postMinifigs(d, req),
+      'PUT /api/v2/minifigs/:figNumber': req => putMinifigs(d, req),
+      'DELETE /api/v2/minifigs/:figNumber': req => deleteMinifigs(d, req),
+    }),
+  );
   router.attachOne(buildMiscRouter(d)); // /stats + endpoint overview under /
   return router;
 }

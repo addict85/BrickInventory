@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import ch.brickinventoryapp.app.MoreScreen
 import ch.brickinventoryapp.app.ServerAdministration
 import ch.brickinventoryapp.app.openOfMore
+import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
 import ch.brickinventoryapp.ui.util.openExtern
@@ -44,12 +45,9 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
                 },
                 isAdmin = state.isAdmin,
                 onLogout = { removeShares ->
-                    val signOut = {
-                        vm.logout()
-                        u.loggedOut()
-                    }
-                    // The shares first: each ends its guest session at its server, then the account leaves.
-                    if (removeShares) received.removeAll(signOut) else signOut()
+                    // The cleanup ends each received share at its server when asked (GuestSharesStep).
+                    vm.logout(if (removeShares) GuestShares.REMOVE else GuestShares.KEEP)
+                    u.loggedOut()
                 },
                 hasShares = shares.isNotEmpty(),
             )

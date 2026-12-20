@@ -133,6 +133,7 @@ const READ = `${prefix}_lesen`.toLowerCase();
 const EVIL = `${prefix}_boese`.toLowerCase();
 const SYS = `${prefix}_sys`.toLowerCase();
 const SYSWEB = `${prefix}_sysweb`.toLowerCase();
+const SYSJOBS = `${prefix}_sysjobs`.toLowerCase();
 const JOBS = `${prefix}_jobs`.toLowerCase();
 const JOBS_PW = `jobs-${process.pid}-geheim`;
 const SYS_PW = `sys-${process.pid}-geheim`;
@@ -171,6 +172,7 @@ function setUpRole(db, more = {}) {
       PGWEB_DB_PASSWORD: READ_PW,
       DB_SYSTEM_USER: SYS,
       DB_SYSTEM_WEB_USER: SYSWEB,
+      DB_SYSTEM_JOBS_USER: SYSJOBS,
       DB_SYSTEM_PASSWORD: SYS_PW,
       DB_JOBS_USER: JOBS,
       DB_JOBS_PASSWORD: JOBS_PW,
@@ -1060,6 +1062,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         DB_LESEN_USER: READ,
         DB_SYSTEM_USER: SYS,
         DB_SYSTEM_WEB_USER: SYSWEB,
+        DB_SYSTEM_JOBS_USER: SYSJOBS,
         DB_JOBS_USER: JOBS,
         ...environment,
         ...more,
@@ -1179,6 +1182,7 @@ esac
             DB_LESEN_USER: READ,
             DB_SYSTEM_USER: SYS,
             DB_SYSTEM_WEB_USER: SYSWEB,
+            DB_SYSTEM_JOBS_USER: SYSJOBS,
             DB_JOBS_USER: JOBS,
             PGPASSWORD_FILE: path.join(g, 'db_password'),
           },

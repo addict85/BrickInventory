@@ -25,15 +25,14 @@
           <a class="more-item" href="#/haushalt" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></a>
           <a class="more-item" href="#/freigaben" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></a>
           <a class="more-item" href="#/android-app" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></a>
+          <!-- Signing out ends the account's session: it closes the group „Konto“ instead of a card of its own. -->
+          <button type="button" class="more-item more-logout" data-click="requiredLogout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
         </section>
         <section class="more-group admin-only" aria-labelledby="more-gr-admin" hidden>
           <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>
           <a class="more-item" href="#/verwaltung" data-more-id="settings" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></a>
           <a class="more-item" href="#/hintergrund" data-more-id="monitor" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></a>
         </section>
-        <div class="more-group">
-          <button type="button" class="more-item more-logout" data-click="requiredLogout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
-        </div>
         <p class="start-footer more-version" data-build-version></p>
       </div>
     </div>

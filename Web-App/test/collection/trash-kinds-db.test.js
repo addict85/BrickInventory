@@ -7,6 +7,9 @@
  *   A  kindForClient() returns the entry unchanged → red: “a client with API version 3 reads English kinds”
  *   B  ENGLISH_TRASH_KINDS_FROM set to 2 → red: “the released app and the browser read the stored kinds”
  *   C  the restore route without kindForClient() → red: “restoring answers in the client's kinds”
+ *   D  (20.12.2026) the `res.set(sunset)` line in contractRouter removed → red: “the released app is told the
+ *      sunset”; `appBelow` dropped from the trash route → red: “a current client and the browser get no
+ *      Deprecation”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -69,7 +72,7 @@ test('trash kinds on the wire', { concurrency: 1 }, async t => {
   /** @param {string} p @param {Record<string, string>} [headers] @param {string} [method] */
   const call = async (p, headers = {}, method = 'GET') => {
     const r = await fetch(basis + p, { method, headers: { Authorization: `Bearer ${token}`, ...headers } });
-    return { status: r.status, body: await r.json() };
+    return { status: r.status, body: await r.json(), headers: r.headers };
   };
   const kinds = (/** @type {any} */ body) => body.entries.map((/** @type {any} */ e) => `${e.number}:${e.type}`).sort();
 
@@ -85,6 +88,20 @@ test('trash kinds on the wire', { concurrency: 1 }, async t => {
     const r = await call('/trash', { 'X-App-Api': '3' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual(kinds(r.body), ['10333-1:set', '3001:part', 'sw0001:minifig']);
+  });
+
+  await t.test('the released app is told the sunset', async () => {
+    const r = await call('/trash', { 'X-App-Api': '2' });
+    assert.equal(r.headers.get('Deprecation'), `@${Date.parse('2026-12-12T00:00:00Z') / 1000}`);
+    assert.equal(r.headers.get('Sunset'), new Date('2027-12-31T00:00:00Z').toUTCString());
+  });
+
+  await t.test('a current client and the browser get no Deprecation', async () => {
+    for (const headers of [{ 'X-App-Api': '3' }, {}]) {
+      const r = await call('/trash', headers);
+      assert.equal(r.headers.get('Deprecation'), null);
+      assert.equal(r.headers.get('Sunset'), null);
+    }
   });
 
   await t.test("restoring answers in the client's kinds", async () => {

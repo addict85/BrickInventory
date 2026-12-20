@@ -65,7 +65,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
     [A],
   );
 
-  const { partsCsv, minifigsCsv } = _req('src/inventory/inventoryExport.js');
+  const { inventoryCsv } = require('../helpers/inventory');
   const { setsAsCsv } = require('../helpers/sources').areaPage('sets');
   const { importPartsCsv } = _req('src/parts/manualParts.js');
   const { importMinifigsCsv } = _req('src/minifigs/manualMinifigs.js');
@@ -83,7 +83,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
     );
 
   await t.test('parts arrive unchanged', async () => {
-    const r = await importPartsCsv(B, await partsCsv(A));
+    const r = await importPartsCsv(B, await inventoryCsv('partsCsvChunks', A));
     assert.equal(r.errors, 0, JSON.stringify(r.results));
     assert.deepEqual(
       await acqList('part_acquisitions', 'part_number', true, B),
@@ -92,7 +92,7 @@ test('CSV round trip: export and import fit together', { concurrency: 1 }, async
   });
 
   await t.test('figures arrive unchanged', async () => {
-    const r = await importMinifigsCsv(B, await minifigsCsv(A));
+    const r = await importMinifigsCsv(B, await inventoryCsv('minifigsCsvChunks', A));
     assert.equal(r.errors, 0, JSON.stringify(r.results));
     assert.deepEqual(
       await acqList('minifig_acquisitions', 'fig_number', false, B),

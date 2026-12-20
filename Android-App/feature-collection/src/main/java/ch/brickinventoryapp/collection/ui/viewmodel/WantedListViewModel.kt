@@ -30,7 +30,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.uistate.Load
@@ -68,10 +67,6 @@ public class WantedListViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     public val state: StateFlow<AppUiState> = session.state
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val search = wanted.getStateFlow(SEARCH, "")
     private val condition = wanted.getStateFlow<String?>(STATE, null)
@@ -294,14 +289,6 @@ public class WantedListViewModel @Inject constructor(
 
     override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
         alarmInput.set(setNumber, direction, raw, condition)
-
-    private fun reset() {
-        wanted[SEARCH] = ""
-        wanted[STATE] = null
-        wanted[SORTING] = null
-        _reserved.value = null
-        _wantedItemDetailState.value = WantedItemDetailUiState()
-    }
 
     private companion object {
         const val SEARCH = "merkliste_suche"

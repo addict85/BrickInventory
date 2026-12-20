@@ -1,6 +1,6 @@
 /** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). Whoever holds a lock connection of their own calls the repository directly with it. */
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as service from './service';
 import * as colors from './colors';
@@ -30,16 +30,9 @@ export function createCatalog(a: Omit<CatalogDependencies, 'compartments'>, insp
 
 function catalogServices(k: CatalogContext) {
   return {
-    catalogMeta: bound(k)(service.catalogMeta),
-    yearDistribution: bound(k)(service.yearDistribution),
-    catalogPage: bound(k)(service.catalogPage),
-    catalogLoaded: bound(k)(service.catalogLoaded),
-    catalogSet: bound(k)(service.catalogSet),
-    catalogFacts: bound(k)(service.catalogFacts),
-    checkMissingSet: bound(k)(service.checkMissingSet),
-    colorList: bound(k)(colors.colorList),
-    inventoryForCandidates: bound(k)(rbInventory.inventoryForCandidates),
-    newestInventory: bound(k)(rbInventory.newestInventory),
+    ...bindAll(k, service),
+    ...bindAll(k, colors, ['colorList']),
+    ...bindAll(k, rbInventory),
     setInfo: bound(k)(rebrickableCatalog.setDetails),
     allSetParts: bound(k)(rebrickableCatalog.allSetParts),
     minifigParts: bound(k)(rebrickableCatalog.minifigPartsQuery),

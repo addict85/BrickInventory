@@ -1,6 +1,6 @@
 import type { Db } from '../db/database';
 import { SchemaNewerThanCode } from '../db/migrate';
-import { oldKey, dataKey, DataKeyInDataFolder } from '../src/infra/secret';
+import { oldKey, dataKey, existingDataKey, keyFile, DataKeyInDataFolder } from '../src/infra/secret';
 import { config } from '../src/infra/config';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
@@ -74,6 +74,23 @@ export async function checkAccountProof(
   log.warn(`⚠️  [database] ${why} (DB_ALLOW_WEB_ACCOUNT_ASSERT=1).`);
 }
 
+/** The jobs service parses foreign CSV, PDF and images; its cross-account frame runs as the jobs system role,
+ * which reaches rows by named policies only. A system role with BYPASSRLS would hand every row to code running
+ * there. Escape hatch: DB_ALLOW_JOBS_SYSTEM_BYPASS; a superuser passes with DB_ALLOW_SUPERUSER. */
+export async function checkJobsSystemRole(
+  db: Db,
+  o: { jobs: boolean; operation: boolean; allowed: boolean; superuserAllowed: boolean },
+): Promise<void> {
+  if (!o.jobs || !o.operation) return;
+  const { escapes, superuser } = await db.systemRoleEscapes();
+  if (!escapes || (superuser && o.superuserAllowed)) return;
+  const why =
+    'The system role of the jobs process lifts row security (BYPASSRLS or table owner): connect it as ' +
+    'brickinventory_system_jobs (PGSYSTEM_USER, UPGRADE.md#jobs-systemrolle)';
+  if (!o.allowed) throw new StartRefused(`❌ [database] ${why} — start refused.`);
+  log.warn(`⚠️  [database] ${why} (DB_ALLOW_JOBS_SYSTEM_BYPASS=1).`);
+}
+
 /** A web role that still holds the rights on the session tables (migration 0171) would let code in the
  * process dump them; postgres/app-role.sh takes them away. A superuser keeps every right whatever the
  * script does, so DB_ALLOW_SUPERUSER is its only way through; for any other role the flag changes nothing. */
@@ -130,19 +147,45 @@ export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void>
   }
 }
 
-/** In every process: the image helpers keep state in memory. Re-encryption only with `jobs`, whose
- * system role alone reaches the vouchers. */
-export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
-  // At startup, so a wrong key location shows in the start log instead of at the first encryption.
+/** Set by the first start that had a key; together with the legacy marker it says the database holds secrets. */
+export const DATA_KEY_IN_USE = 'data_key_in_use';
+
+/** A key file is created only for a database that has never held a secret: a new key for an old database
+ * would lock away every TOTP secret, voucher number and PIN for good. DATA_KEY_CREATE=1 is the operator's
+ * word that the old key is lost. */
+export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): Promise<void> {
   try {
+    if (!existingDataKey()) {
+      const inUse =
+        (await d.jobState.readState(DATA_KEY_IN_USE)) !== null ||
+        (await d.jobState.readState(LEGACY_STOCK_BRAND)) !== null;
+      if (inUse && !config().dataKeyCreate)
+        throw new StartRefused(
+          `❌ [secret] No data key at ${keyFile()}, but this database already holds values encrypted with one ` +
+            '(second factor, vouchers, idempotency, mail password) — start refused instead of creating a new key ' +
+            'that could never open them. Put the key back from the backup (UPGRADE.md#schluessel-ordner); only ' +
+            'if it is lost for good, start once with DATA_KEY_CREATE=1.',
+        );
+      if (inUse)
+        log.warn('⚠️  [secret] DATA_KEY_CREATE=1: a new data key; every value encrypted before stays unreadable.');
+    }
     dataKey();
   } catch (e) {
     if (e instanceof DataKeyInDataFolder) throw new StartRefused(`❌ ${e.message}`);
     throw e;
   }
+  if ((await d.jobState.readState(DATA_KEY_IN_USE)) === null)
+    await d.jobState.setState(DATA_KEY_IN_USE, d.clock.date().toISOString());
+}
+
+/** In every process: the image helpers keep state in memory. Re-encryption only with `jobs`, whose
+ * system role alone reaches the vouchers. */
+export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
   await warnAtSuperuser(db);
   await warnAtRowSecurityBypass(db);
   await schemaReady(db, d);
+  // At startup, so a wrong key location shows in the start log instead of at the first encryption.
+  await prepareDataKey(d);
   // Otherwise jobs, admin and login would silently see no row of the account tables.
   if (!(await db.systemFrameActs()))
     throw new Error(
@@ -154,6 +197,12 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
   await checkWebSignInTables(db, {
     jobs: o.jobs !== false,
     operation: k.operation,
+    superuserAllowed: k.dbAllowSuperuser,
+  });
+  await checkJobsSystemRole(db, {
+    jobs: o.jobs !== false,
+    operation: k.operation,
+    allowed: k.dbAllowJobsSystemBypass,
     superuserAllowed: k.dbAllowSuperuser,
   });
   if (o.jobs === false) await waitOnLegacyStock(d);

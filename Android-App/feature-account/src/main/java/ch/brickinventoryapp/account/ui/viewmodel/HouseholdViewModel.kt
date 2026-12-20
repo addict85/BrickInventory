@@ -19,7 +19,6 @@ import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.StepUpKind
@@ -49,10 +48,6 @@ public class HouseholdViewModel @Inject constructor(
 ) : ViewModel(), FilterChoice by filter {
 
     public val state: StateFlow<AppUiState> = session.state
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val _householdState = MutableStateFlow(HouseholdUiState())
 
@@ -189,9 +184,5 @@ public class HouseholdViewModel @Inject constructor(
         loadHousehold()
         filter.loadMembers()
         if (inventoryChanged) sync.stock()
-    }
-
-    private fun reset() {
-        _householdState.value = HouseholdUiState()
     }
 }

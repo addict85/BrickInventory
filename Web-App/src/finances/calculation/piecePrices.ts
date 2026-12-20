@@ -7,19 +7,22 @@ import { failDomain } from '../../infra/errorTexts';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import { type PriceData, type PriceLeader, type PriceSource, fetchPriceWithFallback, numberFrom } from './prices';
-import { resolveBlColorId, resolveBlPartNumber } from './blLookup';
+import { blColorResolver, resolveBlColorId, resolveBlPartNumber } from './blLookup';
 
 /** Otherwise every part would ask per condition individually. Keys as in fetchPartPrice:
- * BrickLink number|BrickLink color|condition. */
+ * BrickLink number|BrickLink color|condition. @param given the color translation of the caller's
+ * valuation (blColorResolver); without it the chart is read here once. */
 export async function preloadPartPrices(
   k: FinancesContext,
   parts: { partNumber: string; rbColorId: number }[],
   currency: string,
+  given?: (rbColorId: number) => number | null,
 ): Promise<Map<string, CachedPriceRow>> {
+  const colorOf = given ?? (await blColorResolver(k));
   const numbers: string[] = [],
     colors: number[] = [];
   for (const t of parts) {
-    const color = await resolveBlColorId(k, t.rbColorId);
+    const color = colorOf(t.rbColorId);
     if (color === null) continue;
     numbers.push(await resolveBlPartNumber(k, t.partNumber));
     colors.push(color);

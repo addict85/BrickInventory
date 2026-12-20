@@ -196,6 +196,9 @@ function startServer(url, port, dataKey) {
       // One process for requests and jobs; stated explicitly so a changed default cannot split the demo.
       ROLE: 'both',
       ROLE_COMBINED_CONFIRMED: '1',
+      // The demo accounts have no factor; with the default `all` they would only see the factor setup
+      // (Lighthouse and usability tests measure the collection). The admin keeps its factor.
+      REQUIRE_SECOND_FACTOR: env.REQUIRE_SECOND_FACTOR || 'admins',
     },
   });
   server.stdout.pipe(process.stdout);

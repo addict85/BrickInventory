@@ -1,6 +1,6 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { Db } from '../../db/database';
-import { asSystem, bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { HouseholdReadContract } from './readContract';
 import type { SettingsServices } from '../settings';
 import type { Compartments } from '../infra/cache';
@@ -20,26 +20,25 @@ export interface HouseholdDependencies {
 const FOREIGN_INVITATION = 'Redeeming: the invitation belongs to the inviting account';
 export const access = (db: Db, l: HouseholdReadContract) => ({
   repository: {
-    subAccounts: bound(db)(repository.subAccounts),
-    parentAccounts: bound(db)(repository.parentAccounts),
-    isLinked: bound(db)(repository.isLinked),
-    accountNames: withContract(db, l)(repository.accountNames),
-    accountName: withContract(db, l)(repository.accountName),
+    ...bindAll(db, repository, ['subAccounts', 'parentAccounts', 'isLinked']),
+    ...bindAllWithContract(db, l, repository, ['accountNames', 'accountName']),
     // Before joining, the invitee does not see the inviting account (0121).
-    inviterName: bound(l)(asSystem(db, FOREIGN_INVITATION, repository.accountName)),
+    inviterName: asSystem(db, FOREIGN_INVITATION, repository.inviterName),
+    parentNames: asSystem(db, 'Notice mail: the recipient need not be the request’s account', repository.parentNames),
     cleanInvitationsOn: asSystem(db, 'Expired invitations of all accounts', repository.cleanInvitationsOn),
     createInvitation: bound(db)(repository.insertInvitation),
     receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
     inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),
     giveInvitationFree: asSystem(db, FOREIGN_INVITATION, repository.giveInvitationFree),
-    link: bound(db)(repository.link),
+    link: asSystem(db, 'Joining: the main account is not yet in the redeemer’s scope', repository.link),
     separate: bound(db)(repository.separate),
-    resolveSubAccountAndInvitations: bound(db)(repository.resolveSubAccountAndInvitations),
-    deleteSeparatedHint: bound(db)(repository.deleteSeparatedHint),
-    openInvitations: bound(db)(repository.openInvitations),
-    separateChains: withContract(db, l)(repository.separateChains),
-    entryOwner: withContract(db, l)(repository.entryOwner),
-    userNames: withContract(db, l)(repository.userNames),
+    resolveSubAccountAndInvitations: asSystem(
+      db,
+      'Locking or resetting an account: its main accounts are other accounts',
+      repository.resolveSubAccountAndInvitations,
+    ),
+    ...bindAll(db, repository, ['deleteSeparatedHint', 'openInvitations']),
+    ...bindAllWithContract(db, l, repository, ['separateChains', 'entryOwner', 'userNames']),
   },
 });
 export type HouseholdContext = Context<HouseholdDependencies, ReturnType<typeof access>>;

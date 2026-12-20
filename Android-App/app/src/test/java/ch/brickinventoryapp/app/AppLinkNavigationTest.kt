@@ -167,10 +167,10 @@ class AppLinkNavigationTest {
     @Test
     fun `a share link opens its code step without sending anything`() {
         val app = start()
-        arrive(app, view("brickinventory://share/nas.example:8443?t=$SHARE_TOKEN"))
+        arrive(app, view("brickinventory://share/nas.example:8443?h=$SHARE_HANDOFF"))
         assertTrue(at(ShareTarget.Redeem::class))
         val route = nav.currentBackStackEntry!!.toRoute<ShareTarget.Redeem>()
-        assertFalse("the token stays out of the back stack", route.toString().contains(SHARE_TOKEN))
+        assertFalse("the handoff stays out of the back stack", route.toString().contains(SHARE_HANDOFF))
         assertTrue("the code step is drawn", shows(R.string.share_send_code))
         assertEquals("the step took the link", null, app.shareLinks.take(route.linkId))
     }
@@ -178,7 +178,7 @@ class AppLinkNavigationTest {
     @Test
     fun `a share link before the store is read waits for the graph`() {
         val app = start(signedIn = false)
-        arrive(app, view("brickinventory://share/nas.example?t=$SHARE_TOKEN"))
+        arrive(app, view("brickinventory://share/nas.example?h=$SHARE_HANDOFF"))
         compose.runOnUiThread { app.signIn() }
         idle(app)
         assertTrue("once the graph exists the code step opens", at(ShareTarget.Redeem::class))
@@ -194,7 +194,7 @@ class AppLinkNavigationTest {
             "brickinventory://scan",
             "brickinventory://add",
             "brickinventory://wanted",
-            "brickinventory://share/nas.example?t=$SHARE_TOKEN",
+            "brickinventory://share/nas.example?h=$SHARE_HANDOFF",
         )
         for (link in links) {
             val found = pm.queryIntentActivities(
@@ -206,6 +206,7 @@ class AppLinkNavigationTest {
     }
 
     private companion object {
-        val SHARE_TOKEN = "S".repeat(43)
+        /** The guest page's sealed handoff: the plaintext-token form stops opening on its own (ShareLink.kt). */
+        val SHARE_HANDOFF = "S".repeat(43)
     }
 }

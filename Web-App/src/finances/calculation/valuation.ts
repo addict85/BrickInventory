@@ -6,7 +6,7 @@ import { logAndContinue } from '../../infra/error';
 import type * as repo from '../readModel';
 import { asIds, type Viewer } from '../../household';
 import { marketPriceFrom } from '../../catalog';
-import { resolveImageLocal, proxyImageUrl } from '../../images';
+import { preloadImageLocals, resolveImageLocal, proxyImageUrl } from '../../images';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
 import { withVersion } from '../../contract/setNumber';
 import { DEFAULT_PRICE_CONDITION, setPriceFromStock, type Scope, type PriceData } from './prices';
@@ -228,6 +228,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
     if (l) l.push(a);
     else perAccountAndSet.set(k, [a]);
   }
+  await preloadImageLocals(sets.map(s => s.image_local));
   const results = await kx.household.attachOwners(
     uids,
     sets.map(set => assessSet(set, perAccountAndSet.get(`${set.user_id}|${set.set_number}`) || [], situation)),

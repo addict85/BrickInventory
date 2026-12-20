@@ -7,7 +7,7 @@
  *      saved on immediate close” (mQtyInc lost). Without the observer alone it stays green:
  *      the save then comes 400 ms later, it only makes it immediate.
  *   B  deliverImage() without the type from previewType() → red: “preview of a transparent PNG …” (image/jpeg)
- *   C  writePreview() without the check isOpaque → red: same place (opaque inside, 255)
+ *   C  decodeFitted() (src/images/thumbs.ts) with `opaque` always true → red: same place (opaque inside, 255)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -99,16 +99,26 @@ async function transparentPreview(_t, a, nr) {
       `(i => i.complete && i.naturalWidth > 0)(document.querySelector('#gallery .sc[data-arg="${nr}"] .sci img'))`,
       'Kachelbild',
     );
-    const m =
-      await b.evaluate(`(async () => { const i = document.querySelector('#gallery .sc[data-arg="${nr}"] .sci img');
-      const r = await fetch(i.currentSrc); const bild = await createImageBitmap(await r.blob());
+    // The tile shows a WebP of the srcset; `src` stays the PNG fallback. Both must keep the alpha channel.
+    const probe = (/** @type {string} */ which) =>
+      b.evaluate(`(async () => { const i = document.querySelector('#gallery .sc[data-arg="${nr}"] .sci img');
+      const r = await fetch(i.${which}); const bild = await createImageBitmap(await r.blob());
       const c = document.createElement('canvas'); c.width = bild.width; c.height = bild.height;
       const g = c.getContext('2d'); g.drawImage(bild, 0, 0);
-      return { source: i.currentSrc.replace(/^.*\\/images\\//, ''), kind: r.headers.get('content-type'),
+      return { source: i.${which}.replace(/^.*\\/images\\//, ''), kind: r.headers.get('content-type'),
         rand: g.getImageData(0, 0, 1, 1).data[3], inner: g.getImageData(3, 2, 1, 1).data[3] }; })()`);
-    assert.match(m.source, /_thumb\.jpg$/, `test data: tile shows the preview: ${JSON.stringify(m)}`);
-    assert.equal(m.kind, 'image/png', `preview with wrong type: ${JSON.stringify(m)}`);
-    assert.deepEqual([m.rand, m.inner], [255, 0], `transparency was lost: ${JSON.stringify(m)}`);
+    const shown = await probe('currentSrc');
+    assert.match(shown.source, /_thumb(-400)?\.webp$/, `test data: tile shows the preview: ${JSON.stringify(shown)}`);
+    assert.equal(shown.kind, 'image/webp', `preview with wrong type: ${JSON.stringify(shown)}`);
+    assert.deepEqual([shown.rand, shown.inner], [255, 0], `transparency was lost: ${JSON.stringify(shown)}`);
+    const fallback = await probe('src');
+    assert.match(fallback.source, /_thumb\.jpg$/, `fallback: ${JSON.stringify(fallback)}`);
+    assert.equal(fallback.kind, 'image/png', `fallback with wrong type: ${JSON.stringify(fallback)}`);
+    assert.deepEqual(
+      [fallback.rand, fallback.inner],
+      [255, 0],
+      `fallback lost transparency: ${JSON.stringify(fallback)}`,
+    );
   } finally {
     await b.evaluate(`document.documentElement.removeAttribute('data-dark'); true`);
   }
@@ -119,7 +129,8 @@ test('quantity on close, PNG preview', { concurrency: 1, timeout: 600_000 }, asy
   const req = require('../helpers/sources').buildAndRequire();
   const dir = path.join(ROOT, 'data', 'images', 'sets');
   t.after(() => {
-    for (const d of [`${nr}.jpg`, `${nr}_thumb.jpg`]) fs.rmSync(path.join(dir, d), { force: true });
+    for (const d of [`${nr}.jpg`, `${nr}_thumb.jpg`, `${nr}_thumb.webp`, `${nr}_thumb-400.webp`])
+      fs.rmSync(path.join(dir, d), { force: true });
   });
   const a = await startApp(t, {
     name: `r25b_${process.pid}`,

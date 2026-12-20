@@ -9,8 +9,7 @@ import { IMAGE_HEADERS } from '../externalSources';
 import { imageExtension, filePart, targetInFolder } from '../images';
 import { ALLOWED_IMAGE_HOSTS } from '../infra/foreignAddresses';
 import * as repo from './repository/partsEnrichment';
-import fs from 'node:fs';
-import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR } from '../infra/appPaths';
+import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, dirReady, fileExists } from '../infra/appPaths';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
@@ -41,8 +40,8 @@ async function downloadImage(
   const dest = targetInFolder(IMG_DIR, file);
   if (!dest) return null;
   const rel = `${webBase}${file}`;
-  if (fs.existsSync(dest)) return rel;
-  fs.mkdirSync(IMG_DIR, { recursive: true });
+  if (await fileExists(dest)) return rel;
+  await dirReady(IMG_DIR);
   if (!(await k.images.loadImage(imgUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS))) return null;
   try {
     await k.images.createPreview(rel).catch(logAndContinue('parts-enrich:create-preview'));
@@ -75,9 +74,9 @@ async function loadPartImage(k: CatalogSyncContext, p: repo.ImageRequest): Promi
   if (!dest) return;
   const rel = `/images/parts/${file}`;
 
-  if (!fs.existsSync(dest)) {
+  if (!(await fileExists(dest))) {
     await k.cdnThrottle.acquire();
-    fs.mkdirSync(PART_IMAGES_DIR, { recursive: true });
+    await dirReady(PART_IMAGES_DIR);
     const ok = await k.images
       .loadImage(cdnUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS, text => log.warn(`[img-dl] ${p.id}: ${text}`))
       .finally(() => k.cdnThrottle.release());

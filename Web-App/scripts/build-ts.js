@@ -157,6 +157,9 @@ function removeOrphaned(out) {
 if (OUTDIR) {
   let assets = 0;
   for (const dir of SRC_DIRS) assets += copyAssets(path.join(ROOT, dir), OUTDIR);
+  // src/contract/legacy.ts reads the sunset dates from the registry at the root, next to dist/server.js.
+  fs.copyFileSync(path.join(ROOT, 'compat.json'), path.join(OUTDIR, 'compat.json'));
+  assets++;
   // tsconfig also checks the scripts (noImplicitAny).
   /** @type {string[]} */
   const route = removeOrphaned(OUTDIR);

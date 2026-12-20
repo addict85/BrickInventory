@@ -1,6 +1,7 @@
 /** SQL, Rebrickable and jobs only live here and below, so that the routes only know request and response. */
 import { deleteSetRows } from './delete';
-import { toCsv } from '../contract/csvFormat';
+import { csvChunks, csvText } from '../contract/csvFormat';
+import { readTogether } from '../infra/area';
 import { bookEntry } from './addSet';
 import { failDomain } from '../infra/errorTexts';
 import { inventoryQuantity, conditionOf } from '../contract/input';
@@ -241,13 +242,18 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   };
 }
 
-export async function setsAsCsv(sk: SetsContext, uid: number) {
-  const rows = await repo.setsForCsv(sk.db, uid);
-
-  return toCsv(
+/** The sets CSV in chunks, read through a cursor: the caller holds the transaction (the data export). */
+export function setsCsvChunks(sk: SetsContext, uid: number) {
+  return csvChunks(
     ['set_number', 'quantity', 'purchase_price', 'condition', 'acquired_at'],
-    rows.map(r => ({ ...r, purchase_price: r.purchase_price ?? '' })),
+    repo.setsCsvBatches(sk.db, uid),
+    r => ({ ...r, purchase_price: r.purchase_price ?? '' }),
   );
+}
+
+/** The same file whole, for a single download. */
+export function setsAsCsv(sk: SetsContext, uid: number) {
+  return readTogether(sk, async t => csvText(setsCsvChunks(t, uid)));
 }
 
 export async function rebrickableList(sk: SetsContext, uid: number) {

@@ -1,8 +1,8 @@
 name: Android-Benchmark
 
-# Weekly the Macrobenchmarks (cold and warm start, frames while scrolling the gallery) run on the same
-# emulator and test server as the Baseline Profile, against the release build with its profile. Too slow
-# for every pull request; a time above benchmark-thresholds.json turns the run red.
+# Weekly the Macrobenchmarks (cold and warm start, frames while scrolling the gallery, start and scrolling with
+# a stock of 20,000 parts) run on the same emulator and test server as the Baseline Profile, against the release
+# build with its profile. Too slow for every pull request; a time above benchmark-thresholds.json turns the run red.
 on:
   schedule:
     - cron: '23 3 * * 0'
@@ -17,8 +17,8 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    # Emulator start 5–10 min, then three benchmarks of five iterations each.
-    timeout-minutes: 75
+    # Emulator start 5–10 min, then five benchmarks of five iterations each.
+    timeout-minutes: 100
     permissions:
       contents: read
     services:
@@ -43,7 +43,8 @@ jobs:
         run: bash .github/scripts/caddy-bin.sh
       - name: Testserver starten
         working-directory: Web-App
-        env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2 }
+        # The large stock lives on the throwaway server, never in an app build (LargeStockBenchmark).
+        env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2, PROFILE_PARTS: 20000 }
         run: bash ../.github/scripts/android/profile-server.sh
       - name: KVM freigeben
         run: bash .github/scripts/android/kvm.sh

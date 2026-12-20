@@ -1,7 +1,7 @@
 /** What the image services receive: access, compartments, jobs, household, external sources and the
  * image works. Separate from area.ts so that a service knows its type without an import cycle. */
 import type { AppConfig } from '../infra/config';
-import { bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { ImagesReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
@@ -38,23 +38,22 @@ export interface ImagesDependencies {
 
 export const access = (db: Db, l: ImagesReadContract) => ({
   imageScope: {
-    setsInScope: withContract(db, l)(imageScope.setsInScope),
+    ...bindAllWithContract(db, l, imageScope),
   },
   imageFailures: {
-    freshFailures: bound(db)(imageFailures.freshFailures),
-    forgetFailures: bound(db)(imageFailures.forgetFailures),
-    forgetAllFailures: bound(db)(imageFailures.forgetAllFailures),
-    rememberFailures: bound(db)(imageFailures.rememberFailures),
+    ...bindAll(db, imageFailures),
   },
   imageMasterCdn: {
-    cdnToImageMaster: withContract(db, l)(imageMasterCdn.cdnToImageMaster),
+    ...bindAllWithContract(db, l, imageMasterCdn),
   },
   imageDemand: {
-    rememberImageRequests: bound(db)(imageDemand.rememberImageRequests),
-    deleteOldImageRequests: bound(db)(imageDemand.deleteOldImageRequests),
-    countImageRequests: bound(db)(imageDemand.countImageRequests),
-    deleteAllImageRequests: bound(db)(imageDemand.deleteAllImageRequests),
-    renumberDemand: bound(db)(imageDemand.renumberDemand),
+    ...bindAll(db, imageDemand, [
+      'rememberImageRequests',
+      'deleteOldImageRequests',
+      'countImageRequests',
+      'deleteAllImageRequests',
+      'renumberDemand',
+    ]),
     takeImageRequests: bound(db)(imageDemand.takeImageRequestRows),
     seriesCatalogImagesOne: bound(db)(imageDemand.seriesCatalogImagesOne),
   },

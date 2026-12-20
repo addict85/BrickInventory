@@ -132,6 +132,7 @@ public data class StartupStatus(
 public data class TlsState(
     @SerialName("success") val success: Boolean,
     @SerialName("https") val https: Boolean,
+    @SerialName("pairing_available") val pairingAvailable: Boolean,
     @SerialName("fp") val fp: String?,
     @SerialName("fp_hex") val fpHex: String = "",
     @SerialName("cert_sha256") val certSha256: String = "",

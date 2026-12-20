@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, buildArea, type Inspect } from '../infra/area';
 import * as legacySecrets from './legacySecrets';
 import * as passkeys from './passkeys';
 import * as secondFactor from './secondFactor';
@@ -12,24 +12,28 @@ export function createFactors(a: FactorsDependencies, inspect?: Inspect<FactorsC
     a,
     access,
     (k: FactorsContext) => ({
-      isActive: bound(k)(secondFactor.isActive),
-      activeAmong: bound(k)(secondFactor.activeAmong),
-      status: bound(k)(secondFactor.status),
-      beginSetup: bound(k)(secondFactor.beginSetup),
-      confirmSetup: bound(k)(secondFactor.confirmSetup),
-      otpauthFor: bound(k)(secondFactor.otpauthFor),
-      checkCode: bound(k)(secondFactor.checkCode),
-      disable: bound(k)(secondFactor.disable),
-      renewCodes: bound(k)(secondFactor.renewCodes),
-      registrationOptions: bound(k)(passkeys.registrationOptions),
-      verifyRegistration: bound(k)(passkeys.verifyRegistration),
-      authenticationOptions: bound(k)(passkeys.authenticationOptions),
-      verifyAuthentication: bound(k)(passkeys.verifyAuthentication),
-      accountPasskeys: bound(k)(passkeys.accountPasskeys),
-      hasPasskeys: bound(k)(passkeys.hasPasskeys),
-      deletePasskey: bound(k)(passkeys.deletePasskey),
-      revokePasskeys: bound(k)(passkeys.revokePasskeys),
-      encryptLegacySecrets: bound(k)(legacySecrets.encryptLegacySecrets),
+      ...bindAll(k, secondFactor, [
+        'isActive',
+        'activeAmong',
+        'status',
+        'beginSetup',
+        'confirmSetup',
+        'otpauthFor',
+        'checkCode',
+        'disable',
+        'renewCodes',
+      ]),
+      ...bindAll(k, passkeys, [
+        'registrationOptions',
+        'verifyRegistration',
+        'authenticationOptions',
+        'verifyAuthentication',
+        'accountPasskeys',
+        'hasPasskeys',
+        'deletePasskey',
+        'revokePasskeys',
+      ]),
+      ...bindAll(k, legacySecrets),
     }),
     inspect,
   );

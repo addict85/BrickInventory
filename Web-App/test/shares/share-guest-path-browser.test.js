@@ -176,7 +176,10 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await b.tab('Page.navigate', { url: `${origin}/share` });
     await until(`document.querySelectorAll('#gallery .sc').length === 2`, 'set tiles from the cookie');
     assertShown(await pictures(), 'second visit');
-    const image = seen.find(s => pathOf(s) === `/images/sets/${nr}_thumb.jpg`);
+    // The tile's preview as the browser picks it from the srcset (a WebP variant), or the JPEG fallback.
+    const preview = new RegExp(`^/images/sets/${nr}_thumb(-400)?\\.(webp|jpg)$`);
+    const image =
+      seen.find(s => preview.test(pathOf(s)) && s.status === 304) ?? seen.find(s => preview.test(pathOf(s)));
     assert.ok(image, `image requested again: ${seen.map(pathOf).join(', ')}`);
     assert.ok(lower(image.sent)['if-none-match'] || lower(image.sent)['if-modified-since'], 'conditional request');
     assert.equal(image.status, 304);

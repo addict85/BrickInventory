@@ -27,7 +27,7 @@ import type { MailServices } from './mail';
 import type { ProfileServices } from './profile';
 import type { WantedServices } from './wanted';
 import type { CollectionServices } from './collection';
-import type { SetsServices, SetCsvImportServices, SetPricesServices, SetInstructionsServices } from './sets';
+import type { SetsServices, SetCsvImportServices, SetPricesServices } from './sets';
 import type { PartsServices } from './parts';
 import type { ManagementServices, InstanceSetupServices } from './management';
 import type { SharesServices, GuestViewsServices } from './shares';
@@ -71,7 +71,6 @@ export interface Services {
   sets: SetsServices;
   setCsvImport: SetCsvImportServices;
   setPrices: SetPricesServices;
-  setInstructions: SetInstructionsServices;
   parts: PartsServices;
   minifigs: MinifigsServices;
   wanted: WantedServices;

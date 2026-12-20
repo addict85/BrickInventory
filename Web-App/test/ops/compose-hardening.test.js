@@ -266,7 +266,9 @@ test('no service has a substitute database password', t => {
 // db-grants”; postgres again with the bind mount of app-role.sh → red “postgres mounts the
 // role script from the compose folder”. (08.12.2026, each alone) jobs again as brickinventory_app
 // with db_app_password, app additionally with db_jobs_password, for db-roles DB_JOBS_PASSWORD_FILE
-// deleted → red each time in this test.
+// deleted → red each time in this test. (20.12.2026, not yet run) jobs back to brickinventory_system with
+// db_system_password → red “jobs knows the superuser password” and “jobs without a system role”; for db-roles
+// DB_SYSTEM_JOBS_PASSWORD_FILE deleted → red “db-roles creates the role system_jobs without a password”.
 test('only postgres, db-roles and db-grants know the superuser, only migration the migration role, app the runtime role and jobs the jobs role', t => {
   const d = composeConfig(t)?.services;
   if (!d) return;
@@ -283,7 +285,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
   );
   assert.deepEqual(
     secretNames(d.jobs),
-    ['db_jobs_password', 'db_system_password'],
+    ['db_jobs_password', 'db_system_jobs_password'],
     'jobs knows the superuser password',
   );
   for (const n of ['app', 'jobs']) {
@@ -294,7 +296,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
       `/run/secrets/db_${runtime}_password`,
       `${n}: PGPASSWORD_FILE not from db_${runtime}_password`,
     );
-    const role = n === 'app' ? 'system_web' : 'system';
+    const role = n === 'app' ? 'system_web' : 'system_jobs';
     assert.equal(env(n).PGSYSTEM_USER, `brickinventory_${role}`, `${n} without a system role`);
     assert.equal(env(n).PGSYSTEM_PASSWORD_FILE, `/run/secrets/db_${role}_password`);
     for (const before of ['db-roles', 'migration', 'db-grants'])
@@ -305,7 +307,7 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
       );
   }
   for (const n of ['postgres', 'db-roles']) {
-    for (const role of ['system', 'system_web', 'migration', 'jobs'])
+    for (const role of ['system', 'system_web', 'system_jobs', 'migration', 'jobs'])
       assert.equal(
         env(n)[`DB_${role.toUpperCase()}_PASSWORD_FILE`],
         `/run/secrets/db_${role}_password`,

@@ -1,0 +1,12 @@
+{
+  "$comment": "p95 in milliseconds of `npm run loadtest -- --sets 5000 --parts-per-set 20 --latency` (sequential calls without side load, after one warm-up call each) on the CI runner (web-ci.yml, job perf-budget). A first budget with headroom for a shared runner; lower a number once the runs show it, raise it only with a reason in the commit message. `runs` on an endpoint overrides the default: the export is a job start, and an account may start 20 per five minutes (JOB_BUDGET in src/http/apiThrottle.ts), the warm-up call included.",
+  "runs": 20,
+  "endpoints": {
+    "gallery": { "p95_ms": 500 },
+    "gallery-value": { "p95_ms": 700 },
+    "gallery-value-deep": { "p95_ms": 700 },
+    "pnl": { "p95_ms": 1500 },
+    "overview": { "p95_ms": 2000 },
+    "export": { "p95_ms": 5000, "runs": 10 }
+  }
+}

@@ -11,7 +11,8 @@ Die Oberfläche: [`frontend.md`](frontend.md). Entscheide mit Begründung: [`adr
 Ein Image, drei Rollen (`ROLE`): `web` (HTTP: Oberfläche, `/api/v2`, Bild-Proxy, `/metrics`), `jobs`
 (Tabelle `jobs`, Zeitpläne) und `both` (nur Entwicklung; im Betrieb nur mit
 `ROLE_COMBINED_CONFIRMED=1`). Prozesse sprechen über PostgreSQL (Tabellen, `LISTEN/NOTIFY` in
-`db/pgNotify.ts`), nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind vorgesehen.
+`db/pgNotify.ts`) oder Advisory Locks, nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind
+vorgesehen (was sie teilen und was je Prozess bleibt: [UPGRADE.md](ops/UPGRADE.md#mehrere-web-prozesse)).
 Bewusst prozessweiter Zustand nennt seinen Grund in `REASONS` (`src/infra/processWide.ts`).
 
 ## Schichten
@@ -59,9 +60,19 @@ höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe 
 ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
 eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
-`jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`,
-`setInstructions`), `inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`),
-`shares` (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`).
+`jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`),
+`inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`), `shares`
+(`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). Ein Teilordner ohne eigene
+Fassade (`sets/instructions`) liefert sein Modul über die `index.ts`, die Wurzel bindet es.
+
+Eine Fassade mit nur einem oder zwei Aufrufern wird mit ihrer Wurzel zusammengelegt, solange die
+Wurzel unter 30 Diensten bleibt. Die übrigen kleinen Fassaden (`instanceSetup`, `setCsvImport`,
+`setPrices`, `imageMisses`, `jobAdmin`) bleiben eigen, weil ihre Wurzel sonst über die Grenze ginge;
+`idempotency` ist ein eigener Bereich mit eigenen Tabellen.
+
+Gebunden werden Dienste mit `bindAll(k, modul, [namen])` (`src/infra/area.ts`), ohne Namen alle
+Exporte eines reinen Dienstmoduls; `bound(k)(f)` nur für generische Funktionen, deren Typparameter
+ein abgebildeter Typ verlöre.
 
 ## Datenzugriff
 
@@ -83,8 +94,27 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
   Der Dienst ist der Normalfall. Warum `src/inventory` die Bestandstabellen besitzt:
   [ADR 0002](adr/0002-inventory-owns-stock-tables.md).
 - **Schema:** Die Wahrheit sind die Migrationen (`db/migrations/`, Regeln und Nummern in
-  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Daraus erzeugt und nie von Hand geändert: `db/base.sql`,
-  `db/schema-snapshot.sql`, `db/rows.ts`. `NUMERIC` kommt als `number`, Zählungen mit `::int`.
+  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Die übrigen Quellen haben je eine Aufgabe; keine ersetzt
+  eine andere:
+
+  | Datei | Rolle | entsteht |
+  |---|---|---|
+  | `db/base.sql` | wird in eine leere Datenbank geladen: Schema bis zum Stichtag, danach laufen nur jüngere Migrationen. Eingefroren bis zum jährlichen Abschneiden, zeigt also ältere Namen, die jüngere Migrationen umbenennen | `npm run schema:snapshot` (`pg_dump` 18) |
+  | `db/schema-snapshot.sql` | nur zum Lesen: das ganze Schema nach allen Migrationen, für Durchsicht und Diff | `npm run schema:snapshot` |
+  | `db/foldedMigrations.ts` | Prüfsummen der abgeschnittenen Migrationen: eine alte Datenbank mit veränderter Geschichte stoppt weiter | von Hand beim Abschneiden |
+  | `db/rows.ts` | Zeilentypen je Tabelle für TypeScript | `npm run schema:rows` |
+
+  `NUMERIC` kommt als `number`, Zählungen mit `::int`.
+- **Abgeleitete Stände:** Was über eine ganze Sammlung teuer ist, hält der Bereich als Tabelle samt
+  dem Stand, aus dem sie gebaut wurde: die Teilezusammenfassung (`parts_summary`, ein Job je Konto)
+  und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert
+  und blättert darüber in SQL, `/pnl` und die Finanzübersicht lesen sie). Zähler, die Trigger bei
+  jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`, `valuation_price_state`),
+  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preiszähler
+  hat 16 Zeilen, gewählt nach `pg_backend_pid() % 16` (Migration 0250), damit Preisschreiber nicht aufeinander warten;
+  gelesen wird die Summe. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
+  ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
+  eigenen Rechnung.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 
@@ -138,6 +168,13 @@ mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
 | [0004](adr/0004-german-names-that-stay.md) | Deutsche Namen, die bleiben (gespeicherte Werte) |
 | [0005](adr/0005-trash-kinds-english.md) | Papierkorb-Arten `teil`/`figur` werden englisch |
 | [0006](adr/0006-wire-names-outside-the-rule.md) | Leitungsfelder ausserhalb der Namensregel |
+| [0007](adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage |
+| [0008](adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
+| [0009](adr/0009-frontend-without-framework.md) | Oberfläche ohne Framework |
+| [0010](adr/0010-web-processes.md) | Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich |
+| [0011](adr/0011-request-signing.md) | Gerätegebundene Tokens mit signierten Anfragen |
+| [0012](adr/0012-contract-first-api.md) | Vertrag zuerst: Zod, OpenAPI, Kotlin |
+| [0013](adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen und gebündelte Outbox |
 
 Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
 eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).

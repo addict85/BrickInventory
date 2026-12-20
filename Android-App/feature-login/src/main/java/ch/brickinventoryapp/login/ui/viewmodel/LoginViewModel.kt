@@ -14,7 +14,6 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.withoutError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,10 +44,6 @@ internal class LoginViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = steps.session.state
-
-    init {
-        logoutSequence(steps.session) { reset() }
-    }
 
     private val _loginState = MutableStateFlow(
         LoginUiState(
@@ -132,10 +127,6 @@ internal class LoginViewModel @Inject constructor(
         // The message and error go along, otherwise the registration's confirmation
         // would still be showing in the "forgot password" form.
         _loginState.update { it.copy(form = form, message = null, hint = null, account = it.account.withoutError()) }
-    }
-
-    private fun reset() {
-        _loginState.value = LoginUiState()
     }
 }
 

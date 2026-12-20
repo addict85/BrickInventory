@@ -20,12 +20,16 @@ export const LOCKS = {
   /** Second value: user_id. */
   PARTS_SUMMARY: 77,
   PARTS_CATALOG: 79,
+  /** Building a stored set valuation; second value: the viewer's user_id. */
+  SET_VALUATION: 84,
   /** Everything that revokes, deactivates or deletes admins; second value 0. */
   ADMIN_INVENTORY: 81,
   /** Second value: hashtext('<user_id>|<key>'). */
   INVENTORY: 61,
   /** Second value: hashtext(set number); "already in scope?" and creation in one step. */
   SET_ADD: 64,
+  /** Plus 100 × gate index plus slot (src/http/accountLimit.ts); second value: user_id. */
+  ACCOUNT_SLOT: 910_000_000,
   PROXY_THUMBS: 918273645,
   SCHEMA_INIT: 55667788,
 } as const;

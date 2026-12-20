@@ -328,7 +328,7 @@ G('parts-spare').addEventListener('change', loadPartsData);
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
 // Values remembered before API v2 named the order in German.
-// biome-ignore lint/plugin/german-names: sort order stored by earlier versions
+// German on purpose: sort order stored by earlier versions
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
 if (rememberedOrder && [...G('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
   G('parts-order').value = rememberedOrder;

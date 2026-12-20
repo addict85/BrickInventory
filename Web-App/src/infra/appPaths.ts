@@ -3,6 +3,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { config } from './config';
+import { processWide } from './processWide';
 
 function findRoot(): string {
   const root = config().appRoot;
@@ -39,6 +40,43 @@ export const MINIFIG_IMAGES_DIR = path.join(IMAGES_DIR, 'minifigs');
 // Shared instructions; own ones in uploads/.
 export const INSTRUCTIONS_DIR = path.join(DATA_DIR, 'instructions');
 export const PDF_JOB_DIR = path.join(DATA_DIR, 'pdf-jobs');
+/** The image proxy's copies of CDN images; not served directly. */
+export const IMG_PROXY_CACHE_DIR = path.join(DATA_DIR, 'img_proxy_cache');
+
+/** Created once per process instead of a mkdir on every write; a failed attempt is forgotten so the next
+ * caller tries again (a volume mounted late). */
+export function dirReady(dir: string): Promise<void> {
+  const made = processWide('dataDirs', () => new Map<string, Promise<void>>());
+  let ready = made.get(dir);
+  if (!ready) {
+    ready = fs.promises.mkdir(dir, { recursive: true }).then(
+      () => undefined,
+      (e: unknown) => {
+        made.delete(dir);
+        throw e;
+      },
+    );
+    made.set(dir, ready);
+  }
+  return ready;
+}
+
+/** At process start: the folders request and job paths write into. */
+export async function createDataDirs(): Promise<void> {
+  await Promise.all(
+    [SET_IMAGES_DIR, PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, INSTRUCTIONS_DIR, PDF_JOB_DIR, IMG_PROXY_CACHE_DIR].map(
+      dirReady,
+    ),
+  );
+}
+
+/** Whether the path exists, without blocking the event loop. */
+export function fileExists(file: string): Promise<boolean> {
+  return fs.promises.access(file).then(
+    () => true,
+    () => false,
+  );
+}
 
 /** null for everything else — the caller decides what that means. */
 export function resolveWebPath(webPath: string): string | null {

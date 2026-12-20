@@ -45,7 +45,6 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     // AccountViewTest writes sets beside the view, ErrorCodeTest checks the vouchers' codes too.
     testImplementation(testFixtures(project(":core-data-collection")))
-    testImplementation(testFixtures(project(":core-data-finances")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
 }

@@ -2,7 +2,7 @@
 import type { MailServices } from '../mail';
 import type { VoucherServices } from '../vouchers';
 import type { Db } from '../../db/database';
-import { asSystem, bound, type Context } from '../infra/area';
+import { bindAll, asSystem, type Context } from '../infra/area';
 import * as management from './repository/management';
 import type { SettingsServices } from '../settings';
 import type { JobsServices, JobStateServices, JobAdminServices } from '../jobQueue';
@@ -77,8 +77,7 @@ export const access = (db: Db) => ({
     thumbnailImageMisses: asSystem(db, 'management', management.thumbnailImageMisses),
     mappedParts: asSystem(db, 'management', management.mappedParts),
     // The price probe only sees the admin's own inventory: under row security.
-    sampleAcquisitions: bound(db)(management.sampleAcquisitions),
-    sampleSet: bound(db)(management.sampleSet),
+    ...bindAll(db, management, ['sampleAcquisitions', 'sampleSet']),
   },
 });
 export type ManagementContext = Context<ManagementDependencies, ReturnType<typeof access>>;

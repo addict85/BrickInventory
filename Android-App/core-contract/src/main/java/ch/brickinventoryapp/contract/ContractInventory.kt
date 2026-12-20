@@ -12,6 +12,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 public data class Acquisition(
@@ -59,6 +60,33 @@ public data class HoldingCleared(
     @SerialName("parts") val parts: Int,
     @SerialName("minifigs") val minifigs: Int,
     @SerialName("trash") val trash: List<Int>,
+)
+
+@Serializable
+public data class OutboxBatchRequest(
+    @SerialName("items") val items: List<OutboxBatchRequestItemsEntry>,
+)
+
+@Serializable
+public data class OutboxBatchRequestItemsEntry(
+    @SerialName("key") val key: String,
+    @SerialName("method") val method: String,
+    @SerialName("path") val path: String,
+    @SerialName("body") @EncodeDefault(EncodeDefault.Mode.NEVER) val body: JsonObject? = null,
+    @SerialName("if_match") @EncodeDefault(EncodeDefault.Mode.NEVER) val ifMatch: String? = null,
+)
+
+@Serializable
+public data class OutboxBatchResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("results") val results: List<OutboxBatchResponseResultsEntry>,
+)
+
+@Serializable
+public data class OutboxBatchResponseResultsEntry(
+    @SerialName("key") val key: String,
+    @SerialName("status") val status: Int,
+    @SerialName("body") val body: JsonElement?,
 )
 
 @Serializable

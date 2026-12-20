@@ -246,7 +246,6 @@ window.I18N_EN = {
   'users.deleted': '{name} deleted',
 
   // Misc
-  'toast.error': 'Error',
   'csv.errors_n': '{n} errors',
   'csv.errors_n_one': '{n} error',
   'csv.warnings_n': '{n} warnings',
@@ -274,6 +273,7 @@ window.I18N_EN = {
   'common.condition_badge_new': 'New',
   'gallery.card.bought': 'Bought on',
   'gallery.card.purchases': '{n} purchases, last',
+  'gallery.card.received': 'Received',
   'common.reset_filter': 'Reset filters',
   'gallery.no_results_filter': 'No sets match this filter',
   'common.delete': 'Delete',
@@ -328,7 +328,7 @@ window.I18N_EN = {
   'csv.finished': 'Done:',
   'monitor.starting': 'Starting…',
   'pdf.download_error': 'Download failed. Please try again.',
-  'pdf.error_prefix': 'PDF error:',
+  'pdf.not_created': 'PDF not created:',
   'pl.bl_exported': '{n} missing part types exported',
   'pl.bl_exported_one': '{n} missing part type exported',
   'pl.bl_split': 'Split into {n} files — BrickLink accepts at most 200 KB per upload',
@@ -619,6 +619,8 @@ window.I18N_EN = {
   'detail.alert_removed': 'Price alert removed.',
   'detail.alert_armed': 'active',
   'detail.alert_fired': 'sent — active again once the price moves back',
+  'detail.alert_no_access': 'Without BrickLink access no market prices arrive, so a price alert can never go off.',
+  'detail.alert_unavailable': 'not available',
   'detail.storage_ph': 'e.g. box 3',
   'detail.storage_none': 'No location',
   'detail.storage_new': '＋ new location …',
@@ -750,6 +752,7 @@ window.I18N_EN = {
   'monitor.kind.csv_import': 'CSV import of sets',
   'monitor.kind.wechselkurse': 'Exchange rates (ECB)',
   'monitor.kind.instructions': 'Load instructions',
+  'monitor.kind.instruction_pdf': 'Build instruction PDF from image pages',
   'monitor.kind.brickset': 'Brickset retry',
   'monitor.kind.bildbedarf': 'Load catalogue images',
   'monitor.kind.images_new_load': 'Reload missing images',
@@ -802,6 +805,7 @@ window.I18N_EN = {
   'settings.rb_list_hint':
     'Export all sets in Rebrickable list format (columns “Set Number,Quantity”) to import them under “My Sets → Add via List” on Rebrickable.',
   'settings.data_export_title': 'Export data',
+  'settings.data_export_empty': 'Nothing to export yet: the collection, wanted list and price alerts are empty.',
   'settings.wanted_rb': 'Look up unresolved ones via Rebrickable',
   'settings.wanted_read': 'items in the file',
   'settings.wanted_preview_only': 'preview, nothing was written',
@@ -1171,6 +1175,10 @@ window.I18N_EN = {
   'qr.ca_fp':
     'Root certificate of this server, SHA-256: {fp}. If you install it on the phone, the device must show the same value.',
   'qr.expired': 'QR code expired — please generate a new one',
+  'qr.unavailable':
+    'The QR code cannot be created on this server: the server does not know its own address. Ask the administrator to enter it.',
+  'qr.unavailable_admin':
+    'APP_BASE_URL is not set. Enter the address under which the server is reachable from outside in .env (Web-App/README.md) and restart the server.',
   'pdf.lib_missing': 'PDF.js not loaded',
   'log.title': 'App log',
   'log.minutes_n': '{n} minutes',
@@ -1506,9 +1514,10 @@ window.I18N_EN = {
   'first_steps.key': 'Enter the Rebrickable key so the server can look up sets and parts',
   'first_steps.key_action': 'Enter',
   'first_steps.first_set': 'Add your first set',
-  'first_steps.first_set_hint': '(button above)',
+  'first_steps.first_set_action': 'Add',
   'first_steps.pair': 'Pair the Android app',
   'first_steps.pair_action': 'To the QR code',
+  'first_steps.pair_unavailable': 'Not possible yet: the server does not know its own address.',
   'first_steps.done': 'done',
   'common.amount_example': '{a} or {b}',
   'finance.more': 'Purchase prices and price range',

@@ -72,6 +72,9 @@ function headerKnown(
 ) {
   if (x.wire === 'If-Match' && !(op.parameters ?? []).some((/** @type {any} */ q) => q.name === 'If-Match'))
     throw new Error(`app-api.json: ${name} sends If-Match, the contract of ${key} has no precondition`);
+  // A tag the route does not compare would only ever get a full answer: the app's saving would be silent fiction.
+  if (x.wire === 'If-None-Match' && !(op.parameters ?? []).some((/** @type {any} */ q) => q.name === 'If-None-Match'))
+    throw new Error(`app-api.json: ${name} sends If-None-Match, the contract of ${key} is not conditional`);
 }
 
 /** One function: annotations, parameters and return type. */

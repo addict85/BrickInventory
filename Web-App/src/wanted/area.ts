@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, buildArea, type Inspect } from '../infra/area';
 import * as wantedService from './wanted';
 import * as wantedListService from './wantedList';
 import * as renumber from './repository/renumber';
@@ -11,16 +11,18 @@ export function createWanted(a: WantedDependencies, inspect?: Inspect<WantedCont
     a,
     access,
     (k: WantedContext) => ({
-      addWantedItem: bound(k)(wantedService.addWantedItem),
-      removeWantedItem: bound(k)(wantedService.removeWantedItem),
-      moveWantedItem: bound(k)(wantedService.moveWantedItem),
-      wantedItemsOf: bound(k)(wantedService.wantedItemsOf),
-      fulfillWantedItem: bound(k)(wantedService.fulfillWantedItem),
-      wantedListCsv: bound(k)(wantedService.wantedListCsv),
-      pricesForBothConditions: bound(k)(wantedService.pricesForBothConditions),
-      importWantedListCsv: bound(k)(wantedService.importWantedListCsv),
-      importWantedList: bound(k)(wantedListService.importWantedList),
-      renumberWanted: bound(k.db, renumber.renumberWanted),
+      ...bindAll(k, wantedService, [
+        'addWantedItem',
+        'removeWantedItem',
+        'moveWantedItem',
+        'wantedItemsOf',
+        'fulfillWantedItem',
+        'wantedListCsvChunks',
+        'pricesForBothConditions',
+        'importWantedListCsv',
+      ]),
+      ...bindAll(k, wantedListService),
+      ...bindAll(k.db, renumber),
     }),
     inspect,
   );

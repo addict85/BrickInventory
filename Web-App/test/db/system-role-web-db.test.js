@@ -1,7 +1,8 @@
 /**
- * The web system role (migration 0119): the system context of an HTTP request is carried by a role that,
- * by one named policy per granted table instead of BYPASSRLS, only reaches access, administration, account
- * settings, jobs and tables without account reference; vouchers, collection, finances and copies before migrations stay with jobs.
+ * The web system role (migration 0119): the system context of an HTTP request is carried by a role without
+ * BYPASSRLS that holds no table with row security (0221–0225): accounts, sign-in, devices, household, account
+ * settings and jobs only through the owner's `sys_*` functions, one account, hash or job per call; directly
+ * only global settings, the login throttle, the admin log and tables without account reference.
  * Here the list and the real web process with it alone; testServer takes it everywhere.
  *
  * Counter-checks (measured 15.11.2026, each on its own):
@@ -38,6 +39,15 @@
  *      (no policy; systemFrameActs false)
  *   O  `share_access_log: rows` back into WEB_TABLES → red: “… exactly these table privileges” and “… the
  *      share log only by function” (the SELECT succeeds)
+ *   P  (20.12.2026, not yet run) `shares: rows` back into WEB_TABLES → red: “… exactly these table privileges” and
+ *      “the shares only by function …” (the SELECT succeeds)
+ *   Q  (20.12.2026, not yet run) `users: rows` back into WEB_TABLES of app-role.sh → red: app-role.sh itself (“has row
+ *      security”); with the RAISE removed as well → red: “… exactly these table privileges”, “… no table with row
+ *      security is granted” and “… vouchers and accounts stay closed as tables” (the SELECT succeeds)
+ *   R  (20.12.2026, not yet run) in 0221 admin_proven() returning at once → red: “accounts only by function …”
+ *      (sys_account_list(NULL) answers); the policy loop with `USING (true)` back into app-role.sh → red: “… without
+ *      any policy system_web …”; hasSystemPolicy() without the function branch → red in the same test
+ *      (systemFrameActs false)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,19 +64,20 @@ const { noDb } = require('../helpers/db');
 const { sleep } = require('../helpers/time');
 const { portOf } = require('../helpers/server');
 const db = sources.testData();
+/** Tables with row security the web system role reached by `system_web USING (true)` until 0221–0225. */
+const BY_FUNCTION = [
+  ...['users', 'user_settings', 'api_tokens', 'api_tokens_consumed', 'passkeys', 'webauthn_challenges'],
+  ...['qr_login_tokens', 'device_keys', 'device_nonces', 'step_up_challenges', 'step_up_approvals'],
+  ...['request_keys', 'request_proof_nonces', 'account_links', 'account_link_invites', 'household_former_links'],
+  ...['admin_takeovers', 'jobs', 'parts_version_user', 'valuation_version_user', 'sets', 'parts', 'minifigs'],
+];
 const { asRequest, asWebRequest, inSystemContext } = _req('src/infra/accountContext.js');
 
 const WEB = process.env.PGSYSTEM_WEB_USER;
 const FULL = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'].join(', ');
 const WITH_ALL_RIGHT = [
-  // access, household, administration, account settings and jobs
-  ...['account_link_invites', 'account_links', 'api_tokens', 'api_tokens_consumed', 'jobs'],
-  ...['device_nonces', 'device_keys', 'global_settings', 'household_former_links', 'passkeys'],
-  ...['qr_login_tokens', 'rate_limit_attempts', 'step_up_challenges', 'step_up_approvals'],
-  ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges'],
-  ...['request_keys', 'request_proof_nonces'],
-  // read-only shares: the guest is found by token or session hash (src/shares)
-  ...['shares', 'share_codes', 'share_sessions', 'share_image_grants'],
+  // installation settings and the login throttle
+  ...['global_settings', 'rate_limit_attempts'],
   // without account reference: catalog, price and image stores, run state
   ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],
@@ -79,12 +90,9 @@ const WITH_ALL_RIGHT = [
 const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),
   admin_log: 'SELECT, INSERT',
-  parts_version_user: 'SELECT, INSERT, UPDATE',
+  valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',
-  minifigs: '(fig_number)',
-  parts: '(part_number, source)',
-  sets: '(set_number)',
 };
 
 const freePort = () =>
@@ -159,22 +167,26 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
   });
 
   await t.test(
-    'without BYPASSRLS: exactly the granted tables with row security carry the policy system_web',
+    'without BYPASSRLS and without any policy system_web: no table with row security is granted',
     async () => {
       const tables = await db.all(
         `SELECT c.relname AS t,
               (has_table_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
-                OR has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE')) AS granted,
-              EXISTS (SELECT 1 FROM pg_policy p JOIN pg_roles r ON r.oid = ANY (p.polroles)
-                       WHERE p.polrelid = c.oid AND p.polname = 'system_web' AND r.rolname = $1) AS policy
+                OR has_any_column_privilege($1, c.oid, 'SELECT, INSERT, UPDATE')) AS granted
          FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity
         ORDER BY 1`,
         [WEB],
       );
-      /** @param {{ t: string }[]} rows */
-      const named = rows => rows.map(row => row.t);
-      assert.ok(named(tables.filter(row => row.granted)).includes('users'), 'precondition: users is granted');
-      assert.deepEqual(named(tables.filter(row => row.policy)), named(tables.filter(row => row.granted)));
+      assert.ok(
+        tables.some(row => row.t === 'users'),
+        'precondition: users has row security',
+      );
+      assert.deepEqual(
+        tables.filter(row => row.granted).map(row => row.t),
+        [],
+      );
+      const policies = await db.get(`SELECT count(*)::int AS n FROM pg_policy WHERE polname = 'system_web'`);
+      assert.equal(policies.n, 0, 'no policy USING (true) for the web system role');
       assert.ok(await access.systemFrameActs(), 'the web process still accepts its system frame');
     },
   );
@@ -190,8 +202,13 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       });
       await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '10001-1')`, [a]);
       await db.run(`GRANT SELECT ON wanted TO ${WEB}`);
-      const seen = await inWeb(() => access.get('SELECT count(*)::int AS n FROM wanted WHERE user_id = $1', [a]));
-      assert.equal(seen.n, 0, 'a stray grant opens no rows: no BYPASSRLS, no policy');
+      // No BYPASSRLS, no policy for the role: the row policy's own lookup of the household (account_links)
+      // is closed to it too (0221), so the query fails instead of showing a row.
+      await assert.rejects(
+        inWeb(() => access.get('SELECT count(*)::int AS n FROM wanted WHERE user_id = $1', [a])),
+        /permission denied for table account_links/,
+        'a stray grant opens no rows',
+      );
       await assert.rejects(
         inWeb(() => access.get('SELECT count(*)::int AS n FROM share_access_log')),
         /permission denied/,
@@ -199,28 +216,57 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     },
   );
 
-  await t.test('a web process starts only when its system role reaches no sign-in table directly', async () => {
-    const { checkWebSignInTables } = _req('startup/database.js');
-    await checkWebSignInTables(access, { jobs: false, operation: true });
-    // A role that still holds the table rights (the owner here) makes the web process refuse to start.
-    const { createDb, dbConfigFromEnvironment } = _req('db/database.js');
-    const { config } = _req('src/infra/config.js');
-    const owner = createDb({
-      ...dbConfigFromEnvironment(config()),
-      systemWeb: { connectionString: process.env.TEST_DB_OWN_URL },
-    });
-    t.after(() => owner.pool.end().catch(() => {}));
-    await assert.rejects(
-      checkWebSignInTables(owner, { jobs: false, operation: true }),
-      /reaches user_sessions, second_factor, second_factor_codes directly/,
-    );
-    // DB_ALLOW_SUPERUSER lets only a superuser through, not an owner that merely kept its rights.
-    await assert.rejects(
-      checkWebSignInTables(owner, { jobs: false, operation: true, superuserAllowed: true }),
-      /directly/,
-    );
-    await checkWebSignInTables(owner, { jobs: true, operation: true });
+  await t.test('the shares only by function (0220): one token or session hash per call', async tt => {
+    const name = `freigabe_fn_${process.pid}`;
+    const owner = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
+      .id;
+    tt.after(() => db.run('DELETE FROM users WHERE id = $1', [owner]));
+    const token = 'a'.repeat(63) + String(process.pid % 10);
+    const id = (
+      await db.get(
+        `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+         VALUES ($1, 'gast@example.org', 'Gast', 'Besitzer', ARRAY['sets'], $2) RETURNING id`,
+        [owner, token],
+      )
+    ).id;
+    for (const table of ['shares', 'share_codes', 'share_sessions', 'share_image_grants'])
+      await assert.rejects(
+        inWeb(() => access.get(`SELECT 1 FROM ${table} LIMIT 1`)),
+        /permission denied/,
+        table,
+      );
+    const found = await inWeb(() => access.get('SELECT id, user_id FROM share_by_token($1)', [token]));
+    assert.deepEqual(found, { id, user_id: owner });
+    const app = decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL ?? '').username);
+    const may = await db.get(`SELECT has_function_privilege($1, 'share_by_token(text)', 'EXECUTE') AS app`, [app]);
+    assert.equal(may.app, false, 'the runtime role does not call the guest functions');
   });
+
+  await t.test(
+    'a web process starts only when its system role reaches no table with row security directly',
+    async () => {
+      const { checkWebSignInTables } = _req('startup/database.js');
+      await checkWebSignInTables(access, { jobs: false, operation: true });
+      // A role that still holds the table rights (the owner here) makes the web process refuse to start.
+      const { createDb, dbConfigFromEnvironment } = _req('db/database.js');
+      const { config } = _req('src/infra/config.js');
+      const owner = createDb({
+        ...dbConfigFromEnvironment(config()),
+        systemWeb: { connectionString: process.env.TEST_DB_OWN_URL },
+      });
+      t.after(() => owner.pool.end().catch(() => {}));
+      await assert.rejects(
+        checkWebSignInTables(owner, { jobs: false, operation: true }),
+        /reaches user_sessions, second_factor, second_factor_codes, .*\busers\b.* directly/,
+      );
+      // DB_ALLOW_SUPERUSER lets only a superuser through, not an owner that merely kept its rights.
+      await assert.rejects(
+        checkWebSignInTables(owner, { jobs: false, operation: true, superuserAllowed: true }),
+        /directly/,
+      );
+      await checkWebSignInTables(owner, { jobs: true, operation: true });
+    },
+  );
 
   await t.test('every view reads with the rights of the querying role, the web role only the named ones', async tt => {
     const name = `sicht_test_${process.pid}`;
@@ -230,6 +276,8 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     tt.after(async () => {
       await db.run(`DROP VIEW IF EXISTS ${name}`);
       await db.run('DELETE FROM users WHERE id = ANY($1)', [[a, b]]);
+      // 0119 grants its old list again; app-role.sh takes it back as db-grants does after the migrations.
+      require('../helpers/app-role').grantsAsInProduction();
     });
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10001-1'), ($2, '10002-1')`, [a, b]);
     // A new view over an account table, afterwards 0119 again (UPGRADE.md#systemrolle-web) and 0120.
@@ -271,17 +319,59 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     assert.equal(without.u, process.env.PGSYSTEM_USER);
   });
 
-  await t.test('in the system context of a request vouchers stay closed, accounts open', async () => {
+  await t.test('in the system context of a request vouchers and accounts stay closed as tables', async () => {
     await assert.rejects(
       inWeb(() => access.get('SELECT count(*) FROM vouchers')),
       /permission denied for table vouchers/,
     );
-    await assert.rejects(
-      inWeb(() => access.get('SELECT user_id FROM sets LIMIT 1')),
-      /permission denied/,
-    );
-    assert.ok(await inWeb(() => access.get('SELECT count(*)::int AS n FROM users')));
+    for (const table of BY_FUNCTION)
+      await assert.rejects(
+        inWeb(() => access.get(`SELECT 1 FROM ${table} LIMIT 1`)),
+        /permission denied/,
+        table,
+      );
   });
+
+  await t.test(
+    'accounts only by function (0221): one account per call, lists only for a proven administrator',
+    async tt => {
+      const name = `konto_fn_${process.pid}`;
+      const admin = (
+        await db.get(`INSERT INTO users (username, password_hash, is_admin) VALUES ($1, 'x', true) RETURNING id`, [
+          name,
+        ])
+      ).id;
+      tt.after(() => db.run('DELETE FROM users WHERE id = $1', [admin]));
+      const short = await inWeb(() => access.get('SELECT id, username FROM sys_account_short($1)', [admin]));
+      assert.deepEqual(short, { id: admin, username: name });
+      await assert.rejects(
+        inWeb(() => access.all('SELECT * FROM sys_account_list(NULL)')),
+        /no administrator proven/,
+      );
+      const sid = `konto-fn-${process.pid}`;
+      await db.run(
+        `INSERT INTO user_sessions (sid, sess, expire)
+       VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), $2, now() + interval '1 hour')`,
+        [sid, JSON.stringify({ userId: admin })],
+      );
+      tt.after(() => db.run(`DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1`, [String(admin)]));
+      const listed = await asWebRequest({ session: { userId: admin }, sessionID: sid }, () =>
+        inSystemContext('Test', () => access.all('SELECT id FROM sys_account_list($1)', [sid])),
+      );
+      assert.ok(
+        listed.some((/** @type {{ id: number }} */ row) => row.id === admin),
+        'the administrator sees the list',
+      );
+      const app = decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL ?? '').username);
+      const may = await db.get(
+        `SELECT has_function_privilege($1, 'sys_account_short(integer)', 'EXECUTE') AS app,
+              has_function_privilege($2, 'admin_proven(text)', 'EXECUTE') AS gate,
+              has_function_privilege($2, 'account_of_secret(text)', 'EXECUTE') AS secret`,
+        [app, WEB],
+      );
+      assert.deepEqual(may, { app: false, gate: false, secret: false });
+    },
+  );
 
   await t.test('an account also disappears from the copies without the web role reading them', async tt => {
     const uid = 987_001;

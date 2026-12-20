@@ -79,6 +79,12 @@ class OutboxConflictTest {
         )
     )
 
+    /**
+     * The next run meets a server without the batch route and sends one by one, as these checks of single requests
+     * expect; the batch itself has its own tests (OutboxBatchTest, OfflineEditingTest).
+     */
+    private fun withoutBatchRoute() = server.enqueue(TestApi.response("""{"success":false,"error":"Not found"}""", 404))
+
     /** Something already waits, so the repository queues instead of trying directly — as without network. */
     private suspend fun offline() = store.queue.buffer(Editing.SetQuantity("1-1", 1))
 
@@ -89,13 +95,19 @@ class OutboxConflictTest {
         val parts = testPartsRepository(api, store)
         parts.updatePart("3001", 5, 4, Money.from(1.5), Condition.NEW, null)
         parts.updatePart("3001", 5, 5, Money.from(2.0), Condition.NEW, null)
+        withoutBatchRoute()
         server.enqueue(TestApi.response("""{"success":true,"quantity":2}"""))
+        // The accepted quantity fetches the set's tile; without one its list reloads, as before.
+        server.enqueue(TestApi.response("""{"success":false,"error":"Not found"}""", 404))
         server.enqueue(TestApi.response("""{"success":true,"quantity":4,"version":"9"}"""))
         server.enqueue(TestApi.response("""{"success":true,"quantity":5,"version":"10"}"""))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 
-        server.takeRequest()
+        assertEquals(
+            listOf("POST /api/v2/outbox/batch", "PUT /api/v2/sets/1-1", "GET /api/v2/sets/1-1"),
+            List(3) { server.takeRequest().let { "${it.method} ${it.path}" } }
+        )
         val first = server.takeRequest()
         assertEquals("PUT /api/v2/parts/3001/5", "${first.method} ${first.path}")
         assertEquals("\"7\"", first.getHeader("If-Match"))
@@ -180,6 +192,7 @@ class OutboxConflictTest {
     fun `a refusal that may pass later can be tried again, one that cannot is only reported`() = runBlocking {
         store.queue.buffer(Editing.DeletePart("3001", 5, null))
         store.queue.buffer(Editing.DeletePart("3002", 5, null))
+        withoutBatchRoute()
         server.enqueue(TestApi.response("""{"success":false,"error":"keine Berechtigung","code":"forbidden"}""", 403))
         server.enqueue(TestApi.response("""{"success":false,"error":"ungültig","code":"input_invalid"}""", 400))
 

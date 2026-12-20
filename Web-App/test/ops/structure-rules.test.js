@@ -19,13 +19,11 @@
  *   G  (08.12.2026) the new config-at-start.grit, clock.grit and no-orphans without fixtures → red: "15 plugins;
  *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  *   H  (08.12.2026) ui-inline-style.grit without its fixture → red: "no fixture for ui-inline-style.grit"
- *   I  (11.12.2026) the stems of german-names.grit reduced to one that matches nothing → red: "german-names.ts
- *      reports what biome/german-names.grit says"
  *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
  *      ${…} or a join() inside the call) → red: "ui-raw-html.ts reports what biome/ui-raw-html.grit says"
  *      (the joined list in a variable passes)
- *   K  (12.12.2026) genitive-names.grit and the two account sub-area rules without fixtures → red: "20 plugins;
- *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
+ *   K  (12.12.2026) the two account sub-area rules without fixtures → red: "every named dependency-cruiser
+ *      rule has a fixture"
  *   L  (12.12.2026) ui-view-to-view without its pathNot (no import inside the own view directory) → red:
  *      "public/js/views/b/view-b2.js reports exactly its rules"
  *   M  (12.12.2026) ui-no-entry-import matching no file → red: "public/js/components/to-entry.js reports
@@ -39,25 +37,19 @@
  *      lexer without comment handling → red there too (the comments of read.ts count as statements)
  *   Q  (13.12.2026) clock.grit without routes/**, startup/** and jobs/** in biome.json → red: "every fixture
  *      file reports its plugin" (startup/clock.ts, jobs/clock.ts)
- *   R  (13.12.2026) german-names.grit without the stems blickfeld|fertig|abbrechen|freigeben|eines → red:
- *      "every fixture file reports its plugin" (src/values/german-names.ts)
- *   S  (13.12.2026) genitive-names.grit without the OfSet(s)/OfJob/JobOne/startNone branches → red: "every
- *      fixture file reports its plugin" (src/translated/genitive-names.ts)
- *   T  (14.12.2026) row-names.grit matching r"^zz$" instead of r"^z$" → red: "row-names.ts reports what
- *      biome/row-names.grit says: nothing reported"; without `not … within JsImport()` npm run lint is red on
- *      every zod import
  *   U  (16.12.2026) numeric-row-fields.grit without its fixture → red: "22 plugins …"/"no fixture for
  *      numeric-row-fields.grit"; its includes in biome.json without the repository folders → red:
  *      "numeric-row-fields.ts reports what biome/numeric-row-fields.grit says: nothing reported"
  *   V  (16.12.2026) ui-url-attributes.grit without `after JsTemplateChunkElement()` matching the attribute
  *      (regex r"^zz$") → red: "ui-url-attributes.ts reports what biome/ui-url-attributes.grit says: nothing
  *      reported"; without its fixture → red: "23 plugins …"/"no fixture for ui-url-attributes.grit"
- *   W  (17.12.2026) german-identifiers.grit without its fixture → red: "no fixture for german-identifiers.grit"
  *   X  (17.12.2026) area-only-via-index without the `http/index.ts` exception → red: "src/sets/toHttp.ts
  *      reports exactly its rules"
  *   Y  (18.12.2026) the four sub-area rules (SUB_AREAS) without fixtures → red: "every named dependency-cruiser
  *      rule has a fixture"; sub-area-not-to-assembly without the slash after the area → red:
  *      "src/management/setup/toAssembly.ts reports exactly its rules"
+ *   Z  (20.12.2026) sync-fs.grit without its fixture → red: "no fixture for sync-fs.grit"; its includes in
+ *      biome.json without src/** → red: "sync-fs.ts reports what biome/sync-fs.grit says: nothing reported"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -101,7 +93,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     hitFiles.add(slash(d.location.path));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 24, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 21, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');

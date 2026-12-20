@@ -1,6 +1,6 @@
 /** Settings for the keys, jobs for the Brickset resubmission. Separate from
  * area.ts so that a service knows its type without an import cycle. */
-import { bound, type Context } from '../infra/area';
+import { bindAll, type Context } from '../infra/area';
 import type { Db } from '../../db/database';
 import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
@@ -21,14 +21,10 @@ export interface ForeignSourcesDependencies {
 
 export const access = (db: Db) => ({
   apiQuota: {
-    countApiCall: bound(db)(apiQuota.countApiCall),
-    callsToday: bound(db)(apiQuota.callsToday),
-    callsPerAccount: bound(db)(apiQuota.callsPerAccount),
-    setApiCounterBack: bound(db)(apiQuota.setApiCounterBack),
+    ...bindAll(db, apiQuota),
   },
   apiTick: {
-    receiptsTick: bound(db)(apiTick.receiptsTick),
-    pushTick: bound(db)(apiTick.pushTick),
+    ...bindAll(db, apiTick),
   },
 });
 export type ForeignSourcesContext = Context<ForeignSourcesDependencies, ReturnType<typeof access>>;

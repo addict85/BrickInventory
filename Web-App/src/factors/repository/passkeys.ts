@@ -1,6 +1,7 @@
-import type { DbInterface, Hit } from '../../../db/database';
+import type { DbInterface } from '../../../db/database';
 
-/** Challenges are kept only as a hash. */
+/** Challenges are kept only as a hash. Before sign-in, and for another account, the owner's functions of
+ * migration 0223 do the work; the signed-in account keeps its own passkeys under row security. */
 
 /** @returns false if `atMost` challenges are already open */
 export async function storeChallenge(
@@ -11,30 +12,25 @@ export async function storeChallenge(
   until: Date,
   atMost: number,
 ): Promise<boolean> {
-  await db.run('DELETE FROM webauthn_challenges WHERE expires_at < NOW()');
   return (
     (
-      await db.run(
-        `INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at)
-    SELECT $1, $2, $3, $4 WHERE (SELECT COUNT(*) FROM webauthn_challenges WHERE purpose = $3) < $5`,
-        [hash, uid, purpose, until, atMost],
-      )
-    ).changes > 0
+      await db.get<{ ok: boolean }>('SELECT sys_webauthn_challenge_put($1, $2, $3, $4, $5) AS ok', [
+        hash,
+        purpose,
+        uid,
+        until,
+        atMost,
+      ])
+    )?.ok === true
   );
 }
 
 /** For signed challenges: only entered after a valid signature, so without an upper limit.
  * @returns false if the challenge is already consumed */
 export async function markConsumed(db: DbInterface, hash: string, purpose: string, until: Date): Promise<boolean> {
-  await db.run('DELETE FROM webauthn_challenges WHERE expires_at < NOW()');
   return (
-    (
-      await db.run(
-        `INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at) VALUES ($1, NULL, $2, $3)
-         ON CONFLICT (challenge) DO NOTHING`,
-        [hash, purpose, until],
-      )
-    ).changes > 0
+    (await db.get<{ ok: boolean }>('SELECT sys_webauthn_challenge_consumed($1, $2, $3) AS ok', [hash, purpose, until]))
+      ?.ok === true
   );
 }
 
@@ -45,13 +41,10 @@ export async function consumeChallenge(
   purpose: string,
   uid: number | null,
 ): Promise<boolean> {
-  return !!(await db.get(
-    `DELETE FROM webauthn_challenges
-      WHERE challenge = $1 AND purpose = $2 AND expires_at > NOW()
-        AND ($3::int IS NULL OR user_id = $3::int)
-      RETURNING challenge`,
-    [hash, purpose, uid],
-  ));
+  return (
+    (await db.get<{ ok: boolean }>('SELECT sys_webauthn_challenge_take($1, $2, $3) AS ok', [hash, purpose, uid]))
+      ?.ok === true
+  );
 }
 
 export function accountCredentialIds(db: DbInterface, uid: number) {
@@ -82,21 +75,14 @@ export async function createCredential(
 export function byCredentialId(db: DbInterface, credentialId: string, uid: number | null) {
   // The WebAuthn counter is a uint32 in a bigint column: float8 carries it exactly as a number.
   return db.get<{ id: number; user_id: number; public_key: Buffer; sign_count: number; transports: string | null }>(
-    `SELECT id, user_id, public_key, sign_count::float8 AS sign_count, transports FROM passkeys
-      WHERE credential_id = $1 AND ($2::int IS NULL OR user_id = $2::int)`,
+    'SELECT * FROM sys_passkey_by_credential($1, $2)',
     [credentialId, uid],
   );
 }
 
 /** Only if the counter is still the one read: two simultaneous logins do not both succeed. */
 export async function advanceCounter(db: DbInterface, id: number, fresh: number, old: number): Promise<boolean> {
-  return !!(
-    await db.run('UPDATE passkeys SET sign_count = $2, last_used = NOW() WHERE id = $1 AND sign_count = $3', [
-      id,
-      fresh,
-      old,
-    ])
-  ).changes;
+  return (await db.get<{ ok: boolean }>('SELECT sys_passkey_counter($1, $2, $3) AS ok', [id, fresh, old]))?.ok === true;
 }
 
 export function passkeysForAccount(db: DbInterface, uid: number) {
@@ -110,11 +96,11 @@ export function passkeysForAccount(db: DbInterface, uid: number) {
 }
 
 export async function hasAny(db: DbInterface, uid: number): Promise<boolean> {
-  return !!(await db.get<Hit>('SELECT 1 FROM passkeys WHERE user_id = $1 LIMIT 1', [uid]));
+  return (await db.get<{ yes: boolean }>('SELECT sys_passkey_any($1) AS yes', [uid]))?.yes === true;
 }
 
 export async function deleteAllForAccount(db: DbInterface, uid: number): Promise<number> {
-  return (await db.run('DELETE FROM passkeys WHERE user_id = $1', [uid])).changes ?? 0;
+  return (await db.get<{ n: number }>('SELECT sys_passkeys_delete_of_account($1) AS n', [uid]))?.n ?? 0;
 }
 
 export async function deletePasskeyRow(db: DbInterface, uid: number, id: number): Promise<boolean> {

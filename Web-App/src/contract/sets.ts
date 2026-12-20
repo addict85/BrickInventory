@@ -183,8 +183,14 @@ export const InstructionFetch = z.looseObject({
 
 export const SetsResponse = z.looseObject({
   success: z.boolean(),
-  count: z.number().int(),
+  /** The rows of this response, not the matching sets: that is `total`. */
+  count: z.number().int().meta({
+    deprecated: true,
+    description:
+      'Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead',
+  }),
   sets: z.array(SetItem),
+  /** All sets matching the filter, beyond this page and beyond the unpaged limit. */
   total: z.number().int(),
   /** Only on the first page of a paged fetch. */
   themes: z.array(z.string()).optional(),
@@ -318,6 +324,7 @@ export const routes = {
   'GET /api/v2/sets/info/:setNumber': { access: 'login', response: SetInfoResponse },
   'GET /api/v2/sets': {
     access: 'login',
+    conditional: true,
     response: SetsResponse,
     query: query({
       accounts: Q.accounts,
@@ -327,7 +334,7 @@ export const routes = {
       page: Q.number(),
       page_size: Q.number(),
       storage: Q.text(),
-      /** Keyset pages in the order of the added date: empty for the first page, then next_cursor. */
+      /** Keyset pages in the order of the added date or a value sort: empty for the first page, then next_cursor. */
       cursor: Q.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
       with_total: Q.toggle,

@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.util.readPdfIntoMemory
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_IN_STORAGE_UNTIL
 import ch.brickinventoryapp.dataapi.session.Credentials
+import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
@@ -59,7 +60,7 @@ internal class ShareRepositoryImpl @Inject constructor(
     private val keys: GuestKeys,
     /** The signed-in account's server: a share there is no foreign server. A provider, read only when a link opens. */
     private val credentials: Provider<Credentials>,
-) : ShareRepository, SharedPdfs, ShareReads {
+) : ShareRepository, SharedPdfs, ShareReads, GuestShareCleanup {
 
     private val images = object : LruCache<String, ByteArray>(IMAGE_CACHE_BYTES) {
         override fun sizeOf(key: String, value: ByteArray) = value.size
@@ -215,6 +216,20 @@ internal class ShareRepositoryImpl @Inject constructor(
             if (!others) clients.drop(record.host, record.fingerprint)
         }
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
+    }
+
+    /**
+     * Every share ended at its server like [remove], then the store cleared outright: a record the vault no longer
+     * opens and the foreign hosts the guest said yes to go too, nothing of the guest stays for the next person.
+     */
+    override suspend fun removeAll() {
+        val ids = withContext(io) { catchUnlessCancelled { store.load() }.getOrNull() }.orEmpty().map { it.id }
+        for (id in ids) remove(id)
+        withContext(NonCancellable + io) {
+            store.clearAll()
+            publish()
+        }
+        images.evictAll()
     }
 
     override suspend fun <T> read(id: String, block: suspend ShareCalls.(auth: String) -> ShareResult<T>): ShareResult<T> =

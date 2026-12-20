@@ -1,6 +1,6 @@
 /** The mail factory: every mail reads SMTP and theme from the settings carried by the
  * context at send time, so no module needs the process. */
-import { bound, type Inspect } from '../infra/area';
+import { bindAll, bound, type Inspect } from '../infra/area';
 import type { Db } from '../../db/database';
 import * as mailer from './mailer';
 import type { MailDependencies, MailContext } from './context';
@@ -12,8 +12,7 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
   inspect?.(k);
   const services = {
     buildAlertMail: bound(k)(mailer.buildAlertMail),
-    mailReady: bound(k)(mailer.mailReady),
-    mailConfigured: bound(k)(mailer.mailConfigured),
+    ...bindAll(k, mailer, ['mailReady', 'mailConfigured']),
     reportSmtpLegacySetting: bound(k)(mailer.reportSmtpLegacySetting),
     mailUsernameTaken: bound(k)(mailer.sendUsernameTakenMail),
     mailEmailChanged: bound(k)(mailer.sendEmailChangedMail),

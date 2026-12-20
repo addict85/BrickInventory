@@ -28,7 +28,6 @@ const { buildAndRequire, testData, testSources } = require('../helpers/sources')
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
-const { sleep } = require('../helpers/time');
 const db = testData();
 
 const NAME = `anl_datei_${process.pid}`;
@@ -123,14 +122,14 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
     const file = path.join(INSTR, `${SN}_brickinstructions.pdf`);
     // Half written by an earlier run: it must not count as done.
     fs.writeFileSync(file, '%PDF-1.3\nabgebrochen');
-    const { scrapeInstructionsFromFallback } = _req('src/instructions/instructions.js');
+    const { scrapeInstructionsFromFallback, buildInstructionPdf } = _req('src/instructions/instructions.js');
     assert.equal(await scrapeInstructionsFromFallback(SN), 1);
+    // The fallback only queues the build (job instruction_pdf); here it runs as the jobs service would.
+    const job = await db.get('SELECT payload FROM jobs WHERE dedupe_key = $1', [`instruction_pdf:${SN}`]);
+    assert.ok(job, 'the build is queued');
+    await buildInstructionPdf(job.payload);
 
-    let row;
-    for (let i = 0; i < 100 && !row?.local_path; i++) {
-      await sleep(50);
-      row = await db.get('SELECT local_path FROM shared_instructions WHERE set_number = $1', [SN]);
-    }
+    const row = await db.get('SELECT local_path FROM shared_instructions WHERE set_number = $1', [SN]);
     assert.equal(row?.local_path, `/data/instructions/${SN}_brickinstructions.pdf`);
     const built = fs.readFileSync(file);
     assert.match(built.subarray(-8).toString(), /%%EOF/, 'the build replaces a leftover file');

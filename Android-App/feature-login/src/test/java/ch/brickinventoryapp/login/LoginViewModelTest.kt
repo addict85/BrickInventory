@@ -65,7 +65,6 @@ import java.util.concurrent.ConcurrentHashMap
  *      without a code → red “the first time, the second factor only asks for the code”
  *   C  in qrFailed() the sentence always set → red “a second QR attempt
  *      after a successful sign-in reports no error”
- *   D  zuruecksetzen() empty → red “after sign-out the form is empty”
  *   E  in setUpOne() the call sessionService.logout() removed → red “a different server
  *      signs out before the new address” (since S2 the QR path only signs out after the yes, see AC)
  *   F  sameOrigin() replaced with `!=` of the raw texts → red “the
@@ -680,16 +679,6 @@ class LoginViewModelTest {
         t.session.loginChanged(paths.server.url("/zweiter/").toString(), loggedIn = false)
         assertEquals("a new address asks anew", false, vm.registrationOpen.value)
         shown.cancel()
-    }
-
-    @Test
-    fun `after sign-out the form is empty`() {
-        paths.responses["/api/v2/auth/login"] = """{"success":false,"error":"Falsches Passwort"}"""
-        val vm = vm()
-        vm.password.login("brickfan", "falsch")
-        assertTrue("Error", vm.loginState.value.login.errorMessage != null)
-        t.session.loggedOut()
-        assertNull(vm.loginState.value.login.errorMessage)
     }
 
     @Test

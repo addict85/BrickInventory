@@ -6,7 +6,8 @@
 
 Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die gespeichert sind
 oder von einem älteren Gegenüber gelesen werden; eine Umbenennung bräche dort etwas. Jede Stelle
-im Code trägt dafür ein `biome-ignore lint/plugin/german-names` mit Grund. Ausweichnamen für
+im Code trägt dafür den Kommentar `German on purpose: <Grund>`; das ist eine Review-Regel, kein
+Detektor ([checks.md](../checks.md)). Ausweichnamen für
 umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein Enddatum
 (`compat.json`, [UPGRADE.md](../ops/UPGRADE.md#ausweichnamen)).
 
@@ -16,7 +17,7 @@ umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein 
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
 | `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
-| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/credentials/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| Drosselschlüssel (`login-tag\|…`, `login-adresse\|…`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen…`, `faktor-bestaetigen…`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/credentials/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `erfassung_zeitzone` | `global_settings`, `src/settings/settings.ts` | gespeicherte Einstellung; die SQL-Funktion aus Migration 0124 liest sie |
 | `jobs_lebenszeichen`, `altbestand_v2` | `run_state`, `startup/jobsProcess.ts`, `startup/database.ts` | in `run_state` gespeichert |
@@ -34,7 +35,7 @@ umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein 
 | Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
 | Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan in [ADR 0005](0005-trash-kinds-english.md) |
 | `isWarning` in Importergebnissen | `src/jobQueue/tracking/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
-| `backup-recipients.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
+| `backup-recipients.txt`, Artefakt `apk-unsigniert` | `scripts/ops/backup.sh`, `.github/workflows/android.yml`, `android-signing.yml` | vom Betreiber angelegt bzw. von älteren Läufen erzeugt |
 
 ## Wann ein Wert fällt
 

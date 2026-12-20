@@ -1,7 +1,7 @@
 /** The images' factory. Their state (buffers, queues, counters) lives in the compartments
  * of this set of services, not in the module: two sets in one process share nothing. */
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as imageDemandService from './imageDemand';
 import * as imageDemandRun from './imageDemandRun';
@@ -48,27 +48,27 @@ function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesCont
         cacheMaxBytes: k.config.imageCacheMaxMb * 1024 * 1024,
         fetchesPerMinute: k.config.imageFetchesPerMinute,
       }),
-      deleteExpired: bound(k)(imageDemandService.deleteExpired),
-      catalogImagesReserve: bound(k)(imageDemandService.catalogImagesReserve),
-      openImageDemand: bound(k)(imageDemandService.openImageDemand),
-      emptyImageDemand: bound(k)(imageDemandService.emptyImageDemand),
-      imageDemandKick: bound(k)(imageDemandService.imageDemandKick),
-      rememberUsed: bound(k)(imageDemandService.rememberUsed),
-      imageOnceReserve: bound(k)(imageDemandService.imageOnceReserve),
+      ...bindAll(k, imageDemandService, [
+        'deleteExpired',
+        'catalogImagesReserve',
+        'openImageDemand',
+        'emptyImageDemand',
+        'imageDemandKick',
+        'rememberUsed',
+        'imageOnceReserve',
+      ]),
       jobKinds: () => imagesJobKinds(k),
       startImageDemand: bound(k)(imageDemandRun.setUpImageDemand),
       stopImageDemand: bound(k)(imageDemandRun.stopImageDemand),
-      atSetImageLoaded: bound(k)(imageDemandService.atSetImageLoaded),
-      reportSetImageLoaded: bound(k)(imageDemandService.reportSetImageLoaded),
+      ...bindAll(k, imageDemandService, ['atSetImageLoaded', 'reportSetImageLoaded']),
       renumberImageDemand: k.imageDemand.renumberDemand,
       // Looked up at call time: a test replaces parts of the image works after construction.
       loadSetImage: (...a: Parameters<ImageWorker['loadSetImage']>) => k.imageWorker.loadSetImage(...a),
       createPreview: (relPath: string) => k.imageWorker.createPreview(relPath),
-      instructionReleased: bound(k)(imageScopeService.instructionReleased),
-      setNumberInScope: bound(k)(imageScopeService.setNumberInScope),
-      cdnForMissingImage: bound(k)(imageLookup.cdnForMissingImage),
-      queueThumb: bound(k)(proxyThumbs.queueThumb),
-      cacheHit: bound(k)(imgCacheServe.cacheHit),
+      ...bindAll(k, imageScopeService, ['instructionReleased', 'setNumberInScope']),
+      ...bindAll(k, imageLookup),
+      ...bindAll(k, proxyThumbs, ['queueThumb']),
+      ...bindAll(k, imgCacheServe, ['cacheHit']),
       cleanImageCacheOn: imgCacheServe.cleanImageCacheOn,
       rememberCacheGrowth: (bytes: number) =>
         imgCacheServe.rememberCacheGrowth(bytes, k.config.imageCacheMaxMb * 1024 * 1024, k.clock.now()),

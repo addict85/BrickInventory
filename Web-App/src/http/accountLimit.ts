@@ -1,28 +1,126 @@
 /** How many uploads and event streams an account keeps open at the same time: one should not occupy memory
- * and process for everyone. Per process on purpose: what it protects is this process's memory, so
- * a second web process has its own slots. */
+ * and process for everyone. Counted across all web processes by advisory locks on one connection per process:
+ * a second process behind a load balancer does not double an account's slots, and a crashed process frees its
+ * slots with its connection. The page and CDN queues below guard this process's own pool and sockets. */
 import { processWide } from '../infra/processWide';
+import { LOCKS } from '../infra/lockNamespaces';
+import { reportError } from '../infra/error';
 
 export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6 } as const;
 export type Gate = keyof typeof CONCURRENT;
+const GATES = Object.keys(CONCURRENT) as Gate[];
 
-/** Per process, not per access: the slot is this process's memory (src/infra/processWide.ts). */
-const places = () => processWide('accountLimit', () => new Map<string, number>());
+/** The part of a pg Client the slots need: its own session, so the locks live as long as it does. */
+export interface SlotConnection {
+  query(sql: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
+  on(event: 'error', listener: (e: Error) => void): unknown;
+  end(): Promise<void>;
+}
+
+/** Slots this process holds per gate and account; `connect` is set at startup (server.ts). */
+const slots = () =>
+  processWide('accountLimit', () => ({
+    held: new Map<string, Set<number>>(),
+    connect: null as (() => Promise<SlotConnection>) | null,
+    connection: null as Promise<SlotConnection> | null,
+  }));
+
+/** From now on the slots count across processes; without it (unit tests) only in this process. */
+export function shareAccountSlots(connect: () => Promise<SlotConnection>): void {
+  slots().connect = connect;
+}
+
+/** On shutdown: the connection would keep the process alive, and ending it frees the slots anyway. */
+export async function closeAccountSlots(): Promise<void> {
+  const s = slots();
+  const open = s.connection;
+  s.connect = null;
+  s.connection = null;
+  s.held.clear();
+  if (!open) return;
+  try {
+    await (await open).end();
+  } catch (e) {
+    reportError('account-slots:close', e);
+  }
+}
+
+function lockConnection(s: ReturnType<typeof slots>): Promise<SlotConnection> | null {
+  if (!s.connect) return null;
+  if (!s.connection) {
+    const opened = s.connect().then(c => {
+      // A dropped connection has released every lock with it: forget the slots and connect anew.
+      c.on('error', e => {
+        reportError('account-slots:connection', e);
+        if (s.connection === opened) s.connection = null;
+        s.held.clear();
+      });
+      return c;
+    });
+    opened.catch(() => {
+      if (s.connection === opened) s.connection = null;
+    });
+    s.connection = opened;
+  }
+  return s.connection;
+}
+
+/** First key: the namespace plus gate and slot; second: the account. */
+const lockKey = (kind: Gate, slot: number) => LOCKS.ACCOUNT_SLOT + GATES.indexOf(kind) * 100 + slot;
 
 /** @returns the release (callable several times), or null if the account is already at the limit. */
-export function receiptsAccountSpace(kind: Gate, account: number): (() => void) | null {
+export async function receiptsAccountSpace(kind: Gate, account: number): Promise<(() => void) | null> {
+  const s = slots();
   const key = `${kind}:${account}`;
-  const open = places();
-  const n = open.get(key) ?? 0;
-  if (n >= CONCURRENT[kind]) return null;
-  open.set(key, n + 1);
+  const held = s.held.get(key) ?? new Set<number>();
+  s.held.set(key, held);
+  const connection = lockConnection(s);
+  for (let slot = 0; slot < CONCURRENT[kind]; slot++) {
+    if (held.has(slot)) continue;
+    // Reserved before the await, so two requests of this process never try the same slot.
+    held.add(slot);
+    let won = true;
+    try {
+      if (connection) {
+        const c = await connection;
+        won =
+          (await c.query('SELECT pg_try_advisory_lock($1, $2) AS ok', [lockKey(kind, slot), account])).rows[0]?.ok ===
+          true;
+      }
+    } catch (e) {
+      reportError('account-slots:lock', e);
+      won = false;
+    }
+    if (won) return releaseOnce(s, key, held, slot, connection, kind, account);
+    held.delete(slot);
+  }
+  if (!held.size) s.held.delete(key);
+  return null;
+}
+
+function releaseOnce(
+  s: ReturnType<typeof slots>,
+  key: string,
+  held: Set<number>,
+  slot: number,
+  connection: Promise<SlotConnection> | null,
+  kind: Gate,
+  account: number,
+): () => void {
   let free = false;
   return () => {
     if (free) return;
     free = true;
-    const rest = (open.get(key) ?? 1) - 1;
-    if (rest > 0) open.set(key, rest);
-    else open.delete(key);
+    const drop = () => {
+      held.delete(slot);
+      if (!held.size && s.held.get(key) === held) s.held.delete(key);
+    };
+    if (!connection) return drop();
+    // The local slot stays taken until the database has let go, so the next request cannot meet its own lock.
+    void connection
+      .then(c => c.query('SELECT pg_advisory_unlock($1, $2)', [lockKey(kind, slot), account]))
+      .catch(e => reportError('account-slots:unlock', e))
+      .finally(drop);
   };
 }
 

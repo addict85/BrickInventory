@@ -1,5 +1,5 @@
 /** The sign-in facade: credentials check, tokens and their rotation, QR pairing, new-device notices. */
-import { bound, type Inspect } from '../../infra/area';
+import { bindAll, bound, type Inspect } from '../../infra/area';
 import type { DevicesServices } from '../../devices';
 import { confirmThrottled } from '../credentials';
 import {
@@ -25,13 +25,9 @@ export function createLogin(a: AccountDependencies, inspect?: Inspect<AccountCon
   return buildAccountArea(
     a,
     (k: AccountContext) => ({
-      verifyEmailToken: bound(k)(loginCheck.verifyEmailToken),
-      checkCredentials: bound(k)(loginCheck.checkCredentials),
+      ...bindAll(k, loginCheck, ['verifyEmailToken', 'checkCredentials']),
       changeOwnPassword: bound(k)(loginFlow.changeOwnPasswordChecked),
-      loginResponse: bound(k)(loginFlow.loginResponse),
-      devicesTokenIssue: bound(k)(loginFlow.devicesTokenIssue),
-      createQrAccess: bound(k)(loginFlow.createQrAccess),
-      pairingComparison: bound(k)(loginFlow.pairingComparison),
+      ...bindAll(k, loginFlow, ['loginResponse', 'devicesTokenIssue', 'createQrAccess', 'pairingComparison']),
       confirmDevice: bound(k)(confirmDevice),
       // The step guard (http/stepGuard.ts) asks whether the request may proceed; the rule lives in devices.
       checkApproval: (...x: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...x),

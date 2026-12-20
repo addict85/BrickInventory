@@ -289,17 +289,13 @@ class PartsViewModelTest {
         assertEquals(1, paths.requestsTo("PUT /api/v2/parts/3001/5/storage").size)
     }
 
+    // Filter and open sheet go with the ViewModel itself (SessionScopeTest); the parts come from the store.
     @Test
-    fun `after sign-out nothing is left`() {
-        val wanted = SavedStateHandle()
-        val vm = vm(wanted)
+    fun `after sign-out no parts are left`() {
+        val vm = vm()
         vm.loadParts()
-        vm.setPartsColorFilter(ColorPicker.Color("Red"))
-        vm.openSetItem("3001", 5)
-        assertTrue("loaded", vm.partsState.value.parts.isNotEmpty() && !vm.setItemState.value.fetch.loading)
+        assertTrue("loaded", vm.partsState.value.parts.isNotEmpty())
         t.signOut()
         assertTrue(vm.partsState.value.parts.isEmpty())
-        assertTrue(!vm.setItemState.value.open)
-        assertEquals(PartsFilter(), vm(wanted).partsState.value.filter)
     }
 }

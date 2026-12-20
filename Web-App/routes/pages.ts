@@ -42,9 +42,9 @@ export function buildPagesRouter(
     [
       '/verify',
       '/reset-password',
-      // biome-ignore lint/plugin/german-names: address in mails already sent
+      // German on purpose: address in mails already sent
       '/uebernahme-abbrechen',
-      // biome-ignore lint/plugin/german-names: address in mails already sent
+      // German on purpose: address in mails already sent
       '/anmeldung-freigeben',
       '/email-nicht-ich',
       '/konto-sperren',

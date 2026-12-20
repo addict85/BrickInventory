@@ -61,6 +61,8 @@ public interface PartsQueryApi {
         @Query("with_sets") withSets: String? = null,
         /** Storage location — its own parameter, not part of the search (see server). */
         @Query("storage") storage: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<PartsResponse>
 }
 
@@ -217,5 +219,7 @@ public interface PartsApi : PartsQueryApi {
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
         @Query("storage") storage: String? = null,
+        /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
+        @Header("If-None-Match") tag: String? = null,
     ): Response<ManualPartsResponse>
 }

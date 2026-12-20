@@ -13,12 +13,64 @@ export function bound<Z>(access: Z, f?: (access: Z, ...a: unknown[]) => unknown)
   return f ? apply(f) : apply;
 }
 
-/** Like bound(), plus the read contract as second parameter: what an area reads from tables of higher
- * ones is handed to it (docs/architecture.md), its repository takes it after the access. */
-export function withContract<Z, L>(access: Z, l: L) {
-  return <A extends unknown[], R>(f: (access: Z, l: L, ...a: A) => R) =>
-    (...a: A) =>
-      f(access, l, ...a);
+/** A function of a module with `k` (and the read contract `l`) bound as first parameter(s). */
+type BoundTo<K, F> = F extends (k: K, ...a: infer A) => infer R ? (...a: A) => R : never;
+type BoundToContract<K, L, F> = F extends (k: K, l: L, ...a: infer A) => infer R ? (...a: A) => R : never;
+type Named<M, P> = P extends keyof M ? M[P] : never;
+
+/** Binds `k` into several functions of one module at once; a facade lists its modules, not every
+ * function twice. Without `names` every export of the module is a service. The names are inferred
+ * from the list alone: inferring them from the module breaks when its return types refer back to the
+ * facade. Generic functions keep bound(): a mapped type would erase their type parameters. */
+export function bindAll<K, M>(k: K, m: M): { [P in keyof M]: BoundTo<K, M[P]> };
+export function bindAll<K, M, const N extends string>(
+  k: K,
+  m: M & Record<NoInfer<N>, unknown>,
+  names: readonly N[],
+): { [P in N]: BoundTo<K, Named<M, P>> };
+export function bindAll(k: unknown, m: Record<string, unknown>, names?: readonly string[]): unknown {
+  return bindEach(
+    m,
+    names,
+    f =>
+      (...a) =>
+        f(k, ...a),
+  );
+}
+
+/** bindAll() with the read contract as second parameter: what an area reads from tables of higher ones is
+ * handed to it (docs/architecture.md), its repository takes it after the access. */
+export function bindAllWithContract<K, L, M>(k: K, l: L, m: M): { [P in keyof M]: BoundToContract<K, L, M[P]> };
+export function bindAllWithContract<K, L, M, const N extends string>(
+  k: K,
+  l: L,
+  m: M & Record<NoInfer<N>, unknown>,
+  names: readonly N[],
+): { [P in N]: BoundToContract<K, L, Named<M, P>> };
+export function bindAllWithContract(
+  k: unknown,
+  l: unknown,
+  m: Record<string, unknown>,
+  names?: readonly string[],
+): unknown {
+  return bindEach(
+    m,
+    names,
+    f =>
+      (...a) =>
+        f(k, l, ...a),
+  );
+}
+
+type AnyFn = (...a: unknown[]) => unknown;
+function bindEach(m: Record<string, unknown>, names: readonly string[] | undefined, bind: (f: AnyFn) => AnyFn) {
+  const out: Record<string, AnyFn> = {};
+  for (const name of names ?? Object.keys(m)) {
+    const f = m[name];
+    if (typeof f !== 'function') throw new TypeError(`bindAll: ${name} is not a function`);
+    out[name] = bind(f as AnyFn);
+  }
+  return out;
 }
 
 /** Within a transaction the connection already belongs to a role: silently without a system frame the
@@ -62,60 +114,84 @@ function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
   return typeof w === 'object' && w !== null && typeof (w as { over?: unknown }).over === 'function';
 }
 
-/** The dependencies via `db`: the access and every rebuildable set of services; everything else stays. */
-function rebuild<Z, A extends { db: Z }>(a: A, db: Z): A {
-  const from: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(a)) from[name] = isRebuildBar(value) ? value.over(db) : value;
+/** The dependencies over another connection: everything is inherited from `a`; own are only `db`
+ * and the areas that rebuild themselves over it, each built on first use, so a transaction pays
+ * for the areas it touches instead of the whole graph below. */
+function overDb<Z, A extends { db: Z }>(a: A, db: Z): A {
+  const from = Object.create(a) as Record<string, unknown>;
+  for (const [name, value] of Object.entries(a)) {
+    if (!isRebuildBar(value)) continue;
+    Object.defineProperty(from, name, {
+      configurable: true,
+      enumerable: true,
+      get: () => {
+        const built = value.over(db);
+        Object.defineProperty(from, name, { value: built, enumerable: true, writable: true });
+        return built;
+      },
+    });
+  }
   from.db = db;
   return from as A;
 }
 
-/** `t` is created once per connection: the outermost level's access is the same per connection
- * (db/database.ts, connectionAccess), only savepoints bring a new one. */
+/** The context per connection, built once: the root over `a.db`, every other one on top of
+ * overDb(). The outermost level's access is the same per connection (db/database.ts,
+ * connectionAccess), so only a new connection or a savepoint creates one. */
+function contexts<D extends Access<D> & object, A extends { db: D }, Z extends object>(
+  a: A,
+  access: (db: D) => Z,
+): (db: D) => Context<A, Z> {
+  const perDb = new WeakMap<D, Context<A, Z>>();
+  const make = (deps: A): Context<A, Z> => {
+    const k = Object.create(deps) as Context<A, Z>;
+    Object.assign(k, access(deps.db));
+    k.transact = (fn, o) => deps.db.transaction(tx => fn(at(tx.db)), o);
+    return k;
+  };
+  const root = make(a);
+  const at = (db: D): Context<A, Z> => {
+    if (db === a.db) return root;
+    let found = perDb.get(db);
+    if (!found) {
+      found = make(overDb(a, db));
+      perDb.set(db, found);
+    }
+    return found;
+  };
+  return at;
+}
+
 export function buildContext<D extends Access<D> & object, A extends { db: D }, Z extends object>(
   a: A,
   access: (db: D) => Z,
 ): Context<A, Z> {
-  const perDb = new WeakMap<D, Context<A, Z>>();
-  const over = (db: D): Context<A, Z> => {
-    const found = perDb.get(db);
-    if (found) return found;
-    const t = buildContext(rebuild(a, db), access);
-    perDb.set(db, t);
-    return t;
-  };
-  return {
-    ...a,
-    ...access(a.db),
-    transact: (fn, o) => a.db.transaction(tx => fn(over(tx.db)), o),
-  };
+  return contexts(a, access)(a.db);
 }
 
-/** An area's factory: `services` closes over the context `k`. Per connection
- * the set is created once; `over(tx.db)` builds it for a transaction. */
+/** An area's factory: `services` closes over the context `k`. The context is built once per
+ * connection (contexts()); `over(tx.db)` binds the services to the one of the transaction. */
 export function buildArea<B extends Access<B> & object, A extends { db: B }, Z extends object, D extends object>(
   a: A,
   access: (db: B) => Z,
   services: (k: Context<A, Z>) => D,
   inspect?: Inspect<Context<A, Z>>,
 ): Area<D, B> {
+  const contextAt = contexts(a, access);
   const perDb = new WeakMap<B, Area<D, B>>();
-  const build = (deps: A, show?: Inspect<Context<A, Z>>): Area<D, B> => {
-    const k = buildContext(deps, access);
-    show?.(k);
-    const d: Area<D, B> = Object.assign(services(k), {
-      over: (db: B): Area<D, B> => {
-        if (db === deps.db) return d;
-        const found = perDb.get(db);
-        if (found) return found;
-        const fresh = build(rebuild(deps, db));
-        perDb.set(db, fresh);
-        return fresh;
-      },
-    });
-    return d;
+  const over = (db: B): Area<D, B> => {
+    if (db === a.db) return root;
+    let found = perDb.get(db);
+    if (!found) {
+      found = Object.assign(services(contextAt(db)), { over });
+      perDb.set(db, found);
+    }
+    return found;
   };
-  return build(a, inspect);
+  const k = contextAt(a.db);
+  inspect?.(k);
+  const root: Area<D, B> = Object.assign(services(k), { over });
+  return root;
 }
 
 /** The reads of one request in one transaction: one connection, one account proof and one check

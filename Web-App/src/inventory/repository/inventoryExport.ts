@@ -1,4 +1,5 @@
 import type { DbInterface } from '../../../db/database';
+import { cursorBatches } from '../../../db/cursor';
 import { acquisitionDaySql } from '../readPort';
 import type { InventoryReadContract } from '../readContract';
 import {
@@ -54,10 +55,13 @@ const figsCsvSql = (l: InventoryReadContract) => `
    WHERE f.user_id = $1 AND f.source = 'manual'
    ORDER BY ${MINIFIG.name} ASC, f.fig_number ASC, a.created_at ASC, a.id ASC`;
 
-export function partsForCsv(db: DbInterface, l: InventoryReadContract, uid: number) {
-  return db.all<Record<string, unknown> & { unit_price: number | null }>(partsCsvSql(l), [uid]);
+type CsvRow = Record<string, unknown> & { unit_price: number | null };
+
+/** In batches through a cursor: inside a transaction. */
+export function partsCsvBatches(db: DbInterface, l: InventoryReadContract, uid: number) {
+  return cursorBatches<CsvRow>(db, partsCsvSql(l), [uid]);
 }
 
-export function minifigsForCsv(db: DbInterface, l: InventoryReadContract, uid: number) {
-  return db.all<Record<string, unknown> & { unit_price: number | null }>(figsCsvSql(l), [uid]);
+export function minifigsCsvBatches(db: DbInterface, l: InventoryReadContract, uid: number) {
+  return cursorBatches<CsvRow>(db, figsCsvSql(l), [uid]);
 }

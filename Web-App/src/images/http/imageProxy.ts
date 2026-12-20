@@ -3,7 +3,7 @@
  * The fetch is done by clients/imageCdn.ts; cache, throttle and response live here. */
 import { log } from '../../infra/log';
 import path from 'node:path';
-import { APP_ROOT, WEB_DIR, SET_IMAGES_DIR } from '../../infra/appPaths';
+import { WEB_DIR, SET_IMAGES_DIR, IMG_PROXY_CACHE_DIR, dirReady } from '../../infra/appPaths';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
@@ -38,17 +38,15 @@ const PROXY_CACHE_MAX_BYTES = 20 * 1024 * 1024;
 
 /** 200 with a placeholder instead of 404: both UIs show the placeholder
  * anyway, and the browser console stays free of error lines. */
-function sendPlaceholder(res: Response) {
+async function sendPlaceholder(res: Response) {
   // Once from disk: a few hundred bytes, needed dozens of times while paging.
-  const placeholder = processWide('placeholderImage', () => {
-    try {
-      return fs.readFileSync(path.join(WEB_DIR, 'assets', 'set-placeholder.svg'));
-    } catch (e) {
+  const placeholder = await processWide('placeholderImage', () =>
+    fs.promises.readFile(path.join(WEB_DIR, 'assets', 'set-placeholder.svg')).catch((e: unknown) => {
       // Exception: without a readable placeholder the proxy answers 404; the image really is missing.
       reportError('image-proxy:placeholder', e);
       return Buffer.alloc(0);
-    }
-  });
+    }),
+  );
   if (!placeholder.length) {
     res.setHeader('Cache-Control', 'private, max-age=3600');
     return res.status(404).end();
@@ -146,8 +144,7 @@ function intoCache(
     setNumber: string | null;
   },
 ): void {
-  const { url, cacheDir, cacheFile, thumbFile, contentType, enc, expected, wantThumb, createMay, note } = o;
-  fs.mkdirSync(cacheDir, { recursive: true });
+  const { url, cacheFile, thumbFile, contentType, enc, expected, wantThumb, createMay, note } = o;
   // Unique per REQUEST: otherwise concurrent ones would write into the same file.
   const tmpFile = `${cacheFile}.tmp-${process.pid}-${randomUUID()}`;
   const ws = fs.createWriteStream(tmpFile);
@@ -308,7 +305,8 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (typeof target === 'number') return res.status(target).end();
   const url = target;
   // Fetch every image only once; Content-Type lies next to it (.ct).
-  const cacheDir = path.join(APP_ROOT, 'data', 'img_proxy_cache');
+  const cacheDir = IMG_PROXY_CACHE_DIR;
+  await dirReady(cacheDir);
   const cacheKey = proxyCacheKey(url);
   const cacheFile = path.join(cacheDir, cacheKey);
   // ?thumb=1: part images are not available in reduced size on the CDN.

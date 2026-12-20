@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as setupStatus from './setupStatus';
 import * as indexHtml from './indexHtml';
@@ -13,9 +13,8 @@ export function createProfile(a: Omit<ProfileDependencies, 'compartments'>, insp
     { ...a, compartments: new Compartments() },
     access,
     (k: ProfileContext) => ({
-      setupStatus: bound(k)(setupStatus.setupStatus),
-      startPageHtml: bound(k)(indexHtml.startPageHtml),
-      setGlobalTheme: bound(k)(indexHtml.setGlobalTheme),
+      ...bindAll(k, setupStatus),
+      ...bindAll(k, indexHtml, ['startPageHtml', 'setGlobalTheme']),
       serviceWorkerText: bound(k)(serviceWorkerText),
     }),
     inspect,

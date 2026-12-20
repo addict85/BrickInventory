@@ -1,6 +1,6 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
 import type { Db } from '../../db/database';
-import { bound, type Context } from '../infra/area';
+import { bindAll, type Context } from '../infra/area';
 import * as wanted from './repository/wanted';
 import * as wantedList from './repository/wantedList';
 import type { SettingsServices } from '../settings';
@@ -28,23 +28,11 @@ export interface WantedDependencies {
 
 export const access = (db: Db) => ({
   wanted: {
-    markSetWanted: bound(db)(wanted.markSetWanted),
-    removeWantedEntry: bound(db)(wanted.removeWantedEntry),
-    isWanted: bound(db)(wanted.isWanted),
-    transferWantedEntry: bound(db)(wanted.transferWantedEntry),
-    wantedListInScope: bound(db)(wanted.wantedListInScope),
-    wantedListForExport: bound(db)(wanted.wantedListForExport),
+    ...bindAll(db, wanted),
   },
   // Cross-reference lookups for the BrickLink wanted-list XML import (BL→RB number mapping).
   wantedList: {
-    mappings: bound(db)(wantedList.mappings),
-    numbersInCatalog: bound(db)(wantedList.numbersInCatalog),
-    colorsToBlColors: bound(db)(wantedList.colorsToBlColors),
-    colorsToIds: bound(db)(wantedList.colorsToIds),
-    partsDescription: bound(db)(wantedList.partsDescription),
-    partColorImages: bound(db)(wantedList.partColorImages),
-    minifigsDescription: bound(db)(wantedList.minifigsDescription),
-    setsDescription: bound(db)(wantedList.setsDescription),
+    ...bindAll(db, wantedList),
   },
 });
 export type WantedContext = Context<WantedDependencies, ReturnType<typeof access>>;

@@ -33,14 +33,13 @@ function bodyDeadline(req: Request, res: Response, next: NextFunction) {
 
 /** Behind loginAtInbox: without an account (login, registration, reset)
  * 16 KB suffice, otherwise 256 KB; only the PDF job carries the whole part list.
+ * JSON only: no page posts a form natively, and a form body is what a foreign site can send without CORS.
  * Path ids are checked by contractRouter('/api/v2'), those in body and query by the last step. */
 export const readBody: RequestHandler[] = [
   onlyIf(anonymous, bodyDeadline),
   onlyIf(anonymous, express.json({ limit: '16kb' })),
-  onlyIf(anonymous, express.urlencoded({ extended: true, limit: '16kb' })),
   onlyIf(req => req.method === 'POST' && req.path === '/sets/partslist-pdf', express.json({ limit: '4mb' })),
   express.json({ limit: '256kb' }),
-  express.urlencoded({ extended: true, limit: '256kb' }),
   (req, _res, next) => {
     if (req.body === undefined) req.body = {};
     next();
@@ -58,10 +57,10 @@ export const readBody: RequestHandler[] = [
 
 /** Before receiving the body: at the limit the file is not even read. */
 export function accountGate(kind: Gate) {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const uid = userId(req);
     if (uid === null) return next();
-    const free = receiptsAccountSpace(kind, uid);
+    const free = await receiptsAccountSpace(kind, uid);
     if (!free) failDomain('too_many', kind === 'stream' ? 'too_many_connections' : 'upload_running');
     res.once('finish', free); // an immediately following upload would otherwise arrive before 'close'
     res.once('close', free);

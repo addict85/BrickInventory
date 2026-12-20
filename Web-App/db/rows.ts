@@ -592,6 +592,22 @@ export interface Tables {
     quantity: number | null;
     updated_at: Date | null;
   };
+  set_valuation: {
+    user_id: number;
+    scope: string;
+    set_number: string;
+    tile_price: number | null;
+    tile_pnl_pct: number | null;
+    tile_source: string | null;
+    tile_value_total: number | null;
+    valued: unknown;
+  };
+  set_valuation_state: {
+    user_id: number;
+    scope: string;
+    built_from: string;
+    built_at: Date;
+  };
   sets: {
     id: number;
     user_id: number;
@@ -733,6 +749,14 @@ export interface Tables {
     email_revert_until: Date | null;
     email_revert_to: string | null;
     passkey_only: boolean;
+  };
+  valuation_price_state: {
+    shard: number;
+    v: string;
+  };
+  valuation_version_user: {
+    user_id: number;
+    v: string;
   };
   voucher_balance_throttle: {
     id: number;

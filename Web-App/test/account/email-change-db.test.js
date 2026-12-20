@@ -121,6 +121,8 @@ test('change email', { concurrency: 1 }, async t => {
   await t.test('in production without APP_BASE_URL no link from the Host header', async () => {
     const prior = { env: process.env.NODE_ENV, basis: process.env.APP_BASE_URL };
     environment({ NODE_ENV: 'production' });
+    // Production asks every account for a second factor by default; this case is about the link only.
+    environment({ REQUIRE_SECOND_FACTOR: 'admins' });
     environment({ APP_BASE_URL: undefined });
     try {
       confirmed.length = 0;
@@ -133,6 +135,7 @@ test('change email', { concurrency: 1 }, async t => {
       assert.deepEqual(confirmed, ['https://lego.example.org']);
     } finally {
       environment({ NODE_ENV: prior.env });
+      environment({ REQUIRE_SECOND_FACTOR: undefined });
       if (prior.basis === undefined) environment({ APP_BASE_URL: undefined });
       else environment({ APP_BASE_URL: prior.basis });
     }

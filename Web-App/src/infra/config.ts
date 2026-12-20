@@ -40,12 +40,16 @@ export interface AppConfig {
   dbAllowSuperuser: boolean;
   dbAllowRowSecurityBypass: boolean;
   dbAllowWebAccountAssert: boolean;
+  /** Lets the jobs process run its system frame as a role that lifts row security (BYPASSRLS). */
+  dbAllowJobsSystemBypass: boolean;
   /** DB_SUPERUSER_ALLOWED=1 still opens all three; startup warns about it. */
   dbAllowAllLegacy: boolean;
   port: number;
   hstsMaxAge: number;
   /** Off by default: other hosts under the same name may still speak plain http. */
   hstsIncludeSubdomains: boolean;
+  /** Ask for the browsers' preload list (hstspreload.org); needs includeSubDomains and a year. */
+  hstsPreload: boolean;
   /** Without one, /metrics answers only to a loopback client that did not come through a proxy. */
   metricsToken: string | undefined;
   /** Only the jobs-only process opens it, for /metrics alone; null: none. */
@@ -64,6 +68,8 @@ export interface AppConfig {
   tokenIdleDays: number;
   /** Upper bound of a device access from login on; the swap inherits it, then the app signs in again. */
   tokenMaxDays: number;
+  /** The same for a token minted in the browser (POST /auth/token-create): it carries no request key. */
+  webTokenMaxDays: number;
   role: Role;
   /** Who must set up a code generator before anything else works (openFactorRequired). */
   requireSecondFactor: 'admins' | 'all';
@@ -84,6 +90,8 @@ export interface AppConfig {
   dataKey: string;
   /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
   dataKeyFile: string | null;
+  /** The operator's word that the data key is lost for good: the start may then create a new one. */
+  dataKeyCreate: boolean;
   /** The previous key during a rotation (DATA_KEY_ALT or the file). */
   dataKeyOld: string;
   dataKeyOldFile: string | null;
@@ -245,6 +253,16 @@ function zoneFrom(env: Environment, error: string[]): string {
   return timeZoneValid(zone) ? zone : 'UTC';
 }
 
+/** Every account by default; the test runs sign in hundreds of accounts without a factor, and the requirement
+ * itself is tested with an explicit value (test/account/admin-second-factor-db.test.js). */
+const factorDefault = (nodeEnv: string): 'admins' | 'all' => (nodeEnv === 'test' ? 'admins' : 'all');
+
+/** The preload list rejects a header without both; a partial header would look submitted but not be. */
+function checkHstsPreload(k: AppConfig, f: string[]): void {
+  if (k.hstsPreload && (!k.hstsIncludeSubdomains || k.hstsMaxAge < 31_536_000))
+    f.push('HSTS_PRELOAD=1 needs HSTS_INCLUDE_SUBDOMAINS=1 and HSTS_MAX_AGE of at least 31536000');
+}
+
 export function loadConfig(raw: Environment = process.env): AppConfig {
   // Files first and on `raw` itself: X_FILE leaves the caller's environment, so a second
   // call (or a later reader of process.env) does not see both X and X_FILE.
@@ -271,10 +289,12 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     dbAllowSuperuser: readVariable(env, 'DB_ALLOW_SUPERUSER', flag, allowAll, f),
     dbAllowRowSecurityBypass: readVariable(env, 'DB_ALLOW_ROW_SECURITY_BYPASS', flag, allowAll, f),
     dbAllowWebAccountAssert: readVariable(env, 'DB_ALLOW_WEB_ACCOUNT_ASSERT', flag, allowAll, f),
+    dbAllowJobsSystemBypass: readVariable(env, 'DB_ALLOW_JOBS_SYSTEM_BYPASS', flag, false, f),
     dbAllowAllLegacy: allowAll,
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),
     hstsIncludeSubdomains: readVariable(env, 'HSTS_INCLUDE_SUBDOMAINS', flag, false, f),
+    hstsPreload: readVariable(env, 'HSTS_PRELOAD', flag, false, f),
     metricsToken: text('METRICS_TOKEN') ?? undefined,
     metricsPort: optionalInt('METRICS_PORT', 1, 65535),
     trustProxy: env.TRUST_PROXY,
@@ -288,8 +308,9 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     sessionAdminMaxHours: int('SESSION_ADMIN_MAX_HOURS', DEFAULT.sessionAdminMaxHours, 1, 87_600),
     tokenIdleDays: int('TOKEN_IDLE_DAYS', 90, 1, 36_500),
     tokenMaxDays: int('TOKEN_MAX_DAYS', 90, 1, 365),
+    webTokenMaxDays: int('WEB_TOKEN_MAX_DAYS', 30, 1, 365),
     role: readVariable(env, 'ROLE', role, 'both', f),
-    requireSecondFactor: readVariable(env, 'REQUIRE_SECOND_FACTOR', secondFactorScope, 'admins', f),
+    requireSecondFactor: readVariable(env, 'REQUIRE_SECOND_FACTOR', secondFactorScope, factorDefault(nodeEnv), f),
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),
@@ -302,6 +323,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),
     dataKeyFile: text('DATA_KEY_FILE'),
+    dataKeyCreate: readVariable(env, 'DATA_KEY_CREATE', flag, false, f),
     dataKeyOld: readVariable(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
     dataKeyOldFile: text('DATA_KEY_ALT_FILE'),
     entryTimeZone: zoneFrom(env, f),
@@ -337,6 +359,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
+  checkHstsPreload(k, f);
   if (f.length) throw new ConfigError(f);
   return k;
 }

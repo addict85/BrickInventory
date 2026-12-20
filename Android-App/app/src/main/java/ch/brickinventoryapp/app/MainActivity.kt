@@ -49,6 +49,7 @@ import ch.brickinventoryapp.uiauth.AppLockScreen
 import ch.brickinventoryapp.uiauth.AppOverviewProtection
 import ch.brickinventoryapp.uiauth.LocalAppLock
 import ch.brickinventoryapp.uiauth.LocalStrictMode
+import ch.brickinventoryapp.uiauth.StrictModeOffer
 import ch.brickinventoryapp.uiauth.WithoutLockWarning
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
@@ -179,6 +180,8 @@ class MainActivity : OnlyLauncherStart() {
                             BrickInventoryRoute(state, imageLoader, navController)
                             // Without a screen lock the step guard asks here instead of silently letting through.
                             WithoutLockWarning(stepGuard.withoutLock)
+                            // An install that had the strict lock off is asked once (StrictLock.settleDefault).
+                            StrictModeOffer()
                             AccountForms()
                             TrustDialogs()
                         }

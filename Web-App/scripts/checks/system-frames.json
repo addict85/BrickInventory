@@ -1,8 +1,8 @@
 {
-  "$comment": "Every call of asSystem(), inSystemContext() and inSystemFrame(): they lift row security (system role: BYPASSRLS; web system role: the policies `system_web` of app-role.sh). scripts/checks/check-system-frames.js (npm run lint) fails on a call that is not listed here and on a listed one that is gone. A new entry is a decision about who reads every account: say why in its file's `why`.",
+  "$comment": "Every call of asSystem(), inSystemContext() and inSystemFrame(): they switch to a system role (jobs service: policies `system_jobs` of app-role.sh; web process: no table with row security, every account only through the owner's `sys_*` functions of migrations 0221–0225, 0171 and 0220). scripts/checks/check-system-frames.js (npm run lint) fails on a call that is not listed here and on a listed one that is gone. A new entry is a decision about who reads every account: say why in its file's `why`.",
   "files": {
     "src/factors/context.ts": {
-      "why": "Passkeys before sign-in (the account follows from the credential) and an admin removing a foreign factor; the second factor itself goes through the functions of migration 0171.",
+      "why": "Passkeys before sign-in (the account follows from the credential) and an admin removing a foreign factor: through the owner's functions of 0223 and, for the second factor, 0171.",
       "sites": [
         "asSystem: legacySecrets.legacyFactorSecrets",
         "asSystem: legacySecrets.replaceFactorSecret",
@@ -28,7 +28,7 @@
       ]
     },
     "src/management/context.ts": {
-      "why": "Administration overviews over catalog, images, prices and the job log: tables without an account or counts across accounts.",
+      "why": "Administration overviews over catalog, images, prices and the job log: tables without an account, and counts across accounts through the owner's functions of 0225 (held numbers, open price job).",
       "sites": [
         "asSystem: management.holdingMinifigImagesOpen",
         "asSystem: management.accountImageRows",
@@ -70,7 +70,7 @@
       ]
     },
     "src/account/context.ts": {
-      "why": "Sign-in, registration, address change and administration of accounts: the account is not proven yet, or a foreign one is the target.",
+      "why": "Sign-in, registration, address change and administration of accounts: the account is not proven yet, or a foreign one is the target. Through the owner's functions of 0221/0222 (one account, name or hash per call); lists for administrators check the request's secret in the database (admin_proven). Due admin takeovers (takeDue), token cleanup and sign-in notices run only in the jobs service, whose system role holds those tables.",
       "sites": [
         "asSystem: setup.accountsStatus",
         "asSystem: accounts.accountShort",
@@ -90,7 +90,7 @@
         "asSystem: accounts.switchRegistrationFree",
         "asSystem: accounts.pendingWithoutLink",
         "asSystem: accounts.allAccounts",
-        "asSystem: accounts.allAddresses",
+        "asSystem: accounts.invalidAddresses",
         "asSystem: accounts.activeAdmin",
         "asSystem: accounts.addAccountOne",
         "asSystem: accounts.setAdmin",
@@ -109,6 +109,7 @@
         "asSystem: accounts.accountAfterResetToken",
         "asSystem: accounts.resetSetPasswordAfter",
         "asSystem: accounts.tokenState",
+        "asSystem: accounts.deleteOtherAccesses",
         "asSystem: accounts.deleteOtherSessions",
         "asSystem: log.logEntry",
         "asSystem: log.lastEntries",
@@ -165,13 +166,6 @@
         "asSystem: endShares"
       ]
     },
-    "src/account/registration/registrationFlow.ts": {
-      "why": "A registration creates the account it later proves.",
-      "sites": [
-        "inSystemContext: registration",
-        "inSystemContext: registration"
-      ]
-    },
     "src/account/accesses/accessEnd.ts": {
       "why": "Ending sessions and tokens of an account that is not the request's own (admin, sign-out everywhere).",
       "sites": [
@@ -180,13 +174,13 @@
       ]
     },
     "src/account/accountNotice.ts": {
-      "why": "A notice about an account change is mailed to that account, which need not be the request's.",
+      "why": "A notice about an account change is mailed to that account, which need not be the request's: profile, language and household line through the owner's functions.",
       "sites": [
         "inSystemContext: account-notice"
       ]
     },
     "src/account/deviceAuth/deviceToken.ts": {
-      "why": "Token exchange: the old token is the only proof, the new family is written before any account context exists.",
+      "why": "Token exchange: the old token is the only proof; the whole swap is one function of the owner (sys_token_swap, 0222).",
       "sites": [
         "inSystemContext: tokentausch"
       ]
@@ -197,12 +191,6 @@
         "inSystemContext: sign-in-notice"
       ]
     },
-    "src/account/accounts/changeProfile.ts": {
-      "why": "The address-change mail reads the language of the account before the change is confirmed.",
-      "sites": [
-        "inSystemContext: adressmail"
-      ]
-    },
     "src/account/accounts/removeAccount.ts": {
       "why": "Deleting an account removes its rows in every access table, including those the runtime role cannot see.",
       "sites": [
@@ -210,17 +198,20 @@
       ]
     },
     "src/household/context.ts": {
-      "why": "Household links and invitations span two accounts.",
+      "why": "Household links and invitations span two accounts: through the owner's functions of 0224, by the invitation's hash (a link only with the invitation the sub-account just redeemed) or one account.",
       "sites": [
-        "asSystem: repository.accountName",
+        "asSystem: repository.inviterName",
+        "asSystem: repository.parentNames",
         "asSystem: repository.cleanInvitationsOn",
         "asSystem: repository.receiptsInvitation",
         "asSystem: repository.inviterToCode",
-        "asSystem: repository.giveInvitationFree"
+        "asSystem: repository.giveInvitationFree",
+        "asSystem: repository.link",
+        "asSystem: repository.resolveSubAccountAndInvitations"
       ]
     },
     "src/household/household.ts": {
-      "why": "Joining a household: the main account is not yet in the redeemer's scope.",
+      "why": "Joining a household: the currency check and the link in one transaction under the household lock, through the owner's functions (the main account is not yet in the redeemer's scope).",
       "sites": [
         "inSystemContext: household join"
       ]
@@ -232,16 +223,17 @@
       ]
     },
     "src/settings/context.ts": {
-      "why": "Global settings and the language of an account before sign-in.",
+      "why": "Global settings, and of another account only its language or currency (sys_account_setting, 0224): mail before sign-in, household, administration; the registration sets the new account's language.",
       "sites": [
-        "asSystem: repository.userValue",
+        "asSystem: repository.foreignValue",
+        "asSystem: repository.writeForeignLanguage",
         "asSystem: repository.writeGlobalValue",
         "asSystem: repository.deleteGlobalValueRows",
         "asSystem: repository.replaceGlobalValue"
       ]
     },
     "src/settings/userSetting.ts": {
-      "why": "The currency of a household is written for every member, further than the row guard reaches.",
+      "why": "The currency of a household is written for every member, further than the row guard reaches: one transaction under the household lock, through the owner's functions of 0224.",
       "sites": [
         "inSystemContext: household currency"
       ]
@@ -265,7 +257,7 @@
       ]
     },
     "src/shares/context.ts": {
-      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret.",
+      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret, through the functions of migration 0220 (the web system role holds no share table).",
       "sites": [
         "asSystem: repository.shareByToken",
         "asSystem: repository.claimShare",
@@ -290,7 +282,7 @@
       ]
     },
     "src/devices/context.ts": {
-      "why": "Device keys, nonces and request keys are checked before the token's account is proven. The administration counts the unbound accesses of every account.",
+      "why": "Device keys, nonces and request keys are checked before the token's account is proven, one token family per call through the owner's functions of 0223. The administration counts the unbound accesses of every account (a number only).",
       "sites": [
         "asSystem: deviceKey.familyOfTokens",
         "asSystem: deviceKey.familyKey",
@@ -311,7 +303,7 @@
       ]
     },
     "src/jobQueue/context.ts": {
-      "why": "The job queue spans every account: claim, finish, pause and clean up.",
+      "why": "The job queue spans every account. The web process enqueues, schedules, cancels and counts through the owner's functions of 0225 (administrator actions check the request's secret); claiming, beating and finishing run in the jobs service, whose system role holds the table.",
       "sites": [
         "asSystem: jobs.addJob",
         "asSystem: jobs.claimJob",

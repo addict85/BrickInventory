@@ -35,7 +35,7 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
         )
     ).shown { it.storageState }.shown { it.alarmOverview }
 
-    fun csvUpload() = t.track(CsvUploadViewModel(t.session, t.sync, testManagementRepository(t.api), noFiles))
+    fun csvUpload() = t.track(CsvUploadViewModel(t.sync, testManagementRepository(t.api), noFiles))
 
     fun shares(repo: OwnSharesRepository = testOwnSharesRepository(t.api)) =
         t.track(SharesViewModel(repo, t.messages, testAccountRepository(t.api), t.session, testPasskeyOrigin()))

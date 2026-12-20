@@ -49,11 +49,3 @@ export function copy(k: InventoryContext, table: 'parts' | 'minifigs', sn: strin
 export function createRow(k: InventoryContext, kind: 'part' | 'fig', uid: number, key: (string | number)[]) {
   return sharedRepo.createManual(k.db, kind, uid, key);
 }
-
-export function partsOfAccount(k: InventoryContext, uid: number) {
-  return sharedRepo.manualPartsOfAccount(k.db, uid);
-}
-
-export function minifigsOfAccount(k: InventoryContext, uid: number) {
-  return sharedRepo.manualMinifigsOfAccount(k.db, uid);
-}

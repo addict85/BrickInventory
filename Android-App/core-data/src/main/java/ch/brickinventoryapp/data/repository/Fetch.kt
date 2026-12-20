@@ -63,7 +63,7 @@ public suspend fun <R, T> allPages(
 }
 
 /** Upper limit for [allPages] in case the server names a wrong total. */
-private const val MAX_PAGES = 500
+internal const val MAX_PAGES = 500
 
 /**
  * Write with an outbox: online directly, otherwise (or when something already waits, to keep the order) buffered and

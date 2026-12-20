@@ -1,7 +1,7 @@
 /** What the services get; kept apart from area.ts so no import cycle forms. */
 import type { ThrottleServices } from '../throttle';
 import type { Db } from '../../db/database';
-import { asSystem, bound, type Context } from '../infra/area';
+import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import * as balanceThrottle from './repository/balanceThrottle';
 import * as vouchers from './repository/vouchers';
 import * as pdfTickets from './repository/pdfTickets';
@@ -27,25 +27,19 @@ export interface VoucherDependencies {
 
 export const access = (db: Db) => ({
   balanceThrottle: {
-    openThrottle: bound(db)(balanceThrottle.openThrottle),
-    lockThrottle: bound(db)(balanceThrottle.lockThrottle),
+    ...bindAll(db, balanceThrottle, ['openThrottle', 'lockThrottle']),
   },
   vouchers: {
-    rememberBalance: bound(db)(vouchers.rememberBalance),
-    voucher: bound(db)(vouchers.voucher),
+    ...bindAll(db, vouchers, ['rememberBalance', 'voucher']),
     changeVoucher: bound(db)(vouchers.updateVoucher),
     createVoucher: bound(db)(vouchers.insertVoucher),
-    replaceVoucher: bound(db)(vouchers.replaceVoucher),
-    lockedVoucher: bound(db)(vouchers.lockedVoucher),
+    ...bindAll(db, vouchers, ['replaceVoucher', 'lockedVoucher']),
     markDeleted: bound(db)(vouchers.markVoucherDeleted),
     restore: bound(db)(vouchers.restoreVoucherRow),
     purgeDeleted: bound(db)(vouchers.purgeDeletedVoucherRows),
-    rememberVoucherPdf: bound(db)(vouchers.rememberVoucherPdf),
-    vouchersOfAccount: bound(db)(vouchers.vouchersOfAccount),
+    ...bindAll(db, vouchers, ['rememberVoucherPdf', 'vouchersOfAccount']),
     accountsWithCards: asSystem(db, 'nightly voucher balances: accounts with cards', vouchers.accountsWithCards),
-    reencryptAllVouchers: bound(db)(vouchers.reencryptAllVouchers),
-    reencryptCopies: bound(db)(vouchers.reencryptCopies),
-    reencryptNumbers: bound(db)(vouchers.reencryptNumbers),
+    ...bindAll(db, vouchers, ['reencryptAllVouchers', 'reencryptCopies', 'reencryptNumbers']),
   },
   pdfTickets: {
     insert: bound(db)(pdfTickets.insertTicket),

@@ -188,7 +188,8 @@ test('response fields are required where the server always delivers them: option
     // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
     minifigs: { free: 21, nullable: 31 },
     // +6 nullable: the price history's `current` (PriceNow per condition), z.unknown() before.
-    finances: { free: 60, nullable: 138 },
+    // +1 free: PriceHistoryResponse.bricklink_access, sent for a set only (like set_number).
+    finances: { free: 61, nullable: 138 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     shared: { free: 36, nullable: 51 },
     device: { free: 0, nullable: 0 },

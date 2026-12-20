@@ -105,7 +105,7 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   );
 
   // Hand-rolled instead of helmet: the CSP is tailored to the app anyway.
-  app.use(securityHeaders(k.hstsMaxAge, k.hstsIncludeSubdomains, k.production));
+  app.use(securityHeaders(k.hstsMaxAge, k.hstsIncludeSubdomains, k.hstsPreload, k.production));
 
   app.use(rememberRequest);
 
@@ -146,7 +146,7 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
 }
 
 const securityHeaders =
-  (hstsMaxAge: number, subdomains: boolean, production: boolean) =>
+  (hstsMaxAge: number, subdomains: boolean, preload: boolean, production: boolean) =>
   (req: Request, res: Response, next: NextFunction): void => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -158,7 +158,10 @@ const securityHeaders =
 
     // req.secure: Express trusts X-Forwarded-Proto only from a trusted proxy.
     if (req.secure && hstsMaxAge !== 0) {
-      res.setHeader('Strict-Transport-Security', `max-age=${hstsMaxAge}${subdomains ? '; includeSubDomains' : ''}`);
+      res.setHeader(
+        'Strict-Transport-Security',
+        `max-age=${hstsMaxAge}${subdomains ? '; includeSubDomains' : ''}${preload ? '; preload' : ''}`,
+      );
     }
 
     res.setHeader(
