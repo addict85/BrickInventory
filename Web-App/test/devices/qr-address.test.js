@@ -9,6 +9,7 @@
  *   c) `d.url || location.origin` restored         → step 2 red
  *   d) fallback to the Host header in the server   → steps 1 AND 3 red
  *   e) qr_without_base_url names APP_BASE_URL again → step 1 red (operator variable for every user)
+ *   f) `pairing_available: true` fixed in getSettingsTls → step 1 red (“the page would offer the button …”)
  *
  * With d) it was two, not one: step 3 sees the guessed host in the
  * source text, step 1 sees the consequence — the route then answers with 200 and
@@ -29,6 +30,7 @@ const { dataOrSkip } = require('../helpers/db');
 // READ the mount from server.ts, do not copy it: a test bench with a
 // fixed address stays green while the router has long been mounted elsewhere.
 const AUTH = mounting('auth');
+const API = mounting('api');
 const db = testData();
 
 test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 }, async t => {
@@ -88,6 +90,9 @@ test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 
   // behind it, an access code would lie here that opens an account for five minutes
   // and that nobody ever redeems.
   assert.equal(await nonces(), 0, 'Despite the refusal a nonce was created — the check comes too late.');
+  // The Android page reads this before the password prompt and locks the button with the reason.
+  const pairable = async () => (await (await fetch(`${base}${API}/settings/tls`)).json()).pairing_available;
+  assert.equal(await pairable(), false, 'The page would offer the button and fail only after the password.');
 
   // ── Case 2: the variable is set ──────────────────────────────────────
   // With a surplus slash, because exactly that would otherwise come through as
@@ -99,4 +104,5 @@ test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 
   assert.equal(d.url, 'https://lego.example.org', 'The server does not name the address or leaves the slash in place.');
   assert.match(d.token, /^bim:/, 'The token has lost its shape.');
   assert.equal(await nonces(), 1, 'In the good case exactly one nonce MUST be created.');
+  assert.equal(await pairable(), true, 'With APP_BASE_URL the page must offer the button.');
 });

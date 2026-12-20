@@ -3067,6 +3067,7 @@ export type TextPart = {
 export type TlsState = {
   success: true;
   https: boolean;
+  pairing_available: boolean;
   fp: string | null;
   fp_hex?: string;
   cert_sha256?: string;

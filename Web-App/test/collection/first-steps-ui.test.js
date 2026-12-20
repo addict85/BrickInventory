@@ -6,6 +6,8 @@
  *   A  showFirstSteps() without the admin condition → red “a standard account sees no key step”
  *   B  `paired` always false → red “a paired device marks its step done”
  *   C  galleryEmpty() without firstStepsSlot() → red “an administrator without key …” (no card at all)
+ *   D  the first-set step back to the hint text without a button → red “an administrator without key …”
+ *   E  `pairable` always true → red “without APP_BASE_URL the pairing step …” (the dead-end button is back)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,8 +27,8 @@ const TOKEN = {
   ip_range: '192.168.1.0/24',
   rotated_at: '2026-12-01T10:00:00Z',
 };
-/** @param {boolean} admin @param {unknown[]} tokens @param {string} key */
-const fixtures = (admin, tokens, key) => ({
+/** @param {boolean} admin @param {unknown[]} tokens @param {string} key @param {boolean} [pairable] */
+const fixtures = (admin, tokens, key, pairable = true) => ({
   '/v2/auth/me': {
     success: true,
     loggedIn: true,
@@ -34,6 +36,7 @@ const fixtures = (admin, tokens, key) => ({
   },
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: key } },
   '/v2/settings/tokens': { success: true, tokens },
+  '/v2/settings/tls': { success: true, https: true, pairing_available: pairable, fp: null },
 });
 /** @param {Document} d */
 const rows = d =>
@@ -48,7 +51,7 @@ test('an administrator without key and device sees three open steps with their w
     assert.ok(await waitFor(() => !d.getElementById('first-steps')?.hidden));
     assert.deepEqual(rows(d), [
       { done: false, action: 'openRbHint' },
-      { done: false, action: null },
+      { done: false, action: 'openCapture' },
       { done: false, action: 'openView' },
     ]);
   } finally {
@@ -61,9 +64,26 @@ test('a standard account sees no key step; a paired device marks its step done',
   try {
     assert.ok(await waitFor(() => !d.getElementById('first-steps')?.hidden));
     assert.deepEqual(rows(d), [
-      { done: false, action: null },
+      { done: false, action: 'openCapture' },
       { done: true, action: null },
     ]);
+  } finally {
+    w.close();
+  }
+});
+
+test('without APP_BASE_URL the pairing step says why instead of leading to the QR page', async () => {
+  const { w, d } = await openUi(fixtures(true, [], 'key', false));
+  try {
+    assert.ok(await waitFor(() => !d.getElementById('first-steps')?.hidden));
+    assert.deepEqual(rows(d), [
+      { done: true, action: null },
+      { done: false, action: 'openCapture' },
+      { done: false, action: null },
+    ]);
+    const pair = d.querySelectorAll('#first-steps .first-step')[2];
+    assert.match(pair.textContent ?? '', /kennt seine eigene Adresse nicht/);
+    assert.match(pair.textContent ?? '', /APP_BASE_URL/, 'the administrator sees the variable to set');
   } finally {
     w.close();
   }

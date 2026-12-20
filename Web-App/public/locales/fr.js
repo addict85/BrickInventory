@@ -1150,6 +1150,10 @@ window.I18N_FR = {
   'qr.ca_fp':
     'Certificat racine de ce serveur, SHA-256 : {fp}. Si tu l’installes sur le téléphone, l’appareil doit afficher la même valeur.',
   'qr.expired': 'Code QR expiré — génères-en un nouveau',
+  'qr.unavailable':
+    'Le code QR ne peut pas être créé sur ce serveur : le serveur ne connaît pas sa propre adresse. Demande à l’administrateur de la saisir.',
+  'qr.unavailable_admin':
+    'APP_BASE_URL n’est pas défini. Saisis dans .env l’adresse sous laquelle le serveur est joignable de l’extérieur (Web-App/README.md) et redémarre le serveur.',
   'pdf.lib_missing': 'PDF.js non chargé',
   'log.title': 'Journal de l’app',
   'log.minutes_n': '{n} minutes',
@@ -1487,9 +1491,10 @@ window.I18N_FR = {
   'first_steps.key': 'Saisir la clé Rebrickable pour que le serveur trouve sets et pièces',
   'first_steps.key_action': 'Saisir',
   'first_steps.first_set': 'Ajouter ton premier set',
-  'first_steps.first_set_hint': '(bouton ci-dessus)',
+  'first_steps.first_set_action': 'Ajouter',
   'first_steps.pair': 'Appairer l’app Android',
   'first_steps.pair_action': 'Vers le code QR',
+  'first_steps.pair_unavailable': 'Pas encore possible : le serveur ne connaît pas sa propre adresse.',
   'first_steps.done': 'fait',
   'common.amount_example': '{a} ou {b}',
   'finance.more': 'Prix d’achat et fourchette de prix',

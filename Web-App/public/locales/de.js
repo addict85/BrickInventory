@@ -1186,6 +1186,10 @@ window.I18N_DE = {
   'qr.ca_fp':
     'Wurzelzertifikat dieses Servers, SHA-256: {fp}. Installierst du es auf dem Telefon, muss das Gerät denselben Wert zeigen.',
   'qr.expired': 'QR-Code abgelaufen — bitte neu generieren',
+  'qr.unavailable':
+    'Der QR-Code lässt sich auf diesem Server nicht erzeugen: Der Server kennt seine eigene Adresse nicht. Bitte den Administrator, sie einzutragen.',
+  'qr.unavailable_admin':
+    'APP_BASE_URL ist nicht gesetzt. Die Adresse, unter der der Server von aussen erreichbar ist, in .env eintragen (Web-App/README.md) und den Server neu starten.',
   'pdf.lib_missing': 'PDF.js nicht geladen',
   'log.title': 'App-Protokoll',
   'log.minutes_n': '{n} Minuten',
@@ -1526,9 +1530,10 @@ window.I18N_DE = {
   'first_steps.key': 'Rebrickable-Schlüssel eintragen, damit der Server Sets und Teile nachschlägt',
   'first_steps.key_action': 'Eintragen',
   'first_steps.first_set': 'Erstes Set hinzufügen',
-  'first_steps.first_set_hint': '(Knopf oben)',
+  'first_steps.first_set_action': 'Hinzufügen',
   'first_steps.pair': 'Android-App koppeln',
   'first_steps.pair_action': 'Zum QR-Code',
+  'first_steps.pair_unavailable': 'Noch nicht möglich: Der Server kennt seine eigene Adresse nicht.',
   'first_steps.done': 'erledigt',
   'common.amount_example': '{a} oder {b}',
   'finance.more': 'Kaufpreise und Preisspanne',

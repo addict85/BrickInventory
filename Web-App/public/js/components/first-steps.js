@@ -5,7 +5,7 @@ import { html } from '../core/escaping.js';
 import { loggedInAccount, settingsSnapshot } from '../core/state.js';
 import { isGuest } from '../core/share-mode.js';
 import { api } from '../generic/api.js';
-import { G, ico, setHtml } from '../generic/dom.js';
+import { G, ico, operatorNote, setHtml } from '../generic/dom.js';
 
 /** A placeholder in the empty state; showFirstSteps() fills it once the account's state is known. */
 export const firstStepsSlot = () =>
@@ -26,15 +26,20 @@ export async function showFirstSteps() {
   const settings = admin && !settingsSnapshot ? (await api('GET', '/v2/settings/raw'))?.settings : settingsSnapshot;
   const keyDone = !!String(settings?.rebrickable_api_key || '').trim();
   // Any device access counts: the app pairs through a token, and the list is the account's own.
-  const tokens = await api('GET', '/v2/settings/tokens');
+  // Without APP_BASE_URL there is no QR code: the step says so instead of leading to a dead end.
+  const [tokens, tls] = await Promise.all([api('GET', '/v2/settings/tokens'), api('GET', '/v2/settings/tls')]);
   const paired = !!(tokens?.success && tokens.tokens?.length);
+  const pairable = tls?.pairing_available !== false;
   if (!G('first-steps')) return;
+  const pairWay = pairable
+    ? html` <button type="button" class="text-button" data-click="openView" data-arg="app">${tRaw('first_steps.pair_action')}</button>`
+    : html` <span class="text-mut first-step-unavailable">${operatorNote(tRaw('first_steps.pair_unavailable'), admin ? tRaw('qr.unavailable_admin') : null)}</span>`;
   setHtml(
     slot,
     html`<h3 class="first-steps-title">${tRaw('first_steps.title')}</h3><ol class="first-steps-list">
       ${admin ? step('first_steps.key', keyDone, html` <button type="button" class="text-button" data-click="openRbHint">${tRaw('first_steps.key_action')}</button>`) : ''}
-      ${step('first_steps.first_set', false, html` <span class="text-mut">${tRaw('first_steps.first_set_hint')}</span>`)}
-      ${step('first_steps.pair', paired, html` <button type="button" class="text-button" data-click="openView" data-arg="app">${tRaw('first_steps.pair_action')}</button>`)}
+      ${step('first_steps.first_set', false, html` <button type="button" class="text-button" data-click="openCapture" data-arg="set">${tRaw('first_steps.first_set_action')}</button>`)}
+      ${step('first_steps.pair', paired, pairWay)}
     </ol>`,
   );
   slot.hidden = false;

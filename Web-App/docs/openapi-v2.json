@@ -33402,6 +33402,9 @@
           "https": {
             "type": "boolean"
           },
+          "pairing_available": {
+            "type": "boolean"
+          },
           "fp": {
             "type": [
               "string",
@@ -33427,6 +33430,7 @@
         "required": [
           "success",
           "https",
+          "pairing_available",
           "fp"
         ],
         "additionalProperties": {}

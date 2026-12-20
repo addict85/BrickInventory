@@ -130,6 +130,8 @@ export const RawSettings = z.looseObject({
 export const TlsState = z.looseObject({
   success: z.literal(true),
   https: z.boolean(),
+  /** Whether a pairing QR code can be made: it needs APP_BASE_URL, so the page says so before the password. */
+  pairing_available: z.boolean(),
   fp: z.string().nullable(),
   fp_hex: z.string().optional(),
   cert_sha256: z.string().optional(),

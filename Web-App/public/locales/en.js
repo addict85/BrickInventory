@@ -1171,6 +1171,10 @@ window.I18N_EN = {
   'qr.ca_fp':
     'Root certificate of this server, SHA-256: {fp}. If you install it on the phone, the device must show the same value.',
   'qr.expired': 'QR code expired — please generate a new one',
+  'qr.unavailable':
+    'The QR code cannot be created on this server: the server does not know its own address. Ask the administrator to enter it.',
+  'qr.unavailable_admin':
+    'APP_BASE_URL is not set. Enter the address under which the server is reachable from outside in .env (Web-App/README.md) and restart the server.',
   'pdf.lib_missing': 'PDF.js not loaded',
   'log.title': 'App log',
   'log.minutes_n': '{n} minutes',
@@ -1506,9 +1510,10 @@ window.I18N_EN = {
   'first_steps.key': 'Enter the Rebrickable key so the server can look up sets and parts',
   'first_steps.key_action': 'Enter',
   'first_steps.first_set': 'Add your first set',
-  'first_steps.first_set_hint': '(button above)',
+  'first_steps.first_set_action': 'Add',
   'first_steps.pair': 'Pair the Android app',
   'first_steps.pair_action': 'To the QR code',
+  'first_steps.pair_unavailable': 'Not possible yet: the server does not know its own address.',
   'first_steps.done': 'done',
   'common.amount_example': '{a} or {b}',
   'finance.more': 'Purchase prices and price range',

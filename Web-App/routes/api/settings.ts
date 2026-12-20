@@ -224,9 +224,10 @@ async function postSettingsHouseholdFormerDismiss(
   return await d.household.discardSeparated(req.apiUser.user_id, req.input.sub_user_id);
 }
 
-/** For manual comparison; the same value is `fp` in the app's QR code. */
+/** For manual comparison; the same value is `fp` in the app's QR code. The Android page reads
+ * `pairing_available` here, so a missing APP_BASE_URL shows before the password prompt, not after it. */
 async function getSettingsTls(d: Deps) {
-  return await tlsInfo(d.config);
+  return { ...(await tlsInfo(d.config)), pairing_available: !!d.config.appBaseUrl };
 }
 
 // Empty means "the administrator's default".
