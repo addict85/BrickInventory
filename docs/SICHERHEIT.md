@@ -617,6 +617,9 @@ betreibt, setzt beides ebenso.
   derselben Mindestdauer (1 s, `withMinDuration` in `src/account/registration/registrationFlow.ts`);
   die Mail geht danach ohne Warten hinaus, damit die Laufzeit des Mailservers den Fall nicht
   verrät. `email_sent` heisst darum „Mail unterwegs“ — `security-across-cut-db`.
+- Startpasswort des ersten Verwalters in `keys/start-password/admin.txt` (0600), neben dem
+  Datenschlüssel und damit ausserhalb jeder Sicherung von `data/`; nur der Dienst `migration`
+  schreibt dort, `app` und `jobs` sehen den Ordner nur lesend — `start-password-file-db`.
 - Startpasswort (`must_change_password`): bis zum Wechsel nur
   `change-password`, `logout` und `POST /device/key` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
@@ -742,6 +745,8 @@ betreibt, setzt beides ebenso.
   `Content-Security-Policy: sandbox; default-src 'none'` statt der App-CSP
   (`routes/imgProxy.ts`) — `guest-image-proxy-db`.
 - Nummern als kodiertes Pfadsegment (`pathSegment()`) — `foreign-paths-db`.
+- Der Brickset-Schlüssel geht als Formularfeld eines POST, nie in der Adresse, die Proxys und
+  Zugriffsprotokolle festhalten: `clients/brickset.ts` — `clients-brickset`.
 
 ### Eingaben (2, 3)
 - Teileliste des PDF-Auftrags nach Schema (`PdfInput`): höchstens 5000
@@ -836,6 +841,10 @@ betreibt, setzt beides ebenso.
   nennen ihn; nennen mehrere offene Registrierungen die Adresse, verweist die
   Mail ohne Namen darauf — `email-new-db`, `email-confirm-browser`,
   `mail-foreign-text-db`.
+- Datenexport (`GET /settings/export/data`): einer je Konto (429) und zwei auf der Instanz
+  (503 mit `Retry-After`); das Archiv entsteht in einer kurzen Transaktion als Datei in
+  `data/export-tmp` und geht danach ohne Datenbankverbindung hinaus, höchstens 10 Minuten
+  lang: `src/management/dataExport.ts`, `src/http/accountLimit.ts` — `data-export-zip-db`.
 - Teile-Import 30/h je Konto, leere Rebrickable-Antworten 10 min gemerkt;
   Währungswechsel 5/h je Konto (jeder zieht den Preislauf vor).
 - Rumpf höchstens 256 KB, nur der PDF-Auftrag 4 MB (pfadgenau vor dem
@@ -852,9 +861,11 @@ betreibt, setzt beides ebenso.
   unlesbar zu machen (`prepareDataKey` in `startup/database.ts`) — `data-key-missing-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
-  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
-  und `login-adresse|<Adresse>` stehen mit der IP (IPv6 als /64)
-  im Klartext und werden nach einem Tag aufgeräumt. `login-bekannt|…` (Vorrang
+  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Name>`
+  und `login-adresse|<Adresse>` tragen seit Dezember 2026 statt der IP (IPv6 als /64)
+  deren HMAC (`addressDigest`, wie die Freigabe), den Namen ebenfalls nur als HMAC, und
+  werden nach einem Tag aufgeräumt; ältere Zeilen mit Klartext laufen nach ihrem Fenster
+  von 15 Minuten aus — `login-lock-db`. `login-bekannt|…` (Vorrang
   bekannter Anmeldungen, 30 Tage) und `login-erfolg|…` (1 Tag) tragen statt der
   IP deren HMAC mit eigenem Teilschlüssel des Datenschlüssels, Konten stehen
   als `konto:<id>` oder als HMAC des Namens. Seit „bekannt“ am Geräte-Cookie hängt,
