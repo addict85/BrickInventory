@@ -109,7 +109,7 @@ test('instruction pages become a PDF in their own job', { concurrency: 1, timeou
 
   await t.test('without a first page the job writes nothing and cleans up', async () => {
     fs.rmSync(target, { force: true });
-    S.testSources(t, { instructionImage: async () => ({ status: 404, buffer: null }) });
+    S.testSources(t, { instructionImage: async () => ({ status: 404, buffer: /** @type {Buffer | null} */ (null) }) });
     await ins.buildInstructionPdf({
       set_number: SN,
       base_url: 'https://lego.brickinstructions.com/instructions/79000/79911',

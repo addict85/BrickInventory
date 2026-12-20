@@ -81,7 +81,15 @@ function gridImage(s) {
   const src = s.image_local || s.image_url || '';
   if (!src) return html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
   const thumb = imgUrl(thumbUrl(src) || src, true);
-  return imageTag({ src: thumb || src, alt: '', orig: imgUrl(fullUrl(src)), fade: true, ph: 'set' });
+  // Two columns on a phone, otherwise tiles of 11.5rem and wider (styles.css .sgrid).
+  return imageTag({
+    src: thumb || src,
+    alt: '',
+    orig: imgUrl(fullUrl(src)),
+    fade: true,
+    ph: 'set',
+    sizes: '(max-width: 600px) 50vw, 240px',
+  });
 }
 
 /** The last purchase, not the import day (the same for every set). @param {Tile} s @param {string} buyFmt */

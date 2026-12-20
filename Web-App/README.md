@@ -191,8 +191,10 @@ volumes:
 Bilder brauchen **kein eigenes Volume**: Sie liegen unter `data/images/`
 (Sets in `data/images/sets/`, Teile in `data/images/parts/`, Minifiguren in
 `data/images/minifigs/`), Vorschaubilder
-jeweils als `<name>_thumb.jpg` daneben. Ein Backup von `data/` erfasst damit
-alles.
+jeweils daneben: `<name>_thumb.jpg` (200 px, JPEG oder PNG, für ältere Apps und als
+Rückfall) sowie `<name>_thumb.webp` und `<name>_thumb-400.webp` (200 und 400 px, die
+der Browser je nach Bildschirm wählt). Fehlende WebP-Fassungen erzeugt der Server beim
+ersten Abruf nach. Ein Backup von `data/` erfasst damit alles.
 
 ### Datenbankpasswörter
 `scripts/ops/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
