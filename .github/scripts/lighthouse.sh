@@ -3,6 +3,8 @@
 # the demo account's session cookie goes on every request Lighthouse sends, so gallery, finances and a
 # set detail are measured signed in. Budgets and pages: Web-App/lighthouserc.json. LHCI_VERSION and
 # CHROME_PATH come from the workflow. Reports land in $RUNNER_TEMP/lighthouse.
+# Each page URL carries its own ?page=: LHCI groups runs by URL without the hash, so three hash routes
+# were one result and a regression never named its page. The app ignores the parameter.
 set -euo pipefail
 : "${LHCI_VERSION:?LHCI_VERSION missing}"
 BASE=http://localhost:3000
