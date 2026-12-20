@@ -68,8 +68,8 @@
     }
   },
   "_notizen": {
-    "chart-new": "Chart colors — overridable per theme. Before, they were hard-coded in the JavaScript; no theme could adjust them, and in the brick look the amber of the used line stuck out of the otherwise blue palette.",
-    "chart-used": "In the brick theme sage green and sand — the same values as the condition badges .cond-new and .cond-used. The reason is not taste: everywhere in the UI these colors stand for exactly this distinction; whoever recognizes them in the chart does not have to read the legend. Before, it said --chart-used:#3d5a80 (the theme's primary color) — together with the light blue of the new line that made TWO shades of blue that only differed in lightness, and scaled down or printed such a difference is the first to disappear.",
+    "chart-new": "Chart colors per theme: each theme fits the two lines into its own palette.",
+    "chart-used": "The same values as the condition badges .cond-new and .cond-used: whoever knows them from the lists reads the chart without the legend. Two shades of one hue would vanish when scaled down or printed.",
     "brick-petrol": "Action and value color of the brick theme. Exists only there — the base theme has no counterpart.",
     "ink": "The edge of the theme \"noppe\" — border, offset shadow and text all use the same tone. Plastic casts no cloud, it rests on the surface: the shadow is the same tone as the border, only offset. With two tones the edge would look like a misprint."
   },

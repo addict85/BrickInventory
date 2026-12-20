@@ -12,19 +12,13 @@
   --b600: #2563eb;
   --b700: #1d4ed8;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #2563eb;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #d97706;
 }
 
@@ -38,19 +32,13 @@
   --b600: #3d5a80;
   --b700: #2f4763;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #3d6a8f;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #7a5c2a;
 
   /* Action and value color of the brick theme. Exists only there — the base
@@ -68,19 +56,13 @@
   --b600: #4d9fff;
   --b700: #8cc2ff;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #4d9fff;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #d99a4e;
 }
 
@@ -94,19 +76,13 @@
   --b600: #2b2b2b;
   --b700: #111111;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #2563eb;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #d97706;
 }
 
@@ -120,19 +96,13 @@
   --b600: #d91f26;
   --b700: #a8141a;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #1a6fd4;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #ff7a00;
 
   /* The edge of the theme "noppe" — border, offset shadow and text all use
@@ -152,19 +122,13 @@
   --b600: #d91f26;
   --b700: #a8141a;
 
-  /* Chart colors — overridable per theme. Before, they were hard-coded in
-     the JavaScript; no theme could adjust them, and in the brick look the
-     amber of the used line stuck out of the otherwise blue palette. */
+  /* Chart colors per theme: each theme fits the two lines into its own
+     palette. */
   --chart-new: #1a6fd4;
 
-  /* In the brick theme sage green and sand — the same values as the
-     condition badges .cond-new and .cond-used. The reason is not taste:
-     everywhere in the UI these colors stand for exactly this distinction;
-     whoever recognizes them in the chart does not have to read the legend.
-     Before, it said --chart-used:#3d5a80 (the theme's primary color) —
-     together with the light blue of the new line that made TWO shades of
-     blue that only differed in lightness, and scaled down or printed such a
-     difference is the first to disappear. */
+  /* The same values as the condition badges .cond-new and .cond-used:
+     whoever knows them from the lists reads the chart without the legend.
+     Two shades of one hue would vanish when scaled down or printed. */
   --chart-used: #ff7a00;
 
   /* The edge of the theme "noppe" — border, offset shadow and text all use
