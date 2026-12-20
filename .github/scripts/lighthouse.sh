@@ -31,4 +31,25 @@ test "$(curl -fsS -H "cookie: $cookie" "$BASE/api/v2/auth/me" | jq -r '.loggedIn
 # The cookie is added to the checked-in configuration here, never written into the repository.
 config="$out/lighthouserc.json"
 jq --arg cookie "$cookie" '.ci.collect.settings.extraHeaders = ({Cookie: $cookie} | tojson)' lighthouserc.json > "$config"
-npx --yes "@lhci/cli@$LHCI_VERSION" autorun --config="$config" --upload.outputDir="$out/reports"
+lhci() { npx --yes "@lhci/cli@$LHCI_VERSION" "$@"; }
+
+# One run per call: a run Lighthouse aborts without a value (NO_NAVSTART, a trace it could not record) ended
+# the whole job in autorun. Each page still needs its three measured runs; only a run without a result is
+# repeated, at most three times per page, and the budgets are asserted on the median as before.
+rm -rf .lighthouseci
+runs=$(jq -r '.ci.collect.numberOfRuns' "$config")
+for url in $(jq -r '.ci.collect.url[]' "$config"); do
+  measured=0
+  aborted=0
+  while [ "$measured" -lt "$runs" ]; do
+    if lhci collect --config="$config" --url="$url" --numberOfRuns=1 --additive; then
+      measured=$((measured + 1))
+    else
+      aborted=$((aborted + 1))
+      echo "::warning title=Lighthouse::run on $url without a result ($aborted)"
+      [ "$aborted" -le 3 ] || { echo "::error title=Lighthouse::$url: more than three runs without a result"; exit 1; }
+    fi
+  done
+done
+lhci assert --config="$config"
+lhci upload --config="$config" --outputDir="$out/reports"
