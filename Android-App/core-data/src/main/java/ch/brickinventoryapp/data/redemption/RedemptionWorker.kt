@@ -47,7 +47,6 @@ import javax.inject.Inject
  */
 // WorkManager adds context and params; the rest is what one revocation needs, and a split would hand the
 // token key to a second class that has no business with it.
-@Suppress("LongParameterList")
 @HiltWorker
 internal class RedemptionWorker @AssistedInject constructor(
     @Assisted context: Context,
