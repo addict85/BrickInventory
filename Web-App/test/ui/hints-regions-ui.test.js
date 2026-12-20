@@ -1,7 +1,7 @@
 /**
  * Hints and regions of the page, real bundle in jsdom: the price fields of the part and minifigure dialogs
  * say what an empty field means in visible text tied to the field (not only in the placeholder), the
- * messages sit in a named region, “Haushalt” is filed under the account in the menu under the user name,
+ * messages sit in a named region, “Haushalt” is filed under the account on “Mehr”,
  * and “Mehr” shows every group of shared/more-menu.json, the account included (the phone shows no name
  * on the menu button, so “Mehr” is the one place every area is reachable from).
  *
@@ -13,6 +13,7 @@
  *   D  “Haushalt” back in the group “Bestand” → red: “Haushalt is filed under the account”
  *   E  (16.12.2026) the section “Konto” removed from views/more/more.html → red: “Mehr shows the groups of
  *      shared/more-menu.json” (account group missing); Gutscheine before Preisalarme → red: the same test
+ *   F  „Abmelden“ back in a card of its own, or household again in #umenu-pop → red: the same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,7 +55,7 @@ test('messages sit in a named region', async () => {
 test('Haushalt is filed under the account', async () => {
   const o = await openUi();
   try {
-    const group = o.d.querySelector('#umenu-pop [data-more-id="household"]').closest('.umenu-group');
+    const group = o.d.querySelector('#tab-more [data-more-id="household"]').closest('.more-group');
     const title = o.d.getElementById(group.getAttribute('aria-labelledby'));
     assert.equal(title.textContent.trim(), 'Konto');
   } finally {
@@ -75,12 +76,16 @@ test('Mehr shows the groups of shared/more-menu.json', async () => {
       .filter(g => g.querySelector('.more-title'))
       .map(g => [
         g.querySelector('.more-title').textContent.trim(),
-        [...g.querySelectorAll('.more-item')].map(i => [i.dataset.moreId, i.textContent.trim()]),
+        [...g.querySelectorAll('.more-item:not(.more-logout)')].map(i => [i.dataset.moreId, i.textContent.trim()]),
       ]);
     assert.deepEqual(groups, expected);
-    // The menu under the user name stays a shortcut to the same account entries.
+    // „Abmelden“ closes the account group instead of standing alone in a card of its own.
+    const logout = o.d.querySelector('#tab-more .more-logout');
+    assert.equal(logout?.closest('.more-group')?.querySelector('.more-title')?.textContent?.trim(), 'Konto');
+    assert.equal(logout?.textContent?.trim(), spec.logout.de);
+    // The menu under the user name keeps only the profile as a shortcut; the rest would be a second copy.
     const inMenu = [...o.d.querySelectorAll('#umenu-pop [data-more-id]')].map(i => i.dataset.moreId);
-    assert.deepEqual(inMenu, ['profile', 'household', 'shares', 'app']);
+    assert.deepEqual(inMenu, ['profile']);
   } finally {
     o.w.close();
   }

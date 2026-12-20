@@ -177,10 +177,10 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
       await click(`#tab-more .more-item[data-more-id="${view}"]`);
       await sleep(600);
     });
-  // Account and household live in the menu under the user name.
+  // The profile also sits in the menu under the user name; the household only on "Mehr".
   for (const view of ['household', 'profile'])
     await at('more', async () => {
-      await click(`#umenu-pop [data-more-id="${view}"]`);
+      await click(view === 'profile' ? '#umenu-pop [data-more-id="profile"]' : '#tab-more [data-more-id="household"]');
       await sleep(600);
     });
   // The catalog last: the 429 case below scrolls in it.

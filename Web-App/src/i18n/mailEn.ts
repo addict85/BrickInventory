@@ -85,7 +85,7 @@ export const MAIL_EN: typeof MAIL_DE = {
   noticeMail: {
     subject: 'BrickInventory Manager — Change to your account',
     title: 'Account changed',
-    note: 'If this was not you, reset your password via “Forgot password”, check Menu → Account and Menu → Household — or ask the administrator.',
+    note: 'If this was not you, reset your password via “Forgot password”, check More → Account & settings and More → Household — or ask the administrator.',
     cancelButton: 'Cancel the change',
     releaseButton: 'Allow this sign-in',
     household: (names: string) => `These accounts can see and change your collection: ${names}.`,

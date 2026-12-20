@@ -213,7 +213,7 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
       '/v2/settings/tls': { success: true, https: false, fp: null },
     });
     try {
-      d.querySelector('#umenu-pop [data-more-id="app"]').click();
+      d.querySelector('#tab-more [data-more-id="app"]').click();
       assert.ok(await waitFor(() => expected.test(d.getElementById('tls-surface').textContent)), `admin ${admin}`);
       // The README only inside the folded detail, and only for the administrator.
       const folded = d.querySelector('#tls-surface details');
@@ -237,7 +237,7 @@ test('household consent: the button says „Einladung annehmen“', async () => 
     },
   });
   try {
-    d.querySelector('#umenu-pop [data-more-id="household"]').click();
+    d.querySelector('#tab-more [data-more-id="household"]').click();
     await tick(50);
     d.getElementById('household-redeem-code').value = 'ABCD-EFGH-IJKL-MNOP';
     d.querySelector('[data-click="redeemHouseholdInvite"]').click();
