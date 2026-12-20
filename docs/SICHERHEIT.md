@@ -533,9 +533,11 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. April
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. Februar
     2027 (`REQUEST_PROOF_DEFAULT_DAY`), in jedem Betrieb ausser `NODE_ENV=test`: Apps binden seit
-    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. Danach bekommt
+    android-v2026.12.13.1, das lässt älteren Fassungen sieben Wochen fürs Update. Ein im Browser
+    angelegter Token (`token-create`) bindet nie und endet deshalb schon nach `WEB_TOKEN_MAX_DAYS`
+    (Vorgabe 30 Tage). Danach bekommt
     ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
     und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
     `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
@@ -729,7 +731,11 @@ betreibt, setzt beides ebenso.
   `req.secure` (also hinter dem vertrauten Proxy), nicht nach einem rohen
   `X-Forwarded-Proto`: `server.ts` — `csp-actions`, `hsts`, `frontend-escaping`.
   `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1` (Vorgabe aus): Andere Namen
-  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`.
+  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`. Empfohlen für eine
+  öffentliche eigene Domain: `HSTS_INCLUDE_SUBDOMAINS=1` und `HSTS_PRELOAD=1` (`preload`,
+  danach Eintrag auf hstspreload.org); `HSTS_PRELOAD` ohne die Subdomains oder mit weniger als
+  einem Jahr verweigert der Start. Caddy setzt dieselbe Zeile auf seine eigenen Antworten
+  (413, 404 für `/metrics`, 502), dazu eine CSP `default-src 'none'`, die nichts erlaubt.
 - Bilder: kein Decoder nimmt mehr als 40 MP. sharp mit `limitInputPixels` (auch für
   Formate, die die Kopfprüfung nicht kennt), Jimp nur nach der Kopfprüfung
   (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.

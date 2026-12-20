@@ -526,12 +526,14 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. April 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
-  gilt `2027-04-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
+- **Anfragesignatur ab 1. Februar 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
+  gilt `2027-02-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
   `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
-  Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter.
+  Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
+  zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender
+  Token behält sein Ende.
 <a id="web-systemrolle-ohne-bypass"></a>
 - **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
   `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit
@@ -539,10 +541,10 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
   („the role for cross-account work is subject to row security“).
 <a id="zweiter-faktor-alle"></a>
-- **Zweiter Faktor für alle (Dezember 2026, Vorgabe für neue Installationen):** `.env.example`
-  setzt `REQUIRE_SECOND_FACTOR=all`; wer `.env` daraus neu anlegt, verlangt damit für jedes Konto
-  einen zweiten Faktor. Eine bestehende `.env` ohne die Zeile behält `admins`; wer es für alle will,
-  ergänzt die Zeile. Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
+- **Zweiter Faktor für alle (Dezember 2026, Vorgabe):** Ohne `REQUIRE_SECOND_FACTOR` gilt jetzt
+  `all`, auch für eine bestehende `.env` ohne die Zeile: Jedes Konto ohne Code-Generator richtet
+  nach der nächsten Anmeldung zuerst einen ein. Wer es bei Verwaltern belassen will, setzt
+  `REQUIRE_SECOND_FACTOR=admins`; dann warnt jeder Start. Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
   lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
   Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
   nichts. Migration 0164 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker
@@ -623,7 +625,8 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Caddyfile-Regeln umstellen. Server und App zusammen aktualisieren.
 - **Step-up:** E-Mail, Passwort, zweiter Faktor und Konto löschen verlangen
   einen frischen Beweis; ältere Apps bekommen 400.
-- **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
+- **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`, `preload` nur mit
+  `HSTS_PRELOAD=1` (empfohlen für eine öffentliche eigene Domain, verlangt beide).
 <a id="englische-namen"></a>
 - **Alle Einstellungen in `.env`, englische Namen:** `compose.yaml` reicht jede
   Einstellung aus `.env` an die Dienste weiter (vollständige Liste in
