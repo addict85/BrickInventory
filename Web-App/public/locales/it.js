@@ -919,6 +919,7 @@ window.I18N_IT = {
   'finance.basis.without_purchase_one': '{n} elemento senza prezzo d’acquisto non incluso (valore di mercato {amount})',
   'finance.grand.value': 'Valore di mercato',
   'finance.sum': 'Somma',
+  'finance.show_all': 'Mostra tutto ({n})',
   'finance.price_missing_n': 'Prezzo di mercato mancante per {n} elementi',
   'finance.price_missing_n_one': 'Prezzo di mercato mancante per {n} elemento',
   'finance.foreign_currency_n': '{n} prezzi d’acquisto in un’altra valuta non inclusi',

@@ -956,6 +956,7 @@ window.I18N_DE = {
   'finance.basis.without_purchase_one': '{n} Position ohne Kaufpreis nicht gerechnet (Marktwert {amount})',
   'finance.grand.value': 'Marktwert',
   'finance.sum': 'Summe',
+  'finance.show_all': 'Alle anzeigen ({n})',
   'finance.price_missing_n': 'Marktpreis fehlt für {n} Positionen',
   'finance.price_missing_n_one': 'Marktpreis fehlt für {n} Position',
   'finance.foreign_currency_n': '{n} Kaufpreise in anderer Währung nicht eingerechnet',

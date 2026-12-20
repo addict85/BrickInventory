@@ -10,6 +10,7 @@ import { chartWidth } from '../generic/chart-axes.js';
 import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
 import { viewState } from '../core/view-state.js';
 import { stored } from '../core/storage.js';
+import { isGuest } from '../core/share-mode.js';
 
 /** @typedef {import('./finance-metrics.js').Overview} Overview */
 // The chosen period is a preference of the device, like the parts order: kept per browser, so the
@@ -141,11 +142,24 @@ export function onSnapshot(show) {
   valueCurveState.showCards = show;
 }
 
-/** A new period: the same snapshot again, so cards and curve keep showing one calculation. */
+/** A new period: only the chart, from the basis of the snapshot whose cards are showing, so cards and curve
+ * keep showing one calculation. Without a snapshot yet (or as a guest, whose share has no such route) the
+ * whole overview. */
 async function loadPortfolioChart() {
   const el = G('portfolio-chart');
   if (!el) return;
   setHtml(el, loadDisplay(tRaw('common.loading'), { small: true }));
+  const last = valueCurveState.last;
+  if (last && !isGuest()) {
+    const d = await api('GET', `/v2/finance/curve?${overviewQuery()}`);
+    if (!d.success) {
+      if (d.status === 401) return;
+      showChartFailure(d);
+      return;
+    }
+    showChart({ ...last, chart: d.chart });
+    return;
+  }
   const d = await api('GET', `/v2/finance/overview?${overviewQuery()}`);
   if (!d.success) {
     if (d.status === 401) return;
