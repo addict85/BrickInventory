@@ -49,7 +49,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     await settle();
   };
 
-  await t.test('M1 390 px: "1 set · 1 copy · 0 parts · 0 minifigures" in one line, explanation below', async () => {
+  await t.test('M1 390 px: "1 set · 1 copy · 0 parts · 2 minifigures" in one line, explanation below', async () => {
     const stats = JSON.stringify({
       success: true,
       stats: {
@@ -58,7 +58,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
         total_parts: 0,
         set_parts: 0,
         manual_parts: 0,
-        total_minifigs: 0,
+        total_minifigs: 2,
         total_instructions: 0,
       },
     });
@@ -100,7 +100,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
         })(),
       };
     })()`);
-    assert.deepEqual(m.text, ['1 Set', '0 Teile', '0 Minifiguren']);
+    assert.deepEqual(m.text, ['1 Set', '0 Teile', '2 Minifiguren']);
     assert.equal(m.points, 2, 'separator between three metrics');
     assert.equal(m.upper.length, 1, `metrics on several lines: ${m.upper}`);
     assert.equal(m.visibleBelowRows, 0);

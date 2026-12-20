@@ -7,6 +7,7 @@
  *   A  metric() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
  *   O  metrics.js without the `hidden` line for the instructions tile → red: “M1 without instructions …”
+ *   P  hideWhenZero('bstat-minifigs', …) removed → red: “M1 without instructions or minifigures …”
  *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 a missing code …”
  *      (no second request: the code is optional, an account without a factor may open the field too)
  *   D  the lc-open click handler without lc.focus() → red: “M2 “I have a code” opens …”
@@ -59,16 +60,20 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
     assert.equal(text(d.getElementById('bstat-hint')), 'Teileliste für das Set fehlt noch');
     assert.equal(d.querySelector('.bstat-erklaert'), null, 'the metric itself is no longer rebuilt');
     assert.equal(d.getElementById('bstat-instr').closest('.bstat').hidden, false, 'one instruction: the tile shows');
+    assert.equal(d.getElementById('bstat-minifigs').closest('.bstat').hidden, false, 'one minifigure: the tile shows');
   } finally {
     w.close();
   }
 });
 
-test('M1 without instructions the instructions tile stays away', async () => {
-  const { w, d } = await openUi(stats({ total_sets: 2, total_quantity: 2, total_instructions: 0 }));
+test('M1 without instructions or minifigures both tiles stay away', async () => {
+  const { w, d } = await openUi(
+    stats({ total_sets: 2, total_quantity: 2, total_instructions: 0, total_minifigs: 0 }),
+  );
   try {
     await waitFor(() => text(d.getElementById('bstat-sets')) === '2');
     assert.equal(d.getElementById('bstat-instr').closest('.bstat').hidden, true);
+    assert.equal(d.getElementById('bstat-minifigs').closest('.bstat').hidden, true);
   } finally {
     w.close();
   }

@@ -31,9 +31,9 @@ public fun GalleryMetrics(stats: MetricsView) {
             R.plurals.gallery_stat_parts,
             partsBreakdown(stats.partsFromSets, stats.partsSingle)
         )
-        // Figures even at 0: they are part of every collection. „0 Anleitungen“ leads nowhere,
-        // so that chip appears with the first instruction, as in the web app (docs/ui-glossary.md).
-        GalleryStatChip(stats.totalMinifigs, R.plurals.gallery_stat_minifigs)
+        // „0 Minifiguren“ and „0 Anleitungen“ lead nowhere: each chip appears with its first entry,
+        // as in the web app (docs/ui-glossary.md).
+        if (stats.totalMinifigs > 0) GalleryStatChip(stats.totalMinifigs, R.plurals.gallery_stat_minifigs)
         if (stats.totalInstructions > 0) GalleryStatChip(stats.totalInstructions, R.plurals.gallery_stat_instructions)
     }
 }

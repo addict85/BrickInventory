@@ -14,7 +14,7 @@ nimmt das Wort aus dieser Tabelle; das Glossar des Codes (englische Bezeichner) 
 | Set | Set | set | set | set | Eine Setnummer in der Sammlung, gleich wie viele Schachteln. |
 | Exemplar | Exemplar | copy | exemplaire | esemplare | Eine Schachtel eines Sets. „3 Sets · 5 Exemplare“: drei Nummern, fünf Schachteln. |
 | Teil | Teil | part | pièce | pezzo | Ein Element aus Rebrickable; Name auf Deutsch Wort für Wort (`shared/part-words.json`). |
-| Minifigur | Minifigur | minifigure | minifigurine | minifigura | |
+| Minifigur | Minifigur | minifigure | minifigurine | minifigura | Die Kachel „Minifiguren“ der Sammlung erscheint erst ab einer. |
 | Anleitung | Anleitung | instructions | notice | istruzioni | Bauanleitung als PDF. Die Kachel „Anleitungen“ erscheint erst ab einer. |
 | Lagerort | Lagerort | storage location | emplacement | ubicazione | |
 | Merkliste | Merkliste | wanted list | liste de souhaits | lista dei desideri | |
@@ -25,7 +25,7 @@ Regeln
 
 - Marktpreis ist immer ein Stückpreis, Marktwert immer eine Summe.
 - „Sets“ zählt Nummern, „Exemplare“ zählt Schachteln; beide Apps zeigen beide Zahlen nebeneinander.
-- Eine Kennzahl ohne Inhalt (0 Anleitungen) wird nicht gezeigt, wenn sie keine Handlung auslöst.
+- Eine Kennzahl ohne Inhalt (0 Anleitungen, 0 Minifiguren) wird nicht gezeigt, wenn sie keine Handlung auslöst.
 - Löschen: Was sich zurückholen lässt (Papierkorb oder „Rückgängig“, etwa Set, Teil, Minifigur,
   Lagerort), löschen beide Apps ohne Rückfrage; danach steht eine Meldung mit „Rückgängig“. Eine Rückfrage gibt
   es nur für Löschungen ohne Weg zurück (Konto, Geräte, Passkeys, Sammlung leeren, endgültig aus dem
