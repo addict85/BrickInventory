@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Who maps the wire format, as the violation names them (sorted). */
-private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-finances, core-data-parts, core-data-share, core-data-sync"
+private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-parts, core-data-share, core-data-sync"
 
 /**
  * Table tests for the graph rule: each row plants one edge and names the violation it must yield
@@ -90,7 +90,6 @@ class ModuleEdgesTest {
     @Test
     fun `only core-data knows the wire format`() = assertRows(listOf(
         edge("core-data", "core-contract") to null,
-        edge("core-data-finances", "core-contract") to null,
         edge("core-state", "core-contract") to "core-state knows the wire format: only $WIRE map it",
         edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only $WIRE map it",
     ))

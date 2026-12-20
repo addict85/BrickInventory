@@ -21,8 +21,8 @@ import ch.brickinventoryapp.dataapi.parts.PartListsExport
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
-import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
-import ch.brickinventoryapp.datafinances.testing.testVouchersRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel

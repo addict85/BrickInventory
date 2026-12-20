@@ -144,7 +144,6 @@ dependencies {
     implementation(project(":core-data-account"))
     implementation(project(":core-data-collection"))
     implementation(project(":core-data-parts"))
-    implementation(project(":core-data-finances"))
     implementation(project(":core-data-sync"))
     implementation(project(":core-data-share"))
     implementation(project(":core-data-api"))
