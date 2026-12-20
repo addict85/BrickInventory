@@ -1,10 +1,13 @@
 package ch.brickinventoryapp.state
 
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.state.ui.AppLink
+import ch.brickinventoryapp.state.ui.LEGACY_TOKEN_LINKS_UNTIL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 
 /**
  * The share link from the web app's guest page: its host becomes the server the app talks to, so only a plain
@@ -22,8 +25,15 @@ import org.junit.Test
  *      ipv4() accepting leading zeros → red „bad hosts open nothing“ (010.0.0.1)
  *   H  (18.12.2026, not yet run) parseShare() without the „one of t/h“ check → red „a handoff stands in for the
  *      token …“ (t and h together open); HANDOFF relaxed to `.+` → red there too (a handoff with '.' opens)
+ *   I  (20.12.2026, not yet run) parseShare() without the legacyTokenLinksOpen() check → red „after its last day the
+ *      plaintext token opens nothing …“; legacyTokenLinksOpen() comparing with isBefore → red „the guest page's link
+ *      forms“ (the last day itself refused)
  */
 class ShareLinkTest {
+
+    /** The plaintext-token form still opens on its last day; the tests of its form run on that day. */
+    private val lastDay = Clock { Instant.parse("${LEGACY_TOKEN_LINKS_UNTIL}T23:59:59Z").toEpochMilli() }
+    private fun parse(raw: String, clock: Clock = lastDay) = AppLink.parse(raw, clock)
 
     private val token = "A".repeat(40) + "b-_"
     private val fp = "YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXowMTIzNDU="
@@ -38,7 +48,7 @@ class ShareLinkTest {
             "brickinventory://share/[fd00::1]:443?fp=${fp.replace("=", "%3D")}&t=$token" to AppLink.Share("[fd00::1]:443", token, fp),
             "brickinventory://share/nas?t=$token" to AppLink.Share("nas", token, null),
         )
-        for ((raw, link) in forms) assertEquals(raw, link, AppLink.parse(raw))
+        for ((raw, link) in forms) assertEquals(raw, link, parse(raw))
     }
 
     @Test
@@ -46,10 +56,10 @@ class ShareLinkTest {
         val handoff = "Zx9_-".repeat(20)
         assertEquals(
             AppLink.Share("server.example", handoff, null, handoff = true),
-            AppLink.parse("brickinventory://share/server.example?h=$handoff"),
+            parse("brickinventory://share/server.example?h=$handoff"),
         )
         for (raw in listOf("?h=$handoff&t=$token", "?h=abc", "?h=$handoff.x", "?h=$handoff&h=$handoff", "?fp=x"))
-            assertNull(raw, AppLink.parse("brickinventory://share/server.example$raw"))
+            assertNull(raw, parse("brickinventory://share/server.example$raw"))
     }
 
     @Test
@@ -61,7 +71,7 @@ class ShareLinkTest {
             "[server.example]", "%73erver.example", "server_example", "a".repeat(64) + ".example", "server.example\\@evil",
             "010.0.0.1", "8.8.8.08",
         ))
-            assertNull("“$host” counts as a host", AppLink.parse("brickinventory://share/$host?t=$token"))
+            assertNull("“$host” counts as a host", parse("brickinventory://share/$host?t=$token"))
     }
 
     @Test
@@ -72,13 +82,13 @@ class ShareLinkTest {
             "[fe80::1]", "[fd12:3456::1]:443", "[fc00::5]",
         )
         for (host in local) {
-            assertNull("“$host” opens without fp", AppLink.parse("brickinventory://share/$host?t=$token"))
+            assertNull("“$host” opens without fp", parse("brickinventory://share/$host?t=$token"))
             val pinned = "brickinventory://share/$host?t=$token&fp=${fp.replace("=", "%3D")}"
-            assertEquals(host, AppLink.Share(host, token, fp), AppLink.parse(pinned))
+            assertEquals(host, AppLink.Share(host, token, fp), parse(pinned))
         }
         // Public addresses and names stay as they were; a name is never resolved here.
         for (host in listOf("172.32.0.1", "192.169.1.1", "8.8.8.8", "[2001:db8::1]", "nas", "server.example:8443")) {
-            assertEquals(host, AppLink.Share(host, token, null), AppLink.parse("brickinventory://share/$host?t=$token"))
+            assertEquals(host, AppLink.Share(host, token, null), parse("brickinventory://share/$host?t=$token"))
         }
     }
 
@@ -91,13 +101,25 @@ class ShareLinkTest {
             "$base?t=$token&fp=${fp.replace('Y', '+')}", "$base?t=$token#Intent;end", "$base/?t=$token",
             "$base?t=$token&fp=$fp%0A",
         ))
-            assertNull("“$raw” opens a share", AppLink.parse(raw))
+            assertNull("“$raw” opens a share", parse(raw))
     }
 
     @Test
     fun `the share link opens without a sign-in and keeps its token out of logs`() {
-        val link = checkNotNull(AppLink.parse("brickinventory://share/server.example?t=$token"))
+        val link = checkNotNull(parse("brickinventory://share/server.example?t=$token"))
         assertFalse(link.needsSignIn)
         assertFalse(token in link.toString())
+    }
+
+    @Test
+    fun `after its last day the plaintext token opens nothing, the handoff still does`() {
+        val dayAfter = Clock { Instant.parse("${LEGACY_TOKEN_LINKS_UNTIL}T00:00:00Z").plusSeconds(86_400).toEpochMilli() }
+        val handoff = "Zx9_-".repeat(20)
+        assertNull(parse("brickinventory://share/server.example?t=$token", dayAfter))
+        assertNull(parse("brickinventory://share/192.168.1.20:3000?t=$token&fp=${fp.replace("=", "%3D")}", dayAfter))
+        assertEquals(
+            AppLink.Share("server.example", handoff, null, handoff = true),
+            parse("brickinventory://share/server.example?h=$handoff", dayAfter),
+        )
     }
 }
