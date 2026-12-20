@@ -1,5 +1,5 @@
 import type { SetsDependencies, SetsContext } from './context';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as acquire from './addSet';
 import * as read from './read';
@@ -33,32 +33,16 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
     deps,
     () => ({}),
     (sk: SetsContext) => ({
-      setPresent: bound(sk)(acquire.setPresent),
-      acquireSet: bound(sk)(acquire.acquireSet),
-      setSupplement: bound(sk)(acquire.setSupplement),
-      changeSet: bound(sk)(service.changeSet),
-      setsAsCsv: bound(sk)(service.setsAsCsv),
-      setsCsvChunks: bound(sk)(service.setsCsvChunks),
-      readSets: bound(sk)(read.readSets),
-      readSet: bound(sk)(read.readSet),
+      ...bindAll(sk, acquire, ['setPresent', 'acquireSet', 'setSupplement']),
+      ...bindAll(sk, service, ['changeSet', 'setsAsCsv', 'setsCsvChunks']),
+      ...bindAll(sk, read, ['readSets', 'readSet']),
       withSetAggregate: bound(sk)(read.withSetAggregate),
-      deleteSet: bound(sk)(remove.deleteSet),
-      deleteSetFor: bound(sk)(remove.deleteSetFor),
-      deleteSetRows: bound(sk)(remove.deleteSetRows),
-      moveSet: bound(sk)(setMove.moveSet),
-      setEntriesReassign: bound(sk)(setMove.setEntriesReassign),
-      setInfo: bound(sk)(content.setInfo),
-      setInfoForAccount: bound(sk)(content.setInfoForAccount),
-      minifigListForSet: bound(sk)(content.minifigListForSet),
-      importPartsForSet: bound(sk)(content.importPartsForSet),
-      partListWithEnrichment: bound(sk)(content.partListWithEnrichment),
-      findSetByBarcode: bound(sk)(barcode.findSetByBarcode),
-      repairSetNumbers: bound(sk)(renumber.repairSetNumbers),
-      atAccountRenumbered: bound(sk)(renumber.atAccountRenumbered),
-      rebrickableList: bound(sk)(service.rebrickableList),
-      setBelongsAccount: bound(sk)(service.setBelongsAccount),
-      setLocationForSet: bound(sk)(service.setLocationForSet),
-      locationsWithDefault: bound(sk)(service.locationsWithDefault),
+      ...bindAll(sk, remove),
+      ...bindAll(sk, setMove),
+      ...bindAll(sk, content),
+      ...bindAll(sk, barcode),
+      ...bindAll(sk, renumber, ['repairSetNumbers', 'atAccountRenumbered']),
+      ...bindAll(sk, service, ['rebrickableList', 'setBelongsAccount', 'setLocationForSet', 'locationsWithDefault']),
       jobKinds: () => setsJobKinds(sk),
     }),
     inspect,

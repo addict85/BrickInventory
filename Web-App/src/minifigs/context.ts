@@ -1,6 +1,6 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
 import type { Db } from '../../db/database';
-import { bound, type Context } from '../infra/area';
+import { bindAll, type Context } from '../infra/area';
 import * as minifigsList from './repository/minifigsList';
 import * as minifigParts from './repository/minifigParts';
 import * as manualMinifigs from './repository/manualMinifigs';
@@ -32,21 +32,13 @@ export interface MinifigsDependencies {
 
 export const access = (db: Db) => ({
   minifigsList: {
-    groupedMinifigs: bound(db)(minifigsList.groupedMinifigs),
-    manualMinifigsList: bound(db)(minifigsList.manualMinifigsList),
-    conditionCountsOfManualMinifigs: bound(db)(minifigsList.conditionCountsOfManualMinifigs),
-    minifigStats: bound(db)(minifigsList.minifigStats),
+    ...bindAll(db, minifigsList),
   },
   minifigParts: {
-    catalogPartsOfMinifig: bound(db)(minifigParts.catalogPartsOfMinifig),
-    inventoryPartsOfMinifig: bound(db)(minifigParts.inventoryPartsOfMinifig),
-    setWithMinifig: bound(db)(minifigParts.setWithMinifig),
+    ...bindAll(db, minifigParts),
   },
   manualMinifigs: {
-    manualMinifigRow: bound(db)(manualMinifigs.manualMinifigRow),
-    minifigRowWithCondition: bound(db)(manualMinifigs.minifigRowWithCondition),
-    lockedMinifigVersion: bound(db)(manualMinifigs.lockedMinifigVersion),
-    minifigAcquisitions: bound(db)(manualMinifigs.minifigAcquisitions),
+    ...bindAll(db, manualMinifigs),
   },
 });
 export type MinifigsContext = Context<MinifigsDependencies, ReturnType<typeof access>>;

@@ -2,7 +2,7 @@
 import type { AppConfig } from '../infra/config';
 import type { Db } from '../../db/database';
 import type { Clock } from '../infra/clock';
-import { asSystem, bound, type Context } from '../infra/area';
+import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { SettingsServices } from '../settings';
 import * as legacySecrets from './repository/legacySecrets';
 import * as passkeys from './repository/passkeys';
@@ -35,8 +35,7 @@ export const access = (db: Db) => ({
     ),
     consumeChallenge: asSystem(db, NO_ACCOUNT, passkeys.consumeChallenge),
     markConsumed: asSystem(db, NO_ACCOUNT, passkeys.markConsumed),
-    accountCredentialIds: bound(db)(passkeys.accountCredentialIds),
-    createCredential: bound(db)(passkeys.createCredential),
+    ...bindAll(db, passkeys, ['accountCredentialIds', 'createCredential']),
     byCredentialId: asSystem(db, 'Login with a passkey: the account only follows from it', passkeys.byCredentialId),
     advanceCounter: asSystem(db, NO_ACCOUNT, passkeys.advanceCounter),
     passkeysForAccount: bound(db)(passkeys.passkeysForAccount),
@@ -48,10 +47,7 @@ export const access = (db: Db) => ({
     replaceCodes: bound(db)(secondFactor.replaceCodes),
     isActive: asSystem(db, BEFORE_LOGIN, secondFactor.readActive),
     withActiveFactor: asSystem(db, 'Admin: reads the second factor of every account', secondFactor.withActiveFactor),
-    factorStatus: bound(db)(secondFactor.factorStatus),
-    createSecret: bound(db)(secondFactor.createSecret),
-    lockUnconfirmedSecret: bound(db)(secondFactor.lockUnconfirmedSecret),
-    activate: bound(db)(secondFactor.activate),
+    ...bindAll(db, secondFactor, ['factorStatus', 'createSecret', 'lockUnconfirmedSecret', 'activate']),
     activeSecret: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.activeSecret),
     consumeStep: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.consumeStep),
     consumeCode: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.consumeCode),

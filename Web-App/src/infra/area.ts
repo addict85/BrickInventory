@@ -21,6 +21,65 @@ export function withContract<Z, L>(access: Z, l: L) {
       f(access, l, ...a);
 }
 
+/** A function of a module with `k` (and the read contract `l`) bound as first parameter(s). */
+type BoundTo<K, F> = F extends (k: K, ...a: infer A) => infer R ? (...a: A) => R : never;
+type BoundToContract<K, L, F> = F extends (k: K, l: L, ...a: infer A) => infer R ? (...a: A) => R : never;
+type Named<M, P> = P extends keyof M ? M[P] : never;
+
+/** Binds `k` into several functions of one module at once; a facade lists its modules, not every
+ * function twice. Without `names` every export of the module is a service. The names are inferred
+ * from the list alone: inferring them from the module breaks when its return types refer back to the
+ * facade. Generic functions keep bound(): a mapped type would erase their type parameters. */
+export function bindAll<K, M>(k: K, m: M): { [P in keyof M]: BoundTo<K, M[P]> };
+export function bindAll<K, M, const N extends string>(
+  k: K,
+  m: M & Record<NoInfer<N>, unknown>,
+  names: readonly N[],
+): { [P in N]: BoundTo<K, Named<M, P>> };
+export function bindAll(k: unknown, m: Record<string, unknown>, names?: readonly string[]): unknown {
+  return bindEach(
+    m,
+    names,
+    f =>
+      (...a) =>
+        f(k, ...a),
+  );
+}
+
+/** bindAll() with the read contract as second parameter, like withContract(). */
+export function bindAllWithContract<K, L, M>(k: K, l: L, m: M): { [P in keyof M]: BoundToContract<K, L, M[P]> };
+export function bindAllWithContract<K, L, M, const N extends string>(
+  k: K,
+  l: L,
+  m: M & Record<NoInfer<N>, unknown>,
+  names: readonly N[],
+): { [P in N]: BoundToContract<K, L, Named<M, P>> };
+export function bindAllWithContract(
+  k: unknown,
+  l: unknown,
+  m: Record<string, unknown>,
+  names?: readonly string[],
+): unknown {
+  return bindEach(
+    m,
+    names,
+    f =>
+      (...a) =>
+        f(k, l, ...a),
+  );
+}
+
+type AnyFn = (...a: unknown[]) => unknown;
+function bindEach(m: Record<string, unknown>, names: readonly string[] | undefined, bind: (f: AnyFn) => AnyFn) {
+  const out: Record<string, AnyFn> = {};
+  for (const name of names ?? Object.keys(m)) {
+    const f = m[name];
+    if (typeof f !== 'function') throw new TypeError(`bindAll: ${name} is not a function`);
+    out[name] = bind(f as AnyFn);
+  }
+  return out;
+}
+
 /** Within a transaction the connection already belongs to a role: silently without a system frame the
  * call would run under row security where it expects all accounts. Enter the frame beforehand. */
 export class SystemFrameInTransaction extends Error {

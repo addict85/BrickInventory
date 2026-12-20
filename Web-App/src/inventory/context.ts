@@ -1,6 +1,6 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { Db } from '../../db/database';
-import { bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { InventoryReadContract } from './readContract';
 import * as holdingExport from './repository/inventoryExport';
 import * as shared from './repository/shared';
@@ -33,48 +33,32 @@ export interface InventoryDependencies {
 
 export const access = (db: Db, l: InventoryReadContract) => ({
   holdingExport: {
-    partsCsvBatches: withContract(db, l)(holdingExport.partsCsvBatches),
-    minifigsCsvBatches: withContract(db, l)(holdingExport.minifigsCsvBatches),
+    ...bindAllWithContract(db, l, holdingExport),
   },
   shared: {
-    entryMetrics: withContract(db, l)(shared.entryMetrics),
-    setsWithComponent: withContract(db, l)(shared.setsWithComponent),
+    ...bindAllWithContract(db, l, shared, ['entryMetrics', 'setsWithComponent']),
   },
   purchaseAcquisitions: {
     inCurrencyOfAccount: bound(db)(purchaseAcquisitions.inCurrencyOfAccount),
   },
   metrics: {
-    setNumbers: withContract(db, l)(metrics.setNumbers),
-    instructionNumbers: withContract(db, l)(metrics.instructionNumbers),
-    partsInInventory: withContract(db, l)(metrics.partsInInventory),
-    partsSingle: withContract(db, l)(metrics.partsSingle),
-    minifigsInInventory: withContract(db, l)(metrics.minifigsInInventory),
+    ...bindAllWithContract(db, l, metrics),
   },
   storage: {
-    otherLocationSameNamed: bound(db)(storage.otherLocationSameNamed),
-    removeLocation: bound(db)(storage.removeLocation),
-    addLocationOne: bound(db)(storage.addLocationOne),
-    locationOccupancy: withContract(db, l)(storage.locationOccupancy),
-    locationOfAccount: bound(db)(storage.locationOfAccount),
+    ...bindAll(db, storage, ['otherLocationSameNamed', 'removeLocation', 'addLocationOne', 'locationOfAccount']),
+    ...bindAllWithContract(db, l, storage, ['locationOccupancy']),
     storageByName: bound(db)(storage.locationByName),
-    locationName: bound(db)(storage.locationName),
-    accountLocations: bound(db)(storage.accountLocations),
-    locationsWithInventory: withContract(db, l)(storage.locationsWithInventory),
-    writeLocationNames: bound(db)(storage.writeLocationNames),
+    ...bindAll(db, storage, ['locationName', 'accountLocations', 'writeLocationNames']),
+    ...bindAllWithContract(db, l, storage, ['locationsWithInventory']),
   },
   manualQuantities: {
     sumEntries: bound(db)(manualQuantities.sumEntries),
   },
   backfill: {
-    setEntriesWithoutPrice: withContract(db, l)(backfill.setEntriesWithoutPrice),
-    partEntriesWithoutPrice: withContract(db, l)(backfill.partEntriesWithoutPrice),
-    minifigEntriesWithoutPrice: withContract(db, l)(backfill.minifigEntriesWithoutPrice),
+    ...bindAllWithContract(db, l, backfill),
   },
   trash: {
-    entries: bound(db)(trash.entries),
-    removeOlder: bound(db)(trash.removeOlder),
-    removeAll: bound(db)(trash.removeAll),
-    removeEntryOfAccount: bound(db)(trash.removeEntryOfAccount),
+    ...bindAll(db, trash, ['entries', 'removeOlder', 'removeAll', 'removeEntryOfAccount']),
   },
 });
 export type InventoryContext = Context<InventoryDependencies, ReturnType<typeof access>>;

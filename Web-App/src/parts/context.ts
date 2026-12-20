@@ -1,7 +1,7 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
 import type { Db } from '../../db/database';
 import type { Compartments } from '../infra/cache';
-import { bound, type Context } from '../infra/area';
+import { bindAll, bound, type Context } from '../infra/area';
 import * as manualParts from './repository/manualParts';
 import * as partsList from './repository/partsList';
 import * as summary from './repository/summary';
@@ -36,29 +36,24 @@ export interface PartsDependencies {
 
 export const access = (db: Db) => ({
   manualParts: {
-    manualPartRow: bound(db)(manualParts.manualPartRow),
-    manualPartWithCondition: bound(db)(manualParts.manualPartWithCondition),
-    lockedPartVersion: bound(db)(manualParts.lockedPartVersion),
-    rbColorHex: bound(db)(manualParts.rbColorHex),
-    partNumberFromBl: bound(db)(manualParts.partNumberFromBl),
-    partAcquisitions: bound(db)(manualParts.partAcquisitions),
+    ...bindAll(db, manualParts),
   },
   partsList: {
     ownedMinifigs: bound(db)(partsList.ownedMinifigs),
     ownedParts: bound(db)(partsList.ownedParts),
-    stockColors: bound(db)(partsList.stockColors),
-    usedManualParts: bound(db)(partsList.usedManualParts),
-    hasUnseenBlNumber: bound(db)(partsList.hasUnseenBlNumber),
-    inventoryAsParts: bound(db)(partsList.inventoryAsParts),
-    categories: bound(db)(partsList.categories),
-    stats: bound(db)(partsList.stats),
+    ...bindAll(db, partsList, [
+      'stockColors',
+      'usedManualParts',
+      'hasUnseenBlNumber',
+      'inventoryAsParts',
+      'categories',
+      'stats',
+    ]),
     manualParts: bound(db)(partsList.manualParts),
-    pageFromSummary: bound(db)(partsList.pageFromSummary),
-    pageLive: bound(db)(partsList.pageLive),
+    ...bindAll(db, partsList, ['pageFromSummary', 'pageLive']),
   },
   summary: {
-    rawState: bound(db)(summary.rawState),
-    summaryState: bound(db)(summary.summaryState),
+    ...bindAll(db, summary, ['rawState', 'summaryState']),
   },
   partColor: {
     rbColor: bound(db)(partColor.rbColor),

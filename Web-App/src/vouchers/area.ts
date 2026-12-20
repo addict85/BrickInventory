@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as service from './service';
 import * as pdfTicket from './pdfTicket';
@@ -13,18 +13,20 @@ export function createVouchers(a: Omit<VoucherDependencies, 'compartments'>, ins
     { ...a, compartments: new Compartments() },
     access,
     (k: VoucherContext) => ({
-      changeVoucher: bound(k)(service.changeVoucher),
-      voucherPlaintext: bound(k)(service.voucherPlaintext),
-      releasePdf: bound(k)(service.releasePdf),
-      checkBalance: bound(k)(service.checkBalance),
-      voucherList: bound(k)(service.voucherList),
-      createVoucher: bound(k)(service.createVoucher),
-      deleteVoucher: bound(k)(service.deleteVoucher),
-      restoreVoucher: bound(k)(service.restoreVoucher),
-      voucherFromPdf: bound(k)(service.voucherFromPdf),
-      exportVouchers: bound(k)(service.exportVouchers),
-      voucherPdf: bound(k)(service.voucherPdf),
-      redeemTicket: bound(k)(pdfTicket.redeemTicket),
+      ...bindAll(k, service, [
+        'changeVoucher',
+        'voucherPlaintext',
+        'releasePdf',
+        'checkBalance',
+        'voucherList',
+        'createVoucher',
+        'deleteVoucher',
+        'restoreVoucher',
+        'voucherFromPdf',
+        'exportVouchers',
+        'voucherPdf',
+      ]),
+      ...bindAll(k, pdfTicket, ['redeemTicket']),
       cleanUp: bound(k)(cleanupVouchers),
       jobKinds: () => voucherJobKinds(k),
       // Re-encrypting rows and PDFs at startup (startup/database.ts): across all accounts, without a request.

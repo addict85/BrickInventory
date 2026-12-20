@@ -1,4 +1,4 @@
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import * as acquisitions from './acquisitions';
 import * as deletion from './deletion';
 import * as importJobs from './importJobs';
@@ -12,12 +12,8 @@ export function createCollection(a: CollectionDependencies, inspect?: Inspect<Co
     a,
     access,
     (k: CollectionContext) => ({
-      changeAcquisition: bound(k)(acquisitions.changeAcquisition),
-      deleteAcquisition: bound(k)(acquisitions.deleteAcquisition),
-      setAcquisitionsForSet: bound(k)(acquisitions.setAcquisitionsForSet),
-      deletePart: bound(k)(deletion.deletePart),
-      deleteMinifig: bound(k)(deletion.deleteMinifig),
-      deleteEverythingOwn: bound(k)(deletion.deleteEverythingOwn),
+      ...bindAll(k, acquisitions),
+      ...bindAll(k, deletion),
       jobKinds: () => collectionJobKinds(k),
       runImport: bound(k)(importJobs.runImport),
     }),

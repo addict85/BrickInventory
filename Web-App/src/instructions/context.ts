@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import { bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { InstructionsReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { ThrottleServices } from '../throttle';
@@ -30,14 +30,15 @@ export interface InstructionsDependencies {
 
 export const access = (db: Db, l: InstructionsReadContract) => ({
   instructions: {
-    countInstructions: bound(db)(instructions.countInstructions),
-    instructionsForSet: bound(db)(instructions.instructionsForSet),
-    deleteInstructionsForSet: bound(db)(instructions.deleteInstructionsForSet),
-    hasBrickinstructions: bound(db)(instructions.hasBrickinstructions),
+    ...bindAll(db, instructions, [
+      'countInstructions',
+      'instructionsForSet',
+      'deleteInstructionsForSet',
+      'hasBrickinstructions',
+    ]),
     rememberInstruction: bound(db)(instructions.storeInstruction),
-    setInstructionFile: bound(db)(instructions.setInstructionFile),
-    renumberShared: bound(db)(instructions.renumberShared),
-    setsWithoutInstructionFetch: withContract(db, l)(instructions.setsWithoutInstructionFetch),
+    ...bindAll(db, instructions, ['setInstructionFile', 'renumberShared']),
+    ...bindAllWithContract(db, l, instructions, ['setsWithoutInstructionFetch']),
   },
 });
 export type InstructionsContext = Context<InstructionsDependencies, ReturnType<typeof access>>;

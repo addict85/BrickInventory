@@ -1,6 +1,6 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { Db } from '../../db/database';
-import { asSystem, bound, type Context } from '../infra/area';
+import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { JobsReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { SettingsServices } from '../settings';
@@ -68,17 +68,10 @@ export const access = (db: Db, l: JobsReadContract) => ({
     writeResult: asSystem(db, QUEUE, jobs.writeResult),
   },
   importState: {
-    markOrphaned: bound(db)(importState.markOrphaned),
-    importState: bound(db)(importState.importState),
-    writeImportStatus: bound(db)(importState.writeImportStatus),
-    changeImportStatus: bound(db)(importState.changeImportStatus),
-    setRunProgress: bound(db)(importState.setRunProgress),
+    ...bindAll(db, importState),
   },
   runState: {
-    readState: bound(db)(runState.readState),
-    setState: bound(db)(runState.setState),
-    deleteState: bound(db)(runState.deleteState),
-    countState: bound(db)(runState.countState),
+    ...bindAll(db, runState),
   },
   ownRows: {
     ownRow: bound(db)(jobs.ownRow),

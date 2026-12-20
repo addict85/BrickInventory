@@ -1,5 +1,5 @@
 import type { Db } from '../../db/database';
-import { bound, buildArea, type Inspect } from '../infra/area';
+import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { Kinds, type JobKindRegistration } from './kinds';
 import * as service from './service';
@@ -38,25 +38,23 @@ function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
       registeredKinds: () => kinds.all(),
       checkPayload: kinds.check.bind(kinds) as Kinds['check'],
       supplementListJob: bound(k)(service.supplementListJob),
-      setProgress: bound(k)(service.setProgress),
-      done: bound(k)(service.done),
-      failed: bound(k)(service.failed),
-      moved: bound(k)(service.moved),
-      endPause: bound(k)(service.endPause),
-      countKind: bound(k)(service.countKind),
-      atJobStatus: bound(k)(service.atJobStatus),
-      atNewJob: bound(k)(service.atNewJob),
-      checkMembership: bound(k)(service.checkMembership),
+      ...bindAll(k, service, [
+        'setProgress',
+        'done',
+        'failed',
+        'moved',
+        'endPause',
+        'countKind',
+        'atJobStatus',
+        'atNewJob',
+        'checkMembership',
+      ]),
       enqueue: bound(k)(service.enqueue),
       enqueueOwn: bound(k)(service.enqueueOwn),
       runAsJobAccount: bound(k)(service.runAsJobAccount),
       resubmission: {
         rememberBefore: bound(k)(resubmission.rememberBefore),
-        forget: bound(k)(resubmission.forget),
-        now: bound(k)(resubmission.now),
-        prefer: bound(k)(resubmission.prefer),
-        waiting: bound(k)(resubmission.waiting),
-        numbers: bound(k)(resubmission.numbers),
+        ...bindAll(k, resubmission, ['forget', 'now', 'prefer', 'waiting', 'numbers']),
       },
       // The worker plans a kind's next run after each run (jobs/jobFailure.ts).
       planNext: bound(k)(planNext),

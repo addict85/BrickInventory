@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import { bound, withContract, type Context } from '../infra/area';
+import { bindAllWithContract, bindAll, type Context } from '../infra/area';
 import type { CatalogSyncReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { Db } from '../../db/database';
@@ -36,37 +36,45 @@ export interface CatalogSyncDependencies {
 
 export const access = (db: Db, l: CatalogSyncReadContract) => ({
   csvCatalog: {
-    catalogImageStatus: bound(db)(csvCatalog.catalogImageStatus),
-    inventoryPartsWithoutFallback: bound(db)(csvCatalog.inventoryPartsWithoutFallback),
-    inventoryMinifigs: bound(db)(csvCatalog.inventoryMinifigs),
-    setsWithoutPartCatalog: bound(db)(csvCatalog.setsWithoutPartCatalog),
-    manualColorParts: withContract(db, l)(csvCatalog.manualColorParts),
+    ...bindAll(db, csvCatalog, [
+      'catalogImageStatus',
+      'inventoryPartsWithoutFallback',
+      'inventoryMinifigs',
+      'setsWithoutPartCatalog',
+    ]),
+    ...bindAllWithContract(db, l, csvCatalog, ['manualColorParts']),
   },
   setContent: {
-    minifigsOfSetCatalog: bound(db)(setContent.minifigsOfSetCatalog),
-    partsWithoutBlMapping: withContract(db, l)(setContent.partsWithoutBlMapping),
+    ...bindAll(db, setContent, ['minifigsOfSetCatalog']),
+    ...bindAllWithContract(db, l, setContent, ['partsWithoutBlMapping']),
   },
   partsEnrichment: {
-    partsOfInventory: bound(db)(partsEnrichment.partsOfInventory),
-    setPartsCatalog: bound(db)(partsEnrichment.setPartsCatalog),
-    blMappings: bound(db)(partsEnrichment.blMappings),
-    minifigsInSetCatalog: bound(db)(partsEnrichment.minifigsInSetCatalog),
-    imagesWithoutFile: bound(db)(partsEnrichment.imagesWithoutFile),
-    minifigsForSet: bound(db)(partsEnrichment.minifigsForSet),
-    partsOfNewestInventories: bound(db)(partsEnrichment.partsOfNewestInventories),
-    localImagesWithAddress: bound(db)(partsEnrichment.localImagesWithAddress),
-    lockConnection: bound(db)(partsEnrichment.lockConnection),
+    ...bindAll(db, partsEnrichment, [
+      'partsOfInventory',
+      'setPartsCatalog',
+      'blMappings',
+      'minifigsInSetCatalog',
+      'imagesWithoutFile',
+      'minifigsForSet',
+      'partsOfNewestInventories',
+      'localImagesWithAddress',
+      'lockConnection',
+    ]),
   },
   imageState: {
-    setsWithMissingCatalogImages: bound(db)(imageState.setsWithMissingCatalogImages),
-    manualPartsWithoutImage: withContract(db, l)(imageState.manualPartsWithoutImage),
-    minifigsWithoutImage: withContract(db, l)(imageState.minifigsWithoutImage),
-    setImagesWithoutFile: withContract(db, l)(imageState.setImagesWithoutFile),
-    localCatalogImages: bound(db)(imageState.localCatalogImages),
-    partImages: bound(db)(imageState.partImages),
-    minifigImages: bound(db)(imageState.minifigImages),
-    missingCatalogImages: bound(db)(imageState.missingCatalogImages),
-    setNames: bound(db)(imageState.setNames),
+    ...bindAll(db, imageState, [
+      'setsWithMissingCatalogImages',
+      'localCatalogImages',
+      'partImages',
+      'minifigImages',
+      'missingCatalogImages',
+      'setNames',
+    ]),
+    ...bindAllWithContract(db, l, imageState, [
+      'manualPartsWithoutImage',
+      'minifigsWithoutImage',
+      'setImagesWithoutFile',
+    ]),
   },
 });
 export type CatalogSyncContext = Context<CatalogSyncDependencies, ReturnType<typeof access>>;
