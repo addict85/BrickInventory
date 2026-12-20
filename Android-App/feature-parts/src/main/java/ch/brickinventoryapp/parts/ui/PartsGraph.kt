@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.parts.ui.dialogs.SetItemDetailArea
 import ch.brickinventoryapp.parts.ui.dialogs.SetItemDetailDialog
+import ch.brickinventoryapp.parts.ui.screens.ManualDeletion
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
@@ -75,7 +77,7 @@ public fun NavGraphBuilder.partsGraph(navigation: PartsNavigation) {
 
 /** Parts: tab with a list and a detail next to it. The ViewModel loads the list and filter values when observed. */
 private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
-    composable<PartsTarget.Parts> {
+    composable<PartsTarget.Parts> { entry ->
         // One state per visit; only the ScrollMemory (Keeper below) holds the position.
         val partsGridState = remember { LazyGridState() }
         val partsVm: PartsViewModel = hiltViewModel()
@@ -89,6 +91,7 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
             partsVm.delete::undo,
             partsVm.delete::execute
         )
+        TakeOverDeletion(entry) { partsVm.partDeleteReserve(it.id, it.colorId, it.owner, it.title) }
         navigation.Tab(stringResource(R.string.nav_parts)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Parts.rollKey,
@@ -107,7 +110,8 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
                 state.serverUrl,
                 navigation::openSinglePiece,
                 navigation::openSet,
-                navigation::openPurchases
+                navigation::openPurchases,
+                handOver = { navigation.deleteInTab(it, null) },
             ) { openManual ->
                 PartsRoute(
                     vm = partsVm,
@@ -132,7 +136,7 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
 
 /** Minifigures, like parts with a detail next to it. */
 private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
-    composable<PartsTarget.Minifigs> {
+    composable<PartsTarget.Minifigs> { entry ->
         val minifigsGridState = remember { LazyGridState() }
         val minifigsVm: MinifigsViewModel = hiltViewModel()
         val state by minifigsVm.sessionValues.collectAsStateWithLifecycle()
@@ -145,6 +149,7 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
             minifigsVm.delete::undo,
             minifigsVm.delete::execute
         )
+        TakeOverDeletion(entry) { minifigsVm.minifigDeleteReserve(it.id, it.owner, it.title) }
         navigation.Tab(stringResource(R.string.nav_minifigs)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Minifigs.rollKey,
@@ -160,7 +165,8 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
                 state.serverUrl,
                 navigation::openSinglePiece,
                 navigation::openSet,
-                navigation::openPurchases
+                navigation::openPurchases,
+                handOver = { navigation.deleteInTab(it, null) },
             ) { openManual ->
                 MinifigsRoute(
                     vm = minifigsVm,
@@ -185,6 +191,40 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
 private fun PartsNavigation.openSinglePiece(kind: ItemKind, id: String, color: Int, title: String) =
     navController.navigate(PartsTarget.ManualItemDetail(kind, id, color, title))
 
+/**
+ * A detail without its tab below cannot show „Rückgängig“ itself: the tab takes the deletion over and
+ * replaces [from], so no path asks first (docs/ui-glossary.md, „Löschen“).
+ */
+private fun PartsNavigation.deleteInTab(deletion: ManualDeletion, from: NavBackStackEntry?) {
+    val tab: PartsTarget = if (deletion.kind == ItemKind.FIG) PartsTarget.Minifigs else PartsTarget.Parts
+    navController.navigate(tab) {
+        if (from != null) popUpTo(from.destination.id) { inclusive = true }
+        launchSingleTop = true
+    }
+    val entry = if (deletion.kind == ItemKind.FIG) {
+        navController.getBackStackEntry<PartsTarget.Minifigs>()
+    } else {
+        navController.getBackStackEntry<PartsTarget.Parts>()
+    }
+    entry.savedStateHandle[DELETE_RESERVE] = arrayListOf(
+        deletion.kind.identifier, deletion.id, deletion.colorId.toString(), deletion.owner?.toString().orEmpty(), deletion.title,
+    )
+}
+
+/** The tab's side of [deleteInTab]: marks the handed-over entry with „Rückgängig“ once. */
+@Composable
+private fun TakeOverDeletion(entry: NavBackStackEntry, reserve: (ManualDeletion) -> Unit) {
+    val handed by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_RESERVE, null)
+        .collectAsStateWithLifecycle()
+    LaunchedEffect(handed) {
+        val (kind, id, color, owner, title) = handed ?: return@LaunchedEffect
+        reserve(ManualDeletion(ItemKind.from(kind), id, color.toInt(), owner.toIntOrNull(), title))
+        entry.savedStateHandle[DELETE_RESERVE] = null
+    }
+}
+
+private const val DELETE_RESERVE = "markForDeletion"
+
 /** Detail page for manual parts and minifigures; built like the set detail. */
 private fun NavGraphBuilder.singlePieceTarget(navigation: PartsNavigation) {
     val navController = navigation.navController
@@ -206,6 +246,7 @@ private fun NavGraphBuilder.singlePieceTarget(navigation: PartsNavigation) {
             parts = tab?.takeIf { target.kind != ItemKind.FIG }?.let { hiltViewModel<PartsViewModel>(it) } ?: hiltViewModel(),
             figures = tab?.takeIf { target.kind == ItemKind.FIG }?.let { hiltViewModel<MinifigsViewModel>(it) } ?: hiltViewModel(),
             undo = tab != null,
+            onDeleteElsewhere = { navigation.deleteInTab(it, backStackEntry) },
             item = target,
             imageLoader = navigation.images,
             onBack = { navController.popBackStack() },
@@ -264,8 +305,10 @@ public fun PartsListAndDetailRoute(
     openSinglePiece: (ItemKind, String, Int, String) -> Unit,
     openSet: (String) -> Unit,
     openPurchases: (ItemKind, String, Int, String) -> Unit,
+    /** A deletion the detail beside cannot mark in its own list (see deleteInTab). */
+    handOver: (ManualDeletion) -> Unit = {},
     list: @Composable (openManual: (ItemKind, String, Int, String) -> Unit) -> Unit,
-): Unit = ListAndDetailRoute(partsVm, imageLoader, serverUrl, openSinglePiece, openSet, openPurchases, list)
+): Unit = ListAndDetailRoute(partsVm, imageLoader, serverUrl, openSinglePiece, openSet, openPurchases, handOver, list)
 
 /** The same for parts and figures; the "which sets" detail comes from the tab's ViewModel. */
 @Composable
@@ -276,6 +319,7 @@ internal fun ListAndDetailRoute(
     openSinglePiece: (ItemKind, String, Int, String) -> Unit,
     openSet: (String) -> Unit,
     openPurchases: (ItemKind, String, Int, String) -> Unit,
+    handOver: (ManualDeletion) -> Unit = {},
     list: @Composable (openManual: (ItemKind, String, Int, String) -> Unit) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -324,6 +368,7 @@ internal fun ListAndDetailRoute(
                                 onNavigateToAcqMgmt = openPurchases,
                                 onColorChanged = { newColor -> manual = listOf(open[0], open[1], newColor.toString(), open[3]) },
                                 undo = (detailVm is MinifigsViewModel) == (open[0] == ItemKind.FIG.identifier),
+                                onDeleteElsewhere = handOver,
                             )
                         }
                     }

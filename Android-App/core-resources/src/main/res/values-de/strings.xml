@@ -152,8 +152,6 @@
     <string name="gallery_pnl_loss">Verlust %1$s</string>
     <string name="gallery_card_market">Marktpreis</string>
     <string name="gallery_card_no_market">Kein Marktpreis</string>
-    <string name="gallery_delete_title">Set löschen?</string>
-    <string name="gallery_delete_text">%1$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="common_undo">Rückgängig</string>
     <string name="gallery_pieces_suffix"> Teile</string>
     <string name="gallery_scan_barcode">Barcode scannen</string>
@@ -193,8 +191,6 @@
     <string name="minifigs_bl_number_placeholder">z. B. sw0001 – für Marktpreis</string>
     <string name="minifigs_bl_hint">Rebrickable- und BrickLink-Nummern unterscheiden sich meist. Ohne BrickLink-Nr. wird der Marktpreis näherungsweise aus den einzelnen Teilen der Figur berechnet.</string>
     <string name="minifigs_add_button">Hinzufügen</string>
-    <string name="minifigs_delete_title">Minifigur löschen?</string>
-    <string name="minifigs_delete_text">%1$s kommt für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="minifigs_manual_badge">Manuell</string>
 
     <!-- ══════════════ Parts list screen ══════════════ -->
@@ -371,8 +367,6 @@
     <string name="parts_sets_section">Aus Sets</string>
     <string name="parts_none">Keine Teile</string>
     <string name="parts_add">Teil hinzufügen</string>
-    <string name="parts_delete_title">Teil löschen?</string>
-    <string name="parts_delete_text">%1$s kommt für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="parts_add_title">Teil hinzufügen</string>
     <string name="parts_part_number">Teilenummer</string>
     <string name="parts_part_number_placeholder">z. B. 3001</string>
@@ -1216,10 +1210,6 @@
     <string name="background_retried_ok">Auftrag wird wiederholt</string>
     <string name="background_started">%1$s startet</string>
     <string name="background_nothing_started">%1$s: nichts zu starten</string>
-    <plurals name="gallery_delete_text_copies">
-        <item quantity="one">%1$d Exemplar von %2$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</item>
-        <item quantity="other">Alle %1$d Exemplare von %2$s kommen mit ihren Teilen für 30 Tage in den Papierkorb und lassen sich von dort zurückholen.</item>
-    </plurals>
     <string name="outbox_show">Wartende Änderungen anzeigen</string>
     <string name="outbox_title">Wartende Änderungen</string>
     <string name="outbox_hint">Auf diesem Gerät gespeichert. Sie gehen beim nächsten Verbinden an den Server, in dieser Reihenfolge.</string>

@@ -26,3 +26,10 @@ Regeln
 - Marktpreis ist immer ein Stückpreis, Marktwert immer eine Summe.
 - „Sets“ zählt Nummern, „Exemplare“ zählt Schachteln; beide Apps zeigen beide Zahlen nebeneinander.
 - Eine Kennzahl ohne Inhalt (0 Anleitungen) wird nicht gezeigt, wenn sie keine Handlung auslöst.
+- Löschen: Was sich zurückholen lässt (Papierkorb oder „Rückgängig“, etwa Set, Teil, Minifigur,
+  Lagerort), löschen beide Apps ohne Rückfrage; danach steht eine Meldung mit „Rückgängig“. Eine Rückfrage gibt
+  es nur für Löschungen ohne Weg zurück (Konto, Geräte, Passkeys, Sammlung leeren, endgültig aus dem
+  Papierkorb).
+- Offline: Die Web-App sperrt Änderungen, solange der Server nicht erreichbar ist; die Android-App
+  merkt sie vor und sendet sie nach. Der Hinweis „Wieso?“ der Web-App sagt das.
+- Fehlermeldungen beginnen nicht mit „Fehler:“; Farbe und Symbol sagen schon, dass es einer ist.

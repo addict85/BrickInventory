@@ -165,8 +165,6 @@
     <string name="gallery_pnl_loss">Perdita %1$s</string>
     <string name="gallery_card_market">Prezzo di mercato</string>
     <string name="gallery_card_no_market">Nessun prezzo di mercato</string>
-    <string name="gallery_delete_title">Eliminare il set?</string>
-    <string name="gallery_delete_text">%1$s e i suoi pezzi finiscono nel cestino per 30 giorni e da lì si possono ripristinare.</string>
     <string name="common_undo">Annulla</string>
     <string name="gallery_pieces_suffix"> pezzi</string>
     <string name="gallery_scan_barcode">Scansiona codice a barre</string>
@@ -207,8 +205,6 @@
     <string name="minifigs_bl_number_placeholder">ad es. sw0001 — per il prezzo di mercato</string>
     <string name="minifigs_bl_hint">I numeri Rebrickable e BrickLink di solito sono diversi. Senza numero BrickLink, il prezzo di mercato viene stimato dai singoli pezzi della figura.</string>
     <string name="minifigs_add_button">Aggiungi</string>
-    <string name="minifigs_delete_title">Eliminare la minifigure?</string>
-    <string name="minifigs_delete_text">%1$s finisce nel cestino per 30 giorni e da lì si può ripristinare.</string>
     <string name="minifigs_manual_badge">Manuale</string>
 
     <!-- ══════════════ Parts list screen ══════════════ -->
@@ -402,8 +398,6 @@
     <string name="parts_sets_section">Dai set</string>
     <string name="parts_none">Nessun pezzo</string>
     <string name="parts_add">Aggiungi pezzo</string>
-    <string name="parts_delete_title">Eliminare il pezzo?</string>
-    <string name="parts_delete_text">%1$s finisce nel cestino per 30 giorni e da lì si può ripristinare.</string>
     <string name="parts_add_title">Aggiungi pezzo</string>
     <string name="parts_part_number">Numero del pezzo</string>
     <string name="parts_part_number_placeholder">ad es. 3001</string>
@@ -1249,11 +1243,6 @@
     <string name="background_retried_ok">L’attività verrà riprovata</string>
     <string name="background_started">%1$s si sta avviando</string>
     <string name="background_nothing_started">%1$s: niente da avviare</string>
-    <plurals name="gallery_delete_text_copies">
-        <item quantity="one">%1$d esemplare di %2$s e i suoi pezzi finiscono nel cestino per 30 giorni e da lì si possono ripristinare.</item>
-        <item quantity="many">Tutti i %1$d esemplari di %2$s e i loro pezzi finiscono nel cestino per 30 giorni e da lì si possono ripristinare.</item>
-        <item quantity="other">Tutti i %1$d esemplari di %2$s e i loro pezzi finiscono nel cestino per 30 giorni e da lì si possono ripristinare.</item>
-    </plurals>
     <string name="outbox_show">Mostra modifiche in attesa</string>
     <string name="outbox_title">Modifiche in attesa</string>
     <string name="outbox_hint">Salvate su questo dispositivo. Vanno al server alla prossima connessione, in quest’ordine.</string>

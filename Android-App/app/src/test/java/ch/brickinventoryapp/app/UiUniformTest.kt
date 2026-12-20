@@ -66,6 +66,7 @@ import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.YearCountView
 import ch.brickinventoryapp.parts.ui.PartsListAndDetailRoute
 import ch.brickinventoryapp.parts.ui.PartsTarget
+import ch.brickinventoryapp.parts.ui.screens.ManualDeletion
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
@@ -447,15 +448,19 @@ class UiUniformTest {
         drive("deleted") { requests("DELETE /api/v2/parts/3001/5").isNotEmpty() }
     }
 
-    /** With „Rückgängig“ in the list behind it the trash icon marks at once; without, it still asks. */
+    /**
+     * No path asks first: with the list behind it the detail marks the entry, without it hands it to the tab.
+     * Counter-check: bring back the question in ManualItemDetailScreen → “no question without undo” is red.
+     */
     @Test
-    fun `the part detail deletes without a question only where undo exists`() {
+    fun `the part detail deletes without a question, with or without the list behind it`() {
         world.paths.responses["/api/v2/parts/manual"] = """{"success":true,"parts":[{"id":9,"part_number":"3001",
             "part_name":"Brick 2 x 4","color_id":5,"color_name":"Red","quantity":12}]}"""
         val parts = world.parts().also { it.loadParts() }
         drive("parts") { parts.partsState.value.manualParts?.isNotEmpty() == true }
         var undo by mutableStateOf(false)
         var back = 0
+        val handed = mutableListOf<ManualDeletion>()
         show {
             ManualItemDetailRoute(
                 purchases(),
@@ -465,15 +470,16 @@ class UiUniformTest {
                 imageLoader = images,
                 onBack = { back++ },
                 onNavigateToAcqMgmt = { _, _, _, _ -> },
-                undo = undo
+                undo = undo,
+                onDeleteElsewhere = { handed += it },
             )
         }
         val trash = compose.onNode(hasContentDescription(ctx.getString(R.string.common_delete)) and hasClickAction())
         trash.performClick()
         compose.waitForIdle()
-        assertEquals("without undo it asks first", 1, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)
-        assertEquals(0, back)
-        compose.onNodeWithText(ctx.getString(R.string.common_cancel)).performClick()
+        assertTrue("no question without undo", compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty())
+        assertEquals("handed to the tab", listOf(ManualDeletion(ItemKind.PART, "3001", 5, null, "Brick 2 x 4")), handed)
+        assertEquals("the graph replaces the detail, it does not go back", 0, back)
         undo = true
         compose.waitForIdle()
         trash.performClick()

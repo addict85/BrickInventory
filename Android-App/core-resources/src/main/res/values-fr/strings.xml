@@ -165,8 +165,6 @@
     <string name="gallery_pnl_loss">Perte %1$s</string>
     <string name="gallery_card_market">Prix du marché</string>
     <string name="gallery_card_no_market">Pas de prix du marché</string>
-    <string name="gallery_delete_title">Supprimer le set ?</string>
-    <string name="gallery_delete_text">%1$s et ses pièces vont dans la corbeille pour 30 jours et peuvent y être restaurés.</string>
     <string name="common_undo">Annuler</string>
     <string name="gallery_pieces_suffix"> pièces</string>
     <string name="gallery_scan_barcode">Scanner le code-barres</string>
@@ -207,8 +205,6 @@
     <string name="minifigs_bl_number_placeholder">p. ex. sw0001 — pour le prix du marché</string>
     <string name="minifigs_bl_hint">Les numéros Rebrickable et BrickLink diffèrent généralement. Sans numéro BrickLink, le prix du marché est estimé à partir des pièces de la figurine.</string>
     <string name="minifigs_add_button">Ajouter</string>
-    <string name="minifigs_delete_title">Supprimer la minifigurine ?</string>
-    <string name="minifigs_delete_text">%1$s va dans la corbeille pour 30 jours et peut y être restaurée.</string>
     <string name="minifigs_manual_badge">Manuel</string>
 
     <!-- ══════════════ Parts list screen ══════════════ -->
@@ -402,8 +398,6 @@
     <string name="parts_sets_section">Des sets</string>
     <string name="parts_none">Aucune pièce</string>
     <string name="parts_add">Ajouter une pièce</string>
-    <string name="parts_delete_title">Supprimer la pièce ?</string>
-    <string name="parts_delete_text">%1$s va dans la corbeille pour 30 jours et peut y être restauré.</string>
     <string name="parts_add_title">Ajouter une pièce</string>
     <string name="parts_part_number">Numéro de pièce</string>
     <string name="parts_part_number_placeholder">p. ex. 3001</string>
@@ -1249,11 +1243,6 @@
     <string name="background_retried_ok">La tâche sera réessayée</string>
     <string name="background_started">%1$s démarre</string>
     <string name="background_nothing_started">%1$s : rien à démarrer</string>
-    <plurals name="gallery_delete_text_copies">
-        <item quantity="one">%1$d exemplaire de %2$s et ses pièces vont dans la corbeille pour 30 jours et peuvent y être restaurés.</item>
-        <item quantity="many">Les %1$d exemplaires de %2$s et leurs pièces vont dans la corbeille pour 30 jours et peuvent y être restaurés.</item>
-        <item quantity="other">Les %1$d exemplaires de %2$s et leurs pièces vont dans la corbeille pour 30 jours et peuvent y être restaurés.</item>
-    </plurals>
     <string name="outbox_show">Afficher les modifications en attente</string>
     <string name="outbox_title">Modifications en attente</string>
     <string name="outbox_hint">Enregistrées sur cet appareil. Elles partent vers le serveur à la prochaine connexion, dans cet ordre.</string>
