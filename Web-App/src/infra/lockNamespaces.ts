@@ -26,6 +26,8 @@ export const LOCKS = {
   INVENTORY: 61,
   /** Second value: hashtext(set number); "already in scope?" and creation in one step. */
   SET_ADD: 64,
+  /** Plus 100 × gate index plus slot (src/http/accountLimit.ts); second value: user_id. */
+  ACCOUNT_SLOT: 910_000_000,
   PROXY_THUMBS: 918273645,
   SCHEMA_INIT: 55667788,
 } as const;

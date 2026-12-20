@@ -57,10 +57,10 @@ export const readBody: RequestHandler[] = [
 
 /** Before receiving the body: at the limit the file is not even read. */
 export function accountGate(kind: Gate) {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     const uid = userId(req);
     if (uid === null) return next();
-    const free = receiptsAccountSpace(kind, uid);
+    const free = await receiptsAccountSpace(kind, uid);
     if (!free) failDomain('too_many', kind === 'stream' ? 'too_many_connections' : 'upload_running');
     res.once('finish', free); // an immediately following upload would otherwise arrive before 'close'
     res.once('close', free);

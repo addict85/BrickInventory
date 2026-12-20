@@ -115,7 +115,7 @@ export async function checkToken(
   }
 
   // Only after the cache: whoever has a valid token in the cache is never slowed down.
-  if (toManyFailedAttempts(o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
+  if (await toManyFailedAttempts(k, o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
   const hashed = tokenDigest(token);
   const row: TokenUser | undefined = await k.accesses.validToken(hashed);
   if (!row) {

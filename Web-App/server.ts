@@ -12,6 +12,7 @@ import { wireProcess, type Services } from './startup/wiring';
 import { buildApp } from './startup/app';
 import { HTTP_DEADLINES } from './src/infra/httpDeadlines';
 import { closeAllSse } from './src/http/sseRegistry';
+import { closeAccountSlots, shareAccountSlots } from './src/http/accountLimit';
 
 import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
@@ -73,6 +74,7 @@ async function shutdown(
       if (ended) log.info(`[shutdown] ${ended} open event streams ended`);
       await new Promise<void>(resolve => httpServer.close(() => resolve()));
       log.info('[shutdown] no open HTTP connections left');
+      await closeAccountSlots();
     }
     if (jobs && run.jobs) await stopJobs(services, run.jobs);
     await closeBufferAndTicks(access, services);
@@ -151,6 +153,8 @@ async function start(): Promise<void> {
   if (!web && k.metricsPort) startMetricsServer(k.metricsPort, k.metricsToken);
   await startListeners(services, web);
 
+  // Uploads and streams per account count across every web process (src/http/accountLimit.ts).
+  if (web) shareAccountSlots(() => access.ownConnection());
   // Accept requests only after the schema: the session store needs user_sessions.
   const httpServer = web
     ? http

@@ -472,9 +472,17 @@ Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
 
 ### Mehrere Web-Prozesse
 
-Anfragebudget und PDF-Tickets liegen in PostgreSQL; mehrere `app`-Prozesse
-hinter einem Lastverteiler teilen sie (`docker compose up --scale app=2`). Je
-Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
+Was über Anfragen hinweg schützt, liegt in PostgreSQL: Anfragebudget, PDF-Tickets,
+Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre) und die
+Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs und Ereignisströme
+(Advisory Locks auf einer eigenen Verbindung je Prozess, `src/http/accountLimit.ts`;
+ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei). Mehrere
+`app`-Prozesse hinter einem Lastverteiler teilen das (`docker compose up --scale
+app=2`). Je Prozess bleiben nur Warteschlangen, die dessen eigene Mittel schützen
+(Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys) und die
+Drossel der CSP-Berichte, die dessen Protokoll schützt; jede nennt ihren Grund in
+`REASONS` (`src/infra/processWide.ts`). Eine beendete Sitzung sieht ein anderer
+Prozess bis zu 5 s später (Sitzungsversion im Zwischenspeicher).
 
 <a id="ausweichnamen"></a>
 ## Fassungen und Ausweichwege

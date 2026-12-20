@@ -11,7 +11,8 @@ Die Oberfläche: [`frontend.md`](frontend.md). Entscheide mit Begründung: [`adr
 Ein Image, drei Rollen (`ROLE`): `web` (HTTP: Oberfläche, `/api/v2`, Bild-Proxy, `/metrics`), `jobs`
 (Tabelle `jobs`, Zeitpläne) und `both` (nur Entwicklung; im Betrieb nur mit
 `ROLE_COMBINED_CONFIRMED=1`). Prozesse sprechen über PostgreSQL (Tabellen, `LISTEN/NOTIFY` in
-`db/pgNotify.ts`), nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind vorgesehen.
+`db/pgNotify.ts`) oder Advisory Locks, nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind
+vorgesehen (was sie teilen und was je Prozess bleibt: [UPGRADE.md](ops/UPGRADE.md#mehrere-web-prozesse)).
 Bewusst prozessweiter Zustand nennt seinen Grund in `REASONS` (`src/infra/processWide.ts`).
 
 ## Schichten
