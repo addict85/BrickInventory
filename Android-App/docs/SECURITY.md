@@ -71,6 +71,18 @@ nur die Frage, wenn die CA ihre Ketten umstellt. Andere Hosts prüft nur die Sys
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
 
+**Links von aussen.** Geteilte Sammlungen öffnen sich über `brickinventory://share/{host}?h=…&fp=…`. Dieses
+Schema kann jede andere App ebenfalls anmelden; verifizierte https-App-Links (`assetlinks.json`, `autoVerify`) gehen
+nicht, weil jeder Betreiber seine eigene Domain hat und die App sie erst bei der Anmeldung erfährt, die Prüfung aber
+die Domain im Manifest zur Bauzeit verlangt. Ein Link ist darum nie ein Vertrauensanker: `fp` ist nur ein Hinweis.
+Er gilt ohne Zutun nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder
+dem schon gespeicherten Pin einer Freigabe dieses Hosts entspricht; sonst zeigt der Code-Schritt den Fingerabdruck,
+sendet nichts und verlangt die letzten 32 Hex-Zeichen aus einer zweiten Quelle (`ShareRepository.pinPending`,
+`foreignPinCounts`, `RedeemPinTest`). Bei einer lokalen Adresse zählt auch eine System-Wurzel erst abgetippt. Ein
+unbekannter Host erscheint vorher als „Fremder Server“ und braucht ein ausdrückliches „Diesem Server vertrauen“
+(`ForeignHostTest`). Abtippen statt eines blossen Bestätigungsdialogs, weil ein Tipp genau das ist, was ein
+untergeschobener Link braucht. Einzelheiten: `docs/APP-LINKS.md`.
+
 **Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
 keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
 veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
@@ -91,6 +103,15 @@ App-Tokens“). Ohne Signatur geht nur eine Anfrage hinaus, wenn es keinen Schl�
 Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer oder ungültiger Schlüssel beendet
 den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
 um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
+
+**Schlüssel ohne Nutzerauthentisierung (bewusst).** Weder der Token-Schlüssel (`KeystoreTokenVault`) noch der
+Anfrageschlüssel (`KeystoreRequestKey`) verlangt Fingerabdruck oder PIN je Benutzung: Ausgang, Widget, Preisalarm
+und Abmeldeaufträge laufen ohne Nutzer im Hintergrund und müssen das Token lesen und jede Anfrage signieren. Eine
+Authentisierung je Benutzung hiesse, dass nichts davon arbeitet, und ein Zeitfenster nach dem Entsperren schützte
+gegen Code mit der UID der App nichts. Dagegen stehen: Der Token-Schlüssel arbeitet nur entsperrt
+(`setUnlockedDeviceRequired`, Ausnahme ohne Displaysperre siehe unten), der Anfrageschlüssel ist nicht
+exportierbar, ein kopiertes Token nützt ohne ihn nichts; dazu Rotation, 90 Tage Höchstdauer und Entwertung am
+Server. Wer Code mit der UID der App ausführt, kann beide benutzen, aber nicht vom Gerät tragen.
 
 **Logcat.** Die App schreibt nur über `core-log/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
