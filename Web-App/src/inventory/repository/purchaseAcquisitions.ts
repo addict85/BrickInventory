@@ -134,13 +134,12 @@ export async function putEntryTogether(
   quantity: number,
   accounts: number[],
 ): Promise<void> {
-  const table = SHAPES[kind].table;
-  await tx.run(`UPDATE ${table} SET quantity = quantity + $1 WHERE id = $2 AND user_id = ANY($3)`, [
+  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2 AND user_id = ANY($3)`, [
     quantity,
     toValue,
     accounts,
   ]);
-  await tx.run(`DELETE FROM ${table} WHERE id = $1 AND user_id = ANY($2)`, [fromValue, accounts]);
+  await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1 AND user_id = ANY($2)`, [fromValue, accounts]);
 }
 
 export async function setPriceEstimated(

@@ -79,9 +79,7 @@ export async function dataZip(k: ManagementContext, uid: number): Promise<Export
     return {
       size,
       writeTo: target =>
-        pipeline(fs.createReadStream(file), target, { signal: AbortSignal.timeout(SEND_DEADLINE_MS) }).finally(
-          discard,
-        ),
+        pipeline(fs.createReadStream(file), target, { signal: AbortSignal.timeout(SEND_DEADLINE_MS) }).finally(discard),
     };
   } catch (e) {
     await discard();
