@@ -70,7 +70,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   if (r.mode === 'navigate') {
     // Every page of the app starts from the same shell; the guest page and files have their own.
-    if (/^/(share|api|data|images)(/|$)/.test(url.pathname)) return;
+    if (/^\\/(share|api|data|images)(\\/|$)/.test(url.pathname)) return;
     e.respondWith(fetch(r).catch(() => caches.open(CACHE).then(c => c.match('/')).then(m => m || Response.error())));
     return;
   }

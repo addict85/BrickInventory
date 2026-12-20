@@ -20,6 +20,8 @@
  *   G  serviceWorkerScript() without the chunks of precache.json → red: “the worker keeps the app's
  *      chunks”
  *   H  the navigation branch back to `/` only → red: “offline every page of the app …” (/reset passes by)
+ *   I  (20.12.2026, measured) the pattern's `\\/` written as `\/` in the template literal → red: every test
+ *      that runs the worker (the emitted script does not parse)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
