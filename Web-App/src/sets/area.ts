@@ -9,7 +9,6 @@ import * as service from './service';
 import * as content from './content';
 import * as barcode from './barcode';
 import { setsJobKinds } from './jobs';
-import * as setsRepo from './repository/sets';
 import * as renumber from './renumber';
 import { createSetCsvImport } from './csvImport';
 import { createSetInstructions } from './instructions';
@@ -35,11 +34,11 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
     () => ({}),
     (sk: SetsContext) => ({
       setPresent: bound(sk)(acquire.setPresent),
-      setsOfAccount: bound(sk.db, setsRepo.setsOfAccount),
       acquireSet: bound(sk)(acquire.acquireSet),
       setSupplement: bound(sk)(acquire.setSupplement),
       changeSet: bound(sk)(service.changeSet),
       setsAsCsv: bound(sk)(service.setsAsCsv),
+      setsCsvChunks: bound(sk)(service.setsCsvChunks),
       readSets: bound(sk)(read.readSets),
       readSet: bound(sk)(read.readSet),
       withSetAggregate: bound(sk)(read.withSetAggregate),

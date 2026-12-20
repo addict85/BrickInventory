@@ -253,6 +253,7 @@ CREATE TABLE exchange_rates (
   CONSTRAINT exchange_rates_per_eur_check CHECK ((per_eur > (0)::numeric)),
   CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency, day)
 );
+CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 
 CREATE TABLE global_settings (
   key text NOT NULL,
@@ -851,6 +852,7 @@ CREATE TABLE price_cache (
   CONSTRAINT price_cache_set_number_condition_currency_code_key UNIQUE (set_number, condition, currency_code)
 );
 CREATE INDEX idx_price_cache_lookup ON price_cache USING btree (set_number, condition, currency_code, fetched_at DESC);
+CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 
 CREATE TABLE price_history (
   id integer NOT NULL DEFAULT nextval('price_history_id_seq'::regclass),
@@ -872,6 +874,7 @@ CREATE TABLE price_history (
 );
 CREATE UNIQUE INDEX idx_price_history_day ON price_history USING btree (set_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
 CREATE INDEX idx_price_history_set ON price_history USING btree (set_number, recorded_at);
+CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 
 CREATE TABLE qr_login_tokens (
   token text NOT NULL,
@@ -1084,6 +1087,9 @@ CREATE TRIGGER set_acquisitions_set_number BEFORE INSERT OR UPDATE OF set_number
 CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
 CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_acquisition_upd();
+CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
+CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
+CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE set_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON set_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1162,6 +1168,39 @@ CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON set_parts REFERENCING OLD T
 CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON set_parts REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
 CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON set_parts REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 
+CREATE TABLE set_valuation (
+  user_id integer NOT NULL,
+  scope text NOT NULL,
+  set_number text NOT NULL,
+  tile_price numeric,
+  tile_pnl_pct numeric,
+  tile_source text,
+  tile_value_total numeric,
+  valued jsonb NOT NULL,
+  CONSTRAINT set_valuation_pkey PRIMARY KEY (user_id, scope, set_number),
+  CONSTRAINT set_valuation_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT set_valuation_user_id_scope_fkey FOREIGN KEY (user_id, scope) REFERENCES set_valuation_state(user_id, scope) ON DELETE CASCADE
+);
+CREATE INDEX idx_set_valuation_pnl ON set_valuation USING btree (user_id, scope, tile_pnl_pct);
+CREATE INDEX idx_set_valuation_value ON set_valuation USING btree (user_id, scope, tile_value_total);
+ALTER TABLE set_valuation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE set_valuation FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON set_valuation TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON set_valuation USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
+CREATE TABLE set_valuation_state (
+  user_id integer NOT NULL,
+  scope text NOT NULL,
+  built_from text NOT NULL,
+  built_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT set_valuation_state_pkey PRIMARY KEY (user_id, scope),
+  CONSTRAINT set_valuation_state_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+ALTER TABLE set_valuation_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE set_valuation_state FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON set_valuation_state TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON set_valuation_state USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE sets (
   id integer NOT NULL DEFAULT nextval('sets_id_seq'::regclass),
   user_id integer NOT NULL,
@@ -1182,6 +1221,9 @@ CREATE TRIGGER sets_set_number BEFORE INSERT OR UPDATE OF set_number ON sets FOR
 CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
 CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
+CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
+CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
+CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sets FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON sets TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1468,6 +1510,24 @@ CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_securi
   WHERE (((l.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND (l.sub_user_id = users.id)) OR ((l.sub_user_id = ( SELECT row_security_account() AS row_security_account)) AND (l.main_user_id = users.id))))) OR (EXISTS ( SELECT 1
    FROM household_former_links f
   WHERE ((f.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
+
+CREATE TABLE valuation_price_state (
+  id integer NOT NULL DEFAULT 1,
+  v bigint NOT NULL DEFAULT 0,
+  CONSTRAINT valuation_price_state_id_check CHECK ((id = 1)),
+  CONSTRAINT valuation_price_state_pkey PRIMARY KEY (id)
+);
+
+CREATE TABLE valuation_version_user (
+  user_id integer NOT NULL,
+  v bigint NOT NULL DEFAULT 0,
+  CONSTRAINT valuation_version_user_pkey PRIMARY KEY (user_id),
+  CONSTRAINT valuation_version_user_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+ALTER TABLE valuation_version_user ENABLE ROW LEVEL SECURITY;
+ALTER TABLE valuation_version_user FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON valuation_version_user TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON valuation_version_user USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE voucher_balance_throttle (
   id smallint NOT NULL DEFAULT 1,
@@ -1774,6 +1834,49 @@ BEGIN
     SELECT user_id FROM alt UNION SELECT user_id FROM neu
   ) x WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION bump_valuation_price_state()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  UPDATE valuation_price_state SET v = v + 1 WHERE id = 1;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION bump_valuation_version_del()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  INSERT INTO valuation_version_user (user_id, v)
+  SELECT DISTINCT user_id, 1 FROM alt WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION bump_valuation_version_ins()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  INSERT INTO valuation_version_user (user_id, v)
+  SELECT DISTINCT user_id, 1 FROM neu WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION bump_valuation_version_upd()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  INSERT INTO valuation_version_user (user_id, v)
+  SELECT DISTINCT user_id, 1 FROM (SELECT user_id FROM alt UNION SELECT user_id FROM neu) x
+   WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
   RETURN NULL;
 END $function$;
 

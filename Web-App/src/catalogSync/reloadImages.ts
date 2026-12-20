@@ -7,7 +7,7 @@ import * as repo from './repository/partsEnrichment';
 import fs from 'node:fs';
 import type { PoolClient } from 'pg';
 import path from 'node:path';
-import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
+import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR, dirReady } from '../infra/appPaths';
 import { attempts } from '../infra/result';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
@@ -74,7 +74,7 @@ type MissingImage = { image_local: string; image_url: string | null; fp: string 
 
 async function _redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   try {
-    fs.mkdirSync(PART_IMAGES_DIR, { recursive: true });
+    await dirReady(PART_IMAGES_DIR);
     await _redownloadSetStatus(k, { running: true, phase: 'scanning', total: 0, done: 0, redownloaded: 0, cleared: 0 });
     const { missing, withoutPreview } = await searchMissingFiles(k);
     const thumbsCreated = await catchUpPreviews(k, withoutPreview);

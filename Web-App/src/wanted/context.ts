@@ -33,7 +33,7 @@ export const access = (db: Db) => ({
     isWanted: bound(db)(wanted.isWanted),
     transferWantedEntry: bound(db)(wanted.transferWantedEntry),
     wantedListInScope: bound(db)(wanted.wantedListInScope),
-    wantedListForExport: bound(db)(wanted.wantedListForExport),
+    wantedCsvBatches: bound(db)(wanted.wantedCsvBatches),
   },
   // Cross-reference lookups for the BrickLink wanted-list XML import (BL→RB number mapping).
   wantedList: {

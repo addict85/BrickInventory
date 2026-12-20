@@ -3,7 +3,7 @@
 import { reportError, errorMessage } from '../infra/error';
 import { asLanguage, errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
-import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
+import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
 import { attempts } from '../infra/result';
@@ -221,13 +221,12 @@ async function send(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: 
 }
 
 /** A file of its own instead of columns in sets.csv: an alert does not require owning the set. */
-export async function priceAlertsAsCsv(k: FinancesContext, uid: number): Promise<string> {
-  const rows = await repo.alertsForExport(k.db, uid);
-
-  return toCsv(
+export function priceAlertsCsvChunks(k: FinancesContext, uid: number) {
+  return csvChunks(
     ['set_number', 'condition', 'direction', 'threshold', 'currency_code'],
+    repo.alertsCsvBatches(k.db, uid),
     // Number(): otherwise "200.0000" would appear in the export.
-    rows.map(r => ({ ...r, threshold: Number(r.threshold) })),
+    r => ({ ...r, threshold: Number(r.threshold) }),
   );
 }
 

@@ -22,6 +22,7 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `biome/server-bans.grit` | Biome | kein prozessweiter Zustand über `global` oder `Proxy` | `globalThis.cache = …` |
 | `biome/silent-catch.grit` | Biome | kein stilles `catch` | `catch {}` ohne Meldung |
 | `biome/sql-in-repositories.grit` | Biome | SQL nur in Repositories und `readPort.ts` | `SELECT … FROM` in einem Dienst |
+| `biome/sync-fs.grit` | Biome | keine synchronen Dateiaufrufe (`*Sync(`) in `src/`; ausgenommen nur Code, der einmal je Prozess läuft (Liste in `biome.json`) | `fs.existsSync()` im Anfragepfad |
 | `biome/thin-routes.grit` | Biome | Routen bleiben dünn: kein `try`, keine eigene Fehlerantwort | `res.status(400).json(…)` in `routes/` |
 | `biome/transaction-body.grit` | Biome | in `k.transact` nur Abfragen über `t` | `k.db.get()` im Transaktionsrumpf |
 | `biome/ui-url-attributes.grit` | Biome | `href`, `src`, `srcset`, `action`, `formaction` in `html`-Templates nur über `safeUrl()` | `href="${link}"` |
@@ -58,6 +59,9 @@ verlangt, dass jede dort genannte Datei auch hier vorkommt.
 | `scripts/generate/contract-opaque.js` | `npm run contract` | kein Vertragsfeld ohne Schema | `z.unknown()` in einer Antwort |
 | `scripts/build-frontend.js` | `npm run build` | jeder Handler im Markup ist registriert | `data-action="x"` ohne Eintrag |
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
+| **Leistung** | | | |
+| `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
+| `lighthouserc.json`, `../.github/scripts/lighthouse.sh` | CI (`lighthouse.yml`) | angemeldet gegen die Demo: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für Galerie, Finanzen und Setdetail | ein Galeriebild ohne feste Grösse (CLS) |
 | **Typen** | | | |
 | `tsconfig.json` | `npm run typecheck` | Server streng | ein unbenutzter Parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | Oberfläche über JSDoc (`checkJs`), streng | ein falscher Feldname aus `contract.d.ts` |

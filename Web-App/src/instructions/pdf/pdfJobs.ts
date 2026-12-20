@@ -1,8 +1,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { PDF_JOB_DIR } from '../../infra/appPaths';
+import { PDF_JOB_DIR, fileExists } from '../../infra/appPaths';
 import { reportError, withoutMissingFile } from '../../infra/error';
 import { DomainError, failDomain, notFound, type Language } from '../../infra/errorTexts';
 import type { PayloadInput } from '../../jobQueue';
@@ -54,7 +53,7 @@ export async function finishedFile(k: InstructionsContext, id: string, uid: numb
   if (!job) notFound('job_not_found');
   if (job.status !== 'done') throw new DomainError('conflict', 'pdf_not_ready', undefined, { status: job.status });
   const file = pdfFilePath(id);
-  if (!file || !fs.existsSync(file)) failDomain('gone', 'pdf_not_available');
+  if (!file || !(await fileExists(file))) failDomain('gone', 'pdf_not_available');
   return file;
 }
 

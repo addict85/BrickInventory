@@ -37,6 +37,12 @@ export function watchImages() {
     ev => {
       const el = ev.target;
       if (!(el instanceof HTMLImageElement)) return;
+      // A WebP preview that failed: the JPEG/PNG in src is the fallback, and every later step changes src.
+      if (el.getAttribute('srcset')) {
+        el.removeAttribute('srcset');
+        delete el.dataset.srcset;
+        return;
+      }
       if (retryNearView(el) || retryOnce(el)) return;
 
       if (el.dataset.onerror === 'keep') {

@@ -219,16 +219,3 @@ export function deletePartRowById(tx: DbInterface, id: number) {
 export function updatePartRowColor(tx: DbInterface, colorId: number, id: number) {
   return tx.run('UPDATE parts SET color_id = $1 WHERE id = $2', [colorId, id]);
 }
-
-export function manualPartsOfAccount(db: DbInterface, uid: number) {
-  return db.all<{ part_number: string; color_id: number }>(
-    "SELECT part_number, color_id FROM parts WHERE user_id = $1 AND source = 'manual'",
-    [uid],
-  );
-}
-
-export function manualMinifigsOfAccount(db: DbInterface, uid: number) {
-  return db.all<{ fig_number: string }>("SELECT fig_number FROM minifigs WHERE user_id = $1 AND source = 'manual'", [
-    uid,
-  ]);
-}

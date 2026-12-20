@@ -45,6 +45,29 @@ function csvField(v: unknown) {
   return s;
 }
 
+/** toCsv() for rows that arrive in batches (cursorBatches): one chunk of text per batch, the same quoting. */
+export async function* csvChunks<R extends Record<string, unknown>>(
+  headers: string[],
+  batches: AsyncIterable<R[]>,
+  map: (row: R) => Record<string, unknown> = row => row,
+): AsyncGenerator<string, void, undefined> {
+  yield headers.join(',') + '\r\n';
+  for await (const rows of batches)
+    yield rows
+      .map(row => {
+        const mapped = map(row);
+        return headers.map(h => csvField(mapped[h])).join(',') + '\r\n';
+      })
+      .join('');
+}
+
+/** The chunks joined, for a caller that needs the whole file. */
+export async function csvText(chunks: AsyncIterable<string>): Promise<string> {
+  let text = '';
+  for await (const chunk of chunks) text += chunk;
+  return text;
+}
+
 export function toCsv(headers: string[], rows: Record<string, unknown>[]) {
   const lines = [headers.join(',')];
   for (const row of rows) {

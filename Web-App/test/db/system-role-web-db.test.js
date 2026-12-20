@@ -80,6 +80,8 @@ const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),
   admin_log: 'SELECT, INSERT',
   parts_version_user: 'SELECT, INSERT, UPDATE',
+  valuation_version_user: 'SELECT, INSERT, UPDATE',
+  valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',
   minifigs: '(fig_number)',

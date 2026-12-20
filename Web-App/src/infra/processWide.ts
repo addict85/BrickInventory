@@ -25,6 +25,7 @@ export const REASONS = {
   attestationRoots: 'certificate roots from the configuration, the same for every access',
   indexHtml: 'index.html is on disk once; the design is remembered briefly instead of asked per page',
   metrics: 'counters and series of this process: every process is scraped on its own (/metrics)',
+  dataDirs: 'folders on this machine’s disk: created once, whichever access writes into them',
   placeholderImage:
     'content of a file in the web root, the same for every access and needed dozens of times while scrolling',
 } as const;

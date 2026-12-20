@@ -17,6 +17,7 @@ import { closeAccountSlots, shareAccountSlots } from './src/http/accountLimit';
 import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
 import { inSystemContext } from './src/infra/accountContext';
+import { createDataDirs } from './src/infra/appPaths';
 
 // The earliest statement after the hoisted imports: every later log line comes out as JSON.
 installLog();
@@ -148,6 +149,7 @@ async function start(): Promise<void> {
     log.error('   Check PostgreSQL connection settings (PGHOST, PGUSER, PGPASSWORD, PGDATABASE)');
     process.exit(1);
   }
+  await createDataDirs().catch(logAndContinue('start:data-dirs'));
   logToDatabase(access.pool);
   registerCollectors(access, services.jobAdmin);
   if (!web && k.metricsPort) startMetricsServer(k.metricsPort, k.metricsToken);

@@ -38,8 +38,8 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
       entryAtSameTag: bound(k)(acquisitions.purchaseAtSameTag),
       setEstimatedPrice: bound(k)(acquisitions.setEstimatedPrice),
       acquisitionsInAccountCurrency: bound(k)(acquisitions.acquisitionsInAccountCurrency),
-      partsAsCsv: bound(k)(inventoryExportService.partsCsv),
-      minifigsAsCsv: bound(k)(inventoryExportService.minifigsCsv),
+      partsCsvChunks: bound(k)(inventoryExportService.partsCsvChunks),
+      minifigsCsvChunks: bound(k)(inventoryExportService.minifigsCsvChunks),
       usingSets: bound(k)(sharedService.usingSets),
       deleteManual: bound(k)(sharedService.deleteManual),
       setContent: {
@@ -50,8 +50,6 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
       },
       manual: {
         createRow: bound(k)(content.createRow),
-        partsOfAccount: bound(k)(content.partsOfAccount),
-        minifigsOfAccount: bound(k)(content.minifigsOfAccount),
         recolorPartRow: bound(k)(content.recolorPartRow),
       },
       setManualCondition: bound(k)(sharedService.setManualCondition),

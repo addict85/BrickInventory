@@ -47,8 +47,8 @@ function numericAsNumber(v: string | null): number | null {
 const EXACT_UNTIL = Number.MAX_SAFE_INTEGER / 10_000;
 pgTypes.setTypeParser(pgTypes.builtins.NUMERIC, numericAsNumber);
 
-// At most two processes (web and jobs) with 15 connections each: far below
-// max_connections, with room for tools and the CSV import process.
+// A process holds at most this many connections across all its pools (runtime, system, system web), so two
+// processes (web and jobs) stay at 30, far below max_connections, with room for tools and the CSV import.
 const DEFAULT_POOL = 15;
 /** Pool timings no installation had a reason to change, so .env no longer offers them. connectMs is what the
  * image always set (5 s): a database that does not answer sooner is down. A hanging transaction ends after
@@ -145,9 +145,21 @@ export interface Db extends DbInterface, Access<Db> {
 // SQL goes to PostgreSQL unchanged.
 
 /** Pool of the runtime role and, if configured, of the system roles. */
+/** Splits the process budget `total` over the runtime pool and `beside` pools of the system roles. The
+ * system frames are short (sign-in tables, job bookkeeping), so each gets a fifth, at least 2; the runtime
+ * role carries the requests and keeps the rest. Together they never exceed `total` (from 6 up). */
+function poolShares(total: number, beside: number): { runtime: number; system: number } {
+  if (!beside) return { runtime: total, system: 0 };
+  const system = Math.max(2, Math.floor(total / 5));
+  return { runtime: Math.max(2, total - beside * system), system };
+}
+
+const withMax = (c: PoolConfig, max: number): PoolConfig => ({ ...c, max, min: Math.min(c.min ?? 0, max) });
+
 function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool: Pool } {
+  const shares = poolShares(k.pool.max ?? DEFAULT_POOL, (k.system ? 1 : 0) + (k.systemWeb ? 1 : 0));
   // Pipeline: query() sends BEGIN with context, query and COMMIT at once, one round trip instead of three.
-  const pool = new Pool({ ...k.connection, ...k.pool, pipeline: true });
+  const pool = new Pool({ ...k.connection, ...withMax(k.pool, shares.runtime), pipeline: true });
   // Without a listener, the drop of an idle connection would bring down the process.
   pool.on('error', err => {
     log.error('[db-pool] idle client error:', err.message);
@@ -155,7 +167,7 @@ function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool
   const others: Pool[] = [];
   const beside = (c: PoolConfig | null | undefined, name: string, otherwise: Pool): Pool => {
     if (!c) return otherwise;
-    const p = new Pool({ ...k.pool, ...c });
+    const p = new Pool({ ...withMax(k.pool, shares.system), ...c });
     p.on('error', err => log.error(`[db-pool] idle client error (${name}):`, err.message));
     others.push(p);
     return p;

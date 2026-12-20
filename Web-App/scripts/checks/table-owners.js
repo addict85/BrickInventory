@@ -67,6 +67,10 @@ const OWNERS = {
     'price_cache',
     'price_history',
     'exchange_rates',
+    'valuation_price_state',
+    'valuation_version_user',
+    'set_valuation_state',
+    'set_valuation',
   ],
   'src/inventory': [
     'minifig_acquisitions',

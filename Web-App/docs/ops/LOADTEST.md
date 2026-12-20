@@ -21,6 +21,20 @@ Die Ausgabe hat drei Teile:
 Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
 `parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
 
+## Latenzbudget (`--latency`)
+
+```sh
+npm run build
+TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --parts-per-set 20 --latency
+```
+
+füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, manuelle Teile mit Käufen, Preisverlauf)
+und misst je Endpunkt das p95 aus `runs` aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf:
+Galerie, Galerie nach Wert (erste und tiefe Seite), GuV, Finanzübersicht und Datenexport. Über
+einem Wert aus `scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter
+gleichzeitigen Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`).
+Die Werte haben Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
+
 ## Leistungsbudget (seit 18.12.2026)
 
 `test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, ein Nutzer,

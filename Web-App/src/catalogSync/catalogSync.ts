@@ -3,8 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { withVersion } from '../contract/setNumber';
 import { logAndContinue, reportError } from '../infra/error';
 import path from 'node:path';
-import fs from 'node:fs';
-import { PART_IMAGES_DIR as IMG_DIR } from '../infra/appPaths';
+import { PART_IMAGES_DIR as IMG_DIR, dirReady, fileExists } from '../infra/appPaths';
 import { NO_COLOR } from '../contract/input';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
@@ -17,10 +16,10 @@ async function partImageFile(
   const imgFile = `${p.part_number}_${p.color_id ?? NO_COLOR}.jpg`;
   const dest = path.join(IMG_DIR, imgFile);
   const rel = `/images/parts/${imgFile}`;
-  if (fs.existsSync(dest)) return rel;
+  if (await fileExists(dest)) return rel;
   await k.externalSources.throttle.background.waitForSlot();
   await k.externalSources.sources.downloadFile(p.image_url, dest).catch(logAndContinue('catalog-sync:download-file'));
-  if (!fs.existsSync(dest)) return null;
+  if (!(await fileExists(dest))) return null;
   await k.images.createPreview(rel).catch(logAndContinue('catalog-sync:create-preview'));
   return rel;
 }
@@ -45,7 +44,7 @@ async function syncSetCatalog(k: CatalogSyncContext, setNumber: string) {
   if (!parts.length) {
     return;
   }
-  fs.mkdirSync(IMG_DIR, { recursive: true });
+  await dirReady(IMG_DIR);
 
   for (const p of parts) {
     const imageLocal = await partImageFile(k, p);

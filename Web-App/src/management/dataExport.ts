@@ -1,6 +1,7 @@
 /** Backup of the settings (JSON) and the inventory data (ZIP with CSVs), plus
  * importing a settings file. The routes only pass through. */
-import type { Writable } from 'node:stream';
+import { Readable, type Writable } from 'node:stream';
+import * as repo from './repository/management';
 import type { z } from 'zod';
 import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../settings';
 import { DAILY_JOBS } from './timesOfDay';
@@ -26,54 +27,74 @@ export async function exportConfig(k: ManagementContext, uid: number, admin: boo
   };
 }
 
-/** Everything in the same archive: the configuration exports cannot carry inventory data. */
+/** Everything in the same archive: the configuration exports cannot carry inventory data. One transaction,
+ * so the five files show the same moment; the rows stream from cursors into the archive and from there to the
+ * client, so neither the rows nor the files lie whole in memory. */
 export async function dataZip(
   k: ManagementContext,
   uid: number,
   target: Writable,
   atError: (e: Error) => void,
 ): Promise<void> {
-  const [setsCsv, partsCsv, figsCsv, noteCsv, alarmCsv] = await Promise.all([
-    k.sets.setsAsCsv(uid),
-    k.inventory.partsAsCsv(uid),
-    k.inventory.minifigsAsCsv(uid),
-    k.wanted.wantedListCsv(uid),
-    k.priceAlerts.priceAlertsAsCsv(uid),
-  ]);
-  await zipCsvs(
-    {
-      'sets.csv': setsCsv,
-      // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
-      'teile.csv': partsCsv,
-      'minifiguren.csv': figsCsv,
-      // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
-      'merkliste.csv': noteCsv,
-      'preisalarme.csv': alarmCsv,
-    },
-    target,
-    atError,
-  );
+  try {
+    await k.transact(async t => {
+      // A slow download keeps the transaction waiting on the client between two fetches.
+      await repo.allowSlowReader(t.db);
+      await zipCsvs(
+        {
+          'sets.csv': t.sets.setsCsvChunks(uid),
+          // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
+          'teile.csv': t.inventory.partsCsvChunks(uid),
+          'minifiguren.csv': t.inventory.minifigsCsvChunks(uid),
+          // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
+          'merkliste.csv': t.wanted.wantedListCsvChunks(uid),
+          'preisalarme.csv': t.priceAlerts.priceAlertsCsvChunks(uid),
+        },
+        target,
+      );
+    });
+  } catch (e) {
+    atError(e instanceof Error ? e : new Error(String(e)));
+  }
 }
 
-/** Each CSV with a byte order mark: without it Excel reads the umlauts as Latin-1. */
-export async function zipCsvs(
-  files: Record<string, string>,
-  target: Writable,
-  atError: (e: Error) => void,
-): Promise<void> {
+/** Level 6: CSV compresses almost as well as at 9, at a fraction of the CPU of the shared process. */
+const ZIP_LEVEL = 6;
+
+async function* withBom(chunks: AsyncIterable<string>): AsyncGenerator<string, void, undefined> {
+  // Without it Excel reads the umlauts as Latin-1.
+  yield '\uFEFF';
+  yield* chunks;
+}
+
+/** One entry after the other, each pulled from its source only as fast as the target takes it. Rejects on
+ * the first error of a source or the archive; archiver alone would then wait for an end that never comes. */
+async function zipCsvs(files: Record<string, AsyncIterable<string>>, target: Writable): Promise<void> {
   // archiver 8 is an ES module; from CommonJS only require() works, no import.
   const { ZipArchive } = require('archiver') as { ZipArchive: new (o: object) => ZipArchiveHandle };
-  const archive = new ZipArchive({ zlib: { level: 9 } });
-  archive.on('error', atError);
+  const archive = new ZipArchive({ zlib: { level: ZIP_LEVEL } });
+  let fail: (e: Error) => void = () => {};
+  const failed = new Promise<never>((_, reject) => {
+    fail = reject;
+  });
+  archive.on('error', fail);
   archive.pipe(target);
-  for (const [name, content] of Object.entries(files)) archive.append('\uFEFF' + content, { name });
-  await archive.finalize();
+  for (const [name, chunks] of Object.entries(files)) {
+    const source = Readable.from(withBom(chunks), { objectMode: false });
+    source.once('error', (e: Error) => {
+      archive.abort();
+      fail(e);
+    });
+    archive.append(source, { name });
+  }
+  await Promise.race([archive.finalize(), failed]);
 }
 
 interface ZipArchiveHandle {
   on(e: 'error', f: (e: Error) => void): void;
   pipe(out: Writable): void;
-  append(content: string, o: { name: string }): void;
+  append(content: Readable, o: { name: string }): void;
+  abort(): void;
   finalize(): Promise<void>;
 }
 

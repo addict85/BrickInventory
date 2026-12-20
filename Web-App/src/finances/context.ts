@@ -15,6 +15,7 @@ import * as priceRun from './repository/priceRun';
 import * as priceHistory from './repository/priceHistory';
 import * as setValueOf from './repository/setValue';
 import * as exchangeRates from './repository/exchangeRates';
+import * as valuationState from './repository/valuationState';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices, BricklinkServices } from '../catalog';
@@ -51,6 +52,12 @@ const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
   profitLoss: {
     marketPricesNowAndFirst: bound(db)(profitLoss.marketPricesNowAndFirst),
   },
+  valuationStore: {
+    state: bound(db)(valuationState.valuationState),
+    lock: bound(db)(valuationState.lockValuation),
+    store: bound(db)(valuationState.storeValuation),
+    stored: bound(db)(valuationState.storedValuations),
+  },
   marketPrices: {
     setPriceFromCache: bound(db)(marketPrices.setPriceFromCache),
     minifigsPricesFromCache: bound(db)(marketPrices.minifigsPricesFromCache),
@@ -80,7 +87,7 @@ const priceAccess = (db: Db) => ({
     setAlarmBack: bound(db)(priceAlerts.setAlarmBack),
     resolveAlarmFrom: bound(db)(priceAlerts.resolveAlarmFrom),
     setNameFromMaster: bound(db)(priceAlerts.setNameFromMaster),
-    alertsForExport: bound(db)(priceAlerts.alertsForExport),
+    alertsCsvBatches: bound(db)(priceAlerts.alertsCsvBatches),
   },
   priceCache: {
     deleteAllSetPrices: bound(db)(priceCache.deleteAllSetPrices),

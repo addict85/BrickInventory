@@ -16,7 +16,7 @@ export function createWanted(a: WantedDependencies, inspect?: Inspect<WantedCont
       moveWantedItem: bound(k)(wantedService.moveWantedItem),
       wantedItemsOf: bound(k)(wantedService.wantedItemsOf),
       fulfillWantedItem: bound(k)(wantedService.fulfillWantedItem),
-      wantedListCsv: bound(k)(wantedService.wantedListCsv),
+      wantedListCsvChunks: bound(k)(wantedService.wantedListCsvChunks),
       pricesForBothConditions: bound(k)(wantedService.pricesForBothConditions),
       importWantedListCsv: bound(k)(wantedService.importWantedListCsv),
       importWantedList: bound(k)(wantedListService.importWantedList),

@@ -109,6 +109,24 @@
       ]
     },
     {
+      "path": "./biome/sync-fs.grit",
+      "includes": [
+        "src/**",
+        "!src/infra/appPaths.ts",
+        "!src/infra/configEnvironment.ts",
+        "!src/infra/appVersion.ts",
+        "!src/infra/secret.ts",
+        "!src/infra/assetStamp.ts",
+        "!src/infra/targetAddress.ts",
+        "!src/profile/indexHtml.ts",
+        "!src/account/credentials/startPassword.ts",
+        "!src/account/credentials/passwordRule.ts",
+        "!src/account/credentials/hashLimit.ts",
+        "!src/account/credentials/bcryptPool.ts",
+        "!src/account/credentials/bcryptWorker.ts"
+      ]
+    },
+    {
       "path": "./biome/thin-routes.grit",
       "includes": ["routes/**"]
     },

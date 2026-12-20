@@ -1,10 +1,11 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import PDFDocument from 'pdfkit';
-import { INSTRUCTIONS_DIR } from '../infra/appPaths';
+import { INSTRUCTIONS_DIR, dirReady } from '../infra/appPaths';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { reportError, logAndContinue } from '../infra/error';
+import { reportError } from '../infra/error';
+import { checkAbort, type JobRun, type Payload } from '../jobQueue';
+import { imagePdfInThread } from './pdf/pdfDrawing';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
@@ -48,16 +49,38 @@ export async function deleteInstructions(k: InstructionsContext, setNumber: stri
   return k.instructions.deleteInstructionsForSet(withVersion(setNumber));
 }
 
+const brickinstructionsHeaders = (pageUrl: string) => ({
+  'User-Agent': 'Mozilla/5.0 (compatible; BrickManager/3.0)',
+  Referer: pageUrl,
+});
+const pageImageUrl = (baseUrl: string, page: number) => `${baseUrl}/${String(page).padStart(3, '0')}.jpg`;
+
 // One find for creating and searching.
 async function brickinstructionsFund(k: InstructionsContext, n: string) {
   const baseNum = pathSegment(withoutVersion(n));
   const folder = String(Math.floor(parseInt(baseNum, 10) / 1000) * 1000).padStart(5, '0');
   const baseUrl = `https://lego.brickinstructions.com/instructions/${folder}/${baseNum}`;
   const pageUrl = `https://lego.brickinstructions.com/lego_instructions/set/${baseNum}/`;
-  const hdrs = { 'User-Agent': 'Mozilla/5.0 (compatible; BrickManager/3.0)', Referer: pageUrl };
-  const probe = await k.externalSources.sources.instructionImage(`${baseUrl}/001.jpg`, hdrs, 3000);
+  const hdrs = brickinstructionsHeaders(pageUrl);
+  const probe = await k.externalSources.sources.instructionImage(pageImageUrl(baseUrl, 1), hdrs, 3000);
   if (probe.status !== 200 || !probe.buffer || probe.buffer.length <= 500) return null;
-  return { baseUrl, pageUrl, hdrs, firstImage: probe.buffer };
+  return { baseUrl, pageUrl };
+}
+
+/** The file names of a set's BrickInstructions PDF. */
+function brickinstructionsTarget(n: string) {
+  const pdfName = `${n.replace(/[^a-z0-9-]/gi, '_')}_brickinstructions.pdf`;
+  return { pdfDest: path.join(INSTRUCTIONS_DIR, pdfName), relPath: `/data/instructions/${pdfName}` };
+}
+
+/** Up to 99 pages with spacing take minutes: a job of their own (instruction_pdf), so a restart or a
+ * second process neither loses nor doubles the work, and the queue keeps the spacing to the source. */
+function enqueueImagePdf(k: InstructionsContext, n: string, baseUrl: string, pageUrl: string) {
+  return k.jobQueue.enqueue(
+    'instruction_pdf',
+    { set_number: n, base_url: baseUrl, page_url: pageUrl },
+    { key: `instruction_pdf:${n}`, maxAttempts: 3 },
+  );
 }
 
 export async function scrapeInstructionsFromFallback(k: InstructionsContext, setNumber: string) {
@@ -69,20 +92,9 @@ export async function scrapeInstructionsFromFallback(k: InstructionsContext, set
   try {
     const fund = await brickinstructionsFund(k, n);
     if (fund) {
-      const { baseUrl, pageUrl, hdrs } = fund;
-      const instrDir = INSTRUCTIONS_DIR;
-      fs.mkdirSync(instrDir, { recursive: true });
-      const safeBase = n.replace(/[^a-z0-9-]/gi, '_');
-      const pdfName = `${safeBase}_brickinstructions.pdf`;
-      const pdfDest = path.join(instrDir, pdfName);
-      const relPath = `/data/instructions/${pdfName}`;
       const desc = `Anleitung ${n} (BrickInstructions)`;
-      await k.instructions.rememberInstruction(n, pageUrl, desc, null);
-      setImmediate(() => {
-        void collectAndBuildPDF(k, baseUrl, hdrs, fund.firstImage, pdfDest, relPath, n).catch(
-          logAndContinue('instructions:collectAndBuildPDF'),
-        );
-      });
+      await k.instructions.rememberInstruction(n, fund.pageUrl, desc, null);
+      await enqueueImagePdf(k, n, fund.baseUrl, fund.pageUrl);
       log.info(`[brickinstructions] Fallback triggered for ${n}`);
       return 1;
     }
@@ -96,9 +108,8 @@ export async function scrapeInstructionsFromFallback(k: InstructionsContext, set
 type InstructionSource = {
   url: string;
   description?: string | null | undefined;
+  /** Image pages at BrickInstructions; `url` is then their page. */
   brickinstructions_base?: string;
-  brickinstructions_hdrs?: Record<string, string>;
-  brickinstructions_first?: Buffer;
 };
 
 /** The primary source could not be asked and no other one found anything: "none found" would be a
@@ -180,7 +191,7 @@ async function bdpFallback(k: InstructionsContext, n: string, ownTick: boolean):
     const safeBase = n.replace(/[^a-z0-9-]/gi, '_');
     const pdfName = `${safeBase}_bdp.pdf`;
     const instrDir = INSTRUCTIONS_DIR;
-    fs.mkdirSync(instrDir, { recursive: true });
+    await dirReady(instrDir);
     const pdfDest = path.join(instrDir, pdfName);
     const relPath = `/data/instructions/${pdfName}`;
     const ok = await k.externalSources.sources.downloadFile(bdpUrl, pdfDest, undefined, PDF_START);
@@ -202,13 +213,10 @@ async function brickinstructionsSource(k: InstructionsContext, n: string): Promi
   try {
     const fund = await brickinstructionsFund(k, n);
     if (!fund) return null;
-    const { baseUrl, pageUrl, hdrs } = fund;
     return {
-      url: pageUrl,
+      url: fund.pageUrl,
       description: `Anleitung ${n} (BrickInstructions)`,
-      brickinstructions_base: baseUrl,
-      brickinstructions_hdrs: hdrs,
-      brickinstructions_first: fund.firstImage,
+      brickinstructions_base: fund.baseUrl,
     };
   } catch (e) {
     // Exception: the search then shows the remaining sources; null here means "no preview".
@@ -217,27 +225,19 @@ async function brickinstructionsSource(k: InstructionsContext, n: string): Promi
   }
 }
 
-/** Image pages from BrickInstructions are turned into a PDF in the background. */
+/** Image pages from BrickInstructions become a PDF in their own job (instruction_pdf). */
 async function saveInstructions(k: InstructionsContext, n: string, instrList: InstructionSource[]): Promise<number> {
   const instrDir = INSTRUCTIONS_DIR;
-  fs.mkdirSync(instrDir, { recursive: true });
+  await dirReady(instrDir);
   let saved = 0;
   for (let i = 0; i < instrList.length; i++) {
     const instr = instrList[i];
     if (!instr?.url) continue;
     const safeBase = n.replace(/[^a-z0-9-]/gi, '_');
-    if (instr.brickinstructions_base && instr.brickinstructions_hdrs && instr.brickinstructions_first) {
-      const pdfName = `${safeBase}_brickinstructions.pdf`;
-      const pdfDest = path.join(instrDir, pdfName);
-      const relPath = `/data/instructions/${pdfName}`;
+    if (instr.brickinstructions_base) {
       await k.instructions.rememberInstruction(n, instr.url, instr.description ?? null, null);
+      await enqueueImagePdf(k, n, instr.brickinstructions_base, instr.url);
       saved++;
-      const { brickinstructions_base: basis, brickinstructions_hdrs: header, brickinstructions_first: first } = instr;
-      setImmediate(() => {
-        void collectAndBuildPDF(k, basis, header, first, pdfDest, relPath, n).catch(
-          logAndContinue('instructions:collectAndBuildPDF'),
-        );
-      });
       continue;
     }
     const safeName = `${safeBase}_${i + 1}.pdf`;
@@ -252,75 +252,59 @@ async function saveInstructions(k: InstructionsContext, n: string, instrList: In
   return saved;
 }
 
-async function collectAndBuildPDF(
+const MAX_PAGES = 99;
+/** Spacing between two page fetches: the source is a small site that blocks bursts. */
+const PAGE_SPACING_MS = 500;
+
+/** Each page goes to disk as it arrives; at most one image is in memory. The first missing page ends
+ * the instructions. @returns the page files in order */
+async function fetchPages(k: InstructionsContext, n: Payload<'instruction_pdf'>, dir: string, run?: JobRun) {
+  const hdrs = brickinstructionsHeaders(n.page_url);
+  const pages: string[] = [];
+  for (let p = 1; p <= MAX_PAGES; p++) {
+    checkAbort(run);
+    if (p > 1) await sleep(PAGE_SPACING_MS);
+    const r = await k.externalSources.sources
+      .instructionImage(pageImageUrl(n.base_url, p), hdrs, 8000)
+      .catch((e: unknown) => {
+        // Exception: a failed page ends the instructions like a missing one; the pages so far still count.
+        reportError(`instructions:page ${n.set_number} ${p}`, e);
+        return null;
+      });
+    if (r?.status !== 200 || !r.buffer || r.buffer.length < 500) break;
+    const file = path.join(dir, `${String(p).padStart(3, '0')}.jpg`);
+    await fs.promises.writeFile(file, r.buffer);
+    pages.push(file);
+    await run?.progress?.({ done: p, total: MAX_PAGES });
+  }
+  return pages;
+}
+
+/** The job instruction_pdf. Written beside the target and renamed: a reader never gets half a PDF, and a
+ * leftover file (cut off, or unreadable because another uid wrote it) is replaced instead of counting as done. */
+export async function buildInstructionPdf(
   k: InstructionsContext,
-  baseUrl: string,
-  hdrs: Record<string, string>,
-  firstPageBuf: Buffer,
-  pdfDest: string,
-  relPath: string,
-  setNumber: string,
-) {
-  const imageBuffers = [firstPageBuf];
-  for (let p = 2; p <= 99; p++) {
-    await sleep(500);
-    try {
-      const r = await k.externalSources.sources.instructionImage(
-        `${baseUrl}/${String(p).padStart(3, '0')}.jpg`,
-        hdrs,
-        8000,
-      );
-      if (r.status !== 200 || !r.buffer || r.buffer.length < 500) break;
-      imageBuffers.push(r.buffer);
-    } catch (_) {
-      break;
-    }
-  }
-  log.info(`  Building PDF for ${setNumber}: ${imageBuffers.length} pages`);
-  await sleep(100);
-  const ok = await buildImagePDF_fromBuffers(imageBuffers, pdfDest);
-  if (ok) {
-    await k.instructions.setInstructionFile(relPath, setNumber);
-    log.info(`  ✅ PDF ready for ${setNumber}`);
-  }
-}
-
-/** Written beside the target and renamed: a reader never gets half a PDF, and a leftover file
- * (cut off, or unreadable because another uid wrote it) is replaced instead of counting as done. */
-async function buildImagePDF_fromBuffers(imgBuffers: Buffer[], destPath: string): Promise<boolean> {
-  const pdf = await pdfFromImages(imgBuffers);
-  if (!pdf) return false;
-  const part = `${destPath}.${crypto.randomBytes(4).toString('hex')}.part`;
+  n: Payload<'instruction_pdf'>,
+  run?: JobRun,
+): Promise<void> {
+  const { pdfDest, relPath } = brickinstructionsTarget(n.set_number);
+  await dirReady(INSTRUCTIONS_DIR);
+  const work = `${pdfDest}.${crypto.randomBytes(4).toString('hex')}`;
+  const pagesDir = `${work}.pages`;
+  const part = `${work}.part`;
+  await fs.promises.mkdir(pagesDir);
   try {
-    await fs.promises.writeFile(part, pdf);
-    await fs.promises.rename(part, destPath);
-    return true;
-  } catch (e) {
-    reportError('instructions:write-pdf', e);
-    await fs.promises.rm(part, { force: true });
-    return false;
+    const pages = await fetchPages(k, n, pagesDir, run);
+    if (!pages.length) return;
+    log.info(`  Building PDF for ${n.set_number}: ${pages.length} pages`);
+    await imagePdfInThread(pages, part);
+    await fs.promises.rename(part, pdfDest);
+    await k.instructions.setInstructionFile(relPath, n.set_number);
+    log.info(`  PDF ready for ${n.set_number}`);
+  } finally {
+    await Promise.all([
+      fs.promises.rm(pagesDir, { recursive: true, force: true }),
+      fs.promises.rm(part, { force: true }),
+    ]);
   }
-}
-
-function pdfFromImages(imgBuffers: Buffer[]): Promise<Buffer | null> {
-  return new Promise(resolve => {
-    try {
-      const doc = new PDFDocument({ autoFirstPage: false, margin: 0 });
-      const chunks: Buffer[] = [];
-      doc.on('data', (d: Buffer) => chunks.push(d));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', () => resolve(null));
-      for (const buf of imgBuffers) {
-        try {
-          doc.addPage({ size: 'A4', layout: 'landscape', margin: 0 });
-          doc.image(buf, 0, 0, { fit: [doc.page.width, doc.page.height], align: 'center', valign: 'center' });
-        } catch (e) {
-          reportError('instructions:image', e);
-        }
-      }
-      doc.end();
-    } catch (_) {
-      resolve(null);
-    }
-  });
 }

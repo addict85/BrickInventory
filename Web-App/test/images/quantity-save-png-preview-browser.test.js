@@ -7,7 +7,7 @@
  *      saved on immediate close” (mQtyInc lost). Without the observer alone it stays green:
  *      the save then comes 400 ms later, it only makes it immediate.
  *   B  deliverImage() without the type from previewType() → red: “preview of a transparent PNG …” (image/jpeg)
- *   C  writePreview() without the check isOpaque → red: same place (opaque inside, 255)
+ *   C  decodeFitted() (src/images/thumbs.ts) with `opaque` always true → red: same place (opaque inside, 255)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.

@@ -132,7 +132,7 @@ export function buildWantedRouter(d: WantedDeps) {
     return { ...r };
   });
 
-  /** The counterpart of wantedListCsv(). */
+  /** The counterpart of wantedListCsvChunks(). */
   router.endpoint('POST /api/v2/wanted/import/csv', accountGate('upload'), csvReceive.single('file'), async req => {
     if (!req.file) failDomain('invalid', 'no_file');
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);

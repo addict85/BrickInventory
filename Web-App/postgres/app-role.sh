@@ -235,6 +235,8 @@ set_parts: rows
 shared_instructions: rows
 subsets_cache: rows
 parts_version_user: SELECT, INSERT, UPDATE
+valuation_version_user: SELECT, INSERT, UPDATE
+valuation_price_state: SELECT, UPDATE
 parts: SELECT (part_number, source)
 minifigs: SELECT (fig_number)
 sets: SELECT (set_number)

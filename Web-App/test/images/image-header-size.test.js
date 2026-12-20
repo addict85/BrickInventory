@@ -72,13 +72,13 @@ test('readableImage: too short, unknown, without size, too large', async t => {
   assert.equal(await G.readableImage(file('bombe.png', png(10_000, 10_000))), false);
 });
 
-test('imageFilePresent: an empty download counts as missing', t => {
+test('imageFilePresent: an empty download counts as missing', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'image-present-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.writeFileSync(path.join(dir, 'leer.jpg'), Buffer.alloc(5));
   fs.writeFileSync(path.join(dir, 'gut.jpg'), Buffer.alloc(20));
-  assert.equal(G.imageFilePresent(path.join(dir, 'leer.jpg')), false);
-  assert.equal(G.imageFilePresent(path.join(dir, 'gut.jpg')), true);
-  assert.equal(G.imageFilePresent(dir), false, 'a directory is no image');
-  assert.equal(G.imageFilePresent(path.join(dir, 'fehlt.jpg')), false);
+  assert.equal(await G.imageFilePresent(path.join(dir, 'leer.jpg')), false);
+  assert.equal(await G.imageFilePresent(path.join(dir, 'gut.jpg')), true);
+  assert.equal(await G.imageFilePresent(dir), false, 'a directory is no image');
+  assert.equal(await G.imageFilePresent(path.join(dir, 'fehlt.jpg')), false);
 });

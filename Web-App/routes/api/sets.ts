@@ -82,8 +82,8 @@ export function buildSetsRouter(d: SetsDeps) {
   });
 
   router.endpoint('GET /api/v2/sets', async req => {
-    // Without page_size the list stays unlimited on purpose — for scripts and
-    // older app versions.
+    // Without page_size older apps and scripts get up to SET_UNPAGED_LIMIT rows; `total` then names
+    // how many matched, so a cut list is visible.
     const r = await d.sets.readSets(viewOf(req), req.queryArgs);
     // Whole, so a field readSets adds (next_cursor of the keyset pages) reaches the client.
     return { count: r.sets.length, ...r };

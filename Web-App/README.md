@@ -191,8 +191,10 @@ volumes:
 Bilder brauchen **kein eigenes Volume**: Sie liegen unter `data/images/`
 (Sets in `data/images/sets/`, Teile in `data/images/parts/`, Minifiguren in
 `data/images/minifigs/`), Vorschaubilder
-jeweils als `<name>_thumb.jpg` daneben. Ein Backup von `data/` erfasst damit
-alles.
+jeweils daneben: `<name>_thumb.jpg` (200 px, JPEG oder PNG, für ältere Apps und als
+Rückfall) sowie `<name>_thumb.webp` und `<name>_thumb-400.webp` (200 und 400 px, die
+der Browser je nach Bildschirm wählt). Fehlende WebP-Fassungen erzeugt der Server beim
+ersten Abruf nach. Ein Backup von `data/` erfasst damit alles.
 
 ### Datenbankpasswörter
 `scripts/ops/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
@@ -267,13 +269,16 @@ Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
 
 ### DB-Pool-Größe anpassen
-Normalerweise **nicht nötig**: Jeder Verbindungspool hält höchstens 15 Verbindungen
-(`DEFAULT_POOL` in `db/database.ts`). Ein Prozess hat einen Pool je Datenbankrolle, die er
-nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen sie einen). Wer
-mehr oder weniger braucht, etwa bei einem kleinen `max_connections`, setzt den Wert in
-`.env`; `compose.yaml` reicht ihn an `app` und `jobs` weiter:
+Normalerweise **nicht nötig**: Ein Prozess hält über alle seine Verbindungspools zusammen
+höchstens 15 Verbindungen (`DEFAULT_POOL` in `db/database.ts`). Er hat einen Pool je
+Datenbankrolle, die er nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen
+sie einen). Jede Systemrolle erhält davon einen Fünftel (mindestens 2), die Laufzeitrolle den
+Rest (`poolShares()`): bei 15 und zwei Systemrollen 9 + 3 + 3. Mit `app` und `jobs` sind es
+also höchstens 30 Verbindungen. Wer mehr oder weniger braucht, etwa bei einem kleinen
+`max_connections`, setzt den Wert in `.env`; `compose.yaml` reicht ihn an `app` und `jobs`
+weiter:
 ```bash
-PG_POOL_MAX=40   # Höchstzahl je Pool
+PG_POOL_MAX=40   # Höchstzahl je Prozess, über alle Pools
 ```
 
 ## Manuell starten (ohne Compose)

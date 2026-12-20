@@ -86,6 +86,12 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
 - **Schema:** Die Wahrheit sind die Migrationen (`db/migrations/`, Regeln und Nummern in
   [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Daraus erzeugt und nie von Hand geändert: `db/base.sql`,
   `db/schema-snapshot.sql`, `db/rows.ts`. `NUMERIC` kommt als `number`, Zählungen mit `::int`.
+- **Abgeleitete Stände:** Was über eine ganze Sammlung teuer ist, hält der Bereich als Tabelle samt
+  dem Stand, aus dem sie gebaut wurde: die Teilezusammenfassung (`parts_summary`, ein Job je Konto)
+  und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert
+  und blättert darüber in SQL, `/pnl` und die Finanzübersicht lesen sie). Zähler, die Trigger bei
+  jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`, `valuation_price_state`),
+  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 

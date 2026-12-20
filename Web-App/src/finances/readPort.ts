@@ -26,3 +26,10 @@ export const priceAlertsTable = () => 'price_alerts';
 
 /** price_cache (src/finances). */
 export const priceCacheTable = () => 'price_cache';
+
+/** The stored valuation of one viewer and scope (src/finances/calculation/profitLoss.ts, setValuation()) as
+ * alias `v`: tile_price, tile_pnl_pct, tile_source, tile_value_total per set. `owner` and `scope` are
+ * placeholders. */
+export function setValuationJoin(setNumber: string, owner: string, scope: string): string {
+  return `LEFT JOIN set_valuation v ON v.user_id = ${owner} AND v.scope = ${scope} AND v.set_number = ${setNumber}`;
+}

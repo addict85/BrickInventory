@@ -4473,7 +4473,7 @@ fun testSetResponse(
 
 fun testSetsResponse(
     success: Boolean = false,
-    count: Int = 0,
+    count: Int? = null,
     sets: List<SetItem> = emptyList(),
     total: Int = 0,
     themes: List<String> = emptyList(),
