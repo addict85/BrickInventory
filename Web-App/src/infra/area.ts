@@ -121,60 +121,84 @@ function isRebuildBar(w: unknown): w is { over(db: unknown): unknown } {
   return typeof w === 'object' && w !== null && typeof (w as { over?: unknown }).over === 'function';
 }
 
-/** The dependencies via `db`: the access and every rebuildable set of services; everything else stays. */
-function rebuild<Z, A extends { db: Z }>(a: A, db: Z): A {
-  const from: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(a)) from[name] = isRebuildBar(value) ? value.over(db) : value;
+/** The dependencies over another connection: everything is inherited from `a`; own are only `db`
+ * and the areas that rebuild themselves over it, each built on first use, so a transaction pays
+ * for the areas it touches instead of the whole graph below. */
+function overDb<Z, A extends { db: Z }>(a: A, db: Z): A {
+  const from = Object.create(a) as Record<string, unknown>;
+  for (const [name, value] of Object.entries(a)) {
+    if (!isRebuildBar(value)) continue;
+    Object.defineProperty(from, name, {
+      configurable: true,
+      enumerable: true,
+      get: () => {
+        const built = value.over(db);
+        Object.defineProperty(from, name, { value: built, enumerable: true, writable: true });
+        return built;
+      },
+    });
+  }
   from.db = db;
   return from as A;
 }
 
-/** `t` is created once per connection: the outermost level's access is the same per connection
- * (db/database.ts, connectionAccess), only savepoints bring a new one. */
+/** The context per connection, built once: the root over `a.db`, every other one on top of
+ * overDb(). The outermost level's access is the same per connection (db/database.ts,
+ * connectionAccess), so only a new connection or a savepoint creates one. */
+function contexts<D extends Access<D> & object, A extends { db: D }, Z extends object>(
+  a: A,
+  access: (db: D) => Z,
+): (db: D) => Context<A, Z> {
+  const perDb = new WeakMap<D, Context<A, Z>>();
+  const make = (deps: A): Context<A, Z> => {
+    const k = Object.create(deps) as Context<A, Z>;
+    Object.assign(k, access(deps.db));
+    k.transact = (fn, o) => deps.db.transaction(tx => fn(at(tx.db)), o);
+    return k;
+  };
+  const root = make(a);
+  const at = (db: D): Context<A, Z> => {
+    if (db === a.db) return root;
+    let found = perDb.get(db);
+    if (!found) {
+      found = make(overDb(a, db));
+      perDb.set(db, found);
+    }
+    return found;
+  };
+  return at;
+}
+
 export function buildContext<D extends Access<D> & object, A extends { db: D }, Z extends object>(
   a: A,
   access: (db: D) => Z,
 ): Context<A, Z> {
-  const perDb = new WeakMap<D, Context<A, Z>>();
-  const over = (db: D): Context<A, Z> => {
-    const found = perDb.get(db);
-    if (found) return found;
-    const t = buildContext(rebuild(a, db), access);
-    perDb.set(db, t);
-    return t;
-  };
-  return {
-    ...a,
-    ...access(a.db),
-    transact: (fn, o) => a.db.transaction(tx => fn(over(tx.db)), o),
-  };
+  return contexts(a, access)(a.db);
 }
 
-/** An area's factory: `services` closes over the context `k`. Per connection
- * the set is created once; `over(tx.db)` builds it for a transaction. */
+/** An area's factory: `services` closes over the context `k`. The context is built once per
+ * connection (contexts()); `over(tx.db)` binds the services to the one of the transaction. */
 export function buildArea<B extends Access<B> & object, A extends { db: B }, Z extends object, D extends object>(
   a: A,
   access: (db: B) => Z,
   services: (k: Context<A, Z>) => D,
   inspect?: Inspect<Context<A, Z>>,
 ): Area<D, B> {
+  const contextAt = contexts(a, access);
   const perDb = new WeakMap<B, Area<D, B>>();
-  const build = (deps: A, show?: Inspect<Context<A, Z>>): Area<D, B> => {
-    const k = buildContext(deps, access);
-    show?.(k);
-    const d: Area<D, B> = Object.assign(services(k), {
-      over: (db: B): Area<D, B> => {
-        if (db === deps.db) return d;
-        const found = perDb.get(db);
-        if (found) return found;
-        const fresh = build(rebuild(deps, db));
-        perDb.set(db, fresh);
-        return fresh;
-      },
-    });
-    return d;
+  const over = (db: B): Area<D, B> => {
+    if (db === a.db) return root;
+    let found = perDb.get(db);
+    if (!found) {
+      found = Object.assign(services(contextAt(db)), { over });
+      perDb.set(db, found);
+    }
+    return found;
   };
-  return build(a, inspect);
+  const k = contextAt(a.db);
+  inspect?.(k);
+  const root: Area<D, B> = Object.assign(services(k), { over });
+  return root;
 }
 
 /** The reads of one request in one transaction: one connection, one account proof and one check

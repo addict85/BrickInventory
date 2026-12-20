@@ -19,7 +19,7 @@
  *      tx parameter … without release it throws”
  *   Since the context `t` is built via tx.db (14.11.2026, w5-vertrag), measured:
  *   E  watch() emptied in database.ts → red: “… on the unbound access it throws”
- *   F  in rebuild() (src/infra/area.ts) the access not replaced (`aus.db = db` deleted)
+ *   F  in overDb() (src/infra/area.ts) the access not replaced (`aus.db = db` deleted)
  *      → red: the same check and “a failed inner transaction …” (the set over
  *      tx.db asks via the unbound access)
  *
