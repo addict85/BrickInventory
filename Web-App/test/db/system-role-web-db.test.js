@@ -201,7 +201,8 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
 
   await t.test('the shares only by function (0220): one token or session hash per call', async tt => {
     const name = `freigabe_fn_${process.pid}`;
-    const owner = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name])).id;
+    const owner = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
+      .id;
     tt.after(() => db.run('DELETE FROM users WHERE id = $1', [owner]));
     const token = 'a'.repeat(63) + String(process.pid % 10);
     const id = (
@@ -212,7 +213,11 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       )
     ).id;
     for (const table of ['shares', 'share_codes', 'share_sessions', 'share_image_grants'])
-      await assert.rejects(inWeb(() => access.get(`SELECT 1 FROM ${table} LIMIT 1`)), /permission denied/, table);
+      await assert.rejects(
+        inWeb(() => access.get(`SELECT 1 FROM ${table} LIMIT 1`)),
+        /permission denied/,
+        table,
+      );
     const found = await inWeb(() => access.get('SELECT id, user_id FROM share_by_token($1)', [token]));
     assert.deepEqual(found, { id, user_id: owner });
     const app = decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL ?? '').username);

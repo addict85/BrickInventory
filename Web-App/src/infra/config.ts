@@ -253,6 +253,16 @@ function zoneFrom(env: Environment, error: string[]): string {
   return timeZoneValid(zone) ? zone : 'UTC';
 }
 
+/** Every account by default; the test runs sign in hundreds of accounts without a factor, and the requirement
+ * itself is tested with an explicit value (test/account/admin-second-factor-db.test.js). */
+const factorDefault = (nodeEnv: string): 'admins' | 'all' => (nodeEnv === 'test' ? 'admins' : 'all');
+
+/** The preload list rejects a header without both; a partial header would look submitted but not be. */
+function checkHstsPreload(k: AppConfig, f: string[]): void {
+  if (k.hstsPreload && (!k.hstsIncludeSubdomains || k.hstsMaxAge < 31_536_000))
+    f.push('HSTS_PRELOAD=1 needs HSTS_INCLUDE_SUBDOMAINS=1 and HSTS_MAX_AGE of at least 31536000');
+}
+
 export function loadConfig(raw: Environment = process.env): AppConfig {
   // Files first and on `raw` itself: X_FILE leaves the caller's environment, so a second
   // call (or a later reader of process.env) does not see both X and X_FILE.
@@ -300,15 +310,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     tokenMaxDays: int('TOKEN_MAX_DAYS', 90, 1, 365),
     webTokenMaxDays: int('WEB_TOKEN_MAX_DAYS', 30, 1, 365),
     role: readVariable(env, 'ROLE', role, 'both', f),
-    // Every account by default; the test runs sign in hundreds of accounts without a factor, the factor
-    // requirement itself is tested with an explicit value (test/account/admin-second-factor-db.test.js).
-    requireSecondFactor: readVariable(
-      env,
-      'REQUIRE_SECOND_FACTOR',
-      secondFactorScope,
-      nodeEnv === 'test' ? 'admins' : 'all',
-      f,
-    ),
+    requireSecondFactor: readVariable(env, 'REQUIRE_SECOND_FACTOR', secondFactorScope, factorDefault(nodeEnv), f),
     deprecated: STALE.filter(n => env[n]?.trim()),
     renamed: renamedInUse(raw),
     pgPoolMax: optionalInt('PG_POOL_MAX', 1, 1000),
@@ -357,9 +359,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
-  // The preload list rejects a header without both; a silent partial header would look submitted but not be.
-  if (k.hstsPreload && (!k.hstsIncludeSubdomains || k.hstsMaxAge < 31_536_000))
-    f.push('HSTS_PRELOAD=1 needs HSTS_INCLUDE_SUBDOMAINS=1 and HSTS_MAX_AGE of at least 31536000');
+  checkHstsPreload(k, f);
   if (f.length) throw new ConfigError(f);
   return k;
 }

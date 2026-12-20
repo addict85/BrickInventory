@@ -301,14 +301,14 @@ test('a foreign account sees and changes no data of another via any route', {
             : p.includes('/shares/')
               ? share
               : p.includes('/vouchers/')
-              ? voucher
-              : p.includes('/qr-pairing/')
-                ? qr
-                : p.includes('/parts/')
-                  ? partAcq
-                  : p.includes('/minifigs/')
-                    ? figAcq
-                    : victim;
+                ? voucher
+                : p.includes('/qr-pairing/')
+                  ? qr
+                  : p.includes('/parts/')
+                    ? partAcq
+                    : p.includes('/minifigs/')
+                      ? figAcq
+                      : victim;
   /** @param {string} p */
   const acqFor = p => (p.startsWith('/api/v2/parts') ? partAcq : p.startsWith('/api/v2/minifigs') ? figAcq : setAcq);
   /** @param {string} p @param {number} n */

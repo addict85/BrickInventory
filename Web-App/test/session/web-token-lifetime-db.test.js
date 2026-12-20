@@ -33,7 +33,8 @@ test('lifetime of a token made in the browser', { concurrency: 1 }, async t => {
   const login = S.testServices().login;
   /** @param {string} token */
   const hardEnd = async token =>
-    (await db.get('SELECT hard_expires_at FROM api_tokens WHERE token = $1', [auth.tokenDigest(token)])).hard_expires_at;
+    (await db.get('SELECT hard_expires_at FROM api_tokens WHERE token = $1', [auth.tokenDigest(token)]))
+      .hard_expires_at;
 
   await t.test('a token made in the browser ends after WEB_TOKEN_MAX_DAYS', async () => {
     const issued = await login.devicesTokenIssue(uid, 'Skript', 'app', '127.0.0.1');
@@ -44,6 +45,4 @@ test('lifetime of a token made in the browser', { concurrency: 1 }, async t => {
     const token = await auth.createToken(uid, 'App', true);
     assert.ok(Math.abs(daysAhead(await hardEnd(token)) - 90) < 1, String(await hardEnd(token)));
   });
-
-
 });

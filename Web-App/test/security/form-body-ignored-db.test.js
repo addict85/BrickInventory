@@ -47,7 +47,10 @@ test('a form body reaches no route', { concurrency: 1 }, async t => {
 
   await t.test('a form body does not sign in', async () => {
     assert.equal(
-      await login('application/x-www-form-urlencoded', `username=${NAME}&password=Falsch-Passwort-1&without_token=true`),
+      await login(
+        'application/x-www-form-urlencoded',
+        `username=${NAME}&password=Falsch-Passwort-1&without_token=true`,
+      ),
       400,
     );
     assert.equal(await login('application/x-www-form-urlencoded', `username[toString]=x&password[0]=y`), 400);

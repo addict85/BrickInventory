@@ -697,6 +697,13 @@ betreibt, setzt beides ebenso.
   Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
   deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
   Instanzen ein Rest von einer Datei — `upload-reservation`.
+- Gleichzeitig je Konto höchstens 2 Uploads, ein Gutschein-PDF und 6 Ereignisströme, über alle
+  Web-Prozesse: Jeder Platz ist ein Advisory Lock auf einer eigenen Verbindung je Prozess
+  (`src/http/accountLimit.ts`); ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei —
+  `upload-limit-db`, `account-slots-shared-db`.
+- Die API liest nur JSON-Rümpfe (kein `urlencoded`-Parser): Ein Formular einer fremden Seite, das ohne
+  CORS-Vorabfrage abgeschickt werden kann, kommt als leerer Rumpf an (400) —
+  `form-body-ignored-db`.
 - Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.

@@ -143,7 +143,7 @@ test('share handoff and device binding', { concurrency: 1, timeout: 120_000 }, a
     assert.deepEqual([browser.status, browser.code], [403, 'share_bound_elsewhere']);
   });
 
-  await t.test("a revoked share: the handoff still redeems its sealed token, but nothing opens with it", async () => {
+  await t.test('a revoked share: the handoff still redeems its sealed token, but nothing opens with it', async () => {
     const { id, token } = await invite(`revoked_${P}@example.org`);
     const made = await asGuest('POST', '/api/v2/share/handoff', { token });
     assert.equal(made.status, 200, JSON.stringify(made.body));
@@ -163,7 +163,9 @@ test('share handoff and device binding', { concurrency: 1, timeout: 120_000 }, a
     const secret = confirmed.body.guest_token;
     assert.ok(secret, 'the app receives the guest credential');
     const read = () =>
-      fetch(`${guestSrv.base}/api/v2/share/info`, { headers: { authorization: `Share ${secret}` } }).then(r => r.status);
+      fetch(`${guestSrv.base}/api/v2/share/info`, { headers: { authorization: `Share ${secret}` } }).then(
+        r => r.status,
+      );
     const before = await read();
     assert.equal((await call(ownerSrv.base, 'POST', `/api/v2/shares/${id}/revoke`)).status, 200);
     assert.notEqual(await read(), 200, `the session read ${before} before and must not read after the revoke`);

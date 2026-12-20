@@ -58,7 +58,9 @@ test('jobs system role', { concurrency: 1, timeout: 120_000 }, async t => {
   /** @type {number[]} */
   const ids = [];
   for (const n of ['a', 'b'])
-    ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [`sjr_${n}_${P}`])).id);
+    ids.push(
+      (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [`sjr_${n}_${P}`])).id,
+    );
   const copy = `pre_migration_20261220000${String(P % 1_000_000).padStart(6, '0')}`;
   t.after(async () => {
     await asJobsSystem.end().catch(() => {});
@@ -66,7 +68,8 @@ test('jobs system role', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.run('DELETE FROM users WHERE id = ANY($1)', [ids]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  for (const uid of ids) await db.run('INSERT INTO storage_locations (user_id, name) VALUES ($1, $2)', [uid, `Ort ${P}`]);
+  for (const uid of ids)
+    await db.run('INSERT INTO storage_locations (user_id, name) VALUES ($1, $2)', [uid, `Ort ${P}`]);
   await db.run(
     `INSERT INTO webauthn_challenges (challenge, user_id, purpose, expires_at)
      VALUES ($1, $2, 'login', NOW() + INTERVAL '5 minutes')`,
@@ -112,7 +115,9 @@ test('jobs system role', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.run(`ALTER TABLE ${copy}.storage_locations ENABLE ROW LEVEL SECURITY`);
     grantsAsInProduction();
     const n = (
-      await asJobsSystem.query(`SELECT count(*)::int AS n FROM ${copy}.storage_locations WHERE user_id = ANY($1)`, [ids])
+      await asJobsSystem.query(`SELECT count(*)::int AS n FROM ${copy}.storage_locations WHERE user_id = ANY($1)`, [
+        ids,
+      ])
     ).rows[0].n;
     assert.equal(n, 2);
   });

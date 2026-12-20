@@ -182,7 +182,10 @@ test('every account needs a second factor by default; admins is a decision the s
   const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
   assert.equal(loadConfig({ ...env, NODE_ENV: 'production' }).requireSecondFactor, 'all');
   assert.equal(loadConfig(env).requireSecondFactor, 'all', 'development too');
-  assert.equal(loadConfig({ ...env, NODE_ENV: 'production', REQUIRE_SECOND_FACTOR: 'admins' }).requireSecondFactor, 'admins');
+  assert.equal(
+    loadConfig({ ...env, NODE_ENV: 'production', REQUIRE_SECOND_FACTOR: 'admins' }).requireSecondFactor,
+    'admins',
+  );
   const about = (/** @type {Record<string, string>} */ e) =>
     startWarnings({ ...DECIDED, ...e }).filter((/** @type {string} */ x) => x.includes('REQUIRE_SECOND_FACTOR'));
   assert.equal(about({ REQUIRE_SECOND_FACTOR: 'admins' }).length, 1);

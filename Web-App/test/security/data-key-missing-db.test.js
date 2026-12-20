@@ -46,7 +46,7 @@ test('a missing data key', { concurrency: 1 }, async t => {
   await t.test('a database with secrets and no key refuses the start, and creates no key', async () => {
     await db.run('DELETE FROM run_state WHERE key = ANY($1)', [markers]);
     await db.run('INSERT INTO run_state (key, value) VALUES ($1, $2)', [DATA_KEY_IN_USE, '2026-12-01T00:00:00Z']);
-    await assert.rejects(prepare(), e => e instanceof StartRefused && /DATA_KEY_CREATE=1/.test(e.message));
+    await assert.rejects(prepare(), e => e instanceof StartRefused && /DATA_KEY_CREATE=1/.test(String(e)));
     assert.equal(keyThere(), false);
   });
 

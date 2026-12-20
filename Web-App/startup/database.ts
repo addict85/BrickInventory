@@ -157,7 +157,8 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
   try {
     if (!existingDataKey()) {
       const inUse =
-        (await d.jobState.readState(DATA_KEY_IN_USE)) !== null || (await d.jobState.readState(LEGACY_STOCK_BRAND)) !== null;
+        (await d.jobState.readState(DATA_KEY_IN_USE)) !== null ||
+        (await d.jobState.readState(LEGACY_STOCK_BRAND)) !== null;
       if (inUse && !config().dataKeyCreate)
         throw new StartRefused(
           `❌ [secret] No data key at ${keyFile()}, but this database already holds values encrypted with one ` +
@@ -165,7 +166,8 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
             'that could never open them. Put the key back from the backup (UPGRADE.md#schluessel-ordner); only ' +
             'if it is lost for good, start once with DATA_KEY_CREATE=1.',
         );
-      if (inUse) log.warn('⚠️  [secret] DATA_KEY_CREATE=1: a new data key; every value encrypted before stays unreadable.');
+      if (inUse)
+        log.warn('⚠️  [secret] DATA_KEY_CREATE=1: a new data key; every value encrypted before stays unreadable.');
     }
     dataKey();
   } catch (e) {

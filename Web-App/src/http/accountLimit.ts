@@ -37,7 +37,12 @@ export async function closeAccountSlots(): Promise<void> {
   s.connect = null;
   s.connection = null;
   s.held.clear();
-  if (open) await (await open.catch(() => null))?.end().catch(e => reportError('account-slots:close', e));
+  if (!open) return;
+  try {
+    await (await open).end();
+  } catch (e) {
+    reportError('account-slots:close', e);
+  }
 }
 
 function lockConnection(s: ReturnType<typeof slots>): Promise<SlotConnection> | null {
@@ -78,7 +83,9 @@ export async function receiptsAccountSpace(kind: Gate, account: number): Promise
     try {
       if (connection) {
         const c = await connection;
-        won = (await c.query('SELECT pg_try_advisory_lock($1, $2) AS ok', [lockKey(kind, slot), account])).rows[0]?.ok === true;
+        won =
+          (await c.query('SELECT pg_try_advisory_lock($1, $2) AS ok', [lockKey(kind, slot), account])).rows[0]?.ok ===
+          true;
       }
     } catch (e) {
       reportError('account-slots:lock', e);
