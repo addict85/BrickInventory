@@ -230,22 +230,22 @@ private fun NavGraphBuilder.singlePieceTarget(navigation: PartsNavigation) {
     val navController = navigation.navController
     composable<PartsTarget.ManualItemDetail> { backStackEntry ->
         val target = backStackEntry.toRoute<PartsTarget.ManualItemDetail>()
-        // If the tab lies below, the detail deletes via its own ViewModel with „Rückgängig“;
-        // this one's own would end with navigating back and take the pending item with it.
-        val tab = remember(backStackEntry) {
+        // With the tab below, the detail marks with its own ViewModel and the tab shows „Rückgängig“: both share
+        // the mark (PendingDeletions). Without it, nobody could show the snackbar, so the tab takes over.
+        val tabBelow = remember(backStackEntry) {
             runCatching {
                 if (target.kind == ItemKind.FIG) {
                     navController.getBackStackEntry<PartsTarget.Minifigs>()
                 } else {
                     navController.getBackStackEntry<PartsTarget.Parts>()
                 }
-            }.getOrNull()
+            }.isSuccess
         }
         ManualItemDetailRoute(
             vm = hiltViewModel<PurchasesViewModel>(),
-            parts = tab?.takeIf { target.kind != ItemKind.FIG }?.let { hiltViewModel<PartsViewModel>(it) } ?: hiltViewModel(),
-            figures = tab?.takeIf { target.kind == ItemKind.FIG }?.let { hiltViewModel<MinifigsViewModel>(it) } ?: hiltViewModel(),
-            undo = tab != null,
+            parts = hiltViewModel(),
+            figures = hiltViewModel(),
+            undo = tabBelow,
             onDeleteElsewhere = { navigation.deleteInTab(it, backStackEntry) },
             item = target,
             imageLoader = navigation.images,

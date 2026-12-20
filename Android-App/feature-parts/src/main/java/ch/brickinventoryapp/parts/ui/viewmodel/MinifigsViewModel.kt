@@ -126,33 +126,33 @@ public class MinifigsViewModel @Inject constructor(
     /** A manual figure that is only deleted once the snackbar ends without „Rückgängig“. */
     public data class ReservedMinifig(val figNumber: String, val owner: Int?, val name: String)
 
-    public val delete: DeletionMark<ReservedMinifig> = DeletionMark<ReservedMinifig>(viewModelScope) { v ->
+    // Shared with the detail page's own ViewModel: it marks, the tab below shows „Rückgängig“.
+    public val delete: DeletionMark<ReservedMinifig> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
         val r = figures.deleteMinifig(v.figNumber, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
 
-    /** The list in the chosen order, without the figure pending deletion. */
-    private fun shown(st: MinifigsUiState, o: FigureOrder, v: ReservedMinifig?): MinifigsUiState {
-        val sorted = st.copy(minifigs = o.sort(st.minifigs), order = o)
-        return if (v == null) {
-            sorted
+    /** The list without the figure pending deletion. */
+    private fun shown(st: MinifigsUiState, v: ReservedMinifig?): MinifigsUiState =
+        if (v == null) {
+            st
         } else {
-            sorted.copy(
-                manualFigs = sorted.manualFigs?.filterNot {
+            st.copy(
+                manualFigs = st.manualFigs?.filterNot {
                     it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner)
                 }
             )
         }
-    }
 
     public val minifigsState: StateFlow<MinifigsUiState> = combine(
         figuresState(
             search,
             view,
+            order,
             listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
-            metrics.onStart { emit(Fetched(null, Load.Data(Unit))) }
+            metrics.onStart { emit(Fetched(null, Load.Data(Unit))) },
+            area.compute,
         ),
-        order,
         delete.value,
         ::shown,
     ).stateIn(viewModelScope, WHILE_SHOWN, MinifigsUiState(minifigsQuery = search.value, minifigsView = view.value, order = order.value))
@@ -223,6 +223,7 @@ public class MinifigsViewModel @Inject constructor(
         const val F_SEARCH = "figuren_suche"
         const val F_VIEW = "figuren_ansicht"
         const val F_ORDER = "figuren_ordnung"
+        const val DELETE_KEY = "manual-figure"
         const val SEARCH_PAUSE_MS = 350L
     }
 }

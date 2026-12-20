@@ -2,12 +2,15 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.Scope
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,13 +71,16 @@ public interface FilterChoice : FilterRefresh {
 
 /**
  * What every area screen works in: the signed-in [session], the account and location
- * [filter] it shows, and the [messages] it reports to. One holder because every area
- * ViewModel needs the three together; each stays its own interface, so a test still fakes one.
+ * [filter] it shows, the [messages] it reports to, the dispatcher for sorting and grouping
+ * long lists off the main thread ([compute]) and the delete marks shared between screens
+ * ([deletions]). One holder because every area ViewModel needs them together.
  */
 public class AreaContext @Inject constructor(
     public val session: Session,
     public val filter: FilterChoice,
     public val messages: Messages,
+    @param:Dispatcher(BrickDispatchers.Default) public val compute: CoroutineDispatcher,
+    public val deletions: PendingDeletions,
 )
 
 /** The filter steps a caller waits for, because it reloads its list after them. */

@@ -78,10 +78,8 @@ class ListFilterInStateTest {
                 )
             ).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
-            // Page 1 fetches the manual parts along; only load more after that, otherwise
-            // loading more cancels this fetch.
+            // The account view pages through the whole list itself; each page carries the filter.
             assertTrue("manual parts", vm.partsState.value.manualParts != null)
-            vm.loadParts(page = 2)
             assertTrue("second page", paths.requestsTo("page=2").isNotEmpty())
             val fetches = paths.requestsTo("GET /api/v2/parts?") + paths.requestsTo("GET /api/v2/parts/manual")
             assertTrue("Not two pages: $fetches", fetches.count { it.startsWith("GET /api/v2/parts?") } >= 2)

@@ -34,7 +34,8 @@ internal interface WithSetItem : SetItemActions, FilterChoice {
 }
 
 internal interface PartsActions : SetItemActions, PartsFilterActions, PartEditActions {
-    fun loadParts(page: Int = 1, debounce: Boolean = false)
+    /** Fetch the list anew (pull-to-refresh, „Erneut versuchen“); the whole stock arrives at once. */
+    fun loadParts()
     fun loadPartsColors()
 
     /** Key figures, filter lists and colors again, after one of them failed. */

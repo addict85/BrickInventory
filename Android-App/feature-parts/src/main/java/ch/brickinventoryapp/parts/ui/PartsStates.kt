@@ -28,7 +28,7 @@ import java.io.Serializable
 
 /**
  * Filter and view of the parts list as one value in the SavedStateHandle, back after process death. Loaders read
- * it from the state, never as a parameter, or `onLoadMore` would attach an unfiltered page. Account and location stay in memory.
+ * it from the state, never as a parameter, so no path loads unfiltered. Account and location stay in memory.
  */
 public data class PartsFilter(
     val search: String = "",
@@ -61,8 +61,6 @@ public data class PartsUiState(
      * "none present": the scroll position waits for the list, even when it is empty.
      */
     val manualParts: List<ManualPartView>? = null,
-    val partsTotal: Int = 0,
-    val partsPage: Int = 1,
     val filter: PartsFilter = PartsFilter(),
     /** The choice of the two filters with counts (/parts/colors and /parts/categories). */
     val partsFilterColors: List<FilterColorView> = emptyList(),
@@ -78,7 +76,7 @@ public data class PartsUiState(
     val extrasFetch: Load<Unit> = Load.Data(Unit),
 )
 
-/** The figures tab: a state of its own, so that paging through the parts does not redraw it. */
+/** The figures tab: a state of its own, so that a change to the parts does not redraw it. */
 public data class MinifigsUiState(
     val minifigs: List<FigureView> = emptyList(),
     /** The manually entered figures, null as for [PartsUiState.manualParts]. */
