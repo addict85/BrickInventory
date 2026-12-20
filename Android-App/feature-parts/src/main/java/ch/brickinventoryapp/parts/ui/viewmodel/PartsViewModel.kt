@@ -39,7 +39,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.fetchedOn
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.ListView
@@ -83,10 +82,6 @@ public class PartsViewModel @Inject constructor(
 
     internal val state: StateFlow<PartsSessionUiState> =
         session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val filterValue = wanted.getStateFlow<PartsFilter?>(F_FILTER, null).map { it ?: PartsFilter() }
     private val account = filter.accountFlow(ScopeFilter.View.PARTS)
@@ -308,12 +303,6 @@ public class PartsViewModel @Inject constructor(
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
             }
         }
-    }
-
-    private fun reset() {
-        storageJob?.cancel()
-        inSets.shutDown()
-        wanted.remove<PartsFilter>(F_FILTER)
     }
 
     private companion object {

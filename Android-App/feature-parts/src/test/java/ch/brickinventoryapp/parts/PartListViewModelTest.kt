@@ -54,7 +54,6 @@ import java.io.File
  *      across several sets are counted together”
  *   B  in applyChangeTo() the remembering in the SavedStateHandle removed → red “the set numbers
  *      survive a process end …”
- *   C  zuruecksetzen() not overridden → red “a sign-out empties the build list”
  *   D  in export() the file not taken into the state → red “a finished
  *      PDF is offered once …”
  *   E  patch pdf-error-empty: errorText() for a failed
@@ -257,17 +256,6 @@ class PartListViewModelTest {
         state.value = null
         advanceUntilIdle()
         assertNull(vm.pdfExportStatus.value)
-    }
-
-    @Test
-    fun `a sign-out empties the build list`() = runTest(tick) {
-        val vm = vm(Source(mapOf("10294-1" to listOf(part("3001", 2)))))
-        vm.createNow("10294")
-        advanceUntilIdle()
-        t.session.loggedOut()
-        advanceUntilIdle()
-        assertTrue(vm.uiState.value.sets.isEmpty())
-        assertTrue(vm.uiState.value.parts.isEmpty())
     }
 
     @Test

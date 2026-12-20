@@ -23,7 +23,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
-import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,10 +61,6 @@ public class FinanceViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     public val state: StateFlow<AppUiState> = session.state
-
-    init {
-        logoutSequence(session) { reset() }
-    }
 
     private val categories = wanted.getStateFlow(CATEGORIES, ArrayList<String>())
     private val period = wanted.getStateFlow(PERIOD, storedPeriod())
@@ -218,12 +213,6 @@ public class FinanceViewModel @Inject constructor(
 
     override fun resetFinanceCategories() {
         wanted[CATEGORIES] = ArrayList<String>()
-    }
-
-    private fun reset() {
-        wanted[CATEGORIES] = ArrayList<String>()
-        // The period is a choice of this device, not of the account: it stays after signing out.
-        wanted[PERIOD] = storedPeriod()
     }
 
     private companion object {

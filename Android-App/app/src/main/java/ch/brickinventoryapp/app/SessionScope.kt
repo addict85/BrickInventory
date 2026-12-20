@@ -17,8 +17,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * Every ViewModel below [content] lives in a store of this session: a new [generation] (a sign-out) clears the old
- * store, and with it the NavController's and so every destination's ViewModels. Clearing user data on sign-out no
- * longer depends on each ViewModel watching Session.logouts; one that forgets it still starts empty for the next user.
+ * store, and with it the NavController's and so every destination's ViewModels. It is the only reset on sign-out:
+ * no ViewModel watches Session.logouts itself, so a new screen cannot forget it and no second path drifts apart.
  */
 @Composable
 internal fun SessionScope(generation: Long, content: @Composable () -> Unit) {

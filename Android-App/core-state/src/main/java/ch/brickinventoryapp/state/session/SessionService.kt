@@ -119,7 +119,7 @@ public class SessionService @Inject constructor(
         loadSettings()
     }
 
-    /** The scope ViewModels clear themselves on [Session.logouts]. */
+    /** [Session.logouts] starts a new SessionScope in the app; it replaces every screen ViewModel. */
     override fun logout(): Job = area.launch {
         signals.loggedOut(logoutProcess.execute())
         // Signed out, the server answers with its default theme.

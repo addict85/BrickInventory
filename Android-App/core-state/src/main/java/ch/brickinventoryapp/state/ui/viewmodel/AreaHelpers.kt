@@ -1,7 +1,5 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.data.ScopeFilter
@@ -14,7 +12,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -114,13 +111,4 @@ public class AreaFilter @Inject constructor(
     override suspend fun loadMembers(): Unit = service.loadMembers()
     override suspend fun fetchStorageLocations(): Unit = service.fetchStorageLocations()
     override suspend fun ownLocationsNew(): Unit = service.loadOwnLocations()
-}
-
-/**
- * After a sign-out, the scope clears whatever belonged to the previous account; the
- * next user on the same device would otherwise see it. drop(1): the counter already
- * stands at its value when collecting starts, and that is not a new sign-out.
- */
-public fun ViewModel.logoutSequence(session: Session, reset: () -> Unit) {
-    viewModelScope.launch { session.logouts.drop(1).collect { reset() } }
 }

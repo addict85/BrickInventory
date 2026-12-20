@@ -155,7 +155,8 @@ Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTe
 
 **Abmelden räumt jedes ViewModel.** NavController und alle ViewModels unter `LockGate` liegen in einem
 ViewModelStore je Sitzung (`SessionScope`, Schlüssel `AppViewModel.sessionGeneration`); eine Abmeldung leert ihn.
-Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto, auch wenn es `logoutSequence` nicht nutzt.
+Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto. Das ist der einzige Weg: Kein ViewModel setzt
+sich selbst auf `Session.logouts` zurück (ein zweiter Weg liefe mit der Zeit auseinander).
 Datei: `app/SessionScope.kt` · Test: `SessionScopeTest`
 
 **Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,

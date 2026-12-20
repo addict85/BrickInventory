@@ -334,16 +334,13 @@ class GalleryViewModelTest {
     }
 
     @Test
-    fun `after sign-out the gallery is empty and without filters`() {
-        val wanted = SavedStateHandle()
-        val vm = vm(wanted)
+    // The filters go with the ViewModel itself (SessionScopeTest); the sets come from the store, which empties.
+    fun `after sign-out the gallery holds no sets`() {
+        val vm = vm()
         vm.loadSets()
         assertTrue("List loaded", vm.galleryState.value.sets.isNotEmpty())
-        vm.setGalleryTheme("Technic")
         t.signOut()
         assertTrue(vm.galleryState.value.sets.isEmpty())
-        assertEquals("", vm.galleryState.value.galleryTheme)
-        assertEquals("", vm(wanted).galleryState.value.galleryTheme)
     }
 
     /**
