@@ -61,7 +61,7 @@
 
       <section class="ssec space-bottom-125" aria-labelledby="account-t-profile" data-account-section="account-t-profile">
         <h2 class="stit" id="account-t-profile" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg> <span data-i18n="account.profile">Profil</span></h2>
-        <form class="only-content sform" data-submit="btn-sav-prof">
+        <form class="only-content sform" data-submit="btn-sav-prof" novalidate>
           <div class="profile-grid">
             <div class="fg"><label for="prof-first" data-i18n="settings.profile.firstname">Vorname</label><input type="text" id="prof-first" autocomplete="given-name" /></div>
             <div class="fg"><label for="prof-last" data-i18n="settings.profile.lastname">Nachname</label><input type="text" id="prof-last" autocomplete="family-name" /></div>
@@ -72,13 +72,13 @@
               <div class="text-small space-top-3" id="prof-email-hint"></div>
             </div>
           </div>
-          <div class="account-footer"><button type="button" class="btn bp btn-save" id="btn-sav-prof" data-writing data-i18n="settings.save" data-ico="save">Speichern</button></div>
+          <div class="account-footer"><button type="submit" class="btn bp btn-save" id="btn-sav-prof" data-writing data-i18n="settings.save" data-ico="save">Speichern</button></div>
         </form>
       </section>
 
       <section class="ssec space-bottom-125" aria-labelledby="account-t-password" data-account-section="account-t-password">
         <h2 class="stit" id="account-t-password" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="settings.password.change">Passwort ändern</span></h2>
-        <form class="only-content sform" data-submit="btn-sav-pw">
+        <form class="only-content sform" data-submit="btn-sav-pw" novalidate>
           <div class="profile-grid">
             <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-n" aria-pressed="false" aria-controls="pw-n" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
               <div class="text-small" id="pw-n-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
@@ -87,7 +87,7 @@
           <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
           <p class="hint-warning" id="pw-signout-hint" data-i18n="settings.password.signs_out">Alle Geräte dieses Kontos werden abgemeldet – ausser diesem Browser.</p>
-          <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
+          <div class="account-footer"><button type="submit" class="btn bp" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
         </form>
       </section>
 

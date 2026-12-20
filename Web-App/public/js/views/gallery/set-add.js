@@ -31,7 +31,7 @@ attachSetSuggest(
 );
 // The placeholder behind the image only stands in while it loads; a transparent image must not show it.
 G('add-preview-img').addEventListener('load', ev => /** @type {HTMLElement} */ (ev.target).classList.add('is-loaded'));
-// Enter from any field submits: the form names btn-add in data-submit (actions.js).
+// Enter from any field submits natively: btn-add is the form's submit button.
 G('add-num').form?.addEventListener('reset', resetUnknown);
 /**
  * A number the catalog doesn't know is only created after confirmation: otherwise a typo would create a
