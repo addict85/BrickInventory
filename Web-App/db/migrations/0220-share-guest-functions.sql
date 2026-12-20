@@ -107,15 +107,18 @@ REVOKE ALL ON FUNCTION share_images_grant(integer, text[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION share_image_granted(integer, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION share_end_all(integer) FROM PUBLIC;
 
--- Until the next app-role.sh run (db-grants): the web system role, found by its comment as in 0183, gets the
--- functions; the table rights and policies go with that run, so a running web process never meets a gap.
+-- Until the next app-role.sh run (db-grants): the web system role, found by its comment as in 0183, and the
+-- system role of a combined process (BYPASSRLS and the admin log as in 0117, which the read role lacks) get
+-- the functions; the table rights and policies go with that run, so a running process never meets a gap.
 DO $$
 DECLARE
   r record;
   f text;
 BEGIN
   FOR r IN SELECT ro.rolname FROM pg_roles ro
-            WHERE NOT ro.rolsuper AND shobj_description(ro.oid, 'pg_authid') = 'BrickInventory: Web-Systemrolle' LOOP
+            WHERE NOT ro.rolsuper AND ro.rolname !~ '^pg_'
+              AND ((ro.rolbypassrls AND has_table_privilege(ro.oid, 'public.admin_log', 'INSERT'))
+                   OR shobj_description(ro.oid, 'pg_authid') = 'BrickInventory: Web-Systemrolle') LOOP
     FOREACH f IN ARRAY ARRAY['share_by_token(text)', 'share_claim(integer, text)',
                              'share_code_put(integer, text, timestamptz)', 'share_code_attempt(integer)',
                              'share_code_drop(integer)', 'share_session_open(text, integer, text, text)',

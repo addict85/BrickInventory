@@ -13,6 +13,8 @@
  *   D  (17.12.2026) `ALTER TABLE wanted NO FORCE ROW LEVEL SECURITY` before the check → red: “every table
  *      with a policy forces row security …” (wanted named); in the probe `FORCE ROW LEVEL SECURITY` left
  *      out → red: the same test (“a foreign owner passes”: 1 instead of 0)
+ *   E  (20.12.2026) `GRANT SELECT ON sign_in_notices TO <the web runtime role>` before the check → red: the first
+ *      test (sign_in_notices named); the jobs system role's own grant on it does not count
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -31,7 +33,8 @@ const ALLOWED = {
 };
 
 /** Tables with an account column that a runtime role (login, no superuser, no BYPASSRLS) can read
- * while row security or a policy is missing. @param {any} db */
+ * while row security or a policy is missing. The jobs system role is a system role without BYPASSRLS
+ * (its policies `system_jobs`): it is known by its comment from postgres/app-role.sh. @param {any} db */
 async function unprotected(db) {
   const rows = await db.all(`
     SELECT c.relname AS table
@@ -43,6 +46,7 @@ async function unprotected(db) {
        AND (NOT c.relrowsecurity OR NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid))
        AND EXISTS (SELECT 1 FROM pg_roles r
                     WHERE r.rolcanlogin AND NOT r.rolsuper AND NOT r.rolbypassrls AND r.oid <> c.relowner
+                      AND shobj_description(r.oid, 'pg_authid') IS DISTINCT FROM 'BrickInventory: Jobs-Systemrolle'
                       AND has_database_privilege(r.oid, current_database(), 'CONNECT')
                       AND has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE'))
      ORDER BY 1`);

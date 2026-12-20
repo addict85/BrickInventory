@@ -107,3 +107,15 @@ BEGIN
                     WITH CHECK (user_id = ANY ((SELECT row_security_accounts())::integer[]))', t);
   END LOOP;
 END $$;
+
+-- A price written by the web process bumps the counter (trigger with the writer's rights): until the next
+-- app-role.sh run the web system role, found by its comment as in 0145, gets what WEB_TABLES gives it there.
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN SELECT ro.rolname FROM pg_roles ro
+            WHERE NOT ro.rolsuper AND shobj_description(ro.oid, 'pg_authid') = 'BrickInventory: Web-Systemrolle' LOOP
+    EXECUTE format('GRANT SELECT, UPDATE ON public.valuation_price_state TO %I', r.rolname);
+  END LOOP;
+END $$;

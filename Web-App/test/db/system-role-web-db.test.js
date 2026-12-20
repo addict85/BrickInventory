@@ -202,8 +202,13 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       });
       await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '10001-1')`, [a]);
       await db.run(`GRANT SELECT ON wanted TO ${WEB}`);
-      const seen = await inWeb(() => access.get('SELECT count(*)::int AS n FROM wanted WHERE user_id = $1', [a]));
-      assert.equal(seen.n, 0, 'a stray grant opens no rows: no BYPASSRLS, no policy');
+      // No BYPASSRLS, no policy for the role: the row policy's own lookup of the household (account_links)
+      // is closed to it too (0221), so the query fails instead of showing a row.
+      await assert.rejects(
+        inWeb(() => access.get('SELECT count(*)::int AS n FROM wanted WHERE user_id = $1', [a])),
+        /permission denied for table account_links/,
+        'a stray grant opens no rows',
+      );
       await assert.rejects(
         inWeb(() => access.get('SELECT count(*)::int AS n FROM share_access_log')),
         /permission denied/,

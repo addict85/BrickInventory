@@ -230,8 +230,9 @@ CREATE FUNCTION sys_held_minifig_images_open() RETURNS integer
 $$;
 
 -- Every `sys_*` function: nobody but the system roles. Until the next app-role.sh run (db-grants) the web
--- and jobs system roles, found by their comments as in 0119 and 0220, get them here, so a running process
--- never meets a gap; app-role.sh then also takes the tables away.
+-- and jobs system roles, found by their comments as in 0119 and 0220, and the system role of a combined
+-- process (BYPASSRLS and the admin log, which the read role lacks) get them here, so a running process never
+-- meets a gap; app-role.sh then also takes the tables away.
 DO $$
 DECLARE
   f regprocedure;
@@ -241,10 +242,34 @@ BEGIN
             WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'sys\_%' LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
     FOR r IN SELECT ro.rolname FROM pg_roles ro
-              WHERE NOT ro.rolsuper
-                AND shobj_description(ro.oid, 'pg_authid') IN ('BrickInventory: Web-Systemrolle',
-                                                                'BrickInventory: Jobs-Systemrolle') LOOP
+              WHERE NOT ro.rolsuper AND ro.rolname !~ '^pg_'
+                AND ((ro.rolbypassrls AND has_table_privilege(ro.oid, 'public.admin_log', 'INSERT'))
+                     OR shobj_description(ro.oid, 'pg_authid') IN ('BrickInventory: Web-Systemrolle',
+                                                                   'BrickInventory: Jobs-Systemrolle')) LOOP
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, r.rolname);
+    END LOOP;
+  END LOOP;
+END $$;
+
+-- The web system role reaches no table with row security any more, only these functions: what 0119 and
+-- later migrations granted it there (tables, columns, their sequences) goes now, not first with the next app-role.sh run.
+DO $$
+DECLARE
+  r record;
+  t regclass;
+BEGIN
+  FOR r IN SELECT ro.rolname FROM pg_roles ro
+            WHERE NOT ro.rolsuper AND shobj_description(ro.oid, 'pg_authid') = 'BrickInventory: Web-Systemrolle' LOOP
+    FOR t IN SELECT c.oid::regclass FROM pg_class c
+              WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND c.relrowsecurity LOOP
+      EXECUTE format('REVOKE ALL ON %s FROM %I', t, r.rolname);
+    END LOOP;
+    FOR t IN SELECT d.objid::regclass FROM pg_depend d
+               JOIN pg_class q ON q.oid = d.objid AND q.relkind = 'S'
+               JOIN pg_class c ON c.oid = d.refobjid AND c.relrowsecurity
+              WHERE d.classid = 'pg_class'::regclass AND d.refclassid = 'pg_class'::regclass
+                AND d.deptype IN ('a', 'i') AND c.relnamespace = 'public'::regnamespace LOOP
+      EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM %I', t, r.rolname);
     END LOOP;
   END LOOP;
 END $$;

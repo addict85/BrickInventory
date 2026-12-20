@@ -115,6 +115,13 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
   }
   // The role runs jobs and requests of accounts here: like the jobs role, it may name the account (0150).
   await su.exec(`GRANT EXECUTE ON FUNCTION assert_account(integer) TO ${id(ROLE)}`);
+  // The system role reaches accounts, tokens and invitations through the owner's `sys_*` functions (0221–0225),
+  // as postgres/app-role.sh grants them.
+  await su.exec(`DO $$ DECLARE f regprocedure; BEGIN
+      FOR f IN SELECT p.oid::regprocedure FROM pg_proc p
+                WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'sys\\_%' LOOP
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, '${SYSTEM}');
+      END LOOP; END $$`);
   // One connection: this way it shows whether an account sticks to it.
   const k = dbConfigFromEnvironment(require('../helpers/sources').currentConfig());
   const app = createDb({

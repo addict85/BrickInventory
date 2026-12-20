@@ -232,9 +232,10 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
     // The read role gets its columns from app-role.sh alone, once the tables exist. The jobs role is
     // younger than 0115–0121, which find roles by their privileges: in this replay they find it through
     // its membership in the runtime role; app-role.sh takes such direct grants back (next check).
-    // The policies `system_web` are app-role.sh's own, not a migration's; the next check compares them too.
+    // The policies `system_web` and `system_jobs` are app-role.sh's own, not a migration's; the next check
+    // compares them too.
     const notRead = (/** @type {string[]} */ lines) =>
-      lines.filter(line => !/: (read|jobs) /.test(line) && !/^policy \S+\.system_web /.test(line));
+      lines.filter(line => !/: (read|jobs) /.test(line) && !/^policy \S+\.system_(web|jobs) /.test(line));
     const want = notRead(await rights(migrated));
     assert.ok(
       want.includes('table set_aliases: web INSERT by mig') && want.includes('table admin_log: sys INSERT by mig'),
