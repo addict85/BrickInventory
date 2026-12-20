@@ -55,7 +55,8 @@ export default {
   'setup.currency_hint':
     'Les prix d’achat et les valeurs marchandes sont affichés dans cette devise. Elle vaut pour ton compte et par défaut pour les nouveaux comptes ; tu peux la changer plus tard sous Compte.',
   'setup.step': 'Étape {n} sur {of}',
-  'setup.pw_hint': 'Le mot de passe initial se trouvait dans keys/start-password/admin.txt. Définis maintenant le tien.',
+  'setup.pw_hint':
+    'Le mot de passe initial se trouvait dans keys/start-password/admin.txt. Définis maintenant le tien.',
   'setup.pw_set': 'Définir le mot de passe',
   'setup.pw_done': 'Mot de passe défini',
   'setup.where_rb': 'Crée une clé sur rebrickable.com (Account → Settings → API)',
