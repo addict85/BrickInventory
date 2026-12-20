@@ -24,16 +24,16 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 ## Die Oberfläche
 
-<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktwert">
+<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktpreis">
 
-*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Wertentwicklung;
+*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum, Marktpreis und Gewinn / Verlust;
 über den Umschalter oben rechts auch Teile und Minifiguren. Suchen, nach Thema,
 Konto und Lagerort filtern, sortieren; anlegen einzeln oder über «Importieren»
-(CSV, BrickLink-XML). Die Bilder zeigen ein Demo-Konto mit erfundenen Sets.*
+(CSV, BrickLink-XML).*
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn und Verlauf der Sammlung mit Tabelle"></td>
+<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn / Verlust und Verlauf der Sammlung mit Tabelle"></td>
 <td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set-Detail mit Kaufpreis, Marktpreis, Preisalarm und Lagerort"></td>
 </tr>
 <tr>
@@ -44,19 +44,22 @@ Minifigur.</td>
 Marktpreis mit Verlauf, Preisalarm und die Anleitungen.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Stückpreis"></td>
+<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Marktpreis"></td>
 <td><img src="docs/screenshots/03-minifiguren.png" alt="Minifiguren, manuell erfasst und aus Sets"></td>
 </tr>
 <tr>
 <td><b>Teile</b> — einzeln erfasst oder aus Sets übernommen, mit Farbe,
-Zustand, Stückpreis und Lagerort.</td>
+Zustand, Marktpreis und Lagerort.</td>
 <td><b>Minifiguren</b> — manuell erfasst oder aus den Sets der Sammlung
 abgeleitet.</td>
 </tr>
 </table>
 
-> Die Aufnahmen stammen aus einer echten Sammlung. Alle Beträge sind
-> unkenntlich gemacht.
+> Das Set-Detail (05) erzeugt `npm run screenshots` aus einem Demo-Konto mit
+> erfundenen Sets; die Bilder 01–04 zeigen Set-Bilder und sind von Hand
+> aufgenommen, die Beträge unkenntlich gemacht. Die Bilder der App
+> (`docs/screenshots/android/`, hell, dunkel und 200 % Schrift) erzeugt
+> `DocsPhotoTest` mit `-Pdocsphotos=true`.
 
 ---
 

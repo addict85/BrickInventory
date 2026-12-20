@@ -22,6 +22,10 @@ roborazzi {
 val playstore = providers.gradleProperty("playstore").getOrElse("false")
 tasks.withType<Test>().configureEach { systemProperty("playstore", playstore) }
 
+// DocsPhotoTest writes the README's app pictures only on request (-Pdocsphotos=true, docs/screenshots/android/).
+val docsphotos = providers.gradleProperty("docsphotos").getOrElse("false")
+tasks.withType<Test>().configureEach { systemProperty("docsphotos", docsphotos) }
+
 ksp {
     arg("dagger.fastInit", "enabled")
     arg("dagger.hilt.android.internal.disableAndroidSuperclassValidation", "true")
