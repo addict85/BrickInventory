@@ -242,6 +242,10 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
       401,
       `Attempt ${i + 1}`,
     );
+  // Five failures brake for one second, which a loaded run can outlast before the next sign-in; six more
+  // in the counter make it 64 s, and the brake stays the same.
+  const longer = await db.run('UPDATE rate_limit_attempts SET count = count + 6 WHERE key = $1', [accountKey()]);
+  assert.equal(longer.changes, 1, 'the account counter exists');
   assert.equal(await signIn(PASS, '203.0.113.200'), 401, 'an unknown address waits — name and e-mail count together');
   assert.equal(
     await signIn(PASS, '198.51.100.7'),
