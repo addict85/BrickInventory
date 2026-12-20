@@ -33,8 +33,9 @@
  *   L  (15.12.2026) imageUser() asking requestUserId() again after the guard (as before) → red: "a valid proof
  *      also opens images …" (/images 401 instead of 404: the second check spends the proof's nonce again)
  *   P  (20.12.2026) proofSignatureHolds() checking only the raw target (equivalentTargets() returning [target])
- *      → red: "a query a proxy decoded still matches the signed one" (401 request_proof_invalid instead of 404);
- *      a variant that names another value → red: the same test's second case (404 instead of 401)
+ *      → red: "a query a proxy decoded still matches the signed one" (401 request_proof_invalid instead of 404),
+ *      measured; a variant that names another value → red: the same test's second case (404 instead of 401),
+ *      not yet measured
  */
 require('../helpers/system-frame');
 const test = require('node:test');
