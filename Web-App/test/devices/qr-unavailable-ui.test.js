@@ -58,8 +58,13 @@ test('a standard account sees the reason without the operator variable', async (
 
 test('with the address the button stays enabled; an older server without the field too', async () => {
   for (const tls of [
-    { success: true, https: true, pairing_available: true, fp: null },
-    { $contractViolating: 'a server before pairing_available', success: true, https: true, fp: null },
+    { success: true, https: true, pairing_available: true, fp: /** @type {null} */ (null) },
+    {
+      $contractViolating: 'a server before pairing_available',
+      success: true,
+      https: true,
+      fp: /** @type {null} */ (null),
+    },
   ]) {
     const o = await appPage(tls, true);
     try {

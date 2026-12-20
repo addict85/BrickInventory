@@ -102,7 +102,8 @@ test('the main account sees market price and history of a sub-account set', { co
     assert.equal(parseFloat(j.by_condition.U.market_price), 22.5);
     // The set detail replaces the alert fields with a sentence when no market price can ever arrive.
     const { setGlobalSetting } = _req('src/settings/settings.js');
-    const access = async () => (await (await fetch(`${base}/api/v2/sets/${SET}/price-history`)).json()).bricklink_access;
+    const access = async () =>
+      (await (await fetch(`${base}/api/v2/sets/${SET}/price-history`)).json()).bricklink_access;
     await setGlobalSetting('bricklink_consumer_key', '');
     assert.equal(await access(), false, 'without a BrickLink key the detail must learn that alerts cannot fire');
     await setGlobalSetting('bricklink_consumer_key', 'schluessel');

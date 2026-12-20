@@ -36,7 +36,7 @@ const fixtures = (admin, tokens, key, pairable = true) => ({
   },
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: key } },
   '/v2/settings/tokens': { success: true, tokens },
-  '/v2/settings/tls': { success: true, https: true, pairing_available: pairable, fp: null },
+  '/v2/settings/tls': { success: true, https: true, pairing_available: pairable, fp: /** @type {null} */ (null) },
 });
 /** @param {Document} d */
 const rows = d =>

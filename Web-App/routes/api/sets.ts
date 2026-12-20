@@ -1,13 +1,24 @@
 /** /api/v2/sets — create, read, change and delete a set. Storage and alerts,
  * import and instructions hang beside it as routers of their own (index.ts). The work lives in src/sets/. */
 import { viewOf, accessGuards } from '../../src/account/http';
-import { contractRouter } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export function buildSetsRouter(
-  d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'>,
-) {
+type Deps = Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'>;
+
+/** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
+ * access a price alert can never fire: the detail explains that instead of showing its fields. */
+async function setPriceHistory(d: Deps, req: ContractRequest<'GET /api/v2/sets/:setNumber/price-history'>) {
+  const sn = req.pathArgs.setNumber;
+  const [history, access] = await Promise.all([
+    d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn),
+    d.settings.globalValue('bricklink_consumer_key'),
+  ]);
+  return { set_number: sn, ...history, bricklink_access: !!access };
+}
+
+export function buildSetsRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────
@@ -52,16 +63,7 @@ export function buildSetsRouter(
     return { ...price };
   });
 
-  router.endpoint('GET /api/v2/sets/:setNumber/price-history', async req => {
-    // The same implementation as /api/finance/price-history (src/finances/priceHistory.ts).
-    const sn = req.pathArgs.setNumber;
-    // Without BrickLink access a price alert can never fire: the detail explains that instead of its fields.
-    const [history, access] = await Promise.all([
-      d.setPrices.setPriceHistory(req.apiUser.user_id, viewOf(req), sn),
-      d.settings.globalValue('bricklink_consumer_key'),
-    ]);
-    return { set_number: sn, ...history, bricklink_access: !!access };
-  });
+  router.endpoint('GET /api/v2/sets/:setNumber/price-history', req => setPriceHistory(d, req));
 
   /** MUST come before /sets/:setNumber: otherwise Express reads "household-members" as a set number. */
   router.endpoint('GET /api/v2/sets/household-members', async req => {

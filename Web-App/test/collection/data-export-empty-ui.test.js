@@ -30,8 +30,8 @@ async function dataPage(answers) {
 }
 
 const EMPTY = {
-  '/v2/wanted': { success: true, item: [], total: 0, page: 1, page_size: 1 },
-  '/v2/alerts': { success: true, alerts: [] },
+  '/v2/wanted': { success: true, item: /** @type {unknown[]} */ ([]), total: 0, page: 1, page_size: 1 },
+  '/v2/alerts': { success: true, alerts: /** @type {unknown[]} */ ([]) },
 };
 const WANTED = { set_number: '99999-1', name: 'Burg', condition: 'N', user_id: 1 };
 
@@ -70,7 +70,10 @@ test('with a set both exports show', async () => {
 });
 
 test('a failed request hides nothing', async () => {
-  const { o, state } = await dataPage({ ...EMPTY, '/v2/alerts': { $status: 500, success: false, error: 'x', code: 'internal' } });
+  const { o, state } = await dataPage({
+    ...EMPTY,
+    '/v2/alerts': { $status: 500, success: false, error: 'x', code: 'internal' },
+  });
   try {
     assert.deepEqual(state, { zip: true, rebrickable: true, empty: false });
   } finally {

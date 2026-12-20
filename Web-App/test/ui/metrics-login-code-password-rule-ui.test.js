@@ -67,9 +67,7 @@ test('M1 a set without a parts list: singular, explanation below the bar', async
 });
 
 test('M1 without instructions or minifigures both tiles stay away', async () => {
-  const { w, d } = await openUi(
-    stats({ total_sets: 2, total_quantity: 2, total_instructions: 0, total_minifigs: 0 }),
-  );
+  const { w, d } = await openUi(stats({ total_sets: 2, total_quantity: 2, total_instructions: 0, total_minifigs: 0 }));
   try {
     await waitFor(() => text(d.getElementById('bstat-sets')) === '2');
     assert.equal(d.getElementById('bstat-instr').closest('.bstat').hidden, true);

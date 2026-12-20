@@ -21,7 +21,7 @@ async function showExportState() {
     return;
   }
   const sets = s.total_sets > 0;
-  const listed = (wanted.total ?? wanted.item?.length ?? 0) + (alerts.alerts?.length ?? 0);
+  const listed = (wanted.total || 0) + (alerts.alerts?.length || 0);
   show(sets || s.total_parts > 0 || s.total_minifigs > 0 || listed > 0, sets);
 }
 

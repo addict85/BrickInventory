@@ -172,7 +172,7 @@ async function generateQrCode() {
     }
     if (!d.success) {
       // Colour and the region say it is an error; a leading „Fehler:“ only repeated that.
-      showQrError(hint, d.error || t('common.unknown'));
+      showQrError(hint, d.error || tRaw('common.unknown'));
       // A code next to an error message would look as if it still worked.
       container.replaceChildren();
       release();

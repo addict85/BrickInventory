@@ -13,7 +13,7 @@
  *   D  “Haushalt” back in the group “Bestand” → red: “Haushalt is filed under the account”
  *   E  (16.12.2026) the section “Konto” removed from views/more/more.html → red: “Mehr shows the groups of
  *      shared/more-menu.json” (account group missing); Gutscheine before Preisalarme → red: the same test
- *   F  „Abmelden“ back in a card of its own, or household again in #umenu-pop → red: the same test
+ *   F  the logout button back in a card of its own, or household again in #umenu-pop → red: the same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
