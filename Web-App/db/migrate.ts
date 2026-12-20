@@ -329,6 +329,13 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
      WHERE k.contype = 'f' AND k.confrelid = 'public.users'::regclass AND n.nspname = 'public'
      ORDER BY 1`);
   try {
+    // The jobs service re-encrypts and empties copies as the jobs system role (postgres/app-role.sh); db-grants
+    // gives it the policy too, this covers a start that migrates without that run.
+    const jobsSystem = (
+      await client.query<{ rolname: string }>(
+        `SELECT rolname FROM pg_roles WHERE shobj_description(oid, 'pg_authid') = 'BrickInventory: Jobs-Systemrolle'`,
+      )
+    ).rows[0]?.rolname;
     await withLockPeriod('Backup before the migrations', lock, async () => {
       await client.query('BEGIN');
       try {
@@ -340,6 +347,10 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
           await client.query(`CREATE TABLE ${schema}.${t} AS TABLE public.${t}`);
           // The copy carries no policy of the original: without a policy the runtime role sees no row.
           await client.query(`ALTER TABLE ${schema}.${t} ENABLE ROW LEVEL SECURITY`);
+          if (jobsSystem)
+            await client.query(
+              `CREATE POLICY system_jobs ON ${schema}.${t} TO ${client.escapeIdentifier(jobsSystem)} USING (true) WITH CHECK (true)`,
+            );
         }
         await client.query(`COMMENT ON SCHEMA ${schema} IS ${client.escapeLiteral(`before ${open.join(', ')}`)}`);
         await client.query('COMMIT');

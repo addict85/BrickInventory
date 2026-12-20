@@ -204,9 +204,11 @@ oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
 Aufträge im Namen eines Kontos ausführen), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
 Tabellen, nur im Dienst `migration`), `db_system_password` (Systemrolle
-`brickinventory_system` für App und Jobs: dieselben Rechte wie die
-Laufzeitrolle, aber am Zeilenschutz vorbei, für Aufträge, Verwaltung und
-Anmeldung), `session_secret` und das der Leserolle.
+`brickinventory_system`: dieselben Rechte wie die Laufzeitrolle, aber am
+Zeilenschutz vorbei; kein Dienst nutzt sie, nur Reparaturen mit `psql`),
+`db_system_web_password` (Web-Systemrolle für Anmeldung und Verwaltung im Dienst
+`app`), `db_system_jobs_password` (Jobs-Systemrolle für Arbeit über Konten hinweg
+im Dienst `jobs`, ohne `BYPASSRLS`), `session_secret` und das der Leserolle.
 Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 (`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) oder
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem

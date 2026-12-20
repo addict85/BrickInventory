@@ -318,3 +318,20 @@ test('… and that of the jobs role, if only it is missing', t => {
   assert.match(r.secret('db_jobs_password'), /^[0-9a-f]{48}$/);
   for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
 });
+
+// Counter-check (20.12.2026, not yet run): db_system_jobs_password left out of check-image.sh → red here.
+test('… and that of the jobs system role, if only it is missing', t => {
+  const previous = {
+    db_password: 'su',
+    db_app_password: 'app',
+    db_migration_password: 'mig',
+    db_system_password: 'sys',
+    db_system_web_password: 'web',
+    db_jobs_password: 'jobs',
+    session_secret: 's'.repeat(48),
+  };
+  const r = run(t, { cosignResponse: signature(D1), secret: previous });
+  assert.equal(r.code, 0, r.log);
+  assert.match(r.secret('db_system_jobs_password'), /^[0-9a-f]{48}$/);
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
+});

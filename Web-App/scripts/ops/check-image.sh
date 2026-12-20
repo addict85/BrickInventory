@@ -59,10 +59,10 @@ rm -f "$ENV_FILE.new"
 echo "[image] checked and written to $ENV_FILE: BRICK_IMAGE=$app"
 echo "[image] checked and written to $ENV_FILE: CADDY_IMAGE=$caddy"
 echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
-# An update may need a new secret (last db_jobs_password, UPGRADE.md#jobsrolle);
+# An update may need a new secret (last db_system_jobs_password, UPGRADE.md#jobs-systemrolle);
 # compose.yaml does not start without the file. Existing ones stay.
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ] ||
-  [ ! -s "$SECRETS/db_jobs_password" ]; }; then
+  [ ! -s "$SECRETS/db_jobs_password" ] || [ ! -s "$SECRETS/db_system_jobs_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"
 fi
 docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy

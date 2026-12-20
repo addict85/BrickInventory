@@ -40,6 +40,8 @@ export interface AppConfig {
   dbAllowSuperuser: boolean;
   dbAllowRowSecurityBypass: boolean;
   dbAllowWebAccountAssert: boolean;
+  /** Lets the jobs process run its system frame as a role that lifts row security (BYPASSRLS). */
+  dbAllowJobsSystemBypass: boolean;
   /** DB_SUPERUSER_ALLOWED=1 still opens all three; startup warns about it. */
   dbAllowAllLegacy: boolean;
   port: number;
@@ -277,6 +279,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     dbAllowSuperuser: readVariable(env, 'DB_ALLOW_SUPERUSER', flag, allowAll, f),
     dbAllowRowSecurityBypass: readVariable(env, 'DB_ALLOW_ROW_SECURITY_BYPASS', flag, allowAll, f),
     dbAllowWebAccountAssert: readVariable(env, 'DB_ALLOW_WEB_ACCOUNT_ASSERT', flag, allowAll, f),
+    dbAllowJobsSystemBypass: readVariable(env, 'DB_ALLOW_JOBS_SYSTEM_BYPASS', flag, false, f),
     dbAllowAllLegacy: allowAll,
     port: int('PORT', 3000, 1, 65535),
     hstsMaxAge: int('HSTS_MAX_AGE', 31_536_000, 0, 2 ** 31 - 1),

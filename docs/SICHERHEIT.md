@@ -66,11 +66,18 @@ sie nur das eigene Konto und den Haushalt, in `account_links` nur Verknüpfungen
 mit dem eigenen Konto (0121) — `accounts-rows-protection-db`. Gebundene
 Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 
-**Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
-`brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
-Aufräumen über alle Konten). Der Web-Prozess hat nur
-`brickinventory_system_web`; Migration 0119 und `WEB_TABLES` in
-`postgres/app-role.sh` geben ihr
+**Zwei Systemrollen, keine mit `BYPASSRLS`.** Arbeit über Konten hinweg läuft im Dienst `jobs`
+als `brickinventory_system_jobs` (Aufträge, Umschlüsselung, Aufräumen, fällige Übernahmen), im
+Web-Prozess als `brickinventory_system_web`. Die Jobs-Systemrolle hat die Tabellenrechte der alten
+Systemrolle, öffnet fremde Zeilen aber nur über eine benannte Policy `system_jobs` je Tabelle in
+`JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor Migrationen. Die Challenges der
+Anmeldung (`webauthn_challenges`, `step_up_*`, `device_nonces`), `user_sessions` und jede neue
+Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und eine Lücke dort soll
+nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
+Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
+`system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. Migration 0119 und `WEB_TABLES` in
+`postgres/app-role.sh` geben der Web-Systemrolle
 - volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
   `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
   `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,

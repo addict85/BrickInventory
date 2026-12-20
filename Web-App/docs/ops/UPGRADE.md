@@ -256,8 +256,9 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
 | `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
 | `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
-| `brickinventory_system` | `jobs` (und Aufträge) | wie app, mit `BYPASSRLS` |
-| `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
+| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `JOBS_TABLES` und auf den Kopien vor Migrationen |
+| `brickinventory_system_web` | `app` | `NOBYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen über die Policy `system_web` |
+| `brickinventory_system` | kein Dienst mehr; Reparaturen mit `psql`, eigene Werkzeuge | wie app, mit `BYPASSRLS` |
 
 Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
 jedem `docker compose up -d` an, setzt ihre Passwörter aus `./secrets/`
@@ -284,6 +285,7 @@ der Start warnt dann bei jedem Lauf:
 | `DB_ALLOW_SUPERUSER=1` | Verbindung als Superuser |
 | `DB_ALLOW_ROW_SECURITY_BYPASS=1` | Laufzeitrolle ist Eigentümerin der Tabellen oder hat `BYPASSRLS` |
 | `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | der reine Webprozess darf `assert_account` ausführen |
+| `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | die Systemrolle des Jobs-Prozesses hat `BYPASSRLS` oder besitzt die Tabellen ([Jobs-Systemrolle](#jobs-systemrolle)) |
 
 Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
 alle drei, mit eigener Warnung beim Start; ersetzen durch den Schalter, der
@@ -304,9 +306,10 @@ docker compose exec postgres psql -U brickinventory -d brickinventory -c \
 
 <a id="systemrolle"></a>
 **Systemrolle:** Den Zeilenschutz der Kontotabellen hebt nur
-`brickinventory_system` auf (Passwort `./secrets/db_system_password`).
-Ohne Docker mit getrennten Rollen `postgres/app-role.sh` mit
-`DB_SYSTEM_PASSWORD` aufrufen und `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD` setzen.
+`brickinventory_system` auf (Passwort `./secrets/db_system_password`). Seit
+Dezember 2026 nutzt sie kein Dienst mehr (`jobs` nimmt die
+[Jobs-Systemrolle](#jobs-systemrolle)); `db-roles` legt sie weiter an, für
+Reparaturen mit `psql` und eigene Werkzeuge.
 
 <a id="systemrolle-web"></a>
 **Web-Systemrolle:** Der Dienst `app` verbindet sich für Anmeldung und
@@ -315,6 +318,20 @@ Verwaltung als `brickinventory_system_web` (Passwort
 die Kopien vor Migrationen erreicht nur `jobs`; die Umschlüsselung alter Werte
 läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD` setzen.
+
+<a id="jobs-systemrolle"></a>
+**Jobs-Systemrolle:** Der Dienst `jobs` liest fremde CSV-, PDF- und Bilddateien. Für Arbeit über
+Konten hinweg (Aufräumen, Umschlüsselung, Zeitpläne, fällige Verwalter-Übernahmen) verbindet er sich
+als `brickinventory_system_jobs` (Passwort `./secrets/db_system_jobs_password`): dieselben
+Tabellenrechte wie die Systemrolle, aber ohne `BYPASSRLS`. Fremde Zeilen öffnet je Tabelle die Policy
+`system_jobs`, nur auf den Tabellen in `JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor
+Migrationen; die Anmelde-Challenges des Webprozesses, `user_sessions` und jede neue Tabelle bleiben
+zu. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im Betrieb nicht („The
+system role of the jobs process lifts row security“); `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` hebt das auf.
+Ohne Docker `postgres/app-role.sh` mit `DB_SYSTEM_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit
+`PGSYSTEM_USER=brickinventory_system_jobs` starten; ein Prozess mit `ROLE=both` setzt dazu
+`PGSYSTEM_WEB_USER=brickinventory_system_web`, sonst laufen auch die Systemrahmen seiner Anfragen
+unter der Jobs-Systemrolle, der die Anmelde-Challenges fehlen.
 
 <a id="jobsrolle"></a>
 **Jobs-Rolle:** Seit Migration 0150 weist die Datenbank das Konto einer Anfrage
@@ -547,6 +564,14 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
   zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender
   Token behält sein Ende.
+<a id="jobs-systemrolle-neu"></a>
+- **Jobs-Systemrolle (Dezember 2026):** `jobs` verbindet sich für Arbeit über Konten hinweg als
+  `brickinventory_system_jobs` statt `brickinventory_system` (`NOBYPASSRLS`, Policies `system_jobs`).
+  `sh scripts/ops/check-image.sh` legt `./secrets/db_system_jobs_password` an, `docker compose up -d`
+  erledigt den Rest. Wer `compose.yaml` nicht aus dem Release nimmt oder ohne Docker betreibt: Datei
+  mit `sh scripts/ops/setup-secrets.sh` anlegen, `postgres/app-role.sh` mit `DB_SYSTEM_JOBS_PASSWORD`
+  laufen lassen und `PGSYSTEM_USER` des Jobs-Prozesses umstellen; sonst verweigert er den Start
+  ([Jobs-Systemrolle](#jobs-systemrolle)).
 <a id="web-systemrolle-ohne-bypass"></a>
 - **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
   `NOBYPASSRLS` und legt je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an. Mit

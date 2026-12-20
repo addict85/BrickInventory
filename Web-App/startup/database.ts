@@ -74,6 +74,23 @@ export async function checkAccountProof(
   log.warn(`⚠️  [database] ${why} (DB_ALLOW_WEB_ACCOUNT_ASSERT=1).`);
 }
 
+/** The jobs service parses foreign CSV, PDF and images; its cross-account frame runs as the jobs system role,
+ * which reaches rows by named policies only. A system role with BYPASSRLS would hand every row to code running
+ * there. Escape hatch: DB_ALLOW_JOBS_SYSTEM_BYPASS; a superuser passes with DB_ALLOW_SUPERUSER. */
+export async function checkJobsSystemRole(
+  db: Db,
+  o: { jobs: boolean; operation: boolean; allowed: boolean; superuserAllowed: boolean },
+): Promise<void> {
+  if (!o.jobs || !o.operation) return;
+  const { escapes, superuser } = await db.systemRoleEscapes();
+  if (!escapes || (superuser && o.superuserAllowed)) return;
+  const why =
+    'The system role of the jobs process lifts row security (BYPASSRLS or table owner): connect it as ' +
+    'brickinventory_system_jobs (PGSYSTEM_USER, UPGRADE.md#jobs-systemrolle)';
+  if (!o.allowed) throw new StartRefused(`❌ [database] ${why} — start refused.`);
+  log.warn(`⚠️  [database] ${why} (DB_ALLOW_JOBS_SYSTEM_BYPASS=1).`);
+}
+
 /** A web role that still holds the rights on the session tables (migration 0171) would let code in the
  * process dump them; postgres/app-role.sh takes them away. A superuser keeps every right whatever the
  * script does, so DB_ALLOW_SUPERUSER is its only way through; for any other role the flag changes nothing. */
@@ -178,6 +195,12 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
   await checkWebSignInTables(db, {
     jobs: o.jobs !== false,
     operation: k.operation,
+    superuserAllowed: k.dbAllowSuperuser,
+  });
+  await checkJobsSystemRole(db, {
+    jobs: o.jobs !== false,
+    operation: k.operation,
+    allowed: k.dbAllowJobsSystemBypass,
     superuserAllowed: k.dbAllowSuperuser,
   });
   if (o.jobs === false) await waitOnLegacyStock(d);
