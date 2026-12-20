@@ -391,4 +391,16 @@ async function view(w, name) {
   await tick(50);
 }
 
-module.exports = { openUi, switchTab, view, waitFor, tick, SIGNED_IN, SIGNED_OUT, checkResponse };
+/** Enter in a field as a browser handles it, which jsdom does not: the implicit submission clicks the form's
+ * default button (its first submit button); a field outside a form or a form without one submits nothing.
+ * @param {HTMLInputElement} field */
+function pressEnter(field) {
+  const view = field.ownerDocument.defaultView;
+  if (!view) throw new Error('pressEnter: the field is in no window');
+  const keydown = new view.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  if (!field.dispatchEvent(keydown) || !field.form) return;
+  const first = [...field.form.elements].find(e => /** @type {HTMLButtonElement} */ (e).type === 'submit');
+  /** @type {HTMLButtonElement | undefined} */ (first)?.click();
+}
+
+module.exports = { openUi, switchTab, view, waitFor, tick, pressEnter, SIGNED_IN, SIGNED_OUT, checkResponse };

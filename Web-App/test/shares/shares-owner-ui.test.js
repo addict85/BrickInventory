@@ -21,10 +21,12 @@
  *   H  the same in extendShare() → red: the same test
  *   I  (15.12.2026) views/shares/shares.html without the <form data-submit> around the fields → red:
  *      “Enter in a field invites” (no POST)
+ *   J  (20.12.2026) #share-invite back to type="button" → red: “Enter in a field invites” (the form has
+ *      no default button, pressEnter() clicks nothing)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, view, waitFor } = require('../helpers/ui');
+const { openUi, pressEnter, view, waitFor } = require('../helpers/ui');
 
 /** @param {number} id */
 const share = (id, o = {}) => ({
@@ -115,7 +117,7 @@ test('Enter in a field invites', async () => {
     d.getElementById('share-email').value = 'ben@example.org';
     const name = d.getElementById('share-invitee');
     name.value = 'Ben';
-    name.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    pressEnter(name);
     assert.ok(
       await waitFor(() => calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/shares'))),
       'POST /v2/shares sent',
