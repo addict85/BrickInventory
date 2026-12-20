@@ -60,9 +60,19 @@ höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe 
 ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
 eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
 `area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
-`jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`,
-`setInstructions`), `inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`),
-`shares` (`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`).
+`jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`),
+`inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`), `shares`
+(`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). Ein Teilordner ohne eigene
+Fassade (`sets/instructions`) liefert sein Modul über die `index.ts`, die Wurzel bindet es.
+
+Eine Fassade mit nur einem oder zwei Aufrufern wird mit ihrer Wurzel zusammengelegt, solange die
+Wurzel unter 30 Diensten bleibt. Die übrigen kleinen Fassaden (`instanceSetup`, `setCsvImport`,
+`setPrices`, `imageMisses`, `jobAdmin`) bleiben eigen, weil ihre Wurzel sonst über die Grenze ginge;
+`idempotency` ist ein eigener Bereich mit eigenen Tabellen.
+
+Gebunden werden Dienste mit `bindAll(k, modul, [namen])` (`src/infra/area.ts`), ohne Namen alle
+Exporte eines reinen Dienstmoduls; `bound(k)(f)` nur für generische Funktionen, deren Typparameter
+ein abgebildeter Typ verlöre.
 
 ## Datenzugriff
 
