@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.parts.ui.screens
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.filled.*
@@ -92,6 +93,8 @@ public fun PartsRoute(
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val partsState by vm.partsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
+    // Fully drawn once both lists are back (manualParts is null until then), sorted, and drawn.
+    ReportDrawnWhen { partsState.manualParts != null && (partsState.parts.isNotEmpty() || !partsState.partsFetch.loading) }
     PartsScreen(PartsState(state, glance, partsState, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 

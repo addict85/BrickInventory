@@ -113,8 +113,9 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 
 Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
 `StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
-(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart und Blättern mit grossem Bestand
-(`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
+(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart (erstes Bild und vollständig
+gezeichnet, `ReportDrawnWhen` in Galerie und Teilen), Blättern und Wechsel der Sortierung mit grossem
+Bestand (`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
 `PROFILE_PARTS=20000` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
 und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den

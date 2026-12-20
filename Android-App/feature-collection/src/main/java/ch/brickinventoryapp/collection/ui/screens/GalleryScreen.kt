@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.collection.ui.screens
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -136,6 +137,8 @@ public fun GalleryRoute(
     // Its own flow for the gallery: paging, searching and refetching only change
     // THIS state (see GalleryUiState).
     val gallery by vm.galleryState.collectAsStateWithLifecycle()
+    // Fully drawn once tiles stand: the start benchmark measures time to full display up to here.
+    ReportDrawnWhen { gallery.sets.isNotEmpty() }
     val prices by vm.prices.collectAsStateWithLifecycle()
     val barcodeState by entryVm.barcodeState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
