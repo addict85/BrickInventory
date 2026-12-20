@@ -57,6 +57,8 @@ import kotlin.math.abs
  *   K  (18.12.2026, not yet run) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
  *      cannot sign never sends unsigned" (a request reaches the server); keyLost() with 200 → red there too
  *      (no session end)
+ *   L  (20.12.2026) reportRejection() without the `imageProof` exception → red "a refused proof on an image does not
+ *      end the session" (expired 1 instead of 0); the exception also for the API client → red there too
  */
 class RequestSigningTest {
 
@@ -86,9 +88,9 @@ class RequestSigningTest {
         override fun generation() = 0L
     }
 
-    private fun client(clock: ServerClock = ServerClock()) = OkHttpClient.Builder()
+    private fun client(clock: ServerClock = ServerClock(), api: Boolean = true) = OkHttpClient.Builder()
         .addInterceptor(
-            ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, signer = signer, clock = clock)
+            ServerGuard(situation, api, development = true, sessionExpired = { expired++ }, signer = signer, clock = clock)
         )
         .followRedirects(false).followSslRedirects(false)
         .readTimeout(2, TimeUnit.SECONDS).build()
@@ -274,5 +276,18 @@ class RequestSigningTest {
         server.enqueue(refused)
         assertEquals("only once", 401, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
         assertEquals(1, expired)
+    }
+
+    @Test
+    fun `a refused proof on an image does not end the session`() {
+        val refused = """{"success":false,"code":"request_proof_invalid"}"""
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(401).setBody(refused)) }
+        val image = Request.Builder().url(server.url("/api/v2/img-proxy?url=https%3A%2F%2Fcdn.example%2Fa.jpg")).build()
+        assertEquals(401, execute(image, client(api = false)))
+        assertEquals("an image alone signs nobody out", 0, expired)
+
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(401).setBody(refused)) }
+        assertEquals(401, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
+        assertEquals("the API client still ends the session", 1, expired)
     }
 }

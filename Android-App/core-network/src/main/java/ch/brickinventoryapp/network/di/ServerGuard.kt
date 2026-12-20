@@ -218,10 +218,15 @@ public class ServerGuard(
         return jobRun.response
     }
 
-    /** 401 means signed out, unless the server only wants a confirmation; 403 names what's missing. */
+    /**
+     * 401 means signed out, unless the server only wants a confirmation; 403 names what's missing. A refused proof
+     * on an image says nothing about the access: a proxy in front may have rewritten the address, and the API
+     * client would see a lost key on its own next request.
+     */
     private fun reportRejection(response: Response) {
         val code = errorCode(response)
-        if (response.code == 401 && code !in CONFIRMATION_NEEDED) sessionExpired(code)
+        val imageProof = !isApiClient && code in PROOF_REFUSED
+        if (response.code == 401 && code !in CONFIRMATION_NEEDED && !imageProof) sessionExpired(code)
         if (response.code == 403 && code == ErrorCode.ONLY_ADMINS) rightsRevoked()
         if (response.code == 403 && code == ErrorCode.PASSWORD_SWITCH_NEEDED) passwordSwitchNeeded()
         if (response.code == 403 && code == ErrorCode.SECOND_FACTOR_REQUIRED) secondFactorRequired()
