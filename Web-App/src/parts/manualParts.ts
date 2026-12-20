@@ -315,7 +315,7 @@ async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumb
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,
     color_id: csvAny(row, 'color_id', 'Farb-ID'),
-    // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
+    // German on purpose: CSV headers of earlier exports
     color_name: csvFirst(row, 'color_name', 'Farbe'),
     part_name: csvFirst(row, 'part_name', 'Name'),
     ...csvSharedInput(row),
@@ -362,7 +362,7 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string)
   const results: PartImportResult[] = [];
   for (const row of cleaned) {
     const partNumber = String(
-      // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
+      // German on purpose: CSV headers of earlier exports
       csvFirst(row, 'part_number', 'Teilenummer', 'part_num') || Object.values(row)[0] || '',
     ).trim();
     if (!partNumber) continue;

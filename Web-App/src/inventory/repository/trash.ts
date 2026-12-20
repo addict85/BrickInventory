@@ -18,7 +18,7 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
     { table: 'parts', where: "user_id = $1 AND part_number = $2 AND color_id = $3 AND source = 'manual'" },
     { table: 'part_acquisitions', where: 'user_id = $1 AND part_number = $2 AND color_id = $3' },
   ],
-  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  // German on purpose: stored trash kinds, read by the released app
   figur: [
     { table: 'minifigs', where: "user_id = $1 AND fig_number = $2 AND source = 'manual'" },
     { table: 'minifig_acquisitions', where: 'user_id = $1 AND fig_number = $2' },
@@ -49,7 +49,7 @@ const LABEL: Record<PaperKind, string> = {
   teil: `SELECT ${PART.name} AS b
             FROM (SELECT $1::text AS num, $2::int AS account, $3::int AS color) x
             ${partViewJoin('x.account', 'x.num', 'x.color')}`,
-  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  // German on purpose: stored trash kinds, read by the released app
   figur: `SELECT ${MINIFIG.name} AS b
             FROM (SELECT $1::text AS num, $2::int AS account) x
             ${minifigViewJoin('x.account', 'x.num')}`,
@@ -210,7 +210,7 @@ const TRASH_ALL: Record<PaperKind, string> = {
       LEFT JOIN a USING (part_number, color_id)
       ${partViewJoin('$1::int', 'own.part_number', 'own.color_id')}
     RETURNING id`,
-  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  // German on purpose: stored trash kinds, read by the released app
   figur: `
     WITH own AS (${rowsPer('minifigs', 'fig_number', " AND t.source = 'manual'")}),
          a AS (${rowsPer('minifig_acquisitions', 'fig_number', '')})
@@ -237,7 +237,7 @@ const DELETE_ALL: Record<PaperKind, string[]> = {
         AND a.part_number = p.part_number AND a.color_id = p.color_id`,
     "DELETE FROM parts WHERE user_id = $1 AND source = 'manual'",
   ],
-  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  // German on purpose: stored trash kinds, read by the released app
   figur: [
     `DELETE FROM minifig_acquisitions a USING minifigs m
       WHERE m.user_id = $1 AND m.source = 'manual' AND a.user_id = $1 AND a.fig_number = m.fig_number`,
@@ -269,7 +269,7 @@ export async function trashEverything(
   };
   const sets = await trashKind('set');
   const parts = await trashKind('teil');
-  // biome-ignore lint/plugin/german-names: stored trash kind, read by the released app
+  // German on purpose: stored trash kind, read by the released app
   const minifigs = await trashKind('figur');
   return { sets, parts, minifigs };
 }

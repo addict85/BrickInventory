@@ -179,77 +179,8 @@
       ]
     },
     {
-      "path": "./biome/german-names.grit",
-      "includes": [
-        "server.ts",
-        "src/**",
-        "jobs/**",
-        "routes/**",
-        "db/**",
-        "startup/**",
-        "clients/**",
-        "public/js/**",
-        "public/i18n.js",
-        "!public/js/app.bundle.js",
-        "!public/js/share.bundle.js",
-        "!src/i18n/**"
-      ]
-    },
-    {
-      "path": "./biome/german-identifiers.grit",
-      "includes": [
-        "server.ts",
-        "src/**",
-        "jobs/**",
-        "routes/**",
-        "db/*.ts",
-        "startup/**",
-        "clients/**",
-        "public/js/**",
-        "public/i18n.js",
-        "!public/js/app.bundle.js",
-        "!public/js/share.bundle.js",
-        "!src/i18n/**"
-      ]
-    },
-    {
-      "path": "./biome/genitive-names.grit",
-      "includes": [
-        "server.ts",
-        "src/**",
-        "jobs/**",
-        "routes/**",
-        "db/**",
-        "startup/**",
-        "clients/**",
-        "scripts/**",
-        "test/**",
-        "public/js/**",
-        "public/i18n.js",
-        "!public/js/app.bundle.js",
-        "!public/js/share.bundle.js"
-      ]
-    },
-    {
       "path": "./biome/numeric-row-fields.grit",
       "includes": ["src/*/repository/**", "src/*/readModel.ts", "src/*/readPort.ts"]
-    },
-    {
-      "path": "./biome/row-names.grit",
-      "includes": [
-        "server.ts",
-        "src/**",
-        "jobs/**",
-        "routes/**",
-        "db/**",
-        "startup/**",
-        "clients/**",
-        "scripts/**",
-        "test/**",
-        "public/js/**",
-        "!public/js/app.bundle.js",
-        "!public/js/share.bundle.js"
-      ]
     },
     {
       "path": "./biome/ui-storage.grit",

@@ -27,7 +27,7 @@ const LEGACY = {
   U: 'condition code of BrickLink (used), a foreign name',
 };
 
-/** German in an enum value: the same stems as biome/german-names.grit, which cannot see the generated document. */
+/** German in an enum value: wire values reach released clients, so they stay checked here. */
 const GERMAN = /[äöüß]|nicht_|unbekannt|auftrag|haushalt|kontingent|eingabe|sitzung|^teil|^figur|farbe|merkliste/i;
 
 /** Enum values that stay. Each must still occur, as with LEGACY. */

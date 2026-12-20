@@ -102,10 +102,10 @@ function noticeSentence(kind: AccountNotice, o: NoticeDetails, L: MailTexts): st
 /** Cancelling a takeover or releasing a blocked sign-in: only with a public base URL. */
 function noticeLink(base: string | null, o: NoticeDetails, L: MailTexts): { url: string; button: string } | null {
   if (base && o.cancelToken)
-    // biome-ignore lint/plugin/german-names: page address (routes/pages.ts) in mails already sent
+    // German on purpose: page address (routes/pages.ts) in mails already sent
     return { url: `${base}/uebernahme-abbrechen#token=${o.cancelToken}`, button: L.noticeMail.cancelButton };
   if (base && o.releaseToken)
-    // biome-ignore lint/plugin/german-names: page address (routes/pages.ts)
+    // German on purpose: page address (routes/pages.ts)
     return { url: `${base}/anmeldung-freigeben#token=${o.releaseToken}`, button: L.noticeMail.releaseButton };
   if (base && o.lockToken) return { url: `${base}/konto-sperren#token=${o.lockToken}`, button: L.lockButton };
   return null;

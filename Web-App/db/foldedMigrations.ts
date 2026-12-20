@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin/german-names: names of applied migration files, stored in schema_migrations
+// German on purpose: names of applied migration files, stored in schema_migrations
 /** Migrations folded into db/base.sql and removed from db/migrations (all before MINIMUM_VERSION).
  * A database that applied them one by one still carries their rows; checkApplied compares those rows
  * with these sums as it did with the files, so a database with an altered history still stops.

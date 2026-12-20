@@ -54,7 +54,7 @@ const FILTER = {
     'parts-search': 'suche',
     'parts-spare': 'ersatz',
     'parts-order': 'ordnung',
-    // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
+    // German on purpose: page addresses users have bookmarked
     'parts-color': 'farbe',
     'parts-cat': 'kategorie',
   },
@@ -71,7 +71,7 @@ const PARAMS_EN = {
   zustand: 'condition',
   ersatz: 'spare',
   ordnung: 'order',
-  // biome-ignore lint/plugin/german-names: parameter names users have bookmarked
+  // German on purpose: parameter names users have bookmarked
   farbe: 'colour',
   kategorie: 'category',
 };

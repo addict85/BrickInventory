@@ -32,7 +32,7 @@ const _addressKey = (ip: string) => `login-adresse|${throttleAddress(ip)}`;
 const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()}`;
 /** The release link counts for an address; the reading role reads the table, so only its HMAC. */
 function addressDigest(ip: string): string {
-  // biome-ignore lint/plugin/german-names: HKDF purpose of stored values; a new one forgets them
+  // German on purpose: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldeadresse', throttleAddress(ip));
 }
 /** "Known" means this browser signed in to the account before (its device cookie, deviceCookie.ts), not
@@ -60,7 +60,7 @@ async function accountKey(k: AccountContext, username: string): Promise<string> 
 /** An unknown name is often a mistyped password, and the reading role reads the
  * table: only the HMAC, which stays the same for the same name and keeps counting. */
 function namedDigest(name: string): string {
-  // biome-ignore lint/plugin/german-names: HKDF purpose of stored values; a new one forgets them
+  // German on purpose: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldename', name);
 }
 
@@ -155,7 +155,7 @@ async function _tagKey(k: AccountContext, ip: string, key: string, device?: stri
  * link lets the address of the locked login count like a known one for a day. */
 const _releaseKey = (key: string, fingerprint: string) => `login-freigabe|${key}|${fingerprint}`;
 const releaseSignature = (uid: number, fingerprint: string, until: number) =>
-  // biome-ignore lint/plugin/german-names: HKDF purpose of links already sent
+  // German on purpose: HKDF purpose of links already sent
   searchValue('anmeldefreigabe', `${uid}|${fingerprint}|${until}`);
 export function releaseToken(k: AccountContext, ip: string, uid: number): string {
   const fingerprint = addressDigest(ip);
@@ -325,7 +325,7 @@ export async function confirmationSucceeded(
 /** Whoever knows the password would otherwise slowly guess the code under every waiting time;
  * above the limit (24 h per account) only recovery code and passkey apply. */
 export const MAX_FACTOR_LOGIN_PER_ACCOUNT = 20;
-// biome-ignore lint/plugin/german-names: stored counter; a new key would reset a running lock
+// German on purpose: stored counter; a new key would reset a running lock
 const _factorLoginKey = (uid: number) => `faktor-anmeldung-konto|${uid}`;
 export async function factorCodeLocked(k: AccountContext, uid: number): Promise<boolean> {
   return (

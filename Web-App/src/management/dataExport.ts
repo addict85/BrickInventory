@@ -43,10 +43,10 @@ export async function dataZip(
       await zipCsvs(
         {
           'sets.csv': t.sets.setsCsvChunks(uid),
-          // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
+          // German on purpose: file names in the archive the user keeps
           'teile.csv': t.inventory.partsCsvChunks(uid),
           'minifiguren.csv': t.inventory.minifigsCsvChunks(uid),
-          // biome-ignore lint/plugin/german-names: file names in the archive the user keeps
+          // German on purpose: file names in the archive the user keeps
           'merkliste.csv': t.wanted.wantedListCsvChunks(uid),
           'preisalarme.csv': t.priceAlerts.priceAlertsCsvChunks(uid),
         },

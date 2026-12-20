@@ -12,7 +12,7 @@ export type Kind = PaperKind;
 
 /** The stored kinds stay; only the wire value changes for a client that reads the English one. */
 // compat: trash-kinds-old-app
-// biome-ignore lint/plugin/german-names: the stored kinds being translated
+// German on purpose: the stored kinds being translated
 const ENGLISH_KIND = { set: 'set', teil: 'part', figur: 'minifig' } as const;
 export type WireKind = Kind | 'part' | 'minifig';
 
@@ -28,7 +28,7 @@ const RETENTION_DAYS = 30;
 const ACQUISITIONS: Record<Kind, string> = {
   set: 'set_acquisitions',
   teil: 'part_acquisitions',
-  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  // German on purpose: stored trash kinds, read by the released app
   figur: 'minifig_acquisitions',
 };
 
