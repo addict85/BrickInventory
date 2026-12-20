@@ -1483,8 +1483,13 @@ p.mon-quiet{margin:0 0 .35rem}
 /* Only the tiles near the screen are laid out and painted: with hundreds of sets every scroll and filter
    otherwise recomputed the whole wall. "auto" remembers a drawn tile's height, so the scroll bar stays put. */
 #gallery .sc{content-visibility:auto;contain-intrinsic-size:auto 22rem}
-/* The brick studs stand above the tile; the paint containment that comes with it would cut them off. */
+/* The brick studs stand above the tile, where its own paint containment would cut them off: the tile stays
+   visible and its image and body skip layout off screen instead, which is where the cost lies. */
 [data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc{content-visibility:visible}
+[data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc > :is(.sci, .scb){content-visibility:auto;contain-intrinsic-size:auto 10rem}
+/* Parts and figure cards come by the thousand like the set tiles; table rows cannot take containment. */
+:is(.parts-list, .parts-grid) .part-card{content-visibility:auto;contain-intrinsic-size:auto 14rem}
+.man-tile{content-visibility:auto;contain-intrinsic-size:auto 11rem}
 .list-count{margin:var(--sp-4) 0 0;text-align:center;font-size:var(--fs-1);color:var(--mut)}
 #gallery .tile-date{min-height:1.35em}
 /* The price box closes the tile at the bottom, the purchase date stands above it: a wrapping date otherwise
