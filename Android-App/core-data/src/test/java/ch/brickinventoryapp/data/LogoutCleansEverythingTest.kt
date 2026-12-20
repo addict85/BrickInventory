@@ -139,7 +139,7 @@ class LogoutCleansEverythingTest {
     /** Counts the removals of received shares, and what the session looked like at that moment. */
     private val guestShares = object : GuestShareCleanup {
         var removed = 0
-        var atRemove: () -> Unit = {}
+        var atRemove: suspend () -> Unit = {}
         override suspend fun removeAll() {
             atRemove()
             removed++
