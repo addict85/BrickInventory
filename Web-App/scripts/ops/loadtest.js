@@ -17,6 +17,8 @@ if (/prod|live/i.test(DB_URL)) {
   process.exit(1);
 }
 process.env.DATABASE_URL = DB_URL;
+// The measured account has no code generator; with the default `all` every call would answer 403.
+process.env.REQUIRE_SECOND_FACTOR ??= 'admins';
 
 // ── Arguments ───────────────────────────────────────────────────────────────
 /**
@@ -205,7 +207,7 @@ async function seed() {
   if (LATENCY) {
     await db.run(
       `INSERT INTO parts (user_id, part_number, color_id, source)
-       SELECT DISTINCT $1, part_number, color_id, 'manual' FROM part_color_catalog ON CONFLICT DO NOTHING`,
+       SELECT DISTINCT $1::int, part_number, color_id, 'manual' FROM part_color_catalog ON CONFLICT DO NOTHING`,
       [USER.id],
     );
     await db.run(
