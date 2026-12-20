@@ -8,6 +8,8 @@
  *   B  &amp; decoded first → red “a list with every kind of item …” ('A<B' instead of 'A&lt;B')
  *   C  MAXPRICE -1 kept → red “a list with every kind of item …”
  *   D  items without ITEMTYPE dropped silently → red “a list with every kind of item …” ((ohne) missing)
+ *   E  (20.12.2026) numeric entities not decoded → red “numeric entities and CDATA …” ('&#228;'
+ *      instead of 'ä'); CDATA decoded like text → red the same test ('a&b' instead of 'a&amp;b')
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,4 +49,17 @@ test('a list with every kind of item, broken ones counted', () => {
 test('no items at all: an empty result, not an error', () => {
   assert.deepEqual(readWantedList(''), { items: [], foreignTypes: {}, withoutNumber: 0 });
   assert.deepEqual(readWantedList('<INVENTORY><ITEM>'), { items: [], foreignTypes: {}, withoutNumber: 0 });
+});
+
+test('numeric entities and CDATA are read as XML means them', () => {
+  const xml = `<INVENTORY>
+<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>K&#228;se&#xE4;&#X1F600;</ITEMID></ITEM>
+<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID><![CDATA[a&amp;b<c>]]>-&amp;<![CDATA[ ]]></ITEMID></ITEM>
+<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>&#0;&#xD800;&#x110000;&nbsp;&constructor;</ITEMID></ITEM>
+<ITEM><ITEMTYPE>P</ITEMTYPE><ITEMID>x<![CDATA[offen</ITEMID></ITEM>
+</INVENTORY>`;
+  assert.deepEqual(
+    readWantedList(xml).items.map((/** @type {{ blId: string }} */ i) => i.blId),
+    ['Käseä😀', 'a&amp;b<c>-&', '&#0;&#xD800;&#x110000;&nbsp;&constructor;', 'x<![CDATA[offen'],
+  );
 });
