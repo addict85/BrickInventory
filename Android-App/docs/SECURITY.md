@@ -212,7 +212,7 @@ Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
-**Strenge Sperre (wählbar, Standard aus):** Einstellungen → „Auch die Daten sperren“. Der
+**Strenge Sperre (neu installiert mit Displaysperre: an):** Einstellungen → „Auch die Daten sperren“. Der
 Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
 Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 `setUserAuthenticationParameters(60 s, BIOMETRIC_STRONG or DEVICE_CREDENTIAL)` (`StrictLock`,
@@ -231,6 +231,11 @@ Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 - Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
   um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
 - Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.
+- Standard (`StrictLock.settleDefault`, einmal je Installation, bevor der Ablage-Schlüssel entsteht): Neu
+  installiert mit Displaysperre und noch ohne `ablage.schluessel` startet die App streng; es gibt nichts
+  umzuschlüsseln, also braucht es dafür keine Authentisierung. Eine bestehende Installation behält ihre Wahl
+  und bekommt einmal das Angebot als Dialog (`StrictModeOffer`); beide Antworten gelten für immer
+  (`strict_lock_choice`). Ohne Displaysperre fällt keine Entscheidung, bis es eine gibt.
 
 Ohne strenge Sperre gilt der Absatz oben: Die App-Sperre schützt die Anzeige, die Displaysperre die Daten.
 

@@ -10,6 +10,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.security.ProviderException
 import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -28,6 +29,13 @@ import javax.crypto.spec.GCMParameterSpec
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
  *   D  StrictVault.stale() always false → red „turning off unwraps …“ (rewrap writes s1: again)
  *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
+ *   F  (20.12.2026, not yet run) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
+ *      screen lock starts strict …“
+ *   G  settleDefault() turning strict on despite an existing store key → red „an existing install keeps its choice
+ *      and is offered once“ (enabled, and the store key would need a re-wrap nobody authenticated for)
+ *   H  offerAnswered() not writing the choice → red „… offered once“ (the offer is still pending)
+ *   I  settleDefault() deciding without a screen lock → red „without a screen lock nothing is decided …“
+ *   J  startStrict() without its catch → red „a fresh install whose strict key cannot be made …“ (the exception)
  */
 class StrictLockTest {
 
@@ -165,5 +173,59 @@ class StrictLockTest {
         assertTrue(strict.enabled())
         assertTrue("sealed under the new key", stored().startsWith(StrictLock.PREFIX))
         assertArrayEquals(now, store().fetch())
+    }
+
+    @Test
+    fun `a fresh install with a screen lock starts strict, and its first store key is sealed`() {
+        strict.settleDefault(freshInstall = true, deviceSecure = true, storeExists = false)
+        assertTrue("strict by default", strict.enabled())
+        assertFalse("nothing to offer", strict.offerPending())
+        val first = store().fetch()
+        assertTrue("sealed under the strict key", stored().startsWith(StrictLock.PREFIX))
+        assertArrayEquals(first, store().fetch())
+    }
+
+    @Test
+    fun `an existing install keeps its choice and is offered once`() {
+        store().fetch()
+        strict.settleDefault(freshInstall = false, deviceSecure = true, storeExists = true)
+        assertFalse("an update changes nothing by itself", strict.enabled())
+        assertTrue(strict.offerPending())
+        strict.offerAnswered()
+        assertFalse("answered", strict.offerPending())
+        StrictLock(File(folder, "strict_lock"), auth).settleDefault(freshInstall = false, deviceSecure = true, storeExists = true)
+        assertFalse("the next start does not ask again", strict.offerPending())
+
+        val other = StrictLock(File(folder, "strict_other"), FakeAuthKey())
+        other.settleDefault(freshInstall = true, deviceSecure = true, storeExists = true)
+        assertFalse("a store key already exists: no silent switch", other.enabled())
+        assertTrue(other.offerPending())
+    }
+
+    @Test
+    fun `without a screen lock nothing is decided until one exists`() {
+        strict.settleDefault(freshInstall = true, deviceSecure = false, storeExists = false)
+        assertFalse(strict.enabled())
+        assertFalse(strict.offerPending())
+        strict.settleDefault(freshInstall = true, deviceSecure = true, storeExists = false)
+        assertTrue("decided once the lock exists", strict.enabled())
+    }
+
+    @Test
+    fun `an install already strict is not offered, one whose strict key cannot be made is`() {
+        store().fetch()
+        strict.turnOn(store())
+        strict.settleDefault(freshInstall = false, deviceSecure = true, storeExists = true)
+        assertFalse(strict.offerPending())
+
+        val broken = object : AuthBoundKey by FakeAuthKey() {
+            override fun create() {
+                throw ProviderException("no secure lock after all")
+            }
+        }
+        val failing = StrictLock(File(folder, "strict_broken"), broken)
+        failing.settleDefault(freshInstall = true, deviceSecure = true, storeExists = false)
+        assertFalse(failing.enabled())
+        assertTrue("offered instead", failing.offerPending())
     }
 }

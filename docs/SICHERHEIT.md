@@ -1165,8 +1165,9 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   (`setUnlockedDeviceRequired` in `core-security/…/TokenVault.kt`): Ohne Displaysperre schützt
   der Keystore sie nicht vor jemandem, der das entsperrte Gerät in der Hand hat, und die
   App-Sperre allein hält nur den Blick auf die Oberfläche auf.
-  Eine „strenge Sperre“, die den Datenbankschlüssel an das Entsperren der App bindet, ist als
-  Entwurf beschrieben (`Android-App/docs/SECURITY.md`, „Strenge Sperre“), nicht umgesetzt.
+  Die „strenge Sperre“ bindet zusätzlich den Ablage-Schlüssel an eine frische Authentisierung
+  (`Android-App/docs/SECURITY.md`, „Strenge Sperre“); neu installiert mit Displaysperre ist sie an,
+  eine bestehende Installation bekommt sie einmal angeboten.
 - **Keine Sperrprüfung unter einem privaten Pin**: Gilt der Pin einer eigenen Wurzel (interne
   CA aus dem QR-Code oder bestätigter Erstkontakt), prüft die App die Kette bis zu ihm ohne
   Sperrlisten oder OCSP (`isRevocationEnabled = false` in `fitsToPin()`,

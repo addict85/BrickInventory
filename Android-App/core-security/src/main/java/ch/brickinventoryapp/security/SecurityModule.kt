@@ -2,8 +2,10 @@ package ch.brickinventoryapp.security
 
 import android.app.KeyguardManager
 import android.content.Context
+import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -62,10 +64,20 @@ internal object SecurityModule {
         return DeviceLock { guard?.isDeviceLocked == true || strict.locked() }
     }
 
+    /** Settled here, before the store key's provider can create a key under the wrong mode. */
     @Provides
     @Singleton
     fun provideStrictLock(@ApplicationContext context: Context): StrictLock =
-        StrictLock(File(context.noBackupFilesDir, "strict_lock"))
+        StrictLock(File(context.noBackupFilesDir, "strict_lock")).also { strict ->
+            catchUnlessCancelled {
+                strict.settleDefault(freshInstall(context), secure(context)(), File(context.noBackupFilesDir, STORE_KEY_FILE).isFile)
+            }.onFailure { AppLog.warning("StrictLock", "Default not settled", it) }
+        }
+
+    // Equal times mean: never updated, so this installation is the first (AppLockStore decides the same way).
+    private fun freshInstall(context: Context): Boolean = catchUnlessCancelled {
+        context.packageManager.getPackageInfo(context.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime }
+    }.getOrDefault(false)
 
     /**
      * The key of the local stores (inventory, purchase prices, outbox); wrapped like the token
@@ -76,7 +88,7 @@ internal object SecurityModule {
     @Singleton
     fun provideStoreKey(@ApplicationContext context: Context, lockWipe: LockWipe, strict: StrictLock): StoreKey =
         StoreKey(
-            File(context.noBackupFilesDir, "ablage.schluessel"),
+            File(context.noBackupFilesDir, STORE_KEY_FILE),
             StrictVault(
                 UnlockVault(
                     KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
@@ -111,6 +123,7 @@ internal object SecurityModule {
     @Singleton
     fun certificateQuestion(): CertificateQuestion = CertificateQuestion()
 
+    private const val STORE_KEY_FILE = "ablage.schluessel"
     private const val ALIAS_GUEST = "brickinventory_share_guest"
     private const val ALIAS_STORE = "brickinventory_ablage"
     private const val ALIAS_DETAILS = "brickinventory_angaben_entsperrt"
