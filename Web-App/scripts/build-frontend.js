@@ -29,6 +29,8 @@ const ENTRY = 'js/main.js';
 const OUT_REL = 'js/app.bundle.js';
 /** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
 const CHUNKS_REL = 'js/chunks';
+/** The chunk list for the service worker's precache, written beside the bundle (writePrecache). */
+const PRECACHE_REL = 'js/precache.json';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
 const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js', 'shares-entry.js'];
 /** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
@@ -218,6 +220,7 @@ function isProduct(rel) {
     PAGES.includes(rel) ||
     rel === OUT_REL ||
     rel === SHARE_OUT_REL ||
+    rel === PRECACHE_REL ||
     rel.startsWith(`${CHUNKS_REL}/`) ||
     rel.startsWith('js/.build-') ||
     /\.(br|gz|tmp)$/.test(rel) ||
@@ -510,7 +513,7 @@ function writePrecache(metaFile, jsDir) {
     .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
     .map(k => `/${CHUNKS_REL}/${path.basename(k)}`)
     .sort();
-  fs.writeFileSync(path.join(jsDir, 'precache.json'), JSON.stringify(chunks));
+  fs.writeFileSync(path.join(jsDir, path.basename(PRECACHE_REL)), JSON.stringify(chunks));
 }
 
 /**
