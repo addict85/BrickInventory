@@ -1531,7 +1531,7 @@ window.I18N_IT = {
   'comparison.unknown': 'Questo set non è nel catalogo.',
   'pk.col.created': 'Configurata il',
   'required.hint_admin':
-    'Questa password è provvisoria: la password iniziale di data/admin-startpasswort.txt o una impostata da un altro amministratore. Imposta prima la tua.',
+    'Questa password è provvisoria: la password iniziale di keys/start-password/admin.txt o una impostata da un altro amministratore. Imposta prima la tua.',
   'finance.sum_without_purchase': 'Somma ({n} senza prezzo d’acquisto)',
   'finance.no_access': 'Senza accesso BrickLink non ci sono prezzi di mercato.',
   'finance.no_access_enter': 'Inserisci accesso',

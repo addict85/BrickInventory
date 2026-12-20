@@ -1550,7 +1550,7 @@ window.I18N_EN = {
   'comparison.unknown': 'This set is not in the catalogue.',
   'pk.col.created': 'Set up on',
   'required.hint_admin':
-    'This password is temporary: the initial password from data/admin-startpasswort.txt or one set by another administrator. Please set your own first.',
+    'This password is temporary: the initial password from keys/start-password/admin.txt or one set by another administrator. Please set your own first.',
   'finance.sum_without_purchase': 'Sum ({n} without purchase price)',
   'finance.no_access': 'Without BrickLink access there are no market prices.',
   'finance.no_access_enter': 'Enter access',

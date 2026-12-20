@@ -79,8 +79,8 @@ test('the roles are called Standard and Administrator, also in server error text
   const serverEn = Object.fromEntries(Object.entries(EN).map(([k, v]) => [`fehler.${k}`, v]));
   const previous = [
     ...Object.entries({ ...de, ...serverDe }).filter(([, v]) => /Verwalter|\bAdmins?\b|Admin-/.test(v)),
-    // data/admin-startpasswort.txt is a file name, not a role.
-    ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b(?!-startpasswort)/.test(v)),
+    // keys/start-password/admin.txt is a file name, not a role.
+    ...Object.entries({ ...en, ...serverEn }).filter(([, v]) => /\b[Aa]dmins?\b(?!\.txt)/.test(v)),
   ].map(([k, v]) => `${k} = ${v}`);
   assert.deepEqual(previous, [], 'Alter Rollenname „Verwalter“ bzw. „Admin“');
 });

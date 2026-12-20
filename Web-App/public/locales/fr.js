@@ -1533,7 +1533,7 @@ window.I18N_FR = {
   'comparison.unknown': 'Ce set n’est pas dans le catalogue.',
   'pk.col.created': 'Configurée le',
   'required.hint_admin':
-    'Ce mot de passe est provisoire : le mot de passe initial de data/admin-startpasswort.txt ou un mot de passe défini par un autre administrateur. Définis d’abord le tien.',
+    'Ce mot de passe est provisoire : le mot de passe initial de keys/start-password/admin.txt ou un mot de passe défini par un autre administrateur. Définis d’abord le tien.',
   'finance.sum_without_purchase': 'Somme ({n} sans prix d’achat)',
   'finance.no_access': 'Sans accès BrickLink, il n’y a pas de prix du marché.',
   'finance.no_access_enter': 'Saisir l’accès',

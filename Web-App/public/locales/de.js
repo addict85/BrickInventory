@@ -1570,7 +1570,7 @@ window.I18N_DE = {
   'comparison.unknown': 'Dieses Set ist im Katalog nicht zu finden.',
   'pk.col.created': 'Eingerichtet am',
   'required.hint_admin':
-    'Dieses Passwort ist vorläufig: das Startpasswort aus data/admin-startpasswort.txt oder eines, das ein anderer Administrator vergeben hat. Bitte zuerst ein eigenes setzen.',
+    'Dieses Passwort ist vorläufig: das Startpasswort aus keys/start-password/admin.txt oder eines, das ein anderer Administrator vergeben hat. Bitte zuerst ein eigenes setzen.',
   'finance.sum_without_purchase': 'Summe ({n} ohne Kaufpreis)',
   'finance.no_access': 'Ohne BrickLink-Zugang gibt es keine Marktpreise.',
   'finance.no_access_enter': 'Zugang eintragen',

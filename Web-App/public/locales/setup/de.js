@@ -24,7 +24,7 @@ export default {
   'es.hint.ca':
     'Caddy legt das Zertifikat beim ersten Start an. Es muss auf jedem Gerät installiert werden — siehe unten.',
   'es.hint.account':
-    'Der erste Administrator entsteht beim Start; sein Passwort steht einmalig in data/admin-startpasswort.txt und muss ersetzt werden.',
+    'Der erste Administrator entsteht beim Start; sein Passwort steht einmalig in keys/start-password/admin.txt und muss ersetzt werden.',
   'es.hint.source': 'Ohne Rebrickable-Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.',
   'es.ca_title': 'Wurzelzertifikat installieren',
   'es.ca_hint':
@@ -54,7 +54,7 @@ export default {
   'setup.currency_hint':
     'In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.',
   'setup.step': 'Schritt {n} von {of}',
-  'setup.pw_hint': 'Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.',
+  'setup.pw_hint': 'Das Startpasswort stand in keys/start-password/admin.txt. Bitte jetzt ein eigenes setzen.',
   'setup.pw_set': 'Passwort setzen',
   'setup.pw_done': 'Passwort gesetzt',
   'setup.where_rb': 'Schlüssel bei rebrickable.com anlegen (Konto → Einstellungen → API)',
