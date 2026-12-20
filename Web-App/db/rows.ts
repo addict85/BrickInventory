@@ -751,7 +751,7 @@ export interface Tables {
     passkey_only: boolean;
   };
   valuation_price_state: {
-    id: number;
+    shard: number;
     v: string;
   };
   valuation_version_user: {

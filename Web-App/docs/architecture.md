@@ -84,8 +84,17 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
   Der Dienst ist der Normalfall. Warum `src/inventory` die Bestandstabellen besitzt:
   [ADR 0002](adr/0002-inventory-owns-stock-tables.md).
 - **Schema:** Die Wahrheit sind die Migrationen (`db/migrations/`, Regeln und Nummern in
-  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Daraus erzeugt und nie von Hand geändert: `db/base.sql`,
-  `db/schema-snapshot.sql`, `db/rows.ts`. `NUMERIC` kommt als `number`, Zählungen mit `::int`.
+  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Die übrigen Quellen haben je eine Aufgabe; keine ersetzt
+  eine andere:
+
+  | Datei | Rolle | entsteht |
+  |---|---|---|
+  | `db/base.sql` | wird in eine leere Datenbank geladen: Schema bis zum Stichtag, danach laufen nur jüngere Migrationen. Eingefroren bis zum jährlichen Abschneiden, zeigt also ältere Namen, die jüngere Migrationen umbenennen | `npm run schema:snapshot` (`pg_dump` 18) |
+  | `db/schema-snapshot.sql` | nur zum Lesen: das ganze Schema nach allen Migrationen, für Durchsicht und Diff | `npm run schema:snapshot` |
+  | `db/foldedMigrations.ts` | Prüfsummen der abgeschnittenen Migrationen: eine alte Datenbank mit veränderter Geschichte stoppt weiter | von Hand beim Abschneiden |
+  | `db/rows.ts` | Zeilentypen je Tabelle für TypeScript | `npm run schema:rows` |
+
+  `NUMERIC` kommt als `number`, Zählungen mit `::int`.
 - **Abgeleitete Stände:** Was über eine ganze Sammlung teuer ist, hält der Bereich als Tabelle samt
   dem Stand, aus dem sie gebaut wurde: die Teilezusammenfassung (`parts_summary`, ein Job je Konto)
   und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert

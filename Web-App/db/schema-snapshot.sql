@@ -181,9 +181,9 @@ CREATE TABLE bl_mapping (
   CONSTRAINT bl_mapping_type CHECK ((type = ANY (ARRAY['part'::text, 'fig'::text, 'set'::text])))
 );
 CREATE INDEX idx_bl_mapping_bl ON bl_mapping USING btree (type, bl_id);
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON bl_mapping REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON bl_mapping REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON bl_mapping REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON bl_mapping REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 
 CREATE TABLE bl_mapping_custom (
   user_id integer NOT NULL,
@@ -196,9 +196,9 @@ CREATE TABLE bl_mapping_custom (
   CONSTRAINT bl_mapping_custom_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_bl_mapping_custom_bl ON bl_mapping_custom USING btree (user_id, type, bl_id);
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON bl_mapping_custom REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON bl_mapping_custom REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON bl_mapping_custom REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON bl_mapping_custom REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON bl_mapping_custom REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE bl_mapping_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bl_mapping_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON bl_mapping_custom TO pg_database_owner USING (true) WITH CHECK (true);
@@ -580,9 +580,9 @@ CREATE TABLE part_catalog (
 );
 CREATE INDEX idx_part_catalog_category ON part_catalog USING btree (category_name);
 CREATE INDEX idx_part_catalog_name_trgm ON part_catalog USING gin (lower(part_name) gin_trgm_ops);
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_catalog REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_catalog REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_catalog REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 
 CREATE TABLE part_color_catalog (
   part_number text NOT NULL,
@@ -595,9 +595,9 @@ CREATE TABLE part_color_catalog (
   CONSTRAINT part_color_catalog_pkey PRIMARY KEY (part_number, color_id)
 );
 CREATE INDEX idx_part_color_catalog_image_master ON part_color_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_color_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_color_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_color_catalog REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_color_catalog REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_catalog REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 
 CREATE TABLE part_color_custom (
   user_id integer NOT NULL,
@@ -610,9 +610,9 @@ CREATE TABLE part_color_custom (
   CONSTRAINT part_color_custom_pkey PRIMARY KEY (user_id, part_number, color_id),
   CONSTRAINT part_color_custom_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_color_custom REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_color_custom REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_color_custom REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_color_custom REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_color_custom REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE part_color_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_color_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_color_custom TO pg_database_owner USING (true) WITH CHECK (true);
@@ -628,9 +628,9 @@ CREATE TABLE part_custom (
   CONSTRAINT part_custom_pkey PRIMARY KEY (user_id, part_number),
   CONSTRAINT part_custom_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_custom REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_custom REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON part_custom REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON part_custom REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON part_custom REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 ALTER TABLE part_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_custom TO pg_database_owner USING (true) WITH CHECK (true);
@@ -699,9 +699,9 @@ CREATE INDEX idx_parts_storage_ref ON parts USING btree (storage_id) WHERE (stor
 CREATE UNIQUE INDEX idx_parts_unique ON parts USING btree (user_id, COALESCE(set_number, ''::text), part_number, color_id);
 CREATE TRIGGER parts_entry_version BEFORE UPDATE ON parts FOR EACH ROW EXECUTE FUNCTION entry_version_on_update();
 CREATE TRIGGER parts_set_number BEFORE INSERT OR UPDATE OF set_number ON parts FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
-CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON parts REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
-CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON parts REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
-CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON parts REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
+CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON parts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
+CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON parts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
+CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON parts REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
 ALTER TABLE parts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1084,12 +1084,12 @@ CREATE UNIQUE INDEX idx_set_acq_acquisition_day ON set_acquisitions USING btree 
 CREATE TRIGGER set_acquisitions_currency BEFORE INSERT OR UPDATE ON set_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER set_acquisitions_day BEFORE INSERT OR UPDATE ON set_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
 CREATE TRIGGER set_acquisitions_set_number BEFORE INSERT OR UPDATE OF set_number ON set_acquisitions FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
-CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
-CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
-CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_acquisition_upd();
-CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
-CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
-CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
+CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
+CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_acquisition_upd();
+CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
+CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
+CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE set_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON set_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1164,9 +1164,9 @@ CREATE TABLE set_parts (
   CONSTRAINT set_parts_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text))
 );
 CREATE TRIGGER set_parts_set_number BEFORE INSERT OR UPDATE OF set_number ON set_parts FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
-CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON set_parts REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
-CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON set_parts REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
-CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON set_parts REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
+CREATE TRIGGER trg_parts_catalog_del AFTER DELETE ON set_parts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_old();
+CREATE TRIGGER trg_parts_catalog_ins AFTER INSERT ON set_parts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_new();
+CREATE TRIGGER trg_parts_catalog_upd AFTER UPDATE ON set_parts REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION remember_parts_catalog_both();
 
 CREATE TABLE set_valuation (
   user_id integer NOT NULL,
@@ -1218,12 +1218,12 @@ CREATE INDEX idx_sets_set_num ON sets USING btree (set_number);
 CREATE INDEX idx_sets_storage_id ON sets USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_sets_storage_ref ON sets USING btree (storage_id) WHERE (storage_id IS NOT NULL);
 CREATE TRIGGER sets_set_number BEFORE INSERT OR UPDATE OF set_number ON sets FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
-CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
-CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
-CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
-CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
-CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
-CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
+CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
+CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_upd();
+CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
+CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
+CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sets FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON sets TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1409,7 +1409,7 @@ CREATE TABLE storage_locations (
   CONSTRAINT storage_locations_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX storage_locations_account_name ON storage_locations USING btree (user_id, lower(name));
-CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_storage_upd();
+CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_storage_upd();
 ALTER TABLE storage_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_locations FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON storage_locations TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1512,10 +1512,10 @@ CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_securi
   WHERE ((f.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
 
 CREATE TABLE valuation_price_state (
-  id integer NOT NULL DEFAULT 1,
+  shard integer NOT NULL,
   v bigint NOT NULL DEFAULT 0,
-  CONSTRAINT valuation_price_state_id_check CHECK ((id = 1)),
-  CONSTRAINT valuation_price_state_pkey PRIMARY KEY (id)
+  CONSTRAINT valuation_price_state_pkey PRIMARY KEY (shard),
+  CONSTRAINT valuation_price_state_shard_check CHECK (((shard >= 0) AND (shard <= 15)))
 );
 
 CREATE TABLE valuation_version_user (
@@ -1735,15 +1735,15 @@ CREATE OR REPLACE FUNCTION admin_log_cleanup()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  alt integer;
-  namen integer;
+  removed integer;
+  names_cleared integer;
 BEGIN
   DELETE FROM admin_log WHERE occurred_at < now() - interval '365 days';
-  GET DIAGNOSTICS alt = ROW_COUNT;
+  GET DIAGNOSTICS removed = ROW_COUNT;
   UPDATE admin_log p SET target_name = NULL
    WHERE target_name IS NOT NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = p.target_id);
-  GET DIAGNOSTICS namen = ROW_COUNT;
-  RETURN alt + namen;
+  GET DIAGNOSTICS names_cleared = ROW_COUNT;
+  RETURN removed + names_cleared;
 END $function$;
 
 CREATE OR REPLACE FUNCTION assert_account(uid integer)
@@ -1780,10 +1780,10 @@ AS $function$
 BEGIN
   INSERT INTO parts_version_user (user_id, v)
   SELECT DISTINCT user_id, 1 FROM (
-    SELECT a.user_id FROM alt a JOIN neu n ON n.id = a.id
+    SELECT a.user_id FROM old_rows a JOIN new_rows n ON n.id = a.id
      WHERE (a.quantity, a.user_id, a.set_number) IS DISTINCT FROM (n.quantity, n.user_id, n.set_number)
     UNION
-    SELECT n.user_id FROM alt a JOIN neu n ON n.id = a.id
+    SELECT n.user_id FROM old_rows a JOIN new_rows n ON n.id = a.id
      WHERE (a.quantity, a.user_id, a.set_number) IS DISTINCT FROM (n.quantity, n.user_id, n.set_number)
   ) x WHERE user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
@@ -1796,7 +1796,7 @@ CREATE OR REPLACE FUNCTION bump_parts_version_del()
 AS $function$
 BEGIN
   INSERT INTO parts_version_user (user_id, v)
-  SELECT DISTINCT user_id, 1 FROM alt WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  SELECT DISTINCT user_id, 1 FROM old_rows WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
   RETURN NULL;
 END $function$;
@@ -1807,7 +1807,7 @@ CREATE OR REPLACE FUNCTION bump_parts_version_ins()
 AS $function$
 BEGIN
   INSERT INTO parts_version_user (user_id, v)
-  SELECT DISTINCT user_id, 1 FROM neu WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  SELECT DISTINCT user_id, 1 FROM new_rows WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
   RETURN NULL;
 END $function$;
@@ -1818,7 +1818,7 @@ CREATE OR REPLACE FUNCTION bump_parts_version_storage_upd()
 AS $function$
 BEGIN
   INSERT INTO parts_version_user (user_id, v)
-  SELECT DISTINCT n.user_id, 1 FROM alt a JOIN neu n ON n.id = a.id
+  SELECT DISTINCT n.user_id, 1 FROM old_rows a JOIN new_rows n ON n.id = a.id
    WHERE a.name IS DISTINCT FROM n.name AND n.user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
   RETURN NULL;
@@ -1831,7 +1831,7 @@ AS $function$
 BEGIN
   INSERT INTO parts_version_user (user_id, v)
   SELECT DISTINCT user_id, 1 FROM (
-    SELECT user_id FROM alt UNION SELECT user_id FROM neu
+    SELECT user_id FROM old_rows UNION SELECT user_id FROM new_rows
   ) x WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
   RETURN NULL;
@@ -1842,7 +1842,7 @@ CREATE OR REPLACE FUNCTION bump_valuation_price_state()
  LANGUAGE plpgsql
 AS $function$
 BEGIN
-  UPDATE valuation_price_state SET v = v + 1 WHERE id = 1;
+  UPDATE valuation_price_state SET v = v + 1 WHERE shard = pg_backend_pid() % 16;
   RETURN NULL;
 END $function$;
 
@@ -1852,7 +1852,7 @@ CREATE OR REPLACE FUNCTION bump_valuation_version_del()
 AS $function$
 BEGIN
   INSERT INTO valuation_version_user (user_id, v)
-  SELECT DISTINCT user_id, 1 FROM alt WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  SELECT DISTINCT user_id, 1 FROM old_rows WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
   RETURN NULL;
 END $function$;
@@ -1863,7 +1863,7 @@ CREATE OR REPLACE FUNCTION bump_valuation_version_ins()
 AS $function$
 BEGIN
   INSERT INTO valuation_version_user (user_id, v)
-  SELECT DISTINCT user_id, 1 FROM neu WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
+  SELECT DISTINCT user_id, 1 FROM new_rows WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
   RETURN NULL;
 END $function$;
@@ -1874,7 +1874,7 @@ CREATE OR REPLACE FUNCTION bump_valuation_version_upd()
 AS $function$
 BEGIN
   INSERT INTO valuation_version_user (user_id, v)
-  SELECT DISTINCT user_id, 1 FROM (SELECT user_id FROM alt UNION SELECT user_id FROM neu) x
+  SELECT DISTINCT user_id, 1 FROM (SELECT user_id FROM old_rows UNION SELECT user_id FROM new_rows) x
    WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = valuation_version_user.v + 1;
   RETURN NULL;
@@ -2030,20 +2030,20 @@ AS $function$
   SELECT u.id, NULL FROM users u WHERE u.id = uid ON CONFLICT DO NOTHING;
 $function$;
 
-CREATE OR REPLACE FUNCTION image_master(pfad text)
+CREATE OR REPLACE FUNCTION image_master(path text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE PARALLEL SAFE STRICT
-AS $function$ SELECT regexp_replace(regexp_replace(pfad, '^.*/', ''), '\.[^.]*$', '') $function$;
+AS $function$ SELECT regexp_replace(regexp_replace(path, '^.*/', ''), '\.[^.]*$', '') $function$;
 
-CREATE OR REPLACE FUNCTION in_currency(betrag numeric, von text, nach text, t date)
+CREATE OR REPLACE FUNCTION in_currency(amount numeric, from_currency text, to_currency text, t date)
  RETURNS numeric
  LANGUAGE sql
  STABLE
 AS $function$
-  SELECT CASE WHEN betrag IS NULL THEN NULL
-              WHEN upper(von) = upper(nach) THEN betrag
-              ELSE round(betrag / rate_per_eur(von, t) * rate_per_eur(nach, t), 4) END
+  SELECT CASE WHEN amount IS NULL THEN NULL
+              WHEN upper(from_currency) = upper(to_currency) THEN amount
+              ELSE round(amount / rate_per_eur(from_currency, t) * rate_per_eur(to_currency, t), 4) END
 $function$;
 
 CREATE OR REPLACE FUNCTION job_exclusive_claim()
@@ -2188,12 +2188,12 @@ AS $function$
 BEGIN
   IF TG_TABLE_NAME IN ('bl_mapping', 'bl_mapping_custom') THEN
     INSERT INTO parts_catalog_pending (number)
-    SELECT DISTINCT x FROM (SELECT type, rb_id, bl_id FROM alt UNION ALL SELECT type, rb_id, bl_id FROM neu) z,
+    SELECT DISTINCT x FROM (SELECT type, rb_id, bl_id FROM old_rows UNION ALL SELECT type, rb_id, bl_id FROM new_rows) z,
            LATERAL (VALUES (z.rb_id), (z.bl_id)) v(x)
      WHERE z.type = 'part' AND x IS NOT NULL;
   ELSE
     INSERT INTO parts_catalog_pending (number)
-    SELECT DISTINCT part_number FROM (SELECT part_number FROM alt UNION ALL SELECT part_number FROM neu) z;
+    SELECT DISTINCT part_number FROM (SELECT part_number FROM old_rows UNION ALL SELECT part_number FROM new_rows) z;
   END IF;
   RETURN NULL;
 END $function$;
@@ -2205,10 +2205,10 @@ AS $function$
 BEGIN
   IF TG_TABLE_NAME IN ('bl_mapping', 'bl_mapping_custom') THEN
     INSERT INTO parts_catalog_pending (number)
-    SELECT DISTINCT x FROM neu, LATERAL (VALUES (neu.rb_id), (neu.bl_id)) v(x)
-     WHERE neu.type = 'part' AND x IS NOT NULL;
+    SELECT DISTINCT x FROM new_rows, LATERAL (VALUES (new_rows.rb_id), (new_rows.bl_id)) v(x)
+     WHERE new_rows.type = 'part' AND x IS NOT NULL;
   ELSE
-    INSERT INTO parts_catalog_pending (number) SELECT DISTINCT part_number FROM neu;
+    INSERT INTO parts_catalog_pending (number) SELECT DISTINCT part_number FROM new_rows;
   END IF;
   RETURN NULL;
 END $function$;
@@ -2220,10 +2220,10 @@ AS $function$
 BEGIN
   IF TG_TABLE_NAME IN ('bl_mapping', 'bl_mapping_custom') THEN
     INSERT INTO parts_catalog_pending (number)
-    SELECT DISTINCT x FROM alt, LATERAL (VALUES (alt.rb_id), (alt.bl_id)) v(x)
-     WHERE alt.type = 'part' AND x IS NOT NULL;
+    SELECT DISTINCT x FROM old_rows, LATERAL (VALUES (old_rows.rb_id), (old_rows.bl_id)) v(x)
+     WHERE old_rows.type = 'part' AND x IS NOT NULL;
   ELSE
-    INSERT INTO parts_catalog_pending (number) SELECT DISTINCT part_number FROM alt;
+    INSERT INTO parts_catalog_pending (number) SELECT DISTINCT part_number FROM old_rows;
   END IF;
   RETURN NULL;
 END $function$;
