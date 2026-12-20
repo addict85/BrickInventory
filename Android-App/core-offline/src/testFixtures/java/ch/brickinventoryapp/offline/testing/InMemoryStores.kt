@@ -63,9 +63,25 @@ class StorageInventory : LocalInventory {
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
         observe(area, kind).map { it.list.hashCode().toLong() }
 
-    override suspend fun cleanOther(area: String) = data.update { old -> old.filterKeys { it.first == area } }
+    private val tags = MutableStateFlow<Map<Pair<String, StockKind>, List<String>>>(emptyMap())
 
-    override suspend fun empty() { data.value = emptyMap() }
+    override suspend fun tags(area: String, kind: StockKind): List<String>? = tags.value[area to kind]
+
+    override suspend fun rememberTags(area: String, kind: StockKind, tags: List<String>?) =
+        this.tags.update { if (tags == null) it - (area to kind) else it + ((area to kind) to tags) }
+
+    override suspend fun touch(area: String, kind: StockKind, state: Long) =
+        data.update { old -> old + ((area to kind) to (old[area to kind] ?: Local(emptyList(), null)).copy(state = state)) }
+
+    override suspend fun cleanOther(area: String) {
+        data.update { old -> old.filterKeys { it.first == area } }
+        tags.update { old -> old.filterKeys { it.first == area } }
+    }
+
+    override suspend fun empty() {
+        data.value = emptyMap()
+        tags.value = emptyMap()
+    }
 }
 
 /**

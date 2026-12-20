@@ -409,8 +409,11 @@ public class OfflineStore(
         return lists.decode(domain, stock.filter(areaId, domain.kind, filter))
     }
 
-    /** Take over the server's whole list; whatever is still waiting lies over it again afterwards. */
-    public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null) {
+    /**
+     * Take over the server's whole list; whatever is still waiting lies over it again afterwards. [tags] are the
+     * server's ETags of the pages it came in; without them (a list not fetched conditionally) the old ones go.
+     */
+    public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null, tags: List<String>? = null) {
         val areaId = area ?: area() ?: return
         stock.cleanOther(areaId)
         // Under the lock: a buffer() between reading the outbox and
@@ -419,8 +422,27 @@ public class OfflineStore(
             val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
             var together = list
             for (w in waiting) together = domain.apply(together, w)
+            // Tags first gone, then the rows, then the new tags: a death in between leaves no tag for rows it did not name.
+            stock.rememberTags(areaId, domain.kind, null)
             stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
+            if (tags != null) stock.rememberTags(areaId, domain.kind, tags)
         }
+    }
+
+    /** The page tags the stored list of [domain] was built from; null when unknown or nobody is signed in. */
+    public suspend fun tags(domain: Domain<*>, area: String): List<String>? = stock.tags(area, domain.kind)
+
+    /** Every page answered 304: the stored list is the server's, only the time of the delivery moves. */
+    public suspend fun confirmUnchanged(domain: Domain<*>, area: String) {
+        lists.lock(area, domain.kind).withLock { stock.touch(area, domain.kind, clock()) }
+    }
+
+    /**
+     * The stored list no longer equals the server's plus what waits (an edit left the outbox unaccepted): its
+     * tags go, so the next refresh fetches it whole instead of being told „unchanged“.
+     */
+    public suspend fun forgetTags(kind: StockKind, area: String) {
+        lists.lock(area, kind).withLock { stock.rememberTags(area, kind, null) }
     }
 
     /**
@@ -437,6 +459,17 @@ public class OfflineStore(
             // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
             val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
             stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
+        }
+    }
+
+    /**
+     * Changes the rows [change] maps differently (an accepted edit's new version) and writes only those; the list
+     * stays otherwise as it is, waiting edits included.
+     */
+    public suspend fun <T : Any> revise(domain: Domain<T>, area: String, change: (T) -> T) {
+        lists.lock(area, domain.kind).withLock {
+            val old = lists.decode(domain, stock.read(area, domain.kind))
+            stock.syncRows(area, domain.kind, lists.encode(domain, old.list.map(change)))
         }
     }
 

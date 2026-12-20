@@ -20,10 +20,25 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
 
 ## Reihenfolge
 
-- Gesendet wird strikt in der Reihenfolge des Einreihens (`ORDER BY id`), je Bereich.
-- Antwortet der Server „später“ (kein Netz, Zeitüberschreitung, 5xx, 401, 408, 429),
-  bleibt der Posten **vorne** und der Lauf endet; alles dahinter wartet. Sonst
-  könnte „Menge −1“ vor „Set anlegen“ ankommen.
+- Gesendet wird in der Reihenfolge des Einreihens (`ORDER BY id`), je Bereich und
+  **je Eintrag** (`orderKey`: Liste und Set-, Teil- oder Figurnummer): Änderungen
+  desselben Eintrags kommen nie in anderer Reihenfolge an.
+- Antwortet der Server für einen Posten „später“ (kein Netz, Zeitüberschreitung,
+  5xx, 401, 408, 429), bleibt er stehen, und die Posten **desselben Eintrags**
+  dahinter warten; Änderungen anderer Einträge gehen weiter. Sonst könnte „Menge −1“
+  vor „Set anlegen“ ankommen, aber ein hängender Posten hielte nicht mehr den ganzen
+  Ausgang bis zu 58 Stunden auf. Zwei „später“ verschiedener Einträge nacheinander
+  (einzeln gesendet) oder ein ganz gescheiterter Stapel beenden den Lauf: Dann ist
+  das Netz oder der Server weg, nicht ein Eintrag.
+- **Stapel:** Der erste wartende Posten jedes Eintrags geht zusammen in einer Anfrage
+  hinaus (`POST /api/v2/outbox/batch`, höchstens 50). Jeder Posten trägt dort die
+  Einzelanfrage, für die er steht (Methode, Pfad samt Query, Rumpf, `If-Match`) und
+  seinen eigenen Idempotency-Key; der Server prüft und führt ihn wie die Einzelanfrage
+  aus und antwortet je Posten mit Status und Rumpf (`routes/api/outbox.ts`). Der
+  nächste Posten desselben Eintrags folgt in der nächsten Anfrage, nachdem der
+  vorige seine neue Fassung weitergegeben hat. Ein älterer Server ohne die Route
+  (404) bekommt die Posten einzeln. Geprüft: `OutboxBatchTest`, `BatchItemsTest`,
+  `Web-App/test/parts/outbox-batch-db.test.js`.
 - Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
   „Verwerfen“, „Erneut versuchen“ und das Aufgeben eines gehaltenen Postens nehmen
   die Sperre der Ausgangsschritte, nie die des Netzaufrufs.
@@ -44,8 +59,12 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
 
 Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
 
-- **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang, die
-  betroffenen Listen werden neu geladen und zeigen den Stand des Servers.
+- **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang. Die lokale
+  Zeile zeigt die Änderung schon; sie übernimmt nur, was der Server dazu weiss
+  (`ServerSender.adoptAccepted`): die neue Fassung bei Bearbeitungen, die Server-Zeile
+  des Sets bei Mengen, nichts bei Löschungen. Nur ein neuer Eintrag (Teil, Figur,
+  Merkliste), dessen Name, Bild und Preise erst der Server kennt, lädt seine Liste
+  neu — bedingt (`If-None-Match`), siehe „Listen abgleichen“.
   Legt der Server ein neues Set an, merkt sich derselbe Schritt seine Nummer
   (`CreatedSet`, in `stock` wie die verworfenen Hinweise); danach ersetzt die
   Server-Zeile die lokale Kachel, und erst dann wird der Eintrag vergessen. Stirbt der
@@ -92,6 +111,19 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   beurteilt nach `MAX_ATTEMPTS`), wird zusätzlich gehalten und bietet „Erneut versuchen“.
   Ein Posten, der zu alt für seinen Schlüssel ist, wird ohne Senden gehalten
   (siehe „Idempotency-Key“).
+
+## Listen abgleichen
+
+- Die sechs Offline-Listen (Sets, Merkliste, Teile, manuelle Teile, Figuren, manuelle
+  Figuren) holt die App bedingt (`refreshTagged`): Jede Seite geht mit dem ETag hinaus,
+  aus dem die gespeicherte Liste entstand (Room-Tabelle `stock_tag`, Fassung 8).
+  Antworten alle Seiten 304, bleibt die Liste unberührt, nur der Stand („Offline – Stand
+  von …“) rückt vor. Jede Seite trägt die Gesamtzahl, ein gewachsener Bestand ändert
+  also jeden Tag.
+- Verlässt ein Posten den Ausgang **ohne** Annahme (Konflikt, Ablehnung, verworfen, zu
+  alt, unlesbar), trägt die lokale Liste noch seine Wirkung, die der Server nie hatte.
+  Dann vergisst die App die Tags dieser Liste (`forgetTags`), und der nächste Abgleich
+  holt sie ganz statt „unverändert“ zu hören.
 
 ## Verworfen (`discarded`)
 

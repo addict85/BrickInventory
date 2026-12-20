@@ -1,0 +1,102 @@
+package ch.brickinventoryapp.datasync
+
+import ch.brickinventoryapp.contract.OutboxBatchRequestItemsEntry
+import ch.brickinventoryapp.contract.UpdateQuantityRequest
+import ch.brickinventoryapp.data.repository.SendOutcome
+import ch.brickinventoryapp.data.repository.asRequest
+import ch.brickinventoryapp.data.repository.classify
+import ch.brickinventoryapp.data.repository.deleteClassify
+import ch.brickinventoryapp.data.repository.figureConflict
+import ch.brickinventoryapp.data.repository.ifMatch
+import ch.brickinventoryapp.data.repository.partConflict
+import ch.brickinventoryapp.model.domain.ErrorCode
+import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.offline.Editing
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import okhttp3.HttpUrl
+
+/**
+ * An edit as one item of the outbox batch: the request ServerSender.send would have made, with the same mapping,
+ * path, query, body and If-Match. The server fingerprints the item like that request, so a key whose single
+ * attempt reached the server already is replayed, not refused as a different request.
+ */
+internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItemsEntry = when (val b = this) {
+    is Editing.SetQuantity ->
+        item(key, "PUT", path("sets", b.setNumber), json.encodeToJsonElement(UpdateQuantityRequest(quantityDelta = b.step)))
+    is Editing.RecordSet -> item(key, "POST", path("sets"), json.encodeToJsonElement(b.wish.asRequest()))
+    is Editing.CreateWantedItem -> item(key, "POST", path("wanted"), json.encodeToJsonElement(b.wish.asRequest()))
+    is Editing.DeleteWantedItem ->
+        item(key, "DELETE", path("wanted", b.setNumber, b.condition.identifier, query = "owner_user_id" to b.owner?.toString()))
+    is Editing.RecordPart -> item(key, "POST", path("parts"), json.encodeToJsonElement(b.entry.asRequest()))
+    is Editing.EditPart -> item(
+        key, "PUT", path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()),
+        json.encodeToJsonElement(b.change.asRequest()), ifMatch(b.base),
+    )
+    is Editing.DeletePart ->
+        item(key, "DELETE", path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()), ifMatch = ifMatch(b.base))
+    is Editing.RecordFigure -> item(key, "POST", path("minifigs"), json.encodeToJsonElement(b.entry.asRequest()))
+    is Editing.EditFigure -> item(
+        key, "PUT", path("minifigs", b.figNumber, query = "owner" to b.owner?.toString()),
+        json.encodeToJsonElement(b.change.asRequest()), ifMatch(b.base),
+    )
+    is Editing.DeleteFigure ->
+        item(key, "DELETE", path("minifigs", b.figNumber, query = "owner" to b.owner?.toString()), ifMatch = ifMatch(b.base))
+}
+
+/**
+ * The server's answer to one item, judged as ServerSender judges the single response: the same classify rules,
+ * a 404 on deleting counts as arrived, a 409 edit_conflict is held with the server's state, a version moves along.
+ */
+internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): SendOutcome {
+    val obj = body as? JsonObject
+    val raw = obj?.toString()
+    // An error body as safeCall reads it: the sentence for display, the code for branching.
+    val text = obj?.text("error").orEmpty()
+    val code = ErrorCode.from(obj?.text("code"))
+    val outcome: Outcome<JsonObject> = when {
+        status in SUCCESS -> obj?.let { Outcome.Success(it) } ?: Outcome.Failure.EmptyResponse()
+        status == HTTP_UNAUTHORIZED -> Outcome.Failure.Rejected(text, code)
+        else -> Outcome.Failure.Server(status, text, code)
+    }
+    if (status == HTTP_CONFLICT && code == ErrorCode.EDIT_CONFLICT && raw != null) {
+        when (this) {
+            is Editing.EditPart, is Editing.DeletePart -> return SendOutcome.Conflict(json.partConflict(raw))
+            is Editing.EditFigure, is Editing.DeleteFigure -> return SendOutcome.Conflict(json.figureConflict(raw))
+            else -> Unit
+        }
+    }
+    val sent = when (this) {
+        is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> deleteClassify(outcome)
+        else -> classify(outcome)
+    }
+    if (sent !is SendOutcome.Accepted || obj == null) return sent
+    return when (this) {
+        is Editing.RecordSet -> obj.text("set_number")?.takeIf { obj.text("success") == "true" }?.let { sent.copy(createdSet = it) } ?: sent
+        is Editing.EditPart, is Editing.EditFigure -> obj.text("version")?.let { sent.copy(version = it) } ?: sent
+        else -> sent
+    }
+}
+
+private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }
+
+private fun item(key: String, method: String, path: String, body: JsonElement? = null, ifMatch: String? = null) =
+    OutboxBatchRequestItemsEntry(key = key, method = method, path = path, body = body?.jsonObject, ifMatch = ifMatch)
+
+/** Path and query encoded as an HTTP client encodes them, so they read as the single request's original URL. */
+private fun path(vararg segments: String, query: Pair<String, String?>? = null): String {
+    val url = HttpUrl.Builder().scheme("https").host("outbox.invalid").addPathSegments("api/v2")
+        .apply { segments.forEach { addPathSegment(it) } }
+        .apply { query?.second?.let { addQueryParameter(query.first, it) } }
+        .build()
+    return url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: "")
+}
+
+private val SUCCESS = 200..299
+private const val HTTP_UNAUTHORIZED = 401
+private const val HTTP_CONFLICT = 409

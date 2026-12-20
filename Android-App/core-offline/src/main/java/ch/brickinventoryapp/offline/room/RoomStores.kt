@@ -96,11 +96,22 @@ internal class RoomInventory @Inject constructor(
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
         dao.observeRevision(area, kind.name).map { it ?: 0L }.distinctUntilChanged().acrossDeviceLock(gate)
 
+    // One text per list: the tags are read and written whole, never one page alone.
+    override suspend fun tags(area: String, kind: StockKind): List<String>? =
+        dao.tags(area, kind.name)?.split(TAG_SEPARATOR)?.takeIf { it.isNotEmpty() && it.none(String::isEmpty) }
+
+    override suspend fun rememberTags(area: String, kind: StockKind, tags: List<String>?) {
+        if (tags.isNullOrEmpty()) dao.forgetTags(area, kind.name) else dao.setTags(InventoryTags(area, kind.name, tags.joinToString(TAG_SEPARATOR)))
+    }
+
+    override suspend fun touch(area: String, kind: StockKind, state: Long) = dao.setStatus(InventoryStatus(area, kind.name, state))
+
     override suspend fun cleanOther(area: String) {
         dao.deleteOtherRows(area)
         dao.deleteOtherStates(area)
         dao.deleteOtherRevisions(area)
         dao.deleteOtherGrams(area)
+        dao.deleteOtherTags(area)
     }
 
     override suspend fun empty() {
@@ -108,8 +119,12 @@ internal class RoomInventory @Inject constructor(
         dao.emptyStates()
         dao.emptyRevisions()
         dao.emptyGrams()
+        dao.emptyTags()
     }
 }
+
+/** An ETag is a quoted string without line breaks: a line break cannot occur inside one. */
+private const val TAG_SEPARATOR = "\n"
 
 private fun asLocal(z: InventoryRow) = with(z) {
     LocalRow(key, content, FilterColumns(searchText, theme, storageLocation, color, category, sparePart, condition), shape)

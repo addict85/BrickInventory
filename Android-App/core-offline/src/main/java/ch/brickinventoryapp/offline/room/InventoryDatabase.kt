@@ -62,6 +62,13 @@ internal data class InventoryStatus(val area: String, val kind: String, val stat
 internal data class InventoryRevision(val area: String, val kind: String, val revision: Long)
 
 /**
+ * The server's page tags (ETag) of a list, joined by line breaks (since version 8). A table of its own: writing
+ * them must not wake the observers of the rows or the state.
+ */
+@Entity(tableName = "stock_tag", primaryKeys = ["area", "kind"])
+internal data class InventoryTags(val area: String, val kind: String, val tags: String)
+
+/**
  * An outbox item; [id] rises and is the order of sending.
  * [key] is the item's Idempotency-Key (since version 2). [kind] is the list it changes (since 6), so a run can
  * count what still waits per list; null for an item written before, which then counts for every list.
@@ -245,6 +252,21 @@ internal abstract class InventoryDao {
         return gone.isNotEmpty() || known.isNotEmpty() || fresh.isNotEmpty()
     }
 
+    @Query("SELECT tags FROM stock_tag WHERE area = :area AND kind = :kind")
+    abstract suspend fun tags(area: String, kind: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun setTags(row: InventoryTags)
+
+    @Query("DELETE FROM stock_tag WHERE area = :area AND kind = :kind")
+    abstract suspend fun forgetTags(area: String, kind: String)
+
+    @Query("DELETE FROM stock_tag WHERE area != :area")
+    abstract suspend fun deleteOtherTags(area: String)
+
+    @Query("DELETE FROM stock_tag")
+    abstract suspend fun emptyTags()
+
     @Query("DELETE FROM stock WHERE area != :area")
     abstract suspend fun deleteOtherRows(area: String)
 
@@ -327,8 +349,9 @@ internal interface HeldDao {
 @Database(
     entities = [
         InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class, InventoryRevision::class, InventoryGrams::class,
+        InventoryTags::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 internal abstract class InventoryDatabase : RoomDatabase() {
@@ -341,7 +364,7 @@ internal abstract class InventoryDatabase : RoomDatabase() {
 
         /** All migrations, in the order of the versions. */
         val MIGRATIONS: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
         /**
          * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
@@ -493,6 +516,16 @@ internal val MIGRATION_6_7 = object : Migration(6, 7) {
                 arrayOf<Any>(area, kind, key, searchGrams(text)),
             )
         }
+    }
+}
+
+/** 7 → 8: the page tags of the lists. Only a new table; without tags the next refresh simply asks unconditionally. */
+internal val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `stock_tag` (`area` TEXT NOT NULL, `kind` TEXT NOT NULL, `tags` TEXT NOT NULL, " +
+                "PRIMARY KEY(`area`, `kind`))"
+        )
     }
 }
 

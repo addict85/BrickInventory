@@ -15,7 +15,7 @@ import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.refreshPaged
+import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
@@ -62,16 +62,16 @@ internal class MinifigsRepositoryImpl @Inject constructor(
 
     override suspend fun refreshMinifigs(): Outcome<Unit> {
         // Both lists come whole, without pages: the total is the length of the response.
-        val figures = store.refreshPaged(Slots.FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _ ->
-            safeCall { api.getMinifigs(source = "set") }
+        val figures = store.refreshTagged(Slots.FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _, tag ->
+            api.getMinifigs(source = "set", tag = tag)
         }
         if (figures is Outcome.Failure) return figures
         return refreshManualFigures()
     }
 
     private suspend fun refreshManualFigures(): Outcome<Unit> =
-        store.refreshPaged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _ ->
-            safeCall { api.getManualMinifigs(null, null) }
+        store.refreshTagged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _, tag ->
+            api.getManualMinifigs(null, null, tag = tag)
         }
 
     /** The same for a minifigure — it has no color (migration 0024). */

@@ -17,7 +17,7 @@ import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.refreshPaged
+import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.setOrder
 import ch.brickinventoryapp.data.repository.sorted
@@ -133,8 +133,8 @@ internal class SetsRepositoryImpl @Inject constructor(
     override fun observeSet(setNumber: String): Flow<SetView?> = store.observeOne(Slots.SETS, setNumber)
 
     override suspend fun refreshSets(): Outcome<Unit> =
-        store.refreshPaged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page ->
-            safeCall { api.getSets(null, null, null, null, page, GALLERY_PAGE_SIZE) }
+        store.refreshTagged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page, tag ->
+            api.getSets(null, null, null, null, page, GALLERY_PAGE_SIZE, tag = tag)
         }
 
     override suspend fun moveSet(
