@@ -28,12 +28,42 @@ npm run build
 TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --parts-per-set 20 --latency
 ```
 
-füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, manuelle Teile mit Käufen, Preisverlauf)
-und misst je Endpunkt das p95 aus `runs` aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf:
-Galerie, Galerie nach Wert (erste und tiefe Seite), GuV, Finanzübersicht und Datenexport. Über
-einem Wert aus `scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter
-gleichzeitigen Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`).
-Die Werte haben Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
+füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, 18 000 manuelle Teile mit Käufen,
+Preisverlauf), erhebt danach die Statistik (`ANALYZE`) und misst je Endpunkt das p95 aus `runs`
+aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf: Galerie, Galerie nach Wert (erste und
+tiefe Seite), GuV, Finanzübersicht und Datenexport. Über einem Wert aus
+`scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter gleichzeitigen
+Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`). Die Werte haben
+Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
+
+- **Statistik:** Ohne `ANALYZE` hing die Wertsortierung der Galerie davon ab, ob autovacuum die
+  frisch befüllten Tabellen schon gesehen hatte (500–850 ms statt 50 ms).
+- **Export:** Ein Endpunkt kann in `latency-budget.json` ein eigenes `runs` haben. Der Export ist
+  ein Jobstart, und ein Konto darf 20 Jobs in fünf Minuten starten (`JOB_BUDGET`,
+  `src/http/apiThrottle.ts`); er misst darum zehn Aufrufe statt zwanzig. Die Bremse bleibt.
+
+Ausserhalb des Latenzlaufs legt das Skript 200 manuelle Teile an: genug, dass eine Abfrage je Teil
+im Leistungsbudget auffällt, ohne den gleichzeitigen Lauf gegenüber früheren zu verändern.
+
+### Messung 20.12.2026 (perf-budget, PR #204)
+
+Vorher rot: GuV und Finanzübersicht lasen die BrickLink-Farbtabelle (`rb_colors`) einmal je
+manuellem Teil, weil eine leere Tabelle über Anfragen hinweg nicht gemerkt wird (21 600 gleiche
+Abfragen, 1,2 s je Anfrage). Jetzt liest eine Teilebewertung sie einmal (`blColorResolver`,
+`src/finances/calculation/blLookup.ts`). Lokal, vier geteilte Kerne, p95 aus 20 Aufrufen:
+
+| Endpunkt | Budget | vorher | nachher |
+|---|---:|---:|---:|
+| Galerie (Seite 1) | 500 | 71 | 63–82 |
+| Galerie nach Wert (Seite 1) | 700 | 881 | 50–53 |
+| Galerie nach Wert (Seite 40) | 700 | 72 | 61–72 |
+| GuV | 1500 | 2866 | 454–498 |
+| Finanzübersicht | 2000 | 2919 | 469–521 |
+| Datenexport (ZIP) | 5000 | HTTP 429 | 164–167 |
+
+Eine gespeicherte Bewertung der Teile und Figuren (wie `set_valuation`) ist danach nicht nötig: Die
+übrige Zeit teilen sich SQL (rund 250 ms, davon 120 ms die Liste der manuellen Teile) und das
+Zusammenstellen der 2-MB-Antwort. Sie hinge zudem an der Uhr (Cache-Dauer, fehlende Preise melden).
 
 ## Leistungsbudget (seit 18.12.2026)
 
@@ -41,6 +71,10 @@ Die Werte haben Spielraum für einen geteilten Runner; gesenkt wird, sobald die 
 eine Sekunde). Rot wird der Test, wenn ein Endpunkt mehr Anweisungen oder Verbindungen je
 Anfrage braucht, als `loadtest-budget.json` erlaubt, oder ein Endpunkt dort fehlt. Die Zahlen
 hängen nicht von der Grösse der Sammlung ab (die Abfragen sind gebündelt), darum genügen 20 Sets.
+
+Seit dem 20.12.2026 legt der Lauf manuelle Teile an; GuV und Finanzübersicht zählen damit 30
+Anweisungen (Budget 32). Ohne die manuellen Teile fiel nicht auf, dass sie je Teil eine Abfrage
+stellten.
 
 Die Budgets zählen den Eingang mit: Sitzung, Passwortwechsel, zweiter Faktor und Drossel nehmen
 vor jeder Route vier Verbindungen und rund zwölf Anweisungen. Jede Route liest in **einer**

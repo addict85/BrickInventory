@@ -91,7 +91,8 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 - **API-Latenz:** p95 bei 5000 Sets und 100 000 Teilen, CI-Job `perf-budget`: Galerie 500 ms,
   Galerie nach Wert 700 ms, GuV 1500 ms, Finanzübersicht 2000 ms, Export 5000 ms
   ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Gemessen am 19.12.2026:
-  26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78)
+  26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78). Am 20.12.2026 lokal:
+  GuV p95 rund 500 ms (vorher 2900), Finanzübersicht rund 500 ms (vorher 2900)
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
 - **Browser:** Lighthouse gegen die Demo, angemeldet: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für
   Galerie, Finanzen, Setdetail ([`lighthouserc.json`](../Web-App/lighthouserc.json)).
