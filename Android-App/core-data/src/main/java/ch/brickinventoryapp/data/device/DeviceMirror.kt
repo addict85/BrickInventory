@@ -14,9 +14,18 @@ import javax.inject.Singleton
 @Singleton
 public class DeviceMirror @Inject constructor(@param:ApplicationContext private val context: Context) {
     public companion object {
-        /** A stored file name; renaming it would lose design, pins and widget state on existing devices. */
+        /** A stored file name; renaming it would lose design and widget state on existing devices. */
         public const val FILE: String = "design_spiegel"
+
+        /** Pins, the user-CA switch and their seal; until this file existed they lay in [FILE] ([DeviceTrust]). */
+        public const val TRUST_FILE: String = "trust_state"
     }
 
     internal val prefs: Lazy<SharedPreferences> = lazy { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
+
+    /**
+     * Trust state apart from design and widget values: a bug or a reset in the design mirror must not touch
+     * pins, and a backup or debugging look at the design file must not carry them along.
+     */
+    internal val trust: Lazy<SharedPreferences> = lazy { context.getSharedPreferences(TRUST_FILE, Context.MODE_PRIVATE) }
 }

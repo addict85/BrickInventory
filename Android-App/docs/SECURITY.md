@@ -169,8 +169,9 @@ liegt damit unter einem schwächeren Schlüssel. Die Einstellungen (App-Sperre) 
 auf einem Gerät ohne Sperre. Wird später eine Sperre eingerichtet, schreibt die App unter
 dem strengen Alias (Endung `_sperre`) neu. Mit Displaysperre bleibt ein Fehler ein Fehler.
 
-**Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
-als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
+**Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in einer eigenen Datei `trust_state.xml`, getrennt
+von Design und Widget (`design_spiegel.xml`, wo ältere Fassungen sie hielten; der erste Zugriff verschiebt sie
+unverändert, das Siegel bleibt gültig, `TrustSealTest`), als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
 eigenen Ablageschlüssel (`vertrauen.schluessel`), den das Abmelden nicht erneuert:
 Ein Pin gehört zum Server, nicht zum Konto. Was sich nicht entschlüsseln lässt,
 gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu. Klartext
