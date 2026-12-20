@@ -22,7 +22,8 @@ import org.junit.Test
  *   path() without encoding (segments joined raw) → red “an item names the request it stands for” (the space)
  *   answerOf() classifying a delete's 404 like any 4xx → red “the answer is judged as the single response would be”
  *      (Rejected instead of Accepted)
- *   answerOf() without the edit_conflict branch → red there too (Rejected(409) instead of Conflict)
+ *   answerOf() without the edit_conflict branch → red there too (Rejected(409) instead of Conflict); the figure
+ *      branch of conflictOf() returning null → red there („a figure's conflict is held as well“)
  *   answerOf() dropping the version → red “an accepted edit carries the new version”
  */
 class BatchItemsTest {
@@ -38,6 +39,9 @@ class BatchItemsTest {
         assertEquals("DELETE" to "/api/v2/wanted/21330-1/U", delete.method to delete.path)
         assertNull("a delete has no body", delete.body)
         assertEquals(JsonPrimitive(-2), Editing.SetQuantity("10305-1", -2).batchItem("k3", BrickJson).body?.get("quantity_delta"))
+        val figure = Editing.EditFigure("sw0001", QuantityChange(2), owner = 7, base = "f1").batchItem("k4", BrickJson)
+        assertEquals(listOf("PUT", "/api/v2/minifigs/sw0001?owner=7", "\"f1\""), listOf(figure.method, figure.path, figure.ifMatch))
+        assertEquals(JsonPrimitive(2), figure.body?.get("quantity"))
     }
 
     @Test
@@ -57,6 +61,11 @@ class BatchItemsTest {
         assertEquals(
             SendOutcome.Conflict(null),
             Editing.EditPart("3001", 5, QuantityChange(4), null, "v1").answerOf(409, conflict, BrickJson)
+        )
+        assertEquals(
+            "a figure's conflict is held as well",
+            SendOutcome.Conflict(null),
+            Editing.DeleteFigure("sw0001", null, "f1").answerOf(409, conflict, BrickJson)
         )
         assertEquals(SendOutcome.Later, Editing.SetQuantity("10305-1", 1).answerOf(503, null, BrickJson))
         assertEquals(SendOutcome.Later, Editing.SetQuantity("10305-1", 1).answerOf(401, null, BrickJson))

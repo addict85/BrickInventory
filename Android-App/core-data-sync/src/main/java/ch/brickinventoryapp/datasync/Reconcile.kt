@@ -190,8 +190,12 @@ internal class Reconcile @Inject constructor(
         if (fresh.isEmpty()) return true
         val group = fresh.take(MAX_BATCH)
         val batched = if (run.batch && group.size > 1) sender.sendBatch(group.map { it.editing to it.key }) else null
-        if (batched == null) run.batch = run.batch && group.size == 1
         val sent = if (batched != null) group else group.take(1)
+        if (batched == null) {
+            run.batch = run.batch && group.size == 1
+            // Only the item that goes out alone stays in flight; the other heads may be discarded meanwhile.
+            lock.withLock { inFlight = sent.mapTo(mutableSetOf()) { it.id } }
+        }
         val answers = batched ?: listOf(sender.send(sent.single().editing, sent.single().key))
         for ((p, e) in sent.zip(answers)) answered(area, p, e, run, affected)
         return run.goesOn(answers, batched != null)

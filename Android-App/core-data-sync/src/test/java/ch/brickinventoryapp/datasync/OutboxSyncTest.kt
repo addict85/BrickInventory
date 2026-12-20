@@ -30,8 +30,9 @@ import java.util.Collections
  *
  * Counter-checks:
  *   A  in OutboxStorage.first `minByOrNull` → `maxByOrNull` → red, among others, „eine Ablehnung verwirft …“ (sent [3, 2, 1] instead of [1, 2, 3])
- *   B  in Abgleich for Spaeter `return` left out (continues with the next one) →
- *      red „what goes later holds up everything behind it“ (FERTIG instead of LATER)
+ *   B  in Reconcile.answered `run.blocked += p.orderKey()` left out → red „what goes later holds up its own
+ *      entry …“ (the first run tries 1001-1 again instead of 1002-1; 20.12.2026 — before the order per entry this
+ *      test held the whole outbox behind one „later“)
  *   C  in Abgleich the lock removed (`lock.withLock` → `run`) → red
  *      „two runs at once send nothing twice“ (sent [1, 1, 2])
  *   D  in einordnen 401 taken out of the exception list → red „eine abgelaufene Sitzung verwirft nichts“
@@ -85,24 +86,25 @@ class OutboxSyncTest {
     }
 
     @Test
-    fun `what goes later holds up everything behind it`() = runBlocking {
+    fun `what goes later holds up its own entry and is repeated under its key`() = runBlocking {
         val w = World()
         val a = w.store
-        for (n in 1..3) a.queue.buffer(quantity(n))
+        // Two edits of set 1001-1, one of 1002-1: the order holds per entry, not across the outbox.
+        a.queue.buffer(quantity(1))
+        a.queue.buffer(Editing.SetQuantity("1001-1", 2))
+        a.queue.buffer(quantity(2))
         var network = false
-        val s = Sender { if (network) SendOutcome.Accepted() else SendOutcome.Later }
+        val s = Sender { if (network || (it as Editing.SetQuantity).setNumber != "1001-1") SendOutcome.Accepted() else SendOutcome.Later }
         assertEquals(ReconcileOutcome.LATER, w.sync(s).send())
-        assertEquals("after the first “later” nothing more may go out", listOf(1), numbers(s))
+        assertEquals("behind the first “later” only another entry goes out", listOf(1, 2), numbers(s))
         val front = w.outbox.first("konto-a")!!
         assertEquals("the attempt counts", 1, front.attempts)
+        assertEquals("the second edit of the entry still waits", 2, w.outbox.all("konto-a").size)
         network = true
         assertEquals(ReconcileOutcome.DONE, w.sync(s).send())
-        assertEquals("the same item is repeated, then the others", listOf(1, 1, 2, 3), numbers(s))
-        assertEquals(
-            "the repetition carries the same key, the others one of their own each",
-            listOf(true, false, false),
-            s.key.zipWithNext { x, y -> x == y }
-        )
+        assertEquals("the same item is repeated, then the one behind it", listOf(1, 2, 1, 1), numbers(s))
+        assertEquals("the repetition carries the first key", s.key[0], s.key[2])
+        assertEquals("every other item a key of its own", 3, s.key.toSet().size)
     }
 
     @Test

@@ -22,9 +22,9 @@ import java.util.Collections
  * What Room really runs when lists are written and watched, read from its query log: a list is read again only
  * when it changed, and a refresh that delivers the same list writes no row.
  *
- * Counter-checks (not yet run, 20.12.2026):
+ * Counter-checks (A run red on 20.12.2026, B and C not yet run):
  *   A  RoomInventory.observe back on dao.observe (Room re-runs it on every write to `stock`) → red "a write to
- *      another list does not read this one again" (a third read of PARTS after the SETS write)
+ *      another list does not read this one again" (a second read of PARTS after the SETS write)
  *   B  InventoryDao.replace deleting and re-inserting the list as before → red "an unchanged list writes no row"
  *      (DELETE and INSERT on `stock` in the log)
  *   C  replace without writeDifferences for a changed list (delete + insert all) → red "a changed list writes only
@@ -45,17 +45,22 @@ class TargetedObservationTest {
 
     private fun rows(vararg keys: String) = keys.map { LocalRow(it, "{\"n\":\"$it\"}") }
 
-    private fun listReads(kind: StockKind) = log.count { (sql, args) ->
+    // A snapshot under the list's lock: Room's callback may append while a test reads.
+    private fun entries(): List<Pair<String, List<Any?>>> = synchronized(log) { log.toList() }
+
+    private fun listReads(kind: StockKind) = entries().count { (sql, args) ->
         sql.startsWith("SELECT * FROM stock WHERE") && "ORDER BY position" in sql && kind.name in args
     }
 
-    private fun stockWrites() = log.filter { (sql, _) ->
+    private fun stockWrites() = entries().filter { (sql, _) ->
         Regex("^(INSERT|UPDATE|DELETE)\\b.*\\bstock\\b(?!_)", RegexOption.IGNORE_CASE).containsMatchIn(sql)
     }.map { it.first }
 
     @Test
     fun `a write to another list does not read this one again`() = runBlocking {
         stock.replace("a", StockKind.PARTS, rows("1", "2"), 1L)
+        // The write compares against the stored list with the same query; only the observer's reads count here.
+        log.clear()
         val parts = mutableListOf<List<String>>()
         val job = launch { stock.observe("a", StockKind.PARTS).take(2).collect { parts += it.list.map { r -> r.key } } }
         while (listReads(StockKind.PARTS) == 0) yield()
@@ -63,11 +68,12 @@ class TargetedObservationTest {
         // The SETS observer has seen its write once Room has handled the invalidation it caused.
         stock.observe("a", StockKind.SETS).first { it.list.isNotEmpty() }
         delay(SETTLE_MS)
-        assertEquals("only the first read so far", 1, listReads(StockKind.PARTS))
+        assertEquals("only the observer's first read so far", 1, listReads(StockKind.PARTS))
+        log.clear()
         stock.syncRows("a", StockKind.PARTS, rows("1", "2", "3"))
         job.join()
         assertEquals(listOf(listOf("1", "2"), listOf("1", "2", "3")), parts)
-        assertEquals("one read per change of this list", 2, listReads(StockKind.PARTS))
+        assertEquals("the write's own comparison and one read by the observer", 2, listReads(StockKind.PARTS))
     }
 
     @Test
