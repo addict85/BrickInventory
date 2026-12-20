@@ -240,6 +240,9 @@ async function seed() {
   // The parts summary as the job builds it: the statistics and list then read it, as in a real household.
   const rebuild = services.jobQueue.registeredKinds().find((/** @type {any} */ k) => k.kind === 'parts_summary');
   await rebuild.run({ user_id: USER.id }, {});
+  // Statistics as a database in use has them: otherwise the plans of the first seconds depend on whether
+  // autovacuum (naptime one minute) has looked at the fresh tables yet.
+  await db.run('ANALYZE');
 
   /** @param {string} t table name — hard-wired below, no input */
   const countRows = async t => (await db.get(`SELECT count(*)::int n FROM ${t}`)).n;
