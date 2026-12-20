@@ -2,6 +2,7 @@
  * queries are closed, so a mistyped field is a 400 instead of ignored. */
 import { z } from 'zod';
 import { ERRORS, type ErrorCode as Code } from '../infra/errorTexts';
+import type { Legacy } from './legacy';
 
 /** `public`: the route checks what it needs itself; `guest`: a share's guest session; `login`: a session
  * or app token; `admin`: an administrator's, on an app only with the device's release. */
@@ -42,6 +43,8 @@ export interface Route {
   clients?: readonly Client[];
   /** Kept only for released clients; the text says what replaces it and when it goes. No client may call it. */
   deprecated?: string;
+  /** The compat.json entry of a route or answer kept for old clients: its responses carry Deprecation and Sunset. */
+  legacy?: Legacy;
   /** Reached through an address the server puts into a response (a guest's instruction PDF), so no client
    * spells it and the usage check cannot see it. */
   linked?: true;

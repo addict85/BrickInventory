@@ -16,6 +16,7 @@ import {
   CALLERS,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
+import { ENGLISH_TRASH_KINDS_FROM } from './version';
 /** One account or several, separated by commas (storage locations via the household). */
 const STORAGE_ACCOUNTS = z.string().regex(/^[0-9,]{0,200}$/);
 
@@ -292,7 +293,13 @@ export const routes = {
     input: z.strictObject({ id: IDENTIFIER.nullable().optional() }),
     response: StorageDefaultResponse,
   },
-  'GET /api/v2/trash': { access: 'login', small: true, response: Trash },
+  'GET /api/v2/trash': {
+    access: 'login',
+    small: true,
+    response: Trash,
+    // compat: trash-kinds-old-app
+    legacy: { entry: 'trash-kinds-old-app', appBelow: ENGLISH_TRASH_KINDS_FROM },
+  },
   'POST /api/v2/trash/:id/restore': { access: 'login', input: WITHOUT_BODY, response: Restored },
   'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...legacyConfirmation() },
   'DELETE /api/v2/trash': { access: 'login', response: TrashEmptied, ...stepUpProof() },

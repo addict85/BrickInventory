@@ -508,8 +508,16 @@ Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.
 /api/v2/health` nennt sie als `release`, seit Dezember 2026 nur angemeldeten Verwaltern (die Seite
 „Mehr“ zeigt sie dort); die Anmeldeseite nennt keine Fassung mehr. Jeder
 Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
-entfällt (`removeAfter`); `npm run lint` schlägt fehl, sobald die Fassung diese erreicht.
-Fällt einer weg, steht er hier unter „Brechende Schritte“.
+entfällt (`removeAfter`), und mit dem Tag, an dem er spätestens geht (`sunset`); `npm run lint`
+schlägt fehl, sobald die Fassung oder der Tag erreicht ist. Fällt einer weg, steht er hier unter
+„Brechende Schritte“.
+
+Routen und Antworten, die nur noch für veröffentlichte Clients bleiben, nennen ihren Eintrag im
+Vertrag (`legacy`). Ihre Antworten tragen `Deprecation` (RFC 9745, Tag der Markierung aus `since`)
+und `Sunset` (RFC 8594, aus `sunset`); eine Antwort, die nur eine ältere App bekommt (`appBelow`),
+trägt sie nur für diese. Heute: `GET /api/v2/catalog/bricklink` (alle Aufrufer) und
+`GET /api/v2/trash` (Apps unter `X-App-Api` 3). Die übrigen Einträge sind Felder oder Lesewege
+ohne eigene Route; ihr Ende steht nur in `compat.json` und im OpenAPI-Vertrag (`deprecated`).
 
 ## Ausweichnamen und ihr Ende
 

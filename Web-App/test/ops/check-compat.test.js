@@ -8,6 +8,8 @@
  *   B  the loop over `found` removed → red: “a marker without an entry and an entry without a marker are reported”
  *   C  (18.12.2026) the promiseEnded() call removed → red: “a fallback whose promised day has come is reported”;
  *      `today >= promisedUntil` turned into `>` → red: the same (the day itself passes)
+ *   D  the sunsetProblems() call removed → red: “a fallback without a sunset or past it is reported”;
+ *      `today >= e.sunset` turned into `>` → red: the same (the sunset day itself passes)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -16,13 +18,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { check } = require('../../scripts/checks/check-compat.js');
 
-/** @param {string} version @param {{ id: string, removeAfter: string, promisedUntil?: string }[]} entries
+/** @param {string} version @param {{ id: string, removeAfter: string, promisedUntil?: string, sunset?: string | null }[]} entries
  * @param {Record<string, string>} files @param {string} [today] */
 function run(version, entries, files, today = '2027-06-01') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-compat-'));
   const all = {
     'package.json': JSON.stringify({ version }),
-    'compat.json': JSON.stringify({ entries: entries.map(e => ({ ...e, why: 'planted' })) }),
+    'compat.json': JSON.stringify({ entries: entries.map(e => ({ sunset: '2099-01-01', ...e, why: 'planted' })) }),
     ...files,
   };
   for (const [name, text] of Object.entries(all)) {
@@ -66,5 +68,19 @@ test('a fallback whose promised day has come is reported, the day before it pass
   ]);
   assert.deepEqual(run('1.9.0', [{ ...entries[0], promisedUntil: 'Januar 2028' }], MARKED), [
     'compat.json: old-name promisedUntil Januar 2028 is no date (YYYY-MM-DD)',
+  ]);
+});
+
+test('a fallback without a sunset or past it is reported', () => {
+  assert.deepEqual(run('1.0.0', [{ id: 'old-name', removeAfter: '2.0.0', sunset: null }], MARKED), [
+    'compat.json: old-name needs a sunset date (YYYY-MM-DD)',
+  ]);
+  const entries = [{ id: 'old-name', removeAfter: '2.0.0', sunset: '2027-06-01' }];
+  assert.deepEqual(run('1.0.0', entries, MARKED, '2027-05-31'), []);
+  assert.deepEqual(run('1.0.0', entries, MARKED, '2027-06-01'), [
+    'compat.json: old-name reached its sunset 2027-06-01; remove the fallback',
+  ]);
+  assert.deepEqual(run('1.0.0', [{ ...entries[0], promisedUntil: '2027-07-01' }], MARKED, '2027-05-31'), [
+    'compat.json: old-name sunset 2027-06-01 is before promisedUntil 2027-07-01',
   ]);
 });

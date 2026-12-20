@@ -10,6 +10,8 @@ import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
 import { bodyProofHolds } from './bodyDigest';
 import { answerConditionally } from './conditionalList';
+import { legacyHeaders } from '../contract/legacy';
+import { appApiLevel } from './apiVersion';
 import { log } from '../infra/log';
 import { counter } from '../infra/metrics';
 import { logAndContinue } from '../infra/error';
@@ -440,6 +442,8 @@ export function contractRouter<P extends string>(
       if (!route || !(path === prefix || path.startsWith(`${prefix}/`)))
         throw new Error(`${key} is not in the contract under ${prefix}`);
       const handler = steps.pop() as (req: Request, res: Response) => unknown;
+      const legacy = route.legacy;
+      if (legacy) legacyHeaders(legacy, null);
       const guarded = guardSteps(key, route, steps, guards);
       // As the last step before the route: responses from login and throttle (401, 429) stay.
       mount(method, path.slice(prefix.length) || '/', [
@@ -459,6 +463,8 @@ export function contractRouter<P extends string>(
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
           if (route.conditional && req.method === 'GET') answerConditionally(req, res);
+          const sunset = legacy && legacyHeaders(legacy, appApiLevel(req));
+          if (sunset) res.set(sunset);
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });
