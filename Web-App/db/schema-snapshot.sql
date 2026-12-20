@@ -2271,6 +2271,86 @@ CREATE OR REPLACE FUNCTION set_number_with_version(n text)
  IMMUTABLE
 AS $function$ SELECT CASE WHEN n IS NULL OR n ~ '-[0-9]+$' THEN n ELSE n || '-1' END $function$;
 
+CREATE OR REPLACE FUNCTION share_by_token(token text)
+ RETURNS SETOF shares
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT * FROM shares s WHERE s.token_hash = token $function$;
+
+CREATE OR REPLACE FUNCTION share_claim(share integer, app_key text)
+ RETURNS text
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  WITH b AS (UPDATE shares s SET bound_request_key = app_key
+              WHERE s.id = share AND s.bound_request_key IS NULL AND app_key IS NOT NULL
+             RETURNING s.bound_request_key)
+  SELECT COALESCE((SELECT b.bound_request_key FROM b), (SELECT s.bound_request_key FROM shares s WHERE s.id = share))
+$function$;
+
+CREATE OR REPLACE FUNCTION share_code_attempt(share integer)
+ RETURNS TABLE(code_hash text, expires_at timestamp with time zone, attempts integer)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  UPDATE share_codes c SET attempts = c.attempts + 1 WHERE c.share_id = share
+  RETURNING c.code_hash, c.expires_at, c.attempts
+$function$;
+
+CREATE OR REPLACE FUNCTION share_code_drop(share integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM share_codes c WHERE c.share_id = share $function$;
+
+CREATE OR REPLACE FUNCTION share_code_put(share integer, code text, until timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO share_codes (share_id, code_hash, expires_at) VALUES (share, code, until)
+  ON CONFLICT (share_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0
+$function$;
+
+CREATE OR REPLACE FUNCTION share_end_all(uid integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  running integer;
+BEGIN
+  WITH ended AS (UPDATE shares s SET revoked_at = now() WHERE s.user_id = uid AND s.revoked_at IS NULL
+                 RETURNING s.expires_at > now() AS active)
+  SELECT count(*) FILTER (WHERE active) INTO running FROM ended;
+  DELETE FROM share_sessions ss USING shares s WHERE ss.share_id = s.id AND s.user_id = uid;
+  DELETE FROM share_codes c USING shares s WHERE c.share_id = s.id AND s.user_id = uid;
+  RETURN running;
+END $function$;
+
+CREATE OR REPLACE FUNCTION share_image_granted(share integer, image text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT EXISTS (SELECT 1 FROM share_image_grants g WHERE g.share_id = share AND g.image_key = image) $function$;
+
+CREATE OR REPLACE FUNCTION share_images_grant(share integer, images text[])
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO share_image_grants (share_id, image_key) SELECT share, k FROM unnest(images) AS k
+  ON CONFLICT DO NOTHING
+$function$;
+
 CREATE OR REPLACE FUNCTION share_log_access(share integer, ev text, cl text, keep integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -2308,6 +2388,44 @@ BEGIN
     INSERT INTO pg_temp.share_proof (owner, share, views) VALUES (owner, share, views);
   END IF;
 END $function$;
+
+CREATE OR REPLACE FUNCTION share_session_close(digest text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ DELETE FROM share_sessions ss WHERE ss.session_hash = digest $function$;
+
+CREATE OR REPLACE FUNCTION share_session_of(digest text)
+ RETURNS TABLE(id integer, user_id integer, email text, invitee_name text, owner_name text, views text[], show_purchase_prices boolean, language text, created_at timestamp with time zone, expires_at timestamp with time zone, revoked_at timestamp with time zone, last_opened_at timestamp with time zone, client text, last_used_at timestamp with time zone, request_key text, owner_active boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT s.id, s.user_id, s.email, s.invitee_name, s.owner_name, s.views, s.show_purchase_prices, s.language,
+         s.created_at, s.expires_at, s.revoked_at, s.last_opened_at, ss.client, ss.last_used_at, ss.request_key,
+         u.is_active
+    FROM share_sessions ss
+    JOIN shares s ON s.id = ss.share_id
+    JOIN users u ON u.id = s.user_id
+   WHERE ss.session_hash = digest
+$function$;
+
+CREATE OR REPLACE FUNCTION share_session_open(digest text, share integer, via text, app_key text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES (digest, share, via, app_key)
+$function$;
+
+CREATE OR REPLACE FUNCTION share_session_touch(digest text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE share_sessions ss SET last_used_at = now() WHERE ss.session_hash = digest $function$;
 
 CREATE OR REPLACE FUNCTION sign_in_cleanup()
  RETURNS integer

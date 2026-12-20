@@ -81,7 +81,7 @@ Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. Migration 0119 und `WEB_
 - volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
   `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
   `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
-  `household_former_links`, `admin_takeovers`, `global_settings`, die Freigaben),
+  `household_former_links`, `admin_takeovers`, `global_settings`),
   auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
   Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
 - `admin_log` nur lesen und anfügen;
@@ -94,7 +94,11 @@ Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. Migration 0119 und `WEB_
 - Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
   mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
   auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151) und die **Anmeldefunktionen von 0171**.
+  der Anmeldung, 0151), die **Anmeldefunktionen von 0171** und die **Gastfunktionen der
+  Freigaben von 0220** (`share_by_token`, `share_claim`, `share_code_*`, `share_session_*`,
+  `share_images_grant`, `share_image_granted`, `share_end_all`): je Aufruf ein Token-Hash, ein
+  Sitzungs-Hash oder eine Freigabe. Auf `shares`, `share_codes`, `share_sessions` und
+  `share_image_grants` hat sie kein Tabellenrecht und keine Policy mehr — `system-role-web-db`.
 
 **Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
 `user_sessions`, `second_factor` und `second_factor_codes` hat die
@@ -127,14 +131,19 @@ trägt (`systemFrameActs()`) — `system-role-web-db`.
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
-durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0171: rund 200
+durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0220: rund 200
 gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
 Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
 Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
-Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
-Katalogpflege. Diese Tabellen tragen deshalb die Policy `system_web`; sie ganz
-abzulösen hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
-„Bekannte Restrisiken“).
+Anmeldung, Geräteschlüssel, Haushalt, Auftragswarteschlange und Katalogpflege.
+Die Freigaben gehen seit 0220 nur noch über Funktionen. Die übrigen Tabellen tragen
+die Policy `system_web` (`USING (true)`): `users`, `user_settings`, `api_tokens`,
+`api_tokens_consumed`, `passkeys`, `webauthn_challenges`, `qr_login_tokens`,
+`device_keys`, `device_nonces`, `step_up_challenges`, `step_up_approvals`,
+`request_keys`, `request_proof_nonces`, `account_links`, `account_link_invites`,
+`household_former_links`, `admin_takeovers`, `jobs`, `parts_version_user` und die
+Nummernspalten von `sets`, `parts`, `minifigs`. Sie ganz abzulösen hiesse, diese
+Pfade ebenfalls in Funktionen zu fassen (offen, siehe „Bekannte Restrisiken“).
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
 Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
@@ -1274,9 +1283,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 - **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
   in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
-  Faktor und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und Status zu einem Namen,
-  Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
-  Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
+  Faktor, Freigaben (0220) und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und
+  Status zu einem Namen, Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
+  Haushalt und Auftragswarteschlange erreicht die Rolle weiter zeilenweise (Liste oben unter „Was
+  quer über Konten geht“).
   Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
   Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
   Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.

@@ -170,7 +170,8 @@ share_access_log: id, share_id, occurred_at, event, client
 # account settings, jobs and tables without an account; never vouchers,
 # collection, finances or the copies before migrations. Sessions and the second
 # factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS), the share log through
-# share_log_access (0183). `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
+# share_log_access (0183), shares, codes, guest sessions and image grants through the functions of 0220.
+# `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
 # gets its own sequences. The role has no BYPASSRLS: a table here with row security gets the policy
 # `system_web` below, every other table keeps its row security for it.
 export WEB_TABLES='
@@ -189,10 +190,6 @@ qr_login_tokens: rows
 rate_limit_attempts: rows
 request_keys: rows
 request_proof_nonces: rows
-share_codes: rows
-share_image_grants: rows
-share_sessions: rows
-shares: rows
 step_up_approvals: rows
 step_up_challenges: rows
 user_settings: rows
@@ -652,6 +649,22 @@ BEGIN
                    app_role, jobs_role, sys_role, sysjobs_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.share_log_access(integer, text, text, integer) TO %I', web_role);
   END IF;
+  -- The guest's side of a share (migration 0220): one token, session hash or share per call, for the web system
+  -- role (and the system role a combined process may fall back to); ending every share of an account also for the
+  -- jobs system role, which runs due admin takeovers.
+  FOREACH writer IN ARRAY ARRAY['public.share_by_token(text)', 'public.share_claim(integer, text)',
+                                'public.share_code_put(integer, text, timestamptz)', 'public.share_code_attempt(integer)',
+                                'public.share_code_drop(integer)', 'public.share_session_open(text, integer, text, text)',
+                                'public.share_session_of(text)', 'public.share_session_touch(text)',
+                                'public.share_session_close(text)', 'public.share_images_grant(integer, text[])',
+                                'public.share_image_granted(integer, text)', 'public.share_end_all(integer)'] LOOP
+    CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I', writer, app_role, jobs_role, sysjobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, web_role, sys_role);
+  END LOOP;
+  IF pg_catalog.to_regprocedure('public.share_end_all(integer)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.share_end_all(integer) TO %I', sysjobs_role);
+  END IF;
   -- Only the jobs role names an account without its secret; nobody calls the proof's writer
   -- directly. db/base.sql carries no REVOKE, so it stands here as well as in migration 0150.
   IF pg_catalog.to_regprocedure('public.assert_account(integer)') IS NOT NULL THEN
@@ -761,4 +774,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and share log through functions), ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and the guest side of shares through functions), ${DB_LESEN_USER} only reads the allowlist."

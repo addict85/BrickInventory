@@ -34,7 +34,8 @@ export interface SharesDependencies {
   catalog: Pick<CatalogServices, 'catalogFacts'>;
 }
 
-// The guest has no account the row security could follow: the token or the session finds the share.
+// The guest has no account the row security could follow: the token or the session finds the share, through the
+// owner's functions of migration 0220 (one hash or share per call); the web system role holds no share table.
 const GUEST = 'Shares: the guest is found by the hash of a token or session';
 export const access = (db: Db) => ({
   repository: {

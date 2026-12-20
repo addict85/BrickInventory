@@ -265,7 +265,7 @@
       ]
     },
     "src/shares/context.ts": {
-      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret.",
+      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret, through the functions of migration 0220 (the web system role holds no share table).",
       "sites": [
         "asSystem: repository.shareByToken",
         "asSystem: repository.claimShare",
