@@ -375,6 +375,9 @@
     .cost-basis-line,.axis-break{pointer-events:none}
     .pnl-pos{color:var(--profit,var(--g700));font-weight:700}.pnl-neg{color:var(--r700);font-weight:700}.pnl-new{color:var(--mut)}
     .sparkline-wrap{width:100%;overflow:hidden;margin:.5rem 0}
+    /* The price curve's height (priceChartSVG: 200 px grown by 60 % of the font factor) while it loads,
+       so the sections below do not slide down when it arrives. */
+    .sparkline-wrap:has(> .chart-pending){min-height:calc(80px + 7.5rem)}
     .chart-wrap{width:100%;overflow-x:auto}
     .chart-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:1.5rem 1rem;color:var(--mut);font-size:var(--fs-2)}
     .chart-empty strong{color:var(--txt);font-weight:600}
@@ -687,6 +690,9 @@
     .mhd > *{min-width:0}
     /* After the base rule .modal: checks read its first match. */
     .ovl.open > .modal{animation:slide-up .2s ease-out}
+    /* The set detail fills in stages (details, curve, instructions): anchored at the top it grows downwards
+       instead of sliding up by half of each step, as a centred dialog does. */
+    @media (min-width:641px){ #set-modal{align-items:flex-start} #set-modal > .modal{margin-top:5vh} }
     svg.chart{display:block;max-width:100%}
     .msubtitle{font-size:var(--fs-1);color:var(--mut);margin-top:2px}
     .msubtitle .setnr{font-family:var(--mono)}
