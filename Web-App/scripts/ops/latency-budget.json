@@ -7,6 +7,8 @@
     "gallery-value-deep": { "p95_ms": 700 },
     "pnl": { "p95_ms": 1500 },
     "overview": { "p95_ms": 2000 },
+    "overview-pieces": { "p95_ms": 2000 },
+    "curve": { "p95_ms": 500 },
     "export": { "p95_ms": 5000, "runs": 10 }
   }
 }

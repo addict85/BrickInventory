@@ -52,6 +52,7 @@ function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<Financ
       ]),
       // The valuations read a dozen tables: in one transaction (one connection, one proof) per request.
       financeOverview: bound(k)(readsTogether(overview.financeOverview)),
+      financeCurve: bound(k)(readsTogether(overview.financeCurve)),
       ...bindAll(k, priceHistory),
       valueSets: bound(k)(readsTogether(valuationService.valueSets)),
       valueMinifigs: bound(k)(readsTogether(pieceValuation.valueMinifigs)),

@@ -232,6 +232,19 @@ export const FinanceOverviewResponse = z.looseObject({
   price_range: OverviewPriceRange.nullable(),
   day_change: OverviewDayChange.nullable(),
   chart: OverviewChart,
+  /** Only with `pieces=1`: the valued manual parts and figures of the same snapshot, so the web's finance
+   * table needs no second valuation of them. */
+  pieces: z
+    .looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) })
+    .optional(),
+});
+
+/** A period change: only the chart, from the same basis as the last overview's cards. */
+export const FinanceCurveResponse = z.looseObject({
+  success: z.boolean(),
+  as_of: time,
+  currency: z.string(),
+  chart: OverviewChart,
 });
 
 export const PriceHistoryPoint = z.looseObject({
@@ -410,6 +423,13 @@ export const routes = {
     access: 'login',
     small: true,
     response: FinanceOverviewResponse,
+    query: query({ accounts: Q.accounts, period: Q.text(20), pieces: Q.toggle }),
+  },
+  'GET /api/v2/finance/curve': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    small: true,
+    response: FinanceCurveResponse,
     query: query({ accounts: Q.accounts, period: Q.text(20) }),
   },
   'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: Q.accounts }) },
