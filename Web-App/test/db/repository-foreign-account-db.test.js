@@ -13,6 +13,9 @@
  *      foreign entry cannot be deleted from a move”
  *   D  in removeManual() `AND user_id = $2` removed on the inventory row
  *      → red: “the inventory row of a foreign account stays”
+ *   E  `AND user_id = ANY(...)` removed in putEntryTogether() or
+ *      setPriceEstimated() → red: “merging and estimating never touch a
+ *      foreign entry” (20.12.2026)
  *   (In each case also the own side: “counter-check: with the right account
  *   the same function works” stays green.)
  *
@@ -27,6 +30,7 @@ const { buildAndRequire } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const erf = _req('src/inventory/repository/acquisitions.js');
+const purchases = _req('src/inventory/repository/purchaseAcquisitions.js');
 const manual = {
   ..._req('src/inventory/repository/manualQuantities.js'),
   ...require('../helpers/sources').testArea('inventory').manualQuantities,
@@ -161,5 +165,22 @@ test('repository only writes to passed accounts', { concurrency: 1 }, async t =>
       various.removeManual(tx, 'fig', foreign, ['fig-000002'], row),
     );
     assert.equal(await read('minifigs', row), undefined, 'counter-check: the own account removes');
+  });
+
+  await t.test('merging and estimating never touch a foreign entry', async () => {
+    const source = await setEntry(foreign);
+    const target = await setEntry(foreign);
+    await on(async (/** @type {import('../helpers/db').TestTx} */ tx) => {
+      await purchases.putEntryTogether(tx, 'set', source, target, 3, [own]);
+      await purchases.setPriceEstimated(tx, 'set', target, 1, [own]);
+    });
+    assert.ok(await read('set_acquisitions', source), 'the source row stays');
+    const row = await read('set_acquisitions', target);
+    assert.deepEqual([row.quantity, Number(row.purchase_price), row.price_estimated], [3, 10, false]);
+    await on((/** @type {import('../helpers/db').TestTx} */ tx) =>
+      purchases.putEntryTogether(tx, 'set', source, target, 3, [foreign]),
+    );
+    assert.equal((await read('set_acquisitions', target)).quantity, 6, 'counter-check: the own account merges');
+    assert.equal(await read('set_acquisitions', source), undefined);
   });
 });
