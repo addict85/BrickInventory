@@ -3,7 +3,8 @@
  * The roles of a test run as in production (postgres/app-role.sh): owner
  * (migrations, test data), runtime role (app), jobs role (app plus assert_account), system role
  * (BYPASSRLS), web system role (policies `system_web` instead of BYPASSRLS, only access tables; the system
- * context of the HTTP requests). A
+ * context of the HTTP requests), jobs system role (policies `system_jobs`, the system context of the jobs
+ * service in production; test/db/system-role-jobs-db.test.js). A
  * superuser would bypass row security; a missing system context would stay invisible.
  * The names depend on the template so that parallel runs on one server do not meet.
  */
@@ -18,6 +19,7 @@ function roles(template) {
     jobs: r('jobs'),
     system: r('system'),
     systemweb: r('systemweb'),
+    systemjobs: r('systemjobs'),
     read: r('read'),
   };
 }

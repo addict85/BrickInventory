@@ -18,6 +18,10 @@
  *      that forgetLockInProcess() clears too) instead of via countRequest() →
  *      red: “a second web process counts the failed attempts of the first”
  *      (401 instead of 429)
+ *   F  (20.12.2026, not yet run) toManyFailedAttempts() back to the process map alone (no counterState read) →
+ *      red: “a second web process refuses at once …” (401 instead of 429 on the first attempt)
+ *   G  (20.12.2026, not yet run) the window ignored in the database read (count without first_at) → red: “after
+ *      the window the address counts as clean again” (429)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -108,9 +112,13 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
   });
 
   await t.test('after the window the address counts as clean again', async () => {
-    const now = Date.now() + brake.FAILED_ATTEMPT_WINDOW_MS + 1000;
-    assert.equal(brake.toManyFailedAttempts('::1', now), false);
-    assert.equal(brake.toManyFailedAttempts('127.0.0.1', now), false);
+    await db.run(
+      `UPDATE rate_limit_attempts SET first_at = NOW() - make_interval(secs => $1), last_at = first_at
+        WHERE key LIKE 'token-fehlversuch|%'`,
+      [brake.FAILED_ATTEMPT_WINDOW_MS / 1000 + 5],
+    );
+    brake.forgetLockInProcess();
+    assert.equal((await callFn(randomValue('wieder'))).status, 401);
   });
 
   await t.test('a reused token does not count as a failed attempt', async () => {
@@ -133,14 +141,13 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
   });
 
   // A second process has its own memory but the same database.
-  await t.test('a second web process counts the failed attempts of the first', async () => {
+  await t.test('a second web process refuses at once what the first counted over the limit', async () => {
     await brake.forgetFailedAttempts();
-    for (let i = 0; i < brake.FAILED_ATTEMPT_MAX; i++) assert.equal((await callFn(randomValue(`a${i}`))).status, 401);
+    for (let i = 0; i < brake.FAILED_ATTEMPT_MAX + 1; i++) await callFn(randomValue(`a${i}`));
     brake.forgetLockInProcess();
     queryList = 0;
-    assert.equal((await callFn(randomValue('b1'))).status, 401, 'the first attempt in the second process still checks');
-    assert.equal((await callFn(randomValue('b2'))).status, 429, 'after that the shared limit applies');
-    assert.equal(queryList, 1);
+    assert.equal((await callFn(randomValue('b1'))).status, 429, 'the lock is read from the database');
+    assert.equal(queryList, 0, 'and no token was looked up');
     await brake.forgetFailedAttempts();
   });
 });

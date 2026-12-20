@@ -38,6 +38,8 @@
  *      (no policy; systemFrameActs false)
  *   O  `share_access_log: rows` back into WEB_TABLES → red: “… exactly these table privileges” and “… the
  *      share log only by function” (the SELECT succeeds)
+ *   P  (20.12.2026, not yet run) `shares: rows` back into WEB_TABLES → red: “… exactly these table privileges” and
+ *      “the shares only by function …” (the SELECT succeeds)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,8 +67,6 @@ const WITH_ALL_RIGHT = [
   ...['qr_login_tokens', 'rate_limit_attempts', 'step_up_challenges', 'step_up_approvals'],
   ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges'],
   ...['request_keys', 'request_proof_nonces'],
-  // read-only shares: the guest is found by token or session hash (src/shares)
-  ...['shares', 'share_codes', 'share_sessions', 'share_image_grants'],
   // without account reference: catalog, price and image stores, run state
   ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],
@@ -198,6 +198,32 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       );
     },
   );
+
+  await t.test('the shares only by function (0220): one token or session hash per call', async tt => {
+    const name = `freigabe_fn_${process.pid}`;
+    const owner = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [name]))
+      .id;
+    tt.after(() => db.run('DELETE FROM users WHERE id = $1', [owner]));
+    const token = 'a'.repeat(63) + String(process.pid % 10);
+    const id = (
+      await db.get(
+        `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+         VALUES ($1, 'gast@example.org', 'Gast', 'Besitzer', ARRAY['sets'], $2) RETURNING id`,
+        [owner, token],
+      )
+    ).id;
+    for (const table of ['shares', 'share_codes', 'share_sessions', 'share_image_grants'])
+      await assert.rejects(
+        inWeb(() => access.get(`SELECT 1 FROM ${table} LIMIT 1`)),
+        /permission denied/,
+        table,
+      );
+    const found = await inWeb(() => access.get('SELECT id, user_id FROM share_by_token($1)', [token]));
+    assert.deepEqual(found, { id, user_id: owner });
+    const app = decodeURIComponent(new URL(process.env.TEST_DB_WEB_URL ?? '').username);
+    const may = await db.get(`SELECT has_function_privilege($1, 'share_by_token(text)', 'EXECUTE') AS app`, [app]);
+    assert.equal(may.app, false, 'the runtime role does not call the guest functions');
+  });
 
   await t.test('a web process starts only when its system role reaches no sign-in table directly', async () => {
     const { checkWebSignInTables } = _req('startup/database.js');

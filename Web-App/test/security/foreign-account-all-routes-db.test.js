@@ -14,6 +14,18 @@
  *   or deleting a storage location: there the service already checks ownership
  *   once before (locationName), the second place is backup.
  *
+ * Routes that carry a victim's object id or need administrator rights (STRICT) must answer with an
+ * error, not only leak nothing. Routes that cross accounts by design (CROSS_ACCOUNT: household, guests of a
+ * share) are named with their reason and the test file that checks them; the leak and row checks still apply.
+ *
+ * Counter-checks (20.12.2026, not yet run; each alone):
+ *   C  in shareOf() (src/shares/repository) `user_id = $1` dropped → red: “object routes of the victim and
+ *      administrator routes answer with an error” (extend/revoke 200) and “no row of the victim changes”
+ *   D  in qrPairingOfAccount() the account condition dropped → red: “object routes … answer with an error”
+ *   E  the admin guard of PUT /auth/users/:id/password removed (routes/auth/users.ts) → red: the same test
+ *   F  a CROSS_ACCOUNT entry naming a route or test file that does not exist → red: “every cross-account
+ *      exception names a route of the contract and the test that checks it”
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -50,6 +62,32 @@ const SET = '99181-1',
   COLOR = 5,
   FIGURE = 'fk0001';
 const VOUCHER = '5045076374450019876';
+/** Their 2xx would be an effect on a foreign object or an administrator's action by a non-administrator. */
+const STRICT =
+  /^(GET|POST|PUT|PATCH|DELETE) \/api\/v2\/(vouchers\/:id|shares\/:id|auth\/qr-pairing\/:id|auth\/users|admin\/)/;
+/** Routes that reach another account by design; each has its own test, the leak and row checks still run. */
+const CROSS_ACCOUNT = [
+  {
+    routes: /^(GET|POST) \/api\/v2\/(settings\/household|sets\/household-members)/,
+    why: 'household: main and sub account see and link each other only after an invitation was redeemed',
+    test: 'test/household/household-db.test.js',
+  },
+  {
+    routes: /^(PUT|POST) \/api\/v2\/wanted\/:setNumber\/:condition\/(owner|take-over)$/,
+    why: 'a wanted entry moves between linked household accounts only',
+    test: 'test/household/household-change-per-services-db.test.js',
+  },
+  {
+    routes: /^(GET|POST) \/api\/v2\/share\//,
+    why: "a share's guest reads the owner's rows through prove_share, never with a session of its own",
+    test: 'test/shares/share-guest-proof-db.test.js',
+  },
+  {
+    routes: /^POST \/api\/v2\/share\/handoff/,
+    why: 'the handoff carries a share from the guest page into the app, bound to the first app key',
+    test: 'test/shares/share-handoff-db.test.js',
+  },
+];
 const BEFORE_THE_LOGIN =
   /^(POST|GET) \/api\/v2\/auth\/(login|register|forgot-password|reset-password|verify[\w/-]*|resend-verification|qr-login[\w/-]*|passkey\/anmelden[\w/-]*|name-frei|email-frei)$/;
 
@@ -225,6 +263,13 @@ test('a foreign account sees and changes no data of another via any route', {
       [auth.tokenDigest(nonce), victim],
     )
   ).id;
+  const share = (
+    await db.get(
+      `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+       VALUES ($1, 'gast@example.org', 'Gast', $2, ARRAY['sets'], $3) RETURNING id`,
+      [victim, `Besitzer ${MARK}`, auth.tokenDigest(`freigabe-${nonce}`)],
+    )
+  ).id;
 
   /** What the victim owns, row by row; afterwards none of it may have changed. */
   const columns = await db.all(`SELECT table_name, column_name FROM information_schema.columns
@@ -253,15 +298,17 @@ test('a foreign account sees and changes no data of another via any route', {
           ? location
           : p.includes('/trash/')
             ? trash
-            : p.includes('/vouchers/')
-              ? voucher
-              : p.includes('/qr-pairing/')
-                ? qr
-                : p.includes('/parts/')
-                  ? partAcq
-                  : p.includes('/minifigs/')
-                    ? figAcq
-                    : victim;
+            : p.includes('/shares/')
+              ? share
+              : p.includes('/vouchers/')
+                ? voucher
+                : p.includes('/qr-pairing/')
+                  ? qr
+                  : p.includes('/parts/')
+                    ? partAcq
+                    : p.includes('/minifigs/')
+                      ? figAcq
+                      : victim;
   /** @param {string} p */
   const acqFor = p => (p.startsWith('/api/v2/parts') ? partAcq : p.startsWith('/api/v2/minifigs') ? figAcq : setAcq);
   /** @param {string} p @param {number} n */
@@ -330,6 +377,8 @@ test('a foreign account sees and changes no data of another via any route', {
   const leaks = [];
   /** @type {string[]} */
   const called = [];
+  /** @type {Map<string, number[]>} */
+  const statuses = new Map();
   for (const [key, route] of Object.entries(CONTRACT)) {
     if (BEFORE_THE_LOGIN.test(key) || key === 'DELETE /api/v2/auth/account') continue;
     const [method, pattern] = key.split(' ');
@@ -347,6 +396,7 @@ test('a foreign account sees and changes no data of another via any route', {
         for (const q of query ? [query, ''] : ['']) {
           const r = await callFn(method, routePath + (q ? '?' + q : ''), reqBody);
           called.push(`${key} ${r.status}`);
+          statuses.set(key, [...(statuses.get(key) ?? []), r.status]);
           for (const secret of [MARK, VOUCHER])
             if (r.text.includes(secret)) leaks.push(`${key}${q ? '?' + q : ''} → ${r.status}: enthält ${secret}`);
         }
@@ -363,6 +413,31 @@ test('a foreign account sees and changes no data of another via any route', {
   });
 
   await t.test("no response contains the victim's data", () => assert.deepEqual(leaks, []));
+
+  await t.test('object routes of the victim and administrator routes answer with an error', () => {
+    const strict = [...statuses].filter(([key]) => STRICT.test(key));
+    assert.ok(strict.length >= 30, `only ${strict.length} strict routes called`);
+    const succeeded = strict.filter(([, codes]) => codes.some(c => c >= 200 && c < 300));
+    assert.deepEqual(
+      succeeded.map(([key, codes]) => `${key} → ${codes.join(',')}`),
+      [],
+    );
+    // An error before the ownership check (400, 428) proves less: most must reach 403 or 404.
+    const reached = strict.filter(([, codes]) => codes.some(c => c === 403 || c === 404));
+    assert.ok(reached.length >= strict.length * 0.8, `only ${reached.length} of ${strict.length} reached 403/404`);
+  });
+
+  await t.test('every cross-account exception names a route of the contract and the test that checks it', () => {
+    const fs = require('node:fs');
+    for (const e of CROSS_ACCOUNT) {
+      assert.ok(
+        Object.keys(CONTRACT).some(k => e.routes.test(k)),
+        `${e.routes} matches no route of the contract`,
+      );
+      assert.ok(fs.existsSync(path.join(ROOT, e.test)), `${e.test} is missing`);
+      assert.ok(e.why.length > 20, `${e.routes}: no reason`);
+    }
+  });
 
   await t.test('no row of the victim changes', async () => {
     const later = await holding();

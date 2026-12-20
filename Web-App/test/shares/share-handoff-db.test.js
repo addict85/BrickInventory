@@ -11,6 +11,10 @@
  *   E  setToken() without `bound_request_key = NULL` → red: “a new link from the owner …” (still 403)
  *   F  (19.12.2026, run) redeemHandoff() without the canonical-spelling check → red: “a handoff opens once …”
  *      (the handle with a trailing `x` decodes to the same bytes and redeems again: 200)
+ *   G  (20.12.2026, not yet run) refuseIfEnded() not called in openShare() → red: “a revoked share: the handoff …”
+ *      (the redeemed token opens: 200 instead of 410)
+ *   H  (20.12.2026, not yet run) revoke() (src/shares/repository) without deleting the guest sessions → red: “… and the guest's open
+ *      session ends with it” (the session still reads: 200)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -137,6 +141,35 @@ test('share handoff and device binding', { concurrency: 1, timeout: 120_000 }, a
     assert.deepEqual([other.status, other.code], [403, 'share_bound_elsewhere']);
     const browser = await confirm(email, token, 'web');
     assert.deepEqual([browser.status, browser.code], [403, 'share_bound_elsewhere']);
+  });
+
+  await t.test('a revoked share: the handoff still redeems its sealed token, but nothing opens with it', async () => {
+    const { id, token } = await invite(`revoked_${P}@example.org`);
+    const made = await asGuest('POST', '/api/v2/share/handoff', { token });
+    assert.equal(made.status, 200, JSON.stringify(made.body));
+    const revoked = await call(ownerSrv.base, 'POST', `/api/v2/shares/${id}/revoke`);
+    assert.equal(revoked.status, 200, JSON.stringify(revoked.body));
+    const redeemed = await asGuest('POST', '/api/v2/share/handoff/redeem', { handoff: made.body.handoff });
+    assert.equal(redeemed.status, 200, 'the handle itself is stateless');
+    const opened = await asGuest('POST', '/api/v2/share/open', { token: redeemed.body.token, client: 'app' });
+    assert.deepEqual([opened.status, opened.code], [410, 'share_revoked']);
+  });
+
+  await t.test("… and the guest's open session ends with it", async () => {
+    const email = `ended_${P}@example.org`;
+    const { id, token } = await invite(email);
+    const confirmed = await confirm(email, token, 'app', deviceKey());
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const secret = confirmed.body.guest_token;
+    assert.ok(secret, 'the app receives the guest credential');
+    const read = () =>
+      fetch(`${guestSrv.base}/api/v2/share/info`, { headers: { authorization: `Share ${secret}` } }).then(
+        r => r.status,
+      );
+    const before = await read();
+    assert.equal((await call(ownerSrv.base, 'POST', `/api/v2/shares/${id}/revoke`)).status, 200);
+    assert.notEqual(await read(), 200, `the session read ${before} before and must not read after the revoke`);
+    assert.equal((await db.get('SELECT count(*)::int AS n FROM share_sessions WHERE share_id = $1', [id])).n, 0);
   });
 
   await t.test('a new link from the owner (resend) clears the binding', async () => {

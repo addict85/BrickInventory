@@ -109,8 +109,10 @@ export interface Db extends DbInterface, Access<Db> {
   /** The pool for the system frame of HTTP requests; without a role of its own the same as `systemPool`. */
   readonly systemWebPool: Pool;
   /** Whether the system frame really reaches across accounts (BYPASSRLS, ownership, superuser, or the
-   *  web system role's named policy `system_web`). */
+   *  named policy `system_web` / `system_jobs` of the web or jobs system role). */
   systemFrameActs(): Promise<boolean>;
+  /** Whether the system frame's role lifts row security outright (BYPASSRLS, ownership or superuser). */
+  systemRoleEscapes(): Promise<{ escapes: boolean; superuser: boolean }>;
   /** LISTEN/NOTIFY of this access (db/pgNotify.ts); only listens on the first listen(). Inside a
    * transaction it sends over its connection: the signal takes effect with the COMMIT. */
   readonly notification: Signals;
@@ -395,14 +397,14 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
   );
 }
 
-/** The web system role has no BYPASSRLS; app-role.sh gives it the policy `system_web` on each table with row
- *  security it is granted, `public.sets` among them. */
-async function hasWebPolicy(pool: Pool): Promise<boolean> {
+/** Neither system role of web or jobs has BYPASSRLS; app-role.sh gives each a named policy (`system_web`,
+ *  `system_jobs`) on the tables with row security it reaches, `public.sets` among them. */
+async function hasSystemPolicy(pool: Pool): Promise<boolean> {
   return (
     (
       await pool.query<{ yes: boolean }>(
         `SELECT EXISTS (SELECT 1 FROM pg_policy p, pg_roles r
-                         WHERE p.polrelid = 'public.sets'::regclass AND p.polname = 'system_web'
+                         WHERE p.polrelid = 'public.sets'::regclass AND p.polname IN ('system_web', 'system_jobs')
                            AND r.rolname = current_user AND r.oid = ANY (p.polroles)) AS yes`,
       )
     ).rows[0]?.yes === true
@@ -468,7 +470,13 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
     pool,
     systemPool,
     systemWebPool,
-    systemFrameActs: async () => (await liftsRowSecurity(systemPool)) || (await hasWebPolicy(systemPool)),
+    systemFrameActs: async () => (await liftsRowSecurity(systemPool)) || (await hasSystemPolicy(systemPool)),
+    systemRoleEscapes: async () => {
+      const r = await systemPool.query<{ superuser: boolean }>(
+        'SELECT rolsuper AS superuser FROM pg_roles WHERE rolname = current_user',
+      );
+      return { escapes: await liftsRowSecurity(systemPool), superuser: r.rows[0]?.superuser === true };
+    },
     all,
     get,
     run,

@@ -2,7 +2,8 @@
 # Roles without superuser rights: the migration role owns database, schema and
 # every object; the runtime role of app only reads and writes rows, the jobs role
 # likewise and may name the account of a job (assert_account), the system role too
-# but past row security. A break-in into the app can then neither
+# but past row security; the jobs service works across accounts as the jobs system role, by named
+# policies instead of BYPASSRLS. A break-in into the app can then neither
 # alter or drop tables nor reach COPY … PROGRAM.
 # Runs as superuser when a database is created (docker-entrypoint-initdb.d), before
 # the migrations (service db-roles) and after them (service db-grants); repeatable.
@@ -27,6 +28,7 @@ from_file DB_APP_PASSWORD
 from_file DB_MIGRATION_PASSWORD
 from_file DB_SYSTEM_PASSWORD
 from_file DB_SYSTEM_WEB_PASSWORD
+from_file DB_SYSTEM_JOBS_PASSWORD
 from_file DB_JOBS_PASSWORD
 from_file PGWEB_DB_PASSWORD
 : "${DB_APP_PASSWORD:?DB_APP_PASSWORD missing - sh scripts/ops/setup-secrets.sh, see UPGRADE.md}"
@@ -57,6 +59,15 @@ if [ -n "$DB_SYSTEM_WEB_PASSWORD" ]; then
     fi
   done
 fi
+export DB_SYSTEM_JOBS_PASSWORD="${DB_SYSTEM_JOBS_PASSWORD:-}"
+if [ -n "$DB_SYSTEM_JOBS_PASSWORD" ]; then
+  for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD" "$DB_JOBS_PASSWORD"; do
+    if [ "$DB_SYSTEM_JOBS_PASSWORD" = "$other" ]; then
+      echo "[app-role] DB_SYSTEM_JOBS_PASSWORD must differ from every other database password." >&2
+      exit 1
+    fi
+  done
+fi
 for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD"; do
   if [ "$DB_JOBS_PASSWORD" = "$other" ]; then
     echo "[app-role] DB_JOBS_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD and both system passwords." >&2
@@ -78,6 +89,7 @@ export DB_MIGRATION_USER="${DB_MIGRATION_USER:-brickinventory_migration}"
 export DB_LESEN_USER="${DB_LESEN_USER:-brickinventory_lesen}"
 export DB_SYSTEM_USER="${DB_SYSTEM_USER:-brickinventory_system}"
 export DB_SYSTEM_WEB_USER="${DB_SYSTEM_WEB_USER:-brickinventory_system_web}"
+export DB_SYSTEM_JOBS_USER="${DB_SYSTEM_JOBS_USER:-brickinventory_system_jobs}"
 export DB_JOBS_USER="${DB_JOBS_USER:-brickinventory_jobs}"
 
 # What the read role (pgweb) may read, per table: an allowlist. A new table or
@@ -158,7 +170,8 @@ share_access_log: id, share_id, occurred_at, event, client
 # account settings, jobs and tables without an account; never vouchers,
 # collection, finances or the copies before migrations. Sessions and the second
 # factor only through the functions of migration 0171 (SIGN_IN_FUNCTIONS), the share log through
-# share_log_access (0183). `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
+# share_log_access (0183), shares, codes, guest sessions and image grants through the functions of 0220.
+# `rows` stands for SELECT, INSERT, UPDATE, DELETE; a table with INSERT also
 # gets its own sequences. The role has no BYPASSRLS: a table here with row security gets the policy
 # `system_web` below, every other table keeps its row security for it.
 export WEB_TABLES='
@@ -177,10 +190,6 @@ qr_login_tokens: rows
 rate_limit_attempts: rows
 request_keys: rows
 request_proof_nonces: rows
-share_codes: rows
-share_image_grants: rows
-share_sessions: rows
-shares: rows
 step_up_approvals: rows
 step_up_challenges: rows
 user_settings: rows
@@ -233,6 +242,58 @@ set_minifigs_catalog: SELECT
 set_parts_catalog: SELECT
 '
 
+# The tables with row security whose rows the jobs system role reaches across accounts, each by the policy
+# `system_jobs`: cleanup, re-encryption, schedules, account deletion and the admin takeovers that run due. Its
+# table privileges equal the system role's; a table missing here (a new one, or the sign-in challenges only the
+# web process touches) keeps its row security for it, so a forgotten filter in a job reads no foreign rows there.
+export JOBS_TABLES='
+account_link_invites
+account_links
+admin_takeovers
+api_budget
+api_tokens
+api_tokens_consumed
+bl_mapping_custom
+device_keys
+household_former_links
+idempotency
+import_status
+instructions
+jobs
+minifig_acquisitions
+minifig_custom
+minifigs
+part_acquisitions
+part_color_custom
+part_custom
+parts
+parts_summary
+parts_summary_state
+parts_version_user
+passkeys
+pdf_tickets
+price_alerts
+qr_login_tokens
+request_keys
+request_proof_nonces
+second_factor
+second_factor_codes
+set_acquisitions
+set_import_journal
+sets
+share_access_log
+share_codes
+share_image_grants
+share_sessions
+shares
+storage_locations
+trash
+user_settings
+users
+vouchers
+wanted
+'
+
 # Command line options beat ALTER DATABASE … SET; role=none undoes a slipped-in
 # `SET role` that would make the session the migration role.
 PGOPTIONS='-c search_path=pg_catalog,pg_temp -c role=none -c default_transaction_read_only=off' \
@@ -253,6 +314,9 @@ SET ROLE NONE;
 \getenv web_role DB_SYSTEM_WEB_USER
 \getenv web_password DB_SYSTEM_WEB_PASSWORD
 \getenv web_tables WEB_TABLES
+\getenv sysjobs_role DB_SYSTEM_JOBS_USER
+\getenv sysjobs_password DB_SYSTEM_JOBS_PASSWORD
+\getenv jobs_tables JOBS_TABLES
 \getenv jobs_role DB_JOBS_USER
 \getenv jobs_password DB_JOBS_PASSWORD
 SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r,
@@ -267,6 +331,9 @@ SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r
        pg_catalog.set_config('brickinventory.web_role', :'web_role', false) AS wr,
        pg_catalog.set_config('brickinventory.web_password', :'web_password', false) AS wp,
        pg_catalog.set_config('brickinventory.web_tables', :'web_tables', false) AS wt,
+       pg_catalog.set_config('brickinventory.sysjobs_role', :'sysjobs_role', false) AS sjr,
+       pg_catalog.set_config('brickinventory.sysjobs_password', :'sysjobs_password', false) AS sjp,
+       pg_catalog.set_config('brickinventory.jobs_tables', :'jobs_tables', false) AS jt,
        pg_catalog.set_config('brickinventory.jobs_role', :'jobs_role', false) AS jr,
        pg_catalog.set_config('brickinventory.jobs_password', :'jobs_password', false) AS jp \gset
 DO $$
@@ -277,6 +344,9 @@ DECLARE
   sys_role text := pg_catalog.current_setting('brickinventory.sys_role');
   web_role text := pg_catalog.current_setting('brickinventory.web_role');
   jobs_role text := pg_catalog.current_setting('brickinventory.jobs_role');
+  sysjobs_role text := pg_catalog.current_setting('brickinventory.sysjobs_role');
+  sysjobs_pw text := pg_catalog.current_setting('brickinventory.sysjobs_password');
+  jobs_list text[] := pg_catalog.regexp_split_to_array(pg_catalog.btrim(pg_catalog.current_setting('brickinventory.jobs_tables'), E' \n'), E'\\s+');
   web_pw text := pg_catalog.current_setting('brickinventory.web_password');
   read_pw text := pg_catalog.current_setting('brickinventory.read_password');
   read_list text := pg_catalog.current_setting('brickinventory.read_columns');
@@ -297,9 +367,9 @@ BEGIN
   IF NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
     RAISE EXCEPTION 'app-role.sh must run as superuser, not as %', current_user;
   END IF;
-  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[app_role, mig_role, read_role, sys_role, web_role, jobs_role, current_user::text]) n) <> 7 THEN
-    RAISE EXCEPTION 'runtime role %, migration role %, read role %, system role %, web system role %, jobs role % and superuser % must differ',
-      app_role, mig_role, read_role, sys_role, web_role, jobs_role, current_user;
+  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[app_role, mig_role, read_role, sys_role, web_role, jobs_role, sysjobs_role, current_user::text]) n) <> 8 THEN
+    RAISE EXCEPTION 'runtime role %, migration role %, read role %, system role %, web system role %, jobs role %, jobs system role % and superuser % must differ',
+      app_role, mig_role, read_role, sys_role, web_role, jobs_role, sysjobs_role, current_user;
   END IF;
   -- Event triggers would fire with superuser rights at every ALTER … OWNER below.
   IF EXISTS (SELECT FROM pg_catalog.pg_event_trigger WHERE evtenabled <> 'D') THEN
@@ -328,6 +398,23 @@ BEGIN
       EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, acct.name);
     END LOOP;
   END LOOP;
+  -- Jobs system role: the system role's table privileges, but row security by the named policies below
+  -- instead of BYPASSRLS (the jobs service parses foreign CSV, PDF and images). Without a password no login,
+  -- like the web system role. Migration-time code finds it by the comment (db/migrate.ts, copies).
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = sysjobs_role) THEN
+    EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', sysjobs_role);
+    RAISE NOTICE '[app-role] role % created', sysjobs_role;
+  END IF;
+  EXECUTE pg_catalog.format('ALTER ROLE %I %s NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION NOBYPASSRLS',
+                 sysjobs_role, CASE WHEN sysjobs_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', sysjobs_pw) END);
+  EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', sysjobs_role);
+  EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', sysjobs_role, db);
+  EXECUTE pg_catalog.format('COMMENT ON ROLE %I IS %L', sysjobs_role, 'BrickInventory: Jobs-Systemrolle');
+  FOR r IN SELECT g.rolname FROM pg_catalog.pg_auth_members m JOIN pg_catalog.pg_roles g ON g.oid = m.roleid
+            WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = sysjobs_role) LOOP
+    EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, sysjobs_role);
+  END LOOP;
+
   -- The jobs role is the runtime role plus assert_account (below): every row privilege it has
   -- comes from the membership, so the two cannot drift apart.
   EXECUTE pg_catalog.format('GRANT %I TO %I', app_role, jobs_role);
@@ -379,7 +466,7 @@ BEGIN
               WHERE c.relnamespace = r.oid AND c.relkind = 'r' AND c.relowner <> owner_oid LOOP
       EXECUTE pg_catalog.format('ALTER TABLE %s OWNER TO %I', copy.name, mig_role);
     END LOOP;
-    FOREACH writer IN ARRAY ARRAY[app_role, sys_role] LOOP
+    FOREACH writer IN ARRAY ARRAY[app_role, sys_role, sysjobs_role] LOOP
       EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA %I TO %I', r.nspname, writer);
       EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA %I FROM %I', r.nspname, writer);
       EXECUTE pg_catalog.format('GRANT SELECT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', r.nspname, writer);
@@ -392,7 +479,7 @@ BEGIN
   -- role cannot lay one in the way of the account proof (migration 0150).
   EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, jobs_role);
   EXECUTE pg_catalog.format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db, jobs_role);
-  FOREACH writer IN ARRAY ARRAY[app_role, sys_role] LOOP
+  FOREACH writer IN ARRAY ARRAY[app_role, sys_role, sysjobs_role] LOOP
     EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, writer);
     EXECUTE pg_catalog.format('GRANT CONNECT%s ON DATABASE %I TO %I',
                    CASE WHEN writer = app_role THEN '' ELSE ', TEMPORARY' END, db, writer);
@@ -434,7 +521,7 @@ BEGIN
   -- Sessions only through the functions of migration 0171, for both system roles too: one hash or
   -- one account per call, never the table.
   IF pg_catalog.to_regclass('public.user_sessions') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I, %I', app_role, sys_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
   END IF;
   -- What decides about access is written by the system role alone: in users the
   -- runtime role only changes first and last name, global settings it only reads;
@@ -447,22 +534,22 @@ BEGIN
     EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.global_settings FROM %I', app_role);
   END IF;
   IF pg_catalog.to_regclass('public.admin_log') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.admin_log FROM %I, %I', app_role, sys_role);
+    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.admin_log FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
   END IF;
   IF pg_catalog.to_regprocedure('public.admin_log_cleanup()') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM PUBLIC';
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', app_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I', sys_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I, %I', sys_role, sysjobs_role);
   END IF;
   -- New-device notices (migration 0151): only the owner's triggers and functions write them, so the
   -- web process can neither hold a notice back nor make a device known. The jobs service reads the
   -- notices and marks them sent.
   IF pg_catalog.to_regclass('public.known_devices') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON public.known_devices FROM %I, %I', app_role, sys_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.known_devices FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
   END IF;
   IF pg_catalog.to_regclass('public.sign_in_notices') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON public.sign_in_notices FROM %I, %I', app_role, sys_role);
-    EXECUTE pg_catalog.format('GRANT SELECT, UPDATE (sent_at) ON public.sign_in_notices TO %I', sys_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.sign_in_notices FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
+    EXECUTE pg_catalog.format('GRANT SELECT, UPDATE (sent_at) ON public.sign_in_notices TO %I, %I', sys_role, sysjobs_role);
   END IF;
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -539,35 +626,68 @@ BEGIN
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'system_web') LOOP
     EXECUTE pg_catalog.format('CREATE POLICY system_web ON %s TO %I USING (true) WITH CHECK (true)', r.name, web_role);
   END LOOP;
+  -- Jobs system role: one policy `system_jobs` per table in JOBS_TABLES, and on every copy before migrations
+  -- (re-encryption and emptying old copies run in the jobs service). Stale ones go first, as above.
+  FOR r IN SELECT p.polrelid::pg_catalog.regclass AS name, c.relnamespace, c.relname FROM pg_catalog.pg_policy p
+             JOIN pg_catalog.pg_class c ON c.oid = p.polrelid
+            WHERE p.polname = 'system_jobs'
+              AND (NOT (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = sysjobs_role) = ANY (p.polroles)
+                   OR (c.relnamespace = 'public'::pg_catalog.regnamespace AND NOT c.relname::text = ANY (jobs_list))) LOOP
+    EXECUTE pg_catalog.format('DROP POLICY system_jobs ON %s', r.name);
+  END LOOP;
+  FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
+             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE c.relkind IN ('r', 'p') AND c.relrowsecurity
+              AND ((n.nspname = 'public' AND c.relname::text = ANY (jobs_list))
+                   OR n.nspname OPERATOR(pg_catalog.~) '^(pre|vor)_migration_[0-9]+$')
+              AND NOT EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'system_jobs') LOOP
+    EXECUTE pg_catalog.format('CREATE POLICY system_jobs ON %s TO %I USING (true) WITH CHECK (true)', r.name, sysjobs_role);
+  END LOOP;
   -- The guest flow writes the owner's share log only through this function (migration 0183).
   IF pg_catalog.to_regprocedure('public.share_log_access(integer, text, text, integer)') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_log_access(integer, text, text, integer) FROM PUBLIC, %I, %I, %I',
-                   app_role, jobs_role, sys_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_log_access(integer, text, text, integer) FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, sysjobs_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.share_log_access(integer, text, text, integer) TO %I', web_role);
+  END IF;
+  -- The guest's side of a share (migration 0220): one token, session hash or share per call, for the web system
+  -- role (and the system role a combined process may fall back to); ending every share of an account also for the
+  -- jobs system role, which runs due admin takeovers.
+  FOREACH writer IN ARRAY ARRAY['public.share_by_token(text)', 'public.share_claim(integer, text)',
+                                'public.share_code_put(integer, text, timestamptz)', 'public.share_code_attempt(integer)',
+                                'public.share_code_drop(integer)', 'public.share_session_open(text, integer, text, text)',
+                                'public.share_session_of(text)', 'public.share_session_touch(text)',
+                                'public.share_session_close(text)', 'public.share_images_grant(integer, text[])',
+                                'public.share_image_granted(integer, text)', 'public.share_end_all(integer)'] LOOP
+    CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I', writer, app_role, jobs_role, sysjobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, web_role, sys_role);
+  END LOOP;
+  IF pg_catalog.to_regprocedure('public.share_end_all(integer)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.share_end_all(integer) TO %I', sysjobs_role);
   END IF;
   -- Only the jobs role names an account without its secret; nobody calls the proof's writer
   -- directly. db/base.sql carries no REVOKE, so it stands here as well as in migration 0150.
   IF pg_catalog.to_regprocedure('public.assert_account(integer)') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.assert_account(integer) FROM PUBLIC, %I, %I, %I',
-                   app_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.assert_account(integer) FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, sys_role, web_role, sysjobs_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.assert_account(integer) TO %I', jobs_role);
   END IF;
   IF pg_catalog.to_regprocedure('public.account_proof_record(integer)') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.account_proof_record(integer) FROM PUBLIC, %I, %I, %I, %I',
-                   app_role, jobs_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.account_proof_record(integer) FROM PUBLIC, %I, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role, sysjobs_role);
   END IF;
   IF pg_catalog.to_regprocedure('public.share_proof_record(integer, integer, text[])') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_proof_record(integer, integer, text[]) FROM PUBLIC, %I, %I, %I, %I',
-                   app_role, jobs_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_proof_record(integer, integer, text[]) FROM PUBLIC, %I, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role, sysjobs_role);
   END IF;
   -- The masked guest views (migration 0157) only for the runtime role, which serves the guests, and
   -- only for reading: the default privileges above would also hand out writes and the system role.
   IF pg_catalog.to_regnamespace('guest_read') IS NOT NULL THEN
     EXECUTE pg_catalog.format('ALTER SCHEMA guest_read OWNER TO %I', mig_role);
-    EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I',
-                   app_role, jobs_role, sys_role, web_role);
-    EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I',
-                   app_role, jobs_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role, sysjobs_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA guest_read FROM PUBLIC, %I, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role, sysjobs_role);
     EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA guest_read TO %I', app_role);
     EXECUTE pg_catalog.format('GRANT SELECT ON ALL TABLES IN SCHEMA guest_read TO %I', app_role);
   END IF;
@@ -576,20 +696,20 @@ BEGIN
   IF pg_catalog.to_regprocedure('public.confirm_known_device(text, text)') IS NOT NULL THEN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.confirm_known_device(text, text) FROM PUBLIC, %I, %I',
                    app_role, jobs_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.confirm_known_device(text, text) TO %I, %I',
-                   sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.confirm_known_device(text, text) TO %I, %I, %I',
+                   sys_role, web_role, sysjobs_role);
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.forget_known_devices(integer) FROM PUBLIC, %I, %I',
                    app_role, jobs_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.forget_known_devices(integer) TO %I, %I',
-                   sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.forget_known_devices(integer) TO %I, %I, %I',
+                   sys_role, web_role, sysjobs_role);
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.sign_in_cleanup() FROM PUBLIC, %I, %I, %I',
                    app_role, jobs_role, web_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.sign_in_cleanup() TO %I', sys_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.sign_in_cleanup() TO %I, %I', sys_role, sysjobs_role);
     FOREACH writer IN ARRAY ARRAY['public.sign_in_first_device(integer, text)', 'public.sign_in_session_notice()',
                                   'public.sign_in_token_notice()', 'public.sign_in_token_renewal()',
                                   'public.sign_in_token_guard()'] LOOP
-      EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I, %I',
-                     writer, app_role, jobs_role, sys_role, web_role);
+      EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I, %I, %I',
+                     writer, app_role, jobs_role, sys_role, web_role, sysjobs_role);
     END LOOP;
   END IF;
   -- Session store, sessions of an account and the second factor before sign-in (migration 0171).
@@ -604,12 +724,12 @@ BEGIN
                                 'public.factor_consume_code(integer, text)', 'public.factor_remove(integer)'] LOOP
     CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I', writer, app_role, jobs_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I, %I', writer, sys_role, web_role, sysjobs_role);
   END LOOP;
   FOREACH writer IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
     CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I', writer, app_role);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I, %I', writer, sys_role, web_role, sysjobs_role);
   END LOOP;
 
   -- Read role for pgweb: only SELECT on the allowlist above. BYPASSRLS, because
@@ -654,4 +774,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and share log through functions), ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_JOBS_USER} across the accounts of JOBS_TABLES by named policies, ${DB_SYSTEM_WEB_USER} only the access tables, by named policies instead of BYPASSRLS (sessions, second factor and the guest side of shares through functions), ${DB_LESEN_USER} only reads the allowlist."

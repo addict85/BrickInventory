@@ -51,6 +51,7 @@ const ROLES = {
   web: { name: `${prefix}_web`, password: `web-${process.pid}-x` },
   read: { name: `${prefix}_read`, password: `read-${process.pid}-x` },
   jobs: { name: `${prefix}_jobs`, password: `jobs-${process.pid}-x` },
+  sysjobs: { name: `${prefix}_sysjobs`, password: `sysjobs-${process.pid}-x` },
 };
 /** @param {string} db @param {{ name: string; password: string; }} [role] */
 const url = (db, role) => {
@@ -86,6 +87,8 @@ function appRole(db) {
       PGWEB_DB_PASSWORD: ROLES.read.password,
       DB_JOBS_USER: ROLES.jobs.name,
       DB_JOBS_PASSWORD: ROLES.jobs.password,
+      DB_SYSTEM_JOBS_USER: ROLES.sysjobs.name,
+      DB_SYSTEM_JOBS_PASSWORD: ROLES.sysjobs.password,
     },
   });
   assert.equal(r.status, 0, `app-role.sh: ${r.stderr}`);

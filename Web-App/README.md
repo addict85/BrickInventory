@@ -204,9 +204,11 @@ oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
 Aufträge im Namen eines Kontos ausführen), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
 Tabellen, nur im Dienst `migration`), `db_system_password` (Systemrolle
-`brickinventory_system` für App und Jobs: dieselben Rechte wie die
-Laufzeitrolle, aber am Zeilenschutz vorbei, für Aufträge, Verwaltung und
-Anmeldung), `session_secret` und das der Leserolle.
+`brickinventory_system`: dieselben Rechte wie die Laufzeitrolle, aber am
+Zeilenschutz vorbei; kein Dienst nutzt sie, nur Reparaturen mit `psql`),
+`db_system_web_password` (Web-Systemrolle für Anmeldung und Verwaltung im Dienst
+`app`), `db_system_jobs_password` (Jobs-Systemrolle für Arbeit über Konten hinweg
+im Dienst `jobs`, ohne `BYPASSRLS`), `session_secret` und das der Leserolle.
 Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 (`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) oder
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
@@ -517,7 +519,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
 | `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
-| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
+| `DATA_KEY_CREATE` | Nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält, und ein Server ohne diesen Dienst legt einen an, obwohl die Datenbank schon Geheimnisse hielt (sonst verweigert er den Start) — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
 | `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `data/admin-startpasswort.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
@@ -527,9 +529,10 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
 | `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
-| `REQUIRE_SECOND_FACTOR` | `admins` (Vorgabe) oder `all`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. |
+| `REQUIRE_SECOND_FACTOR` | `all` (Vorgabe) oder `admins`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. Mit `admins` nur für Verwalter; dann warnt jeder Start. |
 | `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
-| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-04-01`. `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
+| `WEB_TOKEN_MAX_DAYS` | Höchstdauer eines im Browser angelegten Gerätezugangs (Einstellungen, `token-create`) in Tagen (Vorgabe `30`, `1` bis `365`, nie über `TOKEN_MAX_DAYS`): Ein solcher Token trägt keinen Anfrageschlüssel. |
+| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-02-01`. `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
 | `APP_DELETION_STEP_UP_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss auch die App vor „Papierkorb leeren“ und „Alle Daten löschen“ mit Passwort, Code oder Passkey bestätigen; der Browser fragt immer. Vorgabe `2027-03-01`; Apps bis android-v2026.12.10.3 können die Rückfrage nicht beantworten. `off`: Für die App genügt die Anmeldung, jeder Start meldet dazu eine Warnung. |
 | `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. Abschalten lässt sie sich nicht: `0` ist ungültig und verweigert wie jeder ungültige Wert den Start. |
 | `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert verweigert den Start mit einer Meldung, die die Variable nennt. |

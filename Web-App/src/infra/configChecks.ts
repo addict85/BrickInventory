@@ -151,6 +151,12 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
         `(${REQUEST_PROOF_DEFAULT_DAY}) or set a day (YYYY-MM-DD); from then such tokens ` +
         'get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
     );
+  // `all` is the default; narrowing it to administrators is a decision the log repeats at every start.
+  if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
+    w.push(
+      '[start] REQUIRE_SECOND_FACTOR=admins: ordinary accounts sign in with the password alone, so a leaked ' +
+        'password opens the collection and the vouchers. Remove the line for the default (all).',
+    );
   if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
     w.push(
       '[start] APP_DELETION_STEP_UP_FROM=off: an app token empties the trash and clears the collection without ' +

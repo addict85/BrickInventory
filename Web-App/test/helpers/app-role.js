@@ -37,6 +37,8 @@ function runAppRole(basis, database, r) {
         DB_SYSTEM_PASSWORD: r.system.password,
         DB_SYSTEM_WEB_USER: r.systemweb.name,
         DB_SYSTEM_WEB_PASSWORD: r.systemweb.password,
+        DB_SYSTEM_JOBS_USER: r.systemjobs.name,
+        DB_SYSTEM_JOBS_PASSWORD: r.systemjobs.password,
         DB_JOBS_USER: r.jobs.name,
         DB_JOBS_PASSWORD: r.jobs.password,
         DB_LESEN_USER: r.read.name,

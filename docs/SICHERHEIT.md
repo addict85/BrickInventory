@@ -66,15 +66,22 @@ sie nur das eigene Konto und den Haushalt, in `account_links` nur Verknüpfungen
 mit dem eigenen Konto (0121) — `accounts-rows-protection-db`. Gebundene
 Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 
-**Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
-`brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
-Aufräumen über alle Konten). Der Web-Prozess hat nur
-`brickinventory_system_web`; Migration 0119 und `WEB_TABLES` in
-`postgres/app-role.sh` geben ihr
+**Zwei Systemrollen, keine mit `BYPASSRLS`.** Arbeit über Konten hinweg läuft im Dienst `jobs`
+als `brickinventory_system_jobs` (Aufträge, Umschlüsselung, Aufräumen, fällige Übernahmen), im
+Web-Prozess als `brickinventory_system_web`. Die Jobs-Systemrolle hat die Tabellenrechte der alten
+Systemrolle, öffnet fremde Zeilen aber nur über eine benannte Policy `system_jobs` je Tabelle in
+`JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor Migrationen. Die Challenges der
+Anmeldung (`webauthn_challenges`, `step_up_*`, `device_nonces`), `user_sessions` und jede neue
+Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und eine Lücke dort soll
+nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
+Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
+`system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. Migration 0119 und `WEB_TABLES` in
+`postgres/app-role.sh` geben der Web-Systemrolle
 - volle Zeilenrechte auf Zugang und Verwaltung (`users`, `api_tokens*`,
   `passkeys`, `webauthn_challenges`, `qr_login_tokens`, `device_*`, `step_up_*`,
   `request_*`, `rate_limit_attempts`, `account_links`, `account_link_invites`,
-  `household_former_links`, `admin_takeovers`, `global_settings`, die Freigaben),
+  `household_former_links`, `admin_takeovers`, `global_settings`),
   auf `user_settings` (Sprache einer Mail vor der Anmeldung, Währung des ganzen
   Haushalts) und auf `jobs` (einstellen, vorziehen, abbrechen);
 - `admin_log` nur lesen und anfügen;
@@ -87,7 +94,11 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
 - Funktionen der Eigentümerin: `accounts_with_set()` (nur die Zahl der Konten
   mit einem Set), `delete_account_from_backups()` (ein gelöschtes Konto
   auch aus den Kopien vor Migrationen), `confirm_known_device()` (Gerät bei
-  der Anmeldung, 0151) und die **Anmeldefunktionen von 0171**.
+  der Anmeldung, 0151), die **Anmeldefunktionen von 0171** und die **Gastfunktionen der
+  Freigaben von 0220** (`share_by_token`, `share_claim`, `share_code_*`, `share_session_*`,
+  `share_images_grant`, `share_image_granted`, `share_end_all`): je Aufruf ein Token-Hash, ein
+  Sitzungs-Hash oder eine Freigabe. Auf `shares`, `share_codes`, `share_sessions` und
+  `share_image_grants` hat sie kein Tabellenrecht und keine Policy mehr — `system-role-web-db`.
 
 **Sitzungen und zweiter Faktor nur über Funktionen (0171).** Auf
 `user_sessions`, `second_factor` und `second_factor_codes` hat die
@@ -120,14 +131,19 @@ trägt (`systemFrameActs()`) — `system-role-web-db`.
 `asSystem()`, `inSystemContext()` und `inSystemFrame()` steht mit Begründung je
 Datei in `Web-App/scripts/checks/system-frames.json`;
 `scripts/checks/check-system-frames.js` (`npm run lint`) lässt keinen neuen
-durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0171: rund 200
+durch und verlangt, dass ein entfallener aus der Liste geht. Stand 0220: rund 200
 gebundene Repository-Funktionen und gut 20 Rahmen im Code, vor allem Anmeldung,
 Registrierung und Verwaltung von Konten (`users` noch zeilenweise: Hash und
 Status zu einem Namen, Adresswechsel, Verwaltungsliste), Passkeys vor der
-Anmeldung, Geräteschlüssel, Freigaben, Haushalt, Auftragswarteschlange und
-Katalogpflege. Diese Tabellen tragen deshalb die Policy `system_web`; sie ganz
-abzulösen hiesse, diese Pfade ebenfalls in Funktionen zu fassen (offen, siehe
-„Bekannte Restrisiken“).
+Anmeldung, Geräteschlüssel, Haushalt, Auftragswarteschlange und Katalogpflege.
+Die Freigaben gehen seit 0220 nur noch über Funktionen. Die übrigen Tabellen tragen
+die Policy `system_web` (`USING (true)`): `users`, `user_settings`, `api_tokens`,
+`api_tokens_consumed`, `passkeys`, `webauthn_challenges`, `qr_login_tokens`,
+`device_keys`, `device_nonces`, `step_up_challenges`, `step_up_approvals`,
+`request_keys`, `request_proof_nonces`, `account_links`, `account_link_invites`,
+`household_former_links`, `admin_takeovers`, `jobs`, `parts_version_user` und die
+Nummernspalten von `sets`, `parts`, `minifigs`. Sie ganz abzulösen hiesse, diese
+Pfade ebenfalls in Funktionen zu fassen (offen, siehe „Bekannte Restrisiken“).
 
 **`FORCE ROW LEVEL SECURITY` (0172).** Alle Tabellen mit Policies erzwingen den
 Zeilenschutz auch für ihre Eigentümerin. Die Migrationsrolle (Eigentümerin der
@@ -236,7 +252,8 @@ betreibt, setzt beides ebenso.
   nennen den SHA-256-Fingerabdruck der Wurzel zum Abgleich auf dem Gerät —
   `ca-own-root`.
 - Anmeldewege (Passwort, Passkey, QR, Registrierung, Rücksetzen) nehmen an
-  Caddy Rümpfe bis 16 KB an und gehen ohne Verbindungsgrenze an die App: Die
+  Caddy Rümpfe bis 16 KB und je Adresse 120 Anfragen in der Minute an und gehen
+  ohne Verbindungsgrenze an die App: Die
   Zahl gleichzeitiger Passwortprüfungen begrenzt die Schranke des Servers
   (`src/account/credentials/hashLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
@@ -532,9 +549,11 @@ betreibt, setzt beides ebenso.
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
     eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
-    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. April
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` gilt auch das nicht mehr. Ohne Wert gilt der 1. Februar
     2027 (`REQUEST_PROOF_DEFAULT_DAY`), in jedem Betrieb ausser `NODE_ENV=test`: Apps binden seit
-    android-v2026.12.13.1, das lässt älteren Fassungen gut drei Monate fürs Update. Danach bekommt
+    android-v2026.12.13.1, das lässt älteren Fassungen sieben Wochen fürs Update. Ein im Browser
+    angelegter Token (`token-create`) bindet nie und endet deshalb schon nach `WEB_TOKEN_MAX_DAYS`
+    (Vorgabe 30 Tage). Danach bekommt
     ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
     und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
     `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
@@ -678,6 +697,13 @@ betreibt, setzt beides ebenso.
   Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
   deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
   Instanzen ein Rest von einer Datei — `upload-reservation`.
+- Gleichzeitig je Konto höchstens 2 Uploads, ein Gutschein-PDF und 6 Ereignisströme, über alle
+  Web-Prozesse: Jeder Platz ist ein Advisory Lock auf einer eigenen Verbindung je Prozess
+  (`src/http/accountLimit.ts`); ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei —
+  `upload-limit-db`, `account-slots-shared-db`.
+- Die API liest nur JSON-Rümpfe (kein `urlencoded`-Parser): Ein Formular einer fremden Seite, das ohne
+  CORS-Vorabfrage abgeschickt werden kann, kommt als leerer Rumpf an (400) —
+  `form-body-ignored-db`.
 - Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
@@ -728,7 +754,11 @@ betreibt, setzt beides ebenso.
   `req.secure` (also hinter dem vertrauten Proxy), nicht nach einem rohen
   `X-Forwarded-Proto`: `server.ts` — `csp-actions`, `hsts`, `frontend-escaping`.
   `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1` (Vorgabe aus): Andere Namen
-  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`.
+  unter derselben Domain sprechen im Heimnetz oft noch http — `hsts`. Empfohlen für eine
+  öffentliche eigene Domain: `HSTS_INCLUDE_SUBDOMAINS=1` und `HSTS_PRELOAD=1` (`preload`,
+  danach Eintrag auf hstspreload.org); `HSTS_PRELOAD` ohne die Subdomains oder mit weniger als
+  einem Jahr verweigert der Start. Caddy setzt dieselbe Zeile auf seine eigenen Antworten
+  (413, 404 für `/metrics`, 502), dazu eine CSP `default-src 'none'`, die nichts erlaubt.
 - Bilder: kein Decoder nimmt mehr als 40 MP. sharp mit `limitInputPixels` (auch für
   Formate, die die Kopfprüfung nicht kennt), Jimp nur nach der Kopfprüfung
   (`src/images/imageGuard.ts`, `src/images/thumbs.ts`) — `image-pixel-limit`.
@@ -808,7 +838,10 @@ betreibt, setzt beides ebenso.
   PIN- oder Schlüsselfelder und ist ein HMAC mit eigenem Teilschlüssel des
   Datenschlüssels — `idempotency-secret-db`.
 - Geheimnisse und Gutschein-PDFs mit dem Datenschlüssel: `src/infra/secret.ts`
-  — `secrets-encrypted-db`, `account-files-db`.
+  — `secrets-encrypted-db`, `account-files-db`. Fehlt der Schlüssel, legt der Start
+  einen neuen nur für eine Datenbank an, die noch keinen hatte (Marke `data_key_in_use`
+  in `run_state`); sonst verweigert er den Start, statt alle Geheimnisse still
+  unlesbar zu machen (`prepareDataKey` in `startup/database.ts`) — `data-key-missing-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
   `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
@@ -1257,9 +1290,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 - **Web-Systemrolle quer über Konten:** Kein `BYPASSRLS` mehr (0183), aber auf den Tabellen
   in `WEB_TABLES` mit Zeilenschutz eine Policy `system_web` ohne Bedingung. Sitzungen, zweiter
-  Faktor und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und Status zu einem Namen,
-  Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
-  Freigaben und Auftragswarteschlange erreicht die Rolle weiter zeilenweise.
+  Faktor, Freigaben (0220) und Freigabe-Protokoll gehen nur über Funktionen; `users` (Hash und
+  Status zu einem Namen, Adresswechsel, Verwaltung), `api_tokens`, `passkeys`, Geräteschlüssel,
+  Haushalt und Auftragswarteschlange erreicht die Rolle weiter zeilenweise (Liste oben unter „Was
+  quer über Konten geht“).
   Codeausführung im Web-Prozess liest damit weiterhin Passwort-Hashes und
   Token-Hashes aller Konten (keine Nachweise, aber Material für Offline-Raten).
   Welche Aufrufe das sind, hält `scripts/checks/system-frames.json` fest.
@@ -1379,11 +1413,13 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   und „Passwort vergessen“.
 - **Geheimnisse auf demselben Rechner**: `./secrets/` ist nur für seinen
   Besitzer offen; wer root auf dem Server ist, liest sie trotzdem.
-- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen nur Grösse
-  und Tempo des Rumpfs, weder gleichzeitige Anmeldungen noch Raten je Adresse.
-  Die Zahl gleichzeitiger Passwortprüfungen begrenzt der Server (Schranke mit
-  Vorrang bekannter Anmeldungen, 503 bei Überlast); eine Flut verlangsamt die
-  Anmeldung für alle, statt den Server zu belegen.
+- **Anfrage-Raten am Rand**: Caddy begrenzt bei den Anmeldewegen Grösse und
+  Tempo des Rumpfs und je Client-Adresse 120 Anfragen in der Minute (`rate_limit`,
+  Zone `sign_in` im `Caddyfile`, siehe „Betrieb“), aber keine gleichzeitigen
+  Anmeldungen. Viele Adressen zugleich (Botnetz) bleiben darunter; die Zahl
+  gleichzeitiger Passwortprüfungen begrenzt deshalb der Server (Schranke mit
+  Vorrang bekannter Anmeldungen, 503 bei Überlast): Eine verteilte Flut
+  verlangsamt die Anmeldung für alle, statt den Server zu belegen.
 - **Altbestand im Bildcache**: Bilder, die vor dieser Fassung aus Angaben
   eines Clients geladen wurden, bleiben liegen, bis sie neu geladen werden.
 - **Fremdkontingent**: Nicht-Verwalter bekommen zusammen höchstens die Hälfte;

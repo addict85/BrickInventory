@@ -87,8 +87,9 @@ services:
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
+      DB_SYSTEM_JOBS_PASSWORD_FILE: /run/secrets/db_system_jobs_password
       DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
-    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_jobs_password]
+    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_system_jobs_password, db_jobs_password]
     # Session ids and token digests reach prove_account() as bound parameters: with any
     # statement logging switched on they would otherwise land in the database log.
     command: postgres -c max_connections=200 -c shared_buffers=128MB -c log_parameter_max_length=0 -c log_parameter_max_length_on_error=0
@@ -151,10 +152,11 @@ services:
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
+      DB_SYSTEM_JOBS_PASSWORD_FILE: /run/secrets/db_system_jobs_password
       DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
       # Read role brickinventory_lesen (psql, README “Datenbank ansehen”); an empty file = role without login.
       PGWEB_DB_PASSWORD_FILE: /run/secrets/pgweb_db_password
-    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_jobs_password, pgweb_db_password]
+    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_system_jobs_password, db_jobs_password, pgweb_db_password]
     networks:
       - db-net
 
@@ -351,9 +353,11 @@ services:
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
       TOKEN_IDLE_DAYS: ${TOKEN_IDLE_DAYS:-}
       TOKEN_MAX_DAYS: ${TOKEN_MAX_DAYS:-}
+      WEB_TOKEN_MAX_DAYS: ${WEB_TOKEN_MAX_DAYS:-}
       REQUIRE_SECOND_FACTOR: ${REQUIRE_SECOND_FACTOR:-}
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
+      HSTS_PRELOAD: ${HSTS_PRELOAD:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
       # Created by the service keys. An older data/.datenschluessel is copied here by keys
@@ -450,9 +454,12 @@ services:
       # database (assert_account). Only this service gets its password (UPGRADE.md#jobsrolle).
       PGUSER: brickinventory_jobs
       PGPASSWORD_FILE: /run/secrets/db_jobs_password
-      PGSYSTEM_USER: brickinventory_system
-      PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
-    secrets: [db_jobs_password, db_system_password]
+      # Work across accounts (cleanup, re-encryption, schedules) without BYPASSRLS: named
+      # policies on the tables the jobs need; the process refuses a system role that lifts
+      # row security (UPGRADE.md#jobs-systemrolle). It parses foreign CSV, PDF and images.
+      PGSYSTEM_USER: brickinventory_system_jobs
+      PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_jobs_password
+    secrets: [db_jobs_password, db_system_jobs_password]
     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
       test: ["CMD", "node", "-e",
@@ -554,6 +561,7 @@ services:
       # The same HSTS as the app (Caddyfile, header block).
       HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-0}
+      HSTS_PRELOAD: ${HSTS_PRELOAD:-0}
       # Required for Caddy; its start script refuses an empty value (not compose, so that
       # CADDY_ENABLED=0 needs no value).
       UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}
@@ -620,6 +628,8 @@ secrets:
     file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_system_password
   db_system_web_password:
     file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_system_web_password
+  db_system_jobs_password:
+    file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_system_jobs_password
   db_jobs_password:
     file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_jobs_password
   pgweb_db_password:
