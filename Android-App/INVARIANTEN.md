@@ -138,8 +138,8 @@ geändert hat (`RowDecoder`). Dateien: `offline/room/RoomStores.kt`, `offline/ro
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
-den Ausgang ohne Annahme, gehen die Tags seiner Liste (`forgetTags`). Dateien:
-`data/repository/Fetch.kt` (`refreshTagged`), `datasync/Reconcile.kt` · Tests: `TaggedRefreshTest`
+den Ausgang ohne Annahme, gehen die Tags seiner Liste (`ListTags.forget`). Dateien:
+`data/repository/TaggedFetch.kt` (`refreshTagged`), `offline/ListTags.kt`, `datasync/Reconcile.kt` · Tests: `TaggedRefreshTest`
 
 **Kein stilles Überschreiben.** Eine Änderung, die Felder überschreibt oder löscht, trägt die
 Fassung, auf der sie gemacht wurde (`Editing.base`, `If-Match`); ein 409 `edit_conflict` wird

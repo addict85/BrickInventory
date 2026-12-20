@@ -35,15 +35,26 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
         item(key, "DELETE", path("wanted", b.setNumber, b.condition.identifier, query = "owner_user_id" to b.owner?.toString()))
     is Editing.RecordPart -> item(key, "POST", path("parts"), json.encodeToJsonElement(b.entry.asRequest()))
     is Editing.EditPart -> item(
-        key, "PUT", path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()),
-        json.encodeToJsonElement(b.change.asRequest()), ifMatch(b.base),
+        key,
+        "PUT",
+        path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()),
+        json.encodeToJsonElement(b.change.asRequest()),
+        ifMatch(b.base),
     )
     is Editing.DeletePart ->
-        item(key, "DELETE", path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()), ifMatch = ifMatch(b.base))
+        item(
+            key,
+            "DELETE",
+            path("parts", b.partNumber, b.colorId.toString(), query = "owner" to b.owner?.toString()),
+            ifMatch = ifMatch(b.base)
+        )
     is Editing.RecordFigure -> item(key, "POST", path("minifigs"), json.encodeToJsonElement(b.entry.asRequest()))
     is Editing.EditFigure -> item(
-        key, "PUT", path("minifigs", b.figNumber, query = "owner" to b.owner?.toString()),
-        json.encodeToJsonElement(b.change.asRequest()), ifMatch(b.base),
+        key,
+        "PUT",
+        path("minifigs", b.figNumber, query = "owner" to b.owner?.toString()),
+        json.encodeToJsonElement(b.change.asRequest()),
+        ifMatch(b.base),
     )
     is Editing.DeleteFigure ->
         item(key, "DELETE", path("minifigs", b.figNumber, query = "owner" to b.owner?.toString()), ifMatch = ifMatch(b.base))
@@ -55,22 +66,8 @@ internal fun Editing.batchItem(key: String, json: Json): OutboxBatchRequestItems
  */
 internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): SendOutcome {
     val obj = body as? JsonObject
-    val raw = obj?.toString()
-    // An error body as safeCall reads it: the sentence for display, the code for branching.
-    val text = obj?.text("error").orEmpty()
-    val code = ErrorCode.from(obj?.text("code"))
-    val outcome: Outcome<JsonObject> = when {
-        status in SUCCESS -> obj?.let { Outcome.Success(it) } ?: Outcome.Failure.EmptyResponse()
-        status == HTTP_UNAUTHORIZED -> Outcome.Failure.Rejected(text, code)
-        else -> Outcome.Failure.Server(status, text, code)
-    }
-    if (status == HTTP_CONFLICT && code == ErrorCode.EDIT_CONFLICT && raw != null) {
-        when (this) {
-            is Editing.EditPart, is Editing.DeletePart -> return SendOutcome.Conflict(json.partConflict(raw))
-            is Editing.EditFigure, is Editing.DeleteFigure -> return SendOutcome.Conflict(json.figureConflict(raw))
-            else -> Unit
-        }
-    }
+    conflictOf(status, obj, json)?.let { return it }
+    val outcome = outcomeOf(status, obj)
     val sent = when (this) {
         is Editing.DeleteWantedItem, is Editing.DeletePart, is Editing.DeleteFigure -> deleteClassify(outcome)
         else -> classify(outcome)
@@ -80,6 +77,27 @@ internal fun Editing.answerOf(status: Int, body: JsonElement?, json: Json): Send
         is Editing.RecordSet -> obj.text("set_number")?.takeIf { obj.text("success") == "true" }?.let { sent.copy(createdSet = it) } ?: sent
         is Editing.EditPart, is Editing.EditFigure -> obj.text("version")?.let { sent.copy(version = it) } ?: sent
         else -> sent
+    }
+}
+
+/** An answer as safeCall turns a response into an outcome: the sentence for display, the code for branching. */
+private fun outcomeOf(status: Int, obj: JsonObject?): Outcome<JsonObject> {
+    val text = obj?.text("error").orEmpty()
+    val code = ErrorCode.from(obj?.text("code"))
+    return when {
+        status in SUCCESS -> obj?.let { Outcome.Success(it) } ?: Outcome.Failure.EmptyResponse()
+        status == HTTP_UNAUTHORIZED -> Outcome.Failure.Rejected(text, code)
+        else -> Outcome.Failure.Server(status, text, code)
+    }
+}
+
+/** A 409 edit_conflict on an edit that carries If-Match: held with the server's state, as withPrecondition does. */
+private fun Editing.conflictOf(status: Int, obj: JsonObject?, json: Json): SendOutcome.Conflict? {
+    if (status != HTTP_CONFLICT || obj == null || ErrorCode.from(obj.text("code")) != ErrorCode.EDIT_CONFLICT) return null
+    return when (this) {
+        is Editing.EditPart, is Editing.DeletePart -> SendOutcome.Conflict(json.partConflict(obj.toString()))
+        is Editing.EditFigure, is Editing.DeleteFigure -> SendOutcome.Conflict(json.figureConflict(obj.toString()))
+        else -> null
     }
 }
 

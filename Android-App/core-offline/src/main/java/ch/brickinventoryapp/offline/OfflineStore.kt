@@ -357,6 +357,9 @@ public class OfflineStore(
     /** What the server did not take over, until the user decides. */
     public val held: HeldEdits = HeldEdits(outbox, queue, ::area, current)
 
+    /** The server's page tags of the stored lists, for refreshing them conditionally. */
+    public val tags: ListTags = ListTags(stock, lists)
+
     /** The valid area, scattered; null = not signed in, then nothing is stored. */
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
@@ -429,22 +432,6 @@ public class OfflineStore(
         }
     }
 
-    /** The page tags the stored list of [domain] was built from; null when unknown or nobody is signed in. */
-    public suspend fun tags(domain: Domain<*>, area: String): List<String>? = stock.tags(area, domain.kind)
-
-    /** Every page answered 304: the stored list is the server's, only the time of the delivery moves. */
-    public suspend fun confirmUnchanged(domain: Domain<*>, area: String) {
-        lists.lock(area, domain.kind).withLock { stock.touch(area, domain.kind, clock()) }
-    }
-
-    /**
-     * The stored list no longer equals the server's plus what waits (an edit left the outbox unaccepted): its
-     * tags go, so the next refresh fetches it whole instead of being told „unchanged“.
-     */
-    public suspend fun forgetTags(kind: StockKind, area: String) {
-        lists.lock(area, kind).withLock { stock.rememberTags(area, kind, null) }
-    }
-
     /**
      * Take over one row of a keyed compartment (one period of the history, one set); the other rows
      * stay. [replaces]: the key a local row had before the server normalized it („7820“ → „7820-1“).
@@ -459,17 +446,6 @@ public class OfflineStore(
             // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
             val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
             stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
-        }
-    }
-
-    /**
-     * Changes the rows [change] maps differently (an accepted edit's new version) and writes only those; the list
-     * stays otherwise as it is, waiting edits included.
-     */
-    public suspend fun <T : Any> revise(domain: Domain<T>, area: String, change: (T) -> T) {
-        lists.lock(area, domain.kind).withLock {
-            val old = lists.decode(domain, stock.read(area, domain.kind))
-            stock.syncRows(area, domain.kind, lists.encode(domain, old.list.map(change)))
         }
     }
 

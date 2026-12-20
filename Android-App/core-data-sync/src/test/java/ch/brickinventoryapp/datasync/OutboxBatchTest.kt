@@ -28,6 +28,7 @@ import org.junit.Test
  *      a null from sendBatch not falling back → red “an older server gets the edits one by one” (nothing sent)
  *   accepted() ignoring adoptAccepted (always reloading) → red “an accepted edit whose row is up to date reloads nothing”
  *   a whole batch „later“ not ending the run → red “a batch that fails as a whole ends the run” (a second batch)
+ *   round() without take(MAX_BATCH) → red “a batch holds at most the server's limit” (51 items in one request)
  */
 class OutboxBatchTest {
 
@@ -85,5 +86,14 @@ class OutboxBatchTest {
         }
         bench.reconcile.send()
         assertEquals("a row not brought up to date reloads its list", listOf(ReconcileEvent.Sent(setOf(StockKind.SETS))), reload.await())
+    }
+
+    @Test
+    fun `a batch holds at most the server's limit`() = runBlocking {
+        bench.sender.batching = true
+        repeat(Reconcile.MAX_BATCH + 1) { bench.enqueue(Editing.SetQuantity("s$it-1", 1)) }
+        assertEquals(ReconcileOutcome.DONE, bench.reconcile.send())
+        assertEquals(listOf(Reconcile.MAX_BATCH), bench.sender.batches.map { it.size })
+        assertEquals(Reconcile.MAX_BATCH + 1, bench.sender.sent.size)
     }
 }

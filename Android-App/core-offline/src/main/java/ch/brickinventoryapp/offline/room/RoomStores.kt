@@ -101,7 +101,14 @@ internal class RoomInventory @Inject constructor(
         dao.tags(area, kind.name)?.split(TAG_SEPARATOR)?.takeIf { it.isNotEmpty() && it.none(String::isEmpty) }
 
     override suspend fun rememberTags(area: String, kind: StockKind, tags: List<String>?) {
-        if (tags.isNullOrEmpty()) dao.forgetTags(area, kind.name) else dao.setTags(InventoryTags(area, kind.name, tags.joinToString(TAG_SEPARATOR)))
+        if (tags.isNullOrEmpty()) {
+            dao.forgetTags(
+                area,
+                kind.name
+            )
+        } else {
+            dao.setTags(InventoryTags(area, kind.name, tags.joinToString(TAG_SEPARATOR)))
+        }
     }
 
     override suspend fun touch(area: String, kind: StockKind, state: Long) = dao.setStatus(InventoryStatus(area, kind.name, state))

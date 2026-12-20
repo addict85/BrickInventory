@@ -42,20 +42,41 @@ class BatchItemsTest {
 
     @Test
     fun `the answer is judged as the single response would be`() {
-        val gone = buildJsonObject { put("success", false); put("code", "part_not_manual"); put("error", "weg") }
+        val gone = buildJsonObject {
+            put("success", false)
+            put("code", "part_not_manual")
+            put("error", "weg")
+        }
         assertEquals(SendOutcome.Accepted(), Editing.DeletePart("3001", 5, null).answerOf(404, gone, BrickJson))
         assertEquals(SendOutcome.Rejected("weg", 404), Editing.RecordPart(PartEntry("3001")).answerOf(404, gone, BrickJson))
-        val conflict = buildJsonObject { put("success", false); put("code", "edit_conflict"); put("error", "geändert") }
-        assertEquals(SendOutcome.Conflict(null), Editing.EditPart("3001", 5, QuantityChange(4), null, "v1").answerOf(409, conflict, BrickJson))
+        val conflict = buildJsonObject {
+            put("success", false)
+            put("code", "edit_conflict")
+            put("error", "geändert")
+        }
+        assertEquals(
+            SendOutcome.Conflict(null),
+            Editing.EditPart("3001", 5, QuantityChange(4), null, "v1").answerOf(409, conflict, BrickJson)
+        )
         assertEquals(SendOutcome.Later, Editing.SetQuantity("10305-1", 1).answerOf(503, null, BrickJson))
         assertEquals(SendOutcome.Later, Editing.SetQuantity("10305-1", 1).answerOf(401, null, BrickJson))
     }
 
     @Test
     fun `an accepted edit carries the new version, a created set its number`() {
-        val edited = buildJsonObject { put("success", true); put("version", "v8") }
-        assertEquals(SendOutcome.Accepted(version = "v8"), Editing.EditFigure("sw0001", QuantityChange(2), null).answerOf(200, edited, BrickJson))
-        val created = buildJsonObject { put("success", true); put("action", "added"); put("set_number", "7820-1") }
+        val edited = buildJsonObject {
+            put("success", true)
+            put("version", "v8")
+        }
+        assertEquals(
+            SendOutcome.Accepted(version = "v8"),
+            Editing.EditFigure("sw0001", QuantityChange(2), null).answerOf(200, edited, BrickJson)
+        )
+        val created = buildJsonObject {
+            put("success", true)
+            put("action", "added")
+            put("set_number", "7820-1")
+        }
         assertEquals(
             SendOutcome.Accepted(createdSet = "7820-1"),
             Editing.RecordSet(EntryRequest("7820")).answerOf(200, created, BrickJson)

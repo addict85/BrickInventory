@@ -34,7 +34,8 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   hinaus (`POST /api/v2/outbox/batch`, höchstens 50). Jeder Posten trägt dort die
   Einzelanfrage, für die er steht (Methode, Pfad samt Query, Rumpf, `If-Match`) und
   seinen eigenen Idempotency-Key; der Server prüft und führt ihn wie die Einzelanfrage
-  aus und antwortet je Posten mit Status und Rumpf (`routes/api/outbox.ts`). Der
+  aus und antwortet je Posten mit Status und Rumpf (`routes/api/outbox.ts`,
+  `src/idempotency/http/batch.ts`). Der
   nächste Posten desselben Eintrags folgt in der nächsten Anfrage, nachdem der
   vorige seine neue Fassung weitergegeben hat. Ein älterer Server ohne die Route
   (404) bekommt die Posten einzeln. Geprüft: `OutboxBatchTest`, `BatchItemsTest`,
@@ -122,7 +123,7 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   also jeden Tag.
 - Verlässt ein Posten den Ausgang **ohne** Annahme (Konflikt, Ablehnung, verworfen, zu
   alt, unlesbar), trägt die lokale Liste noch seine Wirkung, die der Server nie hatte.
-  Dann vergisst die App die Tags dieser Liste (`forgetTags`), und der nächste Abgleich
+  Dann vergisst die App die Tags dieser Liste (`ListTags.forget`), und der nächste Abgleich
   holt sie ganz statt „unverändert“ zu hören.
 
 ## Verworfen (`discarded`)
