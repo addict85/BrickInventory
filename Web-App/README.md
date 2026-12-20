@@ -268,7 +268,7 @@ Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
 Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
 
-### DB-Pool-Größe anpassen
+### DB-Pool-Grösse anpassen
 Normalerweise **nicht nötig**: Ein Prozess hält über alle seine Verbindungspools zusammen
 höchstens 15 Verbindungen (`DEFAULT_POOL` in `db/database.ts`). Er hat einen Pool je
 Datenbankrolle, die er nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen

@@ -242,7 +242,7 @@ betreibt, setzt beides ebenso.
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.
 
-## Schutzmaßnahmen
+## Schutzmassnahmen
 
 ### Transport (1)
 - HTTPS als Standard: Caddy vor der App, die App veröffentlicht keinen Port;
@@ -485,7 +485,7 @@ betreibt, setzt beides ebenso.
   beide Richtungen den Step-up, Einschalten einen Passkey; jede Änderung meldet eine Mail,
   das Abschalten mit „Konto sperren“. Ohne Passkey (letzter entfernt, „Konto sperren“) gilt das
   Passwort wieder — `passkey-only-db`.
-- `REQUIRE_SECOND_FACTOR=all` (Vorgabe `admins`): Jedes Konto ohne TOTP und ohne wirksames
+- `REQUIRE_SECOND_FACTOR=all` (Vorgabe; nur in Tests `admins`): Jedes Konto ohne TOTP und ohne wirksames
   „Nur Passkey“ bekommt nach der Anmeldung nur die Einrichtung des Code-Generators (403
   `second_factor_mandatory` für alles andere, wie bei Verwaltern): `openFactorRequired()` in
   `src/account/accounts/accounts.ts` — `admin-second-factor-db`.
@@ -826,7 +826,7 @@ betreibt, setzt beides ebenso.
   Schalter (Datenbank, APP_BASE_URL, TLS, CA, Konto, Rebrickable), den
   Fingerabdruck der CA und den Download; Konten und Schlüssel stehen nicht
   darin, nach `einrichtung_erledigt` nur noch „erledigt“. Ohne Verwaltersitzung
-  fehlen die Basis-URL und das Startpasswort („Konto“ heißt dann nur „es gibt
+  fehlen die Basis-URL und das Startpasswort („Konto“ heisst dann nur „es gibt
   eines“): `src/profile/setupStatus.ts` — `setup-status-db`.
 - Bestätigungslink: Vor dem Einlösen nennt `POST /auth/email-bestaetigen/vorschau`
   nur den Benutzernamen des Kontos (30/h je Adresse), die Seite und ihr Knopf
@@ -1368,12 +1368,12 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
   [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
-- **Zweiter Faktor für normale Konten bei älteren Installationen nur auf Wunsch**: Eine neue
-  Installation übernimmt `REQUIRE_SECOND_FACTOR=all` aus `.env.example`. Eine bestehende `.env`
-  ohne die Zeile behält `admins`: Dort reicht für ein normales Konto das Passwort. Ein Konto ohne
-  TOTP kann sich mit Passkey ODER Passwort anmelden; erst „Nur Passkey“ schaltet das Passwort
-  ab. Wer das für alle will, setzt `REQUIRE_SECOND_FACTOR=all`. Passkeys brauchen einen Namen
-  in `APP_BASE_URL` (keine IP-Adresse).
+- **Zweiter Faktor abschaltbar**: Ohne Eintrag gilt `REQUIRE_SECOND_FACTOR=all`
+  (`factorDefault()` in `src/infra/config.ts`). Wer `admins` setzt, lässt normale Konten mit dem
+  Passwort allein herein; jeder Start warnt dann (`startWarnings()` in
+  `src/infra/configChecks.ts`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
+  erst „Nur Passkey“ schaltet das Passwort ab. Passkeys brauchen einen Namen in `APP_BASE_URL`
+  (keine IP-Adresse).
 - **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
   Passkeys widerrufen und mit „Passwort vergessen“ ein neues Passwort setzen; danach gilt das
   Passwort wieder. Das ist der Rückweg des Inhabers, der alle Passkeys verloren hat, und so
@@ -1488,7 +1488,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
 | Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion; App-Token mit Anfrageschlüssel nur mit Signatur des Geräts | `step-up-db`, `session-version-db`, `session-idle-db`, `request-proof-db` |
-| Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter, mit `REQUIRE_SECOND_FACTOR=all` für alle), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
+| Erbeutetes Passwort | zweiter Faktor (Pflicht für alle Konten, Vorgabe `REQUIRE_SECOND_FACTOR=all`), „Nur Passkey“, Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
 | Bösartige Bilder | Kopfprüfung, sharp `limitInputPixels`, Jimp nur nach der Kopfprüfung | `image-pixel-limit` |
