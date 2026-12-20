@@ -5,5 +5,10 @@
   "GalleryScrollBenchmark.scrollGallery": {
     "sampledMetrics.frameDurationCpuMs.P90": 40,
     "sampledMetrics.frameOverrunMs.P90": 30
+  },
+  "LargeStockBenchmark.startupWithLargeStock": { "metrics.timeToInitialDisplayMs.median": 5000 },
+  "LargeStockBenchmark.scrollLargePartsList": {
+    "sampledMetrics.frameDurationCpuMs.P90": 40,
+    "sampledMetrics.frameOverrunMs.P90": 30
   }
 }
