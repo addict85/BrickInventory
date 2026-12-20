@@ -124,5 +124,6 @@ Alles Weitere: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md).
 - [docs/CI.md](docs/CI.md) — Continuous Integration, Testarten, Abhängigkeiten und Lieferkette
 - [docs/SECURITY.md](docs/SECURITY.md) — Datenschutz, Netz, Daten auf dem Gerät, Manipulationsschutz
 - [docs/MODULES.md](docs/MODULES.md) — Module und ihre Grenzen
+- [docs/TALKBACK-CHECKLIST.md](docs/TALKBACK-CHECKLIST.md) — Durchgang mit TalkBack am Gerät: Hauptabläufe, erwartete Ansagen, Ergebnistabelle
 - [INVARIANTEN.md](INVARIANTEN.md) — Regeln, die Tests festhalten
 - [docs/outbox.md](docs/outbox.md) — Offline-Ausgang: Reihenfolge, Konflikte, Idempotenz

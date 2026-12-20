@@ -124,11 +124,26 @@ demselben Testserver und vergleicht die Mediane mit
 Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 
+**Warum Teile und Minifiguren ohne Paging 3 laden.** Die beiden Listen kommen ganz aus der Ablage,
+und nur die sichtbaren Zeilen werden gezeichnet (`LazyColumn`/`LazyVerticalGrid` mit Schlüssel und
+Inhaltstyp). Paging 3 aus Room wurde geprüft und verworfen:
+
+- Die Reihenfolge muss der des Servers und des PDF gleichen (deutsche ICU-Kollation, `PartsOrder.kt`).
+  SQLCipher hat keine ICU-Kollation; ein `ORDER BY` in Room sortierte Umlaute anders als die Web-App.
+- Die Teileliste gruppiert nach Farbe mit Kopfzeilen und mischt Teile aus Sets mit eigenen Teilen;
+  Konto-, Lagerort- und Tabellenansicht kommen als ganze Antwort vom Server (`AccountView`), nicht als
+  Seiten aus Room. Seitenweise hiesse das: zwei Quellen je Liste und Gruppengrenzen über Seiten hinweg.
+- Die Sortierung rechnet je Teil einmal einen Kollationsschlüssel statt einen Vergleich je Paar.
+
+Ob das bei 20 000 Zeilen reicht, misst `LargeStockBenchmark` (Kaltstart mit dem Bestand in Room und
+Blättern durch die Teileliste) gegen die Schwellen in `baselineprofile/benchmark-thresholds.json`.
+Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
+
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
   `core-auth` und `core-data` (`data.repository`, `data.session`) prüft zusätzlich pitest
   mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`, `-collection`,
-  `-parts`, `-finances`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
+  `-parts`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
   Reihenfolge liegen in `data.repository` und werden dort mutiert.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.

@@ -185,5 +185,4 @@ public class HouseholdViewModel @Inject constructor(
         filter.loadMembers()
         if (inventoryChanged) sync.stock()
     }
-
 }

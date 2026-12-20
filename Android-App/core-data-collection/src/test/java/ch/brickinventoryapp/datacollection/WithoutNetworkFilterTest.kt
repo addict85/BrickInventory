@@ -72,7 +72,8 @@ class WithoutNetworkFilterTest {
             sort: String?,
             page: Int?,
             pageSize: Int?,
-            storage: String?
+            storage: String?,
+            tag: String?,
         ): Response<SetsResponse> {
             if (offline) throw ConnectException("aus")
             val n = pageSize ?: sets.size
@@ -108,14 +109,20 @@ class WithoutNetworkFilterTest {
             accounts: String?,
             spare: String?,
             withSets: String?,
-            storage: String?
+            storage: String?,
+            tag: String?,
         ): Response<PartsResponse> {
             if (offline) throw ConnectException("aus")
             // Two per page: that way the local list is only complete after page 2.
             val page = parts.drop((page - 1) * 2).take(2)
             return Response.success(testPartsResponse(success = true, total = parts.size, parts = page))
         }
-        override suspend fun getManualParts(accounts: String?, search: String?, storage: String?): Response<ManualPartsResponse> {
+        override suspend fun getManualParts(
+            accounts: String?,
+            search: String?,
+            storage: String?,
+            tag: String?,
+        ): Response<ManualPartsResponse> {
             if (offline) throw ConnectException("aus")
             return Response.success(testManualPartsResponse(success = true, parts = listOf(testPartValuationItem(partNumber = "m1"))))
         }

@@ -188,8 +188,8 @@ class FinanceViewModelTest {
         assertEquals("75192-1", o.valuation?.sets?.single()?.setNumber)
     }
 
-    @Test
     // The chosen row kinds go with the ViewModel itself (SessionScopeTest); the valuation comes from the store.
+    @Test
     fun `after sign-out no valuation is left`() {
         val vm = vm().shown()
         assertTrue("valuation loaded", vm.financeState.value.valuation != null)

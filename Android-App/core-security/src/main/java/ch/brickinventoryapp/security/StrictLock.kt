@@ -39,24 +39,9 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
 
     override fun exists(): Boolean = keystore().containsAlias(ALIAS)
 
-    // Invalidated by a new fingerprint: someone who learned the screen lock must not add their finger and
-    // read the data. The price is the local stock and outbox; StrictLock renews the key and the app reloads.
     override fun create() {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setUserAuthenticationRequired(true)
-                .setUserAuthenticationParameters(
-                    StrictLock.TIMEOUT_SECONDS,
-                    KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
-                )
-                .setInvalidatedByBiometricEnrollment(true)
-                .setUnlockedDeviceRequired(true)
-                .build()
-        )
+        gen.init(strictSpec(ALIAS))
         gen.generateKey()
     }
 
@@ -68,6 +53,25 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
         return Cipher.getInstance(TRANSFORMATION).apply { init(mode, key, iv?.let { GCMParameterSpec(TAG_BITS, it) }) }
     }
 }
+
+/**
+ * The strict key's conditions. Invalidated by a new fingerprint: someone who learned the screen lock must not add
+ * their finger and read the data. The price is the local stock and outbox; StrictLock renews the key and the app
+ * reloads.
+ */
+internal fun strictSpec(alias: String): KeyGenParameterSpec =
+    KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setKeySize(256)
+        .setUserAuthenticationRequired(true)
+        .setUserAuthenticationParameters(
+            StrictLock.TIMEOUT_SECONDS,
+            KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+        )
+        .setInvalidatedByBiometricEnrollment(true)
+        .setUnlockedDeviceRequired(true)
+        .build()
 
 /**
  * Strict mode: the store key (database, files) additionally sits under [AuthBoundKey], so the app lock also locks

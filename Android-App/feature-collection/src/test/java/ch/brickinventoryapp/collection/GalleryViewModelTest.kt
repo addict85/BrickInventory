@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryFigures
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.datafinances.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
@@ -333,8 +333,8 @@ class GalleryViewModelTest {
         }
     }
 
-    @Test
     // The filters go with the ViewModel itself (SessionScopeTest); the sets come from the store, which empties.
+    @Test
     fun `after sign-out the gallery holds no sets`() {
         val vm = vm()
         vm.loadSets()

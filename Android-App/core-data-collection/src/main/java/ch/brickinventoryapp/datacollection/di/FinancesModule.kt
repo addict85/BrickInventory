@@ -1,11 +1,11 @@
-package ch.brickinventoryapp.datafinances.di
+package ch.brickinventoryapp.datacollection.di
 
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.dataapi.finances.ValuationRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
-import ch.brickinventoryapp.datafinances.FinancesRepositoryImpl
-import ch.brickinventoryapp.datafinances.VouchersRepositoryImpl
+import ch.brickinventoryapp.datacollection.finances.FinancesRepositoryImpl
+import ch.brickinventoryapp.datacollection.finances.VouchersRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
