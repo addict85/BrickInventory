@@ -3,6 +3,7 @@
 import type { z } from 'zod';
 import { BsResponse, BsInstructions, type BsSet, BsSets, checkResponse } from './responses';
 import { fetchHttps, excerpt } from '../src/infra/fetch';
+import { apiUserAgent } from '../src/infra/appVersion';
 import type { ClientsAccess } from './access';
 import { errorMessage, reportError } from '../src/infra/error';
 import { asFetchError } from './fetchError';
@@ -31,7 +32,7 @@ async function callOnce(method: string, fields: Record<string, string>): Promise
     timeoutMs: 30_000,
     method: 'POST',
     bodyText: new URLSearchParams(fields).toString(),
-    headers: { 'User-Agent': 'BrickInventory/2026.06.17', 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { 'User-Agent': apiUserAgent(), 'Content-Type': 'application/x-www-form-urlencoded' },
   });
   return { status: r.status, body: r.body.toString('utf8') };
 }

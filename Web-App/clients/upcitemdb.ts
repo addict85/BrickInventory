@@ -4,6 +4,7 @@
  * src/catalog/productTitle.ts.
  */
 import { fetchHttps } from '../src/infra/fetch';
+import { apiUserAgent } from '../src/infra/appVersion';
 import { ALLOWED_API_HOSTS } from '../src/infra/foreignAddresses';
 import { reportAndDeliver } from '../src/infra/error';
 
@@ -15,7 +16,7 @@ export async function productTitle(ean13: string): Promise<string | null> {
       hosts: ALLOWED_API_HOSTS,
       maxBytes: 1024 * 1024,
       timeoutMs: 6000,
-      headers: { 'User-Agent': 'BrickInventoryManager/1.0' },
+      headers: { 'User-Agent': apiUserAgent() },
     });
     if (reply.status !== 200) return null;
     return JSON.parse(reply.body.toString('utf8'))?.items?.[0]?.title || null;

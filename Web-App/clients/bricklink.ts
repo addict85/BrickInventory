@@ -1,6 +1,7 @@
 // An API client, not a router: key and quota come in through ./access.
 import crypto from 'node:crypto';
 import { fetchHttps, excerpt } from '../src/infra/fetch';
+import { apiUserAgent } from '../src/infra/appVersion';
 import type { ClientsAccess, KeyName } from './access';
 
 const BASE = 'https://api.bricklink.com/api/store/v1';
@@ -78,7 +79,7 @@ async function httpsGet(url: string, authHeader: string): Promise<{ status: numb
     maxBytes: 8 * 1024 * 1024,
     timeoutMs: 20_000,
     redirects: 0,
-    headers: { Authorization: authHeader, Accept: 'application/json', 'User-Agent': 'BrickManager/3.0' },
+    headers: { Authorization: authHeader, Accept: 'application/json', 'User-Agent': apiUserAgent() },
   });
   return { status: r.status, body: r.body.toString('utf8'), target: String(r.head.location ?? '') };
 }

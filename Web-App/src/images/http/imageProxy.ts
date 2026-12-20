@@ -159,7 +159,7 @@ function intoCache(
     log.error(`[img-proxy] ${reason} — neither cached nor resized: ${url}`);
   };
   body.on('error', (e: Error) => {
-    discard(`Abruf abgebrochen (${e.message})`);
+    discard(`fetch aborted (${e.message})`);
     res.destroy();
   });
   // The DECOMPRESSED stream goes into the cache — the file is always a real image.

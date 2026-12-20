@@ -153,7 +153,7 @@ export async function checkCode(
   uid: number,
   code: string | number | null | undefined,
   withOneTimeCode = true,
-): Promise<'totp' | 'wiederherstellung' | null> {
+): Promise<'totp' | 'recovery' | null> {
   const input = String(code ?? '').trim();
   if (!input) return null;
   if (/^\d{6}$/.test(input)) {
@@ -168,7 +168,7 @@ export async function checkCode(
   const consumed =
     (await k.secondFactor.consumeCode(uid, hashCode(uid, input))) ||
     (!!beforeSwitch && (await k.secondFactor.consumeCode(uid, beforeSwitch)));
-  return consumed ? 'wiederherstellung' : null;
+  return consumed ? 'recovery' : null;
 }
 
 export function disable(k: FactorsContext, uid: number): Promise<void> {

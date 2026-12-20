@@ -11,6 +11,8 @@
  *   D  in parseResponse() the quota message no longer recognised → red: “the daily limit in the body …”
  *   E  (20.12.2026) the key back in the query string of a GET → red: “setDetails: a hit with
  *      image …” (method GET, path with ?apiKey=) and “the key never travels in the address”
+ *   F  (20.12.2026) apiUserAgent() without the release → red: “the key never travels …”
+ *      (“one name with the release”)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -245,4 +247,6 @@ test('the key never travels in the address', async t => {
     ],
   );
   assert.equal(new URLSearchParams(stub.calls[1].body).get('setNumber'), '10294-1');
+  const { version } = require('../../package.json');
+  assert.equal(stub.calls[0].headers['user-agent'], `BrickInventory/${version}`, 'one name with the release');
 });

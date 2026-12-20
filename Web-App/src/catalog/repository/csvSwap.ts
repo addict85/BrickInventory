@@ -46,17 +46,17 @@ export async function createShadow(tx: DbInterface, table: CsvTable, shadow: str
   );
 }
 
-/** A rejected chunk aborts the import. */
-/** Key columns: a duplicate row in the CSV overwrites the earlier one; 'ignorieren' keeps it. */
-export type Conflict = string[] | 'ignorieren';
+/** Key columns: a duplicate row in the CSV overwrites the earlier one; 'ignore' keeps it. */
+export type Conflict = string[] | 'ignore';
 
 function onConflict(columns: string[], k: Conflict | undefined): string {
   if (!k) return '';
-  if (k === 'ignorieren') return 'ON CONFLICT DO NOTHING';
+  if (k === 'ignore') return 'ON CONFLICT DO NOTHING';
   const rest = columns.filter(s => !k.includes(s)).map(s => `${s}=EXCLUDED.${s}`);
   return `ON CONFLICT (${k.join(',')}) DO UPDATE SET ${rest.join(',')}`;
 }
 
+/** Throws on a rejected chunk, which aborts the whole import. */
 export async function addBlockOne(
   tx: DbInterface,
   shadow: string,

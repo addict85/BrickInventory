@@ -117,7 +117,7 @@ test('rotate the data key', { concurrency: 1 }, async t => {
   // ── start with B and the previous A ──────────────────────────────────────
   key(B, A);
   await t.test('a recovery code from before the rotation applies as long as A is available', async () => {
-    assert.equal(await zf.checkCode(uid, codes[0]), 'wiederherstellung');
+    assert.equal(await zf.checkCode(uid, codes[0]), 'recovery');
   });
   const warn = console.warn;
   console.warn = () => {};
