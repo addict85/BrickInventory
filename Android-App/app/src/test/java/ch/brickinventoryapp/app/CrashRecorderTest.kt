@@ -33,6 +33,7 @@ import java.io.File
  *                                                        frames” (20.12.2026, not yet run; the build fingerprint and
  *                                                        android.os frames stay)
  *   ownFramesOnly() dropping thread headers without own frames → red there too (the "Signal Catcher" header missing)
+ *   recordFailure() on stackTraceToString() instead of traceWithoutMessages() → red “a survived failure is kept …”
  *
  * A plain Application: BrickInventoryApp takes the exit records itself in the background at start and could read an
  * ANR's trace stream before the test does (red on CI, 20.12.2026, depending on timing).
@@ -52,6 +53,15 @@ class CrashRecorderTest {
     @After fun restore() {
         Thread.setDefaultUncaughtExceptionHandler(before)
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun `a survived failure is kept as a report without its message`() {
+        recorder.recordFailure("DefaultDispatcher-worker-1", IllegalStateException("https://nas/api?token=geheim"))
+
+        val report = recorder.latest().orEmpty()
+        assertTrue(report, report.contains("Kind: background failure") && report.contains("java.lang.IllegalStateException"))
+        assertTrue("no exception message reaches the report: $report", "geheim" !in report)
     }
 
     @Test

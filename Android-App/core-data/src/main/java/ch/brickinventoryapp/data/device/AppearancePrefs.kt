@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.model.appearance.Design
@@ -28,11 +29,11 @@ public class AppearancePrefs @Inject constructor(
     private val widget: WidgetPrefs,
 ) : AppearanceStore, ChartPeriodStore {
     public companion object {
-        public const val DARK_AFTER_SYSTEM: String = "dunkel_nach_system"
-        public const val BRIGHTNESS: String = "helligkeit"
+        public const val DARK_AFTER_SYSTEM: String = LegacyNames.DARK_AFTER_SYSTEM
+        public const val BRIGHTNESS: String = LegacyNames.BRIGHTNESS
         public const val APP_THEME_MIRROR: String = "app_theme"
-        public const val SYSTEM_COLORS: String = "systemfarben"
-        public const val PREVIEW_HIDE: String = "vorschau_verbergen"
+        public const val SYSTEM_COLORS: String = LegacyNames.SYSTEM_COLORS
+        public const val PREVIEW_HIDE: String = LegacyNames.PREVIEW_HIDE
         private const val CHART_PERIOD = "chart_period"
 
         public val CURRENCY: Preferences.Key<String> = stringPreferencesKey("currency")

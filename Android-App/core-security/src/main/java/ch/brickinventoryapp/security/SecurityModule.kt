@@ -107,27 +107,27 @@ internal object SecurityModule {
     @Singleton
     fun provideTrustCipher(@ApplicationContext context: Context, lockWipe: LockWipe): TrustCipher {
         val key = StoreKey(
-            File(context.noBackupFilesDir, "vertrauen.schluessel"),
-            KeystoreTokenVault("brickinventory_vertrauen"),
+            File(context.noBackupFilesDir, LegacyNames.TRUST_KEY_FILE),
+            KeystoreTokenVault(LegacyNames.TRUST_ALIAS),
         )
         val info = StoreKey(
-            File(context.noBackupFilesDir, "angaben.schluessel"),
+            File(context.noBackupFilesDir, LegacyNames.DETAILS_KEY_FILE),
             KeystoreTokenVault(ALIAS_DETAILS, onlyUnlocked = true, deviceSecure = secure(context)),
         )
         // The pins' key stays: TLS needs it locked too, and it reveals no account.
         lockWipe.register(info::forgetInMemory)
-        return TrustCipher(info = { info.forTarget("angaben") }) { key.forTarget("vertrauen") }
+        return TrustCipher(info = { info.forTarget(LegacyNames.DETAILS_PURPOSE) }) { key.forTarget(LegacyNames.TRUST_PURPOSE) }
     }
 
     @Provides
     @Singleton
     fun certificateQuestion(): CertificateQuestion = CertificateQuestion()
 
-    private const val STORE_KEY_FILE = "ablage.schluessel"
+    private const val STORE_KEY_FILE = LegacyNames.STORE_KEY_FILE
     private const val ALIAS_GUEST = "brickinventory_share_guest"
-    private const val ALIAS_STORE = "brickinventory_ablage"
-    private const val ALIAS_DETAILS = "brickinventory_angaben_entsperrt"
+    private const val ALIAS_STORE = LegacyNames.STORE_ALIAS
+    private const val ALIAS_DETAILS = LegacyNames.DETAILS_ALIAS
 
     /** Its own alias: an existing key does not take on the condition retroactively. */
-    private const val ALIAS_STORE_UNLOCKED = "brickinventory_ablage_entsperrt"
+    private const val ALIAS_STORE_UNLOCKED = LegacyNames.STORE_ALIAS_UNLOCKED
 }

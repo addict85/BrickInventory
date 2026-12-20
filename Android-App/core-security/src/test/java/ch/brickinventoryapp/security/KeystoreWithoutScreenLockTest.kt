@@ -34,7 +34,7 @@ class KeystoreWithoutScreenLockTest {
     @Test
     fun `without a screen lock the token is stored under a key without the condition`() {
         val chain = NoLockKeychain()
-        val vault = KeystoreTokenVault("t", onlyUnlocked = true, bund = chain, deviceSecure = { false })
+        val vault = KeystoreTokenVault("t", onlyUnlocked = true, keychain = chain, deviceSecure = { false })
         assertEquals("bearer", vault.decrypt(vault.encrypt("bearer")))
         assertEquals("asked with the condition first, then without", listOf(true, false), chain.asked)
     }
@@ -42,7 +42,7 @@ class KeystoreWithoutScreenLockTest {
     @Test
     fun `with a screen lock the refusal stays an error`() {
         val chain = NoLockKeychain()
-        val vault = KeystoreTokenVault("t", onlyUnlocked = true, bund = chain, deviceSecure = { true })
+        val vault = KeystoreTokenVault("t", onlyUnlocked = true, keychain = chain, deviceSecure = { true })
         assertThrows(ProviderException::class.java) { vault.encrypt("bearer") }
         assertEquals(listOf(true), chain.asked)
     }

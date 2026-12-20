@@ -156,6 +156,13 @@ Datei: `datasync/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
 **Zeit aus einer Quelle.** Wandzeit über `Clock` (core-model, Hilt), Fristen über `Uptime` (core-auth); kein
 direkter Aufruf der Systemuhren im Hauptcode. Prüfung: detekt `brickinventory: SystemTime`
 
+**Der Anwendungs-Scope meldet, statt abzustürzen.** `@ApplicationScope` trägt `SupervisorJob` und
+`applicationFailures`: Ein ungefangener Fehler eines Hintergrundauftrags geht ins Log und als Bericht in den
+`CrashRecorder`, der Prozess läuft weiter. Keine detekt-Regel gegen ein blosses `launch`: Den Scope erkennt sie
+nur am Namen (`area`, `scope`, `areas.application`), der Qualifier steht an der Einspritzstelle, und ein Zwang
+zu `try` an jedem Aufruf wickelte genau die Fehler ein, die der Handler an einer Stelle meldet.
+Datei: `data/di/CoroutinesModule.kt` · Test: `ApplicationScopeFailureTest`
+
 ## Zustand und Module
 
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
@@ -243,7 +250,9 @@ nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWor
 
 **Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
 nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im Speicher
-(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt.
+(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
+aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
+`PartListsProvider.revokeGrants` jedes Leserecht.
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
@@ -323,6 +332,11 @@ Prüfung: Review
 `model.data`, `model.domain`, `model.local` und einzelne Zustände), hat nur `val` mit unveränderlichen Typen; sonst
 überspringt Compose eine Änderung. Die Regel liest die Liste aus der Datei selbst (`Detekt.kt`).
 Prüfung: detekt `brickinventory: StableModelValues`
+
+**Gespeicherte Namen von früher.** Was ältere Fassungen auf Deutsch auf die Platte oder in den Keystore schrieben
+(Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
+neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
+Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
 
 ## Daten auf dem Gerät
 

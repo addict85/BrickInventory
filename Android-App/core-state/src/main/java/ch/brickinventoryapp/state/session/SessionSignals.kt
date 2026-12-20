@@ -20,7 +20,6 @@ import javax.inject.Inject
  */
 // One parameter per source of a session verdict (expiry, rights, account), all leaving through one channel;
 // that one channel is why they are not split.
-@Suppress("LongParameterList")
 public class SessionSignals @Inject constructor(
     private val prefs: SessionStore,
     private val sessionExpired: SessionExpiredSignal,

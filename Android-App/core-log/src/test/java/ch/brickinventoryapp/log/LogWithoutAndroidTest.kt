@@ -12,8 +12,9 @@ import java.io.PrintStream
  * that throws, since the unit tests run without isReturnDefaultValues.
  *
  * Counter-checks:
- *   log-always-logcat: default() always picks the Logcat branch → red “without Android a warning ends up …”
+ *   log-always-logcat: platformSink() always picks the Logcat branch → red “without Android a warning ends up …”
  *     (locally with kotlinc against android-all: UnsatisfiedLinkError from Log.w; in CI "not mocked")
+ *   release-writes: in GatedLogger.warning() `if (debugBuild)` removed → red “a release logger writes nothing …”
  *   unit-tests-with-default-values: isReturnDefaultValues = true in the convention → red “an
  *     Android method throws …” (only measurable in CI: locally there is no android.jar from AGP)
  */
@@ -25,8 +26,8 @@ class LogWithoutAndroidTest {
         val buffer = ByteArrayOutputStream()
         System.setErr(PrintStream(buffer, true, "UTF-8"))
         try {
-            AppLog.default()(AppLog.Level.WARNING, "Logout", "Token not revoked", IllegalStateException("gone"))
-            AppLog.default()(AppLog.Level.NOTE, "OkHttp", "--> GET", null)
+            platformSink()(LogLevel.WARNING, "Logout", "Token not revoked", IllegalStateException("gone"))
+            platformSink()(LogLevel.NOTE, "OkHttp", "--> GET", null)
         } finally {
             System.setErr(before)
         }
@@ -37,15 +38,21 @@ class LogWithoutAndroidTest {
     }
 
     @Test
-    fun `a release build writes nothing, even unmuted`() {
-        val before = AppLog.muted
-        try {
-            AppLog.muted = false
-            assertEquals(false, AppLog.writes(debugBuild = false))
-            assertEquals(true, AppLog.writes(debugBuild = true))
-        } finally {
-            AppLog.muted = before
+    fun `a release logger writes nothing, a debug logger everything`() {
+        val written = mutableListOf<String>()
+        val sink: LogSink = { level, tag, text, error -> written += "$level $tag $text ${error?.message.orEmpty()}" }
+
+        GatedLogger(debugBuild = false, sink).run {
+            warning("PriceAlert", "Fetch failed", RuntimeException("https://nas/api?token=geheim"))
+            note("OkHttp", "--> GET https://nas/api/v2/sets")
         }
+        assertEquals(emptyList<String>(), written)
+
+        GatedLogger(debugBuild = true, sink).run {
+            warning("PriceAlert", "Fetch failed")
+            note("OkHttp", "--> GET")
+        }
+        assertEquals(listOf("WARNING PriceAlert Fetch failed ", "NOTE OkHttp --> GET "), written)
     }
 
     @Test

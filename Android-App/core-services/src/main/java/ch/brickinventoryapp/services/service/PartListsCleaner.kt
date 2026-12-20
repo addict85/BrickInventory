@@ -7,9 +7,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import ch.brickinventoryapp.data.service.PartListsProvider
 import ch.brickinventoryapp.data.util.PART_LIST_DEADLINE_MS
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
+import ch.brickinventoryapp.data.util.hasPartList
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.services.LegacyNames
 import java.util.concurrent.TimeUnit
 
 /**
@@ -22,14 +25,15 @@ internal class PartListsCleaner(context: Context, params: WorkerParameters) : Wo
     private val clock: Clock = Clock.System
 
     override fun doWork(): Result {
-        if (cleanOldPartListOn(applicationContext.filesDir, clock.now())) {
-            NotificationManagerCompat.from(applicationContext).cancel(AndroidPdfNotifier.DONE_ID)
-        }
+        val deleted = cleanOldPartListOn(applicationContext.filesDir, clock.now())
+        if (deleted) NotificationManagerCompat.from(applicationContext).cancel(AndroidPdfNotifier.DONE_ID)
+        // The start may have deleted it first; either way no app needs the grant once no list remains.
+        if (!hasPartList(applicationContext.filesDir)) PartListsProvider.revokeGrants(applicationContext)
         return Result.success()
     }
 
     companion object {
-        private const val NAME = "teileliste-aufraeumen"
+        private const val NAME = LegacyNames.PART_LIST_CLEANUP_WORK
 
         /** REPLACE: the deadline runs from the most recent parts list. */
         fun scheduleWork(context: Context) {

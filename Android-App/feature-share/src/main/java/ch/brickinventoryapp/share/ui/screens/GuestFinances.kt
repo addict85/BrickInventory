@@ -52,17 +52,20 @@ public data class GuestFinancesState(
     public fun shows(category: String): Boolean = categories.isEmpty() || category in categories
 }
 
+/** Where a tap on a valued row leads: a set, a part or a minifigure. */
+public class GuestFinanceRows(
+    public val openSet: (String) -> Unit,
+    public val openPart: (partNumber: String, colorId: Int) -> Unit,
+    public val openFig: (figNumber: String) -> Unit,
+)
+
 /** What the guest's finances can do: change the period, narrow the rows, open a row's detail. */
-// The parameter object that keeps the screen's signature short, as the owner's GalleryEvents.
-@Suppress("LongParameterList")
 public class GuestFinancesActions(
     public val period: (String) -> Unit,
     public val toggle: (String) -> Unit,
     public val all: () -> Unit,
     public val refresh: () -> Unit,
-    public val openSet: (String) -> Unit,
-    public val openPart: (partNumber: String, colorId: Int) -> Unit,
-    public val openFig: (figNumber: String) -> Unit,
+    public val rows: GuestFinanceRows,
 )
 
 /**
@@ -99,9 +102,9 @@ public fun GuestFinances(
                 overview = { overviewItems(state, actions, locale, fmtValue) },
             ) {
                 financeCategoryFilter(active = state.categories, toggleOn = actions.toggle, onAll = actions.all)
-                financeSetRows(sets, state.shows("sets"), env.serverUrl, env.imageLoader, fmtValue, actions.openSet)
+                financeSetRows(sets, state.shows("sets"), env.serverUrl, env.imageLoader, fmtValue, actions.rows.openSet)
                 val manual = { kind: ItemKind, number: String, color: Int, _: String? ->
-                    if (kind == ItemKind.FIG) actions.openFig(number) else actions.openPart(number, color)
+                    if (kind == ItemKind.FIG) actions.rows.openFig(number) else actions.rows.openPart(number, color)
                 }
                 financePartRows(state.parts.value, state.shows("parts"), env.serverUrl, env.imageLoader, fmtValue, manual)
                 financeFigRows(state.figs.value, state.shows("figs"), env.serverUrl, env.imageLoader, fmtValue, manual)

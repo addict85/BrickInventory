@@ -1,0 +1,148 @@
+package ch.brickinventoryapp.security
+
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+
+/**
+ * The outcome of one trust check for the own server. [PinTrust] gathers the facts and carries the decision out;
+ * the decision itself is a pure function ([decideTrust], [decideWithoutHost]) so every path can be tested
+ * as a table without certificates.
+ */
+internal sealed interface TrustDecision {
+    /** The chain is trusted as it is. */
+    data object Trusted : TrustDecision
+
+    /** Trusted, and the leaf's key becomes the second pin (an install or job that knew only the root, or a code). */
+    data class TrustedRecordingLeaf(val leaf: String) : TrustDecision
+
+    /** Not the own server (or no pin to compare without a host): only the system CAs decide. */
+    data object SystemOnly : TrustDecision
+
+    /** Nothing goes out; a human decides via [question]. */
+    data class Ask(val question: CertificateUnresolved) : TrustDecision
+
+    /** Nothing goes out and nobody can be asked (no host known to name in a question). */
+    data object Refused : TrustDecision
+}
+
+/** How a chain is valid: only with the system CAs, only via a user CA, or not at all; plus its anchor. */
+internal class ChainState(
+    val public: Boolean,
+    val viaUserCa: Boolean,
+    /** Fingerprint of the anchor from the trust store, else of the topmost sent certificate. */
+    val fingerprint: String,
+    /** The anchor was found in a trust store; a user-CA chain without one does not count. */
+    val anchored: Boolean,
+) {
+    /** Without a pin, a question to the human: first contact, user CA, or unknown CA. */
+    val kindWithoutPin: CertificateUnresolved.Kind get() = when {
+        public -> CertificateUnresolved.Kind.FIRST_CONTACT
+        viaUserCa -> CertificateUnresolved.Kind.USER_CA
+        else -> CertificateUnresolved.Kind.UNKNOWN_CA
+    }
+}
+
+/**
+ * What [decideTrust] needs to know about one handshake with the own server. The costly facts (PKIX up to the pin,
+ * running the system and user-CA checks) are functions, so they are only evaluated on the path that needs them.
+ */
+internal interface TrustFacts {
+    /** `host:port`. */
+    val key: String
+
+    /** SPKI fingerprint of the leaf. */
+    val leaf: String
+
+    /** The leaf a just-scanned code names, or null. */
+    val codeLeaf: String?
+
+    /** The remembered (or held) root pin, or null. */
+    val pin: String?
+
+    /** The pin comes from a code just scanned, not yet remembered. */
+    val fromCode: Boolean
+
+    /** The pin is a system root: it may only count via the system check. */
+    val publicPin: Boolean
+
+    /** The chain carries the pin, validly signed below it (PKIX up to the pin). */
+    fun fitsPin(): Boolean
+
+    fun chain(): ChainState
+
+    /** The remembered leaf pin (`host:port#blatt`), or null. */
+    fun leafPin(): String?
+
+    /** Two system roots of the same known operator ([CA_FAMILIES]). */
+    fun sameOperator(a: String, b: String): Boolean
+}
+
+/**
+ * The decision for the own server, in the order that keeps it fail-closed: a code's leaf first, then no pin asks,
+ * a private pin passes only by the PKIX path up to it, a public pin only via the system check (and the CT the
+ * platform enforces there, unproven on this path) plus the leaf pin. Everything else asks.
+ */
+internal fun decideTrust(f: TrustFacts): TrustDecision {
+    if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
+        return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf)
+    }
+    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
+    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
+    val chain = f.chain()
+    if (!carries(f, chain, pin)) {
+        val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
+        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf)
+    }
+    if (!f.publicPin) return TrustDecision.Trusted
+    return leafUnderPublicPin(f)
+}
+
+/** A family's roots switch silently under a public pin; a code demands exactly its root, a user CA its anchor. */
+private fun carries(f: TrustFacts, chain: ChainState, pin: String): Boolean =
+    if (f.publicPin) {
+        chain.public && (chain.fingerprint == pin || !f.fromCode && f.sameOperator(pin, chain.fingerprint))
+    } else {
+        chain.viaUserCa && chain.anchored && chain.fingerprint == pin
+    }
+
+/**
+ * Under a public root any chain from that CA passes; only the leaf's key narrows it to this server. A new key always
+ * asks, even under an intermediate seen before: whoever briefly controls the DNS gets a certificate from it.
+ */
+private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
+    val wanted = f.leafPin()
+    return when {
+        wanted == f.leaf -> TrustDecision.Trusted
+        wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
+        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted)
+    }
+}
+
+/**
+ * Without a host (no handshake session) it is unknown whether this is the own server. With an own pin the chain
+ * must carry it all the same, or a system CA would do where the pin demands one authority. For a public [pin] the
+ * caller runs the system check first; [root] is then the anchor it found.
+ */
+internal fun decideWithoutHost(
+    pin: String?,
+    publicPin: Boolean,
+    fitsPin: () -> Boolean,
+    root: () -> String,
+    leaf: String?,
+    leafPin: () -> String?,
+    sameOperator: (String, String) -> Boolean,
+): TrustDecision {
+    if (pin == null) return TrustDecision.SystemOnly
+    if (!publicPin) return if (fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
+    val anchor = root()
+    val wanted = leafPin()
+    val leafFits = wanted == null || leaf == wanted
+    return if ((anchor == pin || sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+}
+
+private fun ask(
+    key: String,
+    fingerprint: String,
+    kind: CertificateUnresolved.Kind,
+    expected: String? = null,
+    sheet: String? = null,
+): TrustDecision.Ask = TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, sheet = sheet))

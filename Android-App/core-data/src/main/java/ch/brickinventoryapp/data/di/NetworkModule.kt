@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.di
 
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.data.api.RotationApi
 import ch.brickinventoryapp.data.cache.OfflineCacheFallback
 import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
@@ -168,9 +169,9 @@ internal object NetworkModule {
                     okhttp3.Cache(
                         EncryptedFileSystem(
                             okio.FileSystem.SYSTEM,
-                            StoreCipher { store.forTarget("bilder") },
-                            "bilder",
-                            EncryptedFileSystem.Jitter(folder) { store.forTarget("namen") }
+                            StoreCipher { store.forTarget(LegacyNames.IMAGES_PURPOSE) },
+                            LegacyNames.IMAGES_PURPOSE,
+                            EncryptedFileSystem.Jitter(folder) { store.forTarget(LegacyNames.FILE_NAMES_PURPOSE) }
                         ),
                         folder,
                         50L * 1024 * 1024,

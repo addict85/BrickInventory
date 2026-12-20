@@ -220,11 +220,24 @@ public class StoreCipher(
         }
     }
 
-    private companion object {
-        const val PROCEDURE = "AES/GCM/NoPadding"
-        const val IV_LENGTH = 12
-        const val TAG_BITS = 128
-        val ID = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 2)
-        val ID_UNBOUND = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 1)
+    public companion object {
+        private const val PROCEDURE = "AES/GCM/NoPadding"
+        private const val IV_LENGTH = 12
+        private const val TAG_BITS = 128
+        private val ID = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 2)
+        private val ID_UNBOUND = byteArrayOf('B'.code.toByte(), 'I'.code.toByte(), 'A'.code.toByte(), 1)
+
+        /** Bytes the first read needs to tell a bound ciphertext ([plaintextLength]). */
+        public val HEADER_LENGTH: Int = ID.size
+
+        /**
+         * The plaintext's length from the ciphertext's [header] and [total] length, without the key: GCM adds a
+         * fixed overhead. Unauthenticated, so only for a size hint; null if it is no bound ciphertext.
+         */
+        public fun plaintextLength(header: ByteArray, total: Long): Long? {
+            val overhead = ID.size + IV_LENGTH + TAG_BITS / Byte.SIZE_BITS
+            if (header.size < ID.size || !header.copyOfRange(0, ID.size).contentEquals(ID)) return null
+            return (total - overhead).takeIf { it >= 0 }
+        }
     }
 }

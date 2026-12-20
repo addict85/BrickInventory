@@ -11,6 +11,9 @@ public interface CrashReports {
     /** Removes every kept report. */
     public fun delete()
 
+    /** Keeps a report of a failure the app survived: a job on the application scope that nobody caught. */
+    public fun recordFailure(thread: String?, error: Throwable): Unit = Unit
+
     /** No reports at all: previews, screenshots, tests without a recorder. */
     public object None : CrashReports {
         override fun latest(): String? = null

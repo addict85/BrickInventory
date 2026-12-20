@@ -168,9 +168,8 @@ private fun AreaListRoute(vm: ShareViewModel, view: SharedView, env: GuestEnv, t
             val manual by p.manual.state.collectAsStateWithLifecycle()
             val facts by p.facts.state.collectAsStateWithLifecycle()
             val actions = remember(p, taps) {
-                GuestPartsActions(
-                    p::search, p::color, p::category, p::spare, p::order, p::view, p.parts::more, refresh, taps::part, taps::manualPart,
-                )
+                val list = GuestListControls(p::search, p::order, p::view, p.parts::more, refresh)
+                GuestPartsActions(list, p::color, p::category, p::spare, taps::part, taps::manualPart)
             }
             GuestParts(GuestPartsState(query, parts, manual, facts), env, actions, scrolls.parts)
         }
@@ -183,7 +182,7 @@ private fun AreaListRoute(vm: ShareViewModel, view: SharedView, env: GuestEnv, t
             val manual by m.manual.state.collectAsStateWithLifecycle()
             val stats by m.stats.state.collectAsStateWithLifecycle()
             val actions = remember(m, taps) {
-                GuestMinifigsActions(m::search, m::order, m::view, m.figs::more, refresh, taps::minifig, taps::manualFig)
+                GuestMinifigsActions(GuestListControls(m::search, m::order, m::view, m.figs::more, refresh), taps::minifig, taps::manualFig)
             }
             GuestMinifigs(GuestMinifigsState(search, order, listView, figs, manual, stats), env, actions, scrolls.figs)
         }
@@ -203,7 +202,7 @@ private fun AreaListRoute(vm: ShareViewModel, view: SharedView, env: GuestEnv, t
             val parts by f.parts.state.collectAsStateWithLifecycle()
             val figs by f.figs.state.collectAsStateWithLifecycle()
             val actions = remember(f, taps) {
-                GuestFinancesActions(f::period, f::toggle, f::all, refresh, taps::set, taps::manualPart, taps::manualFig)
+                GuestFinancesActions(f::period, f::toggle, f::all, refresh, GuestFinanceRows(taps::set, taps::manualPart, taps::manualFig))
             }
             GuestFinances(GuestFinancesState(period, categories, overview, sets, parts, figs), env, actions, scrolls.finances)
         }

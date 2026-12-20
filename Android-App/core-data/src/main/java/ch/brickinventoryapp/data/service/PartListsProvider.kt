@@ -40,11 +40,15 @@ public class PartListsProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    private fun plaintext(uri: Uri): ByteArray {
+    private fun vault(uri: Uri): Pair<PartListVault, Context> {
         val ctx = context ?: throw FileNotFoundException("No context")
         if (uri.path != "/$PART_LIST_NAME") throw FileNotFoundException("Unknown: $uri")
-        return EntryPointAccessors.fromApplication(ctx, Access::class.java).partListVault().read(ctx.filesDir)
-            ?: throw FileNotFoundException("No part list")
+        return EntryPointAccessors.fromApplication(ctx, Access::class.java).partListVault() to ctx
+    }
+
+    private fun plaintext(uri: Uri): ByteArray {
+        val (vault, ctx) = vault(uri)
+        return vault.read(ctx.filesDir) ?: throw FileNotFoundException("No part list")
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
@@ -61,7 +65,8 @@ public class PartListsProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor {
-        val size = plaintext(uri).size.toLong()
+        val (vault, ctx) = vault(uri)
+        val size = vault.size(ctx.filesDir) ?: throw FileNotFoundException("No part list")
         val columns = projection?.toList() ?: listOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         val values = columns.map {
             when (it) {
@@ -90,13 +95,25 @@ public class PartListsProvider : ContentProvider() {
          * app registered as default for PDFs would otherwise get it unnoticed including read permission.
          */
         public fun selection(ctx: Context, title: String): Intent {
-            val uri = Uri.Builder().scheme("content").authority(authority(ctx)).path(PART_LIST_NAME).build()
+            val uri = partListUri(authority(ctx))
             val view = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/pdf")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             return Intent.createChooser(view, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+
+        /**
+         * Ends every read grant on the parts list once it is gone (deadline, sign-out). The chooser's grant
+         * otherwise lives as long as the target app's task, and a list exported later would be readable through it.
+         */
+        public fun revokeGrants(ctx: Context) {
+            val authority = runCatching { authority(ctx) }.getOrNull() ?: return
+            ctx.revokeUriPermission(partListUri(authority), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        private fun partListUri(authority: String): Uri =
+            Uri.Builder().scheme("content").authority(authority).path(PART_LIST_NAME).build()
 
         // The authority is written only in the app manifest; reading it back keeps one source.
         private fun authority(ctx: Context): String {

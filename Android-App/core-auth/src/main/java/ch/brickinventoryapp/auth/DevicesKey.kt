@@ -29,7 +29,7 @@ internal object DevicesKey : KeystoreKey("schrittschutz"), StepKey
  * The key behind the app lock; its own, so discarding it doesn't affect the server's. A new one opens only with the
  * screen lock: it replaces one a newly enrolled fingerprint invalidated, and that fingerprint must not open it unasked.
  */
-internal object AppLockKey : KeystoreKey("app_sperre", credentialFirst = true)
+internal object AppLockKey : KeystoreKey(LegacyNames.APP_LOCK_ALIAS, credentialFirst = true)
 
 /**
  * A Keystore key EC P-256 that only signs per use after strong biometrics or

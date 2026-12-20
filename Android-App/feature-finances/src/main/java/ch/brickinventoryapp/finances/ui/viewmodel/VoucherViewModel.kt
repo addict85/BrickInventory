@@ -44,7 +44,6 @@ import javax.inject.Inject
  * card that finished. Form, secret steps, plain text and balance queries are collaborators on one page state.
  */
 @HiltViewModel
-@Suppress("LongParameterList") // Hilt fills the collaborators; session and passkey origin only serve the step-up gate.
 public class VoucherViewModel @Inject constructor(
     private val repo: VouchersRepository,
     private val texts: Texts,

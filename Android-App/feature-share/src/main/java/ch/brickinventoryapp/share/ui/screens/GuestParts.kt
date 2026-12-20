@@ -64,18 +64,12 @@ public data class GuestPartsState(
     val facts: Loaded<SharedPartsFacts> = Loaded(),
 )
 
-/** What the guest's parts tab can do. */
-// The parameter object that keeps the screen's signature short, as the owner's GalleryEvents.
-@Suppress("LongParameterList")
+/** What the guest's parts tab can do: its list controls, its three filters and where a tap leads. */
 public class GuestPartsActions(
-    public val search: (String) -> Unit,
+    public val list: GuestListControls<String>,
     public val color: (String) -> Unit,
     public val category: (String) -> Unit,
     public val spare: (SparePartChoice) -> Unit,
-    public val order: (String) -> Unit,
-    public val view: (ListView) -> Unit,
-    public val more: () -> Unit,
-    public val refresh: () -> Unit,
     public val open: (partNumber: String, colorId: Int) -> Unit,
     /** A single part opens the owner's page of a manual entry, a part from sets its sheet. */
     public val openManual: (partNumber: String, colorId: Int) -> Unit,
@@ -108,7 +102,7 @@ public fun GuestParts(
             value = searchInput,
             onValue = {
                 searchInput = it
-                actions.search(it)
+                actions.list.search(it)
             },
             placeholder = stringResource(R.string.parts_search_placeholder),
             activeFilter = active.size,
@@ -117,7 +111,7 @@ public fun GuestParts(
                 SortMenu(
                     options = ORDERS.map { (w, t) -> w to stringResource(t) },
                     chosen = q.order,
-                    onChoice = actions.order,
+                    onChoice = actions.list.order,
                     default = "color"
                 )
             },
@@ -127,10 +121,14 @@ public fun GuestParts(
         val failure = state.parts.failure
         val manual = state.manual.value?.rows.orEmpty()
         when {
-            page == null && failure != null -> AreaFailure(failure, actions.refresh)
+            page == null && failure != null -> AreaFailure(failure, actions.list.refresh)
             page == null -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
             page.rows.isEmpty() && manual.isEmpty() && (active.isNotEmpty() || searchInput.isNotBlank()) -> NoHits(searchInput)
-            else -> PullToRefreshBox(isRefreshing = state.parts.loading, onRefresh = actions.refresh, modifier = Modifier.fillMaxSize()) {
+            else -> PullToRefreshBox(
+                isRefreshing = state.parts.loading,
+                onRefresh = actions.list.refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 PartsGrid(state, page, manual, env, actions, gridState)
             }
         }
@@ -187,7 +185,7 @@ private fun PartsSheet(
                 PartsFilterRow(colors, categories, q.color, q.category, onColor = actions.color, onCategory = actions.category)
             }
         }
-        ViewSection(if (q.withSets) ListView.TABLE else ListView.CARDS, actions.view)
+        ViewSection(if (q.withSets) ListView.TABLE else ListView.CARDS, actions.list.view)
     }
 }
 
@@ -286,6 +284,6 @@ private fun PartsGrid(
                 }
             }
         }
-        loadMore(state.parts.more, state.parts.loadingMore, page.rows.size, actions.more)
+        loadMore(state.parts.more, state.parts.loadingMore, page.rows.size, actions.list.more)
     }
 }

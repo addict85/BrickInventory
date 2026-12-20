@@ -51,7 +51,6 @@ import javax.inject.Inject
  * (`src/wanted/wanted.ts`); search, condition and sorting live in the [SavedStateHandle].
  */
 // List and item detail share filter and saved state; alarms and the scan lookup are what the detail offers.
-@Suppress("LongParameterList")
 @HiltViewModel
 public class WantedListViewModel @Inject constructor(
     area: AreaContext,
