@@ -38,7 +38,7 @@ const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the
 // With --latency the p95 of the budgeted endpoints is checked against scripts/ops/latency-budget.json
 // (sequential calls, no side load); over it, exit code 1. The concurrent pass is left out then.
 const LATENCY = process.argv.includes('--latency')
-  ? /** @type {{ runs: number, endpoints: Record<string, { p95_ms: number }> }} */ (
+  ? /** @type {{ runs: number, endpoints: Record<string, { p95_ms: number, runs?: number }> }} */ (
       require(path.join(__dirname, 'latency-budget.json'))
     )
   : null;
@@ -374,7 +374,7 @@ async function measureLatency(base, budget) {
     // The first call builds what a session builds once (stored valuation, query plans).
     await miss(base, p);
     const w = [];
-    for (let i = 0; i < budget.runs; i++) {
+    for (let i = 0; i < (limit.runs ?? budget.runs); i++) {
       const r = await miss(base, p);
       if (!r.ok) over.push(`${name}: HTTP ${r.status}`);
       w.push(r.ms);
