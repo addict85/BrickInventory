@@ -14,6 +14,7 @@ import ch.brickinventoryapp.contract.testing.testFigValuationItem
 import ch.brickinventoryapp.contract.testing.testMinifig
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testPriceAlert
+import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.contract.testing.testValuationAcquisition
 import ch.brickinventoryapp.contract.testing.testVoucher
 import ch.brickinventoryapp.model.domain.AlarmDirection
@@ -22,7 +23,14 @@ import ch.brickinventoryapp.model.domain.CatalogThemeView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.testing.OutboxStorage
+import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.offline.testing.testOfflineStore
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
@@ -37,6 +45,8 @@ import org.junit.Test
  *   store-figure-field-renamed     in MinifigRow `fig_number` without SerialName → red „eine alte Zeile …“
  *   store-purchase-field-swapped     in the purchase store row avgPrice and purchasePrice swapped → red "every field …"
  *   store-version-ignored        dekodiere() reads every version with today's reader → red „eine unbekannte Fassung …“
+ *   pitest: StoreShape.decode taking its short way for another row version or under a strict Json, or the row's
+ *   version column written as 0 → red "the version column picks the reader" (KILLED, SURVIVED before)
  */
 class StoreVersionTest {
 
@@ -205,5 +215,29 @@ class StoreVersionTest {
             "sw0001",
             Slots.FIGURES.form.decode(BrickJson, """{"fassung":1,"fig_number":"sw0001"}""").figNumber
         )
+    }
+
+    @Test
+    fun `the version column picks the reader`() = runBlocking {
+        val shape = StoreShape(
+            AccountRow.serializer(),
+            { a: AccountRow -> a },
+            { a: AccountRow -> a },
+            version = 2,
+            older = mapOf(1 to { _, row -> AccountRow(0, "old:" + row["username"]!!.jsonPrimitive.content) })
+        )
+        val current = shape.encode(BrickJson, AccountRow(3, "lea"))
+        assertEquals(AccountRow(3, "lea"), shape.decode(BrickJson, current, 2))
+        assertEquals("a strict Json reads the version field apart", AccountRow(3, "lea"), shape.decode(Json, current, 2))
+        assertEquals(
+            "a row of version 1 goes to its reader",
+            AccountRow(0, "old:lea"),
+            shape.decode(BrickJson, """{"username":"lea"}""", 1)
+        )
+        // The column the store writes is the form's version, so a later read takes the short way.
+        val stock = StorageInventory()
+        testOfflineStore(stock, OutboxStorage(), { "a" }).adopt(Slots.SETS, listOf(testSetItem(setNumber = "10001-1").asView()))
+        assertEquals(listOf(Slots.SETS.form.version), stock.read("a", StockKind.SETS).list.map { it.shape })
+        assertEquals(1, Slots.SETS.form.version)
     }
 }

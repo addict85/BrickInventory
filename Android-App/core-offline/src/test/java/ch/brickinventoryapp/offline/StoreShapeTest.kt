@@ -9,6 +9,7 @@ import ch.brickinventoryapp.contract.WantedItemAlert
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testInstruction
 import ch.brickinventoryapp.contract.testing.testSetItem
+import ch.brickinventoryapp.contract.testing.testVoucher
 import ch.brickinventoryapp.contract.testing.testWantedItem
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
@@ -34,6 +35,8 @@ import org.junit.Test
  * Counter-checks (patch store-form-fields-swapped, discarded-silent.patch):
  *   in Ablagezeilen.set avg and max of the purchase price swapped → red “every field …”
  *   in OfflineStore's decode discarded = 0 → red “an unreadable row is counted …”
+ *   pitest: the flag getters of BrickLinkRow, InstructionRow, RememberRow, RememberAlarmRow, PartRow, StockRow and
+ *   VoucherRow return a constant → red “every flag keeps the side it was stored with” (KILLED, SURVIVED before)
  */
 class StoreShapeTest {
 
@@ -94,6 +97,24 @@ class StoreShapeTest {
         ).replace("\"above\"", "\"ueber\"")
         assertEquals(remember.asView(), Slots.WANTED_LIST.form.decode(BrickJson, oldRemember))
         assertEquals(part.asView(), Slots.PARTS.form.decode(BrickJson, BrickJson.encodeToString(Part.serializer(), part)))
+    }
+
+    /** The other side of every flag above: a flag that is written only when set must also come back unset. */
+    @Test
+    fun `every flag keeps the side it was stored with`() {
+        val otherSet = set.copy(
+            instructions = set.instructions.map { it.copy(isManual = false) },
+            bricklink = set.bricklink!!.copy(exact = true, resolved = false)
+        ).asView()
+        assertEquals(otherSet, round(Slots.SETS, otherSet))
+        val otherWish = remember.copy(owned = false, alarm = remember.alarm!!.copy(triggered = false)).asView()
+        assertEquals(otherWish, round(Slots.WANTED_LIST, otherWish))
+        val otherPart = part.copy(isSpare = false).asView()
+        assertEquals(otherPart, round(Slots.PARTS, otherPart))
+        val location = StockLocationView(location = LocationEntryView(id = 3, userId = 1, name = "Keller"), default = false)
+        assertEquals(location, round(Slots.STORAGE_LOCATIONS, location))
+        val voucher = testVoucher(id = 7, number = "6061", amount = 20.0, currency = CurrencyCode.EUR, hasPdf = false).asView()
+        assertEquals(voucher, round(Slots.VOUCHERS, voucher))
     }
 
     /** The JSON keys under their v1 names. */

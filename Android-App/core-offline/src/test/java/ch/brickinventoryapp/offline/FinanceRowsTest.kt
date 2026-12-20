@@ -46,6 +46,9 @@ import java.time.Instant
  *                                red „every field of the finance compartments …“
  *   history-replaces-all-periods adoptOne() writes only the new row → red „a period replaces only itself“
  *   overview-row-cards-swapped   in OverviewRows.overview() cost basis and P&L swapped → red „every field …“
+ *   flag getters constant        pitest: ValuationSetRow.noPrice/mixed, CardsRow.costPartial/valuePartial,
+ *                                ChartRow.monthly/enoughHistory, TickRow.monthly return a constant → red
+ *                                „every flag keeps the side it was stored with“ (KILLED, SURVIVED before)
  */
 class FinanceRowsTest {
 
@@ -167,6 +170,26 @@ class FinanceRowsTest {
      * Counter-check (01.12.2026): the fallback `?: Money.fromText(z.totalValue)` in FinanceRows removed →
      * red here (null instead of 1.50), seen red.
      */
+    /** The other side of every flag above: a flag that is written only when set must also come back unset. */
+    @Test
+    fun `every flag keeps the side it was stored with`() {
+        val flipped = valuation.copy(sets = valuation.sets.map { it.copy(noPrice = false, mixed = false) })
+        assertEquals(flipped, round(Slots.VALUATION, flipped))
+        val period = overview("week", 1)
+        val view = period.overview
+        val other = period.copy(
+            overview = view.copy(
+                cards = view.cards.copy(costPartial = false, valuePartial = true),
+                chart = view.chart.copy(
+                    monthly = false,
+                    enoughHistory = false,
+                    xTicks = view.chart.xTicks.map { it.copy(monthly = false) }
+                )
+            )
+        )
+        assertEquals(other, round(Slots.OVERVIEW, other))
+    }
+
     @Test
     fun `a subtotal stored as text before value_total still reads`() {
         val parts = Slots.PARTS_VALUATION.form.decode(BrickJson, """{"currency":"CHF","parts":[],"totalValue":"1.50"}""")

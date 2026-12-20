@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.Money
@@ -13,7 +14,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * The outbox lies in its own form (version 1), not as a server request. The
@@ -30,6 +33,8 @@ import org.junit.Test
  *   D  an example struck from VERSION_1 → red “every kind of version 1 has an example”
  *   E  in asForm `b.base` no longer passed for EditPart/DeletePart → red “the version an edit was made on …”;
  *      `@EncodeDefault(NEVER)` dropped at `base` → red “reads and writes every frozen row …” (`"base":null` written)
+ *   F  pitest: asForm/asEditing dropping the purchase date, SetRequestF1.date returning "" → red “a set bought
+ *      abroad keeps its currency and its date” (KILLED, SURVIVED before)
  */
 class InitialFormTest {
 
@@ -100,6 +105,21 @@ class InitialFormTest {
             assertEquals(row, editing, InitialForm.decode(json, row))
             assertEquals(row, InitialForm.encode(json, editing))
         }
+    }
+
+    @Test
+    fun `a set bought abroad keeps its currency and its date`() {
+        val editing = Editing.RecordSet(
+            EntryRequest(
+                setNumber = "10001-1",
+                purchasePrice = Money.from(20.0),
+                currency = CurrencyCode.EUR,
+                purchaseDate = LocalDate.of(2026, 3, 1)
+            )
+        )
+        val row = InitialForm.encode(json, editing)
+        assertTrue(row, "\"date\":\"2026-03-01\"" in row)
+        assertEquals(editing, InitialForm.decode(json, row))
     }
 
     @Test
