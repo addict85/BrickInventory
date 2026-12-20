@@ -198,7 +198,12 @@ File `./keys:/app/keys`, `DATA_KEY_FILE=/app/keys/data-key` und
 
 `DATA_KEY_CREATE=1` in `.env` erlaubt einen neuen Schlüssel trotz Daten in
 `./data` — nur wenn der Schlüssel in `DATA_KEY` steht oder wirklich verloren
-ist; was er verschlüsselt hat, ist dann nicht mehr lesbar.
+ist; was er verschlüsselt hat, ist dann nicht mehr lesbar. Auch der Server
+selbst (Betrieb ohne den Dienst `keys`) legt einen fehlenden Schlüssel nur für
+eine Datenbank an, die noch nie einen hatte: Steht in `run_state` die Marke
+`data_key_in_use` (oder die ältere `altbestand_v2`), verweigert er den Start mit
+„No data key at …“, bis der Schlüssel zurück ist oder der Prozess mit
+`DATA_KEY_CREATE=1` startet.
 
 <a id="zurueck-auf-eine-aeltere-fassung"></a>
 **Zurück auf eine ältere Fassung:** Migrationen laufen nur vorwärts. Hat das

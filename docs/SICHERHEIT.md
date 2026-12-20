@@ -815,7 +815,10 @@ betreibt, setzt beides ebenso.
   PIN- oder Schlüsselfelder und ist ein HMAC mit eigenem Teilschlüssel des
   Datenschlüssels — `idempotency-secret-db`.
 - Geheimnisse und Gutschein-PDFs mit dem Datenschlüssel: `src/infra/secret.ts`
-  — `secrets-encrypted-db`, `account-files-db`.
+  — `secrets-encrypted-db`, `account-files-db`. Fehlt der Schlüssel, legt der Start
+  einen neuen nur für eine Datenbank an, die noch keinen hatte (Marke `data_key_in_use`
+  in `run_state`); sonst verweigert er den Start, statt alle Geheimnisse still
+  unlesbar zu machen (`prepareDataKey` in `startup/database.ts`) — `data-key-missing-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
   `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`

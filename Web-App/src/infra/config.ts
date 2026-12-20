@@ -88,6 +88,8 @@ export interface AppConfig {
   dataKey: string;
   /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
   dataKeyFile: string | null;
+  /** The operator's word that the data key is lost for good: the start may then create a new one. */
+  dataKeyCreate: boolean;
   /** The previous key during a rotation (DATA_KEY_ALT or the file). */
   dataKeyOld: string;
   dataKeyOldFile: string | null;
@@ -316,6 +318,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),
     dataKeyFile: text('DATA_KEY_FILE'),
+    dataKeyCreate: readVariable(env, 'DATA_KEY_CREATE', flag, false, f),
     dataKeyOld: readVariable(env, 'DATA_KEY_ALT', dataKey('the previous DATA_KEY'), '', f),
     dataKeyOldFile: text('DATA_KEY_ALT_FILE'),
     entryTimeZone: zoneFrom(env, f),
