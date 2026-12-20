@@ -55,7 +55,11 @@ internal class ScriptedSender : EditingSender {
     var batching = false
     val batches = mutableListOf<List<String>>()
 
+    /** How often a batch was asked for, answered or not. */
+    var batchAsked = 0
+
     override suspend fun sendBatch(items: List<Pair<Editing, String>>): List<SendOutcome>? {
+        batchAsked++
         if (!batching) return null
         batches += items.map { it.first.target }
         return items.map { (e, key) -> send(e, key) }
