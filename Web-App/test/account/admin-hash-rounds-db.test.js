@@ -34,7 +34,8 @@ test('admin account with the same number of rounds', async t => {
   const original = console.log;
   console.log = () => {};
   try {
-    await db.initSchema();
+    // The first start runs after the migrations (db/schemaStart.ts), as at server start.
+    await db.initSchemaOnce();
   } finally {
     console.log = original;
   }

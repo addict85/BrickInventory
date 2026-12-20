@@ -45,7 +45,18 @@ test('parts counter and account deletion', { concurrency: 1 }, async t => {
   };
   await migrateIt();
 
-  // The state of a database before this update.
+  // The state of a database before this update: triggers with the transition tables of that time
+  // (0251 renamed them to old_rows/new_rows), which the replayed 0050 still names.
+  const triggers = await db.all(
+    `SELECT tgname, tgrelid::regclass::text AS rel, pg_get_triggerdef(oid) AS def FROM pg_trigger
+      WHERE NOT tgisinternal AND tgfoid::regproc::text LIKE 'bump\\_parts\\_version\\_%'`,
+  );
+  for (const tg of triggers) {
+    await db.run(`DROP TRIGGER ${tg.tgname} ON ${tg.rel}`);
+    await db.run(
+      tg.def.replace('OLD TABLE AS old_rows', 'OLD TABLE AS alt').replace('NEW TABLE AS new_rows', 'NEW TABLE AS neu'),
+    );
+  }
   await db.run(OLD('bump_parts_version_ins', 'neu'));
   await db.run(OLD('bump_parts_version_del', 'alt'));
   await db.run(`DELETE FROM schema_migrations WHERE name = '0050-teilezaehler-nur-bestehende-konten.sql'`);

@@ -295,7 +295,8 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     console.log = () => {};
     console.warn = (...a) => warnings.push(a.join(' '));
     try {
-      await db.initSchema();
+      // The first start runs after the migrations (db/schemaStart.ts), as at server start.
+      await db.initSchemaOnce();
     } finally {
       Object.assign(console, original);
       environment({ ADMIN_PASSWORD: undefined });
