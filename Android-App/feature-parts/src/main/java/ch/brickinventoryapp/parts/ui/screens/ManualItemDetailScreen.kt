@@ -35,7 +35,6 @@ import ch.brickinventoryapp.state.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -70,6 +69,8 @@ public fun ManualItemDetailRoute(
     onColorChanged: (newColor: Int) -> Unit = {},
     /** Does the list behind it offer „Rückgängig“? Then deleting is only marked pending. */
     undo: Boolean = false,
+    /** Without such a list the graph hands the entry to its tab, which offers „Rückgängig“ there. */
+    onDeleteElsewhere: (ManualDeletion) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Observe only the entry's list: it loads when observed, the other one would stay unused.
@@ -87,8 +88,12 @@ public fun ManualItemDetailRoute(
         onBack = onBack,
         onNavigateToAcqMgmt = onNavigateToAcqMgmt,
         onColorChanged = onColorChanged,
+        onDeleteElsewhere = onDeleteElsewhere,
     )
 }
+
+/** A deletion the detail cannot offer „Rückgängig“ for itself; [owner] is the card's owner in the household. */
+public data class ManualDeletion(val kind: ItemKind, val id: String, val colorId: Int, val owner: Int?, val title: String)
 
 /** What a manual entry's detail view shows. */
 internal data class SingleItemState(
@@ -121,13 +126,16 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
         }
     }
 
-    /** Here too the card's owner — otherwise the server deletes the caller's row instead of the shown one. */
-    fun delete(actions: ManualItemActions, undo: Boolean) {
+    /**
+     * Here too the card's owner — otherwise the server deletes the caller's row instead of the shown one.
+     * Always with „Rückgängig“, never a question: the entry goes to the trash (docs/ui-glossary.md).
+     */
+    fun delete(actions: ManualItemActions, undo: Boolean, elsewhere: (ManualDeletion) -> Unit) {
+        val owner = if (isFig) fig?.userId else part?.userId
         when {
-            isFig && undo -> actions.figures.minifigDeleteReserve(item.id, fig?.userId, title)
-            isFig -> actions.figures.deleteMinifig(item.id, fig?.userId)
-            undo -> actions.parts.partDeleteReserve(item.id, item.colorId, part?.userId, title)
-            else -> actions.parts.deletePart(item.id, item.colorId, part?.userId)
+            !undo -> elsewhere(ManualDeletion(item.kind, item.id, item.colorId, owner, title))
+            isFig -> actions.figures.minifigDeleteReserve(item.id, owner, title)
+            else -> actions.parts.partDeleteReserve(item.id, item.colorId, owner, title)
         }
     }
 }
@@ -147,6 +155,7 @@ internal fun ManualItemDetailScreen(
      * would stand empty even though the change succeeded. Default empty, because a figure has no color.
      */
     onColorChanged: (newColor: Int) -> Unit = {},
+    onDeleteElsewhere: (ManualDeletion) -> Unit = {},
 ) {
     val state = uiState.state
     val currency = state.currency
@@ -169,16 +178,15 @@ internal fun ManualItemDetailScreen(
     )
 
     var showImageZoom by rememberSaveable { mutableStateOf(false) }
-    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
-    // The entry is gone afterwards — this screen would otherwise show a dead card.
+    // The entry is gone afterwards — this screen would otherwise show a dead card. Without a list
+    // behind it the graph replaces the screen with the tab, so going back here would leave that tab.
     val delete = {
-        entry.delete(actions, uiState.undo)
-        onBack()
+        entry.delete(actions, uiState.undo, onDeleteElsewhere)
+        if (uiState.undo) onBack()
     }
     Scaffold(
-        // With „Rückgängig“ in the list behind it that is the safeguard; only without it, it asks.
-        topBar = { ManualItemTopBar(title, onBack) { if (uiState.undo) delete() else showDeleteConfirm = true } },
+        topBar = { ManualItemTopBar(title, onBack, delete) },
         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) { padding ->
 
@@ -201,18 +209,6 @@ internal fun ManualItemDetailScreen(
             }
 
             manualMarketSection(uiState.manDetailState, currency)
-        }
-
-        if (showDeleteConfirm) {
-            DeleteQuestion(
-                isFig = isFig,
-                title = title,
-                onClose = { showDeleteConfirm = false },
-                deleteOn = {
-                    showDeleteConfirm = false
-                    delete()
-                },
-            )
         }
 
         if (showImageZoom && imageUrl != null) {
@@ -430,18 +426,4 @@ private fun LazyListScope.manualMarketSection(manDetailState: ManualItemDetailUi
             }
         }
     }
-}
-
-/** Confirmation prompt before deleting the part or the figure. */
-@Composable
-private fun DeleteQuestion(isFig: Boolean, title: String, onClose: () -> Unit, deleteOn: () -> Unit) {
-    // The shared confirmation prompt as for the set: the title as the heading and window name, scrollable text.
-    Prompt(
-        title = stringResource(if (isFig) R.string.minifigs_delete_title else R.string.parts_delete_title),
-        text = stringResource(if (isFig) R.string.minifigs_delete_text else R.string.parts_delete_text, title),
-        confirm = stringResource(R.string.common_delete),
-        onConfirm = deleteOn,
-        onCancel = onClose,
-        symbol = Icons.Default.Delete,
-    )
 }

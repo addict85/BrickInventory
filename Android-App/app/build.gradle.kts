@@ -24,6 +24,11 @@ tasks.withType<Test>().configureEach { systemProperty("playstore", playstore) }
 
 // The Hilt Gradle plugin (brickinventory.android.hilt) rewrites the @AndroidEntryPoint superclasses and passes its own
 // processor flags to KSP; no internal Hilt flag is set here.
+
+// DocsPhotoTest writes the README's app pictures only on request (-Pdocsphotos=true, docs/screenshots/android/).
+val docsphotos = providers.gradleProperty("docsphotos").getOrElse("false")
+tasks.withType<Test>().configureEach { systemProperty("docsphotos", docsphotos) }
+
 ksp {
     arg("dagger.fastInit", "enabled")
 }

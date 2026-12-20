@@ -2,7 +2,7 @@ import { genuine, registerActions } from '../../core/registry.js';
 import { t, tRaw } from '../../../i18n.js';
 import { fmtDate } from '../../generic/format.js';
 import { errorMessage, api } from '../../generic/api.js';
-import { ico, G, buttonBusy, operatorNote, setHtml } from '../../generic/dom.js';
+import { ico, G, buttonBusy, operatorNote, setHtml, setTone } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html, safeUrl } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
@@ -139,6 +139,7 @@ function showQrHints(d, serverUrl) {
 function startQrCountdown(hint, container, secs) {
   const fmt = (/** @type {number} */ v) => `${Math.floor(v / 60)}:${(v % 60).toString().padStart(2, '0')}`;
   let left = secs;
+  setTone(hint, '');
   accessesState.expiry = setInterval(() => {
     left--;
     hint.textContent = tRaw('qr.valid_for', { t: fmt(left) });
@@ -170,7 +171,8 @@ async function generateQrCode() {
       return;
     }
     if (!d.success) {
-      hint.textContent = tRaw('toast.error') + ': ' + (d.error || t('common.unknown'));
+      // Colour and the region say it is an error; a leading „Fehler:“ only repeated that.
+      showQrError(hint, d.error || tRaw('common.unknown'));
       // A code next to an error message would look as if it still worked.
       container.replaceChildren();
       release();
@@ -198,9 +200,32 @@ async function generateQrCode() {
     // After the first generation the button reads "regenerate": the one deliberate label change.
     release(tRaw('qr.regenerate'));
   } catch (e) {
-    hint.textContent = tRaw('toast.error') + ': ' + errorMessage(e);
+    showQrError(hint, errorMessage(e));
     release();
   }
+}
+
+/** @param {HTMLElement} hint @param {string} text */
+function showQrError(hint, text) {
+  hint.textContent = text;
+  setTone(hint, 'error');
+}
+
+/**
+ * Without APP_BASE_URL no QR code can be made: the button says so before the password prompt, not after.
+ * Only an explicit `false` locks it; an older server without the field keeps the button.
+ * @param {{ pairing_available?: boolean } | null | undefined} d
+ */
+function showPairingAvailability(d) {
+  const unavailable = d?.pairing_available === false;
+  const note = G('qr-unavailable');
+  const btn = G('btn-gen-qr');
+  btn.disabled = unavailable;
+  if (unavailable) {
+    btn.setAttribute('aria-describedby', 'qr-unavailable');
+    setHtml(note, operatorNote(tRaw('qr.unavailable'), loggedInAccount?.isAdmin ? tRaw('qr.unavailable_admin') : null));
+  } else btn.removeAttribute('aria-describedby');
+  note.hidden = !unavailable;
 }
 
 G('btn-gen-qr').onclick = generateQrCode;
@@ -317,6 +342,7 @@ async function loadTls() {
   const target = G('tls-surface');
   if (!target) return;
   const d = await api('GET', '/v2/settings/tls');
+  showPairingAvailability(d);
   if (!d?.success) {
     setHtml(target, html`<p class="hint-paragraph">${d?.error || t('settings.error')}</p>`);
     return;

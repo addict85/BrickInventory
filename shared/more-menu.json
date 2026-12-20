@@ -1,5 +1,5 @@
 {
-  "$comment": "The page \"More\" of both apps: groups, entries, order and labels. The web (test/ui/hints-regions-ui.test.js) and Android (MorePageTest) each render their page and compare it with this file. An entry with \"platforms\" exists only there, with the reason in \"why\". The most used entries come first (price alerts, trash). Both apps show every group on \"More\", so each area is reachable from there; the web repeats the group \"account\" in the menu under the user name as a shortcut.",
+  "$comment": "The page \"More\" of both apps: groups, entries, order and labels. The web (test/ui/hints-regions-ui.test.js) and Android (MorePageTest) each render their page and compare it with this file. An entry with \"platforms\" exists only there, with the reason in \"why\". The most used entries come first (price alerts, trash). Both apps show every group on \"More\", so each area is reachable from there; the web keeps only \"profile\" in the menu under the user name as a shortcut, and \"logout\" closes the group \"account\" on the web page.",
   "groups": [
     {
       "id": "prices",

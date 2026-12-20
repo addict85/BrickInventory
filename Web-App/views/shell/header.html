@@ -40,13 +40,11 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg></span><span class="vh" data-i18n="menu.account">Kontomenü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" hidden>
-            <!-- Only the account, as a shortcut: tools and stock live on "Mehr", which lists this group as well. -->
+            <!-- Only the profile as a shortcut: household, shares and the app sit in the group „Konto“ on "Mehr";
+                 a second copy here made two places to look for the same entry. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
             <a class="umenu-item" href="#/konto" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></a>
-            <a class="umenu-item" href="#/haushalt" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></a>
-            <a class="umenu-item" href="#/freigaben" role="menuitem" tabindex="-1" data-more-id="shares" data-click="openView" data-arg="shares"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span data-i18n="more.shares">Freigaben</span></a>
-            <a class="umenu-item" href="#/android-app" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></a>
             </div>
             <a class="umenu-item" id="umenu-source" role="menuitem" tabindex="-1" data-source-link href="https://github.com/addict85/BrickInventory" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-extern"/></svg><span data-i18n="footer.source">Quellcode (AGPL-3.0)</span></a>
             <hr class="umenu-divider">

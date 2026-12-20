@@ -187,6 +187,7 @@ public data class PriceHistoryResponse(
     @SerialName("current") val current: PriceHistoryResponseCurrent? = null,
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String = "",
+    @SerialName("bricklink_access") val bricklinkAccess: Boolean = false,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("history_new") val historyNew: List<PriceHistoryPoint>,
     @SerialName("history_used") val historyUsed: List<PriceHistoryPoint>,

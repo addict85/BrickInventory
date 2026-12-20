@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
@@ -30,7 +29,6 @@ import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.MessageHost
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -62,7 +60,6 @@ public fun SetDetailRoute(
     imageLoader: ImageLoader,
     onBack: () -> Unit,
     onDelete: (String) -> Unit,
-    undoPossible: Boolean = false,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
     /** Which links may leave the app and which manual addresses are the server's own. */
@@ -74,7 +71,7 @@ public fun SetDetailRoute(
     SetDetailScreen(
         setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,
-        undoPossible = undoPossible, onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf, addresses = addresses,
+        onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf, addresses = addresses,
     )
 }
 
@@ -101,12 +98,11 @@ internal fun SetDetailScreen(
     // stay empty with a 401.
     imageLoader: ImageLoader,
     onBack: () -> Unit,
-    onDelete: (String) -> Unit,
     /**
-     * Does the list below catch the deletion with "Undo"? Then the trash icon deletes
-     * without a confirmation — one safeguard is enough. Without a list (entry from outside), it asks.
+     * No question first: the set goes to the trash and the gallery offers "Undo" (docs/ui-glossary.md,
+     * "Löschen"). The graph hands the set to the gallery, also when the detail was opened from outside.
      */
-    undoPossible: Boolean = false,
+    onDelete: (String) -> Unit,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
     addresses: AddressRules,
@@ -123,7 +119,6 @@ internal fun SetDetailScreen(
     val currency  = detailState.setPrice?.currency?.takeIf { it.known } ?: state.currency
     val coroutineScope = rememberCoroutineScope()
     var showImageZoom by rememberSaveable { mutableStateOf(false) }
-    var showSetDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     val acquisitions = detailState.acquisitions
 
@@ -144,9 +139,7 @@ internal fun SetDetailScreen(
     Scaffold(
         snackbarHost = { MessageHost(messages) },
         topBar = {
-            SetDetailTopBar(set?.name ?: setNumber, onBack) {
-                if (undoPossible) onDelete(setNumber) else showSetDeleteConfirm = true
-            }
+            SetDetailTopBar(set?.name ?: setNumber, onBack) { onDelete(setNumber) }
         },
         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) { padding ->
@@ -196,16 +189,6 @@ internal fun SetDetailScreen(
             )
         }
 
-        if (showSetDeleteConfirm) {
-            SetDeleteConfirm(
-                set,
-                {
-                    showSetDeleteConfirm = false
-                    onDelete(setNumber)
-                }
-            ) { showSetDeleteConfirm = false }
-        }
-
         // Shared implementation with the catalog detail
         // (ui/components/ZoomableImageDialog.kt), so the gesture and state logic only exists once.
         if (showImageZoom && imageUrl != null) {
@@ -230,24 +213,6 @@ private fun SetDetailMissing(fetch: Load<*>, modifier: Modifier, onRetry: () -> 
     } else {
         LoadCircle(modifier)
     }
-}
-
-/** The question before deleting; with several copies, the sentence says all of them are meant. */
-@Composable
-private fun SetDeleteConfirm(set: SetView, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    val name = set.name ?: set.setNumber
-    Prompt(
-        title = stringResource(R.string.gallery_delete_title),
-        text = if (set.quantity > 1) {
-            pluralStringResource(R.plurals.gallery_delete_text_copies, set.quantity, set.quantity, name)
-        } else {
-            stringResource(R.string.gallery_delete_text, name)
-        },
-        confirm = stringResource(R.string.common_delete),
-        onConfirm = onConfirm,
-        onCancel = onCancel,
-        symbol = Icons.Default.Delete,
-    )
 }
 
 /**

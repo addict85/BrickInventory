@@ -15,6 +15,7 @@
  *      heading of the view”
  *   E  (06.12.2026) the group „Werkzeuge“ back in #umenu-pop → red: the entry list at the start
  *      (comparison, partslist before profile)
+ *   F  household, shares or app back in #umenu-pop → red: the same entry list
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,8 +50,8 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
     && document.getElementById('btn-umenu').getAttribute('aria-expanded') === 'true'`);
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
     .filter(e => !e.hidden).map(e => e.id || e.getAttribute('data-arg'))`);
-  // Only the account (with household and app) and the source link (AGPL section 13): tools and stock are on "Mehr".
-  assert.deepEqual(entries, ['profile', 'household', 'shares', 'app', 'umenu-source', 'btn-logout']);
+  // Only the profile and the source link (AGPL section 13): everything else is on "Mehr".
+  assert.deepEqual(entries, ['profile', 'umenu-source', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');

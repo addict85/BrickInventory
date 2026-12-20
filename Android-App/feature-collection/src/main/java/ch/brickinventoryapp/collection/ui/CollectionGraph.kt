@@ -166,18 +166,22 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
                 serverUrl = state.serverUrl,
                 imageLoader = navigation.images,
                 onBack = { navController.popBackStack() },
-                // Back into the gallery, which marks the set with "Undo"; without
-                // a gallery below (entry from outside) it's deleted right away.
+                // Always into the gallery, which marks the set with "Undo": without a gallery below
+                // (entry from outside) the detail is replaced by it, so no path needs a question first.
                 onDelete = { sn ->
                     val name = detailVm.setDetailState.value.setDetail?.name ?: preview?.name ?: sn
                     if (galleryEntry != null) {
                         galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
+                        navController.popBackStack()
                     } else {
-                        detailVm.deleteSet(sn)
+                        navController.navigate(CollectionTarget.Gallery) {
+                            popUpTo(backStack.destination.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                        navController.getBackStackEntry<CollectionTarget.Gallery>()
+                            .savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
                     }
-                    navController.popBackStack()
                 },
-                undoPossible = galleryEntry != null,
                 onNavigateToAcqMgmt = { type, id, colorId, title ->
                     navController.navigate(CollectionTarget.AcquisitionManagement(type, id, colorId, title))
                 },

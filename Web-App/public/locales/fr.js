@@ -228,7 +228,6 @@ window.I18N_FR = {
   'users.col.username': 'Nom d’utilisateur',
   'users.col.actions': 'Actions',
   'users.deleted': '{name} supprimé',
-  'toast.error': 'Erreur',
   'csv.errors_n': '{n} erreurs',
   'csv.errors_n_one': '{n} erreur',
   'csv.warnings_n': '{n} avertissements',
@@ -255,6 +254,7 @@ window.I18N_FR = {
   'common.condition_badge_new': 'Neuf',
   'gallery.card.bought': 'Acheté le',
   'gallery.card.purchases': '{n} achats, le dernier',
+  'gallery.card.received': 'Reçu',
   'common.reset_filter': 'Réinitialiser les filtres',
   'gallery.no_results_filter': 'Aucun set ne correspond à ce filtre',
   'common.delete': 'Supprimer',
@@ -306,7 +306,7 @@ window.I18N_FR = {
   'csv.finished': 'Terminé :',
   'monitor.starting': 'Démarrage…',
   'pdf.download_error': 'Échec du téléchargement. Réessaie.',
-  'pdf.error_prefix': 'Erreur PDF :',
+  'pdf.not_created': 'PDF non créé :',
   'pl.bl_exported': '{n} types de pièces manquants exportés',
   'pl.bl_exported_one': '{n} type de pièce manquant exporté',
   'pl.bl_split': 'Divisé en {n} fichiers — BrickLink accepte au plus 200 Ko par téléversement',
@@ -598,6 +598,9 @@ window.I18N_FR = {
   'detail.alert_removed': 'Alerte de prix supprimée.',
   'detail.alert_armed': 'active',
   'detail.alert_fired': 'envoyée — à nouveau active dès que le prix repasse de l’autre côté',
+  'detail.alert_no_access':
+    'Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher.',
+  'detail.alert_unavailable': 'non disponible',
   'detail.storage_ph': 'p. ex. boîte 3',
   'detail.storage_none': 'Aucun emplacement',
   'detail.storage_new': '＋ nouvel emplacement …',
@@ -784,6 +787,8 @@ window.I18N_FR = {
   'settings.rb_list_hint':
     'Exporte tous les sets au format de liste Rebrickable (colonnes « Set Number,Quantity ») pour les importer sur Rebrickable sous « My Sets → Add via List ».',
   'settings.data_export_title': 'Exporter les données',
+  'settings.data_export_empty':
+    'Rien à exporter pour l’instant : la collection, la liste de souhaits et les alertes de prix sont vides.',
   'settings.wanted_rb': 'Rechercher les non résolus via Rebrickable',
   'settings.wanted_read': 'articles dans le fichier',
   'settings.wanted_preview_only': 'aperçu, rien n’a été écrit',
@@ -1150,6 +1155,10 @@ window.I18N_FR = {
   'qr.ca_fp':
     'Certificat racine de ce serveur, SHA-256 : {fp}. Si tu l’installes sur le téléphone, l’appareil doit afficher la même valeur.',
   'qr.expired': 'Code QR expiré — génères-en un nouveau',
+  'qr.unavailable':
+    'Le code QR ne peut pas être créé sur ce serveur : le serveur ne connaît pas sa propre adresse. Demande à l’administrateur de la saisir.',
+  'qr.unavailable_admin':
+    'APP_BASE_URL n’est pas défini. Saisis dans .env l’adresse sous laquelle le serveur est joignable de l’extérieur (Web-App/README.md) et redémarre le serveur.',
   'pdf.lib_missing': 'PDF.js non chargé',
   'log.title': 'Journal de l’app',
   'log.minutes_n': '{n} minutes',
@@ -1487,9 +1496,10 @@ window.I18N_FR = {
   'first_steps.key': 'Saisir la clé Rebrickable pour que le serveur trouve sets et pièces',
   'first_steps.key_action': 'Saisir',
   'first_steps.first_set': 'Ajouter ton premier set',
-  'first_steps.first_set_hint': '(bouton ci-dessus)',
+  'first_steps.first_set_action': 'Ajouter',
   'first_steps.pair': 'Appairer l’app Android',
   'first_steps.pair_action': 'Vers le code QR',
+  'first_steps.pair_unavailable': 'Pas encore possible : le serveur ne connaît pas sa propre adresse.',
   'first_steps.done': 'fait',
   'common.amount_example': '{a} ou {b}',
   'finance.more': 'Prix d’achat et fourchette de prix',

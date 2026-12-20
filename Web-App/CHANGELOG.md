@@ -23,6 +23,15 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   `BYPASSRLS`, Gastseite der Freigaben nur über Funktionen (0220), kein stiller neuer Datenschlüssel,
   Kontoschranke und Token-Sperre über alle Web-Prozesse, nur JSON-Rümpfe, CSP auf Caddys eigenen
   Antworten (UPGRADE.md, „Brechende Schritte je Fassung“).
+- Oberfläche: Das Menü unter dem Namen zeigt nur noch „Konto & Einstellungen“, Quellcode und
+  „Abmelden“; Haushalt, Freigaben und Android-App stehen unter „Mehr → Konto“, wo „Abmelden“ die
+  Gruppe abschliesst. Ohne `APP_BASE_URL` ist „QR-Code generieren“ gesperrt und sagt warum
+  (`GET /settings/tls` meldet `pairing_available`); die ersten Schritte haben für das erste Set einen
+  eigenen Knopf. Die Kachel „Minifiguren“ erscheint wie „Anleitungen“ erst ab einer, eine
+  Geschenk-Karte sagt „Erhalten“ statt „Gekauft“, der Preisalarm erklärt sich ohne BrickLink-Zugang
+  (`bricklink_access` in der Preisgeschichte eines Sets), und ein leeres Konto bekommt unter
+  „Import und Export“ einen Satz statt leerer Exporte. Die Android-App löscht Wiederherstellbares
+  überall ohne Rückfrage, mit „Rückgängig“.
 
 ## 1.0.0 (Dezember 2026)
 

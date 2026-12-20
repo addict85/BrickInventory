@@ -2503,6 +2503,7 @@ export type PriceHistoryResponse = {
   };
   success: boolean;
   set_number?: string;
+  bricklink_access?: boolean;
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];
@@ -3067,6 +3068,7 @@ export type TextPart = {
 export type TlsState = {
   success: true;
   https: boolean;
+  pairing_available: boolean;
   fp: string | null;
   fp_hex?: string;
   cert_sha256?: string;

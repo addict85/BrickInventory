@@ -3872,6 +3872,7 @@ fun testPriceHistoryResponse(
     current: PriceHistoryResponseCurrent? = null,
     success: Boolean = false,
     setNumber: String = "",
+    bricklinkAccess: Boolean = false,
     currency: CurrencyCode = CurrencyCode.NONE,
     historyNew: List<PriceHistoryPoint> = emptyList(),
     historyUsed: List<PriceHistoryPoint> = emptyList(),
@@ -3885,6 +3886,7 @@ fun testPriceHistoryResponse(
     current = current,
     success = success,
     setNumber = setNumber,
+    bricklinkAccess = bricklinkAccess,
     currency = currency,
     historyNew = historyNew,
     historyUsed = historyUsed,
@@ -4780,6 +4782,7 @@ fun testTextPart(
 fun testTlsState(
     success: Boolean = false,
     https: Boolean = false,
+    pairingAvailable: Boolean = false,
     fp: String? = null,
     fpHex: String = "",
     certSha256: String = "",
@@ -4789,6 +4792,7 @@ fun testTlsState(
 ): TlsState = TlsState(
     success = success,
     https = https,
+    pairingAvailable = pairingAvailable,
     fp = fp,
     fpHex = fpHex,
     certSha256 = certSha256,

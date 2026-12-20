@@ -179,12 +179,6 @@ public class SetDetailViewModel @Inject constructor(
         }
     }
 
-    public fun deleteSet(setNumber: String) {
-        viewModelScope.launch {
-            messages.show(setDelete(sets, messages, setNumber).second)
-        }
-    }
-
     override fun loadInstructionHigh(setNumber: String, file: FileRef) {
         viewModelScope.launch {
             val read = reader.readAtMost(file, INSTRUCTION_MAX_BYTES)

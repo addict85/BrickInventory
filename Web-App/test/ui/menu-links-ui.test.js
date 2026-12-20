@@ -18,7 +18,7 @@ test('entries are links to their address', async () => {
     const trash = d.querySelector('#tab-more [data-more-id="trash"]');
     assert.equal(trash.tagName, 'A');
     assert.equal(trash.getAttribute('href'), '#/papierkorb');
-    assert.equal(d.querySelector('#umenu-pop [data-more-id="household"]').getAttribute('href'), '#/haushalt');
+    assert.equal(d.querySelector('#umenu-pop [data-more-id="profile"]').getAttribute('href'), '#/konto');
     const click = new w.MouseEvent('click', { bubbles: true, cancelable: true });
     trash.dispatchEvent(click);
     assert.ok(await waitFor(() => d.getElementById('tab-trash').classList.contains('active')), 'trash open');

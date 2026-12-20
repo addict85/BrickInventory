@@ -5,6 +5,7 @@
  * bare ID again → the 404 step here turns red.
  * Counter-check (performed): pnl_amount in setPrice() as market + purchase instead of
  * market − purchase → red at "market minus the sub-account's purchase price" (40.7 instead of 4.3).
+ * Counter-check: `bricklink_access: true` fixed in the price-history route → red at "without a BrickLink key …".
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (migrations for
  * account_links). Without DB: skip.
@@ -99,6 +100,15 @@ test('the main account sees market price and history of a sub-account set', { co
     assert.ok(j.by_condition?.U, 'by_condition.U must exist — the acquisition of the sub-account counts');
     assert.equal(parseFloat(j.by_condition.U.purchase_price), 18.2, 'Purchase price of the sub-account');
     assert.equal(parseFloat(j.by_condition.U.market_price), 22.5);
+    // The set detail replaces the alert fields with a sentence when no market price can ever arrive.
+    const { setGlobalSetting } = _req('src/settings/settings.js');
+    const access = async () =>
+      (await (await fetch(`${base}/api/v2/sets/${SET}/price-history`)).json()).bricklink_access;
+    await setGlobalSetting('bricklink_consumer_key', '');
+    assert.equal(await access(), false, 'without a BrickLink key the detail must learn that alerts cannot fire');
+    await setGlobalSetting('bricklink_consumer_key', 'schluessel');
+    assert.equal(await access(), true, 'with a BrickLink key the alert fields stay');
+    await setGlobalSetting('bricklink_consumer_key', '');
 
     // 3. The same logic on the web app path (shared helper).
     r = await fetch(`${base}/api/finance/price-history/${SET}`);

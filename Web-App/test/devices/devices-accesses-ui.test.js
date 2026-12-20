@@ -332,7 +332,7 @@ test('the certificate panel', async () => {
   for (const [answer, expected] of cases) {
     const o = await openUi({ '/v2/settings/tls': answer });
     try {
-      o.d.querySelector('#umenu-pop [data-more-id="app"]').click();
+      o.d.querySelector('#tab-more [data-more-id="app"]').click();
       assert.ok(await waitFor(() => expected.test(o.d.getElementById('tls-surface').textContent)), String(expected));
     } finally {
       o.w.close();

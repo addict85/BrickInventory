@@ -67,6 +67,7 @@ import './views/gallery/collection.js';
 import './views/gallery/set-add.js';
 import './views/gallery/barcode-scan.js';
 import './views/data/set-csv-import.js';
+import './views/data/data-export.js';
 import './views/parts/parts.js';
 import './views/parts/part-add.js';
 import './views/profile/settings.js';
