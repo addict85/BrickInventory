@@ -225,6 +225,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
     }),
     Promise.resolve(forSet(setNumber, set.name)),
   ]);
+  await preloadImageLocals([set.image_local]);
   const { owner_ids, ...withoutIds } = set;
   const [withOwners] = await sk.household.attachOwners(uids, [
     uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds,

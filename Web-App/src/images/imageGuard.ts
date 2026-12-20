@@ -13,9 +13,9 @@ const MIN_IMAGE_BYTES = 10;
 
 /** Present means usable: an empty file left by an aborted download counts as missing, so the
  * caller fetches the image again instead of serving or keeping the empty file. */
-export function imageFilePresent(filePath: string): boolean {
+export async function imageFilePresent(filePath: string): Promise<boolean> {
   try {
-    const st = fs.statSync(filePath);
+    const st = await fs.promises.stat(filePath);
     return st.isFile() && st.size >= MIN_IMAGE_BYTES;
   } catch {
     return false;

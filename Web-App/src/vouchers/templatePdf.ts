@@ -3,6 +3,7 @@
  * no card data: number, PIN, amount and barcode are comment markers in its content stream. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileExists } from '../infra/appPaths';
 import {
   PDFDocument as PdfLibDocument,
   PDFRawStream,
@@ -12,11 +13,11 @@ import {
 } from '@cantoo/pdf-lib';
 /** Part of the program, not of the data: found next to the code (src/ or dist/src/), so a
  * different APP_ROOT (data volume, tests) does not hide it. */
-function findTemplate(): string {
+async function findTemplate(): Promise<string> {
   let dir = __dirname;
   for (let i = 0; i < 5; i++) {
     const candidate = path.join(dir, 'assets', 'voucher-template.pdf');
-    if (fs.existsSync(candidate)) return candidate;
+    if (await fileExists(candidate)) return candidate;
     dir = path.dirname(dir);
   }
   throw new Error('voucher template missing (assets/voucher-template.pdf)');
@@ -35,7 +36,7 @@ export interface TemplateVoucher {
 }
 
 // Read per download: rare, and module-wide state stays out of the services.
-const templateBytes = (): Buffer => fs.readFileSync(findTemplate());
+const templateBytes = async (): Promise<Buffer> => fs.promises.readFile(await findTemplate());
 
 /** Same sentence and number format as on a real card, so readPageByPage reads it back. */
 function amountSentence(amount: number, currency: string): string {
@@ -115,7 +116,7 @@ function barcodeOps(number: string): string {
 
 /** One page in the template's layout; F2/F3 are its Helvetica-Bold/Helvetica (WinAnsi). */
 export async function fillTemplate(g: TemplateVoucher): Promise<Buffer> {
-  const doc = await PdfLibDocument.load(templateBytes());
+  const doc = await PdfLibDocument.load(await templateBytes());
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const fill: Record<string, string> = {

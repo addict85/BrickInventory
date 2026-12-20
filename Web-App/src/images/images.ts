@@ -54,10 +54,10 @@ export function resolveImageLocal(localPath: string | null | undefined) {
   const hit = _thumbCache.get(t.thumbFs);
   if (hit !== undefined) return hit ? t.thumbPath : localPath;
 
-  // A single row outside a list; lists check ahead with preloadImageLocals().
-  const exists = fs.existsSync(t.thumbFs);
-  rememberThumb(t.thumbFs, exists);
-  return exists ? t.thumbPath : localPath;
+  // Callers check ahead with preloadImageLocals(). A row that slipped past gets the original, which
+  // always works, and the check runs beside the request instead of blocking the event loop.
+  void preloadImageLocals([localPath]);
+  return localPath;
 }
 
 export const IMG_PROXY_PATH = '/api/v2/img-proxy';
@@ -77,16 +77,18 @@ const _existsCache = new Cache<string, boolean>(20000, ELAPSED);
 
 /** Returns the preview-preferred path on a hit, otherwise null.
  * @param publicRelPath e.g. "/images/sets/10283-1.jpg" */
-export function imageIfPresent(publicRelPath: string) {
+export async function imageIfPresent(publicRelPath: string) {
   const hit = _existsCache.get(publicRelPath);
-  if (hit !== undefined) return hit ? resolveImageLocal(publicRelPath) : null;
-
-  const fsPath = publicRelPath.startsWith('/images/')
-    ? path.join(IMAGES_DIR, publicRelPath.slice('/images/'.length))
-    : path.join(APP_ROOT, publicRelPath.replace(/^\//, ''));
-  const exists = imageFilePresent(fsPath);
-  _existsCache.set(publicRelPath, exists, exists ? undefined : NEGATIVE_MS);
-  return exists ? resolveImageLocal(publicRelPath) : null;
+  if (hit === undefined) {
+    const fsPath = publicRelPath.startsWith('/images/')
+      ? path.join(IMAGES_DIR, publicRelPath.slice('/images/'.length))
+      : path.join(APP_ROOT, publicRelPath.replace(/^\//, ''));
+    const exists = await imageFilePresent(fsPath);
+    _existsCache.set(publicRelPath, exists, exists ? undefined : NEGATIVE_MS);
+    if (!exists) return null;
+  } else if (!hit) return null;
+  await preloadImageLocals([publicRelPath]);
+  return resolveImageLocal(publicRelPath);
 }
 
 /** These CDNs deliver the same image without the query part; it only holds a

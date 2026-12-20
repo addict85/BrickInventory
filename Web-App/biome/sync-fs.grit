@@ -1,0 +1,17 @@
+// A synchronous file call stops the event loop for every request of the process until the disk answers;
+// a slow volume (network share, SD card) then stalls the whole server. In src/ only fs.promises.
+// Exceptions (biome.json): code that runs once per process (paths, configuration, data key, start password,
+// password list, cgroup quota, worker start, container check) and the start page's cached asset stamps.
+language js
+
+or {
+  `$fs.$method($...)` where {
+    $fs <: or { `fs`, `nodeFs` },
+    $method <: r"[A-Za-z]+Sync"
+  },
+  `$method($...)` where {
+    $method <: r"(?:readFile|writeFile|appendFile|exists|stat|lstat|fstat|mkdir|readdir|open|close|read|write|rename|rm|rmdir|unlink|copyFile|access|link|realpath|cp|mkdtemp|truncate|chmod|chown|utimes)Sync"
+  }
+} as $hit where {
+  register_diagnostic(span=$hit, message="No synchronous fs call in src/: use fs.promises (startup code is listed in biome.json).", severity="error")
+}

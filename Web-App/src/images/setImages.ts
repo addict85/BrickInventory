@@ -34,7 +34,7 @@ export function rebrickableSetImage(setNumber: string): string {
 export async function setImageComplete(setNumber: string): Promise<boolean> {
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
   const present = (file: string) => imageFilePresent(path.join(SET_IMAGES_DIR, file));
-  return present(`${safe}.jpg`) && present(`${safe}_thumb.jpg`);
+  return (await present(`${safe}.jpg`)) && (await present(`${safe}_thumb.jpg`));
 }
 
 /** The add dialog already showed this image through the proxy, which keeps only complete images:
@@ -62,7 +62,7 @@ export async function downloadSetImage(
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
   const localPath = path.join(SET_IMAGES_DIR, `${safe}.jpg`);
   const relPath = `/images/sets/${safe}.jpg`;
-  if (imageFilePresent(localPath)) return relPath;
+  if (await imageFilePresent(localPath)) return relPath;
   if (await fromProxyCache(url, localPath)) return relPath;
   const buf = await k.externalSources.sources
     .fetchImage(url, {

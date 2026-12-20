@@ -95,8 +95,11 @@ export function mailServerAddress(raw: string, o: { inContainer?: boolean; inter
   return !own.check(ip, type(ip));
 }
 
+/** Asked once per process: the answer cannot change while it runs, and the check reads the disk. */
+const container: { known?: boolean } = {};
 function inContainer(): boolean {
-  return fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
+  container.known ??= fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
+  return container.known;
 }
 
 class TargetLocked extends Error {

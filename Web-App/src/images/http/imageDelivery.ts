@@ -49,7 +49,11 @@ function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown
 
 /** If the preview cannot be served, the original goes out and the preview is rebuilt on the side;
  * if that failed on capture, there would otherwise be no second chance. */
-function originalInsteadOfPreview(res: Response, segments: string[], next: () => Promise<unknown>): boolean {
+async function originalInsteadOfPreview(
+  res: Response,
+  segments: string[],
+  next: () => Promise<unknown>,
+): Promise<boolean> {
   const rawPath = segments.join('/');
   if (!/_thumb(\.[^.]+)$/.test(rawPath)) return false;
   const originalSegs = rawPath
@@ -58,7 +62,7 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
     .filter(Boolean);
   const originalPath = safeDataPath('images', originalSegs);
   // An empty original would go out as a broken image; via the proxy it is fetched again.
-  if (!originalPath || !imageFilePresent(originalPath)) return false;
+  if (!originalPath || !(await imageFilePresent(originalPath))) return false;
   const originalWeb = '/images/' + originalSegs.join('/');
   sendOr(res, originalPath, next);
   res.once('finish', () => {
@@ -88,9 +92,11 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
   };
   if (/_thumb\.jpg$/.test(filePath)) {
     const type = await usablePreviewType(filePath);
-    if (!type) return originalInsteadOfPreview(res, segments, viaCdn) || viaCdn();
+    if (!type) return (await originalInsteadOfPreview(res, segments, viaCdn)) || viaCdn();
     res.type(type);
   }
-  if (!/_thumb\.jpg$/.test(filePath) && !imageFilePresent(filePath)) return viaCdn();
-  sendOr(res, filePath, () => (originalInsteadOfPreview(res, segments, viaCdn) ? Promise.resolve() : viaCdn()));
+  if (!/_thumb\.jpg$/.test(filePath) && !(await imageFilePresent(filePath))) return viaCdn();
+  sendOr(res, filePath, async () => {
+    if (!(await originalInsteadOfPreview(res, segments, viaCdn))) await viaCdn();
+  });
 }

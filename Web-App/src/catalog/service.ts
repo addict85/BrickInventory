@@ -200,7 +200,7 @@ export async function catalogSet(k: CatalogContext, userId: number, raw: string)
     const r = await attempts('catalog:bricklink', resolveViaInterface(k, set.set_number));
     if (r.ok) bricklink = r.value;
   }
-  let image_local = imageIfPresent(set.image_local ?? `/images/sets/${fileMaster(set.set_number)}.jpg`);
+  let image_local = await imageIfPresent(set.image_local ?? `/images/sets/${fileMaster(set.set_number)}.jpg`);
   // Now store permanently; the preview and the entry in set_catalog are done by the image job.
   if (!image_local && set.image_url) {
     // Without a file the page shows image_url; the image job fetches it later.

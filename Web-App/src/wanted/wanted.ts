@@ -178,27 +178,30 @@ export async function wantedItemsOf(
 
   // Order the image here: the proxy only leaves a note for previews, but the
   // detail view asks for the full image.
-  return rows.map(({ alarm_direction, alarm_threshold, alarm_triggered, ...r }) => {
-    // Synchronous and cached — no filesystem access per row. Same naming rule
-    // as when storing it (src/images/setImages.ts).
-    const local = imageIfPresent(`/images/sets/${String(r.set_number).replace(/[^a-z0-9-]/gi, '_')}.jpg`) ?? null;
-    if (!local && r.image_url) k.images.rememberUsed(String(r.image_url), String(r.set_number));
-    return {
-      ...r,
-      currency,
-      owned: !!r.owned,
-      price_comparison_url: forSet(r.set_number, r.name),
-      image_local: local,
-      alarm:
-        alarm_direction == null
-          ? null
-          : {
-              direction: alarm_direction,
-              threshold: Number(alarm_threshold),
-              triggered: !!alarm_triggered,
-            },
-    };
-  });
+  return Promise.all(
+    rows.map(async ({ alarm_direction, alarm_threshold, alarm_triggered, ...r }) => {
+      // Cached per file; a miss checks the disk without blocking, all rows at once. Same naming rule
+      // as when storing it (src/images/setImages.ts).
+      const local =
+        (await imageIfPresent(`/images/sets/${String(r.set_number).replace(/[^a-z0-9-]/gi, '_')}.jpg`)) ?? null;
+      if (!local && r.image_url) k.images.rememberUsed(String(r.image_url), String(r.set_number));
+      return {
+        ...r,
+        currency,
+        owned: !!r.owned,
+        price_comparison_url: forSet(r.set_number, r.name),
+        image_local: local,
+        alarm:
+          alarm_direction == null
+            ? null
+            : {
+                direction: alarm_direction,
+                threshold: Number(alarm_threshold),
+                triggered: !!alarm_triggered,
+              },
+      };
+    }),
+  );
 }
 
 /** Via acquireSet(): without network, so with removing the wanted item in one

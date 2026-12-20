@@ -72,7 +72,7 @@ export async function previewFrom(localPath: string) {
   const fsPath = resolveWebPath(localPath);
   if (!fsPath) return null;
 
-  if (!imageFilePresent(fsPath)) return null;
+  if (!(await imageFilePresent(fsPath))) return null;
 
   const ext = path.extname(fsPath);
   const thumbFs = fsPath.replace(ext, '_thumb.jpg');

@@ -49,7 +49,7 @@ async function streamInsert(
   filename: string,
   report: (m: Message) => void,
 ) {
-  const fileSize = fs.statSync(tmpFile).size;
+  const fileSize = (await fs.promises.stat(tmpFile)).size;
   const input = fs.createReadStream(tmpFile, { encoding: 'utf8', highWaterMark: 64 * 1024 });
   const rl = readline.createInterface({ input, crlfDelay: Infinity });
   let headers: string[] | null = null,

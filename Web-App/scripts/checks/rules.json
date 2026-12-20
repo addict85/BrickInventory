@@ -16,6 +16,7 @@
     { "rule": "No process-wide state on global or Proxy", "file": "biome/server-bans.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "globalThis.cache = … in src → lint red" },
     { "rule": "No silent catch", "file": "biome/silent-catch.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "catch {} without report or rethrow → lint red" },
     { "rule": "SQL only in repositories and readPort.ts", "file": "biome/sql-in-repositories.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "a SELECT … FROM literal in a service → lint red" },
+    { "rule": "No synchronous fs calls in src/ outside startup code", "file": "biome/sync-fs.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "fs.existsSync() back in src/images/images.ts → lint red" },
     { "rule": "Routes stay thin", "file": "biome/thin-routes.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "try/catch with res.status() in routes/ → lint red" },
     { "rule": "Inside k.transact only t queries", "file": "biome/transaction-body.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "k.db.get() inside a transact body → lint red" },
     { "rule": "UI calls the API only through api()/apiRaw()", "file": "biome/ui-api-wrapper.grit", "tool": "npm run lint (Biome plugin)", "counter_check": "fetch('/api/…') in public/js → lint red" },
