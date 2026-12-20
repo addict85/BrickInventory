@@ -503,8 +503,6 @@
     <string name="common_loading">Lädt…</string>
     <string name="detail_price_loading">Preis wird geladen…</string>
     <string name="vm_saved">Gespeichert</string>
-    <string name="vm_part_deleted">Teil gelöscht</string>
-    <string name="vm_minifig_deleted">Minifigur gelöscht</string>
     <string name="vm_set_deleted">«%1$s» gelöscht</string>
     <string name="vm_added">«%1$s» hinzugefügt</string>
     <string name="vm_updated">«%1$s» aktualisiert</string>

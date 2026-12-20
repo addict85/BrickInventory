@@ -525,8 +525,6 @@
     <string name="common_loading">Loading…</string>
     <string name="detail_price_loading">Loading price…</string>
     <string name="vm_saved">Saved</string>
-    <string name="vm_part_deleted">Part deleted</string>
-    <string name="vm_minifig_deleted">Minifigure deleted</string>
     <string name="vm_set_deleted">“%1$s” deleted</string>
     <string name="vm_added">“%1$s” added</string>
     <string name="vm_updated">“%1$s” updated</string>

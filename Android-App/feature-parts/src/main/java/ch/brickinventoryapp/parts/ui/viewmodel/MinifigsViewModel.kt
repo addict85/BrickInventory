@@ -213,11 +213,6 @@ public class MinifigsViewModel @Inject constructor(
         wanted[F_ORDER] = value
     }
 
-    override fun deleteMinifig(figNumber: String, owner: Int?): Unit =
-        applyChangeTo(messages, messages.text(R.string.vm_minifig_deleted)) {
-            figures.deleteMinifig(figNumber, owner)
-        }
-
     override fun openSetItem(number: String, colorId: Int): Unit = inSets.open(number, colorId)
 
     override fun closeSetItem(): Unit = inSets.shutDown()

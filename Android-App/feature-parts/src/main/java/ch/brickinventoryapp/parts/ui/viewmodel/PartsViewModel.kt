@@ -264,11 +264,6 @@ public class PartsViewModel @Inject constructor(
     override fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String): Unit =
         delete.reserve(ReservedPart(partNumber, colorId, owner, name))
 
-    override fun deletePart(partNumber: String, colorId: Int, owner: Int?): Unit =
-        applyChangeTo(messages, messages.text(R.string.vm_part_deleted)) {
-            repo.deletePart(partNumber, colorId, owner)
-        }
-
     /**
      * Change a manual part's color. The color is part of the key
      * and the detail view's route — [onDone] opens it with the new one.

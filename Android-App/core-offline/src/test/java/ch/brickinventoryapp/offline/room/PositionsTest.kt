@@ -13,6 +13,8 @@ import org.junit.Test
  *                           → red „ein Loeschen in der Mitte …“ and „neue Zeilen …“
  *   positions-before-wrong new rows before the first remaining one start at `after + 1`
  *                           → red „neue Zeilen nehmen freie Positionen …“ (the order shifts)
+ *   pitest: `p <= before` as `p < before` → red "two staying rows on one position renumber"
+ *                           (KILLED, SURVIVED before)
  */
 class PositionsTest {
 
@@ -36,5 +38,10 @@ class PositionsTest {
         assertEquals(listOf(0, 1, 2), positions(mapOf("a" to 0, "c" to 1), listOf("a", "b", "c")))
         assertEquals(listOf(0, 1), positions(mapOf("a" to 0, "b" to 1), listOf("b", "a")))
         assertEquals(listOf(0, 1), positions(emptyMap(), listOf("a", "b")))
+    }
+
+    @Test
+    fun `two staying rows on one position renumber`() {
+        assertEquals(listOf(0, 1), positions(mapOf("a" to 3, "b" to 3), listOf("a", "b")))
     }
 }

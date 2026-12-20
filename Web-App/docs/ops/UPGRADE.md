@@ -487,6 +487,21 @@ Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
 `docker compose up -d`. Bei SMB/CIFS mit fest eingestelltem Besitzer
 (`BRICKINV_CHOWN=never`) gehören in die Einhängeoptionen `uid=101,gid=102`.
 
+<a id="nfs-pfad"></a>
+**Netzlaufwerk: jeder Ordner im Pfad muss durchquerbar sein.** Die Dienste lesen ihre Dateien als
+`postgres` (UID 70: `db-roles`, `db-grants`), `brickinv` (UID 101: `migration`, `app`, `jobs`) und
+UID 10443 (`caddy`), nicht als root. Dafür braucht jeder Ordner vom Einhängepunkt bis zur Datei das
+Recht `x` für diese Benutzer, auch wenn die Datei selbst `777` hat. Manche NAS (beobachtet bei UniFi
+Drive im Isolated Mode) setzen die Wurzel der Freigabe auf `770` und melden die Sperre im Container
+als `Stale file handle` statt `Permission denied`; `db-roles` bricht dann mit
+`cat: can't open '/run/secrets/db_password': Stale file handle` ab. Prüfen und beheben:
+
+```sh
+sudo docker run --rm --user 70 -v "$PWD/secrets/db_password:/x:ro" alpine cat /x >/dev/null && echo ok
+ls -ld /pfad/zum/einhaengepunkt /pfad/zum/einhaengepunkt/brickinventory   # x für alle?
+sudo chmod 755 /pfad/zum/einhaengepunkt
+```
+
 ### Mehrere Web-Prozesse
 
 Was über Anfragen hinweg schützt, liegt in PostgreSQL: Anfragebudget, PDF-Tickets,

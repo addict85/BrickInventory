@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 import java.io.File
 
@@ -32,8 +33,12 @@ import java.io.File
  *                                                        frames” (20.12.2026, not yet run; the build fingerprint and
  *                                                        android.os frames stay)
  *   ownFramesOnly() dropping thread headers without own frames → red there too (the "Signal Catcher" header missing)
+ *
+ * A plain Application: BrickInventoryApp takes the exit records itself in the background at start and could read an
+ * ANR's trace stream before the test does (red on CI, 20.12.2026, depending on timing).
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class)
 class CrashRecorderTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
