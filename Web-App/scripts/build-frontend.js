@@ -455,6 +455,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
       '--splitting',
       '--minify',
       `--outdir=${temp}`,
+      `--metafile=${path.join(temp, 'meta.json')}`,
       `--entry-names=${path.basename(OUT_REL, '.js')}`,
       `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
     ]);
@@ -484,6 +485,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
     const fresh = moved.map(f => path.basename(f));
     fs.mkdirSync(chunksDir, { recursive: true });
     for (const f of moved) fs.renameSync(f, path.join(chunksDir, path.basename(f)));
+    writePrecache(path.join(temp, 'meta.json'), jsDir);
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     fs.renameSync(
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
@@ -493,6 +495,22 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+/**
+ * The app's chunks (static and lazy) for the service worker's precache (src/profile/serviceWorker.ts): the
+ * page names only the entry, so without this list an offline start found no chunk of a view. The names
+ * carry their content hash, so they need no stamp.
+ * @param {string} metaFile esbuild's metafile of the app build
+ * @param {string} jsDir
+ */
+function writePrecache(metaFile, jsDir) {
+  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  const chunks = Object.keys(meta.outputs)
+    .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
+    .map(k => `/${CHUNKS_REL}/${path.basename(k)}`)
+    .sort();
+  fs.writeFileSync(path.join(jsDir, 'precache.json'), JSON.stringify(chunks));
 }
 
 /**

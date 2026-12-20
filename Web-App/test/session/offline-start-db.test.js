@@ -15,6 +15,11 @@
  *   E  serviceWorkerText() ignoring config.serviceWorker → red: “SERVICE_WORKER=0 …” (no unregister)
  *   F  in public/js/generic/offline-start.js the data-sw="off" branch removed → red: “the page registers
  *      …” (registers instead of unregistering)
+ *
+ * Counter-checks (20.12.2026, intended):
+ *   G  serviceWorkerScript() without the chunks of precache.json → red: “the worker keeps the app's
+ *      chunks”
+ *   H  the navigation branch back to `/` only → red: “offline every page of the app …” (/reset passes by)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -166,7 +171,28 @@ test('offline start of the installed app', { concurrency: 1, timeout: 120_000 },
       assert.equal(await w.request(path, o), null, `${o.mode ?? o.method ?? 'GET'} ${path} answered`);
     w.net.offline = true;
     assert.equal(await w.request('/', { mode: 'navigate' }), 'cache:/', 'offline the kept start page');
+    assert.equal(
+      await w.request('/reset?token=x', { mode: 'navigate' }),
+      'cache:/',
+      'offline every page of the app starts from the kept shell',
+    );
+    assert.equal(await w.request('/share', { mode: 'navigate' }), null, 'the guest page keeps its own');
     assert.equal(await w.request('/api/v2/sets'), null, 'offline the API still goes to the network');
+  });
+
+  await t.test("the worker keeps the app's chunks", async () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const chunks = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '..', '..', 'dist', 'public', 'js', 'precache.json'), 'utf8'),
+    );
+    assert.ok(chunks.length > 3, `the build lists the chunks: ${chunks.length}`);
+    const w = workerScope(sw.text);
+    await w.lifecycle('install');
+    const [cache] = [...w.store.values()];
+    for (const c of chunks) assert.ok(cache.has(c), `the worker keeps the app's chunks: ${c}`);
+    w.net.offline = true;
+    assert.equal(await w.request(chunks[0]), `cache:${chunks[0]}`, 'offline a chunk comes from the cache');
   });
 
   await t.test('a new version clears the old cache, not the caches of others', async () => {
