@@ -17,6 +17,8 @@
  *      after writing deleted → red: the same (200, the file lay in the folder)
  *   G  (14.11.2026) in POST /vouchers/pdf the total limit deleted → red: the same
  *      check (“voucher PDF”: 422 instead of 507)
+ *   H  (20.12.2026) rememberInstruction() stores no size → red: “the row books the file's size …”;
+ *      measureUploads() skips NULL rows → red: the same test (“measured from the disk”)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -177,6 +179,28 @@ test('upload an instruction', { concurrency: 1 }, async t => {
       }, 3000);
     });
     assert.equal(status, 413);
+  });
+
+  await t.test("the row books the file's size, a delete gives it back, old rows get measured", async () => {
+    environment({ UPLOAD_QUOTA_MB: undefined });
+    const sets = require('../helpers/sources').testServices().sets.uploads;
+    const before = await sets.uploadedBytes(uid);
+    const r = await uploadIt(PDF, 'application/pdf', 'gebucht.pdf');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const row = await db.get('SELECT id, file_bytes FROM instructions WHERE user_id = $1 AND local_path = $2', [
+      uid,
+      r.body.instruction.local_path,
+    ]);
+    assert.equal(Number(row.file_bytes), PDF.length);
+    assert.equal(await sets.uploadedBytes(uid), before + PDF.length);
+    await db.run('UPDATE instructions SET file_bytes = NULL WHERE id = $1', [row.id]);
+    assert.ok((await sets.measureUploads()) >= 1);
+    const measured = await db.get('SELECT file_bytes FROM instructions WHERE id = $1', [row.id]);
+    assert.equal(Number(measured.file_bytes), PDF.length, 'measured from the disk');
+    assert.ok((await sets.uploadBytesTotal()) >= PDF.length, 'the total counts it too');
+    const d = await fetch(`${base}/api/v2/sets/${SET}/instructions/${row.id}`, { method: 'DELETE' });
+    assert.equal(d.status, 200);
+    assert.equal(await sets.uploadedBytes(uid), before, 'the delete gave the bytes back');
   });
 
   await t.test('for a set the account does not have', async () => {

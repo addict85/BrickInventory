@@ -134,12 +134,25 @@ export async function updateVoucher(
   return row && readable(uid, row);
 }
 
-export async function rememberVoucherPdf(db: DbInterface, uid: number, id: number, relPath: string) {
-  await db.run('UPDATE vouchers SET pdf_path = $1, updated_at = NOW() WHERE id = $2 AND user_id = $3', [
+/** @param bytes the file's size on disk: the row books it for the shared upload limit (migration 0252). */
+export async function rememberVoucherPdf(db: DbInterface, uid: number, id: number, relPath: string, bytes: number) {
+  await db.run('UPDATE vouchers SET pdf_path = $1, pdf_bytes = $4, updated_at = NOW() WHERE id = $2 AND user_id = $3', [
     relPath,
     id,
     uid,
+    bytes,
   ]);
+}
+
+export function unmeasuredPdfs(db: DbInterface, limit: number) {
+  return db.all<{ id: number; user_id: number; pdf_path: string }>(
+    'SELECT id, user_id, pdf_path FROM vouchers WHERE pdf_bytes IS NULL AND pdf_path IS NOT NULL ORDER BY id LIMIT $1',
+    [limit],
+  );
+}
+
+export function setPdfBytes(db: DbInterface, id: number, bytes: number) {
+  return db.run('UPDATE vouchers SET pdf_bytes = $2 WHERE id = $1', [id, bytes]);
 }
 
 /** Only marks the row: number, PIN and PDF stay until the cleanup, so that undo restores them.

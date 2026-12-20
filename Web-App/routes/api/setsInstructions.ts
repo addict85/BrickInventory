@@ -1,6 +1,5 @@
 /** Instructions of a set: reload, upload, delete. */
 import type express from 'express';
-import path from 'node:path';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { accessGuards, accountGate, signedInUserId, isAdmin, released } from '../../src/account/http';
@@ -19,7 +18,7 @@ const uploadPrecheck = (d: Deps) => async (req: express.Request, res: express.Re
   const uid = signedInUserId(req);
   if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
   const length = Number(req.headers['content-length']) || MAX_BYTES;
-  res.on('close', await reserveUpload(length, d.config, path.join(INSTRUCTION_ROOT, String(uid))));
+  res.on('close', await reserveUpload(length, d.config, d.sets.uploads, uid));
   next();
 };
 
@@ -53,12 +52,12 @@ export function buildSetsInstructionsRouter(d: Deps) {
     uploadInstr.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');
-      await checkReceivedFile(INSTRUCTION_ROOT, req.file.path, req.file.mimetype, d.config);
       const uid = signedInUserId(req),
         sn = req.pathArgs.setNumber;
+      await checkReceivedFile(INSTRUCTION_ROOT, req.file.path, req.file.mimetype, d.config, d.sets.uploads, uid);
       const desc = (req.input.description || req.file.originalname).substring(0, 200);
       const relPath = `/data/uploads/${uid}/${req.file.filename}`;
-      await d.sets.rememberInstruction(uid, sn, relPath, desc);
+      await d.sets.uploads.rememberInstruction(uid, sn, relPath, desc, req.file.size);
       return { instruction: { url: relPath, description: desc, local_path: relPath } };
     },
   );

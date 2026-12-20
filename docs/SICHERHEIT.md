@@ -696,12 +696,15 @@ betreibt, setzt beides ebenso.
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
   Konto: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
-- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: `reserveUpload()` prüft
-  Platte plus offene Buchungen und bucht die Grösse vor dem Schreiben (eine Prüfung nach der
-  anderen); die Buchung endet mit der Antwort. Ohne `Content-Length` bucht die Route ihre
+- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: Jede Zeile, der eine Datei
+  gehört, trägt deren Grösse (`instructions.file_bytes`, `vouchers.pdf_bytes`, Migration 0252), in
+  derselben Transaktion wie die Zeile; die Gesamtgrenze liest `upload_bytes_total()`. `reserveUpload()`
+  liest diese Summen, prüft sie samt offenen Buchungen und bucht die Grösse ohne weiteres Warten vor
+  dem Schreiben; kein Ordner wird gelesen, und Uploads verschiedener Konten warten nicht aufeinander.
+  Die Buchung endet mit der Antwort. Zeilen von vor 0252 misst die stündliche Aufräumarbeit nach. Ohne `Content-Length` bucht die Route ihre
   Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
   deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
-  Instanzen ein Rest von einer Datei — `upload-reservation`.
+  Instanzen ein Rest von einer Datei — `upload-reservation`, `instruction-upload-db`.
 - Gleichzeitig je Konto höchstens 2 Uploads, ein Gutschein-PDF und 6 Ereignisströme, über alle
   Web-Prozesse: Jeder Platz ist ein Advisory Lock auf einer eigenen Verbindung je Prozess
   (`src/http/accountLimit.ts`); ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei —

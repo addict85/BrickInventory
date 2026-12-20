@@ -112,7 +112,7 @@ household_former_links: main_user_id, sub_user_id, via_user_id, created_at
 image_misses: cache_key, checked_at, reason
 image_wanted: url, set_number, requested_at
 import_status: user_id, status, total, done, current, results, error, started_at, updated_at, run_id
-instructions: id, user_id, set_number, url, description, local_path, downloaded_at
+instructions: id, user_id, set_number, url, description, local_path, downloaded_at, file_bytes
 run_state: key, value, updated_at
 minifig_acquisitions: id, user_id, fig_number, quantity, unit_price, condition, created_at, currency, price_estimated, day
 minifig_parts_cache: fig_number, data, fetched_at
@@ -158,7 +158,7 @@ subsets_cache: set_number, data, fetched_at
 user_settings: user_id, key, updated_at
 users: id, username, email, first_name, last_name, is_admin, is_active, email_verified, token_expires, reset_token_expires, must_change_password, created_at, session_version
 admin_log: id, occurred_at, admin_id, target_id, target_name, action, details
-vouchers: id, user_id, amount, currency, pdf_path, created_at, updated_at, balance_checked_at
+vouchers: id, user_id, amount, currency, pdf_path, created_at, updated_at, balance_checked_at, pdf_bytes
 wanted: id, user_id, set_number, condition, created_at
 exchange_rates: day, currency, per_eur
 second_factor: user_id, active, created_at

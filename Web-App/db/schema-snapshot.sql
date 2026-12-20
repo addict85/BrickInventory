@@ -341,6 +341,8 @@ CREATE TABLE instructions (
   description text,
   local_path text,
   downloaded_at timestamp with time zone DEFAULT now(),
+  file_bytes bigint,
+  CONSTRAINT instructions_file_bytes_not_negative CHECK ((file_bytes >= 0)),
   CONSTRAINT instructions_pkey PRIMARY KEY (id),
   CONSTRAINT instructions_set_fk FOREIGN KEY (user_id, set_number) REFERENCES sets(user_id, set_number) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
   CONSTRAINT instructions_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text)),
@@ -1550,9 +1552,11 @@ CREATE TABLE vouchers (
   balance_checked_at timestamp with time zone,
   number_search text,
   deleted_at timestamp with time zone,
+  pdf_bytes bigint,
   CONSTRAINT vouchers_amount_not_negative CHECK ((amount >= (0)::numeric)),
   CONSTRAINT vouchers_currency_iso CHECK ((currency ~ '^[A-Z]{3}$'::text)),
   CONSTRAINT vouchers_number_encrypted CHECK (((number ~~ 'v2:%'::text) AND (number_search IS NOT NULL))) NOT VALID,
+  CONSTRAINT vouchers_pdf_bytes_not_negative CHECK ((pdf_bytes >= 0)),
   CONSTRAINT vouchers_pkey PRIMARY KEY (id),
   CONSTRAINT vouchers_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -4285,4 +4289,17 @@ CREATE OR REPLACE FUNCTION token_family_alive(p_uid integer, p_since timestamp w
 AS $function$
   SELECT EXISTS (SELECT 1 FROM api_tokens t
                   WHERE t.user_id = p_uid AND date_trunc('milliseconds', t.created_at) = p_since)
+$function$;
+
+CREATE OR REPLACE FUNCTION upload_bytes_total()
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT ((SELECT COALESCE(sum(u.file_bytes), 0)
+             FROM (SELECT DISTINCT ON (i.local_path) i.file_bytes FROM instructions i
+                    WHERE i.local_path LIKE '/data/uploads/%' AND i.file_bytes IS NOT NULL
+                    ORDER BY i.local_path) u)
+        + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM vouchers v))::bigint
 $function$;

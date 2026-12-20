@@ -32,9 +32,16 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
       ['expired image requests', k.images.deleteExpired],
       ['idempotency keys', k.idempotency.cleanupIdempotency],
       ['PDF tickets and deleted vouchers', k.vouchers.cleanUp],
+      ['upload sizes', () => measureUploadSizes(k)],
     ],
     run,
   );
+}
+
+/** Not a removal: logged on its own, so the step's count does not read as deleted files. */
+async function measureUploadSizes(k: ManagementContext): Promise<void> {
+  const n = (await k.sets.uploads.measureUploads()) + (await k.vouchers.measurePdfs());
+  if (n) log.info(`[cleanup] upload sizes: ${n} files measured`);
 }
 
 function cleanupDaily(k: ManagementContext, run?: JobRun): Promise<void> {

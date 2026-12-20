@@ -12,14 +12,44 @@ import * as repo from '../repository/setDetail';
 import { attempts, valueOr } from '../../infra/result';
 import type { SetsContext } from '../context';
 
+/** @param bytes the file's size: the row books it for the upload quota (migration 0252). */
 export async function rememberInstruction(
   sk: SetsContext,
   uid: number,
   sn: string,
   filePath: string,
   description: string,
+  bytes: number,
 ) {
-  await repo.addInstructionOne(sk.db, uid, sn, filePath, description, filePath);
+  await repo.addInstructionOne(sk.db, uid, sn, filePath, description, filePath, bytes);
+}
+
+export function uploadedBytes(sk: SetsContext, uid: number): Promise<number> {
+  return repo.uploadedBytes(sk.db, uid);
+}
+
+export function uploadBytesTotal(sk: SetsContext): Promise<number> {
+  return repo.uploadBytesTotal(sk.db);
+}
+
+const MEASURE_BATCH = 200;
+
+/** Rows from before migration 0252 carry no size yet; a missing file counts 0, so it is not asked again.
+ * Runs in the hourly cleanup until every row is measured. @returns how many rows were measured */
+export async function measureUploads(sk: SetsContext): Promise<number> {
+  let n = 0;
+  for (let rows = await repo.unmeasuredUploads(sk.db, MEASURE_BATCH); rows.length; ) {
+    for (const row of rows) {
+      const stat = await fs.promises
+        .stat(path.join(APP_ROOT, row.local_path.slice(1)))
+        .catch(withoutMissingFile('instructions:measure', null));
+      // A row this frame may not write would come back forever.
+      if (!(await repo.setUploadBytes(sk.db, row.id, stat?.size ?? 0)).changes) return n;
+      n++;
+    }
+    rows = await repo.unmeasuredUploads(sk.db, MEASURE_BATCH);
+  }
+  return n;
 }
 
 /** The file stays as long as another row points to it. */
