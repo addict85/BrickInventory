@@ -598,6 +598,9 @@ window.I18N_FR = {
   'detail.alert_removed': 'Alerte de prix supprimée.',
   'detail.alert_armed': 'active',
   'detail.alert_fired': 'envoyée — à nouveau active dès que le prix repasse de l’autre côté',
+  'detail.alert_no_access':
+    'Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher.',
+  'detail.alert_unavailable': 'non disponible',
   'detail.storage_ph': 'p. ex. boîte 3',
   'detail.storage_none': 'Aucun emplacement',
   'detail.storage_new': '＋ nouvel emplacement …',

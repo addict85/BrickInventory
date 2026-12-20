@@ -124,6 +124,7 @@ function loadSetFollowups(sn, acqs) {
   api('GET', `/v2/sets/${sn}/price-history`).then(ph => {
     if (!openSet || openSet.set_number !== sn) return;
     renderMarketRows(ph);
+    if (ph?.success && ph.bricklink_access === false) alertWithoutAccess();
     const el = G('m-sparkline-content');
     if (!el) return;
     // Both conditions in ONE chart — see priceChartSVG().
@@ -134,6 +135,18 @@ function loadSetFollowups(sn, acqs) {
         : html`<span class="text-small">${tRaw(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
     );
   });
+}
+
+/** Without BrickLink access no market price comes, so an alert could never fire: a sentence with the way
+ * out stands where the fields were, and the folded summary says so too. */
+function alertWithoutAccess() {
+  const target = G('m-alert');
+  if (isGuest() || !target) return;
+  const way = loggedInAccount?.isAdmin
+    ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
+    : html` ${tRaw('finance.no_access_ask')}`;
+  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tRaw('detail.alert_no_access')}${way}</p>`);
+  if (G('m-alert-summary')) G('m-alert-summary').textContent = `· ${tRaw('detail.alert_unavailable')}`;
 }
 
 /** Usually a link to a set that is (not yet) in this account: say so and offer to add it.
@@ -243,6 +256,7 @@ function ownersFields(sn, set) {
   // The folded alert says in its summary whether one is set, so nobody has to open it to find out.
   background(
     loadAlert(sn).then(() => {
+      if (G('m-alert-no-access')) return;
       const state = G('m-alert-state')?.textContent || '';
       if (G('m-alert-summary')) G('m-alert-summary').textContent = state ? `· ${state}` : '';
     }),

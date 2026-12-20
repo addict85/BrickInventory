@@ -626,6 +626,8 @@ window.I18N_DE = {
   'detail.alert_removed': 'Preisalarm entfernt.',
   'detail.alert_armed': 'aktiv',
   'detail.alert_fired': 'gemeldet — wieder aktiv, sobald der Preis zurückkehrt',
+  'detail.alert_no_access': 'Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen.',
+  'detail.alert_unavailable': 'nicht verfügbar',
   'detail.storage_ph': 'z. B. Kiste 3',
   'detail.storage_none': 'Kein Lagerort',
   'detail.storage_new': '＋ neuer Lagerort …',

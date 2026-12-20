@@ -2503,6 +2503,7 @@ export type PriceHistoryResponse = {
   };
   success: boolean;
   set_number?: string;
+  bricklink_access?: boolean;
   currency: string;
   history_new: PriceHistoryPoint[];
   history_used: PriceHistoryPoint[];

@@ -596,6 +596,9 @@ window.I18N_IT = {
   'detail.alert_removed': 'Avviso di prezzo rimosso.',
   'detail.alert_armed': 'attivo',
   'detail.alert_fired': 'inviato — di nuovo attivo non appena il prezzo torna indietro',
+  'detail.alert_no_access':
+    'Senza accesso BrickLink non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare.',
+  'detail.alert_unavailable': 'non disponibile',
   'detail.storage_ph': 'ad es. scatola 3',
   'detail.storage_none': 'Nessuna ubicazione',
   'detail.storage_new': '＋ nuova ubicazione …',

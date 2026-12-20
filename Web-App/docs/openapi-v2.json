@@ -30796,6 +30796,9 @@
           "set_number": {
             "type": "string"
           },
+          "bricklink_access": {
+            "type": "boolean"
+          },
           "currency": {
             "type": "string"
           },

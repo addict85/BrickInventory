@@ -619,6 +619,8 @@ window.I18N_EN = {
   'detail.alert_removed': 'Price alert removed.',
   'detail.alert_armed': 'active',
   'detail.alert_fired': 'sent — active again once the price moves back',
+  'detail.alert_no_access': 'Without BrickLink access no market prices arrive, so a price alert can never go off.',
+  'detail.alert_unavailable': 'not available',
   'detail.storage_ph': 'e.g. box 3',
   'detail.storage_none': 'No location',
   'detail.storage_new': '＋ new location …',
