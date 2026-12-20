@@ -11,6 +11,7 @@ export function createInventoryTrash(a: InventoryDependencies, inspect?: Inspect
     (k: InventoryContext) => ({
       putInTrash: bound(k)(trashService.putInTrash),
       putPurchasesInTrash: bound(k)(trashService.putPurchasesInTrash),
+      trashEverything: bound(k)(trashService.trashEverything),
       listTrash: bound(k)(trashService.listTrash),
       restore: bound(k)(trashService.restore),
       deleteFinal: bound(k)(trashService.deleteFinal),

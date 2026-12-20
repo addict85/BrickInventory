@@ -50,8 +50,6 @@ function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<Invento
       },
       manual: {
         createRow: bound(k)(content.createRow),
-        partsOfAccount: bound(k)(content.partsOfAccount),
-        minifigsOfAccount: bound(k)(content.minifigsOfAccount),
         recolorPartRow: bound(k)(content.recolorPartRow),
       },
       setManualCondition: bound(k)(sharedService.setManualCondition),

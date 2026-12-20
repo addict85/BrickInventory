@@ -180,3 +180,95 @@ export async function removeAll(db: DbInterface, uids: number[]): Promise<number
 export async function removeOlder(db: DbInterface, days: number): Promise<number> {
   return (await db.run('DELETE FROM trash WHERE deleted_at < NOW() - make_interval(days => $1)', [days])).changes ?? 0;
 }
+
+/** The rows of `table` per key as JSON, the shape inventoryRows() gives one item. */
+const rowsPer = (table: string, key: string, where: string) =>
+  `SELECT ${key}, jsonb_agg(to_jsonb(t)) AS z FROM ${table} t WHERE t.user_id = $1${where} GROUP BY ${key}`;
+
+/** All entries of one kind in one INSERT; same rows and label as putInTrash() per item. */
+const TRASH_ALL: Record<PaperKind, string> = {
+  set: `
+    WITH own AS (${rowsPer('sets', 'set_number', '')}),
+         p AS (${rowsPer('parts', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
+         m AS (${rowsPer('minifigs', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')}),
+         a AS (${rowsPer('set_acquisitions', 'set_number', ' AND t.set_number IN (SELECT set_number FROM own)')})
+    INSERT INTO trash (user_id, type, number, color_id, label, rows)
+    SELECT $1::int, $2::text, own.set_number, NULL, NULLIF(rb_sets.name, ''),
+           jsonb_build_object('sets', own.z, 'parts', COALESCE(p.z, '[]'), 'minifigs', COALESCE(m.z, '[]'),
+                              'set_acquisitions', COALESCE(a.z, '[]'))
+      FROM own
+      LEFT JOIN p USING (set_number) LEFT JOIN m USING (set_number) LEFT JOIN a USING (set_number)
+      LEFT JOIN ${rbSetsTable()} rb_sets ON rb_sets.set_num = own.set_number
+    RETURNING id`,
+  teil: `
+    WITH own AS (${rowsPer('parts', 'part_number, color_id', " AND t.source = 'manual'")}),
+         a AS (${rowsPer('part_acquisitions', 'part_number, color_id', '')})
+    INSERT INTO trash (user_id, type, number, color_id, label, rows)
+    SELECT $1::int, $2::text, own.part_number, own.color_id, NULLIF(${PART.name}, ''),
+           jsonb_build_object('parts', own.z, 'part_acquisitions', COALESCE(a.z, '[]'))
+      FROM own
+      LEFT JOIN a USING (part_number, color_id)
+      ${partViewJoin('$1::int', 'own.part_number', 'own.color_id')}
+    RETURNING id`,
+  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  figur: `
+    WITH own AS (${rowsPer('minifigs', 'fig_number', " AND t.source = 'manual'")}),
+         a AS (${rowsPer('minifig_acquisitions', 'fig_number', '')})
+    INSERT INTO trash (user_id, type, number, color_id, label, rows)
+    SELECT $1::int, $2::text, own.fig_number, NULL, NULLIF(${MINIFIG.name}, ''),
+           jsonb_build_object('minifigs', own.z, 'minifig_acquisitions', COALESCE(a.z, '[]'))
+      FROM own
+      LEFT JOIN a USING (fig_number)
+      ${minifigViewJoin('$1::int', 'own.fig_number')}
+    RETURNING id`,
+};
+
+/** After the entries, the rows they hold; acquisitions before their master row. */
+const DELETE_ALL: Record<PaperKind, string[]> = {
+  set: [
+    'DELETE FROM parts p USING sets s WHERE s.user_id = $1 AND p.user_id = $1 AND p.set_number = s.set_number',
+    'DELETE FROM minifigs m USING sets s WHERE s.user_id = $1 AND m.user_id = $1 AND m.set_number = s.set_number',
+    'DELETE FROM set_acquisitions a USING sets s WHERE s.user_id = $1 AND a.user_id = $1 AND a.set_number = s.set_number',
+    'DELETE FROM sets WHERE user_id = $1',
+  ],
+  teil: [
+    `DELETE FROM part_acquisitions a USING parts p
+      WHERE p.user_id = $1 AND p.source = 'manual' AND a.user_id = $1
+        AND a.part_number = p.part_number AND a.color_id = p.color_id`,
+    "DELETE FROM parts WHERE user_id = $1 AND source = 'manual'",
+  ],
+  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+  figur: [
+    `DELETE FROM minifig_acquisitions a USING minifigs m
+      WHERE m.user_id = $1 AND m.source = 'manual' AND a.user_id = $1 AND a.fig_number = m.fig_number`,
+    "DELETE FROM minifigs WHERE user_id = $1 AND source = 'manual'",
+  ],
+};
+
+/** Locks the account's master rows first: a single delete running beside this one would otherwise copy an
+ * item into the trash a second time. Then per kind one INSERT of all entries and the DELETEs.
+ * Sets go first: their content takes manual rows with their set number along, as deleting one set does.
+ * @returns the new entry ids per kind */
+export async function trashEverything(
+  tx: DbInterface,
+  uid: number,
+): Promise<{ sets: number[]; parts: number[]; minifigs: number[] }> {
+  await tx.get('SELECT count(*) AS n FROM (SELECT 1 FROM sets WHERE user_id = $1 FOR UPDATE) l', [uid]);
+  await tx.get("SELECT count(*) AS n FROM (SELECT 1 FROM parts WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l", [
+    uid,
+  ]);
+  await tx.get(
+    "SELECT count(*) AS n FROM (SELECT 1 FROM minifigs WHERE user_id = $1 AND source = 'manual' FOR UPDATE) l",
+    [uid],
+  );
+  const trashKind = async (kind: PaperKind) => {
+    const ids = (await tx.all<{ id: number }>(TRASH_ALL[kind], [uid, kind])).map(r => r.id);
+    for (const sql of DELETE_ALL[kind]) await tx.run(sql, [uid]);
+    return ids;
+  };
+  const sets = await trashKind('set');
+  const parts = await trashKind('teil');
+  // biome-ignore lint/plugin/german-names: stored trash kind, read by the released app
+  const minifigs = await trashKind('figur');
+  return { sets, parts, minifigs };
+}

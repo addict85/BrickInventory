@@ -487,6 +487,3 @@ export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) 
   );
 }
 
-export function setsOfAccount(db: DbInterface, uid: number) {
-  return db.all<{ set_number: string }>(`SELECT set_number FROM ${setsTable()} sets WHERE user_id = $1`, [uid]);
-}
