@@ -24,7 +24,7 @@ export async function valuationState(
   uids: number[],
 ): Promise<{ current: string; built: string | null }> {
   const r = await db.get<{ current: string | null; built: string | null }>(
-    `SELECT (SELECT v FROM valuation_price_state WHERE id = 1)::text || ':' ||
+    `SELECT (SELECT sum(v) FROM valuation_price_state)::text || ':' ||
             (SELECT string_agg(COALESCE(vu.v, 0)::text, ',' ORDER BY u.id)
                FROM unnest($3::int[]) AS u(id) LEFT JOIN valuation_version_user vu ON vu.user_id = u.id) AS current,
             (SELECT built_from FROM set_valuation_state WHERE user_id = $1 AND scope = $2) AS built`,

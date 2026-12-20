@@ -91,7 +91,11 @@ eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-t
   und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert
   und blättert darüber in SQL, `/pnl` und die Finanzübersicht lesen sie). Zähler, die Trigger bei
   jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`, `valuation_price_state`),
-  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert.
+  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preiszähler
+  hat 16 Zeilen, je Backend eine (Migration 0250), damit Preisschreiber nicht aufeinander warten;
+  gelesen wird die Summe. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
+  ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
+  eigenen Rechnung.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 

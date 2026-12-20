@@ -17,7 +17,7 @@ import { toCents, inTenThousandths, sumFrom } from '../../contract/money';
 import type * as repo from '../repository/profitLoss';
 import type { StoredValuation, ValuationKey } from '../repository/valuationState';
 import { guestReading } from '../../infra/accountContext';
-import { readTogether } from '../../infra/area';
+import { logAndContinue } from '../../infra/error';
 import { marketPriceFrom } from '../../catalog';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
@@ -337,11 +337,18 @@ async function valuationFor(
   }
   const rows = await setRows(k, uids, currency);
   if (guestReading()) return { key: null, rows };
-  const stored = await readTogether(k, async t => {
-    if (!(await t.valuationStore.lock(viewerId))) return false;
-    await t.valuationStore.store(key, state.current, storedRowsOf(rows));
-    return true;
-  });
+  // Best effort: in a reading transaction the store is a savepoint, outside it a short transaction of its
+  // own. A failed write must not abort the read; the request then answers from its own calculation.
+  const stored = await k
+    .transact(async t => {
+      if (!(await t.valuationStore.lock(viewerId))) return false;
+      await t.valuationStore.store(key, state.current, storedRowsOf(rows));
+      return true;
+    })
+    .catch(e => {
+      logAndContinue('valuation:store')(e);
+      return false;
+    });
   return { key: stored ? key : null, rows };
 }
 

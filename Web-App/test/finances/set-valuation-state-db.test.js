@@ -15,6 +15,10 @@
  *      same order”
  *   F  trg_bump_valuation_version_upd dropped on set_acquisitions → red: “a changed purchase reorders by
  *      development”
+ *   G  valuationFor() stores with readTogether() again (no savepoint, no catch) → red: “a failed store
+ *      leaves the read intact” (the GET answers 500: the read's transaction is aborted)
+ *   H  bump_valuation_price_state() back to one row for every backend (`WHERE shard = 0`) → red: “price
+ *      writers on two connections do not wait for each other”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -199,5 +203,46 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
     );
     assert.deepEqual(after, await expectedOrder('pnl_desc'), 'a changed purchase reorders by development');
     assert.notDeepEqual(after, before);
+  });
+
+  await t.test('a failed store leaves the read intact', async () => {
+    const before = await get('/api/v2/finance/pnl');
+    await db.exec(`CREATE FUNCTION vst_fail_${P}() RETURNS trigger LANGUAGE plpgsql AS $$
+                   BEGIN IF NEW.user_id = ${uid} THEN RAISE EXCEPTION 'store refused'; END IF; RETURN NEW; END $$;
+                   CREATE TRIGGER vst_fail_${P} BEFORE INSERT ON set_valuation_state
+                   FOR EACH ROW EXECUTE FUNCTION vst_fail_${P}();`);
+    try {
+      await db.run('DELETE FROM set_valuation_state WHERE user_id = $1', [uid]);
+      await db.run('UPDATE valuation_price_state SET v = v + 1');
+      const pnl = await get('/api/v2/finance/pnl');
+      assert.equal(pnl.success, true, `a failed store leaves the read intact: ${JSON.stringify(pnl)}`);
+      assert.deepEqual(pnl.sets, before.sets, 'the read answers from its own calculation');
+      const order = (await get('/api/v2/sets?sort=value_desc&page=1&page_size=7')).sets.map(
+        (/** @type {any} */ s) => s.set_number,
+      );
+      assert.deepEqual(order, await expectedOrder('value_desc'), 'the gallery sorts the tiles in memory');
+    } finally {
+      await db.exec(`DROP TRIGGER vst_fail_${P} ON set_valuation_state; DROP FUNCTION vst_fail_${P}();`);
+    }
+  });
+
+  await t.test('price writers on two connections do not wait for each other', async () => {
+    const a = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    const b = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await Promise.all([a.connect(), b.connect()]);
+    try {
+      const pids = await Promise.all([a, b].map(async c => (await c.query('SELECT pg_backend_pid() AS p')).rows[0].p));
+      if (pids[0] % 16 === pids[1] % 16) return t.skip('both backends share a row');
+      await a.query('BEGIN');
+      await b.query('BEGIN');
+      await a.query('UPDATE exchange_rates SET per_eur = per_eur WHERE false');
+      await b.query("SET LOCAL lock_timeout = '2s'");
+      // With one shared row this statement waits for a's COMMIT and runs into the lock timeout.
+      await b.query('UPDATE exchange_rates SET per_eur = per_eur WHERE false');
+      await b.query('COMMIT');
+      await a.query('COMMIT');
+    } finally {
+      await Promise.all([a.end(), b.end()]);
+    }
   });
 });
