@@ -16,9 +16,12 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 </div>
 
 > **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
-> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), die bewusst
-> getragenen Restrisiken und alle Prüfbefehle. Eine Demo mit Beispieldaten startet mit
-> `npm run demo` im Ordner `Web-App/`.
+> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
+> bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
+> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.md), Protokoll für einen
+> [Usability-Test](docs/USABILITY-TEST.md) und die
+> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.md). Eine Demo mit
+> Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
 
 ---
 
