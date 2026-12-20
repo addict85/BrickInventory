@@ -265,13 +265,16 @@ Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
 Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
 
 ### DB-Pool-Größe anpassen
-Normalerweise **nicht nötig**: Jeder Verbindungspool hält höchstens 15 Verbindungen
-(`DEFAULT_POOL` in `db/database.ts`). Ein Prozess hat einen Pool je Datenbankrolle, die er
-nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen sie einen). Wer
-mehr oder weniger braucht, etwa bei einem kleinen `max_connections`, setzt den Wert in
-`.env`; `compose.yaml` reicht ihn an `app` und `jobs` weiter:
+Normalerweise **nicht nötig**: Ein Prozess hält über alle seine Verbindungspools zusammen
+höchstens 15 Verbindungen (`DEFAULT_POOL` in `db/database.ts`). Er hat einen Pool je
+Datenbankrolle, die er nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen
+sie einen). Jede Systemrolle erhält davon einen Fünftel (mindestens 2), die Laufzeitrolle den
+Rest (`poolShares()`): bei 15 und zwei Systemrollen 9 + 3 + 3. Mit `app` und `jobs` sind es
+also höchstens 30 Verbindungen. Wer mehr oder weniger braucht, etwa bei einem kleinen
+`max_connections`, setzt den Wert in `.env`; `compose.yaml` reicht ihn an `app` und `jobs`
+weiter:
 ```bash
-PG_POOL_MAX=40   # Höchstzahl je Pool
+PG_POOL_MAX=40   # Höchstzahl je Prozess, über alle Pools
 ```
 
 ## Manuell starten (ohne Compose)
