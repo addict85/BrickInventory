@@ -529,6 +529,9 @@
     /* As tall as the other controls of the finances on a desktop. */
     .fsub .access-enter{min-height:32px}
     .fsub:empty{display:none}
+    /* The hero's sublines arrive with the numbers; an empty one keeps its line so the chart below stays put. */
+    .fin-hero .fsub:empty:not([hidden]){display:block}
+    .fin-hero .fsub:empty:not([hidden])::before{content:"\00a0"}
     /* Basis of the four cards: what is computed and what is not. */
     .fin-basis{display:flex;gap:8px;align-items:flex-start;margin:-0.5rem 0 1.5rem;font-size:var(--fs-2);color:var(--mut);line-height:1.45}
     .fin-basis[hidden],.fgrid[hidden]{display:none}
@@ -1281,6 +1284,11 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* The change in the chosen period belongs to the chart, not next to the cost-basis figure. */
 .period-value{display:flex;justify-content:center;margin-top:.5rem;font-size:var(--fs-2)}
 .period-value:has(#portfolio-pnl:empty){display:none}
+/* The value curve's height (portfolioLayout: 180 px grown by 60 % of the font factor) before the snapshot
+   arrives; the change line waits in its place while loading. Otherwise the cards below jumped down. */
+#portfolio-chart{min-height:calc(72px + 6.75rem);display:grid;align-content:center}
+#portfolio-chart-section:has(#portfolio-chart > :is(.chart-hint,.load-skeleton)) .period-value{display:flex;visibility:hidden}
+#portfolio-chart-section:has(#portfolio-chart > :is(.chart-hint,.load-skeleton)) #portfolio-pnl:empty::before{content:"\00a0"}
 .fin-banner{display:flex;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad);padding:.85rem 1.25rem;margin-bottom:.75rem;align-items:center;justify-content:space-between}
 .chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:.75rem}
 .right-aligned{margin-left:auto}
