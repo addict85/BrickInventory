@@ -421,6 +421,8 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
     limitSql = ` LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`;
   }
 
+  // One connection (readTogether): pg runs these one after another; separate connections would each need
+  // their own account proof (docs/adr/0007-row-security-with-account-proof.md).
   const [sets, countRow, themeRows] = await Promise.all([
     db.all<Row<SetListRow>>(setListSql(setsFrom, SET_OWNER_COL, where, orderSql, limitSql), listParams),
     f.page && f.count !== false ? setCount(db, uids, f) : Promise.resolve(null),

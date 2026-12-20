@@ -168,6 +168,13 @@ mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
 | [0004](adr/0004-german-names-that-stay.md) | Deutsche Namen, die bleiben (gespeicherte Werte) |
 | [0005](adr/0005-trash-kinds-english.md) | Papierkorb-Arten `teil`/`figur` werden englisch |
 | [0006](adr/0006-wire-names-outside-the-rule.md) | Leitungsfelder ausserhalb der Namensregel |
+| [0007](adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage |
+| [0008](adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
+| [0009](adr/0009-frontend-without-framework.md) | Oberfläche ohne Framework |
+| [0010](adr/0010-web-processes.md) | Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich |
+| [0011](adr/0011-request-signing.md) | Gerätegebundene Tokens mit signierten Anfragen |
+| [0012](adr/0012-contract-first-api.md) | Vertrag zuerst: Zod, OpenAPI, Kotlin |
+| [0013](adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen und gebündelte Outbox |
 
 Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
 eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).
