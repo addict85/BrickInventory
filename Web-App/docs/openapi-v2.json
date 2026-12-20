@@ -32592,7 +32592,9 @@
           "count": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "deprecated": true,
+            "description": "Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead"
           },
           "sets": {
             "type": "array",

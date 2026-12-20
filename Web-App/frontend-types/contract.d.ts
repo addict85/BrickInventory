@@ -2874,6 +2874,7 @@ export type SetResponse = {
 };
 export type SetsResponse = {
   success: boolean;
+  /** @deprecated Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead */
   count: number;
   sets: SetItem[];
   total: number;
