@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.util
 
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_DISPLAY_FOLDER
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_PREFIX
 import ch.brickinventoryapp.dataapi.instructions.InstructionFiles
@@ -47,7 +48,7 @@ public class InstructionStore(cipher: StoreCipher) : InstructionFiles {
     override fun read(file: File): InputStream = fs.source(file.toOkioPath()).buffer().inputStream()
 
     private companion object {
-        const val PURPOSE = "anleitungen"
+        const val PURPOSE = LegacyNames.INSTRUCTIONS_PURPOSE
     }
 }
 

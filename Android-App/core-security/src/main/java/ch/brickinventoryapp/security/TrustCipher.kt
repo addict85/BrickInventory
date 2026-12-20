@@ -71,10 +71,10 @@ public class TrustCipher(
     }.getOrNull()
 
     private companion object {
-        const val PURPOSE = "vertrauen:"
-        const val SEAL = "siegel"
-        const val INFO = "angabe:"
-        const val NAMES = "namen"
+        const val PURPOSE = LegacyNames.TRUST_BINDING
+        const val SEAL = LegacyNames.SEAL_BINDING
+        const val INFO = LegacyNames.DETAIL_BINDING
+        const val NAMES = LegacyNames.NAME_BINDING
 
         /** 22 Base64url characters are 132 bits: enough that two servers never get the same name. */
         const val NAME_LENGTH = 22

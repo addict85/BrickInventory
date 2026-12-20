@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.device
 
 import android.content.Context
 import android.content.SharedPreferences
+import ch.brickinventoryapp.data.LegacyNames
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,7 +16,7 @@ import javax.inject.Singleton
 public class DeviceMirror @Inject constructor(@param:ApplicationContext private val context: Context) {
     public companion object {
         /** A stored file name; renaming it would lose design and widget state on existing devices. */
-        public const val FILE: String = "design_spiegel"
+        public const val FILE: String = LegacyNames.DEVICE_MIRROR_FILE
 
         /** Pins, the user-CA switch and their seal; until this file existed they lay in [FILE] ([DeviceTrust]). */
         public const val TRUST_FILE: String = "trust_state"

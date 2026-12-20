@@ -2,6 +2,7 @@ package ch.brickinventoryapp.data.device
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.security.TrustCipher
 import java.security.MessageDigest
@@ -10,8 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// A stored value: installs before the English rename wrote "an", so the marker keeps it.
-private const val ENABLED_MARKER = "an"
+private const val ENABLED_MARKER = LegacyNames.ENABLED_MARKER
 
 /**
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
@@ -26,26 +26,26 @@ public class DeviceTrust @Inject constructor(
 ) : NetworkTrust {
     public companion object {
         /** Plaintext of older versions; read only for the one-time takeover. */
-        public const val USER_CA: String = "nutzer_ca"
-        public const val USER_CA_SECRET: String = "nutzer_ca_geheim"
+        public const val USER_CA: String = LegacyNames.USER_CA
+        public const val USER_CA_SECRET: String = LegacyNames.USER_CA_SECRET
 
         /** Set as soon as the default „user CAs off“ has been applied once. */
-        public const val USER_CA_FROM_APPLIED: String = "nutzer_ca_aus_angewandt"
+        public const val USER_CA_FROM_APPLIED: String = LegacyNames.USER_CA_OFF_APPLIED
 
         /** Plaintext of older versions, like [USER_CA]; at the same time the binding of the ciphertext. */
         public const val PIN_PREFIX: String = "pin:"
 
         /** Older versions: host and port in the name. Read only until the takeover ([PIN_NAME_PREFIX]). */
-        public const val PIN_SECRET_PREFIX: String = "pin_geheim:"
+        public const val PIN_SECRET_PREFIX: String = LegacyNames.PIN_SECRET_PREFIX
 
         /** The name from TrustCipher.name(): whoever reads the file does not learn the server. */
         public const val PIN_NAME_PREFIX: String = "pin_n:"
 
         /** Set after the takeover: plaintext that appears afterwards is only deleted. */
-        public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
+        public const val TRUST_ADOPTED: String = LegacyNames.TRUST_ADOPTED
 
         /** TrustCipher.seal over every trust entry; missing or wrong, the entries count as planted. */
-        public const val TRUST_SEAL: String = "vertrauen_siegel"
+        public const val TRUST_SEAL: String = LegacyNames.TRUST_SEAL
     }
 
     private val designMirror by mirror.prefs

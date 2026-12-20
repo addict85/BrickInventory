@@ -333,6 +333,11 @@ Prüfung: Review
 überspringt Compose eine Änderung. Die Regel liest die Liste aus der Datei selbst (`Detekt.kt`).
 Prüfung: detekt `brickinventory: StableModelValues`
 
+**Gespeicherte Namen von früher.** Was ältere Fassungen auf Deutsch auf die Platte oder in den Keystore schrieben
+(Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
+neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
+Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
+
 ## Daten auf dem Gerät
 
 **Geheim** heisst: Wer es hat, handelt im Namen des Nutzers oder löst Geld ein.

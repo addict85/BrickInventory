@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.util
 
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import java.io.File
@@ -8,7 +9,7 @@ import java.io.RandomAccessFile
 import javax.inject.Inject
 
 /** The encrypted parts list in filesDir/pdf; older versions stored `teileliste.pdf` in plaintext. */
-internal const val PART_LIST_FILE = "teileliste.bin"
+internal const val PART_LIST_FILE = LegacyNames.PART_LIST_FILE
 
 /**
  * The parts list carries the whole inventory. On disk it therefore lies only AES-GCM encrypted; plaintext
@@ -54,7 +55,7 @@ public class PartListVault(private val cipher: StoreCipher) {
     }
 
     private companion object {
-        const val PURPOSE = "teileliste"
+        const val PURPOSE = LegacyNames.PART_LIST_PURPOSE
     }
 }
 

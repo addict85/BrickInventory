@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.device
 
 import androidx.core.content.edit
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.security.VaultFinding
 import javax.inject.Inject
@@ -17,8 +18,8 @@ public class FailedRedemptionLog @Inject constructor(
 ) : RedemptionLog {
     public companion object {
         /** Plaintext of older versions; read and taken over on the next write. */
-        public const val REDEMPTION_FAILED: String = "entwertung_gescheitert"
-        public const val REDEMPTION_FAILED_SECRET: String = "entwertung_gescheitert_geheim"
+        public const val REDEMPTION_FAILED: String = LegacyNames.REDEMPTION_FAILED
+        public const val REDEMPTION_FAILED_SECRET: String = LegacyNames.REDEMPTION_FAILED_SECRET
     }
 
     private val designMirror by mirror.prefs

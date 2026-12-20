@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.app.widget
 
+import ch.brickinventoryapp.app.LegacyNames
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.util.fmtDatum
@@ -20,7 +21,7 @@ import java.util.Locale
  */
 @Serializable
 data class WidgetNumbers(
-    @SerialName("waehrung") val currency: CurrencyCode,
+    @SerialName(LegacyNames.WIDGET_CURRENCY_FIELD) val currency: CurrencyCode,
     @SerialName("wert") val value: Double? = null,
     @SerialName("gesamt") val total: Double? = null,
     @SerialName("gesamtProzent") val totalPercent: Double? = null,

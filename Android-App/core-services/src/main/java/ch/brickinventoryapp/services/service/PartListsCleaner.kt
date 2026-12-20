@@ -12,6 +12,7 @@ import ch.brickinventoryapp.data.util.PART_LIST_DEADLINE_MS
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.hasPartList
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.services.LegacyNames
 import java.util.concurrent.TimeUnit
 
 /**
@@ -32,7 +33,7 @@ internal class PartListsCleaner(context: Context, params: WorkerParameters) : Wo
     }
 
     companion object {
-        private const val NAME = "teileliste-aufraeumen"
+        private const val NAME = LegacyNames.PART_LIST_CLEANUP_WORK
 
         /** REPLACE: the deadline runs from the most recent parts list. */
         fun scheduleWork(context: Context) {

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.redemption
 
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.security.VaultFinding
 
@@ -45,7 +46,7 @@ internal class JobStore(
     }
 
     private companion object {
-        const val BINDING = "entwertungsauftrag"
+        const val BINDING = LegacyNames.REDEMPTION_JOB_BINDING
         const val VERSION = "1"
 
         // Lines instead of JSON: address, Base64 and origin contain no line break,

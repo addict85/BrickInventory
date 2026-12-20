@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.cache
 
 import android.content.Context
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.dataapi.device.PreviewStore
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
@@ -26,7 +27,11 @@ public class PreviewMemory(
     private val names: () -> ByteArray,
 ) : PreviewStore {
     @Inject public constructor(@ApplicationContext context: Context, store: StoreKey) :
-        this({ File(context.filesDir, "vorschau") }, StoreCipher { store.forTarget("vorschau") }, { store.forTarget("namen") })
+        this(
+            { File(context.filesDir, LegacyNames.PREVIEW_FOLDER) },
+            StoreCipher { store.forTarget(LegacyNames.PREVIEW_PURPOSE) },
+            { store.forTarget(LegacyNames.FILE_NAMES_PURPOSE) },
+        )
 
     public companion object {
         /**
