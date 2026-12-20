@@ -1,6 +1,5 @@
-/** Image proxy for foreign CDNs: images come via the own server so that the
- * CSP needs no foreign sources and every image is fetched only once.
- * The fetch is done by clients/imageCdn.ts; cache, throttle and response live here. */
+/** Images of foreign CDNs come through the own server: the CSP then names no foreign image
+ * source, the browser never tells a CDN who looks, and each image is fetched once for all. */
 import { log } from '../../infra/log';
 import path from 'node:path';
 import { WEB_DIR, SET_IMAGES_DIR, IMG_PROXY_CACHE_DIR, dirReady } from '../../infra/appPaths';
@@ -33,8 +32,6 @@ export interface ImageServices {
 }
 /** 20 MB, because large set images would otherwise never land in memory completely. */
 const PROXY_CACHE_MAX_BYTES = 20 * 1024 * 1024;
-
-// Failures are counted by src/images/imgProxyStats.ts, otherwise they cannot be narrowed down.
 
 /** 200 with a placeholder instead of 404: both UIs show the placeholder
  * anyway, and the browser console stays free of error lines. */
