@@ -59,6 +59,8 @@ import java.util.Collections
  *      “an already deleted part …” (404 discarded and reported)
  *   K  (20.12.2026) ServerSender.sendBatch answering every item „later“ → red “parts, figures and wishlist items
  *      deleted offline …” (LATER instead of DONE): the test server takes batches as the real one does
+ *   L  (20.12.2026) ServerSender.adoptAccepted not adopting an EditFigure's version → red “offline edits of a part
+ *      and a figure …” (the figure's row keeps no version)
  */
 class OfflineEditingTest {
 
@@ -72,6 +74,9 @@ class OfflineEditingTest {
         /** Per request "METHOD path" → Idempotency-Key, null without one. */
         val key: MutableList<Pair<String, String?>> = Collections.synchronizedList(mutableListOf())
         val codes: MutableMap<String, Pair<Int, String>> = Collections.synchronizedMap(mutableMapOf())
+
+        /** Per batch request the "METHOD path" of its items. */
+        val batches: MutableList<List<String>> = Collections.synchronizedList(mutableListOf())
         val mock = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
@@ -87,8 +92,9 @@ class OfflineEditingTest {
 
         /** As the server does: every item is handled as the single request it stands for, with its own answer. */
         private fun batch(body: String): MockResponse {
-            val results = Json.parseToJsonElement(body).jsonObject.getValue("items").jsonArray.map { e ->
-                val item = e.jsonObject
+            val items = Json.parseToJsonElement(body).jsonObject.getValue("items").jsonArray.map { it.jsonObject }
+            batches += items.map { "${it.getValue("method").jsonPrimitive.content} ${it.getValue("path").jsonPrimitive.content}" }
+            val results = items.map { item ->
                 val key = item.getValue("key").jsonPrimitive.content
                 val (code, answer) = answer(
                     item.getValue("method").jsonPrimitive.content,
@@ -292,5 +298,24 @@ class OfflineEditingTest {
             7,
             store.read(Slots.MANUAL_PARTS)!!.list.first { it.partNumber == "3001" }.quantity
         )
+    }
+
+    @Test
+    fun `offline edits of a part and a figure go out in one batch and take over the server's versions`() = runBlocking {
+        parts.refreshParts()
+        figures.refreshMinifigs()
+        s.offline = true
+        assertTrue(parts.updatePart("3001", 5, quantity = 7, unitPrice = null).let { it is Outcome.Success && it.buffered })
+        assertTrue(figures.updateMinifig("sw0001", quantity = 1, unitPrice = null).let { it is Outcome.Success && it.buffered })
+        s.codes["PUT /api/v2/parts/3001/5"] = 200 to """{"success":true,"version":"p2"}"""
+        s.codes["PUT /api/v2/minifigs/sw0001"] = 200 to """{"success":true,"version":"f2"}"""
+        s.offline = false
+
+        assertEquals(ReconcileOutcome.DONE, sync.send())
+
+        assertEquals(listOf(listOf("PUT /api/v2/parts/3001/5", "PUT /api/v2/minifigs/sw0001")), s.batches)
+        assertEquals("p2", store.read(Slots.MANUAL_PARTS)!!.list.first { it.partNumber == "3001" }.version)
+        assertEquals("the figure's row takes over its version", "f2", store.read(Slots.MANUAL_FIGURES)!!.list.single().version)
+        assertEquals(0, outbox.all("konto").size)
     }
 }
