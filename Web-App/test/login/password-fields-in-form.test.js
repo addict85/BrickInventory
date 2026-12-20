@@ -95,7 +95,7 @@ test('submitting does NOT reload the page and presses the button exactly once', 
     button.addEventListener('click', () => {
       pressed++;
     });
-    f.addEventListener('submit', ev => submits.push(ev));
+    f.addEventListener('submit', (/** @type {Event} */ ev) => submits.push(ev));
     // The native path: the click (also the one Enter triggers) submits with the button as submitter.
     button.click();
     // requestSubmit() from code has no submitter; the listener presses the named button instead.
