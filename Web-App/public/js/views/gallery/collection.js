@@ -25,6 +25,8 @@ const collectionState = viewState(() => ({
   done: false,
   loadingMore: false,
   total: 0,
+  // Until the first answer an empty list means "not known yet", not "no sets".
+  loaded: false,
 }));
 
 // A remembered choice wins; otherwise cards, as on the guest page.
@@ -185,6 +187,7 @@ async function loadGallery(opts = {}) {
     return;
   }
   setGallerySets(d.sets || []);
+  collectionState.loaded = true;
   collectionState.total = d.total ?? gallerySets.length;
   // Align the page counter with the amount actually fetched, so the next page starts at the right offset.
   collectionState.page = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
@@ -224,6 +227,9 @@ function showCount() {
 }
 
 function renderGallery() {
+  // A redraw before the first answer (e.g. a language switch at startup) would mark the collection empty,
+  // hide metrics and filters, and let them push the tiles down once the sets arrive.
+  if (!collectionState.loaded) return;
   // The server filters and sorts (src/sets/read.ts); this only draws what is loaded.
   const q = G('gs')?.value?.toLowerCase() || '';
   const list = gallerySets;
