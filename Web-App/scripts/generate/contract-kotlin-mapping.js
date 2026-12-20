@@ -432,6 +432,7 @@ const REQUESTS = {
   'POST /api/v2/device/step/approval': 'StepApprovalRequest',
   'POST /api/v2/device/step/challenge': 'StepChallengeRequest',
   'POST /api/v2/minifigs': 'AddMinifigRequest',
+  'POST /api/v2/outbox/batch': 'OutboxBatchRequest',
   'POST /api/v2/parts': 'AddPartRequest',
   'POST /api/v2/parts/owned': 'HoldingRequest',
   'POST /api/v2/sets': 'AddSetRequest',

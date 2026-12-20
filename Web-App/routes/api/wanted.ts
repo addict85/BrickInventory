@@ -13,7 +13,7 @@ import type { WantedXmlResult } from '../../src/contract/wanted';
 
 import { jsonOrNull } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
-import { contractRouter } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 type WantedXmlReport = Pick<
@@ -61,9 +61,25 @@ async function importInStream(
   if (!res.writableEnded) res.end();
 }
 
-export function buildWantedRouter(
-  d: Pick<Services, 'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'>,
-) {
+export type WantedDeps = Pick<Services, 'settings' | 'household' | 'account' | 'login' | 'accesses' | 'wanted' | 'collection'>;
+
+/** All three paths (catalog, set number, barcode) end up here, so the rules do not depend on the path. */
+export async function postWanted(d: WantedDeps, req: ContractRequest<'POST /api/v2/wanted'>) {
+  const { set_number, condition, owner_user_id } = req.input;
+  if (!set_number) failDomain('invalid', 'set_number_required');
+  const owner = await d.household.writeTarget(req.apiUser.user_id, owner_user_id);
+  const { item, was_new } = await d.wanted.addWantedItem(owner, set_number, condition);
+  return { was_new, item };
+}
+
+/** The condition is in the path because it belongs to the key: the same set can be wanted new AND used. */
+export async function deleteWanted(d: WantedDeps, req: ContractRequest<'DELETE /api/v2/wanted/:setNumber/:condition'>) {
+  const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner_user_id);
+  const route = await d.wanted.removeWantedItem(owner, req.pathArgs.setNumber, req.pathArgs.condition);
+  return { deleted: route };
+}
+
+export function buildWantedRouter(d: WantedDeps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // Scope as everywhere: whoever looks for a gift sees the grandchildren's wanted items.
@@ -81,14 +97,7 @@ export function buildWantedRouter(
     return { item: entries, ...page };
   });
 
-  /** All three paths (catalog, set number, barcode) end up here, so the rules do not depend on the path. */
-  router.endpoint('POST /api/v2/wanted', async req => {
-    const { set_number, condition, owner_user_id } = req.input;
-    if (!set_number) failDomain('invalid', 'set_number_required');
-    const owner = await d.household.writeTarget(req.apiUser.user_id, owner_user_id);
-    const { item, was_new } = await d.wanted.addWantedItem(owner, set_number, condition);
-    return { was_new, item };
-  });
+  router.endpoint('POST /api/v2/wanted', req => postWanted(d, req));
 
   // Two account checks: out of the one AND into the other account.
   router.endpoint('PUT /api/v2/wanted/:setNumber/:condition/owner', async req => {
@@ -98,12 +107,7 @@ export function buildWantedRouter(
     return { ...r, owner_user_id: to };
   });
 
-  /** The condition is in the path because it belongs to the key: the same set can be wanted new AND used. */
-  router.endpoint('DELETE /api/v2/wanted/:setNumber/:condition', async req => {
-    const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner_user_id);
-    const route = await d.wanted.removeWantedItem(owner, req.pathArgs.setNumber, req.pathArgs.condition);
-    return { deleted: route };
-  });
+  router.endpoint('DELETE /api/v2/wanted/:setNumber/:condition', req => deleteWanted(d, req));
 
   /** BOTH conditions, freshly fetched. */
   router.endpoint('GET /api/v2/wanted/:setNumber/prices', async req => {

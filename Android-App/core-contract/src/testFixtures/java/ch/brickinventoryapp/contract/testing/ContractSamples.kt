@@ -184,6 +184,8 @@ import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.NewShare
 import ch.brickinventoryapp.contract.OthersEnded
+import ch.brickinventoryapp.contract.OutboxBatchResponse
+import ch.brickinventoryapp.contract.OutboxBatchResponseResultsEntry
 import ch.brickinventoryapp.contract.OverviewCards
 import ch.brickinventoryapp.contract.OverviewChange
 import ch.brickinventoryapp.contract.OverviewChart
@@ -3111,6 +3113,24 @@ fun testOthersEnded(
     success = success,
     deleted = deleted,
     accesses = accesses,
+)
+
+fun testOutboxBatchResponse(
+    success: Boolean = false,
+    results: List<OutboxBatchResponseResultsEntry> = emptyList(),
+): OutboxBatchResponse = OutboxBatchResponse(
+    success = success,
+    results = results,
+)
+
+fun testOutboxBatchResponseResultsEntry(
+    key: String = "",
+    status: Int = 0,
+    body: JsonElement? = null,
+): OutboxBatchResponseResultsEntry = OutboxBatchResponseResultsEntry(
+    key = key,
+    status = status,
+    body = body,
 )
 
 fun testOverviewCards(

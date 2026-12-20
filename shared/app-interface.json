@@ -910,6 +910,16 @@
       "body_fields": []
     },
     {
+      "method": "POST",
+      "path": "/api/v2/outbox/batch",
+      "type": "OutboxBatchResponse",
+      "query": [],
+      "body": "OutboxBatchRequest",
+      "body_fields": [
+        "items"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v2/parts",
       "type": "PartsResponse",

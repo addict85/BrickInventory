@@ -1,13 +1,48 @@
 /** /api/v2/sets — create, read, change and delete a set. Storage and alerts,
  * import and instructions hang beside it as routers of their own (index.ts). The work lives in src/sets/. */
 import { viewOf, accessGuards } from '../../src/account/http';
-import { contractRouter } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export function buildSetsRouter(
-  d: Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices'>,
-) {
+export type SetsDeps = Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices'>;
+
+export async function postSets(d: SetsDeps, req: ContractRequest<'POST /api/v2/sets'>) {
+  const e = req.input;
+  // A job fetches catalog, image and market price; the response says so with `supplement`.
+  const r = await d.sets.acquireSet({
+    requester: req.apiUser.user_id,
+    ownerWish: e.owner_user_id,
+    setNumber: e.set_number,
+    quantity: e.quantity ?? 1,
+    purchasePrice: e.purchase_price ?? null,
+    condition: e.condition?.toUpperCase() ?? null,
+    storage: e.storage ?? null,
+    recordedAt: e.date ?? null,
+    currency: e.currency ?? null,
+    strict: true,
+  });
+  const { owner: _owner, ...reply } = r.action === 'added' ? r : { ...r, owner: null };
+  return { ...reply };
+}
+
+export async function putSets(d: SetsDeps, req: ContractRequest<'PUT /api/v2/sets/:setNumber'>) {
+  const e = req.input;
+  if (
+    e.quantity === undefined &&
+    e.quantity_delta === undefined &&
+    e.purchase_price === undefined &&
+    e.condition === undefined
+  ) {
+    failDomain('invalid', 'acquisition_fields');
+  }
+  // The response carries the total quantity AFTER the change: a decrease capped
+  // at 0 yields a different number than the one sent.
+  const r = await d.sets.changeSet(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
+  return { ...(r || {}) };
+}
+
+export function buildSetsRouter(d: SetsDeps) {
   const router = contractRouter('/api/v2', accessGuards(d));
 
   // ── Fixed paths BEFORE the paths with :setNumber ─────────────────────────────
@@ -69,40 +104,8 @@ export function buildSetsRouter(
     return { set };
   });
 
-  router.endpoint('POST /api/v2/sets', async req => {
-    const e = req.input;
-    // A job fetches catalog, image and market price; the response says so with `supplement`.
-    const r = await d.sets.acquireSet({
-      requester: req.apiUser.user_id,
-      ownerWish: e.owner_user_id,
-      setNumber: e.set_number,
-      quantity: e.quantity ?? 1,
-      purchasePrice: e.purchase_price ?? null,
-      condition: e.condition?.toUpperCase() ?? null,
-      storage: e.storage ?? null,
-      recordedAt: e.date ?? null,
-      currency: e.currency ?? null,
-      strict: true,
-    });
-    const { owner: _owner, ...reply } = r.action === 'added' ? r : { ...r, owner: null };
-    return { ...reply };
-  });
-
-  router.endpoint('PUT /api/v2/sets/:setNumber', async req => {
-    const e = req.input;
-    if (
-      e.quantity === undefined &&
-      e.quantity_delta === undefined &&
-      e.purchase_price === undefined &&
-      e.condition === undefined
-    ) {
-      failDomain('invalid', 'acquisition_fields');
-    }
-    // The response carries the total quantity AFTER the change: a decrease capped
-    // at 0 yields a different number than the one sent.
-    const r = await d.sets.changeSet(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
-    return { ...(r || {}) };
-  });
+  router.endpoint('POST /api/v2/sets', req => postSets(d, req));
+  router.endpoint('PUT /api/v2/sets/:setNumber', req => putSets(d, req));
 
   /** By default in the whole WRITE scope. */
   router.endpoint('DELETE /api/v2/sets/:setNumber', async req => {
