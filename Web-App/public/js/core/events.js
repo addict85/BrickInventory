@@ -9,7 +9,8 @@
  * @property {undefined} secondFactorRequired  Admin without a second factor: only its setup is allowed
  * @property {undefined} setsChanged      Sets differ from what is shown (import finished or aborted)
  * @property {undefined} stockChanged   Sets, parts and figures differ from what is shown (restore)
- * @property {{ restore?: boolean } | undefined} collectionLoad  Reload the collection (restore: at the same spot)
+ * @property {{ restore?: boolean, filterOnly?: boolean } | undefined} collectionLoad  Reload the collection (restore: at the
+ *   same spot; filterOnly: only the list changed, the metrics stay)
  * @property {undefined} metricsLoad    only the metrics above the collection
  * @property {undefined} collectionDraw   redraw without a fetch (view switched)
  * @property {undefined} financesLoad      Reload finances (purchase or inventory changed)

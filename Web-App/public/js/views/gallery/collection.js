@@ -18,10 +18,13 @@ import { showFirstSteps } from '../../components/first-steps.js';
 import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
+import { isGuest } from '../../core/share-mode.js';
 
 /** @typedef {import('../../core/state.js').Tile} Tile */
 const collectionState = viewState(() => ({
   page: 1,
+  /** The next keyset page's cursor (sorts by added date or value); null: paged by number, or the end. */
+  cursor: /** @type {string | null} */ (null),
   done: false,
   loadingMore: false,
   total: 0,
@@ -42,26 +45,41 @@ const tileClass = () => (currentView() === 'list' ? 'sgrid set-rows' : 'sgrid');
 
 /**
  * Takes over the condition aggregate from the server: recomputing it locally used the most recently
- * recorded entry and showed "new" for [U, N] instead of "used".
+ * recorded entry and showed "new" for [U, N] instead of "used". Only that set's tile or row is redrawn.
  * @param {Partial<Tile> | null | undefined} agg
  */
 function applySetAggregate(agg) {
   if (!agg?.set_number) return;
   const before = gallerySets;
   setGallerySets(gallerySets.map(s => (s.set_number === agg.set_number ? { ...s, ...agg } : s)));
-  if (gallerySets !== before) renderGallery();
+  if (gallerySets === before) return;
+  const set = gallerySets.find(s => s.set_number === agg.set_number);
+  const old = G('gallery')?.querySelector(`:is(.sc, tr)[data-arg="${CSS.escape(agg.set_number)}"]`);
+  if (!set || !old) {
+    renderGallery();
+    return;
+  }
+  insertHtml(old, 'afterend', old.matches('.sc') ? gridCard(set) : tableRow(set));
+  old.remove();
+  observeLazyImages(G('gallery'));
 }
 // The server filters and sorts; searching the loaded pages only searched those.
 const GAL_PAGE_SIZE = 60;
 const galleryGuard = loadGuard();
 
+// The sorts the server pages by keyset (src/sets/read.ts keysetOf): a deep page then costs as much as the
+// first, and only the first one counts. A share's guest route takes no cursor: it pages by number.
+const KEYSET_SORTS = new Set(['', 'added_desc', 'added_asc', 'value_desc', 'value_asc', 'pnl_desc', 'pnl_asc']);
+const byKeyset = () => !isGuest() && KEYSET_SORTS.has(G('gsort')?.value ?? '');
+
 /**
- * Current filter and sort values as query parameters.
- * @param {number} page
+ * Current filter and sort values as query parameters; `cursor` (keyset sorts) replaces the page number.
+ * @param {number} page @param {string | null} [cursor]
  */
-function galleryParams(page, pageSize = GAL_PAGE_SIZE) {
+function galleryParams(page, pageSize = GAL_PAGE_SIZE, cursor = null) {
   const p = new URLSearchParams();
-  p.set('page', String(page));
+  if (cursor !== null) p.set('cursor', cursor);
+  else p.set('page', String(page));
   p.set('page_size', String(pageSize));
   const q = G('gs')?.value?.trim();
   if (q) p.set('search', q);
@@ -74,12 +92,20 @@ function galleryParams(page, pageSize = GAL_PAGE_SIZE) {
   return p.toString();
 }
 
+/** The next page's address: after the cursor, or the next page number. */
+const nextPageQuery = () =>
+  collectionState.cursor !== null
+    ? galleryParams(0, GAL_PAGE_SIZE, collectionState.cursor)
+    : galleryParams(collectionState.page + 1);
+
 async function loadGalleryMore() {
   if (collectionState.loadingMore || collectionState.done) return;
   collectionState.loadingMore = true;
   const gen = galleryGuard.current();
   try {
-    const d = await galleryGuard.whenCurrent(api('GET', `/v2/sets?${galleryParams(collectionState.page + 1)}`));
+    const d = await galleryGuard.whenCurrent(
+      api('GET', `/v2/sets?${nextPageQuery()}`, null, { signal: galleryGuard.signal() }),
+    );
     if (d === undefined) return;
     const batch = d.sets || [];
     if (!batch.length) {
@@ -87,8 +113,11 @@ async function loadGalleryMore() {
       return;
     }
     collectionState.page++;
+    const keyset = collectionState.cursor !== null;
+    if (keyset) collectionState.cursor = d.next_cursor ?? null;
     setGallerySets(gallerySets.concat(batch));
-    if (gallerySets.length >= (collectionState.total || 0)) collectionState.done = true;
+    if (gallerySets.length >= (collectionState.total || 0) || (keyset && collectionState.cursor === null))
+      collectionState.done = true;
     appendGallery(batch);
     showCount();
     kickGallerySentinel(); // see explanation there
@@ -156,10 +185,28 @@ function bindGallerySentinel() {
   }
 }
 
+/** The server names the themes: gallerySets only holds the pages loaded so far. @param {unknown} themes */
+function showThemes(themes) {
+  const themeEl = G('gtheme');
+  if (themeEl && Array.isArray(themes)) {
+    const current = themeEl.value;
+    setHtml(
+      themeEl,
+      html`${html`<option value="">${tRaw('gallery.filter.all')}</option>`}${themes.map(th => html`<option value="${th}"${th === current ? ' selected' : ''}>${th}</option>`)}`,
+    );
+    themeEl.value = current;
+  }
+  if (themeEl && !themeEl._bound) {
+    themeEl._bound = true;
+    themeEl.addEventListener('change', () => loadGallery({ filterOnly: true }));
+  }
+}
+
 /**
  * restore=true reloads the scrolled depth in one request (capped at 500); restarting at page 1 jumped to
- * the top and the sentinel never fired again.
- * @param {{restore?: boolean}} [opts]
+ * the top and the sentinel never fired again. filterOnly: search, sort, theme or storage location changed,
+ * which the metrics do not depend on (they follow the account choice and the stock).
+ * @param {{restore?: boolean, filterOnly?: boolean}} [opts]
  */
 async function loadGallery(opts = {}) {
   showFilterNumber();
@@ -180,7 +227,11 @@ async function loadGallery(opts = {}) {
   collectionState.done = true;
   collectionState.loadingMore = false;
   const hadList = gallerySets.length > 0;
-  const d = await galleryGuard.whenCurrent(api('GET', `/v2/sets?${galleryParams(1, fetchSize)}`));
+  if (!opts.filterOnly) loadStats();
+  const keyset = byKeyset();
+  const d = await galleryGuard.whenCurrent(
+    api('GET', `/v2/sets?${galleryParams(1, fetchSize, keyset ? '' : null)}`, null, { signal: galleryGuard.signal() }),
+  );
   if (d === undefined) return;
   if (listLoadError(gal, d, { again: 'loadGallery', keep: hadList })) {
     if (hadList) renderGallery();
@@ -191,27 +242,14 @@ async function loadGallery(opts = {}) {
   collectionState.total = d.total ?? gallerySets.length;
   // Align the page counter with the amount actually fetched, so the next page starts at the right offset.
   collectionState.page = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
-  collectionState.done = gallerySets.length >= collectionState.total;
+  collectionState.cursor = keyset ? (d.next_cursor ?? null) : null;
+  collectionState.done = gallerySets.length >= collectionState.total || (keyset && !d.next_cursor);
   bindGallerySentinel();
   // If the first page doesn't fill the screen, there would never be a scroll event.
   requestAnimationFrame(maybeLoadMoreGallery);
 
-  // The server names the themes: gallerySets only holds the pages loaded so far.
-  const themeEl = G('gtheme');
-  if (themeEl && Array.isArray(d.themes)) {
-    const current = themeEl.value;
-    setHtml(
-      themeEl,
-      html`${html`<option value="">${tRaw('gallery.filter.all')}</option>`}${d.themes.map(th => html`<option value="${th}"${th === current ? ' selected' : ''}>${th}</option>`)}`,
-    );
-    themeEl.value = current;
-  }
-  if (themeEl && !themeEl._bound) {
-    themeEl._bound = true;
-    themeEl.addEventListener('change', () => loadGallery());
-  }
+  showThemes(d.themes);
   renderGallery();
-  loadStats();
   // Jump back only after drawing, or the short document clips the position.
   if (scrollY != null) requestAnimationFrame(() => window.scrollTo({ top: scrollY, behavior: 'instant' }));
 }
@@ -259,7 +297,7 @@ async function sortSets(field) {
   const sel = G('gsort');
   const [first, second] = COLUMNS_SORT[field];
   sel.value = sel.value === first ? second : first;
-  await loadGallery();
+  await loadGallery({ filterOnly: true });
   /** @type {HTMLElement | null} */ (
     document.querySelector(`#gallery [data-click="sortSets"][data-arg="${field}"]`)
   )?.focus();
@@ -299,9 +337,9 @@ atPhoneSwitch(showViewToggle);
 // Debounced: every keystroke reloads and rebuilds the grid.
 G('gs').addEventListener('input', () => {
   clearTimeout(G('gs')._t);
-  G('gs')._t = setTimeout(loadGallery, 250);
+  G('gs')._t = setTimeout(() => loadGallery({ filterOnly: true }), 250);
 });
-G('gsort').addEventListener('change', () => loadGallery());
+G('gsort').addEventListener('change', () => loadGallery({ filterOnly: true }));
 
 // CSV template with German column names in German (the importer reads both) and examples.
 G('btn-set-csv-template').onclick = e => {
@@ -317,14 +355,9 @@ G('btn-set-csv-template').onclick = e => {
 };
 
 // Other modules report that the inventory has changed; reloading happens here.
-subscribe('setsChanged', () => {
-  loadGallery();
-  loadStats();
-});
-subscribe('stockChanged', () => {
-  loadGallery();
-  loadStats();
-});
+// loadGallery() loads the metrics along; a second loadStats() here asked for them twice per change.
+subscribe('setsChanged', () => loadGallery());
+subscribe('stockChanged', () => loadGallery());
 subscribe('collectionLoad', o => loadGallery(o));
 subscribe('metricsLoad', () => loadStats());
 subscribe('collectionDraw', () => renderGallery());
