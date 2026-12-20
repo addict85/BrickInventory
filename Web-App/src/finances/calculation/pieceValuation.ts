@@ -6,7 +6,7 @@ import { asIds, type Viewer } from '../../household';
 import { hasPrice, marketPriceFrom } from '../../catalog';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
 import { parallelLimit, priceFromStock, partKey, type RowSeen, type Scope, type PriceData } from './prices';
-import { loadBlNumbersBefore } from './blLookup';
+import { blColorResolver, loadBlNumbersBefore } from './blLookup';
 import { preloadPartPrices, preloadMinifigPrices } from './piecePrices';
 import { countFlagged } from './queries';
 import { NO_COLOR, conditionOf } from '../../contract/input';
@@ -275,6 +275,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
   const blNumber = (p: repo.ManualPart) => String(p.bl_part_number || p.part_number);
   await loadBlNumbersBefore(k, manualParts.map(blNumber));
   const acqByPart = await loadManualAcquisitions(k, uids, 'part', currency);
+  const colorOf = await blColorResolver(k);
   const partStock = await preloadPartPrices(
     k,
     manualParts.map(p => ({
@@ -282,13 +283,14 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
       rbColorId: p.color_id ?? NO_COLOR,
     })),
     currency,
+    colorOf,
   );
   const isMissing: Item[] = [];
 
   const tasks = manualParts.map(part => async () => {
     const key = `${part.part_number}|${part.color_id ?? NO_COLOR}`;
     const acqs = acqByPart.get(`${part.user_id}|${key}`) || [];
-    const stockKey = await partKey(k, blNumber(part), part.color_id ?? NO_COLOR);
+    const stockKey = await partKey(k, blNumber(part), part.color_id ?? NO_COLOR, colorOf);
     const tracker = rowTracker();
     const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond => {
       const p = priceFromStock(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);

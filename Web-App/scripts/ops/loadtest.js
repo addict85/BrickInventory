@@ -202,20 +202,22 @@ async function seed() {
     [USER.id],
   );
 
-  // Manual parts with a purchase each, for the latency run only: the data export writes one line per
-  // purchase. The cost budget counts statements of the collection it was measured on.
-  if (LATENCY) {
-    await db.run(
-      `INSERT INTO parts (user_id, part_number, color_id, source)
-       SELECT DISTINCT $1::int, part_number, color_id, 'manual' FROM part_color_catalog ON CONFLICT DO NOTHING`,
-      [USER.id],
-    );
-    await db.run(
-      `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price)
-       SELECT $1, part_number, color_id, 1 + (color_id % 5), 0.05 + (color_id % 40) / 100.0 FROM part_color_catalog`,
-      [USER.id],
-    );
-  }
+  // Manual parts with a purchase each: the data export writes one line per purchase, and GuV and overview
+  // value every manual part. Without them a statement per part would never show in the cost budget; outside
+  // the latency run 200 are enough for that and keep the concurrent run comparable with earlier ones.
+  await db.run(
+    `INSERT INTO parts (user_id, part_number, color_id, source)
+     SELECT $1::int, part_number, color_id, 'manual' FROM part_color_catalog
+      ORDER BY part_number, color_id LIMIT $2
+     ON CONFLICT DO NOTHING`,
+    [USER.id, LATENCY ? null : 200],
+  );
+  await db.run(
+    `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price)
+     SELECT $1, part_number, color_id, 1 + (color_id % 5), 0.05 + (color_id % 40) / 100.0
+       FROM parts WHERE user_id = $1 AND source = 'manual'`,
+    [USER.id],
+  );
 
   // Market prices per condition — without them the finance endpoints compute on nothing.
   await db.run(

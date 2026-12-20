@@ -67,10 +67,19 @@ async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
  * is not readable: with the Rebrickable color the price of another part would come back. */
 export async function resolveBlColorId(k: FinancesContext, rbColorId: number): Promise<number | null> {
   if (rbColorId == null || rbColorId === NO_COLOR) return 0;
+  return (await blColorResolver(k))(rbColorId);
+}
+
+/** The chart read once for a whole valuation: an empty chart is not remembered across requests (see
+ * colorChart), so asking per part would read the table once per part. */
+export async function blColorResolver(k: FinancesContext): Promise<(rbColorId: number) => number | null> {
   const memo = await attempts('prices:color-map', colorChart(k));
-  if (!memo.ok) return null;
-  const hits = memo.value.get(Number(rbColorId));
-  return hits != null ? Number(hits) : rbColorId;
+  return rbColorId => {
+    if (rbColorId == null || rbColorId === NO_COLOR) return 0;
+    if (!memo.ok) return null;
+    const hits = memo.value.get(Number(rbColorId));
+    return hits != null ? Number(hits) : rbColorId;
+  };
 }
 
 // Without translation BrickLink answers RB numbers with 404. One source
