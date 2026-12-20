@@ -79,7 +79,7 @@ style:
     # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay in
     # core-data and its area modules, core-network and core-contract, so areas and state work on domain types.
     active: true
-    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**', '**/core-data-parts/**',
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**',
       '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
       '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:

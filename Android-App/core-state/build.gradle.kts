@@ -31,7 +31,6 @@ dependencies {
     // The area repositories without Hilt (test<Name>Repository), for the tests here and in every feature.
     testFixturesApi(testFixtures(project(":core-data-account")))
     testFixturesApi(testFixtures(project(":core-data-collection")))
-    testFixturesApi(testFixtures(project(":core-data-parts")))
     // The outbox's report to the screens (testStockReconciliation).
     testFixturesApi(testFixtures(project(":core-data-sync")))
     // Sessions and the sign-out fake build on their own coroutines.

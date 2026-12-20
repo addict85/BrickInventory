@@ -143,8 +143,8 @@ Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
   `core-auth` und `core-data` (`data.repository`, `data.session`) prüft zusätzlich pitest
-  mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`, `-collection`,
-  `-parts`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
+  mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`,
+  `-collection`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
   Reihenfolge liegen in `data.repository` und werden dort mutiert.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.

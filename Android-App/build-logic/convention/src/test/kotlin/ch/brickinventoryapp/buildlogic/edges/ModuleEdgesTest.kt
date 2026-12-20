@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Who maps the wire format, as the violation names them (sorted). */
-private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-parts, core-data-share, core-data-sync"
+private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-share, core-data-sync"
 
 /**
  * Table tests for the graph rule: each row plants one edge and names the violation it must yield
@@ -29,7 +29,7 @@ private const val WIRE = "core-data, core-data-account, core-data-collection, co
  *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
  *   m) reverseTest without `&& k.after !in implemented` → red „the data layer's area modules know only the base“
  *      (19.12.2026, seen red: a sibling's test fixtures counted as reversed). Not run separately, by the same
- *      branches as above: core-data-collection added to cores["core-data-parts"] or core-data-parts to
+ *      branches as above: core-data-collection added to cores["core-data-account"] or core-data-account to
  *      cores["core-data"] → red there; an area module removed from `implemented` → red „a test with core-data-api
  *      reaches core-data through Hilt“; one removed from depthCores → red „no area knows network, vault or data layer“
  *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
@@ -66,19 +66,19 @@ class ModuleEdgesTest {
         // core-state builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
         edge("core-data", "core-state", "testImplementation") to
             "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
-        edge("core-data-parts", "core-state", "testImplementation") to
-            "core-data-parts tests with core-state, which builds on core-data-parts: the test belongs in core-state",
+        edge("core-data-account", "core-state", "testImplementation") to
+            "core-data-account tests with core-state, which builds on core-data-account: the test belongs in core-state",
     ))
 
     @Test
     fun `the data layer's area modules know only the base`() = assertRows(listOf(
-        edge("core-data-parts", "core-data") to null,
-        edge("core-data-parts", "core-data-collection") to "layering of the core modules: core-data-parts depends on core-data-collection",
-        edge("core-data", "core-data-parts") to "layering of the core modules: core-data depends on core-data-parts",
-        edge("core-data-collection", "core-data-parts", "testImplementation") to null,
+        edge("core-data-account", "core-data") to null,
+        edge("core-data-account", "core-data-collection") to "layering of the core modules: core-data-account depends on core-data-collection",
+        edge("core-data", "core-data-account") to "layering of the core modules: core-data depends on core-data-account",
+        edge("core-data-collection", "core-data-account", "testImplementation") to null,
         edge("core-data-account", "core-data", "testImplementation") to null,
-        edge("core-data", "core-data-parts", "testImplementation") to
-            "core-data tests with core-data-parts, which builds on core-data: the test belongs in core-data-parts",
+        edge("core-data", "core-data-account", "testImplementation") to
+            "core-data tests with core-data-account, which builds on core-data: the test belongs in core-data-account",
         edge("core-data-sync", "core-data-collection", "testFixturesImplementation") to null,
     ))
 
@@ -109,7 +109,7 @@ class ModuleEdgesTest {
         edge("feature-parts", "core-security") to "feature-parts depends on core-security, which lies below the state",
         edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
         edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",
-        edge("feature-parts", "core-data-parts") to "feature-parts depends on core-data-parts, which lies below the state",
+        edge("feature-parts", "core-data-collection") to "feature-parts depends on core-data-collection, which lies below the state",
         edge("feature-parts", "core-data-api") to null,
     ))
 

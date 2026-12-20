@@ -32,10 +32,9 @@ object ModuleEdges {
         // The base: clients, Retrofit interfaces, token, session, caches and the rules every repository shares.
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline"),
         // The area repositories on the base; none knows another, and the base knows none (what two share lies in
-        // core-data). Catalogue and finances live in core-data-collection: both read the sets' stock.
+        // core-data). Catalogue, finances and parts live in core-data-collection: all read the same stock.
         "core-data-account" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-offline", "core-data"),
         "core-data-collection" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-offline", "core-data"),
-        "core-data-parts" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
         // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
         "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data"),
         // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
@@ -65,6 +64,7 @@ object ModuleEdges {
     val mergedStems: Map<String, Set<String>> = mapOf(
         "core-resources" to setOf("log"),
         "core-ui-shell" to setOf("navigation", "uiauth"),
+        "core-data-collection" to setOf("dataparts"),
     )
 
     /**
@@ -73,7 +73,7 @@ object ModuleEdges {
      * Hilt in the app brings the implementation.
      */
     val depthCores: Set<String> = setOf(
-        "core-network", "core-security", "core-offline", "core-data", "core-data-account", "core-data-collection", "core-data-parts",
+        "core-network", "core-security", "core-offline", "core-data", "core-data-account", "core-data-collection",
         "core-data-sync", "core-data-share",
     )
 
@@ -83,7 +83,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-resources", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data",
-        "core-data-account", "core-data-collection", "core-data-parts", "core-data-sync", "core-data-share", "core-services", "core-state",
+        "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services", "core-state",
     )
 
     /**
@@ -97,7 +97,7 @@ object ModuleEdges {
         if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
 
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
-    val wireMarker: Set<String> = setOf("core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-share", "core-data-sync")
+    val wireMarker: Set<String> = setOf("core-data", "core-data-account", "core-data-collection", "core-data-share", "core-data-sync")
 
     private val uisPlugins = setOf("brickinventory.android.compose", "brickinventory.android.feature", "kotlin.compose")
 
@@ -148,7 +148,7 @@ object ModuleEdges {
      * its area modules through Hilt, even without a Gradle edge to them.
      */
     private val implemented: Map<String, String> =
-        listOf("core-data", "core-data-account", "core-data-collection", "core-data-parts").associateWith { "core-data-api" }
+        listOf("core-data", "core-data-account", "core-data-collection").associateWith { "core-data-api" }
 
     /** The violations among [edges], each as a sentence; empty if all are allowed. */
     fun violations(edges: Collection<ModuleEdge>): List<String> = edges.mapNotNull { k ->
@@ -175,7 +175,7 @@ object ModuleEdges {
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
     val implementations: Set<String> = setOf(
-        "core-data", "core-data-account", "core-data-collection", "core-data-parts", "core-data-sync", "core-data-share", "core-services", "core-network",
+        "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services", "core-network",
         "core-security", "core-offline",
     )
 
