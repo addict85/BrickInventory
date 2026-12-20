@@ -74,7 +74,6 @@ function setDetailHtml(sn, acqs) {
     : '';
 
   const left = html`${priceRow}${pnlRow}`;
-  setHtml(G('m-sparkline-content'), html`<span class="text-small">${tRaw('common.loading')}</span>`);
   // The catalog's counts (the set as sold), unlike the owned pieces in the tiles above.
   const right = html`<dl>
     ${acqRows}
@@ -187,7 +186,9 @@ function emptyDialog(sn) {
   setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
   setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
   // The previous set's chart would otherwise stay visible until this set's history arrives.
-  for (const id of ['m-sparkline-content', 'm-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  for (const id of ['m-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  // .chart-pending holds the curve's height until the history arrives (styles.css).
+  setHtml(G('m-sparkline-content'), html`<span class="text-small chart-pending">${tRaw('common.loading')}</span>`);
   const alertFold = document.getElementById('m-alert-fold');
   if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
   for (const id of ['m-alert-summary', 'm-instr-count']) if (G(id)) G(id).textContent = '';

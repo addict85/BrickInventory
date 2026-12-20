@@ -2,9 +2,9 @@
   "ci": {
     "collect": {
       "url": [
-        "http://localhost:3000/#/sammlung",
-        "http://localhost:3000/#/finanzen",
-        "http://localhost:3000/#/set/91126-1"
+        "http://localhost:3000/?page=gallery#/sammlung",
+        "http://localhost:3000/?page=finances#/finanzen",
+        "http://localhost:3000/?page=set-detail#/set/91126-1"
       ],
       "numberOfRuns": 3,
       "settings": {
