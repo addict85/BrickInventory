@@ -784,6 +784,8 @@ window.I18N_IT = {
   'settings.rb_list_hint':
     'Esporta tutti i set nel formato elenco di Rebrickable (colonne «Set Number,Quantity») per importarli su Rebrickable in «My Sets → Add via List».',
   'settings.data_export_title': 'Esporta dati',
+  'settings.data_export_empty':
+    'Ancora niente da esportare: collezione, lista dei desideri e avvisi di prezzo sono vuoti.',
   'settings.wanted_rb': 'Cerca quelli non risolti tramite Rebrickable',
   'settings.wanted_read': 'articoli nel file',
   'settings.wanted_preview_only': 'anteprima, non è stato scritto nulla',
