@@ -55,9 +55,6 @@ export async function putInTrash(
   return repo.createEntry(k.db, userId, kind, number, kind === 'teil' ? colorId : null, name, rows);
 }
 
-/** Individual purchases of a set that a quantity reduction removed: the inventory row stays, hence an
- * entry without a `sets` row. Restoring puts the quantities back (restorePurchases).
- * @param rows per purchase the whole row, `quantity` = the removed quantity */
 /** "Delete everything" of one account (its own rows, never the viewing scope): a few set-based statements in
  * the caller's transaction instead of one savepoint per item. Each item still gets its own entry, so each
  * can be restored on its own. */
@@ -71,6 +68,9 @@ export async function trashEverything(k: InventoryContext, uid: number) {
   };
 }
 
+/** Individual purchases of a set that a quantity reduction removed: the inventory row stays, hence an
+ * entry without a `sets` row. Restoring puts the quantities back (restorePurchases).
+ * @param rows per purchase the whole row, `quantity` = the removed quantity */
 export async function putPurchasesInTrash(
   k: InventoryContext,
   userId: number,

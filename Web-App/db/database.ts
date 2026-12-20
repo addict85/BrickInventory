@@ -144,7 +144,6 @@ export interface Db extends DbInterface, Access<Db> {
 
 // SQL goes to PostgreSQL unchanged.
 
-/** Pool of the runtime role and, if configured, of the system roles. */
 /** Splits the process budget `total` over the runtime pool and `beside` pools of the system roles. The
  * system frames are short (sign-in tables, job bookkeeping), so each gets a fifth, at least 2; the runtime
  * role carries the requests and keeps the rest. Together they never exceed `total` (from 6 up). */
@@ -156,6 +155,7 @@ function poolShares(total: number, beside: number): { runtime: number; system: n
 
 const withMax = (c: PoolConfig, max: number): PoolConfig => ({ ...c, max, min: Math.min(c.min ?? 0, max) });
 
+/** Pool of the runtime role and, if configured, of the system roles. */
 function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool: Pool } {
   const shares = poolShares(k.pool.max ?? DEFAULT_POOL, (k.system ? 1 : 0) + (k.systemWeb ? 1 : 0));
   // Pipeline: query() sends BEGIN with context, query and COMMIT at once, one round trip instead of three.
@@ -394,8 +394,6 @@ function newSpace(r: Frame, access: Db, counter: { savepoints: number }): Connec
   return slot;
 }
 
-/** An access to the database with a pool of its own. The pool is created here, not
- * on import: whoever knows the address calls the factory. */
 /** Whether the given pool's current_user already lifts row-level security on `public.sets`
  *  (superuser, BYPASSRLS or ownership) — the shared check behind systemFrameActs/escapesRowSecurity. */
 async function liftsRowSecurity(pool: Pool): Promise<boolean> {
@@ -439,6 +437,8 @@ async function settingOpensAccount(pool: Pool): Promise<boolean> {
   }
 }
 
+/** An access to the database with a pool of its own. The pool is created here, not
+ * on import: whoever knows the address calls the factory. */
 export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
