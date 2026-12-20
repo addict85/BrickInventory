@@ -129,6 +129,13 @@
       "sunset": "2027-12-31",
       "since": "2026-12-15",
       "why": "GET /api/v2/catalog/bricklink: no current client calls it, every set row carries its bricklink link; kept for released clients until API version 3."
+    },
+    {
+      "id": "start-password-in-data",
+      "removeAfter": "2.0.0",
+      "sunset": "2027-06-30",
+      "since": "2026-12-20",
+      "why": "The first admin's start password lay in data/admin-startpasswort.txt; the next start moves it to keys/start-password, and the backup leaves the old place out."
     }
   ]
 }

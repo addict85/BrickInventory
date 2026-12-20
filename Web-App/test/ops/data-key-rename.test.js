@@ -15,6 +15,8 @@
  *      (exit 1, no new key)
  *   F  in data-key-location.sh the fallback to ./schluessel deleted → red: “a rotation
  *      in the old folder …” (keys/data-key is missing)
+ *   G  (20.12.2026) the start-password folder not created → red: “an old datenschluessel is
+ *      renamed …” (start-password missing in the listing)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -67,7 +69,7 @@ test('an old datenschluessel is renamed to data-key, byte for byte, never replac
   assert.equal(r.status, 0, r.stderr);
   assert.equal(fs.readFileSync(at('keys', 'data-key'), 'utf8'), current);
   assert.equal(fs.readFileSync(at('keys', 'data-key.old'), 'utf8'), previous);
-  assert.deepEqual(fs.readdirSync(at('keys')).sort(), ['data-key', 'data-key.old']);
+  assert.deepEqual(fs.readdirSync(at('keys')).sort(), ['data-key', 'data-key.old', 'start-password']);
   assert.equal(run().status, 0, 'a second start');
   assert.equal(fs.readFileSync(at('keys', 'data-key'), 'utf8'), current);
 });

@@ -120,8 +120,8 @@ Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 - **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; vorher
   `Web-App/docs/ops/UPGRADE.md` lesen.
 
-Das Startpasswort des Kontos `admin` steht in `data/admin-startpasswort.txt` (nur für den
-Dienst lesbar; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
+Das Startpasswort des Kontos `admin` steht in `keys/start-password/admin.txt` (nur für den
+Dienst lesbar, ausserhalb der Sicherung von `data/`; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
 Anmeldung geändert werden; danach verschwindet die Datei. Einzelheiten, Sicherung und
 alle Variablen: [`Web-App/README.md`](Web-App/README.md).
 

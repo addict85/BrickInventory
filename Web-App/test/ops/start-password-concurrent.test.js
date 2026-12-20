@@ -7,6 +7,8 @@
  *   A  writeStartPassword() (src/account/credentials/startPassword.ts) again as rmSync + writeFileSync
  *      with flag 'wx' on the target file → red: “all processes write the file” (EEXIST)
  *   B  writeFileSync directly on the target file with flag 'w' → red: “the symlink redirects nothing”
+ *   C  (20.12.2026) moveLegacyStartPassword() leaves data/admin-startpasswort.txt or overwrites a newer
+ *      file → red: “a start password from data/ moves once …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -51,7 +53,7 @@ test('all processes write the file', async () => {
     );
   const file = _req('src/account/credentials/startPassword.js').startPasswordFile();
   assert.match(fs.readFileSync(file, 'utf8'), /^admin\np\d-\d+\n$/);
-  const remainders = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith('admin-startpasswort.txt.'));
+  const remainders = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith('admin.txt.'));
   assert.deepEqual(remainders, [], 'no half-written files stay behind');
 });
 
@@ -66,4 +68,19 @@ test('the symlink redirects nothing', () => {
   assert.equal(fs.readFileSync(foreign, 'utf8'), 'unberuehrt');
   assert.equal(fs.lstatSync(file).isSymbolicLink(), false);
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+});
+
+test('a start password from data/ moves once and never over a newer one', () => {
+  const s = _req('src/account/credentials/startPassword.js');
+  const legacy = path.join(root, 'data', 'admin-startpasswort.txt');
+  fs.mkdirSync(path.dirname(legacy), { recursive: true });
+  fs.rmSync(s.startPasswordFile(), { force: true });
+  fs.writeFileSync(legacy, 'admin\nvon-frueher\n', { mode: 0o600 });
+  s.moveLegacyStartPassword();
+  assert.equal(fs.readFileSync(s.startPasswordFile(), 'utf8'), 'admin\nvon-frueher\n');
+  assert.equal(fs.existsSync(legacy), false, 'the copy in data/ is gone');
+  fs.writeFileSync(legacy, 'admin\nnoch-aelter\n');
+  s.moveLegacyStartPassword();
+  assert.equal(fs.readFileSync(s.startPasswordFile(), 'utf8'), 'admin\nvon-frueher\n', 'the newer file stays');
+  assert.equal(fs.existsSync(legacy), false);
 });

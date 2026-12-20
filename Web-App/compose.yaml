@@ -234,8 +234,8 @@ services:
   # On the first start loads the base schema with the first administrator, then
   # on every `up` the open migrations, and ends. Only this service knows the
   # migration role's password; app and jobs wait for it. The first
-  # administrator's start password then lies in ./data (log:
-  # `docker compose logs migration`). No way out: db-net only.
+  # administrator's start password then lies in ./keys/start-password, out of the
+  # backup of ./data (log: `docker compose logs migration`). No way out: db-net only.
   migration:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -258,10 +258,14 @@ services:
     depends_on:
       db-roles:
         condition: service_completed_successfully
+      keys:
+        condition: service_completed_successfully
       data-permissions:
         condition: service_completed_successfully
     volumes:
       - ${APP_DATA_DIR:-./data}:/app/data
+      # Only this subfolder of the key folder, created by `keys`; never the data key itself.
+      - ${DATA_KEY_DIR:-./keys}/start-password:/app/keys/start-password
     environment:
       PGUSER: brickinventory_migration
       PGPASSWORD_FILE: /run/secrets/db_migration_password

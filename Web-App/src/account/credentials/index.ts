@@ -4,7 +4,7 @@
 export { HashOverload, sizeBcrypt } from './hashLimit';
 export { DUMMY_HASH, hashPassword, hashPasswordImmediately, needsNewHash, passwordFitsEvenly } from './passwordHash';
 export { PASSWORD_MIN_CHARS, passwordLack, passwordToShort } from './passwordRule';
-export { removeStartPassword, writeStartPassword } from './startPassword';
+export { moveLegacyStartPassword, removeStartPassword, writeStartPassword } from './startPassword';
 export {
   MAX_ATTEMPTS,
   approveLogin,

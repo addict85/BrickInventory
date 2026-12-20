@@ -40,6 +40,8 @@ export const MINIFIG_IMAGES_DIR = path.join(IMAGES_DIR, 'minifigs');
 // Shared instructions; own ones in uploads/.
 export const INSTRUCTIONS_DIR = path.join(DATA_DIR, 'instructions');
 export const PDF_JOB_DIR = path.join(DATA_DIR, 'pdf-jobs');
+/** The first admin's start password: beside the data key, outside every backup of data/. */
+export const START_PASSWORD_DIR = path.join(APP_ROOT, 'keys', 'start-password');
 /** Data exports between their transaction and the download; the backup leaves it out. */
 export const EXPORT_TMP_DIR = path.join(DATA_DIR, 'export-tmp');
 /** The image proxy's copies of CDN images; not served directly. */

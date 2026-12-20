@@ -294,7 +294,7 @@ wirklich gebraucht wird.
 <a id="migrationsrolle"></a>
 **Migrationsrolle:** Nur der Dienst `migration` kennt ihr Passwort; er spielt
 beim ersten Start das Grundschema samt erstem Verwalter ein (Startpasswort in
-`docker compose logs migration` und `data/admin-startpasswort.txt`), danach
+`docker compose logs migration` und `keys/start-password/admin.txt`), danach
 offene Migrationen, und endet. `app` und `jobs` warten auf ihn und starten
 nicht, solange Migrationen offen sind. Eine ältere Installation stellt mit
 `sh scripts/ops/separate-roles.sh` um (wiederholbar). Prüfen:
@@ -564,6 +564,21 @@ Ausweichnamen und bleiben.
 
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+
+<a id="startpasswort-ort"></a>
+- **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
+  Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,
+  damit keine Sicherung von `data/` ein gültiges Verwalterpasswort trägt. Der Dienst `keys` legt den
+  Ordner an, `migration` hängt nur ihn beschreibbar ein und verschiebt eine alte Datei aus `data/`
+  beim nächsten Start; `backup.sh` lässt den alten Ort aus. Eine **eigene Compose-Datei** ergänzt
+  beim Migrationsdienst `- ${DATA_KEY_DIR:-./keys}/start-password:/app/keys/start-password` und die
+  Abhängigkeit von `keys`; sonst bleibt die alte Datei liegen (der Start warnt). Ohne Docker liegt
+  der Ordner unter `keys/` neben `data/`.
+<a id="datenexport-schranke"></a>
+- **Datenexport mit Schranke (Dezember 2026):** `GET /api/v2/settings/export/data` läuft je Konto
+  einmal (sonst 429) und auf der Instanz höchstens zweimal gleichzeitig (sonst 503 mit
+  `Retry-After`). Das Archiv entsteht in `data/export-tmp` und wird nach dem Senden gelöscht;
+  `backup.sh` lässt den Ordner aus.
 
 <a id="anmeldetabellen-funktionen"></a>
 - **Anmeldetabellen nur über Funktionen (Dezember 2026, Migrationen 0170–0172):** Sitzungen und
