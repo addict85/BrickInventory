@@ -134,20 +134,27 @@ function resolved(data, name, raw) {
  * @returns {string}
  */
 function buildKotlin(data) {
+  // A token's reasoning stands once, at its first constant; the others point there instead of repeating it.
+  /** @type {Map<string, string>} */
+  const explainedAt = new Map();
   const lines = Object.entries(data.app).map(([name, { design, token }]) => {
     const value = resolved(data, design, data.designs[design])[token];
     if (!value) throw new Error(`design-tokens.json: --${token} does not exist in the theme "${design}"`);
     const hex = value.replace('#', '').toUpperCase();
-    const note = data._notizen?.[token];
-    const kdoc = note
-      ? [
-          '/**',
-          ` * --${token} in the theme "${design}".`,
-          ' *',
-          ...wrap(note, 68).map(line => ` * ${line}`),
-          ' */',
-        ].join('\n')
-      : `/** --${token} in the theme "${design}". */`;
+    const first = explainedAt.get(token);
+    const note = first ? undefined : data._notizen?.[token];
+    if (note) explainedAt.set(token, name);
+    const kdoc = first
+      ? `/** --${token} in the theme "${design}"; why: [${first}]. */`
+      : note
+        ? [
+            '/**',
+            ` * --${token} in the theme "${design}".`,
+            ' *',
+            ...wrap(note, 68).map(line => ` * ${line}`),
+            ' */',
+          ].join('\n')
+        : `/** --${token} in the theme "${design}". */`;
     return `${kdoc}\ninternal val ${name} = Color(0xFF${hex})`;
   });
   // The same generalization as in the CSS above.

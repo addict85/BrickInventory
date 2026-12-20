@@ -165,7 +165,8 @@ public class PartsViewModel @Inject constructor(
     /** A manual part that is only deleted once the snackbar ends without „Rückgängig“. */
     public data class ReservedPart(val partNumber: String, val colorId: Int, val owner: Int?, val name: String)
 
-    public val delete: DeletionMark<ReservedPart> = DeletionMark<ReservedPart>(viewModelScope) { v ->
+    // Shared with the detail page's own ViewModel: it marks, the tab below shows „Rückgängig“.
+    public val delete: DeletionMark<ReservedPart> = area.deletions.mark(DELETE_KEY, viewModelScope) { v ->
         val r = repo.deletePart(v.partNumber, v.colorId, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
@@ -185,7 +186,8 @@ public class PartsViewModel @Inject constructor(
         partsState(
             filterValue,
             listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
-            extras.onStart { emit(PartsExtras(none(), none(), none(), none())) }
+            extras.onStart { emit(PartsExtras(none(), none(), none(), none())) },
+            area.compute,
         ),
         delete.value,
         ::withoutReserved,
@@ -205,10 +207,7 @@ public class PartsViewModel @Inject constructor(
 
     // ── List and filter ─────────────────────────────────────────────────────
 
-    /** Everything is there at once; there is no further page. */
-    override fun loadParts(page: Int, debounce: Boolean) {
-        if (page == 1) again.request()
-    }
+    override fun loadParts(): Unit = again.request()
     public fun loadPartsFilters(): Unit = againExtras.request()
     override fun loadPartsColors() { againExtras.request() }
     override fun retryExtras() { againExtras.request() }
@@ -302,6 +301,7 @@ public class PartsViewModel @Inject constructor(
 
     private companion object {
         const val F_FILTER = "teile_filter"
+        const val DELETE_KEY = "manual-part"
         const val SEARCH_PAUSE_MS = 350L
         fun <T> none() = Fetched<T>(null, Load.Data(Unit))
     }

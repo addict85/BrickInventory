@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.datasync
 
 import android.content.Context
+import android.os.Build
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -8,7 +9,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker.Result
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.model.util.DeviceLock
@@ -61,11 +64,20 @@ internal suspend fun outboxResult(locked: () -> Boolean, send: suspend () -> Rec
 internal class WorkManagerPlanner @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : OutboxPlanner {
-    override fun scheduleWork() {
-        val job = OneTimeWorkRequestBuilder<OutboxWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, OutboxWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
-            .build()
+    override fun scheduleWork(userChange: Boolean) {
+        val job = outboxRequest(userChange, Build.VERSION.SDK_INT)
         WorkManager.getInstance(context).enqueueUniqueWork(OutboxWorker.STORED_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, job)
     }
 }
+
+/**
+ * A user's change goes out expedited from Android 12 on, falling back to normal work once the quota is used up.
+ * Not below: there WorkManager runs expedited work as a foreground service, which this app does not have
+ * (no FOREGROUND_SERVICE, INVARIANTEN.md „Keine Vordergrunddienste“).
+ */
+internal fun outboxRequest(userChange: Boolean, sdk: Int): OneTimeWorkRequest =
+    OneTimeWorkRequestBuilder<OutboxWorker>()
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, OutboxWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
+        .apply { if (userChange && sdk >= Build.VERSION_CODES.S) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+        .build()

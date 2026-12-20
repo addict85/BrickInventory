@@ -62,7 +62,7 @@ class GridScrollStateTest {
         val uiState = PartsState(
             PartsSessionUiState(),
             ScopeUiState(),
-            PartsUiState(parts = parts, manualParts = emptyList(), partsTotal = parts.size),
+            PartsUiState(parts = parts, manualParts = emptyList()),
             StorageUiState()
         )
         val index = scrolled { PartsScreen(uiState, noActions(), images, gridState = it) }

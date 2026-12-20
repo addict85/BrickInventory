@@ -187,7 +187,7 @@ internal fun ManualItemDetailScreen(
     }
     Scaffold(
         topBar = { ManualItemTopBar(title, onBack, delete) },
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) { padding ->
 
         LazyColumn(

@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -126,11 +127,12 @@ public class GalleryViewModel @Inject constructor(
      */
     public val galleryState: StateFlow<GalleryUiState> =
         combine(
+            // The themes of a whole collection are collected and sorted off the main thread.
             galleryState(
                 filters,
                 listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
                 stats.onStart { emit(null) }
-            ),
+            ).flowOn(area.compute),
             _reserved,
             sets.observeWaiting().onStart { emit(emptySet()) }
         ) { st, v, w -> withWaiting(withoutReserved(st, v), w) }

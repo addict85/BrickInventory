@@ -178,6 +178,11 @@ Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto. Das ist de
 sich selbst auf `Session.logouts` zurück (ein zweiter Weg liefe mit der Zeit auseinander).
 Datei: `app/SessionScope.kt` · Test: `SessionScopeTest`
 
+**Löschen mit Rückgängig über Bildschirme hinweg.** Reiter und Detailseite nutzen je ihr eigenes ViewModel und
+teilen die Marke über `PendingDeletions` (kein `getBackStackEntry`, um ein fremdes ViewModel zu leihen). Eine
+Marke gehört zur Sitzung: nach dem Abmelden ist sie weg und wird nie mit dem Token des nächsten Kontos gelöscht.
+Datei: `state/ui/viewmodel/PendingDeletions.kt` · Test: `PendingDeletionsTest`
+
 **Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,
 und ein Test, der einen vergisst, prüfte ein anderes Verhalten als die App (etwa „nie gesperrt“). Testbauer
 `test…()` liegen in den testFixtures (`data.testing`, `offline.testing`) oder, wo deren Klassenpfad nicht reicht, in den Tests.

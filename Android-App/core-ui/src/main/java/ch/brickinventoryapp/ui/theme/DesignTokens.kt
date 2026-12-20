@@ -27,23 +27,18 @@ internal val BrandBlue50 = Color(0xFFDBEAFE)
 /**
  * --chart-new in the theme "classic".
  *
- * Chart colors — overridable per theme. Before, they were hard-coded
- * in the JavaScript; no theme could adjust them, and in the brick look
- * the amber of the used line stuck out of the otherwise blue palette.
+ * Chart colors per theme: each theme fits the two lines into its own
+ * palette.
  */
 internal val ChartNewClassic = Color(0xFF2563EB)
 
 /**
  * --chart-used in the theme "classic".
  *
- * In the brick theme sage green and sand — the same values as the
- * condition badges .cond-new and .cond-used. The reason is not taste:
- * everywhere in the UI these colors stand for exactly this
- * distinction; whoever recognizes them in the chart does not have to
- * read the legend. Before, it said --chart-used:#3d5a80 (the theme's
- * primary color) — together with the light blue of the new line that
- * made TWO shades of blue that only differed in lightness, and scaled
- * down or printed such a difference is the first to disappear.
+ * The same values as the condition badges .cond-new and .cond-used:
+ * whoever knows them from the lists reads the chart without the
+ * legend. Two shades of one hue would vanish when scaled down or
+ * printed.
  */
 internal val ChartUsedClassic = Color(0xFFD97706)
 
@@ -67,27 +62,10 @@ internal val SlateBlueStud = Color(0xFF6D94B8)
  */
 internal val Petrol = Color(0xFF3D7A8C)
 
-/**
- * --chart-new in the theme "brick".
- *
- * Chart colors — overridable per theme. Before, they were hard-coded
- * in the JavaScript; no theme could adjust them, and in the brick look
- * the amber of the used line stuck out of the otherwise blue palette.
- */
+/** --chart-new in the theme "brick"; why: [ChartNewClassic]. */
 internal val ChartNewBrick = Color(0xFF3D6A8F)
 
-/**
- * --chart-used in the theme "brick".
- *
- * In the brick theme sage green and sand — the same values as the
- * condition badges .cond-new and .cond-used. The reason is not taste:
- * everywhere in the UI these colors stand for exactly this
- * distinction; whoever recognizes them in the chart does not have to
- * read the legend. Before, it said --chart-used:#3d5a80 (the theme's
- * primary color) — together with the light blue of the new line that
- * made TWO shades of blue that only differed in lightness, and scaled
- * down or printed such a difference is the first to disappear.
- */
+/** --chart-used in the theme "brick"; why: [ChartUsedClassic]. */
 internal val ChartUsedBrick = Color(0xFF7A5C2A)
 
 /** --b600 in the theme "werkbank". */
@@ -99,27 +77,10 @@ internal val WorkbenchAzureDark = Color(0xFF16243A)
 /** --b700 in the theme "werkbank". */
 internal val WorkbenchAzureLight = Color(0xFF8CC2FF)
 
-/**
- * --chart-new in the theme "werkbank".
- *
- * Chart colors — overridable per theme. Before, they were hard-coded
- * in the JavaScript; no theme could adjust them, and in the brick look
- * the amber of the used line stuck out of the otherwise blue palette.
- */
+/** --chart-new in the theme "werkbank"; why: [ChartNewClassic]. */
 internal val ChartNewWorkbench = Color(0xFF4D9FFF)
 
-/**
- * --chart-used in the theme "werkbank".
- *
- * In the brick theme sage green and sand — the same values as the
- * condition badges .cond-new and .cond-used. The reason is not taste:
- * everywhere in the UI these colors stand for exactly this
- * distinction; whoever recognizes them in the chart does not have to
- * read the legend. Before, it said --chart-used:#3d5a80 (the theme's
- * primary color) — together with the light blue of the new line that
- * made TWO shades of blue that only differed in lightness, and scaled
- * down or printed such a difference is the first to disappear.
- */
+/** --chart-used in the theme "werkbank"; why: [ChartUsedClassic]. */
 internal val ChartUsedWorkbench = Color(0xFFD99A4E)
 
 /** --b600 in the theme "farbfaecher". */
@@ -131,27 +92,10 @@ internal val FanInkLight = Color(0xFFF4F4F4)
 /** --b700 in the theme "farbfaecher". */
 internal val FanInkDark = Color(0xFF111111)
 
-/**
- * --chart-new in the theme "farbfaecher".
- *
- * Chart colors — overridable per theme. Before, they were hard-coded
- * in the JavaScript; no theme could adjust them, and in the brick look
- * the amber of the used line stuck out of the otherwise blue palette.
- */
+/** --chart-new in the theme "farbfaecher"; why: [ChartNewClassic]. */
 internal val ChartNewColorFan = Color(0xFF2563EB)
 
-/**
- * --chart-used in the theme "farbfaecher".
- *
- * In the brick theme sage green and sand — the same values as the
- * condition badges .cond-new and .cond-used. The reason is not taste:
- * everywhere in the UI these colors stand for exactly this
- * distinction; whoever recognizes them in the chart does not have to
- * read the legend. Before, it said --chart-used:#3d5a80 (the theme's
- * primary color) — together with the light blue of the new line that
- * made TWO shades of blue that only differed in lightness, and scaled
- * down or printed such a difference is the first to disappear.
- */
+/** --chart-used in the theme "farbfaecher"; why: [ChartUsedClassic]. */
 internal val ChartUsedColorFan = Color(0xFFD97706)
 
 /** --b600 in the theme "noppe". */
@@ -170,27 +114,10 @@ internal val StudRedLight = Color(0xFFFDECEC)
  */
 internal val StudInk = Color(0xFF161A21)
 
-/**
- * --chart-new in the theme "noppe".
- *
- * Chart colors — overridable per theme. Before, they were hard-coded
- * in the JavaScript; no theme could adjust them, and in the brick look
- * the amber of the used line stuck out of the otherwise blue palette.
- */
+/** --chart-new in the theme "noppe"; why: [ChartNewClassic]. */
 internal val ChartNewStud = Color(0xFF1A6FD4)
 
-/**
- * --chart-used in the theme "noppe".
- *
- * In the brick theme sage green and sand — the same values as the
- * condition badges .cond-new and .cond-used. The reason is not taste:
- * everywhere in the UI these colors stand for exactly this
- * distinction; whoever recognizes them in the chart does not have to
- * read the legend. Before, it said --chart-used:#3d5a80 (the theme's
- * primary color) — together with the light blue of the new line that
- * made TWO shades of blue that only differed in lightness, and scaled
- * down or printed such a difference is the first to disappear.
- */
+/** --chart-used in the theme "noppe"; why: [ChartUsedClassic]. */
 internal val ChartUsedStud = Color(0xFFFF7A00)
 
 /**

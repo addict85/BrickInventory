@@ -42,6 +42,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppMessages
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
 import ch.brickinventoryapp.state.ui.viewmodel.AreaFilter
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
+import ch.brickinventoryapp.state.ui.viewmodel.PendingDeletions
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineDispatcher
@@ -122,8 +123,14 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     private val filterArea by filterAreaLazy
     fun filter(): FilterChoice = AreaFilter(viewport, filterArea)
 
-    /** Session, filter and notifications as an area ViewModel takes them. */
-    fun area(): AreaContext = AreaContext(session, filter(), hints)
+    /** One per test like the app's singleton: the tab and the detail of a test share their delete marks. */
+    val deletions = PendingDeletions(session)
+
+    /**
+     * Session, filter and notifications as an area ViewModel takes them. Sorting runs on Main: the test's
+     * main dispatcher controls it, and flowOn on the collector's own dispatcher adds no hop.
+     */
+    fun area(): AreaContext = AreaContext(session, filter(), hints, Dispatchers.Main, deletions)
 
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 

@@ -1,15 +1,14 @@
 package ch.brickinventoryapp.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -22,6 +21,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +57,9 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The key of the entry whose detail currently sits next to it — the list marks
@@ -73,10 +84,12 @@ public class ListHeader {
 public val LocalListHeader: ProvidableCompositionLocal<ListHeader?> = staticCompositionLocalOf<ListHeader?> { null }
 
 /**
- * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]). The list keeps a
- * good two-fifths, so its grid has two columns; the detail gets the rest and thus stays readable in one column. Whether
- * side by side is decided by the caller based on the window, because the scaffold (side rail) depends on it too.
+ * List on the left, detail on the right — on wide windows ([ch.brickinventoryapp.ui.listAndDetail]), laid out by
+ * Material's ListDetailPaneScaffold. The list keeps a good two-fifths, so its grid has two columns; the detail gets
+ * the rest and thus stays readable in one column. On a foldable the panes meet at the hinge instead. Whether side by
+ * side is decided by the caller based on the window, because the scaffold (side rail) depends on it too.
  */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 public fun ListAndDetail(
     modifier: Modifier = Modifier,
@@ -88,11 +101,23 @@ public fun ListAndDetail(
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
 ) {
-    BackHandler(enabled = onCloseDetail != null) { onCloseDetail?.invoke() }
+    val backProgress = remember { Animatable(0f) }
+    // The swipe previews the closing: the detail shrinks and fades with the finger, a cancelled swipe springs back.
+    PredictiveBackHandler(enabled = onCloseDetail != null) { events ->
+        try {
+            events.collect { backProgress.snapTo(it.progress) }
+            onCloseDetail?.invoke()
+        } catch (e: CancellationException) {
+            // The handler's job is cancelled with the swipe; the spring back must still run.
+            withContext(NonCancellable) { backProgress.animateTo(0f) }
+            throw e
+        }
+        backProgress.snapTo(0f)
+    }
     val hinge = rememberHinge()
+    // Only a hinge needs the row's place in the window; without one nothing is written on every layout.
     var row by remember { mutableStateOf<Rect?>(null) }
     val split = row?.let { r -> hinge?.let { hingeSplit(it.left, it.right, r.left, r.right) } }
-    val density = LocalDensity.current
     val header = LocalListHeader.current
     if (header != null) {
         DisposableEffect(header) {
@@ -100,28 +125,70 @@ public fun ListAndDetail(
             onDispose { header.placed = false }
         }
     }
-    val withHeader: @Composable () -> Unit = {
-        Column(Modifier.fillMaxSize()) {
-            header?.content?.invoke()
-            Box(Modifier.weight(1f)) { list() }
-        }
-    }
-    Row(modifier.fillMaxSize().onGloballyPositioned { row = it.boundsInWindow() }) {
-        CompositionLocalProvider(LocalListHeader provides null) {
-            if (split != null) {
-                // On a foldable the panes meet at the hinge: no text runs across the fold.
-                Box(Modifier.width(with(density) { split.first.toDp() }).fillMaxHeight()) { withHeader() }
-                Spacer(Modifier.width(with(density) { split.second.toDp() }))
-            } else {
-                Box(Modifier.weight(0.42f).fillMaxHeight()) { withHeader() }
-                VerticalDivider()
+    val expansion = rememberPaneExpansionState(anchors = LIST_SHARE, initialAnchoredIndex = 0)
+    ListDetailPaneScaffold(
+        directive = remember(split, hinge) { twoPanes(if (split != null && hinge != null) listOf(hinge) else emptyList()) },
+        value = BOTH_PANES,
+        // A hinge leaves the split to the scaffold's excluded bounds; otherwise the list keeps its share.
+        paneExpansionState = if (split != null) null else expansion,
+        modifier = modifier.fillMaxSize().then(
+            if (hinge != null) Modifier.onGloballyPositioned { row = it.boundsInWindow() } else Modifier
+        ),
+        listPane = {
+            AnimatedPane {
+                CompositionLocalProvider(LocalListHeader provides null) {
+                    Row(Modifier.fillMaxSize()) {
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            header?.content?.invoke()
+                            Box(Modifier.weight(1f)) { list() }
+                        }
+                        if (split == null) VerticalDivider()
+                    }
+                }
             }
-            Box(Modifier.weight(0.58f).fillMaxHeight()) {
-                CompositionLocalProvider(LocalInDetailArea provides true) { detail() }
+        },
+        detailPane = {
+            AnimatedPane {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val p = backProgress.value
+                        scaleX = 1f - BACK_SHRINK * p
+                        scaleY = 1f - BACK_SHRINK * p
+                        alpha = 1f - BACK_FADE * p
+                    }
+                ) {
+                    CompositionLocalProvider(LocalListHeader provides null, LocalInDetailArea provides true) { detail() }
+                }
             }
-        }
-    }
+        },
+    )
 }
+
+/** Two panes side by side, no gap of Material's own (the divider marks the edge); [hinge] as excluded bounds. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun twoPanes(hinge: List<Rect>) = PaneScaffoldDirective(
+    maxHorizontalPartitions = 2,
+    horizontalPartitionSpacerSize = 0.dp,
+    maxVerticalPartitions = 1,
+    verticalPartitionSpacerSize = 0.dp,
+    defaultPanePreferredWidth = 360.dp,
+    excludedBounds = hinge,
+)
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val BOTH_PANES = ThreePaneScaffoldValue(
+    primary = PaneAdaptedValue.Expanded,
+    secondary = PaneAdaptedValue.Expanded,
+    tertiary = PaneAdaptedValue.Hidden,
+)
+
+/** The list's share of the width: two grid columns in it, one readable column for the detail. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val LIST_SHARE = listOf(PaneExpansionAnchor.Proportion(0.42f))
+
+/** How far the detail shrinks and fades at the end of a back swipe, before it closes. */
+private const val BACK_SHRINK = 0.1f
+private const val BACK_FADE = 0.3f
 
 /** A vertical fold that separates the window (or hides content), in window pixels; null on any other window. */
 @Composable

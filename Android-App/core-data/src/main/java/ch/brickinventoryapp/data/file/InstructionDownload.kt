@@ -118,7 +118,7 @@ internal class InstructionDownload(
                 }
                 is PdfStep.Fetch -> {
                     catchUnlessCancelled {
-                        fetchFrom(client, url, step.ab, part, onProgress)
+                        fetchFrom(client, url, step.from, part, onProgress)
                         // Only NOW does the file get the finished one's name. If renaming fails,
                         // it is copied — otherwise the next call loads everything again.
                         if (!part.renameTo(dest)) {
