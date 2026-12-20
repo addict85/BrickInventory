@@ -226,6 +226,17 @@ internal abstract class InventoryDao {
         if (changed) bump(area, kind)
     }
 
+    /**
+     * [row] behind the others of its kind, replacing a row with the same key. One transaction: two writers
+     * would otherwise read the same last position, and the position comes from SQL instead of every row read.
+     */
+    @Transaction
+    open suspend fun append(row: InventoryRow) {
+        val position = nextPosition(row.area, row.kind)
+        deleteKeys(row.area, row.kind, listOf(row.key))
+        addOne(listOf(row.copy(position = position)))
+    }
+
     /** Bring the list to [rows] while writing only differences: a local edit usually changes one row, not hundreds. */
     @Transaction
     open suspend fun syncRows(area: String, kind: String, rows: List<InventoryRow>) {

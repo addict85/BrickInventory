@@ -65,24 +65,47 @@ internal class AreaLists(
 
 /**
  * Decodes a list again after a change, but parses only rows whose text changed: an edit of one part in a list
- * of 20,000 decodes one row, the others come from the previous emission. Rows that are gone leave the cache.
+ * of 20,000 decodes one row, the others come from the previous emission. The cache keeps a fingerprint of each
+ * row's text, not the text: holding both the JSON and the decoded object doubled the list in memory.
  */
 internal class RowDecoder<T : Any>(private val domain: Domain<T>, private val lists: AreaLists) {
-    private var known: Map<String, Pair<LocalRow, T?>> = emptyMap()
+    private class Known<T>(val fingerprint: RowFingerprint, val value: T?)
+
+    private var known: Map<String, Known<T>> = emptyMap()
 
     fun decode(l: Local<LocalRow>): Local<T> {
-        val next = HashMap<String, Pair<LocalRow, T?>>(l.list.size * 2)
+        val next = HashMap<String, Known<T>>(l.list.size * 2)
         val read = ArrayList<T>(l.list.size)
         for (z in l.list) {
+            val fingerprint = RowFingerprint.of(z)
             val before = known[z.key]
-            val value = if (before != null && before.first == z) before.second else lists.decodeOne(domain, z)
-            next[z.key] = z to value
+            val value = if (before != null && before.fingerprint == fingerprint) before.value else lists.decodeOne(domain, z)
+            next[z.key] = Known(fingerprint, value)
             value?.let(read::add)
         }
         known = next
         val discarded = l.list.size - read.size
         return Local(read, l.state, discarded).also {
             if (discarded > 0) lists.reportUnreadable(domain, discarded, l.list.size)
+        }
+    }
+}
+
+/**
+ * What decides whether a row must be decoded again: its shape and a 64-bit hash of its text with the length.
+ * 64 bits because a collision would keep showing an old value; with 32 bits that was one edit in four billion.
+ */
+internal data class RowFingerprint(val shape: Int?, val length: Int, val hash: Long) {
+    companion object {
+        private const val FNV_OFFSET = -0x340d631b7bdddcdbL
+        private const val FNV_PRIME = 0x100000001b3L
+
+        fun of(row: LocalRow): RowFingerprint {
+            var h = FNV_OFFSET
+            for (c in row.content) {
+                h = (h xor c.code.toLong()) * FNV_PRIME
+            }
+            return RowFingerprint(row.shape, row.content.length, h)
         }
     }
 }

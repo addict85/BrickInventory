@@ -51,14 +51,14 @@ internal class RoomInventory @Inject constructor(
     /**
      * Room invalidates per table, so watching `stock` itself would re-read every list on any write to any list.
      * The list's revision and state move only when this list changes (every write path bumps the revision); only
-     * then is the list read again, once, while other lists' writes cost a single-row query.
+     * then is the list read again, once, while other lists' writes cost a single-row query. No comparison with
+     * the previous list: it would keep the whole list's JSON in memory, and the decoder skips unchanged rows.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> onChangeOf(area: String, kind: StockKind, read: suspend (Long?) -> T): Flow<T> =
         dao.observeMark(area, kind.name)
             .distinctUntilChanged()
             .mapLatest { read(it.state) }
-            .distinctUntilChanged()
             .acrossDeviceLock(gate)
 
     // Room re-runs the query on every write to the table; only a change to this row goes on.
@@ -285,11 +285,8 @@ internal class RoomOutbox @Inject constructor(
     }
 
     /** One row of an outbox [kind] in `stock`, behind the ones already there. */
-    private suspend fun remember(area: String, kind: String, key: String, content: String) {
-        val position = stock.read(area, kind).maxOfOrNull { it.position }?.plus(1) ?: 0
-        stock.deleteKeys(area, kind, listOf(key))
-        stock.addOne(listOf(InventoryRow(area, kind, key, position, content)))
-    }
+    private suspend fun remember(area: String, kind: String, key: String, content: String) =
+        stock.append(InventoryRow(area, kind, key, 0, content))
 
     override fun discarded(area: String): Flow<List<DiscardedItem>> =
         stock.observe(area, DISCARDED).map { rows ->
