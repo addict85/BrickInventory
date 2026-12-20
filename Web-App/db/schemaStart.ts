@@ -22,7 +22,7 @@ export const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
 /** An EMPTY database gets db/base.sql (an image of the migrations), then
  * only the newer migrations; an existing one stays untouched.
  * true if the base was loaded. */
-export async function initSchema(ownConnection: () => Promise<Client>, firstStart?: FirstStart): Promise<boolean> {
+export async function initSchema(ownConnection: () => Promise<Client>): Promise<boolean> {
   const c = await ownConnection();
   try {
     const fresh = !(await c.query("SELECT to_regclass('public.users') AS t")).rows[0].t;
@@ -38,17 +38,26 @@ export async function initSchema(ownConnection: () => Promise<Client>, firstStar
   } finally {
     await c.end().catch((r: Error) => log.warn('[schema] closing the connection:', r.message));
   }
+  log.info('✅ PostgreSQL base schema loaded');
+  return true;
+}
+
+// The first start uses the current schema (sys_* functions of younger migrations), so it
+// runs only after the open migrations; db/base.sql lags behind them.
+async function runFirstStart(firstStart?: FirstStart): Promise<void> {
   if (firstStart) await firstStart();
   else log.warn('⚠️  [schema] empty database without a first start: no first account created.');
-  log.info('✅ PostgreSQL schema ready');
-  return true;
 }
 
 // First start and migrations under an advisory lock (LOCKS.SCHEMA_INIT):
 // if web and jobs start at once, exactly one migrates; the other waits.
 // The runtime role (compose.yaml) may not change the schema: it only checks
 // whether the migration service is done, instead of failing at CREATE.
-export async function initSchemaOnce(pool: Pool, initSchema: () => Promise<boolean>): Promise<void> {
+export async function initSchemaOnce(
+  pool: Pool,
+  initSchema: () => Promise<boolean>,
+  firstStart?: FirstStart,
+): Promise<void> {
   const client = await pool.connect();
   try {
     // Waiting for the other process is intended here, even longer than lock_timeout
@@ -65,6 +74,7 @@ export async function initSchemaOnce(pool: Pool, initSchema: () => Promise<boole
     const applied = await runMigrations(client, { backup: !fresh });
     if (applied.length) log.info(`✅ ${applied.length} migration(s) applied`);
     else if (!fresh) log.info('✅ schema up to date — no pending migrations');
+    if (fresh) await runFirstStart(firstStart);
   } finally {
     // Cleanup after the actual result: its error counts, not one from here.
     for (const sql of [
