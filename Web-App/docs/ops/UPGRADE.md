@@ -505,10 +505,14 @@ sudo chmod 755 /pfad/zum/einhaengepunkt
 ### Mehrere Web-Prozesse
 
 Was über Anfragen hinweg schützt, liegt in PostgreSQL: Anfragebudget, PDF-Tickets,
-Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre) und die
-Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs und Ereignisströme
+Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre), die
+Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs, Ereignisströme und
+Datenexporte samt der Grenze von zwei Exporten auf der ganzen Instanz
 (Advisory Locks auf einer eigenen Verbindung je Prozess, `src/http/accountLimit.ts`;
-ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei). Mehrere
+ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei) und die belegten
+Bytes des Upload-Kontingents (an den Zeilen der Dateien, Migration 0252). Je Prozess
+bleibt dort nur die Buchung eines Uploads, der gerade geschrieben wird; was zwei Prozesse
+zusammen durchlassen, fängt die Prüfung nach dem Schreiben ab. Mehrere
 `app`-Prozesse hinter einem Lastverteiler teilen das (`docker compose up --scale
 app=2`). Je Prozess bleiben nur Warteschlangen, die dessen eigene Mittel schützen
 (Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys) und die
