@@ -1,7 +1,12 @@
 package ch.brickinventoryapp.ui.components
 
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -9,13 +14,17 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
@@ -26,10 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Shapes
+import kotlinx.coroutines.flow.drop
 
 /**
  * What autofill and the keyboard need to know about a personal field. Without the content type a password
@@ -96,10 +104,9 @@ public enum class PasswordKind {
 
 /**
  * Every password field: autofill type, password keyboard, the eye to reveal it, and the privacy shield while
- * revealed, since a visible password belongs in no screenshot. Still VisualTransformation: SecureTextField
- * would need a TextFieldState at every caller.
+ * revealed, since a visible password belongs in no screenshot. A secure text field: no copy or cut, obfuscated in
+ * semantics and the IME. Callers still hold a String ([value]); the field mirrors it both ways.
  */
-@Suppress("DEPRECATION") // VisualTransformation: SecureTextField needs a TextFieldState from every caller.
 @Composable
 public fun PasswordField(
     value: String,
@@ -116,9 +123,11 @@ public fun PasswordField(
     var visible by rememberSaveable { mutableStateOf(false) }
     if (visible) PrivacyShield()
     val autofill = if (kind == PasswordKind.CURRENT) ContentType.Password else ContentType.NewPassword
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValue,
+    // Not rememberTextFieldState: that one is saveable and would put the password into the saved instance state.
+    val state = remember { TextFieldState(value) }
+    MirroredText(state, value, onValue)
+    OutlinedSecureTextField(
+        state = state,
         label = { Text(label) },
         // The lock icon everywhere, not only at sign-in: this way a password field is recognized
         // the same way on every page.
@@ -131,13 +140,59 @@ public fun PasswordField(
                 }
             }
         },
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         isError = faulty,
         supportingText = hint?.let { { Text(it) } },
-        singleLine = true,
         shape = Shapes.field,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
-        keyboardActions = keyboardActions,
+        onKeyboardAction = keyboardActions.handler(imeAction),
         modifier = modifier.semantics { contentType = autofill },
     )
+}
+
+/**
+ * Typing reaches [onValue]; a [value] set from outside (cleared after a failed attempt) reaches the field. A value
+ * the field reported itself is no outside change even when it arrives late: the caller may lag behind fast typing,
+ * and writing it back would drop the keys typed since.
+ */
+@Composable
+private fun MirroredText(state: TextFieldState, value: String, onValue: (String) -> Unit) {
+    val report by rememberUpdatedState(onValue)
+    val current by rememberUpdatedState(value)
+    val pending = remember { ArrayDeque<String>() }
+    LaunchedEffect(value) {
+        val own = pending.indexOf(value)
+        if (own >= 0) {
+            repeat(own + 1) { pending.removeFirst() }
+        } else if (state.text.toString() != value) {
+            pending.clear()
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(state) {
+        // Only what differs from the caller's last value is news; an outside value set above is not reported back.
+        snapshotFlow { state.text.toString() }.drop(1).collect {
+            if (it == current && pending.isEmpty()) return@collect
+            pending.addLast(it)
+            report(it)
+        }
+    }
+}
+
+/** The old KeyboardActions as the secure field's handler: the action for [ime], else the default behaviour. */
+private fun KeyboardActions.handler(ime: ImeAction): KeyboardActionHandler = KeyboardActionHandler { performDefault ->
+    val action = when (ime) {
+        ImeAction.Done -> onDone
+        ImeAction.Go -> onGo
+        ImeAction.Next -> onNext
+        ImeAction.Previous -> onPrevious
+        ImeAction.Search -> onSearch
+        ImeAction.Send -> onSend
+        else -> null
+    }
+    if (action != null) action(KeyboardActionScopeDefault(performDefault)) else performDefault()
+}
+
+private class KeyboardActionScopeDefault(private val performDefault: () -> Unit) : KeyboardActionScope {
+    override fun defaultKeyboardAction(imeAction: ImeAction) = performDefault()
 }
