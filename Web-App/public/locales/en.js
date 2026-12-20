@@ -942,6 +942,7 @@ window.I18N_EN = {
   'finance.basis.without_purchase_one': '{n} item without purchase price not included (market value {amount})',
   'finance.grand.value': 'Market value',
   'finance.sum': 'Sum',
+  'finance.show_all': 'Show all ({n})',
   'finance.price_missing_n': 'Market price missing for {n} items',
   'finance.price_missing_n_one': 'Market price missing for {n} item',
   'finance.foreign_currency_n': '{n} purchase prices in another currency not included',

@@ -7,18 +7,18 @@
  *   A  setChartPeriod() without stored.set() → red: “a chosen period is the next visit’s”
  *   B  the initial chartPeriod back to 'max' → red: “without a choice …” (period=max)
  *   C  markPeriod() not called at load → red: “a chosen period …” (the button “Max” stays marked)
+ *   D  (20.12.2026) loadPortfolioChart() back to the whole overview → red: “a period change asks only
+ *      for the curve” (a second overview request)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openUi, switchTab, waitFor } = require('../helpers/ui');
-const { overview } = require('../helpers/overview');
+const { overview, curve } = require('../helpers/overview');
 
-const ANSWERS = { '/v2/finance/overview': overview() };
-/** @param {import('../helpers/ui').UiCall[]} calls */
-const periods = calls =>
-  calls
-    .filter(a => a.url.includes('/v2/finance/overview'))
-    .map(a => new URL(a.url, 'http://x').searchParams.get('period'));
+const ANSWERS = { '/v2/finance/overview': overview(), '/v2/finance/curve': curve() };
+/** The periods asked for, by overview or curve. @param {import('../helpers/ui').UiCall[]} calls */
+const periods = (calls, route = /\/v2\/finance\/(overview|curve)/) =>
+  calls.filter(a => route.test(a.url)).map(a => new URL(a.url, 'http://x').searchParams.get('period'));
 const marked = (/** @type {import('../helpers/ui').UiDocument} */ d) =>
   [...d.querySelectorAll('.period-choice .period-btn.active')].map(b => b.dataset.period);
 
@@ -53,6 +53,11 @@ test('a chosen period is the next visit’s, loaded once', async () => {
   try {
     first.d.querySelector('.period-choice .period-btn[data-period="year"]').click();
     assert.ok(await waitFor(() => periods(first.calls).includes('year')));
+    assert.ok(
+      !periods(first.calls, /\/v2\/finance\/overview/).includes('year'),
+      'a period change asks only for the curve',
+    );
+    assert.deepEqual(periods(first.calls, /\/v2\/finance\/curve/), ['year']);
     kept = first.w.localStorage.getItem('bim_finance_period');
   } finally {
     first.w.close();

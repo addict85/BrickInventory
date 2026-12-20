@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { resolveWebPath } from '../infra/appPaths';
 import sharp from 'sharp';
 import { MAX_PIXELS, imageFilePresent, readableImage } from './imageGuard';
+import { forgetThumb } from './images';
 
 const THUMB_SIZE = 200;
 /** The second WebP width: a tile of 200 CSS pixels on a 2x screen. */
@@ -154,6 +155,7 @@ export async function previewFrom(localPath: string) {
     await fs.promises.rename(small, variants.small);
     await fs.promises.rename(large, variants.large);
     if (fallback) await fs.promises.rename(fallback, thumbFs);
+    forgetThumb(thumbFs);
     return thumbWeb;
   } catch (e) {
     // Logged: a generator that keeps failing would otherwise only look like slow previews.

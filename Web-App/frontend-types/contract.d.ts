@@ -807,6 +807,13 @@ export type FigsValuationResponse = {
   foreign_currency_purchases: number;
   [field: string]: unknown;
 };
+export type FinanceCurveResponse = {
+  success: boolean;
+  as_of: string;
+  currency: string;
+  chart: OverviewChart;
+  [field: string]: unknown;
+};
 export type FinanceOverviewResponse = {
   success: boolean;
   as_of: string;
@@ -819,6 +826,124 @@ export type FinanceOverviewResponse = {
   price_range: OverviewPriceRange | null;
   day_change: OverviewDayChange | null;
   chart: OverviewChart;
+  pieces?: {
+    parts: Array<{
+      id: number | null;
+      quantity: number;
+      image_url: string | null;
+      image_local: string | null;
+      purchase_price: number | null;
+      avg_price: number | null;
+      condition: string | null;
+      conditions: string[];
+      user_id: number | null;
+      owners?: {
+        id: number;
+        username: string;
+        [field: string]: unknown;
+      }[];
+      part_number: string;
+      bl_part_number: string | null;
+      part_name: string | null;
+      color_id: number;
+      color_name: string | null;
+      color_hex: string | null;
+      unit_price: number | null;
+      pending?: boolean;
+      from_cache?: boolean;
+      max_price?: number | null;
+      min_price?: number | null;
+      purchase_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
+      qty_avg_price: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+      pnl_pct?: string | null;
+      pnl_percent: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      display_value: string | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      total_value: string;
+      value_total: number | null;
+      acquisitions: Array<{
+        id: number;
+        condition: string;
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        total_avg: string | null;
+        value_total: number | null;
+        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+        pnl_pct?: string | null;
+        pnl_percent: number | null;
+        created_at: string | null;
+        original_purchase_price?: number;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        price_estimated?: boolean;
+        [field: string]: unknown;
+      }>;
+      [field: string]: unknown;
+    }>;
+    figs: Array<{
+      id: number | null;
+      quantity: number;
+      image_url: string | null;
+      image_local: string | null;
+      purchase_price: number | null;
+      avg_price: number | null;
+      condition: string | null;
+      conditions: string[];
+      user_id: number | null;
+      owners?: {
+        id: number;
+        username: string;
+        [field: string]: unknown;
+      }[];
+      fig_number: string;
+      bl_fig_number: string | null;
+      fig_name: string | null;
+      set_number: string | null;
+      source: string | null;
+      storage_id: number | null;
+      pending?: boolean;
+      from_cache?: boolean;
+      max_price?: number | null;
+      min_price?: number | null;
+      purchase_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
+      qty_avg_price: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+      pnl_pct?: string | null;
+      pnl_percent: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      display_value: string | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      total_value: string;
+      value_total: number | null;
+      acquisitions: Array<{
+        id: number;
+        condition: string;
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        total_avg: string | null;
+        value_total: number | null;
+        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+        pnl_pct?: string | null;
+        pnl_percent: number | null;
+        created_at: string | null;
+        original_purchase_price?: number;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        price_estimated?: boolean;
+        [field: string]: unknown;
+      }>;
+      [field: string]: unknown;
+    }>;
+    [field: string]: unknown;
+  };
   [field: string]: unknown;
 };
 export type ForgotPasswordResponse = {
@@ -1012,6 +1137,124 @@ export type GuestFinanceOverviewResponse = {
   price_range: OverviewPriceRange | null;
   day_change: OverviewDayChange | null;
   chart: OverviewChart;
+  pieces?: {
+    parts: Array<{
+      id: number | null;
+      quantity: number;
+      image_url: string | null;
+      image_local: string | null;
+      purchase_price: number | null;
+      avg_price: number | null;
+      condition: string | null;
+      conditions: string[];
+      user_id: number | null;
+      owners?: {
+        id: number;
+        username: string;
+        [field: string]: unknown;
+      }[];
+      part_number: string;
+      bl_part_number: string | null;
+      part_name: string | null;
+      color_id: number;
+      color_name: string | null;
+      color_hex: string | null;
+      unit_price: number | null;
+      pending?: boolean;
+      from_cache?: boolean;
+      max_price?: number | null;
+      min_price?: number | null;
+      purchase_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
+      qty_avg_price: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+      pnl_pct?: string | null;
+      pnl_percent: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      display_value: string | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      total_value: string;
+      value_total: number | null;
+      acquisitions: Array<{
+        id: number;
+        condition: string;
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        total_avg: string | null;
+        value_total: number | null;
+        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+        pnl_pct?: string | null;
+        pnl_percent: number | null;
+        created_at: string | null;
+        original_purchase_price?: number;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        price_estimated?: boolean;
+        [field: string]: unknown;
+      }>;
+      [field: string]: unknown;
+    }>;
+    figs: Array<{
+      id: number | null;
+      quantity: number;
+      image_url: string | null;
+      image_local: string | null;
+      purchase_price: number | null;
+      avg_price: number | null;
+      condition: string | null;
+      conditions: string[];
+      user_id: number | null;
+      owners?: {
+        id: number;
+        username: string;
+        [field: string]: unknown;
+      }[];
+      fig_number: string;
+      bl_fig_number: string | null;
+      fig_name: string | null;
+      set_number: string | null;
+      source: string | null;
+      storage_id: number | null;
+      pending?: boolean;
+      from_cache?: boolean;
+      max_price?: number | null;
+      min_price?: number | null;
+      purchase_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
+      qty_avg_price: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+      pnl_pct?: string | null;
+      pnl_percent: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      display_value: string | null;
+      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
+      total_value: string;
+      value_total: number | null;
+      acquisitions: Array<{
+        id: number;
+        condition: string;
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        total_avg: string | null;
+        value_total: number | null;
+        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
+        pnl_pct?: string | null;
+        pnl_percent: number | null;
+        created_at: string | null;
+        original_purchase_price?: number;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        price_estimated?: boolean;
+        [field: string]: unknown;
+      }>;
+      [field: string]: unknown;
+    }>;
+    [field: string]: unknown;
+  };
   [field: string]: unknown;
 };
 export type GuestFinancesResponse = {
@@ -3542,6 +3785,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/device/key/nonce'; a: KeyNonce }
   | { m: 'POST'; p: '/v2/device/step/approval'; a: StepApproval }
   | { m: 'POST'; p: '/v2/device/step/challenge'; a: StepChallenge }
+  | { m: 'GET'; p: '/v2/finance/curve'; a: FinanceCurveResponse }
   | { m: 'GET'; p: '/v2/finance/minifigs-valuation'; a: FigsValuationResponse }
   | { m: 'GET'; p: '/v2/finance/overview'; a: FinanceOverviewResponse }
   | { m: 'GET'; p: '/v2/finance/parts-valuation'; a: PartsValuationResponse }

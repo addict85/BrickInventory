@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { complete } = require('./contract-fill');
-const { emptyOverview } = require('./overview');
+const { emptyOverview, curve } = require('./overview');
 
 const ROOT = path.join(__dirname, '..', '..');
 // TEST_BUNDLE: the bundle with source map from test-run.js --coverage.
@@ -129,6 +129,14 @@ const SIGNED_IN = {
     page_size: 0,
   },
   '/v2/finance/overview': emptyOverview(),
+  '/v2/finance/curve': curve({
+    enough_history: false,
+    points: [],
+    x_ticks: [],
+    y_ticks: [],
+    reference_line: null,
+    change: null,
+  }),
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' } },
   '/v2/auth/users': {
     success: true,

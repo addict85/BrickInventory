@@ -9,12 +9,16 @@ import { imageFilePresent } from './imageGuard';
 import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
 import { onceDecoded } from '../infra/validate';
 
-// Positive hits stay valid (previews are never deleted); negative ones
-// are rechecked after 10 min so that freshly created ones appear.
+// Negative hits are rechecked after 10 min so that freshly created ones appear.
 const NEGATIVE_MS = 10 * 60 * 1000;
 // Process caches of the disk: their deadlines are elapsed time, not a moment of k.clock.
 const ELAPSED = { ms: Number.POSITIVE_INFINITY, now: () => performance.now() };
-const _thumbCache = new Cache<string, boolean>(20000, ELAPSED);
+/** A preview's content stamp (its mtime), or false when it is missing. A stamp is checked again after
+ * 10 min too: a replaced preview must not keep the old address, which browsers hold as immutable. */
+const _thumbCache = new Cache<string, string | false>(20000, ELAPSED);
+
+/** The stamp of a file's content in image addresses (`?v=`); the delivery compares it with the file. */
+export const imageStamp = (mtimeMs: number) => Math.floor(mtimeMs).toString(36);
 
 function thumbOf(localPath: string): { thumbPath: string; thumbFs: string } | null {
   const ext = path.extname(localPath);
@@ -25,8 +29,12 @@ function thumbOf(localPath: string): { thumbPath: string; thumbFs: string } | nu
   return null;
 }
 
-const rememberThumb = (thumbFs: string, exists: boolean) =>
-  _thumbCache.set(thumbFs, exists, exists ? undefined : NEGATIVE_MS);
+const rememberThumb = (thumbFs: string, stamp: string | false) => _thumbCache.set(thumbFs, stamp, NEGATIVE_MS);
+
+/** After a preview was written: the next list hands out its new stamp at once. */
+export function forgetThumb(thumbFs: string): void {
+  _thumbCache.remove(thumbFs);
+}
 
 /** Checks the previews of a whole list at once without blocking the event loop; resolveImageLocal()
  * then answers each row from the cache. */
@@ -38,8 +46,8 @@ export async function preloadImageLocals(localPaths: Iterable<string | null | un
   }
   await Promise.all(
     [...open].map(f =>
-      fs.promises.access(f).then(
-        () => rememberThumb(f, true),
+      fs.promises.stat(f).then(
+        st => rememberThumb(f, imageStamp(st.mtimeMs)),
         () => rememberThumb(f, false),
       ),
     ),
@@ -52,7 +60,9 @@ export function resolveImageLocal(localPath: string | null | undefined) {
   if (!t) return localPath;
 
   const hit = _thumbCache.get(t.thumbFs);
-  if (hit !== undefined) return hit ? t.thumbPath : localPath;
+  // Only /images/ is delivered by deliverImage(), which answers a matching stamp as immutable.
+  if (hit !== undefined)
+    return hit ? (t.thumbPath.startsWith('/images/') ? `${t.thumbPath}?v=${hit}` : t.thumbPath) : localPath;
 
   // Callers check ahead with preloadImageLocals(). A row that slipped past gets the original, which
   // always works, and the check runs beside the request instead of blocking the event loop.

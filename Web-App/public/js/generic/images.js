@@ -11,8 +11,10 @@ import { viewState } from '../core/view-state.js';
  * @param {string} src
  */
 function previewSrcset(src) {
-  const m = /^(\/images\/.+)_thumb\.jpg$/.exec(src);
-  return m ? `${m[1]}_thumb.webp 200w, ${m[1]}_thumb-400.webp 400w` : '';
+  // The variants carry the preview's content stamp (`?v=`): the server answers them as immutable with it.
+  const m = /^(\/images\/.+)_thumb\.jpg(\?v=[0-9a-z]+)?$/.exec(src);
+  const v = m?.[2] ?? '';
+  return m ? `${m[1]}_thumb.webp${v} 200w, ${m[1]}_thumb-400.webp${v} 400w` : '';
 }
 
 /**
@@ -206,7 +208,8 @@ export function fullUrl(src) {
   // Absolute address (CDN) via the proxy here too — before it was returned unchanged, so that
   // detail view and zoom loaded directly from the CDN. See the reasoning in imgUrl().
   if (/^https?:\/\//.test(src)) return IMG_PROXY + '?url=' + encodeURIComponent(src);
-  return src.replace(/_thumb(\.[^.?]+)(\?|$)/, '$1$2');
+  // The preview's stamp does not name the original's content: without it the original revalidates.
+  return src.replace(/_thumb(\.[^.?]+)(?:\?v=[0-9a-z]+$)?(\?|$)/, '$1$2');
 }
 
 /**

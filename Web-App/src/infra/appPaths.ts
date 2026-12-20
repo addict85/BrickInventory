@@ -83,7 +83,9 @@ export function fileExists(file: string): Promise<boolean> {
 }
 
 /** null for everything else — the caller decides what that means. */
-export function resolveWebPath(webPath: string): string | null {
+export function resolveWebPath(address: string): string | null {
+  // An image address may carry its content stamp (`?v=`); the file has no such part.
+  const webPath = address.split('?')[0] ?? '';
   if (!webPath) return null;
   if (webPath.startsWith('/data/')) return path.join(APP_ROOT, webPath.slice(1));
   if (webPath.startsWith('/images/')) return path.join(IMAGES_DIR, webPath.slice('/images/'.length));

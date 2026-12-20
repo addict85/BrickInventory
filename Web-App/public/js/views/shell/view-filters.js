@@ -18,7 +18,7 @@ function resetFilter(view) {
     G('gtheme').value = '';
     setLocationMode('gallery', '');
     if (G('storage-gallery')) G('storage-gallery').value = '';
-    emit('collectionLoad');
+    emit('collectionLoad', { filterOnly: true });
   } else runView(view, 'reset');
   reportFilter();
 }
@@ -31,7 +31,7 @@ function onStorageChange(view) {
   const el = G('storage-' + view);
   if (!el) return;
   setLocationMode(view, el.value);
-  if (view === 'gallery') emit('collectionLoad');
+  if (view === 'gallery') emit('collectionLoad', { filterOnly: true });
   if (view === 'parts') runView('parts', 'reload');
 }
 

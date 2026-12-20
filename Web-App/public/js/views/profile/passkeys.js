@@ -160,9 +160,9 @@ async function loadPasskeys() {
     ? html`<div class="text-small hint-warning">${operatorNote(tRaw('pk.without_domain'), loggedInAccount?.isAdmin ? tRaw('pk.without_domain_admin') : null)}</div>`
     : !passkeysPossible()
       ? html`<p class="text-small hint-warning">${tRaw('pk.browser')}</p>`
-      : html`<form class="sform space-top-075 max-420" data-submit="pk-new">
+      : html`<form class="sform space-top-075 max-420" data-submit="pk-new" novalidate>
         <div class="fg"><label for="pk-name">${tRaw('pk.name')}</label><input type="text" id="pk-name" maxlength="60" /></div>
-        <div><button type="button" class="btn bp btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tRaw('pk.add')}</button></div>
+        <div><button type="submit" class="btn bp btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tRaw('pk.add')}</button></div>
       </form>`;
   setHtml(f, html`${list}${passkeyOnlyRow(d)}${addForm}`);
 }

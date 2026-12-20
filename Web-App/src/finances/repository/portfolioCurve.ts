@@ -26,7 +26,8 @@ export interface HistoryBucket {
 
 /** The last (and first) market price per item, condition and day or month, across the three
  * history tables. `days` null: the whole history. Postgres condenses, so the curve reads
- * one row per bucket instead of every recorded price. */
+ * one row per bucket instead of every recorded price. DISTINCT ON picks the bucket's latest row and one
+ * window in the same order yields its earliest, so the rows are sorted once instead of twice per group. */
 export function historyBuckets(
   db: DbInterface,
   currency: string,
@@ -50,18 +51,23 @@ export function historyBuckets(
          FROM minifig_price_history h
          JOIN unnest($5::text[], $6::bool[]) AS k(nr, est) ON h.fig_number = k.nr AND h.estimated = k.est
         WHERE h.currency_code = $1
+     ),
+     bucketed AS (
+       SELECT kind, number, color, estimated, condition, to_char(recorded_at, $7) AS bucket, recorded_at, price
+         FROM raw_prices
+        WHERE price IS NOT NULL AND recorded_at IS NOT NULL AND condition IN ('N','U')
+          AND ($8::int IS NULL OR recorded_at >= NOW() - make_interval(days => $8::int))
      )
-     SELECT kind, number, color, estimated, condition,
-            to_char(recorded_at, $7) AS bucket,
-            to_char(min(recorded_at), 'YYYY-MM-DD') AS first_day,
-            to_char(max(recorded_at), 'YYYY-MM-DD') AS last_day,
-            ((array_agg(price ORDER BY recorded_at DESC))[1])::float8 AS price,
-            ((array_agg(price ORDER BY recorded_at ASC))[1])::float8 AS first_price
-       FROM raw_prices
-      WHERE price IS NOT NULL AND recorded_at IS NOT NULL AND condition IN ('N','U')
-        AND ($8::int IS NULL OR recorded_at >= NOW() - make_interval(days => $8::int))
-      GROUP BY 1, 2, 3, 4, 5, 6
-      ORDER BY bucket`,
+     SELECT DISTINCT ON (kind, number, color, estimated, condition, bucket)
+            kind, number, color, estimated, condition, bucket,
+            to_char(min(recorded_at) OVER w, 'YYYY-MM-DD') AS first_day,
+            to_char(recorded_at, 'YYYY-MM-DD') AS last_day,
+            price::float8 AS price,
+            (last_value(price) OVER w)::float8 AS first_price
+       FROM bucketed
+     WINDOW w AS (PARTITION BY kind, number, color, estimated, condition, bucket ORDER BY recorded_at DESC
+                  ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+      ORDER BY kind, number, color, estimated, condition, bucket, recorded_at DESC`,
     [
       currency,
       keys.sets,

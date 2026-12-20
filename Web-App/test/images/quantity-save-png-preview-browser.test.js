@@ -108,11 +108,15 @@ async function transparentPreview(_t, a, nr) {
       return { source: i.${which}.replace(/^.*\\/images\\//, ''), kind: r.headers.get('content-type'),
         rand: g.getImageData(0, 0, 1, 1).data[3], inner: g.getImageData(3, 2, 1, 1).data[3] }; })()`);
     const shown = await probe('currentSrc');
-    assert.match(shown.source, /_thumb(-400)?\.webp$/, `test data: tile shows the preview: ${JSON.stringify(shown)}`);
+    assert.match(
+      shown.source,
+      /_thumb(-400)?\.webp(\?v=[0-9a-z]+)?$/,
+      `test data: tile shows the preview: ${JSON.stringify(shown)}`,
+    );
     assert.equal(shown.kind, 'image/webp', `preview with wrong type: ${JSON.stringify(shown)}`);
     assert.deepEqual([shown.rand, shown.inner], [255, 0], `transparency was lost: ${JSON.stringify(shown)}`);
     const fallback = await probe('src');
-    assert.match(fallback.source, /_thumb\.jpg$/, `fallback: ${JSON.stringify(fallback)}`);
+    assert.match(fallback.source, /_thumb\.jpg(\?v=[0-9a-z]+)?$/, `fallback: ${JSON.stringify(fallback)}`);
     assert.equal(fallback.kind, 'image/png', `fallback with wrong type: ${JSON.stringify(fallback)}`);
     assert.deepEqual(
       [fallback.rand, fallback.inner],

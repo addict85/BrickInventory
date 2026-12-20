@@ -1,36 +1,33 @@
-    <!-- ══ SHARES (menu): read-only access for people without an account ══ -->
-    <div class="tab" id="tab-shares">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></span><span data-i18n="more.shares">Freigaben</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.shares">Personen ohne Konto Teile deiner Sammlung zeigen – nur ansehen.</p></div></div>
-      <div class="ssec space-bottom-125 sform" id="shares-new">
-        <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
-        <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
-        <p class="info-note" role="note" id="shares-mail-missing" data-i18n="shares.mail_missing" hidden>Freigaben brauchen den E-Mail-Versand.</p>
-        <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
-        <form data-submit="share-invite" novalidate>
-        <fieldset class="sform without-border" id="shares-form">
-          <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" /></div>
-          <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" /></div>
-          <div class="fg"><label for="share-owner" data-i18n="shares.owner_name">Dein Name in der Einladung</label><input type="text" id="share-owner" autocomplete="off" maxlength="80" /></div>
-          <fieldset class="fg without-border">
-            <legend data-i18n="shares.views">Was sie sehen darf</legend>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="sets" checked /> <span data-i18n="share.view.sets">Sets</span></label>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="parts" /> <span data-i18n="share.view.parts">Teile</span></label>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="minifigs" /> <span data-i18n="share.view.minifigs">Minifiguren</span></label>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="wanted" /> <span data-i18n="share.view.wanted">Merkliste</span></label>
-            <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="finances" data-change="sharePricesState" /> <span data-i18n="share.view.finances">Finanzen</span></label>
-            <!-- Belongs to "Finanzen": usable only while that is chosen, so it never acts unseen. -->
-            <div class="share-prices-row"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="share-prices" checked disabled aria-describedby="share-prices-hint" /> <span data-i18n="shares.purchase_prices">Kaufpreise zeigen (unter Finanzen)</span></label>
-              <div class="text-small text-mut" id="share-prices-hint" data-i18n="shares.purchase_prices_hint">Nur wenn «Finanzen» gewählt ist.</div></div>
-          </fieldset>
-          <div class="fg"><label for="share-days" data-i18n="shares.validity">Gültig</label>
-            <select class="w-auto" id="share-days"><option value="30">30</option><option value="90" selected>90</option><option value="180">180</option><option value="365">365</option></select></div>
-          <button type="button" class="btn bp top-aligned" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
-        </fieldset>
-        </form>
-      </div>
-      <div class="ssec space-bottom-125" id="shares-card">
-        <h2 class="stit" data-i18n="shares.list_title">Deine Freigaben</h2>
-        <div id="shares-list"></div>
-      </div>
-    </div>
+<div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></span><span data-i18n="more.shares">Freigaben</span></h1>
+  <p class="ptitle-sub" data-i18n="page.sub.shares">Personen ohne Konto Teile deiner Sammlung zeigen – nur ansehen.</p></div></div>
+<div class="ssec space-bottom-125 sform" id="shares-new">
+  <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
+  <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
+  <p class="info-note" role="note" id="shares-mail-missing" data-i18n="shares.mail_missing" hidden>Freigaben brauchen den E-Mail-Versand.</p>
+  <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
+  <form data-submit="share-invite" novalidate>
+  <fieldset class="sform without-border" id="shares-form">
+    <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" /></div>
+    <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" /></div>
+    <div class="fg"><label for="share-owner" data-i18n="shares.owner_name">Dein Name in der Einladung</label><input type="text" id="share-owner" autocomplete="off" maxlength="80" /></div>
+    <fieldset class="fg without-border">
+      <legend data-i18n="shares.views">Was sie sehen darf</legend>
+      <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="sets" checked /> <span data-i18n="share.view.sets">Sets</span></label>
+      <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="parts" /> <span data-i18n="share.view.parts">Teile</span></label>
+      <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="minifigs" /> <span data-i18n="share.view.minifigs">Minifiguren</span></label>
+      <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="wanted" /> <span data-i18n="share.view.wanted">Merkliste</span></label>
+      <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" name="share-view" value="finances" data-change="sharePricesState" /> <span data-i18n="share.view.finances">Finanzen</span></label>
+      <!-- Belongs to "Finanzen": usable only while that is chosen, so it never acts unseen. -->
+      <div class="share-prices-row"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="share-prices" checked disabled aria-describedby="share-prices-hint" /> <span data-i18n="shares.purchase_prices">Kaufpreise zeigen (unter Finanzen)</span></label>
+        <div class="text-small text-mut" id="share-prices-hint" data-i18n="shares.purchase_prices_hint">Nur wenn «Finanzen» gewählt ist.</div></div>
+    </fieldset>
+    <div class="fg"><label for="share-days" data-i18n="shares.validity">Gültig</label>
+      <select class="w-auto" id="share-days"><option value="30">30</option><option value="90" selected>90</option><option value="180">180</option><option value="365">365</option></select></div>
+    <button type="submit" class="btn bp top-aligned" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
+  </fieldset>
+  </form>
+</div>
+<div class="ssec space-bottom-125" id="shares-card">
+  <h2 class="stit" data-i18n="shares.list_title">Deine Freigaben</h2>
+  <div id="shares-list"></div>
+</div>

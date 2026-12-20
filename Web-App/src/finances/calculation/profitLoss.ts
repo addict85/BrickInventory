@@ -327,16 +327,17 @@ async function valuationFor(
   uids: number[],
   currency: string,
   rowsWanted: boolean,
-): Promise<{ key: ValuationKey | null; rows: SetRows | null }> {
+): Promise<{ key: ValuationKey | null; rows: SetRows | null; version: string }> {
   const key = valuationKey(viewerId, uids, currency);
   const state = await k.valuationStore.state(key, uids);
+  const version = state.current;
   if (state.built === state.current) {
-    if (!rowsWanted) return { key, rows: null };
+    if (!rowsWanted) return { key, rows: null, version };
     const rows = await storedSetRows(k, key, uids);
-    if (rows) return { key, rows };
+    if (rows) return { key, rows, version };
   }
   const rows = await setRows(k, uids, currency);
-  if (guestReading()) return { key: null, rows };
+  if (guestReading()) return { key: null, rows, version };
   // Best effort: in a reading transaction the store is a savepoint, outside it a short transaction of its
   // own. A failed write must not abort the read; the request then answers from its own calculation.
   const stored = await k
@@ -349,7 +350,12 @@ async function valuationFor(
       logAndContinue('valuation:store')(e);
       return false;
     });
-  return { key: stored ? key : null, rows };
+  return { key: stored ? key : null, rows, version };
+}
+
+/** The counters a valuation of this scope depends on now; equal counters mean equal set prices. */
+export async function valuationVersion(k: FinancesContext, viewerId: number, uids: number[], currency: string) {
+  return (await k.valuationStore.state(valuationKey(viewerId, uids, currency), uids)).current;
 }
 
 /** For the gallery's value sorts: the stored valuation to sort by in SQL, or, where it cannot be stored, the
@@ -431,9 +437,13 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
   };
   return {
     currency,
+    uids,
+    version: valuation.version,
     sets: setResults.map(r => ({ ...r, ...(tile.get(r.set_number) ?? NO_TILE) })),
     totals,
     positions,
+    // The overview hands these to the web's finance table, which then needs no second valuation of them.
+    pieces: { parts: partsVal.parts, figs: figsVal.figs },
     sections: {
       sets: { purchase: totals.sets_purchase, value: sectionValue(setResults) },
       parts: { purchase: totals.parts_purchase, value: sectionValue(partsResults) },
