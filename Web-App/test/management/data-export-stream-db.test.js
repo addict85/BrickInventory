@@ -7,6 +7,8 @@
  *      in batches”
  *   B  in csvChunks() only the first batch written (`break` after the first yield) → red: “every part is in
  *      the archive”
+ *   D  (20.12.2026) dataZip() raises idle_in_transaction_session_timeout again for a slow reader → red:
+ *      “the transaction keeps the normal idle limit”
  *   C  dataZip() without k.transact() (the cursors then run outside a transaction) → red: the request fails,
  *      “the export answers 200”
  *
@@ -79,6 +81,11 @@ test('the data export reads through cursors and keeps every row', { concurrency:
   assert.equal(lines.length, PARTS + 1, 'every part is in the archive');
   assert.equal(new Set(lines.slice(1).map(l => l.split(',')[0])).size, PARTS);
 
+  assert.deepEqual(
+    sent.filter(s => s.includes('idle_in_transaction')),
+    [],
+    'the transaction keeps the normal idle limit',
+  );
   const declared = sent.filter(s => s.startsWith('DECLARE'));
   assert.equal(declared.length, 5, 'one cursor per file');
   const fetches = sent.filter(s => s.startsWith('FETCH'));

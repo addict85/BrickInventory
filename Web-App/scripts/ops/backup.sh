@@ -86,7 +86,7 @@ finish() {
 # The service creates its files readable only for itself (umask 077). Under another
 # user they would be missing from the archive, and that only shows when restoring.
 if [ -d "$DATA" ]; then
-  UNREADABLE=$( { find "$DATA" \( -path "$DATA/img_proxy_cache" -o -path "$DATA/.datenschluessel" \) -prune -o -type f -print 2>"$WORK/find" \
+  UNREADABLE=$( { find "$DATA" \( -path "$DATA/img_proxy_cache" -o -path "$DATA/export-tmp" -o -path "$DATA/.datenschluessel" \) -prune -o -type f -print 2>"$WORK/find" \
                 | while IFS= read -r f; do [ -r "$f" ] || { echo "$f"; break; }; done; sed -n 1p "$WORK/find"; } | sed -n 1p)
   if [ -n "$UNREADABLE" ]; then
     echo "[backup] ERROR: data/ is not completely readable ($UNREADABLE); nothing backed up." >&2
@@ -139,12 +139,12 @@ finish "$DB_FILE"
 
 DATA_FILE="$TARGET/data_$STAMP.tar.gz$SUFFIX"
 echo "[backup] runtime data → $DATA_FILE"
-# img_proxy_cache is a pure cache; whoever does not want to back up the images
+# img_proxy_cache is a pure cache, export-tmp holds downloads in progress; whoever does not want to back up the images
 # (data/images) adds them to the exclusions as well.
 PART="$DATA_FILE.part"
 # Without pipefail a file carries tar's status out of the pipe.
 { tar czf - -C "$DATA_PARENT" ${RENAME:+--transform="s,^$RENAME,data,"} \
-    --exclude="$DATA_BASE/img_proxy_cache" --exclude="$DATA_BASE/.datenschluessel" \
+    --exclude="$DATA_BASE/img_proxy_cache" --exclude="$DATA_BASE/export-tmp" --exclude="$DATA_BASE/.datenschluessel" \
     --exclude="$DATA_BASE/.last-backup" "$DATA_BASE" || echo $? > "$WORK/tar"; } \
   | write_to "$PART"
 if [ -s "$WORK/tar" ]; then

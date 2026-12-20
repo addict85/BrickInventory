@@ -6,9 +6,14 @@ import { processWide } from '../infra/processWide';
 import { LOCKS } from '../infra/lockNamespaces';
 import { reportError } from '../infra/error';
 
-export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6 } as const;
+export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6, dataExport: 1 } as const;
 export type Gate = keyof typeof CONCURRENT;
 const GATES = Object.keys(CONCURRENT) as Gate[];
+
+/** Across all accounts: a data export holds a pool connection while it writes, and the pool is small. */
+export const INSTANCE_WIDE: Partial<Record<Gate, number>> = { dataExport: 2 };
+/** No account has id 0 (serial from 1), so its slots are the instance-wide ones. */
+export const ALL_ACCOUNTS = 0;
 
 /** The part of a pg Client the slots need: its own session, so the locks live as long as it does. */
 export interface SlotConnection {
@@ -69,13 +74,17 @@ function lockConnection(s: ReturnType<typeof slots>): Promise<SlotConnection> | 
 const lockKey = (kind: Gate, slot: number) => LOCKS.ACCOUNT_SLOT + GATES.indexOf(kind) * 100 + slot;
 
 /** @returns the release (callable several times), or null if the account is already at the limit. */
-export async function receiptsAccountSpace(kind: Gate, account: number): Promise<(() => void) | null> {
+export async function receiptsAccountSpace(
+  kind: Gate,
+  account: number,
+  limit: number = CONCURRENT[kind],
+): Promise<(() => void) | null> {
   const s = slots();
   const key = `${kind}:${account}`;
   const held = s.held.get(key) ?? new Set<number>();
   s.held.set(key, held);
   const connection = lockConnection(s);
-  for (let slot = 0; slot < CONCURRENT[kind]; slot++) {
+  for (let slot = 0; slot < limit; slot++) {
     if (held.has(slot)) continue;
     // Reserved before the await, so two requests of this process never try the same slot.
     held.add(slot);

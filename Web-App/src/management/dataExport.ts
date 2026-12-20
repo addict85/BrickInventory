@@ -1,7 +1,12 @@
 /** Backup of the settings (JSON) and the inventory data (ZIP with CSVs), plus
  * importing a settings file. The routes only pass through. */
 import { Readable, type Writable } from 'node:stream';
-import * as repo from './repository/management';
+import { finished, pipeline } from 'node:stream/promises';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { EXPORT_TMP_DIR } from '../infra/appPaths';
+import { logAndContinue, withoutMissingFile } from '../infra/error';
 import type { z } from 'zod';
 import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../settings';
 import { DAILY_JOBS } from './timesOfDay';
@@ -27,34 +32,70 @@ export async function exportConfig(k: ManagementContext, uid: number, admin: boo
   };
 }
 
+/** The finished archive on disk: sent without a database connection, removed afterwards. */
+export interface ExportFile {
+  size: number;
+  /** Sends the file and removes it, also when the client leaves or the deadline runs out. */
+  writeTo(target: Writable): Promise<void>;
+}
+
+/** A client that reads slower than this only holds one of the few export slots. */
+const SEND_DEADLINE_MS = 10 * 60_000;
+/** A process that died while exporting leaves its file; the next export removes it. */
+const LEFTOVER_MS = 60 * 60_000;
+
 /** Everything in the same archive: the configuration exports cannot carry inventory data. One transaction,
- * so the five files show the same moment; the rows stream from cursors into the archive and from there to the
- * client, so neither the rows nor the files lie whole in memory. */
-export async function dataZip(
-  k: ManagementContext,
-  uid: number,
-  target: Writable,
-  atError: (e: Error) => void,
-): Promise<void> {
+ * so the five files show the same moment; it writes to a temporary file, so a slow download never keeps a
+ * pool connection and its transaction open (the pool is small, the idle limit 60 s). */
+export async function dataZip(k: ManagementContext, uid: number): Promise<ExportFile> {
+  await fs.promises.mkdir(EXPORT_TMP_DIR, { recursive: true });
+  await removeLeftovers(k.clock.now());
+  const file = path.join(EXPORT_TMP_DIR, `${randomUUID()}.zip`);
+  const discard = () => fs.promises.rm(file, { force: true }).catch(logAndContinue('export:remove'));
   try {
     await k.transact(async t => {
-      // A slow download keeps the transaction waiting on the client between two fetches.
-      await repo.allowSlowReader(t.db);
-      await zipCsvs(
-        {
-          'sets.csv': t.sets.setsCsvChunks(uid),
-          // German on purpose: file names in the archive the user keeps
-          'teile.csv': t.inventory.partsCsvChunks(uid),
-          'minifiguren.csv': t.inventory.minifigsCsvChunks(uid),
-          // German on purpose: file names in the archive the user keeps
-          'merkliste.csv': t.wanted.wantedListCsvChunks(uid),
-          'preisalarme.csv': t.priceAlerts.priceAlertsCsvChunks(uid),
-        },
-        target,
-      );
+      const out = fs.createWriteStream(file, { mode: 0o600 });
+      // The file counts only once it is closed, not when the archive has handed over its last byte.
+      await Promise.all([
+        zipCsvs(
+          {
+            'sets.csv': t.sets.setsCsvChunks(uid),
+            // German on purpose: file names in the archive the user keeps
+            'teile.csv': t.inventory.partsCsvChunks(uid),
+            'minifiguren.csv': t.inventory.minifigsCsvChunks(uid),
+            // German on purpose: file names in the archive the user keeps
+            'merkliste.csv': t.wanted.wantedListCsvChunks(uid),
+            'preisalarme.csv': t.priceAlerts.priceAlertsCsvChunks(uid),
+          },
+          out,
+        ).catch((e: unknown) => {
+          out.destroy();
+          throw e;
+        }),
+        finished(out),
+      ]);
     });
+    const { size } = await fs.promises.stat(file);
+    return {
+      size,
+      writeTo: target =>
+        pipeline(fs.createReadStream(file), target, { signal: AbortSignal.timeout(SEND_DEADLINE_MS) }).finally(
+          discard,
+        ),
+    };
   } catch (e) {
-    atError(e instanceof Error ? e : new Error(String(e)));
+    await discard();
+    throw e;
+  }
+}
+
+async function removeLeftovers(now: number): Promise<void> {
+  const names = await fs.promises.readdir(EXPORT_TMP_DIR).catch(withoutMissingFile('export:leftover', []));
+  for (const name of names) {
+    const file = path.join(EXPORT_TMP_DIR, name);
+    const stat = await fs.promises.stat(file).catch(withoutMissingFile('export:leftover', null));
+    if (stat && now - stat.mtimeMs > LEFTOVER_MS)
+      await fs.promises.rm(file, { force: true }).catch(logAndContinue('export:leftover'));
   }
 }
 
