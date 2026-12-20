@@ -5,7 +5,10 @@ import { contractRouter, type ContractRequest } from '../../src/http/contractRou
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 
-export type SetsDeps = Pick<Services, 'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'>;
+export type SetsDeps = Pick<
+  Services,
+  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'
+>;
 
 /** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
  * access a price alert can never fire: the detail explains that instead of showing its fields. */
