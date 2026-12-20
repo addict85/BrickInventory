@@ -16,9 +16,12 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 </div>
 
 > **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
-> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), die bewusst
-> getragenen Restrisiken und alle Prüfbefehle. Eine Demo mit Beispieldaten startet mit
-> `npm run demo` im Ordner `Web-App/`.
+> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
+> bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
+> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.md), Protokoll für einen
+> [Usability-Test](docs/USABILITY-TEST.md) und die
+> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.md). Eine Demo mit
+> Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
 
 ---
 
@@ -226,11 +229,11 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~65 000 Zeilen im Server, mit Kommentaren) | Kotlin (789 Dateien) |
-| Tests | 633 Testdateien | 519 Testdateien, ~2 400 Prüfungen (`@Test`) |
+| Sprache | TypeScript (~69 000 Zeilen im Server, mit Kommentaren) | Kotlin (838 Dateien unter `src/main`) |
+| Tests | 711 Testdateien | 578 Testdateien, ~2 650 Prüfungen (`@Test`) |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
 
-Zahlen Stand 17.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
+Zahlen Stand 20.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
 bzw. `Web-App/test/**/*.test.js`).
 
 Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);

@@ -319,7 +319,7 @@ export async function writeTargetOrNull(
 
 /** The owner comes from the row, not the request. A foreign row answers like a missing one, or 403 next
  * to 404 would reveal taken IDs.
- * @throws 404 kaufpreis_nicht_gefunden if the row is missing or not writable */
+ * @throws 404 purchase_price_not_found if the row is missing or not writable */
 export async function moveSource(
   k: HouseholdContext,
   actorId: number,

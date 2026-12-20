@@ -23,7 +23,7 @@ bestehende `/status`-Endpoint:
 ```
 
 Sobald `status` nicht mehr `running`/`pending` ist (`done`/`cancelled`/`error`),
-sendet der Server ein letztes Event und schließt den Stream.
+sendet der Server ein letztes Event und schliesst den Stream.
 
 ## Serverseitige Funktionsweise (routes/api/setsImport.ts)
 
