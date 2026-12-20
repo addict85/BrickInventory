@@ -42,6 +42,12 @@ https-Adresse eintragen).
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus — auch wenn dasselbe Zwischenzertifikat ihn unterschrieben hat: Wer kurz den DNS-Eintrag oder DynDNS-Namen kontrolliert, bekommt ein Zertifikat genau dieses Zwischenzertifikats. Der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide; übernommen wird erst mit dem Zertifikat-Code oder Anmelde-Code der Webapp (Scan, Hauptweg) oder mit abgeschriebenem neuem Fingerabdruck, still nur über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
 
+Entschieden wird an einer Stelle: `decideTrust` (`security/TrustDecision.kt`) ist eine reine Funktion über die
+Fakten eines Handshakes (Pin, Herkunft aus einem Code, Blatt-Pin, Art der Kette) und gibt `Trusted`,
+`TrustedRecordingLeaf`, `Ask` (Frage an den Menschen) oder ohne Host `Refused` zurück; `PinTrust` sammelt nur
+die Fakten und führt das Ergebnis aus. `TrustDecisionMatrixTest` prüft jede Zeile der Tabelle,
+`CertificatePinTest` dieselben Wege über echtes TLS.
+
 Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
 drei Schritten, wo er in der Webapp steht (Texte `cert_text_*`, `setup_qr_pin_type`).
 

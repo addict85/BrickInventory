@@ -41,41 +41,32 @@ public class PinTrust(
     private fun key(session: SSLSession?): String? =
         session?.peerHost?.let { "${it.lowercase()}:${session.peerPort}" }
 
-    private fun check(chain: Array<X509Certificate>, key: String?, with: (X509ExtendedTrustManager) -> Unit) {
-        if (key == null) return withoutHost(chain) { with(foreignHosts) }
-        if (chain.isEmpty() || key != ownServer()) return with(foreignHosts)
-        checkCodeLeaf(chain[0], key)
-        // Without a pin, trust is never silent; what the follow-up question is depends on the chain's status.
-        val pin = pins.pin(key) ?: throw situation(chain, with).let {
-            reported(CertificateUnresolved(key, it.fingerprint, it.kindWithoutPin, sheet = spkiFingerprint(chain[0])))
+    private fun check(certs: Array<X509Certificate>, host: String?, with: (X509ExtendedTrustManager) -> Unit) {
+        if (host == null) return withoutHost(certs) { with(foreignHosts) }
+        if (certs.isEmpty() || host != ownServer()) return with(foreignHosts)
+        val rootPin = pins.pin(host)
+        val facts = object : TrustFacts {
+            override val key: String = host
+            override val leaf: String = spkiFingerprint(certs[0])
+            override val codeLeaf = pins.codeLeaf(host)
+            override val pin = rootPin
+            override val fromCode = rootPin != null && pins.fromCode(host)
+            override val publicPin = rootPin != null && rootPin in systemRoots
+            override fun fitsPin() = rootPin != null && fitsToPin(certs, rootPin)
+            override fun chain() = situation(certs, with)
+            override fun leafPin() = pins.pin(sheetPinKey(host))
+            override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
         }
-        val fromCode = pins.fromCode(key)
-        // A pin on a system root only counts via the system check (and the CT the platform enforces there,
-        // which is not proven on this path): if the server sends the root along, comparing it would bypass it.
-        val publicPin = pin in systemRoots
-        if (!publicPin && fitsToPin(chain, pin)) return
-        val situation = situation(chain, with)
-        if (carriesPin(situation, pin, publicPin, fromCode)) return if (publicPin) checkSheet(chain[0], key, fromCode) else Unit
-        val kind = if (fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
-        throw reported(CertificateUnresolved(key, situation.fingerprint, kind, expected = pin, sheet = spkiFingerprint(chain[0])))
+        carryOut(decideTrust(facts), host) { with(foreignHosts) }
     }
 
-    /**
-     * Before any pin or question: a different server key than the code names is a redirected
-     * connection or a stale code, and neither a public chain nor a confirmed root may let it through.
-     */
-    private fun checkCodeLeaf(leaf: X509Certificate, key: String) {
-        val wanted = pins.codeLeaf(key) ?: return
-        val shown = spkiFingerprint(leaf)
-        if (shown != wanted) {
-            throw reported(
-                CertificateUnresolved(
-                    key,
-                    shown,
-                    CertificateUnresolved.Kind.CODE_MISMATCH,
-                    expected = wanted
-                )
-            )
+    private fun carryOut(decision: TrustDecision, key: String?, system: () -> Unit) {
+        when (decision) {
+            TrustDecision.Trusted -> Unit
+            TrustDecision.SystemOnly -> system()
+            is TrustDecision.TrustedRecordingLeaf -> key?.let { pins.rememberPin(sheetPinKey(it), decision.leaf) }
+            is TrustDecision.Ask -> throw reported(decision.question)
+            TrustDecision.Refused -> throw CertificateException("No host, so no comparison with the own server's pin")
         }
     }
 
@@ -88,33 +79,7 @@ public class PinTrust(
             viaUserCa -> anchor(chain, userCaTrust.acceptedIssuers)
             else -> null
         }
-        return ChainState(public, viaUserCa, root, spkiFingerprint(root ?: chain.last()))
-    }
-
-    /**
-     * A public pin binds to the pinned root or one of the same operator, or any misissued public chain would do. A
-     * family's roots switch silently (ISRG X1 → X2 on the CA's schedule): the leaf pin behind it still demands the
-     * known server key, so a root switch never admits a new key. Another operator is a changed key; a code demands its root.
-     */
-    private fun carriesPin(situation: ChainState, pin: String, publicPin: Boolean, fromCode: Boolean): Boolean =
-        if (publicPin) {
-            situation.public && (situation.fingerprint == pin || !fromCode && sameOperator(pin, situation.fingerprint))
-        } else {
-            situation.viaUserCa && situation.root != null && situation.fingerprint == pin
-        }
-
-    /**
-     * Under a public root any chain from that CA passes; only the leaf's key narrows it to this server. A new key
-     * always asks, even under an intermediate seen before: whoever briefly controls the DNS gets a certificate from
-     * that very intermediate. Caddy keeps its key on renewal (`reuse_private_keys`). Without a leaf pin (installs
-     * before it, jobs knowing only the root) the key is recorded; a code from the signed-in screen swaps it.
-     */
-    private fun checkSheet(sheet: X509Certificate, key: String, fromCode: Boolean) {
-        val newValue = spkiFingerprint(sheet)
-        val wanted = pins.pin(sheetPinKey(key))
-        if (wanted == newValue) return
-        if (wanted == null || fromCode) return pins.rememberPin(sheetPinKey(key), newValue)
-        throw reported(CertificateUnresolved(key, newValue, CertificateUnresolved.Kind.KEY_NEW, expected = wanted))
+        return ChainState(public, viaUserCa, spkiFingerprint(root ?: chain.last()), anchored = root != null)
     }
 
     /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */
@@ -141,22 +106,22 @@ public class PinTrust(
     override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String): Unit =
         withoutHost(chain) { foreignHosts.checkServerTrusted(chain, authType) }
 
-    /**
-     * Without a host (no handshake session, no version with a socket) there is no way to
-     * tell whether it's the app's own server. If it has its own pin, the chain must
-     * carry it: otherwise a system CA would suffice where the pin demands a specific authority.
-     */
+    /** Without a host the decision is [decideWithoutHost]; a public pin counts only after the system check passed. */
     private fun withoutHost(chain: Array<X509Certificate>, system: () -> Unit) {
-        val pin = ownServer()?.let(pins::pin)
-        if (pin == null) return system()
-        if (pin in systemRoots) {
-            system()
-            val root = spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last())
-            val sheet = ownServer()?.let { pins.pin(sheetPinKey(it)) }
-            val sheetFits = sheet == null || chain.firstOrNull()?.let(::spkiFingerprint) == sheet
-            if ((root == pin || sameOperator(pin, root)) && sheetFits) return
-        } else if (fitsToPin(chain, pin)) return
-        throw CertificateException("No host, so no comparison with the own server's pin")
+        val server = ownServer()
+        val pin = server?.let(pins::pin)
+        val publicPin = pin != null && pin in systemRoots
+        if (publicPin) system()
+        val decision = decideWithoutHost(
+            pin = pin,
+            publicPin = publicPin,
+            fitsPin = { pin != null && fitsToPin(chain, pin) },
+            root = { spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last()) },
+            leaf = chain.firstOrNull()?.let(::spkiFingerprint),
+            leafPin = { server?.let { pins.pin(sheetPinKey(it)) } },
+            sameOperator = ::sameOperator,
+        )
+        carryOut(decision, null, system)
     }
 
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
@@ -256,20 +221,5 @@ internal fun anchor(chain: Array<X509Certificate>, trusted: Array<X509Certificat
     val top = chain.lastOrNull() ?: return null
     return trusted.firstOrNull {
         it.subjectX500Principal == top.issuerX500Principal && runCatching { top.verify(it.publicKey) }.isSuccess
-    }
-}
-
-/** How a chain is valid: only with the system CAs, only via a user CA, or not at all; plus its anchor. */
-private class ChainState(
-    val public: Boolean,
-    val viaUserCa: Boolean,
-    val root: X509Certificate?,
-    val fingerprint: String,
-) {
-    /** Without a pin, a question to the human: first contact, user CA, or unknown CA. */
-    val kindWithoutPin: CertificateUnresolved.Kind get() = when {
-        public -> CertificateUnresolved.Kind.FIRST_CONTACT
-        viaUserCa -> CertificateUnresolved.Kind.USER_CA
-        else -> CertificateUnresolved.Kind.UNKNOWN_CA
     }
 }
