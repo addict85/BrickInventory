@@ -62,7 +62,7 @@ export async function loadStats() {
     metric('bstat-minifigs', 'gallery.stat.minifigs', d.stats.total_minifigs || 0);
     metric('bstat-instr', 'gallery.stat.instructions', d.stats.total_instructions || 0);
     // "0 Minifiguren" and "0 Anleitungen" lead nowhere: each tile appears with its first entry
-    // (docs/ui-glossary.md). Parts stay, since their zero explains itself or offers the key.
+    // (docs/ui-glossary.md). They start hidden (gallery.html), so none flashes before this answer.
     hideWhenZero('bstat-minifigs', d.stats.total_minifigs);
     hideWhenZero('bstat-instr', d.stats.total_instructions);
   }
