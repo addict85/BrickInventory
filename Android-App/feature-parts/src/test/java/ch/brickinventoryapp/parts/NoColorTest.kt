@@ -128,10 +128,10 @@ class NoColorTest {
         val part = BrickJson.encodeToJsonElement(Part.serializer(), testPart(partNumber = "3001")).jsonObject
         assertThrows(
             SerializationException::class.java
-        ) { BrickJson.decodeFromJsonElement(Part.serializer(), JsonObject(part - "color_id")) }
+        ) { val _ = BrickJson.decodeFromJsonElement(Part.serializer(), JsonObject(part - "color_id")) }
         val item = BrickJson.encodeToJsonElement(PartValuationItem.serializer(), testPartValuationItem(partNumber = "3001")).jsonObject
         assertThrows(SerializationException::class.java) {
-            BrickJson.decodeFromJsonElement(PartValuationItem.serializer(), JsonObject(item - "color_id"))
+            val _ = BrickJson.decodeFromJsonElement(PartValuationItem.serializer(), JsonObject(item - "color_id"))
         }
         assertEquals(0, decodeCompleted(Part.serializer(), """{"part_number":"3001","color_id":0}""").colorId)
         assertEquals(NO_COLOR, ManualItemDetailUiState().colorId)

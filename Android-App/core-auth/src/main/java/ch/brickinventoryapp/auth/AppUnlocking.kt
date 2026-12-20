@@ -70,11 +70,13 @@ internal class AppUnlocking(
         question(signature, credentialOnly) { released ->
             when {
                 approval.applies(released) -> {
-                    if (credentialOnly) runCatching { key.renew() }
+                    if (credentialOnly) {
+                        val _ = runCatching { key.renew() }
+                    }
                     next()
                 }
                 released != null && again -> {
-                    runCatching { key.discard() }
+                    val _ = runCatching { key.discard() }
                     attempts(next, again = false)
                 }
             }

@@ -27,6 +27,8 @@ dependencies {
 
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
+    // The test factories default to an offline store; Kotlin 2.5 warns when the default's type is off the classpath.
+    testImplementation(project(":core-offline"))
     // The owner's list of shares (testOwnSharesRepository).
     testImplementation(testFixtures(project(":core-data-share")))
     testImplementation(testFixtures(project(":core-state")))

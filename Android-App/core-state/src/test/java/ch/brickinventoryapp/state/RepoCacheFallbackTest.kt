@@ -44,7 +44,7 @@ class RepoCacheFallbackTest {
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
     }
 
     private suspend fun fill(year: Int = 1999) {

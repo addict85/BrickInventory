@@ -55,7 +55,7 @@ internal object CoroutinesModule {
 internal fun applicationFailures(logger: Logger, crashes: CrashReports): CoroutineExceptionHandler =
     CoroutineExceptionHandler { _, error ->
         logger.warning("ApplicationScope", "Background job failed", error)
-        runCatching { crashes.recordFailure(Thread.currentThread().name, error) }
+        val _ = runCatching { crashes.recordFailure(Thread.currentThread().name, error) }
     }
 
 /**

@@ -97,7 +97,7 @@ class CatalogSerializationTest {
     @Test
     fun `a set without its required fields is refused, not shown as not owned`() {
         val payload = """{"success": true, "sets": [{"set_number": "42100-1"}], "total": 1, "page": 1, "page_size": 60}"""
-        assertThrows(SerializationException::class.java) { BrickJson.decodeFromString<CatalogSetsResponse>(payload) }
+        assertThrows(SerializationException::class.java) { val _ = BrickJson.decodeFromString<CatalogSetsResponse>(payload) }
     }
 
     @Test

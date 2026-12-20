@@ -71,7 +71,7 @@ class CacheAreaTest {
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
     }
 
     private suspend fun fill(r: CatalogRepository, year: Int) {
@@ -80,7 +80,7 @@ class CacheAreaTest {
     }
 
     private suspend fun offlineYear(r: CatalogRepository): Int? {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
         return r.observeCatalogMeta().first().single?.yearMin
     }
 

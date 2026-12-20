@@ -76,7 +76,7 @@ public class PreviewMemory(
     private val folder: File by lazy {
         val basis = root()
         // A cache: plaintext (files) and v2 (names as SHA-256 of the address) are discarded.
-        runCatching { basis.listFiles()?.filter { it.name != ENCRYPTED }?.forEach { it.deleteRecursively() } }
+        val _ = runCatching { basis.listFiles()?.filter { it.name != ENCRYPTED }?.forEach { it.deleteRecursively() } }
         File(basis, ENCRYPTED).also { it.mkdirs() }
     }
 
@@ -139,7 +139,7 @@ public class PreviewMemory(
      */
     public fun write(address: String, bytes: ByteArray, speculative: Boolean = false) {
         if (bytes.isEmpty()) return
-        runCatching {
+        val _ = runCatching {
             val counter = size
             val target = file(address)
             val temp = File(folder, "${target.name}.tmp")
@@ -161,7 +161,7 @@ public class PreviewMemory(
 
     /** Throw everything away — for the button in the settings. */
     override fun clearAll() {
-        runCatching { folder.listFiles()?.forEach { it.delete() } }
+        val _ = runCatching { folder.listFiles()?.forEach { it.delete() } }
         size.set(runCatching { folder.listFiles()?.sumOf { it.length() } ?: 0L }.getOrDefault(0L))
     }
 
@@ -171,7 +171,7 @@ public class PreviewMemory(
      */
     @Synchronized
     private fun cleanup() {
-        runCatching {
+        val _ = runCatching {
             val files = folder.listFiles()?.toList() ?: return
             var sum = files.sumOf { it.length() }
             if (sum > MAX_BYTES) {

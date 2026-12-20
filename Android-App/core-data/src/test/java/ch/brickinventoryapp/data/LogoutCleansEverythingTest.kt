@@ -183,7 +183,7 @@ class LogoutCleansEverythingTest {
     @After
     fun tearDown() {
         area.cancel()
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
     }
 
     private fun file(basis: File, path: String) = File(basis, path).apply {

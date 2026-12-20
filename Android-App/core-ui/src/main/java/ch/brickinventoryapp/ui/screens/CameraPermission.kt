@@ -93,7 +93,7 @@ private fun cameraGranted(context: Context): Boolean =
 
 /** This app's page in system settings; if it's missing (quirky devices), nothing happens. */
 private fun openAppSettings(context: Context) {
-    runCatching {
+    val _ = runCatching {
         context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -124,7 +124,7 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
     public fun renew() {
         beforeRenewal.forEach { it() }
         file.delete()
-        runCatching { vault.forgetNow() }
+        val _ = runCatching { vault.forgetNow() }
         known?.fill(0)
         known = null
         state++

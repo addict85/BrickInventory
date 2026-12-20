@@ -52,7 +52,7 @@ class ErrorMessageTest {
     private fun colourOf(text: String): Color {
         val node = compose.onNodeWithText(text).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         return layouts.single().layoutInput.style.color
     }
 

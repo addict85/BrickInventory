@@ -76,7 +76,7 @@ internal class KeystoreGuestKeys : GuestKeys {
 
     // A key the keystore cannot delete signs for a record that no longer exists; nothing to tell the user.
     override fun discard(id: String) {
-        runCatching { keystore().deleteEntry(PREFIX + id) }
+        val _ = runCatching { keystore().deleteEntry(PREFIX + id) }
     }
 
     private companion object {

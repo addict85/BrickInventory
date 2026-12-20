@@ -121,7 +121,7 @@ class LargeFontAndTabletTest {
 
     private fun layout(node: SemanticsNode): TextLayoutResult {
         val outcome = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()
     }
 

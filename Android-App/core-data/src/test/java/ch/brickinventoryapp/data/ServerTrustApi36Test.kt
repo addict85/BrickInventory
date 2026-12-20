@@ -95,7 +95,7 @@ class ServerTrustApi36Test {
     fun tearDown() {
         saved.forEach { (k, v) -> if (v == null) System.clearProperty(k) else System.setProperty(k, v) }
         area.cancel()
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
         folder.deleteRecursively()
     }
 

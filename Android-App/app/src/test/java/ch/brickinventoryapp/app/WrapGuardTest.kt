@@ -155,7 +155,7 @@ class WrapGuardTest {
     private fun layout(n: SemanticsNode): TextLayoutResult? {
         if (n.config.getOrNull(SemanticsActions.SetText) != null) return null
         val list = mutableListOf<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(list)
+        val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(list)
         return list.firstOrNull()
     }
 

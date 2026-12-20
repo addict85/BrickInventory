@@ -186,7 +186,7 @@ public fun PartsListScreen(
     fun creating(count: Int) {
         if (count == 0) {
             setMissing = true
-            runCatching { setFieldFocus.requestFocus() }
+            val _ = runCatching { setFieldFocus.requestFocus() }
             return
         }
         onCreate(setInput)

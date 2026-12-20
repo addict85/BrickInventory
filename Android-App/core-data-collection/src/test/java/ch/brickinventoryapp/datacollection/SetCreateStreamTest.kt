@@ -39,7 +39,7 @@ class SetCreateStreamTest {
     private val server = MockWebServer().apply { start() }
 
     @After
-    fun tearDown() { runCatching { server.shutdown() } }
+    fun tearDown() { val _ = runCatching { server.shutdown() } }
 
     private fun steps(): List<SetCreateStep> = runBlocking {
         withTimeout(5_000) {

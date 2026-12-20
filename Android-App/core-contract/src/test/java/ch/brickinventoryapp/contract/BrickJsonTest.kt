@@ -22,7 +22,7 @@ class BrickJsonTest {
     @Test
     fun `null in a field with a default value is an error`() {
         assertThrows(SerializationException::class.java) {
-            BrickJson.decodeFromString<QuantityChanged>("""{"success":true,"quantity":1,"trash":null}""")
+            val _ = BrickJson.decodeFromString<QuantityChanged>("""{"success":true,"quantity":1,"trash":null}""")
         }
     }
 
