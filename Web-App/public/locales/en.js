@@ -752,6 +752,7 @@ window.I18N_EN = {
   'monitor.kind.csv_import': 'CSV import of sets',
   'monitor.kind.wechselkurse': 'Exchange rates (ECB)',
   'monitor.kind.instructions': 'Load instructions',
+  'monitor.kind.instruction_pdf': 'Build instruction PDF from image pages',
   'monitor.kind.brickset': 'Brickset retry',
   'monitor.kind.bildbedarf': 'Load catalogue images',
   'monitor.kind.images_new_load': 'Reload missing images',

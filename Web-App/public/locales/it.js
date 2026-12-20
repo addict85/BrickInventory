@@ -731,6 +731,7 @@ window.I18N_IT = {
   'monitor.kind.csv_import': 'Importazione CSV di set',
   'monitor.kind.wechselkurse': 'Tassi di cambio (BCE)',
   'monitor.kind.instructions': 'Carica istruzioni',
+  'monitor.kind.instruction_pdf': 'Crea il PDF delle istruzioni dalle pagine',
   'monitor.kind.brickset': 'Nuovo tentativo Brickset',
   'monitor.kind.bildbedarf': 'Carica le immagini del catalogo',
   'monitor.kind.images_new_load': 'Ricarica immagini mancanti',

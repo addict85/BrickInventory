@@ -762,6 +762,7 @@ window.I18N_DE = {
   'monitor.kind.csv_import': 'CSV-Import von Sets',
   'monitor.kind.wechselkurse': 'Wechselkurse (EZB)',
   'monitor.kind.instructions': 'Anleitungen laden',
+  'monitor.kind.instruction_pdf': 'Anleitungs-PDF aus Bildseiten erstellen',
   'monitor.kind.brickset': 'Brickset: erneuter Versuch',
   'monitor.kind.bildbedarf': 'Katalogbilder laden',
   'monitor.kind.images_new_load': 'Fehlende Bilder neu laden',

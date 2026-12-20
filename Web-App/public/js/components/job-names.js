@@ -13,6 +13,7 @@ const KIND_NAMES = {
   csv_import: () => tRaw('monitor.kind.csv_import'),
   exchange_rates: () => tRaw('monitor.kind.wechselkurse'),
   instructions: () => tRaw('monitor.kind.instructions'),
+  instruction_pdf: () => tRaw('monitor.kind.instruction_pdf'),
   brickset: () => tRaw('monitor.kind.brickset'),
   image_demand: () => tRaw('monitor.kind.bildbedarf'),
   images_reload: () => tRaw('monitor.kind.images_new_load'),
