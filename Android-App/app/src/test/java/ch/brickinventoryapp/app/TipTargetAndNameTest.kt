@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -9,7 +10,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
@@ -56,6 +60,7 @@ import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,12 +75,16 @@ import java.util.Locale
  * Accessibility of the main screens with sample data: every tappable element has
  * a tap target of at least 48 × 48 dp (layout or tap area) and carries a name
  * (text, description or field); a role alone only says „Schaltfläche“, not which one.
+ * On top, the Accessibility Test Framework (Espresso's AccessibilityChecks for Compose)
+ * runs over the whole screen: contrast, touch targets, duplicate descriptions, speakable text.
  * Replaces the source search for small IconButtons (TouchTargetSizeTest).
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   tap-target-small         “Sign out” in settings without heightIn, Material button 40 dp → red “settings”
  *                          (a 40 dp row without its own shape stayed green: touchBoundsInRoot stretches it to 48 dp)
  *   tap-target-without-name    add button without description → red “gallery” (without name)
+ *   atf-contrast             (to be seen red in the next run) the more page's group titles tinted outlineVariant
+ *                          → red “more” (ATF TextContrastCheck), thrown by tryPerformAccessibilityChecks()
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -83,7 +92,10 @@ import java.util.Locale
 class TipTargetAndNameTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun accessibilityChecks() = compose.enableAccessibilityChecks()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
@@ -123,6 +135,8 @@ class TipTargetAndNameTest {
         val nameless = tappable.filter { !hasNames(it) }.map { describe(it) }
         assertTrue("$name: tap target below 48 dp: $small", small.isEmpty())
         assertTrue("$name: without a name: $nameless", nameless.isEmpty())
+        // ATF over the whole tree; throws with the finding (check, view, value) on an error.
+        compose.onRoot().tryPerformAccessibilityChecks()
     }
 
     private fun hasNames(n: SemanticsNode): Boolean {
@@ -227,6 +241,9 @@ class TipTargetAndNameTest {
 
     @Test
     fun vouchers() = check("vouchers") { Vouchers() }
+
+    @Test
+    fun more() = check("more") { MoreScreen(onTarget = {}, isAdmin = true, onLogout = {}) }
 
     @Test
     fun settings() = check("settings") {
