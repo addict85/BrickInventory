@@ -22,24 +22,27 @@ async function getApiKey(client: ClientsAccess) {
   return (await client.key('brickset_api_key')) || '';
 }
 
-/** Network and timeout errors of the helper carry isTransient; the caller then re-queues. */
-async function httpsGetOnce(url: string): Promise<{ status: number; body: string }> {
-  const r = await fetchHttps(url, {
+/** POST with form fields: the key in a query string would land in proxy and access logs.
+ * Network and timeout errors of the helper carry isTransient; the caller then re-queues. */
+async function callOnce(method: string, fields: Record<string, string>): Promise<{ status: number; body: string }> {
+  const r = await fetchHttps(`${BASE}/${method}`, {
     hosts: ['brickset.com'],
     maxBytes: 8 * 1024 * 1024,
     timeoutMs: 30_000,
-    headers: { 'User-Agent': 'BrickInventory/2026.06.17' },
+    method: 'POST',
+    bodyText: new URLSearchParams(fields).toString(),
+    headers: { 'User-Agent': 'BrickInventory/2026.06.17', 'Content-Type': 'application/x-www-form-urlencoded' },
   });
   return { status: r.status, body: r.body.toString('utf8') };
 }
 
 // A light immediate retry for brief outages before falling back to the (daily)
 // retry queue. Only transient errors are repeated.
-async function httpsGet(url: string): Promise<{ status: number; body: string }> {
+async function call(method: string, fields: Record<string, string>): Promise<{ status: number; body: string }> {
   const MAX_ATTEMPTS = 2;
   for (let i = 1; ; i++) {
     try {
-      return await httpsGetOnce(url);
+      return await callOnce(method, fields);
     } catch (e) {
       if ((e as { isTransient?: boolean } | null)?.isTransient && i < MAX_ATTEMPTS) {
         await new Promise(r => setTimeout(r, 1500 * i));
@@ -140,10 +143,8 @@ async function setDetails(client: ClientsAccess, setNumber: string) {
   const n = withVersion(setNumber);
   if (!(await checkRateLimit(client, n))) return null; // limit reached — enqueued for retry
   try {
-    const params = encodeURIComponent(JSON.stringify({ setNumber: n, pageSize: 1 }));
-    const { status, body } = await httpsGet(
-      `${BASE}/getSets?apiKey=${encodeURIComponent(key)}&userHash=&params=${params}`,
-    );
+    const params = JSON.stringify({ setNumber: n, pageSize: 1 });
+    const { status, body } = await call('getSets', { apiKey: key, userHash: '', params });
     if (!checkStatus(status, body, n)) return null;
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
@@ -185,9 +186,7 @@ async function getInstructions(client: ClientsAccess, setNumber: string) {
   const n = withVersion(setNumber);
   if (!(await checkRateLimit(client, n))) return { instructions: [], usesFallback: false }; // limit reached — enqueued, wait for retry
   try {
-    const { status, body } = await httpsGet(
-      `${BASE}/getInstructions2?apiKey=${encodeURIComponent(key)}&setNumber=${encodeURIComponent(n)}`,
-    );
+    const { status, body } = await call('getInstructions2', { apiKey: key, setNumber: n });
     // 429 (quota, Cloudflare 1015) throws in checkStatus; 5xx is the remote side's error, not quota.
     if (status === 429) checkStatus(status, body, n);
     if (status !== 200) {
@@ -238,10 +237,8 @@ async function findSetByQuery(client: ClientsAccess, query: string, origin: stri
   const key = await getApiKey(client);
   if (!key) return null;
   try {
-    const params = encodeURIComponent(JSON.stringify({ query, pageSize: 1 }));
-    const { status, body } = await httpsGet(
-      `${BASE}/getSets?apiKey=${encodeURIComponent(key)}&userHash=&params=${params}`,
-    );
+    const params = JSON.stringify({ query, pageSize: 1 });
+    const { status, body } = await call('getSets', { apiKey: key, userHash: '', params });
     if (!checkStatus(status, body, `${origin}:${query}`)) return null;
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
@@ -269,7 +266,7 @@ async function findSetByQuery(client: ClientsAccess, query: string, origin: stri
 async function checkBricksetAccess(client: ClientsAccess): Promise<void> {
   const key = await getApiKey(client);
   if (!key) throw new Error('Brickset API key not configured.');
-  const { status, body } = await httpsGet(`${BASE}/checkKey?apiKey=${encodeURIComponent(key)}`);
+  const { status, body } = await call('checkKey', { apiKey: key });
   if (status !== 200) throw new Error(`Brickset HTTP ${status}`);
   parseResponse(body, BsResponse);
 }

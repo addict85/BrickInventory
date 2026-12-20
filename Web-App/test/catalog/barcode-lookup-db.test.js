@@ -92,7 +92,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
   const stub = await httpsStub(t, (c, res) => {
     const u = new URL(`https://${c.host}${c.path}`);
     if (c.host === 'brickset.com') {
-      const query = JSON.parse(u.searchParams.get('params') || '{}').query;
+      const query = JSON.parse(new URLSearchParams(c.body).get('params') || '{}').query;
       const sn = BRICKSET[query];
       const set = sn && {
         number: sn.replace(/-1$/, ''),

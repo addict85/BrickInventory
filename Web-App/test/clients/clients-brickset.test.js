@@ -9,6 +9,8 @@
  *   B  in getInstructions() `status >= 500` → `status >= 600` → red: “a 5xx queues soon …”
  *   C  in httpsGet() MAX_ATTEMPTS = 1 → red: “a dropped connection is tried twice …”
  *   D  in parseResponse() the quota message no longer recognised → red: “the daily limit in the body …”
+ *   E  (20.12.2026) the key back in the query string of a GET → red: “setDetails: a hit with
+ *      image …” (method GET, path with ?apiKey=) and “the key never travels in the address”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,11 +43,12 @@ test('setDetails: a hit with image, the set leaves the queue', async t => {
     item_numbers: [],
   });
   assert.deepEqual(row.seen.forgotten, ['10294-1']);
-  const url = new URL(`https://brickset.com${stub.calls[0].path}`);
-  assert.equal(stub.calls[0].host, 'brickset.com');
-  assert.equal(url.pathname, '/api/v3.asmx/getSets');
-  assert.equal(url.searchParams.get('apiKey'), 'bs-key');
-  assert.deepEqual(JSON.parse(url.searchParams.get('params') ?? ''), { setNumber: '10294-1', pageSize: 1 });
+  const c = stub.calls[0];
+  const form = new URLSearchParams(c.body);
+  assert.deepEqual([c.host, c.method, c.path], ['brickset.com', 'POST', '/api/v3.asmx/getSets']);
+  assert.equal(c.headers['content-type'], 'application/x-www-form-urlencoded');
+  assert.equal(form.get('apiKey'), 'bs-key');
+  assert.deepEqual(JSON.parse(form.get('params') ?? ''), { setNumber: '10294-1', pageSize: 1 });
 });
 
 test('setDetails without key or without quota asks nothing', async t => {
@@ -218,4 +221,28 @@ test('checking the key', async t => {
   const row = clientsAccess();
   await createBrickset(row).fromRetryQueue('10294-1');
   assert.deepEqual(row.seen.forgotten, ['10294-1']);
+});
+
+test('the key never travels in the address', async t => {
+  const stub = await httpsStub(
+    t,
+    nacheinander(
+      [200, fixture('brickset-key-ok.json')],
+      [200, fixture('brickset-instructions.json')],
+      [200, fixture('brickset-empty.json')],
+    ),
+  );
+  const bs = createBrickset(clientsAccess());
+  await bs.checkBricksetAccess();
+  await bs.getInstructions('10294-1');
+  await bs.getSetByEan('5702016914313');
+  assert.deepEqual(
+    stub.calls.map(c => [c.method, c.path, new URLSearchParams(c.body).get('apiKey')]),
+    [
+      ['POST', '/api/v3.asmx/checkKey', 'bs-key'],
+      ['POST', '/api/v3.asmx/getInstructions2', 'bs-key'],
+      ['POST', '/api/v3.asmx/getSets', 'bs-key'],
+    ],
+  );
+  assert.equal(new URLSearchParams(stub.calls[1].body).get('setNumber'), '10294-1');
 });
