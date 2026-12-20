@@ -51,13 +51,14 @@ import coil3.ImageLoader
 //
 // Both sort with localeCompare: colors by ICU collation (de), part numbers by
 // ICU with numeric segments. The ICU RuleBasedCollator is the counterpart
-// on Android; a custom sort visibly deviated.
+// on Android; a custom sort visibly deviated. Frozen: the ViewModel groups on a pool thread, and an ICU
+// collator is only safe across threads once frozen.
 internal val plColorCollator: android.icu.text.Collator =
-    android.icu.text.Collator.getInstance(java.util.Locale.GERMAN)
+    android.icu.text.Collator.getInstance(java.util.Locale.GERMAN).freeze()
 
 private val plPartCollator: android.icu.text.Collator =
     (android.icu.text.Collator.getInstance(java.util.Locale.GERMAN) as android.icu.text.RuleBasedCollator)
-        .apply { numericCollation = true }
+        .apply { numericCollation = true }.freeze()
 
 internal fun comparePartNumbers(a: String, b: String): Int = plPartCollator.compare(a, b)
 
@@ -254,7 +255,7 @@ public fun PartsListScreen(
             return@Column
         }
 
-        BuildList(parts, listState, serverUrl, imageLoader)
+        BuildList(uiState.groups, listState, serverUrl, imageLoader)
     }
 }
 
