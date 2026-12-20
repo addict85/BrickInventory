@@ -12,6 +12,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.SupportSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteStatement
 import ch.brickinventoryapp.model.util.LockWipe
+import ch.brickinventoryapp.offline.LegacyNames
 import ch.brickinventoryapp.security.StoreKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,7 @@ internal class EncryptedInventoryFactory(
     }
 
     private companion object {
-        const val PURPOSE = "bestand.db"
+        const val PURPOSE = LegacyNames.STOCK_DATABASE
     }
 }
 
@@ -328,16 +329,16 @@ private fun prepare(file: File, password: ByteArray, keyNew: Boolean) {
 }
 
 private fun encryptPlaintext(file: File, password: ByteArray) {
-    val target = File(file.parentFile, file.name + ".neu")
+    val target = File(file.parentFile, file.name + LegacyNames.EXPORT_SUFFIX)
     deleteDatabase(target)
     val old = SQLiteDatabase.openDatabase(file.path, "", null, SQLiteDatabase.OPEN_READWRITE, null, null)
     try {
         val version = old.version
-        // Path from getDatabasePath, key only hex digits: nothing that would break the SQL.
-        old.rawExecSQL("ATTACH DATABASE '${target.path.replace("'", "''")}' AS neu KEY \"${String(password, Charsets.US_ASCII)}\"")
-        old.rawExecSQL("SELECT sqlcipher_export('neu')")
-        old.rawExecSQL("PRAGMA neu.user_version = $version")
-        old.rawExecSQL("DETACH DATABASE neu")
+        // Path and key as bound values: the key stays the wipeable byte array, never a String in the SQL text.
+        old.execSQL("ATTACH DATABASE ? AS encrypted KEY ?", arrayOf<Any>(target.path, password))
+        old.rawExecSQL("SELECT sqlcipher_export('encrypted')")
+        old.rawExecSQL("PRAGMA encrypted.user_version = $version")
+        old.rawExecSQL("DETACH DATABASE encrypted")
     } finally {
         old.close()
     }

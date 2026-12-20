@@ -16,6 +16,7 @@ import androidx.room.Update
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import ch.brickinventoryapp.offline.LegacyNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
@@ -360,7 +361,7 @@ internal abstract class InventoryDatabase : RoomDatabase() {
     abstract fun held(): HeldDao
 
     companion object {
-        const val NAME = "bestand.db"
+        const val NAME = LegacyNames.STOCK_DATABASE
 
         /** All migrations, in the order of the versions. */
         val MIGRATIONS: Array<Migration> =
