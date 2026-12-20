@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data.service
+package ch.brickinventoryapp.services.service
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -15,16 +15,20 @@ import android.os.ParcelFileDescriptor
 import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
+import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.data.util.PartListVault
 import ch.brickinventoryapp.data.util.readFromStorage
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.FileNotFoundException
+import javax.inject.Inject
 
 /**
- * Passes on the encrypted parts list without plaintext on disk:
+ * Passes on the encrypted parts list without plaintext on disk (an Android component, so it lives with the
+ * workers that export the list, not in the data layer):
  * a proxy descriptor reads from memory, the target app may seek in it.
  * Not exported; only whoever the chooser grants the right for this Uri may read.
  */
@@ -136,4 +140,9 @@ private class StorageFile(private val content: ByteArray) : ProxyFileDescriptorC
     override fun onRead(offset: Long, size: Int, data: ByteArray): Int = readFromStorage(content, offset, size, data)
 
     override fun onRelease() = content.fill(0)
+}
+
+/** Sign-out in the data layer ends the chooser's grants through this, without knowing the provider. */
+internal class ProviderGrants @Inject constructor(@param:ApplicationContext private val ctx: Context) : PartListGrants {
+    override fun revoke() = PartListsProvider.revokeGrants(ctx)
 }

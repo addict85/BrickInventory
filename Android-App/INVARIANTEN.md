@@ -258,7 +258,7 @@ nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im S
 (Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
 aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
 `PartListsProvider.revokeGrants` jedes Leserecht.
-Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
+Dateien: `services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
