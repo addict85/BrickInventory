@@ -57,7 +57,7 @@ internal class PdfRenderService : Service() {
                         }
                     }
                 }.getOrNull()
-                val _ = runCatching { pfd?.close() }
+                runCatching { pfd?.close() }
                 response.writeInt(outcome?.size ?: MISSING)
                 outcome?.forEach(response::writeInt)
             }

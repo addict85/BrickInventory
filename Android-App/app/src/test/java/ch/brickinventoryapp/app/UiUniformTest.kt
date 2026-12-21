@@ -167,7 +167,7 @@ class UiUniformTest {
 
     private fun layout(n: SemanticsNode): TextLayoutResult {
         val outcome = mutableListOf<TextLayoutResult>()
-        val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()
     }
 
@@ -426,6 +426,8 @@ class UiUniformTest {
             vm.minifigsState.value.minifigs.map { it.figNumber }
         )
         vm.setMinifigsOrder(FigureOrder.QUANTITY)
+        // Sorting runs off the main thread; the new order arrives a moment later.
+        drive("figures by quantity") { vm.minifigsState.value.minifigs.first().figNumber == "sw0002" }
         assertEquals("minifigures by quantity", "sw0002", vm.minifigsState.value.minifigs.first().figNumber)
     }
 

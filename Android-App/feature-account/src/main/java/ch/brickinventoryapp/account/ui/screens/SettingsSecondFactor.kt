@@ -71,7 +71,7 @@ internal fun rememberCodesSecure(codes: List<String>, onSecured: () -> Unit): ()
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { target ->
         if (target != null && writeCodes(resolver, target, current)) onSecured()
     }
-    return { val _ = runCatching { choose.launch(CODES_FILE) } }
+    return { runCatching { choose.launch(CODES_FILE) } }
 }
 
 /**
@@ -85,7 +85,7 @@ internal fun partsCodes(ctx: Context, title: String, codes: List<String>) {
         putExtra(Intent.EXTRA_TEXT, codes.joinToString("\n"))
         putExtra(Intent.EXTRA_TITLE, title)
     }
-    val _ = runCatching { ctx.startActivity(Intent.createChooser(send, title)) }
+    runCatching { ctx.startActivity(Intent.createChooser(send, title)) }
 }
 
 /** false if no app takes the link (manifest: <queries> for otpauth). */

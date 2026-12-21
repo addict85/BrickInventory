@@ -20,7 +20,7 @@ class StrictResponseTest {
     fun `a voucher without amount is not read as zero`() {
         val withoutAmount = """{"success":true,"total":1,"page":1,"page_size":50,"vouchers":[{"id":1,"number":"…3456","pin":null,
             "currency":"CHF","has_pdf":false,"created_at":"2026-01-01","updated_at":"2026-01-01","balance_checked_at":null}]}"""
-        assertThrows(SerializationException::class.java) { val _ = BrickJson.decodeFromString<VoucherList>(withoutAmount) }
+        assertThrows(SerializationException::class.java) { BrickJson.decodeFromString<VoucherList>(withoutAmount) }
         val complete = withoutAmount.replace("\"id\":1,", "\"id\":1,\"amount\":12.5,")
         assertEquals(12.5, BrickJson.decodeFromString<VoucherList>(complete).vouchers.single().amount, 0.0)
     }
@@ -28,7 +28,7 @@ class StrictResponseTest {
     @Test
     fun `a required nullable field must be present, its value may be null`() {
         assertThrows(SerializationException::class.java) {
-            val _ = BrickJson.decodeFromString<QuantityChanged>("""{"success":true}""")
+            BrickJson.decodeFromString<QuantityChanged>("""{"success":true}""")
         }
         assertEquals(null, BrickJson.decodeFromString<QuantityChanged>("""{"success":true,"quantity":null}""").quantity)
     }

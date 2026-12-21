@@ -98,7 +98,7 @@ private fun priceAlertsBlocked(context: Context): Boolean {
 
 /** This app's notification page; quirky devices without it simply stay where they are. */
 private fun openNotificationSettings(context: Context) {
-    val _ = runCatching {
+    runCatching {
         context.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

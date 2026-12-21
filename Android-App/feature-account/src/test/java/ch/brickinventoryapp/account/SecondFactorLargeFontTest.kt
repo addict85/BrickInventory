@@ -64,7 +64,7 @@ class SecondFactorLargeFontTest {
             val text = compose.activity.getString(label)
             val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
             val layouts = mutableListOf<TextLayoutResult>()
-            val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
             val layout = layouts.single()
             if (label == R.string.zf_disable) assertEquals("$text: lines", 1, layout.lineCount)
             assertTrue("$text: beyond the screen edge", node.boundsInRoot.right <= screen)

@@ -141,7 +141,7 @@ class TabScrollPositionTest {
         assertTrue("$what does not report its row to the ScrollMemory", remembered(key) > 0)
         away()
         // The tab reloads on return; the keeper jumps once the list is ready.
-        val _ = runCatching { driveUntil(what) { abs(position() - before) < 1f } }
+        runCatching { driveUntil(what) { abs(position() - before) < 1f } }
         assertEquals("$what is not back at its row", before, position(), 1f)
     }
 

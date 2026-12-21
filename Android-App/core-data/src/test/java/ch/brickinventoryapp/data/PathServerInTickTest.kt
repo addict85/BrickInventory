@@ -67,7 +67,7 @@ class PathServerInTickTest {
     @Test
     fun `the cleanup names the unsuitable response`() {
         assertSame("TestServices finds the server via the service", paths, PathServer.of(api))
-        val _ = runCatching { runBlocking { api.getPartsValuation() } }
+        runCatching { runBlocking { api.getPartsValuation() } }
         try {
             paths.checkReadIn()
             fail("pruefeEinlesen blieb still")

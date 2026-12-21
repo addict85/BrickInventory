@@ -29,7 +29,7 @@ class OfflineCacheFallbackTest {
 
     @After
     fun tearDown() {
-        val _ = runCatching { server.shutdown() }
+        runCatching { server.shutdown() }
         folder.deleteRecursively()
     }
 

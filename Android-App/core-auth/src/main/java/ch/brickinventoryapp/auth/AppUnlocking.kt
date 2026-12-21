@@ -71,12 +71,12 @@ internal class AppUnlocking(
             when {
                 approval.applies(released) -> {
                     if (credentialOnly) {
-                        val _ = runCatching { key.renew() }
+                        runCatching { key.renew() }
                     }
                     next()
                 }
                 released != null && again -> {
-                    val _ = runCatching { key.discard() }
+                    runCatching { key.discard() }
                     attempts(next, again = false)
                 }
             }

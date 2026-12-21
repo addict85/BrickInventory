@@ -94,7 +94,7 @@ class ServerClientsTest {
     @After
     fun tearDown() {
         area.cancel()
-        val _ = runCatching { server.shutdown() }
+        runCatching { server.shutdown() }
     }
 
     private val network: NetworkStores by lazy {

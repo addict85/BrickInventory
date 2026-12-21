@@ -738,7 +738,7 @@ class ScaffoldAndFormTest {
         }
         val main = ctx.resources.getQuantityString(R.plurals.gallery_stat_parts, 82, "82")
         val layouts = mutableListOf<TextLayoutResult>()
-        val _ = compose.onNode(hasText(main, substring = true), useUnmergedTree = true).fetchSemanticsNode()
+        compose.onNode(hasText(main, substring = true), useUnmergedTree = true).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val l = layouts.single()
         val text = l.layoutInput.text.text

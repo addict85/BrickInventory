@@ -104,7 +104,7 @@ public class PreviewPrewarmer @Inject constructor(
      * NetworkModule has already stored it at this point.
      */
     private fun fetch(address: String) {
-        val _ = runCatching {
+        runCatching {
             val request = Request.Builder()
                 .url(address)
                 .tag(WarmUp::class.java, WarmUp)

@@ -242,7 +242,7 @@ class UisRulesTest {
             val label = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
                 .first { n -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
             val layouts = mutableListOf<TextLayoutResult>()
-            val _ = label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             assertTrue("$text cut off at 200 %", layouts.none { l -> l.hasVisualOverflow })
             compose.onNode(hasText(text) and hasClickAction()).fetchSemanticsNode().boundsInRoot
         }
@@ -769,7 +769,7 @@ class UisRulesTest {
                 // last character, without ellipsis. didOverflowWidth is no use: Robolectric
                 // reports it for 342 px text under a 1119 px limit, fully in one line.
                 val outcome = mutableListOf<TextLayoutResult>()
-                val _ = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
+                compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
                     .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
                 val text = outcome.single()
                 val last = text.lineCount - 1
@@ -993,7 +993,7 @@ class UisRulesTest {
     /** Text fully in one line: neither wrapped nor elided. */
     private fun wholeOneRow(text: String) {
         val outcome = mutableListOf<TextLayoutResult>()
-        val _ = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
             .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         val t = outcome.single()
         assertTrue(

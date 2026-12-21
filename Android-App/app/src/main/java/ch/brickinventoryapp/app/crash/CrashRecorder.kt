@@ -28,7 +28,7 @@ internal class CrashRecorder(
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             // Recording must never replace the crash with one of its own.
-            val _ = runCatching { record(JAVA, thread.name, traceWithoutMessages(error)) }
+            runCatching { record(JAVA, thread.name, traceWithoutMessages(error)) }
             previous?.uncaughtException(thread, error)
         }
     }

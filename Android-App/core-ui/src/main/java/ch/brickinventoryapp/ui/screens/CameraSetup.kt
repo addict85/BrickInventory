@@ -122,7 +122,7 @@ public fun tapToFocus(previewView: PreviewView, control: () -> CameraControl?) {
                 .disableAutoCancel()
                 .build()
             // Camera not ready yet or already gone: the tap has no effect.
-            val _ = runCatching { control()?.startFocusAndMetering(action) }
+            runCatching { control()?.startFocusAndMetering(action) }
             v.performClick()
         }
         true
