@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
@@ -82,6 +83,23 @@ internal fun MacrobenchmarkScope.openTab(label: String) {
 }
 
 private const val EDIT = "android.widget.EditText"
+
+/**
+ * The startup metric pairs reportFullyDrawn (ReportDrawnWhen) with the next RenderThread frame; a list that
+ * stands still after it leaves none on the emulator and the iteration fails. A short scroll draws one.
+ */
+internal fun MacrobenchmarkScope.frameAfterFullyDrawn() {
+    device.wait(Until.findObject(By.scrollable(true)), WAIT_MS)?.let {
+        try {
+            it.scroll(Direction.DOWN, NUDGE)
+        } catch (_: StaleObjectException) {
+            // Recomposed meanwhile: that drew a frame as well.
+        }
+    }
+    device.waitForIdle()
+}
+
+private const val NUDGE = 0.05f
 private const val SIGN_IN = "Sign in"
 internal const val TABS = "Collection"
 private const val UNKNOWN = "Unknown certificate"

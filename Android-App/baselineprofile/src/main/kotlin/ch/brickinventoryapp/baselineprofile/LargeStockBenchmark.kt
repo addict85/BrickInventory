@@ -47,8 +47,7 @@ class LargeStockBenchmark {
         ) {
             startActivityAndWait()
             // Time to full display needs the trace to reach reportFullyDrawn (ReportDrawnWhen in gallery and parts).
-            device.wait(Until.hasObject(By.scrollable(true)), WAIT_MS)
-            device.waitForIdle()
+            frameAfterFullyDrawn()
         }
     }
 

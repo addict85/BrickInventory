@@ -30,6 +30,7 @@ class StartupBenchmark(private val mode: StartupMode) {
         setupBlock = { pressHome() },
     ) {
         startActivityAndWait()
+        frameAfterFullyDrawn()
     }
 
     companion object {
