@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performTextInput
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,9 +27,10 @@ import org.robolectric.annotation.Config
  * The password field on a secure text field still behaves like the String field before: typing reaches the caller,
  * a value cleared by the caller empties the field, the eye reveals it, and the IME action runs the caller's action.
  *
- * Counter-checks (20.12.2026, not yet run):
+ * Counter-checks (B measured red on 21.12.2026). The secure field's semantics carry the
+ * plaintext under the Password flag; obfuscation is drawn, not announced, so it is not asserted here:
  *   A  MirroredText() without its LaunchedEffect(value) → red “a value cleared by the caller empties the field”
- *   B  textObfuscationMode always Hidden → red “the eye reveals …” (the text stays obfuscated)
+ *   B  the eye never toggles `visible` → red “typing reaches …” (no “hide” description after the click)
  *   C  handler() always performDefault() → red “the IME action runs the caller's action”
  *   D  OutlinedTextField with VisualTransformation.None instead of the secure field → red “typing reaches …”
  *      (no password semantics, the text in plain sight)
@@ -63,11 +63,10 @@ class PasswordFieldTest {
 
         assertEquals("geheim-123", password)
         field().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
-        assertNotEquals("hidden, the semantics carry no plaintext", "geheim-123", shown())
-
         compose.onNodeWithContentDescription(compose.activity.getString(R.string.cd_password_show)).performClick()
         compose.waitForIdle()
         assertEquals("the eye reveals the password", "geheim-123", shown())
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.cd_password_hide)).assertExists()
     }
 
     @Test
