@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse

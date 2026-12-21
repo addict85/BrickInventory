@@ -120,6 +120,14 @@ android {
     }
 }
 
+// Release and debug drop the profile receiver (LibraryComponentsTest reads the debug manifest);
+// benchmarkRelease and nonMinifiedRelease read src/release as well and need it.
+androidComponents.onVariants { variant ->
+    if (variant.buildType in setOf("release", "debug")) {
+        variant.sources.manifests.addStaticManifestFile("src/shipped/AndroidManifest.xml")
+    }
+}
+
 // Pin DataStore to the catalog's version: a transitive bump would yield
 // an APK different from the checked one. The 16 KB alignment is measured by `tools/apk-alignment.py`
 // on the built APK.
@@ -140,6 +148,8 @@ dependencies {
     implementation(project(":core-ui-state"))
     implementation(project(":core-resources"))
     implementation(project(":core-data"))
+    // The transport below core-data: the Hilt graph binds token, device stores and clients from it.
+    implementation(project(":core-data-remote"))
     // The area repositories: the app's Hilt graph binds them to the interfaces of core-data-api.
     implementation(project(":core-data-account"))
     implementation(project(":core-data-collection"))
@@ -176,7 +186,7 @@ dependencies {
         libs.androidx.navigation.compose, libs.coil.compose, libs.hilt.android)) {
         testFixturesCompileOnly(lib)
     }
-    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-shell", ":core-offline",
+    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-data-remote", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-shell", ":core-offline",
         ":core-state", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }

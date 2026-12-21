@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.testing.OutboxStorage

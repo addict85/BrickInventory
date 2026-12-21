@@ -24,7 +24,7 @@ dependencies {
     // The otpauth link as a QR code for an authenticator on a second device (screens/OtpauthQr.kt).
     implementation(libs.zxing.core)
 
-    // The tests build the repositories themselves (core-data testFixtures).
+    // The tests build the repositories themselves (core-data testFixtures, with those of core-data-remote).
     testImplementation(project(":core-data"))
     // The test factories default to an offline store; Kotlin 2.5 warns when the default's type is off the classpath.
     testImplementation(project(":core-offline"))

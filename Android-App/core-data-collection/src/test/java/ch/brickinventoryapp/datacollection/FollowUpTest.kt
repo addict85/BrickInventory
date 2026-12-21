@@ -6,10 +6,10 @@ import ch.brickinventoryapp.contract.testing.testFigValuationItem
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.contract.testing.testWantedItem
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.testing.OutboxStorage

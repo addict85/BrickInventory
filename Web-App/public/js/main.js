@@ -67,14 +67,10 @@ import './views/gallery/collection.js';
 import './views/gallery/set-add.js';
 import './views/gallery/barcode-scan.js';
 import './views/data/set-csv-import.js';
-import './views/data/data-export.js';
 import './views/parts/parts.js';
 import './views/parts/part-add.js';
 import './views/profile/settings.js';
 import './views/app/accesses.js';
-import './views/household/household.js';
-import './views/alerts/alerts.js';
-import './views/locations/storage-locations.js';
 import './views/minifigs/minifigs.js';
 import './views/minifigs/fig-add.js';
 import './views/gallery/set-detail.js';
@@ -134,6 +130,42 @@ registerPart(
   () => import('./shares-entry.js'),
   ['shares'],
   ['createShare', 'extendShare', 'resendShare', 'revokeShare', 'sharePricesState'],
+);
+// Pages of the menu most sessions never open: markup and code come along on the first visit
+// (views/<page>/markup.js). Their handlers live only in their markup, so naming them is a safety net.
+registerPart(
+  'alerts',
+  () => import('./views/alerts/alerts.js'),
+  ['alerts'],
+  ['createAlert', 'changeAlertThreshold', 'importAlertsCsv', 'deleteAlert'],
+);
+registerPart(
+  'locations',
+  () => import('./views/locations/storage-locations.js'),
+  ['locations'],
+  ['createLocation', 'locationKeydown', 'renameLocation', 'deleteLocation', 'toggleLocationDefault'],
+);
+registerPart(
+  'household',
+  () => import('./views/household/household.js'),
+  ['household'],
+  [
+    'copyHouseholdInvite',
+    'createHouseholdInvite',
+    'redeemHouseholdInvite',
+    'unlinkHousehold',
+    'unlinkFromParent',
+    'dismissFormerLink',
+  ],
+);
+registerPart('data', () => import('./views/data/data-export.js'), ['data']);
+registerPart('trash', () => import('./views/trash/trash-view.js'), ['trash']);
+registerPart('comparison', () => import('./views/comparison/markup.js'), ['comparison']);
+registerPart(
+  'app',
+  () => import('./views/app/pairing.js'),
+  ['app'],
+  ['openDevices', 'rejectQrPairing', 'confirmQrPairing', 'showCompareCode'],
 );
 // Finances (tables, value curve) and the catalog: a view each, loaded when it first opens.
 registerPart(

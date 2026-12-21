@@ -2,8 +2,8 @@ package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.state.session.loadSettings

@@ -17,14 +17,14 @@ import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testQuantityChanged
 import ch.brickinventoryapp.contract.testing.testSetAggregate
 import ch.brickinventoryapp.contract.testing.testWantedItemReply
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.data.repository.asSummary
 import ch.brickinventoryapp.data.repository.directWithPrecondition
 import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.partConflict
+import ch.brickinventoryapp.dataremote.api.MinifigsApi
+import ch.brickinventoryapp.dataremote.api.PartsApi
+import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest

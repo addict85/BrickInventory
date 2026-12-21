@@ -35,15 +35,17 @@ internal fun Project.coverage() {
  * core-data and its area modules). Measured with koverXmlReportApp per module. core-services sank once on purpose:
  * it took in the PartListsProvider, whose read path only a device test covers. core-data and its area modules are measured after the
  * cut; core-data fell to 68 because the tested repositories moved out, while what stayed (API, store glue) is
- * mostly driven from the area modules, which Kover does not count here.
+ * mostly driven from the area modules, which Kover does not count here. core-data-remote and core-data were measured
+ * again when the transport moved out, each with the tests that moved along.
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 84,
     "core-auth" to 81,
     "core-contract" to 56,
-    "core-data" to 68,
+    "core-data" to 70,
     "core-data-account" to 92,
     "core-data-collection" to 83,
+    "core-data-remote" to 63,
     "core-data-share" to 76,
     "core-data-sync" to 92,
     "core-model" to 93,

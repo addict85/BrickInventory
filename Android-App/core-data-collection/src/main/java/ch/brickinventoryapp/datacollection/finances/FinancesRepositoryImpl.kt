@@ -2,12 +2,12 @@ package ch.brickinventoryapp.datacollection.finances
 
 import ch.brickinventoryapp.contract.PriceHistoryResponse
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.FinancesApi
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshSingle
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
+import ch.brickinventoryapp.dataremote.api.FinancesApi
+import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.FiguresValuationView

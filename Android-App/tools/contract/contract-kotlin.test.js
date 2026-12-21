@@ -9,7 +9,7 @@
  *      “the generator refuses a route the contract does not have”
  *   B  the query check in functionText() removed → red: “… a query parameter …”
  *   D  the address check in addresses() removed → red: “… an address that starts no path …”
- *   C  a hand edit in SetsApi.kt (getSetDetail returning SetsResponse) → red: “the interfaces in core-data
+ *   C  a hand edit in SetsApi.kt (getSetDetail returning SetsResponse) → red: “the interfaces in core-data-remote
  *      are the generated ones”
  *   G  (01.12.2026) the deprecated check in functionText() removed → red: “… a query parameter the contract
  *      marks deprecated”
@@ -29,7 +29,7 @@ const api = require(path.join(ANDROID, '..', 'Web-App', 'scripts', 'generate', '
 const doc = JSON.parse(fs.readFileSync(path.join(ANDROID, '..', 'Web-App', 'docs', 'openapi-v2.json'), 'utf8'));
 const spec = () => JSON.parse(fs.readFileSync(api.SPEC, 'utf8'));
 
-test('the interfaces in core-data are the generated ones', () => {
+test('the interfaces in core-data-remote are the generated ones', () => {
   const want = api.files(doc);
   assert.ok(Object.keys(want).length >= 10, 'fewer interface files than expected');
   for (const [name, text] of Object.entries(want))

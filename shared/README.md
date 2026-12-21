@@ -116,7 +116,7 @@ Web-App/src/contract/*.ts (zod, von Hand)
               Android-App/core-contract/src/testFixtures/…/ContractSamples.kt
 
           + Android-App/tools/contract/app-api.json  (welche Routen die App ruft, Name und Kotlin-Parameter)
-              ├─→ Android-App/core-data/…/data/api/*Api.kt   (Retrofit-Schnittstellen)
+              ├─→ Android-App/core-data-remote/…/dataremote/api/*Api.kt   (Retrofit-Schnittstellen)
               └─→ shared/app-interface.json   (Routen, Abfrageparameter und Körperfelder der App)
 ```
 

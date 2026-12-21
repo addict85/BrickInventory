@@ -2,10 +2,10 @@ package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.PasskeyCreate
 import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown

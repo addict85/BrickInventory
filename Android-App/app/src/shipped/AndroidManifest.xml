@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!--
+          Exported and only needed by benchmarks (CompilationMode.Partial installs the profile through
+          it); the shipped app installs its profile with the initializer. Release and debug add this file
+          (app/build.gradle.kts); benchmarkRelease and nonMinifiedRelease also read src/release.
+        -->
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
+    </application>
+</manifest>

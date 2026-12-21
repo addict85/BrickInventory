@@ -2,10 +2,10 @@ package ch.brickinventoryapp.management
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.management.ui.viewmodel.Jobstart
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.text.Message

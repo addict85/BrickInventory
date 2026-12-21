@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.data.testing.BrickApiService
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
+import ch.brickinventoryapp.dataremote.testing.BrickApiService
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

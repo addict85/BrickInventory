@@ -2,9 +2,9 @@ package ch.brickinventoryapp.datashare
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.testing.ShareTls.CADDY_ROOT
-import ch.brickinventoryapp.data.testing.ShareTls.trusting
 import ch.brickinventoryapp.dataapi.session.Credentials
+import ch.brickinventoryapp.dataremote.testing.ShareTls.CADDY_ROOT
+import ch.brickinventoryapp.dataremote.testing.ShareTls.trusting
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.GuestKeys

@@ -2,11 +2,11 @@ package ch.brickinventoryapp.parts
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PartListsExport
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.domain.PdfStep

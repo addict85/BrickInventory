@@ -11,7 +11,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, view, waitFor } = require('../helpers/ui');
+const { openUi, view, viewMounted, waitFor } = require('../helpers/ui');
 
 /** @param {unknown} tls @param {boolean} admin */
 async function appPage(tls, admin) {
@@ -82,6 +82,7 @@ test('a refused QR code shows the reason in red, without a leading „Fehler:“
     '/v2/auth/qr-token': { $status: 503, success: false, error: 'Der Server ist beschäftigt.', code: 'unavailable' },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     const hint = o.d.getElementById('qr-hint');
     assert.ok(await waitFor(() => /beschäftigt/.test(hint.textContent ?? '')));

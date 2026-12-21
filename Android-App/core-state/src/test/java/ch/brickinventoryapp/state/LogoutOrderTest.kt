@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.redemption.LogoutState
-import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.redemption.LogoutState
+import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.testing.testSession

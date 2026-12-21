@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datasync
 
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.testing.InMemoryRoom
 import ch.brickinventoryapp.offline.testing.testOfflineStore

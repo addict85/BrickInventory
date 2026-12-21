@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.AccountCreation
 import ch.brickinventoryapp.model.domain.Condition

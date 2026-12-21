@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
-import ch.brickinventoryapp.data.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.InMemoryChartPeriod
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.CurrencyCode

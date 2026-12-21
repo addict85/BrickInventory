@@ -4,9 +4,6 @@ import ch.brickinventoryapp.contract.AddMinifigResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.asRequest
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.directWithPrecondition
@@ -16,9 +13,12 @@ import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshTagged
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
+import ch.brickinventoryapp.dataremote.api.MinifigsApi
+import ch.brickinventoryapp.dataremote.api.asRequest
+import ch.brickinventoryapp.dataremote.client.safeCall
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry

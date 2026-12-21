@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.datashare
 
-import ch.brickinventoryapp.data.testing.ShareTls
+import ch.brickinventoryapp.dataremote.testing.ShareTls
 import ch.brickinventoryapp.model.json.BrickJson
 import okhttp3.Dns
 import org.junit.Assert.assertEquals

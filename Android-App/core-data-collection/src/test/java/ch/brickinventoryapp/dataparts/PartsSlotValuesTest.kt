@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataparts
 
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.PathServer
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.PartInventory
 import ch.brickinventoryapp.model.domain.PartialKey

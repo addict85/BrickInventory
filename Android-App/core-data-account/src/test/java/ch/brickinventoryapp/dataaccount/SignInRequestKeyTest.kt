@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.account.SignInBinding
-import ch.brickinventoryapp.data.testing.TestApi
+import ch.brickinventoryapp.dataremote.account.SignInBinding
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.json.BrickJson
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockWebServer

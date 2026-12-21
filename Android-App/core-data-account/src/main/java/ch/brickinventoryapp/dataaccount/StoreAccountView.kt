@@ -1,17 +1,17 @@
 package ch.brickinventoryapp.dataaccount
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.GALLERY_PAGE_SIZE
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.api.asQuery
-import ch.brickinventoryapp.data.api.withSetsAsQuery
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.mapData
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.account.AccountView
+import ch.brickinventoryapp.dataremote.api.GALLERY_PAGE_SIZE
+import ch.brickinventoryapp.dataremote.api.MinifigsApi
+import ch.brickinventoryapp.dataremote.api.PartsApi
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.api.asQuery
+import ch.brickinventoryapp.dataremote.api.withSetsAsQuery
+import ch.brickinventoryapp.dataremote.client.safeCall
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView

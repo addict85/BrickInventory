@@ -2,10 +2,10 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.StoreCipher

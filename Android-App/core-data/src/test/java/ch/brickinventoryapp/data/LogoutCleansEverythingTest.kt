@@ -9,12 +9,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.data.account.AccountDataDeleter
-import ch.brickinventoryapp.data.account.AccountDataDeletion
-import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.device.AlarmPrefs
-import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
@@ -28,13 +23,22 @@ import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.session.SessionEndStep
 import ch.brickinventoryapp.data.session.StoreKeyStep
 import ch.brickinventoryapp.data.session.TokenKeyStep
-import ch.brickinventoryapp.data.testing.TestStore
-import ch.brickinventoryapp.data.testing.testTrustCipher
-import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
 import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataremote.account.AccountDataDeleter
+import ch.brickinventoryapp.dataremote.account.AccountDataDeletion
+import ch.brickinventoryapp.dataremote.account.BindingReset
+import ch.brickinventoryapp.dataremote.device.AlarmPrefs
+import ch.brickinventoryapp.dataremote.device.SessionEnd
+import ch.brickinventoryapp.dataremote.testing.TestDevice
+import ch.brickinventoryapp.dataremote.testing.TestStore
+import ch.brickinventoryapp.dataremote.testing.sessionEnd
+import ch.brickinventoryapp.dataremote.testing.store
+import ch.brickinventoryapp.dataremote.testing.testTokenParts
+import ch.brickinventoryapp.dataremote.testing.testTrustCipher
+import ch.brickinventoryapp.dataremote.testing.usernameKeys
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
@@ -257,7 +261,7 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
-        cleanup(parts.writer, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false)
+        cleanup(parts.sessionEnd, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false)
             .cleanUp(GuestShares.KEEP)
 
         assertEquals(
@@ -270,8 +274,7 @@ class LogoutCleansEverythingTest {
         assertEquals("Token", "", prefs.tokenNow())
         assertFalse(
             "Username",
-            listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
-                .any { it in plate.asMap() }
+            usernameKeys.any { it in plate.asMap() }
         )
         assertFalse("Price alert brand", AlarmPrefs.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
@@ -314,7 +317,7 @@ class LogoutCleansEverythingTest {
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau3") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
-            parts.writer,
+            parts.sessionEnd,
             AccountDataDeletion(offline),
             OkHttpClient(),
             preview,
@@ -337,7 +340,7 @@ class LogoutCleansEverythingTest {
         val preview =
             PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
         cleanup(
-            parts.writer,
+            parts.sessionEnd,
             AccountDataDeletion(TestStore()),
             OkHttpClient(),
             preview,

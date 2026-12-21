@@ -15,7 +15,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
@@ -26,8 +26,10 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    sind dort Proxys (`ServerSenderTest`), der Ausgang liegt im Speicher (`OutboxBench`).
    In core-data mutiert pitest die gemeinsamen Regeln der Repositories (`data.repository`) und die
    Sitzungssignale (`data.session`) und führt nur `RepositoryRulesTest` aus, der weder Robolectric
-   noch einen Testserver braucht. Token-Ablage und Serververtrauen prüfen in core-data die
-   Robolectric-Tests; ihre Gegenproben stehen im Kopf.
+   noch einen Testserver braucht. Token-Ablage und Serververtrauen prüfen in core-data-remote die
+   Robolectric-Tests; ihre Gegenproben stehen im Kopf. In core-data-remote mutiert pitest nur `safeCall`
+   (bis zur Abspaltung Teil von `data.repository`) und führt nur `SafeCallTest` aus; die übrigen Tests
+   des Moduls brauchen Robolectric oder den Testserver.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ops/ci-scripts.test.js und
@@ -148,7 +150,7 @@ Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
-  `core-auth` und `core-data` (`data.repository`, `data.session`) prüft zusätzlich pitest
+  `core-auth`, `core-data` (`data.repository`, `data.session`) und `core-data-remote` (`safeCall`) prüft zusätzlich pitest
   mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`,
   `-collection`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
   Reihenfolge liegen in `data.repository` und werden dort mutiert.

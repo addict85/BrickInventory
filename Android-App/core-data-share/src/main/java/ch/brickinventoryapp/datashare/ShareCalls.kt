@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datashare
 
-import ch.brickinventoryapp.data.api.ShareApi
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataremote.api.ShareApi
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody

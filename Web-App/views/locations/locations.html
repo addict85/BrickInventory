@@ -1,36 +1,33 @@
-    <!-- ══ LOCATIONS (menu) ══ -->
-    <div class="tab" id="tab-locations">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg></span><span data-i18n="storage.group">Lagerorte</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.locations">Wo deine Sets, Teile und Minifiguren liegen.</p></div></div>
+<div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg></span><span data-i18n="storage.group">Lagerorte</span></h1>
+  <p class="ptitle-sub" data-i18n="page.sub.locations">Wo deine Sets, Teile und Minifiguren liegen.</p></div></div>
 
-      <!-- ── LOCATIONS: THE SUPPLY TO CHOOSE FROM ── -->
+<!-- ── LOCATIONS: THE SUPPLY TO CHOOSE FROM ── -->
 
-      <div class="ssec space-bottom-125" id="storage-card">
-        <div class="sform">
-          <h2 class="stit" data-ico="location" data-i18n="storage.list_title">Deine Lagerorte</h2>
-          <div class="text-medium" data-i18n="storage.intro">
-            Die Orte, die beim Set und beim Teil zur Auswahl stehen. Neue Orte lassen sich auch direkt dort eintragen; hier kannst du sie umbenennen oder entfernen.
-          </div>
-
-          <!-- Filled by loadLocationManagement() -->
-          <div class="text-3" id="storage-list"></div>
-
-        </div>
-      </div>
-      <div class="ssec space-bottom-125" id="storage-new-card">
-        <div class="sform">
-          <h2 class="stit" data-ico="plus" data-i18n="storage.new_ph">Neuer Lagerort</h2>
-          <div class="location-add-row sgrid2">
-            <div class="fg">
-              <label for="storage-new" data-i18n="col.name">Name</label>
-              <input type="text" id="storage-new" data-counter maxlength="60"
-                     data-i18n="storage.new_ph" data-i18n-attr="placeholder"
-                     placeholder="Neuer Lagerort" data-keydown="locationKeydown" />
-            </div>
-            <button class="btn bp bottom-aligned" data-click="createLocation">
-              <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="storage.add">Hinzufügen</span>
-            </button>
-          </div>
-        </div>
-      </div>
+<div class="ssec space-bottom-125" id="storage-card">
+  <div class="sform">
+    <h2 class="stit" data-ico="location" data-i18n="storage.list_title">Deine Lagerorte</h2>
+    <div class="text-medium" data-i18n="storage.intro">
+      Die Orte, die beim Set und beim Teil zur Auswahl stehen. Neue Orte lassen sich auch direkt dort eintragen; hier kannst du sie umbenennen oder entfernen.
     </div>
+
+    <!-- Filled by loadLocationManagement() -->
+    <div class="text-3" id="storage-list"></div>
+
+  </div>
+</div>
+<div class="ssec space-bottom-125" id="storage-new-card">
+  <div class="sform">
+    <h2 class="stit" data-ico="plus" data-i18n="storage.new_ph">Neuer Lagerort</h2>
+    <div class="location-add-row sgrid2">
+      <div class="fg">
+        <label for="storage-new" data-i18n="col.name">Name</label>
+        <input type="text" id="storage-new" data-counter maxlength="60"
+               data-i18n="storage.new_ph" data-i18n-attr="placeholder"
+               placeholder="Neuer Lagerort" data-keydown="locationKeydown" />
+      </div>
+      <button class="btn bp bottom-aligned" data-click="createLocation">
+        <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="storage.add">Hinzufügen</span>
+      </button>
+    </div>
+  </div>
+</div>

@@ -100,7 +100,7 @@ sequenceDiagram
 - App: `core-security/…/security/RequestKey.kt` (ohne Entsperr-Bedingung, damit Hintergrundarbeit
   signiert), `core-network/…/network/util/RequestProof.kt`.
 - Bindung in der Anmeldung: `bindNonce`/`bindAtSignIn` in `src/devices/requestProof.ts`, aufgerufen in
-  `signedInResponses()` (`routes/auth.ts`); App: `RequestBindingImpl.chainForSignIn()` (core-data),
+  `signedInResponses()` (`routes/auth.ts`); App: `RequestBindingImpl.chainForSignIn()` (core-data-remote),
   `AccountRepositoryImpl.login()`.
 - Eine Familie ohne Schlüssel bleibt unsigniert gültig, bis `REQUEST_PROOF_REQUIRED_FROM` greift
   (ohne Wert ab 2027-02-01 in jedem Betrieb ausser `NODE_ENV=test`, abschaltbar mit `off`; im Browser angelegte Tokens enden ohnehin nach `WEB_TOKEN_MAX_DAYS`, Vorgabe 30 Tage); die Verwaltung zählt sie

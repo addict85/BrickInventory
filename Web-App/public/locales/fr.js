@@ -679,7 +679,6 @@ window.I18N_FR = {
   'qr.regenerate': 'Régénérer',
   'profile.verified': 'vérifiée',
   'profile.not_verified': 'non vérifiée',
-  'figs.group_manual': 'Ajoutées manuellement',
   'figs.group_sets': 'Des sets',
   'figs.number_required': 'Numéro de figurine obligatoire',
   'pdf.created': 'PDF créé',

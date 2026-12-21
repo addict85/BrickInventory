@@ -16,7 +16,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('../helpers/ui');
+const { openUi, viewMounted, waitFor } = require('../helpers/ui');
 
 const PREVIEW = {
   success: true,
@@ -78,6 +78,8 @@ async function open(answer) {
     urls.push(String(url));
     return Promise.resolve(answer(String(url)));
   };
+  // The field of the import page, which comes with its own part.
+  await viewMounted(o.w, 'data');
   const field = o.d.getElementById('wanted-xml-data');
   Object.defineProperty(field, 'files', { configurable: true, value: [new o.w.File(['<INVENTORY/>'], 'liste.xml')] });
   return { ...o, urls, choose: () => field.dispatchEvent(new o.w.Event('change', { bubbles: true })) };

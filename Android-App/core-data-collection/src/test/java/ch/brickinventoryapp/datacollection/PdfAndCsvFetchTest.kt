@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.outcome.Outcome

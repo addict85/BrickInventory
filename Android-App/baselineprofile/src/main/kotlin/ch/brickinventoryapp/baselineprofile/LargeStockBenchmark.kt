@@ -8,11 +8,13 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.regex.Pattern
 
 /**
  * The app with a large stock: the benchmark run seeds the test account with 20,000 manual parts on the server
@@ -47,8 +49,7 @@ class LargeStockBenchmark {
         ) {
             startActivityAndWait()
             // Time to full display needs the trace to reach reportFullyDrawn (ReportDrawnWhen in gallery and parts).
-            device.wait(Until.hasObject(By.scrollable(true)), WAIT_MS)
-            device.waitForIdle()
+            frameAfterFullyDrawn()
         }
     }
 
@@ -106,12 +107,35 @@ class LargeStockBenchmark {
         }
     }
 
-    // A seeded part on screen: the list has synced, not the empty state or a spinner being measured.
+    // A seeded part found by the search: the list has synced, not the empty state or a spinner being measured.
+    // The seeded parts sort below the set parts, so only the search brings one onto the screen; it is cleared
+    // again so that the measurements see the whole list.
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openParts() {
         openTab(TABS)
         openTab("Parts")
-        check(device.wait(Until.hasObject(By.textStartsWith(SEEDED_PREFIX)), SYNC_MS)) { "the seeded parts did not arrive" }
+        // A number after the prefix: the search field itself holds the bare prefix. The field is typed into
+        // again per try: a sync that lands meanwhile can redraw the list and drop the first query.
+        val seeded = By.text(Pattern.compile("$SEEDED_PREFIX\\d+.*"))
+        val arrived = (1..SEARCH_TRIES).any {
+            checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no parts search" }.text = SEEDED_PREFIX
+            device.wait(Until.hasObject(seeded), SYNC_MS / SEARCH_TRIES)
+        }
+        val shown = screenTexts()
+        device.findObject(By.clazz(EDIT))?.text = ""
+        device.waitForIdle()
+        // The CI log shows only this message: what the screen showed instead tells the cause.
+        check(arrived) { "the seeded parts did not arrive; on screen: $shown" }
     }
+
+    // Read while the screen still changes: a node gone meanwhile counts as no text.
+    private fun androidx.benchmark.macro.MacrobenchmarkScope.screenTexts(): List<String> =
+        device.findObjects(By.textContains("")).take(SHOWN_TEXTS).mapNotNull {
+            try {
+                it.text
+            } catch (_: StaleObjectException) {
+                null
+            }
+        }
 
     private companion object {
         const val ITERATIONS = 5
@@ -124,6 +148,8 @@ class LargeStockBenchmark {
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"
+        const val SHOWN_TEXTS = 40
+        const val SEARCH_TRIES = 3
 
         /** 20,000 rows over an emulator's network and into Room take longer than a screen change. */
         const val SYNC_MS = 120_000L

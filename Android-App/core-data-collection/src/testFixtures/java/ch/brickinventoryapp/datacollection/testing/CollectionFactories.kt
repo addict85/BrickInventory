@@ -1,9 +1,5 @@
 package ch.brickinventoryapp.datacollection.testing
 
-import ch.brickinventoryapp.data.api.CatalogApi
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
@@ -16,6 +12,10 @@ import ch.brickinventoryapp.datacollection.SetsRepositoryImpl
 import ch.brickinventoryapp.datacollection.WantedRepositoryImpl
 import ch.brickinventoryapp.datacollection.catalog.CatalogRepositoryImpl
 import ch.brickinventoryapp.datacollection.catalog.SetCatalogRepositoryImpl
+import ch.brickinventoryapp.dataremote.api.CatalogApi
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.offline.OfflineStore
 
 // The collection area's repositories without Hilt, with the test defaults core-data's Factories describe.

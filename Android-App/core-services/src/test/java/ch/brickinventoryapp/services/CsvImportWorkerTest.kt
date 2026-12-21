@@ -8,11 +8,11 @@ import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
-import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
-import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
+import ch.brickinventoryapp.dataremote.di.Scopes
+import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.model.json.BrickJson

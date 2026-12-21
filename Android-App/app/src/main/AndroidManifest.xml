@@ -10,7 +10,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
-      Only to tell Wi-Fi from mobile data and roaming (data/device/NetworkState.kt): preview
+      Only to tell Wi-Fi from mobile data and roaming (dataremote/device/NetworkState.kt): preview
       prefetching must know when it costs data volume. A normal permission, nobody is asked.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -109,13 +109,9 @@
 
         <!--
           Exported library components the app does not need, and each is attack surface
-          (tools/manifest-check.py): the profile installer's receiver (benchmarks only; the
-          initializer installs the profile) and Google Sign-in's revocation service (passkeys only).
+          (tools/manifest-check.py): Google Sign-in's revocation service (passkeys only). The
+          profile installer's receiver goes in src/release: the benchmark builds need it.
         -->
-        <receiver
-            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-            tools:node="remove"
-            tools:ignore="MissingClass" />
         <service
             android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
             tools:node="remove"

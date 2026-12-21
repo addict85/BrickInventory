@@ -44,11 +44,11 @@ import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.parts.ui.PartListUiState

@@ -3,9 +3,9 @@ package ch.brickinventoryapp.state
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.session.SessionRepository

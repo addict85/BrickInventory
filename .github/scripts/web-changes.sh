@@ -8,7 +8,7 @@ PATHS=(
   'Web-App/**'
   'shared/**'
   'Android-App/core-contract/src/main/java/**'
-  'Android-App/core-data/src/main/java/ch/brickinventoryapp/data/api/**'
+  'Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api/**'
   'Android-App/tools/contract/app-api.json'
   'Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api/**'
   '.github/**'

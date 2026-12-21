@@ -1,5 +1,5 @@
 {
-  "_note": "Which routes the app calls, under which name and with which Kotlin parameters. Address, placeholders, response and body types come from the contract: Web-App/scripts/generate/contract-kotlin-api.js generates core-data/.../data/api/*Api.kt (npm run contract).",
+  "_note": "Which routes the app calls, under which name and with which Kotlin parameters. Address, placeholders, response and body types come from the contract: Web-App/scripts/generate/contract-kotlin-api.js generates core-data-remote/.../dataremote/api/*Api.kt (npm run contract).",
   "addresses": {
     "_note": "Addresses the app builds itself (streams, downloads, the image proxy, sign-out without Retrofit): generated into core-model ApiAddresses.kt; each must start a contract path unless outsideContract says why not, and names under routes the contract routes it serves (shared/api-usage.json).",
     "LOGOUT": {

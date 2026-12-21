@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.state.testing.TestServices

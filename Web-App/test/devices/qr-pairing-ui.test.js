@@ -11,7 +11,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('../helpers/ui');
+const { openUi, viewMounted, waitFor } = require('../helpers/ui');
 
 /** @param {string} endStatus  what the server reports after the button
  * @param {string} button
@@ -47,6 +47,7 @@ async function pairing(button, endStatus) {
   });
   const d = o.d;
   try {
+    await viewMounted(o.w, 'app');
     d.getElementById('btn-gen-qr').click();
     await waitFor(() => d.getElementById('qr-code').textContent.includes('bim:abc'));
     state = 'waiting';

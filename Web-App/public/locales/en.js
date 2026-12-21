@@ -698,7 +698,6 @@ window.I18N_EN = {
   'qr.regenerate': 'Regenerate',
   'profile.verified': 'verified',
   'profile.not_verified': 'not verified',
-  'figs.group_manual': 'Manually added',
   'figs.group_sets': 'From sets',
   'figs.number_required': 'Figure number required',
   'pdf.created': 'PDF created',

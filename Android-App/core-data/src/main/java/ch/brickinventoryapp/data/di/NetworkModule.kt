@@ -1,114 +1,39 @@
 package ch.brickinventoryapp.data.di
 
 import ch.brickinventoryapp.data.LegacyNames
-import ch.brickinventoryapp.data.api.RotationApi
 import ch.brickinventoryapp.data.cache.OfflineCacheFallback
 import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.client.NetworkStores
-import ch.brickinventoryapp.data.client.buildBaseClient
-import ch.brickinventoryapp.data.client.buildInterceptorClient
-import ch.brickinventoryapp.data.client.buildRedemptionBase
-import ch.brickinventoryapp.data.client.dropConnections
-import ch.brickinventoryapp.data.client.followsTheServer
-import ch.brickinventoryapp.data.client.jobTrustFactory
-import ch.brickinventoryapp.data.client.systemRoots
-import ch.brickinventoryapp.data.redemption.Redeemer
-import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.dataapi.device.ConnectionDrop
-import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.session.PasswordRequired
-import ch.brickinventoryapp.dataapi.session.RightsSignal
-import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
-import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
+import ch.brickinventoryapp.dataremote.client.NetworkStores
+import ch.brickinventoryapp.dataremote.client.buildInterceptorClient
+import ch.brickinventoryapp.dataremote.client.followsTheServer
+import ch.brickinventoryapp.dataremote.di.BaseClient
+import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.isOwnImageServer
 import ch.brickinventoryapp.resources.LocalizedLanguage
-import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.EncryptedFileSystem
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
-import ch.brickinventoryapp.security.SystemRoots
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.serialization.json.Json
 import okhttp3.Dispatcher
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
-import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
-/** OkHttp clients, image loader and Retrofit — everything that goes over the network. */
+/**
+ * The clients core-data builds on core-data-remote's base: images with their caches, and the event stream. The
+ * base, API and swap clients and Retrofit lie in core-data-remote (RemoteNetworkModule).
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object NetworkModule {
-
-    /** The shared base: built once from the injected stores, never cached outside the graph. */
-    @Provides
-    @Singleton
-    @BaseClient
-    fun provideBaseOkHttpClient(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient =
-        buildBaseClient(prefs, question)
-
-    @Provides
-    @Singleton
-    @ApiClient
-    fun provideApiOkHttpClient(
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
-        @BaseClient base: OkHttpClient,
-        prefs: NetworkStores,
-        appLanguage: LocalizedLanguage,
-        sessionExpired: SessionExpiredSignal,
-        messages: MessageChannel,
-        swapping: TokenSwap,
-        rights: RightsSignal,
-        required: PasswordRequired,
-        factorRequired: SecondFactorRequired,
-    ): OkHttpClient =
-        buildInterceptorClient(
-            base, prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
-            messages = messages, rotation = swapping, rights = rights, required = required,
-            factorRequired = factorRequired
-        )
-
-    /**
-     * The same guard, trust and headers as the API client, but no rotation reason: the swap is what that reason
-     * calls, so the swap's own client must not depend on it. The guard never rotates on this path anyway.
-     */
-    @Provides
-    @Singleton
-    @RotationClient
-    fun provideRotationOkHttpClient(
-        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
-        @BaseClient base: OkHttpClient,
-        prefs: NetworkStores,
-        appLanguage: LocalizedLanguage,
-        sessionExpired: SessionExpiredSignal,
-        rights: RightsSignal,
-        required: PasswordRequired,
-        factorRequired: SecondFactorRequired,
-    ): OkHttpClient =
-        buildInterceptorClient(
-            base, prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
-            rights = rights, required = required, factorRequired = factorRequired
-        )
-
-    @Provides
-    @Singleton
-    fun provideRotationApi(json: Json, @RotationClient client: OkHttpClient): RotationApi =
-        Retrofit.Builder()
-            .baseUrl(PLACEHOLDER_BASE)
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(RotationApi::class.java)
 
     @Provides
     @Singleton
@@ -233,7 +158,7 @@ internal object NetworkModule {
         prefs: NetworkStores,
         appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
-        swapping: TokenSwap,
+        swapping: RotationReason,
     ): OkHttpClient =
         buildInterceptorClient(
             base,
@@ -249,39 +174,7 @@ internal object NetworkModule {
             .pingInterval(20, TimeUnit.SECONDS)
             .build()
 
-    /** For sign-outs that only reach the server later (data/redemption/Redemption.kt). */
-    @Provides
-    @Singleton
-    fun provideRedeemer(
-        @BaseClient base: OkHttpClient,
-        prefs: NetworkStores,
-    ): Redeemer =
-        Redeemer(
-            buildRedemptionBase(base),
-            NetworkPolicy.development,
-            trustFor = jobTrustFactory(prefs.trust)
-        )
-
-    /** For the QR sign-in: an `fp` on a system root applies without typing. */
-    @Provides
-    @Singleton
-    fun provideSystemRoots(): SystemRoots = systemRoots()
-
     // No unqualified OkHttpClient binding: it silently delivered the api client
     // to the image and SSE paths too. Whoever needs a client names @ApiClient,
     // @ImageClient or @SseClient.
-
-    /** After a change of trust: open connections carried the old one. */
-    @Provides
-    fun provideConnectionDrop(@ApiClient client: OkHttpClient, @RotationClient rotation: OkHttpClient): ConnectionDrop =
-        ConnectionDrop { dropConnections(client.connectionPool, rotation.connectionPool) }
-
-    @Provides
-    @Singleton
-    fun provideRetrofit(json: Json, @ApiClient client: OkHttpClient): Retrofit =
-        Retrofit.Builder()
-            .baseUrl("http://localhost:3000/")
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
 }

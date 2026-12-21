@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.redemption.LogoutState
-import ch.brickinventoryapp.data.redemption.RedemptionJob
-import ch.brickinventoryapp.data.testing.completingConverter
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataremote.api.AccountApi
+import ch.brickinventoryapp.dataremote.redemption.LogoutState
+import ch.brickinventoryapp.dataremote.redemption.RedemptionJob
+import ch.brickinventoryapp.dataremote.testing.completingConverter
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy

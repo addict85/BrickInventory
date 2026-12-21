@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datacollection.finances
 
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.outcome.Outcome

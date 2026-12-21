@@ -19,9 +19,6 @@ import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.data.testing.TestAppLanguage
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
-import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
@@ -30,6 +27,9 @@ import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
+import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
+import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataremote.testing.testTrustRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvImportStatusView

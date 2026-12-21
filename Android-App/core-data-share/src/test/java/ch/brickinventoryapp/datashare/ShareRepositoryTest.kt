@@ -2,10 +2,6 @@ package ch.brickinventoryapp.datashare
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.data.testing.ShareTls
-import ch.brickinventoryapp.data.testing.ShareTls.CADDY_ROOT
-import ch.brickinventoryapp.data.testing.ShareTls.cert
-import ch.brickinventoryapp.data.testing.ShareTls.trusting
 import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedInstruction
@@ -13,6 +9,10 @@ import ch.brickinventoryapp.dataapi.share.SharedPartsQuery
 import ch.brickinventoryapp.dataapi.share.SharedPdf
 import ch.brickinventoryapp.dataapi.share.SharedSetsQuery
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.dataremote.testing.ShareTls
+import ch.brickinventoryapp.dataremote.testing.ShareTls.CADDY_ROOT
+import ch.brickinventoryapp.dataremote.testing.ShareTls.cert
+import ch.brickinventoryapp.dataremote.testing.ShareTls.trusting
 import ch.brickinventoryapp.datashare.testing.NO_ACCOUNT
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.Condition

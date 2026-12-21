@@ -7,10 +7,7 @@ import ch.brickinventoryapp.contract.ShareInviteRequest
 import ch.brickinventoryapp.contract.ShareResponse
 import ch.brickinventoryapp.contract.ShareStatus
 import ch.brickinventoryapp.contract.ShareView
-import ch.brickinventoryapp.data.api.OwnSharesApi
-import ch.brickinventoryapp.data.api.passkeyJson
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.share.OwnShare
 import ch.brickinventoryapp.dataapi.share.OwnShareStatus
 import ch.brickinventoryapp.dataapi.share.OwnShares
@@ -19,6 +16,9 @@ import ch.brickinventoryapp.dataapi.share.ShareAccess
 import ch.brickinventoryapp.dataapi.share.ShareEvent
 import ch.brickinventoryapp.dataapi.share.ShareInvitation
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.dataremote.api.OwnSharesApi
+import ch.brickinventoryapp.dataremote.api.passkeyJson
+import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.parseInstant

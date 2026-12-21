@@ -60,7 +60,7 @@ Dateien: `data/repository/Fetch.kt`, `network/di/ServerGuard.kt`, `dataapi/sessi
 auslöst, gilt nur der Sitzung, in der die Anfrage hinausging (Generation der
 `TokenLimit`); Umleitungen bleiben in der Herkunft. Abmelden entwertet am Server oder
 über `RedemptionWorker`; ein gesperrter Keystore heisst „später“, nie „abgemeldet“.
-Dateien: `network/di/ServerGuard.kt`, `data/redemption/Redemption.kt`, `security/VaultFinding.kt` ·
+Dateien: `network/di/ServerGuard.kt`, `dataremote/redemption/Redemption.kt`, `security/VaultFinding.kt` ·
 Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 `RedemptionTest`, `VaultLockTest`
 
@@ -71,7 +71,7 @@ Nutzerauthentisierung, damit Ausgang und Widget gesperrt signieren), entsteht na
 des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Ein abgelehnter Beweis
 (`request_proof_*`) wird genau einmal neu signiert wiederholt, mit der Uhr aus der Kopfzeile `Date`.
 Dateien: `network/di/ServerGuard.kt`, `network/util/RequestProof.kt`, `security/RequestKey.kt`,
-`data/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
+`dataremote/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
 `LogoutCleansEverythingTest`
 
 **Schrittschutz nur mit Attestation.** Der Geräteschlüssel entsteht mit der Nonce des
@@ -80,16 +80,16 @@ blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Gutscheine o
 Geräteschlüssel lässt der Server bis zur Route durch, die dann einen Step-up-Beweis verlangt
 (`StepAction.lockWithoutKey`, `StepUpGate` in `VoucherSteps`). Erzeugt zuerst im
 StrongBox, nur ohne Chip im TEE (`strongBoxFirst`).
-Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
+Dateien: `auth/KeyBinding.kt`, `dataremote/account/StepBindingImpl.kt`,
 `auth/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
 `StrongBoxFirstTest`
 
-**Ein OkHttp-Stack.** Ausserhalb von core-data und core-data-share kein eigener `OkHttpClient.Builder()`: Er
+**Ein OkHttp-Stack.** Ausserhalb von core-data-remote und core-data-share kein eigener `OkHttpClient.Builder()`: Er
 liefe am Wächter vorbei (Token, Klartext-Verbot, 401). Abweichende Zeiten über `newBuilder()`
-des injizierten Clients. core-data baut zwei Grundlagen: Server (mit Wächter) und Entwertung (ohne
-Wächter, mit dem Token des Auftrags); core-data-share die dritte, Gast-Freigabe (ohne Wächter und ohne Token,
-eigener Pin je Host, mit den TLS-Regeln von core-data).
-Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
+des injizierten Clients (so die Bild- und Strom-Clients in core-data). core-data-remote baut zwei Grundlagen: Server
+(mit Wächter) und Entwertung (ohne Wächter, mit dem Token des Auftrags); core-data-share die dritte, Gast-Freigabe
+(ohne Wächter und ohne Token, eigener Pin je Host, mit den TLS-Regeln von core-data-remote).
+Dateien: `finances/ui/pdf/InstructionLoader.kt`, `dataremote/client/ServerClient.kt`, `datashare/ShareClients.kt` · Test: `InstructionDownloadTest`
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
@@ -123,7 +123,7 @@ füllt sie mit `refresh…()`; ein Fehler beim Auffrischen lässt den gespeicher
 Jedes Fach liegt in eigener `…Row`-Form (`StoreRows.kt`), nie als Servermodell; eine
 unverträgliche Änderung bekommt eine neue Fassung (`StoreShape.version`), ältere bleiben lesbar.
 Dateien: `offline/OfflineStore.kt`, `offline/StoreShape.kt`, `data/repository/Fetch.kt`,
-`data/cache/CacheOwner.kt` · Tests: `CacheAreaTest`, `RepoCacheFallbackTest`, `StoreVersionTest`,
+`data/cache/StoreArea.kt` · Tests: `CacheAreaTest`, `RepoCacheFallbackTest`, `StoreVersionTest`,
 `FinanceStoreTest`
 
 **Schema.** Wer das Room-Schema ändert, erhöht die Fassung, schreibt eine Migration und
@@ -196,8 +196,8 @@ core-state (`stateViewModels`).
 Das Wire-Format liegt in core-contract (kennt core-model, nicht umgekehrt), als ein Satz
 Typen, erzeugt aus `Web-App/docs/openapi-v2.json` (`contract/ContractSets.kt` und eine Datei je weiterem OpenAPI-Tag, nie von Hand;
 Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtures; Namen und
-Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur die Datenschicht (core-data, seine
-Bereichsmodule, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
+Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur die Datenschicht (core-data-remote, core-data,
+seine Bereichsmodule, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 

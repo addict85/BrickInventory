@@ -255,7 +255,7 @@ public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
 /**
  * A Hilt module is read as a list of what the graph holds; a branch, loop or coroutine there runs only when
  * Hilt builds the graph, which no unit test does. Such logic goes into a class or function beside it
- * (data/cache/PreviewCacheInterceptor, data/client/ServerClient) where a test can call it.
+ * (data/cache/PreviewCacheInterceptor, dataremote/client/ServerClient) where a test can call it.
  */
 public class LogicInModule(config: Config = Config.empty) : Rule(config) {
     override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,

@@ -3,11 +3,11 @@ package ch.brickinventoryapp.datacollection
 import ch.brickinventoryapp.contract.SetResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.datacollection.stream.CreateWithStore
 import ch.brickinventoryapp.datacollection.stream.SetCreateSseClient
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.Slots

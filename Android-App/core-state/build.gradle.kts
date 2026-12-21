@@ -36,10 +36,12 @@ dependencies {
     // Sessions and the sign-out fake build on their own coroutines.
     testFixturesImplementation(libs.kotlinx.coroutines.android)
     testFixturesImplementation(project(":core-data"))
+    testFixturesImplementation(project(":core-data-remote"))
     testFixturesImplementation(project(":core-ui-state"))
     testFixturesImplementation(project(":core-offline"))
     // The tests assemble real repositories and the preview store; the main code sees only core-data-api.
     testImplementation(project(":core-data"))
+    testImplementation(project(":core-data-remote"))
     // Trust tests hand real pin stores and certificate questions to the repository.
     testImplementation(project(":core-security"))
     // The test servers answer in the wire format.

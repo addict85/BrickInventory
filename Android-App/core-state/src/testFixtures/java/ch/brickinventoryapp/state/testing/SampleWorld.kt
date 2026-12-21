@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.state.testing
 
-import ch.brickinventoryapp.data.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef

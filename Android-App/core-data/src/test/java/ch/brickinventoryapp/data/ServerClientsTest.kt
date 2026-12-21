@@ -5,17 +5,19 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.client.NetworkStores
-import ch.brickinventoryapp.data.client.buildBaseClient
-import ch.brickinventoryapp.data.client.buildInterceptorClient
-import ch.brickinventoryapp.data.client.buildRedemptionBase
-import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.data.di.NetworkModule
 import ch.brickinventoryapp.data.session.ExpiredState
-import ch.brickinventoryapp.data.testing.testTrustCipher
-import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
+import ch.brickinventoryapp.dataremote.client.NetworkStores
+import ch.brickinventoryapp.dataremote.client.buildBaseClient
+import ch.brickinventoryapp.dataremote.client.buildInterceptorClient
+import ch.brickinventoryapp.dataremote.client.buildRedemptionBase
+import ch.brickinventoryapp.dataremote.client.serverConnectionSpecs
+import ch.brickinventoryapp.dataremote.testing.TestDevice
+import ch.brickinventoryapp.dataremote.testing.testTokenStore
+import ch.brickinventoryapp.dataremote.testing.testTrustCipher
+import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.security.CertificateQuestion
@@ -26,7 +28,6 @@ import ch.brickinventoryapp.security.TokenEncryption
 import coil3.request.ImageRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -139,12 +140,10 @@ class ServerClientsTest {
         network,
         AppCompatLanguage(),
         ExpiredState(),
-        TokenSwap(
-            state = { error("not used") },
-            replace = { _, _, _ -> false },
-            rotate = { error("not used") },
-            background = CoroutineScope(Job())
-        )
+        object : RotationReason {
+            override fun due(oldToken: String) = error("not used")
+            override fun needed(oldToken: String, origin: String?, generation: Long) = error("not used")
+        },
     )
 
     /**

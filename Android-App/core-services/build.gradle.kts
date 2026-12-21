@@ -15,6 +15,8 @@ android {
 
 dependencies {
     implementation(project(":core-data"))
+    // Scopes, the alarm store and the lock-screen rule for notifications.
+    implementation(project(":core-data-remote"))
     implementation(project(":core-data-api"))
     // Texts and icon of the notifications: the R classes are not transitive.
     implementation(project(":core-resources"))

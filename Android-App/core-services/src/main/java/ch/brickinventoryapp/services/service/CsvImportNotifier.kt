@@ -61,7 +61,7 @@ internal class AndroidCsvNotifier(context: Context, appLanguage: LocalizedLangua
         .setContentTitle(loc.getString(R.string.notif_csv_title))
         .setContentText(text)
         .setSmallIcon(R.drawable.ic_stat_brick)
-        // Only the title while locked, like the notifications in core-data (LockScreenNotification.kt).
+        // Only the title while locked, like the notifications in core-data-remote (LockScreenNotification.kt).
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(
             NotificationCompat.Builder(loc, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_brick)

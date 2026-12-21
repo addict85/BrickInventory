@@ -12,7 +12,7 @@ style:
         reason: 'only the data layer talks HTTP'
       - value: 'retrofit2.*'
         reason: 'only the data layer talks HTTP'
-      - value: 'ch.brickinventoryapp.data.api.*'
+      - value: 'ch.brickinventoryapp.dataremote.api.*'
         reason: 'areas see repositories, not the Retrofit interfaces'
       - value: 'ch.brickinventoryapp.contract.*'
         reason: 'only core-data translates the wire format'

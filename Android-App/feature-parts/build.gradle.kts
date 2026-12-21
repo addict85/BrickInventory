@@ -18,7 +18,7 @@ dependencies {
     implementation(project(":core-ui-shell"))
     implementation(project(":core-resources"))
 
-    // The tests build the repositories themselves (core-data testFixtures).
+    // The tests build the repositories themselves (core-data testFixtures, with those of core-data-remote).
     testImplementation(project(":core-data"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).

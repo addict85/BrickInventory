@@ -38,8 +38,10 @@ dependencies {
     api(project(":core-model"))
     // What it implements (Baseline, StockReconciliation).
     implementation(project(":core-data-api"))
-    // The Retrofit interfaces, request builders and send classification it shares with the repositories.
+    // The request builders and send classification it shares with the repositories.
     implementation(project(":core-data"))
+    // The Retrofit interfaces and safeCall it sends with.
+    implementation(project(":core-data-remote"))
     // The requests it sends are wire format.
     implementation(project(":core-contract"))
     implementation(project(":core-offline"))

@@ -30,7 +30,7 @@ process.env.TEST_BUNDLE = buildTestBundle(
     "import { pendingPartOf } from './core/on-demand.js';\n" +
     'window.__registry = { actionNames, registerActions, pendingPartOf };\n',
 );
-const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
+const { openUi, viewMounted, switchTab, waitFor, tick } = require('../helpers/ui');
 
 test('a click passes arguments, field value and this through', async () => {
   const { w, d } = await openUi();
@@ -184,6 +184,8 @@ test('a handler a part names loads that part alone', async () => {
   };
   try {
     assert.equal(w.__registry.pendingPartOf('settings'), 'admin', 'Precondition: administration not loaded');
+    // The import page comes with its own part, which is not the administration.
+    await viewMounted(w, 'data');
     const field = d.getElementById('wanted-xml-data');
     Object.defineProperty(field, 'files', { configurable: true, value: [new w.File(['<INVENTORY/>'], 'liste.xml')] });
     field.dispatchEvent(new w.Event('change', { bubbles: true }));

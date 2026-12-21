@@ -8,7 +8,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('../helpers/ui');
+const { openUi, viewMounted, waitFor } = require('../helpers/ui');
 
 const REPORT = {
   success: true,
@@ -35,6 +35,7 @@ test('the import/export page reads a BrickLink wanted list', async () => {
     });
   };
   try {
+    await viewMounted(w, 'data');
     const field = d.querySelector('#tab-data input[type=file]#wanted-xml-data');
     assert.ok(field, 'no XML field on the page');
     assert.match(field.closest('label')?.textContent ?? '', /BrickLink-Wanted-Liste \(XML\) einlesen/);

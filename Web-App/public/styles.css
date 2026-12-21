@@ -1115,9 +1115,13 @@ input.search-field{width:220px}
 .without-underline{text-decoration:none}
 /* Min-height instead of height: otherwise the closing row lay outside the flow, under the floating button. */
 .load-dot{min-height:1px}
-.fin-more-rows{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
+.fin-more-rows{display:flex;justify-content:center;margin:var(--sp-3) 0}
 /* beforeprint has drawn every row by then; the button would only print as a stray label. */
 @media print{.fin-more-rows{display:none}}
+/* Spacers of a windowed list hold the height of rows not drawn; scroll anchoring must pick a real row. */
+.win-spacer{overflow-anchor:none}
+tr.win-spacer > td{padding:0;border:0}
+.sgrid > .win-spacer,.parts-grid > .win-spacer{grid-column:1 / -1}
 .hint-paragraph{font-size:var(--fs-2);color:var(--mut);margin:0 0 .5rem 0}
 .divider-top{border-top:1px solid var(--bdr);padding-top:1.1rem}
 /* Cards below each other do not touch. */

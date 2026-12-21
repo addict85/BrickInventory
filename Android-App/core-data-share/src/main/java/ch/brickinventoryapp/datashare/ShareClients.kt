@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.datashare
 
-import ch.brickinventoryapp.data.api.ShareApi
-import ch.brickinventoryapp.data.client.dropConnections
-import ch.brickinventoryapp.data.client.serverConnectionSpecs
-import ch.brickinventoryapp.data.di.BaseClient
+import ch.brickinventoryapp.dataremote.api.ShareApi
+import ch.brickinventoryapp.dataremote.client.dropConnections
+import ch.brickinventoryapp.dataremote.client.serverConnectionSpecs
+import ch.brickinventoryapp.dataremote.di.BaseClient
 import ch.brickinventoryapp.model.address.isLocalAddress
 import ch.brickinventoryapp.model.trust.RequestSigner
 import ch.brickinventoryapp.network.util.GuestProof

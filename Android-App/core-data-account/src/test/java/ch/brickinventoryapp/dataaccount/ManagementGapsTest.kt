@@ -2,9 +2,9 @@ package ch.brickinventoryapp.dataaccount
 
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.testing.decodeCompleted
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.appearance.Design
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

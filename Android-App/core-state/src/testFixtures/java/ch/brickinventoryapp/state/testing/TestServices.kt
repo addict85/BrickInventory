@@ -3,11 +3,6 @@ package ch.brickinventoryapp.state.testing
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.data.testing.BrickApiService
-import ch.brickinventoryapp.data.testing.FakeApi
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataaccount.testing.testAccountView
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
@@ -33,6 +28,11 @@ import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.datacollection.testing.testWantedRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.BrickApiService
+import ch.brickinventoryapp.dataremote.testing.FakeApi
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.datasync.testing.testStockReconciliation
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.outcome.Outcome

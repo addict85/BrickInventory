@@ -20,8 +20,10 @@ dependencies {
     api(project(":core-model"))
     // What it implements (ShareRepository, SharedContent, OwnSharesRepository).
     implementation(project(":core-data-api"))
-    // ShareApi, OwnSharesApi, the server's TLS rules and the fetch helpers.
+    // The fetch helpers and the PDF reads.
     implementation(project(":core-data"))
+    // ShareApi, OwnSharesApi, the base client and the server's TLS rules.
+    implementation(project(":core-data-remote"))
     // Only internally: the repositories map the wire format to view types.
     implementation(project(":core-contract"))
     // The guest proof on each request (GuestProof).
@@ -35,6 +37,7 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
 
     testFixturesImplementation(project(":core-data"))
+    testFixturesImplementation(project(":core-data-remote"))
     testFixturesImplementation(project(":core-data-api"))
     testFixturesImplementation(project(":core-security"))
     testFixturesImplementation(testFixtures(project(":core-data")))

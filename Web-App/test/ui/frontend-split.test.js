@@ -1,5 +1,6 @@
 /**
- * The delivered bundle starts without the administration, setup, vouchers and barcode code: those parts
+ * The delivered bundle starts without the administration, setup, vouchers and barcode code, nor the
+ * menu's rarely used pages (alerts, locations, household, data, trash, comparison, app): those parts
  * sit in chunks that main.js loads with import() (on-demand.js). Measured on a real build.
  *
  * Counter-checks (08.12.2026, each alone, reset afterwards):
@@ -16,6 +17,8 @@
  *   F  `import './views/catalog/catalog-detail.js';` statically in main.js → red: same test (cat-m-add at startup)
  *   G  (20.12.2026, intended) `import './shares-entry.js';` statically in main.js → red: same test
  *      (the shares page and /extend at startup)
+ *   H  (21.12.2026) `import './views/alerts/alerts.js';` statically in main.js → red: same test
+ *      (alerts-csv-status at startup); `import './views/app/pairing.js';` → red: same test (/v2/auth/qr-token)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,6 +45,15 @@ const ON_DEMAND_ONLY = {
   'views/catalog/catalog-detail.js': 'cat-m-add',
   'views/shares/shares.js': '/extend',
   'views/shares/markup.js': 'shares-new',
+  'views/alerts/alerts.js': 'alerts-csv-status',
+  'views/alerts/markup.js': 'alerts-new-card',
+  'views/locations/storage-locations.js': 'storage-new',
+  'views/household/household.js': 'household-redeem-code',
+  'views/data/data-export.js': 'data-export-zip',
+  'views/trash/markup.js': 'trash.hint',
+  'views/comparison/markup.js': 'comparison-form',
+  'views/app/pairing.js': '/v2/auth/qr-token',
+  'views/app/markup.js': 'qr-validity',
 };
 
 test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {

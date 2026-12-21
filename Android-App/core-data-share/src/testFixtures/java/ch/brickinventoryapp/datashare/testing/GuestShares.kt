@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.datashare.testing
 
 import android.content.Context
-import ch.brickinventoryapp.data.api.OwnSharesApi
-import ch.brickinventoryapp.data.testing.ShareTls
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.share.OwnSharesRepository
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.SharedContent
+import ch.brickinventoryapp.dataremote.api.OwnSharesApi
+import ch.brickinventoryapp.dataremote.testing.ShareTls
 import ch.brickinventoryapp.datashare.GuestShareStore
 import ch.brickinventoryapp.datashare.OwnSharesRepositoryImpl
 import ch.brickinventoryapp.datashare.ShareClients

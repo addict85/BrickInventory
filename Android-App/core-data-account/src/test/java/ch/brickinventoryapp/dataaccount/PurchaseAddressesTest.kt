@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.InvitationView
 import ch.brickinventoryapp.model.domain.Money

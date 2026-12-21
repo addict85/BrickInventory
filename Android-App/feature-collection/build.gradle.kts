@@ -21,7 +21,7 @@ dependencies {
     implementation(libs.mlkit.barcode)
     implementation(libs.mlkit.textrec)
 
-    // The tests build the repositories themselves (core-data testFixtures).
+    // The tests build the repositories themselves (core-data testFixtures, with those of core-data-remote).
     testImplementation(project(":core-data"))
     // The real address rules (NetworkAddressRules) instead of a double.
     testImplementation(project(":core-network"))
