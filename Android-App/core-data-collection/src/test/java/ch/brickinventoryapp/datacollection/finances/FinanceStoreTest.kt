@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.datacollection.finances
 
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.ChartPeriod
 import ch.brickinventoryapp.model.domain.Money

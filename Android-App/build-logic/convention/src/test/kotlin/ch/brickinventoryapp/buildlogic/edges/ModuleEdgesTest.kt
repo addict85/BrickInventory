@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Who maps the wire format, as the violation names them (sorted). */
-private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-share, core-data-sync"
+private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-remote, core-data-share, core-data-sync"
 
 /**
  * Table tests for the graph rule: each row plants one edge and names the violation it must yield
@@ -34,6 +34,9 @@ private const val WIRE = "core-data, core-data-account, core-data-collection, co
  *      reaches core-data through Hilt“; one removed from depthCores → red „no area knows network, vault or data layer“
  *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
  *      (the merged stem `log` of core-resources counts as outside)
+ *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
+ *      core-data-remote removed from depthCores → red there; removed from `implemented` → red there and in
+ *      „a test with core-data-api reaches core-data through Hilt“ (its core-data-remote row)
  */
 class ModuleEdgesTest {
 
@@ -68,6 +71,19 @@ class ModuleEdgesTest {
             "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
         edge("core-data-account", "core-state", "testImplementation") to
             "core-data-account tests with core-state, which builds on core-data-account: the test belongs in core-state",
+        edge("core-data-remote", "core-state", "testImplementation") to
+            "core-data-remote tests with core-state, which builds on core-data-remote: the test belongs in core-state",
+    ))
+
+    @Test
+    fun `the transport knows no repository rule`() = assertRows(listOf(
+        edge("core-data", "core-data-remote") to null,
+        edge("core-data-sync", "core-data-remote") to null,
+        edge("core-data-remote", "core-data") to "layering of the core modules: core-data-remote depends on core-data",
+        edge("core-data-remote", "core-data", "testImplementation") to
+            "core-data-remote tests with core-data, which builds on core-data-remote: the test belongs in core-data",
+        edge("core-data", "core-data-remote", "testFixturesApi") to null,
+        edge("feature-parts", "core-data-remote") to "feature-parts depends on core-data-remote, which lies below the state",
     ))
 
     @Test
@@ -196,7 +212,7 @@ class ModuleEdgesTest {
             emptyList<String>(),
             ModuleEdges.appWiringViolations(
                 mapOf(
-                    "di/AppModule.kt" to listOf("ch.brickinventoryapp.data.device.StartDestination"),
+                    "di/AppModule.kt" to listOf("ch.brickinventoryapp.dataremote.device.StartDestination"),
                     "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
                 ),
             ),
@@ -209,7 +225,7 @@ class ModuleEdgesTest {
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
                 "app/MainActivity.kt names ch.brickinventoryapp.network.util.NetworkPolicy from core-network: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
-                "app/BrickInventoryApp.kt names ch.brickinventoryapp.data.di.Scopes from core-data: " +
+                "app/BrickInventoryApp.kt names ch.brickinventoryapp.dataremote.di.Scopes from core-data-remote: " +
                     "implementation modules only in app/di/ (ModuleEdges.appWiring)",
             ),
             ModuleEdges.appWiringViolations(
@@ -217,7 +233,7 @@ class ModuleEdgesTest {
                     "csv/CsvImportViewModel.kt" to listOf("ch.brickinventoryapp.data.stream.CsvImportRepository"),
                     "nav/di/Hidden.kt" to listOf("ch.brickinventoryapp.security.Transcript"),
                     "MainActivity.kt" to listOf("ch.brickinventoryapp.network.util.NetworkPolicy"),
-                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.data.di.Scopes"),
+                    "BrickInventoryApp.kt" to listOf("ch.brickinventoryapp.dataremote.di.Scopes"),
                 ),
             ),
         )

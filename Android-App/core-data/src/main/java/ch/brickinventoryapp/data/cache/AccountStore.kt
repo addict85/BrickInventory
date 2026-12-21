@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.cache
 
+import ch.brickinventoryapp.dataremote.token.CacheOwner
 import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.offline.LocalInventory

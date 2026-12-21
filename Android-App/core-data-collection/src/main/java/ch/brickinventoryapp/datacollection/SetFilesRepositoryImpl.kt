@@ -1,14 +1,14 @@
 package ch.brickinventoryapp.datacollection
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.api.asRequest
-import ch.brickinventoryapp.data.api.asStatus
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.api.asRequest
+import ch.brickinventoryapp.dataremote.api.asStatus
+import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.domain.PdfJobStatus

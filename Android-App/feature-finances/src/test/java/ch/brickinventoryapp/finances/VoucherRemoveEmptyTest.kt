@@ -2,13 +2,13 @@ package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.data.testing.RowsServer
-import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
+import ch.brickinventoryapp.dataremote.testing.RowsServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef

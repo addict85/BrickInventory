@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.datashare
 
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.share.OwnShareStatus
 import ch.brickinventoryapp.dataapi.share.ShareAccess
 import ch.brickinventoryapp.dataapi.share.ShareEvent
 import ch.brickinventoryapp.dataapi.share.ShareInvitation
 import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.datashare.testing.testOwnSharesRepository
 import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome

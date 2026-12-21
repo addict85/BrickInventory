@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.testing.withRepo
 import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
+import ch.brickinventoryapp.dataremote.testing.withRepo
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

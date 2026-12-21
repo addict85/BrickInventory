@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody

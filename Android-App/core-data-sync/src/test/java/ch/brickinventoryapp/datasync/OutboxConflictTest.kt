@@ -4,8 +4,8 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.ManualPartsResponse
 import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.ErrorCode

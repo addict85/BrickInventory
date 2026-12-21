@@ -10,8 +10,6 @@ import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
-import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
-import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
@@ -25,6 +23,8 @@ import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.InMemoryChartPeriod
+import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.domain.Condition

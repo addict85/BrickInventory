@@ -11,10 +11,10 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
+import ch.brickinventoryapp.dataremote.di.Scopes
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock

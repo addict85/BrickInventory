@@ -9,10 +9,10 @@ import ch.brickinventoryapp.contract.testing.testPart
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testPartsResponse
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.api.PartsApi
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
 import ch.brickinventoryapp.model.domain.ColorPicker

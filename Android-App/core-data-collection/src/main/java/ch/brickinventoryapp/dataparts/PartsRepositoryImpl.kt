@@ -9,9 +9,6 @@ import ch.brickinventoryapp.contract.StorageDefaultRequest
 import ch.brickinventoryapp.contract.StorageNameRequest
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.asRequest
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.asFeature
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
@@ -23,9 +20,12 @@ import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.data.repository.refreshTagged
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
+import ch.brickinventoryapp.dataremote.api.PartsApi
+import ch.brickinventoryapp.dataremote.api.asRequest
+import ch.brickinventoryapp.dataremote.client.safeCall
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.CategoryChoice

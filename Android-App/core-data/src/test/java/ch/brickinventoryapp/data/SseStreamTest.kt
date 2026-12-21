@@ -3,7 +3,7 @@ package ch.brickinventoryapp.data
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
-import ch.brickinventoryapp.data.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking

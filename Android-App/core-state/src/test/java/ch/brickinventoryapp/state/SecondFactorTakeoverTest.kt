@@ -3,8 +3,8 @@ package ch.brickinventoryapp.state
 import ch.brickinventoryapp.contract.LoginResponse
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.state.session.adoptAccount
 import ch.brickinventoryapp.state.testing.TestServices

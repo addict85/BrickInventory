@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.testing.completingConverter
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.dataremote.api.AccountApi
+import ch.brickinventoryapp.dataremote.testing.completingConverter
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy

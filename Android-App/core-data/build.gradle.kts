@@ -1,8 +1,8 @@
-// The data layer's base: network clients (Retrofit, OkHttp), all Retrofit interfaces, token, session, caches,
-// device stores and the rules every repository shares. The area repositories lie above it in core-data-account,
-// -collection, -parts and -finances; sending the outbox in core-data-sync, guest shares in core-data-share.
-// Room and the offline store lie in core-offline, vault and TLS trust in core-security. Knows no UI: what the
-// app has to contribute (start destination, AppVersion) comes in via Hilt.
+// The data layer's base above the transport (core-data-remote: clients, Retrofit interfaces, token, device
+// stores): the rules every repository shares, session and sign-out cleanup, caches, files, streams and the image
+// client. The area repositories lie above it in core-data-account and -collection; sending the outbox in
+// core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and TLS
+// trust in core-security. Knows no UI: what the app has to contribute comes in via Hilt.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -13,9 +13,10 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.data"
-    // Test API, test server and stores without Hilt, for the tests of every module above.
+    // PDF stream and part-list vault without Hilt, for the tests of every module above.
     testFixtures.enable = true
 
+    // ServerClientsTest checks that it runs the debug variant, whose clients log.
     buildFeatures {
         buildConfig = true
     }
@@ -28,6 +29,8 @@ dependencies {
     api(project(":core-model"))
     // What it implements; the areas know only this.
     implementation(project(":core-data-api"))
+    // Clients, Retrofit interfaces, token and device stores the repositories' rules and the session build on.
+    implementation(project(":core-data-remote"))
     // Only internally: the repositories map the wire format to domain and view types.
     implementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
@@ -46,7 +49,6 @@ dependencies {
     // it takes the repositories. Tests get both via its testFixtures.
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
-    implementation(libs.okhttp.logging)
     implementation(libs.okhttp.sse)
     // Coil, DataStore and WorkManager only here: areas get Coil via Compose,
     // whoever names DataStore or WorkManager themselves (app, core-services) include them themselves.
@@ -54,25 +56,15 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.work)
-    // @HiltWorker: the workers get their dependencies in the constructor.
-    implementation(libs.androidx.hilt.work)
-    ksp(libs.androidx.hilt.compiler)
     implementation(libs.androidx.appcompat)
 
     testFixturesApi(project(":core-data-api"))
-    // TestAppLanguage stands in for LocalizedLanguage wherever a test builds a worker or the widget.
-    testFixturesApi(project(":core-resources"))
-    testFixturesImplementation(project(":core-offline"))
-    testFixturesImplementation(testFixtures(project(":core-offline")))
-    testFixturesImplementation(testFixtures(project(":core-contract")))
     testFixturesImplementation(project(":core-security"))
-    testFixturesImplementation(libs.kotlinx.coroutines.android)
-    // testShares() builds ShareRepositoryImpl, whose account comes in as a Provider.
-    testFixturesImplementation(libs.javax.inject)
+    // Whoever tests with the data layer's fixtures gets the transport's too (test server, TestStore, TestDevice).
+    testFixturesApi(testFixtures(project(":core-data-remote")))
     testFixturesApi(libs.bundles.unit.tests)
-    testFixturesApi(libs.retrofit)
-    testFixturesApi(libs.retrofit.kotlinx.serialization)
     testImplementation(testFixtures(project(":core-offline")))
+    testImplementation(libs.okhttp.logging)
     // Robolectric-Tests (InventoryDatabaseTest, stores, network clients).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

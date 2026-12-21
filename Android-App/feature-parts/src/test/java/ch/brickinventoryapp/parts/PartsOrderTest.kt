@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.parts
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.data.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.PartsFilter
 import ch.brickinventoryapp.parts.ui.sorted

@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.data.service
 
 import ch.brickinventoryapp.contract.PdfJobState
-import ch.brickinventoryapp.data.api.asStatus
 import ch.brickinventoryapp.data.di.SseClient
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
+import ch.brickinventoryapp.dataremote.api.asStatus
 import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.PdfJobStatus

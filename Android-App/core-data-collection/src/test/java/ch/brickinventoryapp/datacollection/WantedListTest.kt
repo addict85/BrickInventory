@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.datacollection.testing.testWantedRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.first

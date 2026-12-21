@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.text.Message
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -9,8 +9,8 @@ import ch.brickinventoryapp.contract.testing.testCatalogSetDetail
 import ch.brickinventoryapp.contract.testing.testCatalogSetDetailResponse
 import ch.brickinventoryapp.contract.testing.testWantedItem
 import ch.brickinventoryapp.contract.testing.testWantedListResponse
-import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R

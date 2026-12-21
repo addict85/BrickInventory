@@ -2,7 +2,6 @@ package ch.brickinventoryapp.data.file
 
 import android.content.Context
 import android.net.wifi.WifiManager
-import ch.brickinventoryapp.data.di.ApiClient
 import ch.brickinventoryapp.data.util.InstructionStore
 import ch.brickinventoryapp.data.util.PdfStep
 import ch.brickinventoryapp.data.util.loadPdfIntoMemory
@@ -11,6 +10,7 @@ import ch.brickinventoryapp.dataapi.instructions.DownloadFailed
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_EXTENSION
 import ch.brickinventoryapp.dataapi.instructions.INSTRUCTION_PREFIX
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
+import ch.brickinventoryapp.dataremote.di.ApiClient
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.time.Clock

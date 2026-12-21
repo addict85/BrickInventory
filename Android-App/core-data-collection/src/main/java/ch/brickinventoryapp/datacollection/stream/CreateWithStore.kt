@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.datacollection.stream
 
-import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.api.adoptGalleryRow
-import ch.brickinventoryapp.data.api.galleryRow
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.api.adoptGalleryRow
+import ch.brickinventoryapp.dataremote.api.galleryRow
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money

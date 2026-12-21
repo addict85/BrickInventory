@@ -1,12 +1,5 @@
 package ch.brickinventoryapp.dataaccount.testing
 
-import ch.brickinventoryapp.data.account.SignInBinding
-import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.api.HouseholdApi
-import ch.brickinventoryapp.data.api.ManagementApi
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.BrickApiService
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataaccount.AccountRepositoryImpl
 import ch.brickinventoryapp.dataaccount.HouseholdRepositoryImpl
 import ch.brickinventoryapp.dataaccount.ManagementRepositoryImpl
@@ -15,6 +8,13 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
+import ch.brickinventoryapp.dataremote.account.SignInBinding
+import ch.brickinventoryapp.dataremote.api.AccountApi
+import ch.brickinventoryapp.dataremote.api.HouseholdApi
+import ch.brickinventoryapp.dataremote.api.ManagementApi
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.BrickApiService
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.OfflineStore
 import kotlinx.coroutines.CoroutineDispatcher

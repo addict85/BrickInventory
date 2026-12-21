@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort

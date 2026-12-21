@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.state
 
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.testing.StorageSessionStore
-import ch.brickinventoryapp.data.testing.TestAppLanguage
-import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.dataremote.testing.StorageSessionStore
+import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
+import ch.brickinventoryapp.dataremote.testing.testTrustRepository
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck

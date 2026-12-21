@@ -9,7 +9,7 @@ import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
 import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.auth.Uptime
-import ch.brickinventoryapp.data.device.StartDestination
+import ch.brickinventoryapp.dataremote.device.StartDestination
 import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.security.StrictLock

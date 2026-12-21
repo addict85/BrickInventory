@@ -1,13 +1,13 @@
 package ch.brickinventoryapp.dataparts.testing
 
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataparts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.dataparts.PartsRepositoryImpl
+import ch.brickinventoryapp.dataremote.api.MinifigsApi
+import ch.brickinventoryapp.dataremote.api.PartsApi
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.offline.OfflineStore
 

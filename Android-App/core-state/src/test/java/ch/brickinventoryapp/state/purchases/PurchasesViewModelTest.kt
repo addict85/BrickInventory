@@ -2,11 +2,11 @@ package ch.brickinventoryapp.state.purchases
 
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.offline.Slots

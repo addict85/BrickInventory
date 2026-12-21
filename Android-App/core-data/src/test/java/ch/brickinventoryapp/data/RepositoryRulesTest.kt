@@ -9,7 +9,6 @@ import ch.brickinventoryapp.data.repository.deleteClassify
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.rememberOrder
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.setOrder
 import ch.brickinventoryapp.data.repository.sorted
 import ch.brickinventoryapp.data.repository.withPrecondition
@@ -19,7 +18,6 @@ import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.model.domain.Condition
-import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
@@ -29,8 +27,6 @@ import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.network.util.PlaintextRejected
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -40,21 +36,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
-import java.io.IOException
-import java.net.ConnectException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.time.Instant
 
 /**
  * The rules every repository shares (data.repository) and the session's signals (data.session), without a server:
- * how a response becomes an Outcome, how the outbox judges it, how the offline list sorts like the server, and what
- * an edit sends. pitest mutates these packages (core-data/build.gradle.kts); this test is what kills the mutants.
+ * how the outbox judges a response, how the offline list sorts like the server, and what an edit sends (how a
+ * response becomes an Outcome is SafeCallTest in core-data-remote). pitest mutates these packages
+ * (core-data/build.gradle.kts); this test is what kills the mutants.
  *
  * Counter-checks (by hand, not run in this change):
  *   A  classifyError without 401/408/429 in the exception set → red „a status the server may judge again …“;
  *   B  deleteClassify without its 404 branch → red „deleting what is gone has arrived“;
- *   C  safeCall catching PlaintextRejected only after IOException → red „plaintext is refused for good“ (Network);
  *   D  setOrder YEAR with `reverseOrder` dropped → red „the offline set list sorts like the server“;
  *   E  withPrecondition passing the 409 on without reading the code → red „an edit conflict comes back …“;
  *   F  PartEntry.asRequest without `storage` → red „an edit sends every value it holds“.
@@ -139,37 +131,6 @@ class RepositoryRulesTest {
         assertEquals(SendOutcome.Accepted(), deleteClassify(Outcome.Failure.Server(404)))
         assertEquals(SendOutcome.Rejected("", 403), deleteClassify(Outcome.Failure.Server(403)))
         assertEquals(SendOutcome.Later, deleteClassify(Outcome.Failure.Network()))
-    }
-
-    @Test
-    fun `transport failures become outcomes, a cancellation passes through`() = runBlocking {
-        suspend fun failing(e: Exception) = safeCall<Unit> { throw e }
-        assertEquals(Outcome.Failure.Network(), failing(UnknownHostException("brick.example")))
-        assertEquals(Outcome.Failure.Network(), failing(ConnectException("refused")))
-        assertEquals(Outcome.Failure.Timeout, failing(SocketTimeoutException("slow")))
-        assertEquals(Outcome.Failure.Network(technical = "reset"), failing(IOException("reset")))
-        assertEquals(Outcome.Failure.Unknown(technical = "bug"), failing(IllegalStateException("bug")))
-        val cancelled = runCatching { failing(CancellationException("left the screen")) }.exceptionOrNull()
-        assertTrue("$cancelled", cancelled is CancellationException)
-    }
-
-    @Test
-    fun `plaintext is refused for good`() = runBlocking {
-        assertEquals(Outcome.Failure.Plaintext, safeCall<Unit> { throw PlaintextRejected("nas.local") })
-        assertFalse(Outcome.Failure.Plaintext.transient)
-    }
-
-    @Test
-    fun `statuses carry the server's sentence and code`() = runBlocking {
-        val body = """{"error":"Bitte erneut anmelden","code":"edit_conflict"}""".toResponseBody(json)
-        assertEquals(
-            Outcome.Failure.Rejected("Bitte erneut anmelden", ErrorCode.EDIT_CONFLICT),
-            safeCall<Unit> { Response.error(401, body) }
-        )
-        val server = safeCall<Unit> { Response.error(503, "not json".toResponseBody(json)) }
-        assertEquals(Outcome.Failure.Server(503, "", null), server)
-        assertEquals(Outcome.Failure.EmptyResponse(), safeCall<Unit> { Response.success(null) })
-        assertEquals(Outcome.Success("ok"), safeCall { Response.success("ok") })
     }
 
     @Test

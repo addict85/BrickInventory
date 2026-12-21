@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.refreshTagged
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Slots

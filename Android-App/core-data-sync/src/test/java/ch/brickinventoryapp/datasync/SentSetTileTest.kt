@@ -2,7 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.contract.SetResponse
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.data.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.json.BrickJson

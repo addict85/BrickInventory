@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.dataaccount
 
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.flow.first

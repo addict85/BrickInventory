@@ -3,9 +3,10 @@ package ch.brickinventoryapp.data
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
 import ch.brickinventoryapp.data.cache.WarmUp
-import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.dataremote.device.NetworkState
+import ch.brickinventoryapp.dataremote.testing.testNetworkState
 import ch.brickinventoryapp.security.StoreCipher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -68,7 +69,7 @@ class PreviewWarmerTest {
             .body("bild".toResponseBody("image/jpeg".toMediaType())).build()
     }.build()
 
-    private val prewarmer = PreviewPrewarmer(memory, NetworkState { situation }, prefs, client)
+    private val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, prefs, client)
 
     @After
     fun tearDown() { root.deleteRecursively() }
@@ -87,7 +88,7 @@ class PreviewWarmerTest {
     /** A store and prewarmer started over the folder as it lies now. */
     private fun restarted() = PreviewPrewarmer(
         PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } },
-        NetworkState { situation },
+        testNetworkState { situation },
         prefs,
         client
     )

@@ -2,10 +2,6 @@ package ch.brickinventoryapp.state
 
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
-import ch.brickinventoryapp.data.device.NetworkState
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
-import ch.brickinventoryapp.data.testing.testNetworkState
 import ch.brickinventoryapp.dataaccount.testing.testAccountView
 import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
@@ -15,6 +11,10 @@ import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.device.NetworkState
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.testNetworkState
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.state.testing.StorageStore

@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.datacollection
 
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.datacollection.stream.SetCreateSseClient
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.json.BrickJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList

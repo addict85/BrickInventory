@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.testing.RowsServer
-import ch.brickinventoryapp.data.testing.TestApi
+import ch.brickinventoryapp.dataremote.testing.RowsServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import kotlinx.coroutines.launch
 

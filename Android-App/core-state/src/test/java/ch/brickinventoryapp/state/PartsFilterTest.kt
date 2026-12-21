@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.model.domain.AccountSelection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

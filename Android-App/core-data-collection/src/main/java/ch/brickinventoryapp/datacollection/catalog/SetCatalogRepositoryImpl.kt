@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.datacollection.catalog
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.SetsApi
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
+import ch.brickinventoryapp.dataremote.api.SetsApi
+import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.BarcodeView
 import javax.inject.Inject
 import javax.inject.Singleton

@@ -15,7 +15,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Inject
 import javax.inject.Singleton
 
 @Module
@@ -57,13 +56,3 @@ internal fun applicationFailures(logger: Logger, crashes: CrashReports): Corouti
         logger.warning("ApplicationScope", "Background job failed", error)
         runCatching { crashes.recordFailure(Thread.currentThread().name, error) }
     }
-
-/**
- * For classes that Android creates itself (Application, services) and that are therefore
- * supplied via a field instead of a constructor: a type without a qualifier.
- */
-public class Scopes @Inject constructor(
-    @param:ApplicationScope public val application: CoroutineScope,
-    @param:Dispatcher(BrickDispatchers.IO) public val io: CoroutineDispatcher,
-    @param:Dispatcher(BrickDispatchers.Main) public val main: CoroutineDispatcher,
-)

@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.data.cache
 
-import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.di.ImageClient
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PreviewWarming
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.dataremote.device.NetworkState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

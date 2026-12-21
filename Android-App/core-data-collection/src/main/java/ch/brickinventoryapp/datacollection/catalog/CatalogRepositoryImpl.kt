@@ -1,13 +1,13 @@
 package ch.brickinventoryapp.datacollection.catalog
 
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.CatalogApi
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshSingle
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
+import ch.brickinventoryapp.dataremote.api.CatalogApi
+import ch.brickinventoryapp.dataremote.client.safeCall
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogMetaView
 import ch.brickinventoryapp.model.domain.CatalogPageView

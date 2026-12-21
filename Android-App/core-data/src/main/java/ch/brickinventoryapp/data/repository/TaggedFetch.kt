@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.repository
 
-import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.dataremote.client.safeCall
+import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.OfflineStore

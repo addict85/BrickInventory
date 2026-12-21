@@ -2,12 +2,8 @@ package ch.brickinventoryapp.data.session
 
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
-import ch.brickinventoryapp.data.account.AccountDataDeleter
-import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
-import ch.brickinventoryapp.data.redemption.PendingRedemptions
 import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
@@ -17,6 +13,10 @@ import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
+import ch.brickinventoryapp.dataremote.account.AccountDataDeleter
+import ch.brickinventoryapp.dataremote.account.BindingReset
+import ch.brickinventoryapp.dataremote.device.SessionEnd
+import ch.brickinventoryapp.dataremote.redemption.PendingRedemptions
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports

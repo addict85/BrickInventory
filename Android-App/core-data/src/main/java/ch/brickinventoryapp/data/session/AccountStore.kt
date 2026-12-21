@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.data.session
 
-import ch.brickinventoryapp.data.device.AppearancePrefs
-import ch.brickinventoryapp.data.device.DeviceTrust
-import ch.brickinventoryapp.data.device.FailedRedemptionLog
-import ch.brickinventoryapp.data.device.LanguagePrefs
-import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.dataremote.device.AppearancePrefs
+import ch.brickinventoryapp.dataremote.device.DeviceTrust
+import ch.brickinventoryapp.dataremote.device.FailedRedemptionLog
+import ch.brickinventoryapp.dataremote.device.LanguagePrefs
+import ch.brickinventoryapp.dataremote.token.TokenStore
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import kotlinx.coroutines.flow.Flow

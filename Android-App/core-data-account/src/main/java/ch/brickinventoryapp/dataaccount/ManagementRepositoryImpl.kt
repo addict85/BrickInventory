@@ -4,12 +4,12 @@ import ch.brickinventoryapp.contract.CsvKind
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.mapping.asData
 import ch.brickinventoryapp.contract.mapping.asView
-import ch.brickinventoryapp.data.api.ManagementApi
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.dataapi.account.ManagementRepository
+import ch.brickinventoryapp.dataremote.api.ManagementApi
+import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher

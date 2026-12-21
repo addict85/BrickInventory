@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.parts
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.data.testing.PathServer
-import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.CategoryChoice
