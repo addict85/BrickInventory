@@ -72,7 +72,7 @@ class ServerTrustTest {
     @Test
     fun `client checks stay with the system`() {
         allowed = true
-        val _ = runCatching { trust.checkClientTrusted(emptyArray(), "RSA", null as Socket?) }
+        runCatching { trust.checkClientTrusted(emptyArray(), "RSA", null as Socket?) }
         assertEquals(listOf("system:client"), log)
     }
 }

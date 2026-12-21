@@ -93,7 +93,7 @@ class SetTileTest {
 
     private fun rows(node: SemanticsNodeInteraction): Int {
         val outcome = mutableListOf<TextLayoutResult>()
-        val _ = node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single().lineCount
     }
 
@@ -150,7 +150,7 @@ class SetTileTest {
         }
         val node = compose.onNodeWithText("Box", useUnmergedTree = true)
         val outcome = mutableListOf<TextLayoutResult>()
-        val _ = node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         val row = outcome.single().let { it.getLineBottom(0) - it.getLineTop(0) }
         val height = node.fetchSemanticsNode().boundsInRoot.height
         assertTrue("the name is $height px high, one line $row px", height < row * 1.5f)

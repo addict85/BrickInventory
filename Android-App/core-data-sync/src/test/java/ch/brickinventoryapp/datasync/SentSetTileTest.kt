@@ -52,7 +52,7 @@ class SentSetTileTest {
     private val api = TestApi.forTarget(server)
 
     @After
-    fun tearDown() { val _ = runCatching { server.shutdown() } }
+    fun tearDown() { runCatching { server.shutdown() } }
 
     private fun tile(): SetView? = runBlocking { store.read(Slots.SETS)?.list?.singleOrNull { it.setNumber == "7820-1" } }
 

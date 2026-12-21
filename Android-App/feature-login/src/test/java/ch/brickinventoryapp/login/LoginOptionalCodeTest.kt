@@ -146,7 +146,7 @@ class LoginOptionalCodeTest {
         val name = fields[0].fetchSemanticsNode().config[SemanticsActions.SetText].action
         val password = fields[1].fetchSemanticsNode().config[SemanticsActions.SetText].action
         compose.runOnUiThread {
-            val _ = name?.invoke(AnnotatedString("anna"))
+            name?.invoke(AnnotatedString("anna"))
             password?.invoke(AnnotatedString("richtig-richtig-1"))
         }
         signIn()

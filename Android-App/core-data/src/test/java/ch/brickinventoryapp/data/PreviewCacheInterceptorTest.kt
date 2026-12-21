@@ -46,7 +46,7 @@ class PreviewCacheInterceptorTest {
 
     @After
     fun tearDown() {
-        val _ = runCatching { server.shutdown() }
+        runCatching { server.shutdown() }
         root.deleteRecursively()
         http.deleteRecursively()
     }

@@ -108,7 +108,7 @@ class VoucherPlaintextTest {
 
     @After
     fun tearDown() {
-        val _ = runCatching { server.shutdown() }
+        runCatching { server.shutdown() }
         cacheDir.deleteRecursively()
         Dispatchers.resetMain()
     }

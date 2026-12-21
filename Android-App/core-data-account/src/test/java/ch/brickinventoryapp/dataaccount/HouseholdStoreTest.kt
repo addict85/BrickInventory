@@ -39,7 +39,7 @@ class HouseholdStoreTest {
 
     @After
     fun tearDown() {
-        val _ = runCatching { paths.server.shutdown() }
+        runCatching { paths.server.shutdown() }
     }
 
     @Test

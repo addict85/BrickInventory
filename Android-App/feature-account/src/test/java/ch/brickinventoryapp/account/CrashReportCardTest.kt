@@ -64,7 +64,7 @@ class CrashReportCardTest {
         val kept = Kept("BrickInventory crash report\nTime: 2026-12-07T10:00:00Z\nKind: crash")
         show(kept)
         assertTrue("a kept report shows", shows(R.string.crash_report_title))
-        val _ = compose.onAllNodesWithText("Time: 2026-12-07T10:00:00Z").fetchSemanticsNodes().single()
+        compose.onAllNodesWithText("Time: 2026-12-07T10:00:00Z").fetchSemanticsNodes().single()
         compose.onNode(hasText(compose.activity.getString(R.string.crash_report_delete)) and hasClickAction()).performClick()
         compose.waitForIdle()
         // The question's own button confirms.

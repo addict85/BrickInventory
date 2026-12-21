@@ -97,5 +97,5 @@ private fun shareReport(ctx: Context, title: String, text: String) {
         putExtra(Intent.EXTRA_SUBJECT, title)
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    val _ = runCatching { ctx.startActivity(Intent.createChooser(send, title)) }
+    runCatching { ctx.startActivity(Intent.createChooser(send, title)) }
 }

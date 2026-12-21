@@ -167,7 +167,7 @@ class UiUniformTest {
 
     private fun layout(n: SemanticsNode): TextLayoutResult {
         val outcome = mutableListOf<TextLayoutResult>()
-        val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()
     }
 
