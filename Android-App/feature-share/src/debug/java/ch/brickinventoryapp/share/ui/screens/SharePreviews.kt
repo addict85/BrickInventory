@@ -158,7 +158,7 @@ private fun GuestPartsPreview() = PreviewFrame {
         facts = Loaded(SharedPartsFacts(PartsMetricsView(3, 3, 63, 63, 0), emptyList(), emptyList()), loading = false),
     )
     Home(home.copy(view = SharedView.PARTS)) {
-        GuestParts(state, env(), GuestPartsActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }))
+        GuestParts(state, env(), GuestPartsActions(GuestListControls({}, {}, {}, {}, {}), {}, {}, {}, { _, _ -> }, { _, _ -> }))
     }
 }
 
@@ -172,7 +172,8 @@ private fun GuestMinifigsPreview() = PreviewFrame {
         manual = Loaded(SharePage(emptyList(), 0), loading = false),
         stats = Loaded(MinifigsMetricsView(2, 5, 0), loading = false),
     )
-    Home(home.copy(view = SharedView.MINIFIGS)) { GuestMinifigs(state, env(), GuestMinifigsActions({}, {}, {}, {}, {}, {}, {})) }
+    val actions = GuestMinifigsActions(GuestListControls({}, {}, {}, {}, {}), {}, {})
+    Home(home.copy(view = SharedView.MINIFIGS)) { GuestMinifigs(state, env(), actions) }
 }
 
 private val wanted = listOf(
@@ -238,7 +239,7 @@ private fun GuestFinancesPreview() = PreviewFrame {
     )
     val state = GuestFinancesState(overview = Loaded(overview, loading = false), sets = Loaded(valued, loading = false))
     Home(home.copy(view = SharedView.FINANCES)) {
-        GuestFinances(state, env(), GuestFinancesActions({}, {}, {}, {}, {}, { _, _ -> }, {}))
+        GuestFinances(state, env(), GuestFinancesActions({}, {}, {}, {}, GuestFinanceRows({}, { _, _ -> }, {})))
     }
 }
 

@@ -90,6 +90,14 @@ else
   echo "[keys] Neuer Datenschlüssel angelegt: $FILE — getrennt von data/ sichern."
 fi
 
+# The migration step writes the first admin's start password here, out of every backup of
+# data/; app and jobs see it read-only with the rest of the folder.
+if [ -d "$DIR" ]; then
+  mkdir -p "$DIR/start-password"
+  chown "$OWNER" "$DIR/start-password" 2>/dev/null || true
+  chmod 700 "$DIR/start-password" 2>/dev/null || true
+fi
+
 # A Docker secret belongs to the host's file; its owner and mode are set there.
 case "$FILE" in /run/secrets/*) exit 0 ;; esac
 # SMB/CIFS with a fixed uid (the BRICKINV_CHOWN case of data-permissions.sh) refuses

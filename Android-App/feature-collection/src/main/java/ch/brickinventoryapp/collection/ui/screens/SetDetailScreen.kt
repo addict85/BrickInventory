@@ -141,7 +141,7 @@ internal fun SetDetailScreen(
         topBar = {
             SetDetailTopBar(set?.name ?: setNumber, onBack) { onDelete(setNumber) }
         },
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) { padding ->
 
         if (set == null) {

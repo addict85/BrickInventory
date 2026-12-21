@@ -1,7 +1,7 @@
-// The collection area's repositories: sets, trash, wishlist, price alerts, set files, the catalogue, set creation
-// over the server's event stream, and the finances (values, price history, vouchers). Catalogue and finances live
-// here rather than in modules of their own: each is two small repositories over the sets' stock, and a module
-// per few hundred lines costs more build and lockfile upkeep than it separates.
+// The stock's repositories: sets, trash, wishlist, price alerts, set files, the catalogue, set creation over the
+// server's event stream, the finances (values, price history, vouchers) and the loose parts, storage locations
+// and minifigures (package dataparts). Each is two small repositories over the same stock; a module per few
+// hundred lines costs more build and lockfile upkeep than it separates.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -43,8 +43,6 @@ dependencies {
     testImplementation(testFixtures(project(":core-data")))
     testImplementation(testFixtures(project(":core-offline")))
     testImplementation(testFixtures(project(":core-contract")))
-    // Follow-up, offline filter and storage-location tests write parts into the same store as the sets.
-    testImplementation(testFixtures(project(":core-data-parts")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
 }

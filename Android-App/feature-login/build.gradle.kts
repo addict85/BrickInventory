@@ -14,7 +14,7 @@ dependencies {
     implementation(project(":core-data-api"))
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
-    implementation(project(":core-ui-auth"))
+    implementation(project(":core-ui-shell"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
     implementation(libs.bundles.camera)
@@ -25,6 +25,8 @@ dependencies {
 
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
+    // The test factories default to an offline store; Kotlin 2.5 warns when the default's type is off the classpath.
+    testImplementation(project(":core-offline"))
     // The real address rules (NetworkAddressRules) instead of a double.
     testImplementation(project(":core-network"))
     // The tests build chains and certificate questions; the area itself sees them only via LoginTrust.

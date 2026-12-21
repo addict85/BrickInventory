@@ -2,6 +2,7 @@
 // job call, so that no caller builds its own loop. Callers get typed rows, never a URL or a status.
 import type { z } from 'zod';
 import { fetchHttps } from '../src/infra/fetch';
+import { apiUserAgent } from '../src/infra/appVersion';
 import { reportError } from '../src/infra/error';
 import { log } from '../src/infra/log';
 import { attempts } from '../src/infra/result';
@@ -60,7 +61,7 @@ async function jobGet<T extends z.ZodType>(
       hosts: ALLOWED_REBRICKABLE_HOSTS,
       maxBytes: API_MAX_BYTES,
       timeoutMs: 30_000,
-      headers: { Authorization: `key ${key}`, 'User-Agent': 'BrickInventory/1.0' },
+      headers: { Authorization: `key ${key}`, 'User-Agent': apiUserAgent() },
     }).catch((e: unknown) => {
       reportError('rebrickable:fetch', e);
       return null;

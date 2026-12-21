@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.parts.ui.screens
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.filled.*
@@ -92,6 +93,8 @@ public fun PartsRoute(
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val partsState by vm.partsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
+    // Fully drawn once both lists are back (manualParts is null until then), sorted, and drawn.
+    ReportDrawnWhen { partsState.manualParts != null && (partsState.parts.isNotEmpty() || !partsState.partsFetch.loading) }
     PartsScreen(PartsState(state, glance, partsState, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 
@@ -132,15 +135,6 @@ internal fun PartsScreen(
     // memory.
     var searchQuery by remember(partsState.filter.search) { mutableStateOf(partsState.filter.search) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    val endReached by remember {
-        derivedStateOf {
-            val last = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            last >= parts.size - 4 && parts.size < partsState.partsTotal && !isLoading
-        }
-    }
-    val onLoadMore: (Int) -> Unit = { actions.loadParts(page = it) }
-    LaunchedEffect(endReached) { if (endReached) onLoadMore(partsState.partsPage + 1) }
-
     var showFilter by rememberSaveable { mutableStateOf(false) }
     // From large font on, "Erfassen" stands in the button row below the search (SearchWithFilter).
     val large = largeFont()
@@ -276,14 +270,12 @@ private class PartTiles(
     val actions: PartsActions,
 )
 
-/** Key figures, the manually entered parts, then the parts from sets; more pages load at the end. */
+/** Key figures, the manually entered parts, then the parts from sets (unique per part and color, see unique()). */
 @Composable
 private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles: PartTiles) {
     val parts = partsState.parts
     val stats = partsState.partsStats
     val manualParts = partsState.manualParts ?: emptyList()
-    // Recompute the dedup only when the data changes — not on every recomposition.
-    val distinctParts = remember(parts) { parts.distinctBy { "${it.partNumber}-${it.colorId}" } }
     // The part whose detail is open next to it (wide window); its tile is marked.
     val chosen = LocalOpenDetail.current
     val view = partsState.filter.view
@@ -312,15 +304,15 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         }
         // Manually entered parts as a grid section instead of in a FlowRow above the grid:
         // this way everything scrolls as one list, not just the set part.
-        if (manualParts.isNotEmpty()) manualPartsSection(manualParts, tiles, setsFollow = distinctParts.isNotEmpty())
+        if (manualParts.isNotEmpty()) manualPartsSection(manualParts, tiles, setsFollow = parts.isNotEmpty())
         // In the table view every row takes the whole width (span =
-        // maxLineSpan). The same grid container, otherwise scroll position,
-        // infinite loading and the manual section would need maintaining twice. The manual
+        // maxLineSpan). The same grid container, otherwise scroll position
+        // and the manual section would need maintaining twice. The manual
         // entries stay tiles in both views, as in the web app
         // (#manual-parts-list is not tied to parts-view).
         // contentType: a scrolled-out tile is reused only for a tile, never for a header or a table row.
         items(
-            distinctParts,
+            parts,
             key = { "${it.partNumber}-${it.colorId}" },
             span = { if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
             contentType = { if (view == ListView.TABLE) "part-row" else "part-tile" },

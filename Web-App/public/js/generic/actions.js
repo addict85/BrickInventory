@@ -166,35 +166,18 @@ function cornerShortcut(ev, el) {
   return true;
 }
 
-/** @param {string | null | undefined} id */
-function clickSubmitButton(id) {
-  if (!id) return;
-  const button = /** @type {HTMLButtonElement | null} */ (document.getElementById(id));
-  if (button && !button.disabled) button.click();
-}
-
-// Login and password fields sit in a <form> so password managers save and fill reliably. It's never
-// actually submitted: a real submit would reload the page; instead the button from data-submit runs.
-/** @param {Event} ev */
-function submitViaButton(ev) {
+// Forms exist for password managers and for the browser's own Enter handling: Enter in a field clicks the
+// form's submit button natively, and that click runs the action. The form itself never navigates. Only a
+// submit without a button (requestSubmit() from code) still presses the one named by `data-submit`.
+/** @param {SubmitEvent} ev */
+function stayOnPage(ev) {
   const form = ev.target;
   if (!(form instanceof HTMLFormElement)) return;
   ev.preventDefault();
-  clickSubmitButton(form.getAttribute('data-submit'));
-}
-
-// With more than one text field and no submit button, the browser doesn't submit on Enter (hidden
-// fields count too). Then Enter here triggers the button named by `data-submit`.
-/** @param {KeyboardEvent} ev */
-function enterSubmits(ev) {
-  if (ev.key !== 'Enter' || ev.isComposing || ev.defaultPrevented) return;
-  const field = ev.target;
-  if (!(field instanceof HTMLInputElement) || /^(button|submit|reset|checkbox|radio|file|image)$/.test(field.type))
-    return;
-  const id = field.form?.getAttribute('data-submit');
-  if (!id || field.form?.querySelector('[type="submit"]')) return;
-  ev.preventDefault();
-  clickSubmitButton(id);
+  if (ev.submitter) return;
+  const id = form.getAttribute('data-submit');
+  const button = id ? /** @type {HTMLButtonElement | null} */ (document.getElementById(id)) : null;
+  if (button && !button.disabled) button.click();
 }
 
 /** @param {string} type @returns {(ev: Event) => void} */
@@ -208,8 +191,8 @@ const LISTENERS = {
   change: [delegated('change')],
   input: [delegated('input')],
   blur: [delegated('blur')],
-  keydown: [delegated('keydown'), keyboardActivation, enterSubmits],
-  submit: [submitViaButton],
+  keydown: [delegated('keydown'), keyboardActivation],
+  submit: [stayOnPage],
 };
 
 for (const [type, listeners] of Object.entries(LISTENERS))

@@ -25,6 +25,7 @@ export function createVouchers(a: Omit<VoucherDependencies, 'compartments'>, ins
         'voucherFromPdf',
         'exportVouchers',
         'voucherPdf',
+        'measurePdfs',
       ]),
       ...bindAll(k, pdfTicket, ['redeemTicket']),
       cleanUp: bound(k)(cleanupVouchers),

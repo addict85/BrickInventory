@@ -63,7 +63,7 @@ class DetektConvention : Plugin<Project> {
                 ),
             )
             task.outputs.file(report)
-            // Without source folders (core-resources) detekt would otherwise read the whole module including build/.
+            // Without source folders (a module of resources only) detekt would otherwise read the whole module including build/.
             task.onlyIf("the module has Kotlin sources") { !sources.isEmpty }
         }
         target.tasks.matching { it.name == "check" }.configureEach { it.dependsOn(detekt) }

@@ -59,7 +59,15 @@ import ch.brickinventoryapp.contract.EmailPreview
 import ch.brickinventoryapp.contract.ErrorResponse
 import ch.brickinventoryapp.contract.FigValuationItem
 import ch.brickinventoryapp.contract.FigsValuationResponse
+import ch.brickinventoryapp.contract.FinanceCurveResponse
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePieces
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesFigsEntry
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesFigsEntryOwnersEntry
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesPartsEntry
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry
+import ch.brickinventoryapp.contract.FinanceOverviewResponsePiecesPartsEntryOwnersEntry
 import ch.brickinventoryapp.contract.ForgotPasswordResponse
 import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
@@ -73,6 +81,13 @@ import ch.brickinventoryapp.contract.GuestComponentResponseSetsEntry
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponse
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseCards
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseExcluded
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePieces
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesFigsEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesPartsEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry
+import ch.brickinventoryapp.contract.GuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSections
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSectionsFigs
 import ch.brickinventoryapp.contract.GuestFinanceOverviewResponseSectionsParts
@@ -1205,6 +1220,18 @@ fun testFigsValuationResponse(
     foreignCurrencyPurchases = foreignCurrencyPurchases,
 )
 
+fun testFinanceCurveResponse(
+    success: Boolean = false,
+    asOf: String = "",
+    currency: String = "",
+    chart: OverviewChart = testOverviewChart(),
+): FinanceCurveResponse = FinanceCurveResponse(
+    success = success,
+    asOf = asOf,
+    currency = currency,
+    chart = chart,
+)
+
 fun testFinanceOverviewResponse(
     success: Boolean = false,
     asOf: String = "",
@@ -1217,6 +1244,7 @@ fun testFinanceOverviewResponse(
     priceRange: OverviewPriceRange? = null,
     dayChange: OverviewDayChange? = null,
     chart: OverviewChart = testOverviewChart(),
+    pieces: FinanceOverviewResponsePieces? = null,
 ): FinanceOverviewResponse = FinanceOverviewResponse(
     success = success,
     asOf = asOf,
@@ -1229,6 +1257,221 @@ fun testFinanceOverviewResponse(
     priceRange = priceRange,
     dayChange = dayChange,
     chart = chart,
+    pieces = pieces,
+)
+
+fun testFinanceOverviewResponsePieces(
+    parts: List<FinanceOverviewResponsePiecesPartsEntry> = emptyList(),
+    figs: List<FinanceOverviewResponsePiecesFigsEntry> = emptyList(),
+): FinanceOverviewResponsePieces = FinanceOverviewResponsePieces(
+    parts = parts,
+    figs = figs,
+)
+
+fun testFinanceOverviewResponsePiecesFigsEntry(
+    id: Int? = null,
+    quantity: Int = 0,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    purchasePrice: Double? = null,
+    avgPrice: Double? = null,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    userId: Int? = null,
+    owners: List<FinanceOverviewResponsePiecesFigsEntryOwnersEntry> = emptyList(),
+    figNumber: String = "",
+    blFigNumber: String? = null,
+    figName: String? = null,
+    setNumber: String? = null,
+    source: String? = null,
+    storageId: Int? = null,
+    pending: Boolean = false,
+    fromCache: Boolean = false,
+    maxPrice: Double? = null,
+    minPrice: Double? = null,
+    purchaseTotal: Double? = null,
+    qtyAvgPrice: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    displayValue: String? = null,
+    totalValue: String? = null,
+    valueTotal: Double? = null,
+    acquisitions: List<FinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry> = emptyList(),
+): FinanceOverviewResponsePiecesFigsEntry = FinanceOverviewResponsePiecesFigsEntry(
+    id = id,
+    quantity = quantity,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    purchasePrice = purchasePrice,
+    avgPrice = avgPrice,
+    condition = condition,
+    conditions = conditions,
+    userId = userId,
+    owners = owners,
+    figNumber = figNumber,
+    blFigNumber = blFigNumber,
+    figName = figName,
+    setNumber = setNumber,
+    source = source,
+    storageId = storageId,
+    pending = pending,
+    fromCache = fromCache,
+    maxPrice = maxPrice,
+    minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
+    qtyAvgPrice = qtyAvgPrice,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    displayValue = displayValue,
+    totalValue = totalValue,
+    valueTotal = valueTotal,
+    acquisitions = acquisitions,
+)
+
+fun testFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry(
+    id: Int = 0,
+    condition: String = "",
+    quantity: Int = 0,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    avgPrice: Double? = null,
+    totalAvg: String? = null,
+    valueTotal: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    createdAt: String? = null,
+    originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
+    purchaseCurrency: String = "",
+    priceEstimated: Boolean = false,
+): FinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry = FinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry(
+    id = id,
+    condition = condition,
+    quantity = quantity,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    avgPrice = avgPrice,
+    totalAvg = totalAvg,
+    valueTotal = valueTotal,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    createdAt = createdAt,
+    originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
+    purchaseCurrency = purchaseCurrency,
+    priceEstimated = priceEstimated,
+)
+
+fun testFinanceOverviewResponsePiecesFigsEntryOwnersEntry(
+    id: Int = 0,
+    username: String = "",
+): FinanceOverviewResponsePiecesFigsEntryOwnersEntry = FinanceOverviewResponsePiecesFigsEntryOwnersEntry(
+    id = id,
+    username = username,
+)
+
+fun testFinanceOverviewResponsePiecesPartsEntry(
+    id: Int? = null,
+    quantity: Int = 0,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    purchasePrice: Double? = null,
+    avgPrice: Double? = null,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    userId: Int? = null,
+    owners: List<FinanceOverviewResponsePiecesPartsEntryOwnersEntry> = emptyList(),
+    partNumber: String = "",
+    blPartNumber: String? = null,
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+    unitPrice: Double? = null,
+    pending: Boolean = false,
+    fromCache: Boolean = false,
+    maxPrice: Double? = null,
+    minPrice: Double? = null,
+    purchaseTotal: Double? = null,
+    qtyAvgPrice: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    displayValue: String? = null,
+    totalValue: String? = null,
+    valueTotal: Double? = null,
+    acquisitions: List<FinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry> = emptyList(),
+): FinanceOverviewResponsePiecesPartsEntry = FinanceOverviewResponsePiecesPartsEntry(
+    id = id,
+    quantity = quantity,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    purchasePrice = purchasePrice,
+    avgPrice = avgPrice,
+    condition = condition,
+    conditions = conditions,
+    userId = userId,
+    owners = owners,
+    partNumber = partNumber,
+    blPartNumber = blPartNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+    unitPrice = unitPrice,
+    pending = pending,
+    fromCache = fromCache,
+    maxPrice = maxPrice,
+    minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
+    qtyAvgPrice = qtyAvgPrice,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    displayValue = displayValue,
+    totalValue = totalValue,
+    valueTotal = valueTotal,
+    acquisitions = acquisitions,
+)
+
+fun testFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry(
+    id: Int = 0,
+    condition: String = "",
+    quantity: Int = 0,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    avgPrice: Double? = null,
+    totalAvg: String? = null,
+    valueTotal: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    createdAt: String? = null,
+    originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
+    purchaseCurrency: String = "",
+    priceEstimated: Boolean = false,
+): FinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry = FinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry(
+    id = id,
+    condition = condition,
+    quantity = quantity,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    avgPrice = avgPrice,
+    totalAvg = totalAvg,
+    valueTotal = valueTotal,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    createdAt = createdAt,
+    originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
+    purchaseCurrency = purchaseCurrency,
+    priceEstimated = priceEstimated,
+)
+
+fun testFinanceOverviewResponsePiecesPartsEntryOwnersEntry(
+    id: Int = 0,
+    username: String = "",
+): FinanceOverviewResponsePiecesPartsEntryOwnersEntry = FinanceOverviewResponsePiecesPartsEntryOwnersEntry(
+    id = id,
+    username = username,
 )
 
 fun testForgotPasswordResponse(
@@ -1423,6 +1666,7 @@ fun testGuestFinanceOverviewResponse(
     priceRange: OverviewPriceRange? = null,
     dayChange: OverviewDayChange? = null,
     chart: OverviewChart = testOverviewChart(),
+    pieces: GuestFinanceOverviewResponsePieces? = null,
 ): GuestFinanceOverviewResponse = GuestFinanceOverviewResponse(
     success = success,
     asOf = asOf,
@@ -1435,6 +1679,7 @@ fun testGuestFinanceOverviewResponse(
     priceRange = priceRange,
     dayChange = dayChange,
     chart = chart,
+    pieces = pieces,
 )
 
 fun testGuestFinanceOverviewResponseCards(
@@ -1463,6 +1708,220 @@ fun testGuestFinanceOverviewResponseExcluded(
 ): GuestFinanceOverviewResponseExcluded = GuestFinanceOverviewResponseExcluded(
     withoutMarketPriceCost = withoutMarketPriceCost,
     withoutPurchasePriceValue = withoutPurchasePriceValue,
+)
+
+fun testGuestFinanceOverviewResponsePieces(
+    parts: List<GuestFinanceOverviewResponsePiecesPartsEntry> = emptyList(),
+    figs: List<GuestFinanceOverviewResponsePiecesFigsEntry> = emptyList(),
+): GuestFinanceOverviewResponsePieces = GuestFinanceOverviewResponsePieces(
+    parts = parts,
+    figs = figs,
+)
+
+fun testGuestFinanceOverviewResponsePiecesFigsEntry(
+    id: Int? = null,
+    quantity: Int = 0,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    purchasePrice: Double? = null,
+    avgPrice: Double? = null,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    userId: Int? = null,
+    owners: List<GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry> = emptyList(),
+    figNumber: String = "",
+    blFigNumber: String? = null,
+    figName: String? = null,
+    setNumber: String? = null,
+    source: String? = null,
+    storageId: Int? = null,
+    pending: Boolean = false,
+    fromCache: Boolean = false,
+    maxPrice: Double? = null,
+    minPrice: Double? = null,
+    purchaseTotal: Double? = null,
+    qtyAvgPrice: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    displayValue: String? = null,
+    totalValue: String? = null,
+    valueTotal: Double? = null,
+    acquisitions: List<GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry> = emptyList(),
+): GuestFinanceOverviewResponsePiecesFigsEntry = GuestFinanceOverviewResponsePiecesFigsEntry(
+    id = id,
+    quantity = quantity,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    purchasePrice = purchasePrice,
+    avgPrice = avgPrice,
+    condition = condition,
+    conditions = conditions,
+    userId = userId,
+    owners = owners,
+    figNumber = figNumber,
+    blFigNumber = blFigNumber,
+    figName = figName,
+    setNumber = setNumber,
+    source = source,
+    storageId = storageId,
+    pending = pending,
+    fromCache = fromCache,
+    maxPrice = maxPrice,
+    minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
+    qtyAvgPrice = qtyAvgPrice,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    displayValue = displayValue,
+    totalValue = totalValue,
+    valueTotal = valueTotal,
+    acquisitions = acquisitions,
+)
+
+fun testGuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry(
+    id: Int = 0,
+    condition: String = "",
+    quantity: Int = 0,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    avgPrice: Double? = null,
+    totalAvg: String? = null,
+    valueTotal: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    createdAt: String? = null,
+    originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
+    purchaseCurrency: String = "",
+    priceEstimated: Boolean = false,
+): GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry = GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry(
+    id = id,
+    condition = condition,
+    quantity = quantity,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    avgPrice = avgPrice,
+    totalAvg = totalAvg,
+    valueTotal = valueTotal,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    createdAt = createdAt,
+    originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
+    purchaseCurrency = purchaseCurrency,
+    priceEstimated = priceEstimated,
+)
+
+fun testGuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry(
+    id: Int = 0,
+    username: String = "",
+): GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry = GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry(
+    id = id,
+    username = username,
+)
+
+fun testGuestFinanceOverviewResponsePiecesPartsEntry(
+    id: Int? = null,
+    quantity: Int = 0,
+    imageUrl: String? = null,
+    imageLocal: String? = null,
+    purchasePrice: Double? = null,
+    avgPrice: Double? = null,
+    condition: String? = null,
+    conditions: List<String> = emptyList(),
+    userId: Int? = null,
+    owners: List<GuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry> = emptyList(),
+    partNumber: String = "",
+    blPartNumber: String? = null,
+    partName: String? = null,
+    colorId: Int = 0,
+    colorName: String? = null,
+    colorHex: String? = null,
+    unitPrice: Double? = null,
+    pending: Boolean = false,
+    fromCache: Boolean = false,
+    maxPrice: Double? = null,
+    minPrice: Double? = null,
+    purchaseTotal: Double? = null,
+    qtyAvgPrice: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    displayValue: String? = null,
+    totalValue: String? = null,
+    valueTotal: Double? = null,
+    acquisitions: List<GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry> = emptyList(),
+): GuestFinanceOverviewResponsePiecesPartsEntry = GuestFinanceOverviewResponsePiecesPartsEntry(
+    id = id,
+    quantity = quantity,
+    imageUrl = imageUrl,
+    imageLocal = imageLocal,
+    purchasePrice = purchasePrice,
+    avgPrice = avgPrice,
+    condition = condition,
+    conditions = conditions,
+    userId = userId,
+    owners = owners,
+    partNumber = partNumber,
+    blPartNumber = blPartNumber,
+    partName = partName,
+    colorId = colorId,
+    colorName = colorName,
+    colorHex = colorHex,
+    unitPrice = unitPrice,
+    pending = pending,
+    fromCache = fromCache,
+    maxPrice = maxPrice,
+    minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
+    qtyAvgPrice = qtyAvgPrice,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    displayValue = displayValue,
+    totalValue = totalValue,
+    valueTotal = valueTotal,
+    acquisitions = acquisitions,
+)
+
+fun testGuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry(
+    id: Int = 0,
+    condition: String = "",
+    quantity: Int = 0,
+    purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
+    avgPrice: Double? = null,
+    totalAvg: String? = null,
+    valueTotal: Double? = null,
+    pnlPct: String? = null,
+    pnlPercent: Double? = null,
+    createdAt: String? = null,
+    originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
+    purchaseCurrency: String = "",
+    priceEstimated: Boolean = false,
+): GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry = GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry(
+    id = id,
+    condition = condition,
+    quantity = quantity,
+    purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
+    avgPrice = avgPrice,
+    totalAvg = totalAvg,
+    valueTotal = valueTotal,
+    pnlPct = pnlPct,
+    pnlPercent = pnlPercent,
+    createdAt = createdAt,
+    originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
+    purchaseCurrency = purchaseCurrency,
+    priceEstimated = priceEstimated,
+)
+
+fun testGuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry(
+    id: Int = 0,
+    username: String = "",
+): GuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry = GuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry(
+    id = id,
+    username = username,
 )
 
 fun testGuestFinanceOverviewResponseSections(

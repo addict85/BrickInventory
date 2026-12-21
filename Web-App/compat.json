@@ -6,7 +6,221 @@
       "removeAfter": "2.0.0",
       "promisedUntil": "2028-01-01",
       "sunset": "2028-01-01",
-      "why": "German variable names before the English rename (RENAMED_VARIABLES, compose ${NEW:-${OLD}}, setting in env-setting.sh); promised to work until 2028-01-01, so 2.0.0 ships no earlier."
+      "why": "German variable names before the English rename; promised to work until 2028-01-01, so 2.0.0 ships no earlier. `variables` is the one list: the server reads it (RENAMED_VARIABLES), scripts/checks/check-renamed-variables.js holds compose.yaml (${NEW:-${OLD}}) and scripts/ops (setting NEW OLD) to it.",
+      "variables": {
+        "ACQUISITION_TIME_ZONE": {
+          "old": "ERFASSUNG_ZEITZONE",
+          "read": [
+            "server"
+          ]
+        },
+        "APP_BASE_URL_MISSING_OK": {
+          "old": "APP_BASE_URL_FEHLT_OK",
+          "read": [
+            "server"
+          ]
+        },
+        "ATTESTATION_PATCH_MINIMUM": {
+          "old": "ATTESTATION_PATCH_MINDESTENS",
+          "read": [
+            "server"
+          ]
+        },
+        "ATTESTATION_REVOCATION_DAYS": {
+          "old": "ATTESTATION_WIDERRUF_TAGE",
+          "read": [
+            "server"
+          ]
+        },
+        "ATTESTATION_ROOTS": {
+          "old": "ATTESTATION_WURZELN",
+          "read": [
+            "server"
+          ]
+        },
+        "BACKUP_AGE_IDENTITY": {
+          "old": "BACKUP_AGE_IDENTITAET",
+          "read": [
+            "scripts"
+          ]
+        },
+        "BACKUP_AGE_RECIPIENTS": {
+          "old": "BACKUP_AGE_EMPFAENGER",
+          "read": [
+            "scripts"
+          ]
+        },
+        "BACKUP_AGE_RECIPIENTS_FILE": {
+          "old": "BACKUP_AGE_EMPFAENGER_DATEI",
+          "read": [
+            "scripts"
+          ]
+        },
+        "BACKUP_KEY_TARGET": {
+          "old": "BACKUP_SCHLUESSEL_ZIEL",
+          "read": [
+            "scripts"
+          ]
+        },
+        "BACKUP_PLAINTEXT": {
+          "old": "BACKUP_KLARTEXT",
+          "read": [
+            "scripts"
+          ]
+        },
+        "BCRYPT_WORKERS": {
+          "old": "BCRYPT_ARBEITER",
+          "read": [
+            "server"
+          ]
+        },
+        "CA_CERTIFICATE": {
+          "old": "CA_ZERTIFIKAT",
+          "read": [
+            "server"
+          ]
+        },
+        "CA_DIR": {
+          "old": "CA_ORDNER",
+          "read": [
+            "scripts"
+          ]
+        },
+        "CA_WITHOUT_NAME_CONSTRAINTS": {
+          "old": "CA_OHNE_NAMENSBESCHRAENKUNG",
+          "read": [
+            "compose"
+          ]
+        },
+        "CHECK_CONTRACT": {
+          "old": "VERTRAG_PRUEFEN",
+          "read": [
+            "server"
+          ]
+        },
+        "CSV_ROW_DEADLINE_MS": {
+          "old": "CSV_ZEILE_FRIST_MS",
+          "read": [
+            "server"
+          ]
+        },
+        "DB_SUPERUSER_ALLOWED": {
+          "old": "DB_SUPERUSER_ERLAUBT",
+          "read": [
+            "server"
+          ]
+        },
+        "DEVICE_KEY_OLD_UNTIL": {
+          "old": "GERAETESCHLUESSEL_ALT_BIS",
+          "read": [
+            "server"
+          ]
+        },
+        "ENV_FILE": {
+          "old": "ENV_DATEI",
+          "read": [
+            "scripts"
+          ]
+        },
+        "IMAGE_CACHE_MAX_MB": {
+          "old": "BILD_CACHE_MAX_MB",
+          "read": [
+            "server"
+          ]
+        },
+        "IMAGE_FETCHES_PER_MINUTE": {
+          "old": "BILD_ABRUFE_JE_MINUTE",
+          "read": [
+            "server"
+          ]
+        },
+        "JOB_DEADLINE_SEC": {
+          "old": "AUFTRAG_FRIST_SEK",
+          "read": [
+            "server"
+          ]
+        },
+        "JOB_PARALLEL": {
+          "old": "AUFTRAG_PARALLEL",
+          "read": [
+            "server"
+          ]
+        },
+        "MAIL_CONSOLE_WITH_TOKEN": {
+          "old": "MAIL_KONSOLE_MIT_TOKEN",
+          "read": [
+            "server"
+          ]
+        },
+        "PASSKEY_ANDROID_CERTIFICATES": {
+          "old": "PASSKEY_ANDROID_ZERTIFIKATE",
+          "read": [
+            "server"
+          ]
+        },
+        "PASSKEY_ANDROID_PACKAGE": {
+          "old": "PASSKEY_ANDROID_PAKET",
+          "read": [
+            "server"
+          ]
+        },
+        "PG_DATA_DIR": {
+          "old": "PGDATEN_ORDNER",
+          "read": [
+            "compose",
+            "scripts"
+          ]
+        },
+        "PROXY_NETWORK_CONFIRMED": {
+          "old": "PROXY_NETZ_BESTAETIGT",
+          "read": [
+            "server"
+          ]
+        },
+        "RENEW": {
+          "old": "NEU",
+          "read": [
+            "scripts"
+          ]
+        },
+        "ROLE": {
+          "old": "ROLLE",
+          "read": [
+            "server"
+          ]
+        },
+        "ROOT_KEY_TARGET": {
+          "old": "WURZEL_SCHLUESSEL",
+          "read": [
+            "scripts"
+          ]
+        },
+        "SECRETS_DIR": {
+          "old": "GEHEIMNIS_ORDNER",
+          "read": [
+            "compose",
+            "scripts"
+          ]
+        },
+        "UPLOAD_QUOTA_MB": {
+          "old": "UPLOAD_KONTINGENT_MB",
+          "read": [
+            "server"
+          ]
+        },
+        "UPLOAD_TOTAL_MB": {
+          "old": "UPLOAD_GESAMT_MB",
+          "read": [
+            "server"
+          ]
+        },
+        "UPSTREAM_PROXY": {
+          "old": "VORGELAGERTER_PROXY",
+          "read": [
+            "compose"
+          ]
+        }
+      }
     },
     {
       "id": "role-beides",
@@ -129,6 +343,13 @@
       "sunset": "2027-12-31",
       "since": "2026-12-15",
       "why": "GET /api/v2/catalog/bricklink: no current client calls it, every set row carries its bricklink link; kept for released clients until API version 3."
+    },
+    {
+      "id": "start-password-in-data",
+      "removeAfter": "2.0.0",
+      "sunset": "2027-06-30",
+      "since": "2026-12-20",
+      "why": "The first admin's start password lay in data/admin-startpasswort.txt; the next start moves it to keys/start-password, and the backup leaves the old place out."
     }
   ]
 }

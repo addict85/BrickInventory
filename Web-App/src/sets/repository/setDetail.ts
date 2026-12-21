@@ -133,11 +133,39 @@ export function addInstructionOne(
   path: string,
   description: string | null,
   localPath: string,
+  bytes: number,
 ) {
   return db.run(
-    'INSERT INTO instructions (user_id,set_number,url,description,local_path) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',
-    [uid, setNumber, path, description, localPath],
+    `INSERT INTO instructions (user_id,set_number,url,description,local_path,file_bytes)
+     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+    [uid, setNumber, path, description, localPath, bytes],
   );
+}
+
+/** The account's own upload folder only: a moved set's row may point into another account's folder. */
+export async function uploadedBytes(db: DbInterface, uid: number): Promise<number> {
+  const row = await db.get<{ n: string }>(
+    `SELECT COALESCE(sum(file_bytes), 0)::bigint AS n FROM instructions WHERE user_id = $1 AND local_path LIKE $2`,
+    [uid, `/data/uploads/${uid}/%`],
+  );
+  return Number(row?.n ?? 0);
+}
+
+/** Every account's uploads and voucher PDFs, through the owner's function (migration 0252). */
+export async function uploadBytesTotal(db: DbInterface): Promise<number> {
+  return Number((await db.get<{ n: string }>('SELECT upload_bytes_total() AS n'))?.n ?? 0);
+}
+
+export function unmeasuredUploads(db: DbInterface, limit: number) {
+  return db.all<{ id: number; local_path: string }>(
+    `SELECT id, local_path FROM instructions
+      WHERE file_bytes IS NULL AND local_path LIKE '/data/uploads/%' ORDER BY id LIMIT $1`,
+    [limit],
+  );
+}
+
+export function setUploadBytes(db: DbInterface, id: number, bytes: number) {
+  return db.run('UPDATE instructions SET file_bytes = $2 WHERE id = $1', [id, bytes]);
 }
 
 export function instructionPath(db: DbInterface, id: number, uid: number) {

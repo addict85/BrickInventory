@@ -23,21 +23,25 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
 
-/** Every request gets 200 with `payload` as JSON.
+/** Every request (GET, and Brickset's POST form) gets 200 with `payload` as JSON.
  * @template T @param {unknown} payload @param {() => Promise<T>} run @returns {Promise<T>} */
 async function withBody(payload, run) {
-  const original = https.get;
-  // @ts-expect-error — dummy with exactly what src/infra/fetch.ts uses.
-  https.get = (_u, _o, atResponse) => {
+  const original = { get: https.get, request: https.request };
+  /** @param {unknown} _u @param {unknown} _o @param {(r: unknown) => void} atResponse */
+  const dummy = (_u, _o, atResponse) => {
     const r = Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), { statusCode: 200, headers: {} });
-    // @ts-expect-error — not a complete IncomingMessage
     setImmediate(() => atResponse(r));
     return Object.assign(new EventEmitter(), { destroy: () => {}, end: () => {} });
   };
+  // @ts-expect-error — dummy with exactly what src/infra/fetch.ts uses.
+  https.get = dummy;
+  // @ts-expect-error — as above, for the POST form.
+  https.request = dummy;
   try {
     return await run();
   } finally {
-    https.get = original;
+    https.get = original.get;
+    https.request = original.request;
   }
 }
 

@@ -66,8 +66,8 @@ async function loadSecondFactor() {
     return;
   }
   if (!d.active) {
-    render(html`<form class="sform max-420" data-submit="sf-start">
-      <div><button type="button" class="btn bp ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tRaw('sf.setup')}</button></div>
+    render(html`<form class="sform max-420" data-submit="sf-start" novalidate>
+      <div><button type="submit" class="btn bp ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tRaw('sf.setup')}</button></div>
     </form>`);
     // On the login screen "set up" is the only next step.
     if (secondFactorState.mandatory) G('sf-start')?.focus();
@@ -94,14 +94,14 @@ async function setupSecondFactor() {
 function showSetup(d) {
   // Grouped for readability, in case someone types the key in by hand.
   const readable = (d.secret ?? '').replace(/(.{4})/g, '$1 ').trim();
-  render(html`<form class="sform max-420" data-submit="sf-confirm">
+  render(html`<form class="sform max-420" data-submit="sf-confirm" novalidate>
       <p class="fs-2 no-margin">${tRaw('sf.scan')}</p>
       <div id="sf-qr" class="sf-qr"></div>
       <div class="text-small">${tRaw('sf.manual')}<br><code class="copy-code-3" id="sf-key">${readable}</code></div>
       <div class="sf-buttons">${button('copySecondFactorKey', tRaw('sf.key_copy'))}<a class="btn bs ${buttonKind()}" id="sf-otpauth" hidden>${tRaw('sf.in_app_open')}</a></div>
       <div class="lerr" id="sf-error" role="alert" hidden></div>
       ${CODE_FIELD(tRaw('sf.confirm_code'), 6)}
-      ${row(html`<button type="button" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
+      ${row(html`<button type="submit" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
         ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
     </form>`);
   const qr = G('sf-qr');

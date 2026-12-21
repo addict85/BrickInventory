@@ -72,7 +72,7 @@ public class OutboxQueue internal constructor(
             outbox.enqueue(areaId, editing, lists.clock(), key)
             lists.applyLocked(editing.kind, editing, areaId)
         }
-        catchUnlessCancelled { planner.scheduleWork() }
+        catchUnlessCancelled { planner.scheduleWork(userChange = true) }
         return true
     }
 
@@ -84,12 +84,12 @@ public class OutboxQueue internal constructor(
         val queued = lists.lock(areaId, editing.kind).withLock {
             outbox.requeue(areaId, id, editing, lists.clock(), newKey()).also { if (it) lists.applyLocked(editing.kind, editing, areaId) }
         }
-        if (queued) catchUnlessCancelled { planner.scheduleWork() }
+        if (queued) catchUnlessCancelled { planner.scheduleWork(userChange = true) }
         return queued
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
+    public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork(userChange = false) }
 
     /** The clock that dates every queued edit; the outbox measures an item's age on it. */
     public fun now(): Long = lists.clock()

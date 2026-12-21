@@ -256,7 +256,7 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
 | `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
 | `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
-| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `JOBS_TABLES` und auf den Kopien vor Migrationen |
+| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor Migrationen |
 | `brickinventory_system_web` | `app` | ohne `BYPASSRLS` und ohne Policy: als Tabellen nur globale Einstellungen, Anmeldebremse, Verwaltungsprotokoll (lesen, anfügen) und kontolose Tabellen; Konten, Zugänge, Geräte, Haushalt, Kontoeinstellungen und Aufträge nur über die `sys_*`-Funktionen der Eigentümerin (0221–0225), Sitzungen über die von 0171, Freigaben über die von 0220 |
 | `brickinventory_system` | kein Dienst mehr; Reparaturen mit `psql`, eigene Werkzeuge | wie app, mit `BYPASSRLS` |
 
@@ -294,7 +294,7 @@ wirklich gebraucht wird.
 <a id="migrationsrolle"></a>
 **Migrationsrolle:** Nur der Dienst `migration` kennt ihr Passwort; er spielt
 beim ersten Start das Grundschema samt erstem Verwalter ein (Startpasswort in
-`docker compose logs migration` und `data/admin-startpasswort.txt`), danach
+`docker compose logs migration` und `keys/start-password/admin.txt`), danach
 offene Migrationen, und endet. `app` und `jobs` warten auf ihn und starten
 nicht, solange Migrationen offen sind. Eine ältere Installation stellt mit
 `sh scripts/ops/separate-roles.sh` um (wiederholbar). Prüfen:
@@ -324,7 +324,7 @@ läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 Konten hinweg (Aufräumen, Umschlüsselung, Zeitpläne, fällige Verwalter-Übernahmen) verbindet er sich
 als `brickinventory_system_jobs` (Passwort `./secrets/db_system_jobs_password`): dieselben
 Tabellenrechte wie die Systemrolle, aber ohne `BYPASSRLS`. Fremde Zeilen öffnet je Tabelle die Policy
-`system_jobs`, nur auf den Tabellen in `JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor
+`system_jobs`, nur auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor
 Migrationen; die Anmelde-Challenges des Webprozesses, `user_sessions` und jede neue Tabelle bleiben
 zu. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im Betrieb nicht („The
 system role of the jobs process lifts row security“); `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` hebt das auf.
@@ -505,10 +505,14 @@ sudo chmod 755 /pfad/zum/einhaengepunkt
 ### Mehrere Web-Prozesse
 
 Was über Anfragen hinweg schützt, liegt in PostgreSQL: Anfragebudget, PDF-Tickets,
-Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre) und die
-Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs und Ereignisströme
+Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre), die
+Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs, Ereignisströme und
+Datenexporte samt der Grenze von zwei Exporten auf der ganzen Instanz
 (Advisory Locks auf einer eigenen Verbindung je Prozess, `src/http/accountLimit.ts`;
-ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei). Mehrere
+ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei) und die belegten
+Bytes des Upload-Kontingents (an den Zeilen der Dateien, Migration 0252). Je Prozess
+bleibt dort nur die Buchung eines Uploads, der gerade geschrieben wird; was zwei Prozesse
+zusammen durchlassen, fängt die Prüfung nach dem Schreiben ab. Mehrere
 `app`-Prozesse hinter einem Lastverteiler teilen das (`docker compose up --scale
 app=2`). Je Prozess bleiben nur Warteschlangen, die dessen eigene Mittel schützen
 (Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys) und die
@@ -547,7 +551,7 @@ sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
-| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — `RENAMED_VARIABLES` in `src/infra/configEnvironment.ts`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt |
+| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — die eine Liste: `variables` von `env-renamed-variables` in `compat.json`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt; `compose.yaml` und `scripts/ops` nennen genau dieselben Paare (`check-renamed-variables.js`) |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
 | Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
 | Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
@@ -564,6 +568,21 @@ Ausweichnamen und bleiben.
 
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+
+<a id="startpasswort-ort"></a>
+- **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
+  Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,
+  damit keine Sicherung von `data/` ein gültiges Verwalterpasswort trägt. Der Dienst `keys` legt den
+  Ordner an, `migration` hängt nur ihn beschreibbar ein und verschiebt eine alte Datei aus `data/`
+  beim nächsten Start; `backup.sh` lässt den alten Ort aus. Eine **eigene Compose-Datei** ergänzt
+  beim Migrationsdienst `- ${DATA_KEY_DIR:-./keys}/start-password:/app/keys/start-password` und die
+  Abhängigkeit von `keys`; sonst bleibt die alte Datei liegen (der Start warnt). Ohne Docker liegt
+  der Ordner unter `keys/` neben `data/`.
+<a id="datenexport-schranke"></a>
+- **Datenexport mit Schranke (Dezember 2026):** `GET /api/v2/settings/export/data` läuft je Konto
+  einmal (sonst 429) und auf der Instanz höchstens zweimal gleichzeitig (sonst 503 mit
+  `Retry-After`). Das Archiv entsteht in `data/export-tmp` und wird nach dem Senden gelöscht;
+  `backup.sh` lässt den Ordner aus.
 
 <a id="anmeldetabellen-funktionen"></a>
 - **Anmeldetabellen nur über Funktionen (Dezember 2026, Migrationen 0170–0172):** Sitzungen und

@@ -1115,6 +1115,9 @@ input.search-field{width:220px}
 .without-underline{text-decoration:none}
 /* Min-height instead of height: otherwise the closing row lay outside the flow, under the floating button. */
 .load-dot{min-height:1px}
+.fin-more-rows{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0}
+/* beforeprint has drawn every row by then; the button would only print as a stray label. */
+@media print{.fin-more-rows{display:none}}
 .hint-paragraph{font-size:var(--fs-2);color:var(--mut);margin:0 0 .5rem 0}
 .divider-top{border-top:1px solid var(--bdr);padding-top:1.1rem}
 /* Cards below each other do not touch. */
@@ -1480,8 +1483,13 @@ p.mon-quiet{margin:0 0 .35rem}
 /* Only the tiles near the screen are laid out and painted: with hundreds of sets every scroll and filter
    otherwise recomputed the whole wall. "auto" remembers a drawn tile's height, so the scroll bar stays put. */
 #gallery .sc{content-visibility:auto;contain-intrinsic-size:auto 22rem}
-/* The brick studs stand above the tile; the paint containment that comes with it would cut them off. */
+/* The brick studs stand above the tile, where its own paint containment would cut them off: the tile stays
+   visible and its image and body skip layout off screen instead, which is where the cost lies. */
 [data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc{content-visibility:visible}
+[data-theme="brick"] #gallery .sgrid:not(.set-rows) .sc > :is(.sci, .scb){content-visibility:auto;contain-intrinsic-size:auto 10rem}
+/* Parts and figure cards come by the thousand like the set tiles; table rows cannot take containment. */
+:is(.parts-list, .parts-grid) .part-card{content-visibility:auto;contain-intrinsic-size:auto 14rem}
+.man-tile{content-visibility:auto;contain-intrinsic-size:auto 11rem}
 .list-count{margin:var(--sp-4) 0 0;text-align:center;font-size:var(--fs-1);color:var(--mut)}
 #gallery .tile-date{min-height:1.35em}
 /* The price box closes the tile at the bottom, the purchase date stands above it: a wrapping date otherwise

@@ -40,6 +40,10 @@ export const MINIFIG_IMAGES_DIR = path.join(IMAGES_DIR, 'minifigs');
 // Shared instructions; own ones in uploads/.
 export const INSTRUCTIONS_DIR = path.join(DATA_DIR, 'instructions');
 export const PDF_JOB_DIR = path.join(DATA_DIR, 'pdf-jobs');
+/** The first admin's start password: beside the data key, outside every backup of data/. */
+export const START_PASSWORD_DIR = path.join(APP_ROOT, 'keys', 'start-password');
+/** Data exports between their transaction and the download; the backup leaves it out. */
+export const EXPORT_TMP_DIR = path.join(DATA_DIR, 'export-tmp');
 /** The image proxy's copies of CDN images; not served directly. */
 export const IMG_PROXY_CACHE_DIR = path.join(DATA_DIR, 'img_proxy_cache');
 
@@ -79,7 +83,9 @@ export function fileExists(file: string): Promise<boolean> {
 }
 
 /** null for everything else — the caller decides what that means. */
-export function resolveWebPath(webPath: string): string | null {
+export function resolveWebPath(address: string): string | null {
+  // An image address may carry its content stamp (`?v=`); the file has no such part.
+  const webPath = address.split('?')[0] ?? '';
   if (!webPath) return null;
   if (webPath.startsWith('/data/')) return path.join(APP_ROOT, webPath.slice(1));
   if (webPath.startsWith('/images/')) return path.join(IMAGES_DIR, webPath.slice('/images/'.length));

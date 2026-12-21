@@ -4,7 +4,8 @@
  * ── Counter-checks (carried out) ──────────────────────────────────────────────
  *
  *   a) preventDefault() removed from the submit listener in js/generic/actions.js → case 2 red.
- *   b) type="button" removed on btn-login → case 3 red.
+ *   b) (20.12.2026) btn-login back to type="button" → case 3 red (Enter would no longer click it
+ *      natively); the `ev.submitter` check dropped in actions.js → case 2 red (pressed twice).
  *   c) (12.12.2026) the <form> around the wizard's password fields in views/setup/setup.html replaced
  *      by a <div> → case 1 red (the part templates count as part of the page).
  */
@@ -76,7 +77,7 @@ test('every password field of a HUMAN lies in a form', () => {
   }
 });
 
-test('submitting does NOT reload the page but presses the button', () => {
+test('submitting does NOT reload the page and presses the button exactly once', () => {
   const dom = stage();
   const d = dom.window.document;
   const forms = [...d.querySelectorAll('form[data-submit]')];
@@ -89,44 +90,44 @@ test('submitting does NOT reload the page but presses the button', () => {
     assert.ok(f.contains(button), `The button ${id} is not inside its form at all`);
 
     let pressed = 0;
+    /** @type {Event[]} */
+    const submits = [];
     button.addEventListener('click', () => {
       pressed++;
     });
-    const ev = new dom.window.Event('submit', { bubbles: true, cancelable: true });
-    f.dispatchEvent(ev);
+    f.addEventListener('submit', (/** @type {Event} */ ev) => submits.push(ev));
+    // The native path: the click (also the one Enter triggers) submits with the button as submitter.
+    button.click();
+    // requestSubmit() from code has no submitter; the listener presses the named button instead.
+    f.requestSubmit();
 
-    assert.equal(
-      ev.defaultPrevented,
-      true,
-      `Submitting ${id} was NOT cancelled — the browser would reload the page ` +
-        'and the logged-in state would be gone',
-    );
+    assert.equal(submits.length, 2, `${id}: the click did not submit its form`);
+    for (const ev of submits)
+      assert.equal(
+        ev.defaultPrevented,
+        true,
+        `Submitting ${id} was NOT cancelled — the browser would reload the page ` +
+          'and the logged-in state would be gone',
+      );
     assert.equal(
       pressed,
-      1,
-      `The button ${id} was pressed ${pressed} times instead of exactly once. Zero means: ` +
-        'the Enter key does nothing. More than once means: it goes round in circles.',
+      2,
+      `The button ${id} was pressed ${pressed} times instead of once per submit. More means: ` +
+        'the action runs twice; fewer: requestSubmit() does nothing.',
     );
   }
 });
 
-test('the submit buttons carry type="button"', () => {
-  // The reason stands in the header: without type="button" a <button> in a
-  // <form> is a SUBMIT button. The listener presses it, its click triggers
-  // submit again, and so it goes on until the counter above counts more than one
-  // or the browser aborts.
+test("Enter goes to the named button: it is the form's default button", () => {
+  // Enter in a field clicks the first submit button of its form (implicit submission). Every other
+  // button in a form therefore needs type="button", and the named one type="submit".
   const d = new JSDOM(HTML).window.document;
   const wrong = [];
   for (const f of d.querySelectorAll('form')) {
-    for (const b of f.querySelectorAll('button')) {
-      if (b.getAttribute('type') !== 'button') wrong.push(b.id || b.textContent.trim().slice(0, 20));
-    }
+    const named = f.getAttribute('data-submit');
+    const submits = [...f.querySelectorAll('button')].filter(b => b.type === 'submit').map(b => b.id || '?');
+    const expected = named ? [named] : [];
+    if (submits.join() !== expected.join()) wrong.push(`${named ?? 'form'}: ${submits.join(', ') || 'none'}`);
   }
-  assert.deepEqual(
-    wrong,
-    [],
-    'These buttons in a form are submit buttons: ' +
-      wrong.join(', ') +
-      '\nWithout type="button" their click triggers a submit again.',
-  );
+  assert.deepEqual(wrong, [], 'Forms whose submit buttons are not exactly the named one');
 });

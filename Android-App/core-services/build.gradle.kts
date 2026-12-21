@@ -1,6 +1,6 @@
-// Background work with its own Android entry point, all on WorkManager: following the CSV
-// import and the PDF export, and the hourly price alert. Depends on
-// core-data (repositories, stores); core-data does not know this module.
+// Android components with their own entry point, outside any screen: WorkManager jobs following the CSV import
+// and the PDF export, the hourly price alert, and the ContentProvider that hands out the parts list. Depends on
+// core-data (repositories, stores); core-data does not know this module and reaches it only through interfaces.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)

@@ -145,7 +145,7 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
       return void res.end(PNG);
     }
     if (c.host === 'brickset.com') {
-      const p = JSON.parse(u.searchParams.get('params') || '{}');
+      const p = JSON.parse(new URLSearchParams(c.body).get('params') || '{}');
       const s = p.setNumber === LEGO ? PROMO_BS : BS_BY_QUERY[p.query];
       return reply(res, 200, { status: 'success', matches: s ? 1 : 0, sets: s ? [s] : [] });
     }

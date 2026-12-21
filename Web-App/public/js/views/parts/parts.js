@@ -144,7 +144,9 @@ async function loadPartsPage(isFirst) {
   partsState.loading = true;
   const page = partsState.page + 1;
 
-  const d = await partsGuard.whenCurrent(api('GET', `/v2/parts?${partsParams(page)}`));
+  const d = await partsGuard.whenCurrent(
+    api('GET', `/v2/parts?${partsParams(page)}`, null, { signal: partsGuard.signal() }),
+  );
   if (d === undefined) {
     partsState.loading = false;
     return;

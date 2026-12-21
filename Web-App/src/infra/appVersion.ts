@@ -37,3 +37,9 @@ export function appRelease(): string {
   G.release = r ? String(r) : 'unknown';
   return G.release;
 }
+
+/** One name towards every API, with the release: an operator of a remote service can tell
+ * versions apart and reach the project, instead of guessing from three made-up names. */
+export function apiUserAgent(): string {
+  return `BrickInventory/${appRelease()}`;
+}

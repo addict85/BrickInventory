@@ -29,8 +29,10 @@ const ENTRY = 'js/main.js';
 const OUT_REL = 'js/app.bundle.js';
 /** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
 const CHUNKS_REL = 'js/chunks';
+/** The chunk list for the service worker's precache, written beside the bundle (writePrecache). */
+const PRECACHE_REL = 'js/precache.json';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
-const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js'];
+const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js', 'shares-entry.js'];
 /** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
  * chunk of GUEST_ENTRY once the share is open. */
 const SHARE_ENTRY = 'js/share-main.js';
@@ -218,6 +220,7 @@ function isProduct(rel) {
     PAGES.includes(rel) ||
     rel === OUT_REL ||
     rel === SHARE_OUT_REL ||
+    rel === PRECACHE_REL ||
     rel.startsWith(`${CHUNKS_REL}/`) ||
     rel.startsWith('js/.build-') ||
     /\.(br|gz|tmp)$/.test(rel) ||
@@ -455,6 +458,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
       '--splitting',
       '--minify',
       `--outdir=${temp}`,
+      `--metafile=${path.join(temp, 'meta.json')}`,
       `--entry-names=${path.basename(OUT_REL, '.js')}`,
       `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
     ]);
@@ -484,6 +488,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
     const fresh = moved.map(f => path.basename(f));
     fs.mkdirSync(chunksDir, { recursive: true });
     for (const f of moved) fs.renameSync(f, path.join(chunksDir, path.basename(f)));
+    writePrecache(path.join(temp, 'meta.json'), jsDir);
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     fs.renameSync(
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
@@ -493,6 +498,22 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+/**
+ * The app's chunks (static and lazy) for the service worker's precache (src/profile/serviceWorker.ts): the
+ * page names only the entry, so without this list an offline start found no chunk of a view. The names
+ * carry their content hash, so they need no stamp.
+ * @param {string} metaFile esbuild's metafile of the app build
+ * @param {string} jsDir
+ */
+function writePrecache(metaFile, jsDir) {
+  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  const chunks = Object.keys(meta.outputs)
+    .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
+    .map(k => `/${CHUNKS_REL}/${path.basename(k)}`)
+    .sort();
+  fs.writeFileSync(path.join(jsDir, path.basename(PRECACHE_REL)), JSON.stringify(chunks));
 }
 
 /**

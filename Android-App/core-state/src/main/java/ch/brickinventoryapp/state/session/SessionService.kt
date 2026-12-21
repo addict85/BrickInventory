@@ -49,7 +49,6 @@ public interface SessionRepository {
 @Singleton
 // The session's single entry point: each collaborator is one phase it starts (sync, follow-up, sign-out),
 // so their order is decided here and not by whoever would hold the parts.
-@Suppress("LongParameterList")
 public class SessionService @Inject constructor(
     private val prefs: SessionStore,
     private val signals: SessionSignals,

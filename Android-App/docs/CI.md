@@ -95,6 +95,12 @@ Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) i
 Neu aufnehmen: `./gradlew :feature-…:recordRoborazziDebug`. `PreviewGoldensTest` hält
 Vorschauen und Bilder im Gleichschritt.
 
+Alle Referenzen auf einmal nimmt der Workflow `Android-App` auf (manuell starten mit
+`screenshots: true` auf dem Zweig, nie auf `main`); der Job `screenshots-commit` checkt sie
+dort ein. Diesen Push macht der `GITHUB_TOKEN`, und der startet keine Workflows: Die
+Pflichtprüfungen des Pull-Requests laufen erst mit dem nächsten eigenen Commit. Von Hand
+gestartete Läufe (`workflow_dispatch`) zählen für die Merge-Regel von `main` nicht.
+
 Das Baseline Profile (`app/src/release/generated/baselineProfiles/baseline-prof.txt`)
 erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 `./gradlew :app:generateBaselineProfile`. Ohne Server nimmt es nur den Start auf; für die
@@ -113,8 +119,9 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 
 Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchmark`,
 `StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
-(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart und Blättern mit grossem Bestand
-(`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
+(`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart (erstes Bild und vollständig
+gezeichnet, `ReportDrawnWhen` in Galerie und Teilen), Blättern und Wechsel der Sortierung mit grossem
+Bestand (`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
 `PROFILE_PARTS=20000` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
 und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
@@ -142,8 +149,8 @@ Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
   `core-auth` und `core-data` (`data.repository`, `data.session`) prüft zusätzlich pitest
-  mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`, `-collection`,
-  `-parts`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
+  mit einer Schwelle. Die Bereichsmodule der Datenschicht (`core-data-account`,
+  `-collection`) haben keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
   Reihenfolge liegen in `data.repository` und werden dort mutiert.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.

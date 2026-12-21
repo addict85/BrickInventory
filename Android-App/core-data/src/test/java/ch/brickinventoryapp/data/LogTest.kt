@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.util.networkRecording
-import ch.brickinventoryapp.log.AppLog
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -10,18 +9,15 @@ import okhttp3.logging.HttpLoggingInterceptor
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Collections
 
 /**
- * What the app writes to logcat: in release nothing, in the debug build neither token
- * nor bodies. That nobody but the wrapper log/AppLog.kt writes is the detekt rule RawLog's job.
+ * What the network log writes in the debug build: neither token nor bodies (that a release build writes nothing
+ * is LogWithoutAndroidTest's). That nobody but log/AppLog.kt writes is the detekt rule RawLog's job.
  *
  * Counter-checks:
- *   A  in AppLog.warning() `if (writes())` removed → red “a muted wrapper
- *      writes nothing”
  *   B  networkRecording() with Level.BODY → red “the network log names neither
  *      token nor body” (password and response body in the log)
  *   C  redactHeader("Authorization") removed → red “… even with a raised
@@ -31,32 +27,11 @@ import java.util.Collections
  */
 class LogTest {
 
-    private val written = Collections.synchronizedList(mutableListOf<String>())
-    private val before = AppLog.muted to AppLog.target
     private val server = MockWebServer()
-
-    init {
-        AppLog.target = { level, tag, text, error -> written += "$level $tag $text ${error?.message.orEmpty()}" }
-    }
 
     @After
     fun tearDown() {
-        AppLog.muted = before.first
-        AppLog.target = before.second
         server.shutdown()
-    }
-
-    @Test
-    fun `a muted wrapper writes nothing`() {
-        AppLog.muted = true
-        AppLog.warning("PriceAlert", "Fetch failed", RuntimeException("https://nas/api?token=geheim"))
-        AppLog.note("OkHttp", "--> GET https://nas/api/v2/sets")
-        assertTrue(written.toString(), written.isEmpty())
-
-        AppLog.muted = false
-        AppLog.warning("PriceAlert", "Fetch failed")
-        AppLog.note("OkHttp", "--> GET")
-        assertEquals(listOf("WARNING PriceAlert Fetch failed ", "NOTE OkHttp --> GET "), written.toList())
     }
 
     private fun recording(level: HttpLoggingInterceptor.Level?): List<String> {

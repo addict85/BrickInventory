@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +37,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -53,6 +59,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -114,6 +121,42 @@ public fun <T> CollectionSwitch(options: List<Pair<T, String>>, chosen: T, onCho
 }
 
 /**
+ * The frame around a tab destination: Material's adaptive NavigationSuiteScaffoldLayout places the bar below or the
+ * rail beside [content] and takes their insets from it. The bar and rail are ours ([TabBar], [TabSidebar]):
+ * Material's items neither cap labels at 200 % nor drop them for a tooltip in a low landscape window. Without
+ * [targets] (a share without tabs yet) the content takes the whole window.
+ */
+@Composable
+public fun TabFrame(
+    mode: NavigationMode,
+    targets: List<Tab>?,
+    chosen: (Any) -> Boolean,
+    onChoice: (Any) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val type = when {
+        targets == null -> NavigationSuiteType.None
+        mode == NavigationMode.SIDEBAR -> NavigationSuiteType.NavigationRail
+        else -> NavigationSuiteType.NavigationBar
+    }
+    NavigationSuiteScaffoldLayout(
+        navigationSuite = {
+            if (targets != null) {
+                if (type == NavigationSuiteType.NavigationRail) TabSidebar(targets, chosen, onChoice) else TabBar(targets, chosen, onChoice)
+            }
+        },
+        navigationSuiteType = type,
+    ) {
+        val taken = when (type) {
+            NavigationSuiteType.NavigationBar -> NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom)
+            NavigationSuiteType.NavigationRail -> NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
+            else -> WindowInsets(0, 0, 0, 0)
+        }
+        Box(Modifier.consumeWindowInsets(taken)) { content() }
+    }
+}
+
+/**
  * The bottom bar: Material's NavigationBar, every destination labelled in one size, also at large font. The labels
  * grow at most to [NAV_LABEL_MAX_SCALE] and shrink to fit down to the normal size; what still does not fit ends in an
  * ellipsis. A side rail on the phone took a quarter of the width, and dropping labels made bookmark and book alike.
@@ -124,23 +167,23 @@ public fun TabBar(
     chosen: (Any) -> Boolean,
     onChoice: (Any) -> Unit,
 ) {
-    val colors = tabColors(MaterialTheme.colorScheme)
+    val scheme = MaterialTheme.colorScheme
+    val colors = remember(scheme) { tabColors(scheme) }
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
     val meter = rememberTextMeasurer()
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     // A margin left and right: at 200 % “More” hit the screen edge.
     val insets = NavigationBarDefaults.windowInsets.add(WindowInsets(left = BAR_EDGE, right = BAR_EDGE))
+    // Measured once per label set and font, not on every recomposition of the bar.
+    val widths = remember(targets.map { it.label }, style, density) {
+        targets.map { meter.measure(it.label, style, softWrap = false, maxLines = 1).size.width.toFloat() }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val scale = with(density) {
             val inner = maxWidth.toPx() - insets.getLeft(this, direction) - insets.getRight(this, direction) -
                 ITEM_GAP.toPx() * (targets.size - 1)
-            navLabelScale(
-                targets.map { meter.measure(it.label, style, softWrap = false, maxLines = 1).size.width.toFloat() },
-                inner,
-                LABEL_SLACK.toPx(),
-                fontScale
-            )
+            navLabelScale(widths, inner, LABEL_SLACK.toPx(), fontScale)
         }
         NavigationBar(containerColor = colors.bar, windowInsets = insets) {
             targets.forEach { (screen, icon, name) ->
@@ -199,22 +242,26 @@ public fun TabSidebar(
     chosen: (Any) -> Boolean,
     onChoice: (Any) -> Unit,
 ) {
-    val colors = tabColors(MaterialTheme.colorScheme)
+    val scheme = MaterialTheme.colorScheme
+    val colors = remember(scheme) { tabColors(scheme) }
     val base = MaterialTheme.typography.labelMedium
     val meter = rememberTextMeasurer()
     val density = LocalDensity.current
+    val capped = minOf(density.fontScale, NAV_LABEL_MAX_SCALE) / density.fontScale
+    // One label line at full and at capped size; measured once per font, not on every layout of the rail.
+    val lines = remember(base, density) {
+        listOf(1f, capped).map { factor ->
+            meter.measure("Ag", base.copy(fontSize = base.fontSize * factor)).size.height + with(density) { Spacing.tiny.toPx() }
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxHeight()) {
         val rail = with(density) {
             val insets = NavigationRailDefaults.windowInsets
             val available = maxHeight.toPx() - insets.getTop(this) - insets.getBottom(this) - (Spacing.medium * 2).toPx()
             val target = (Spacing.medium * 2 + DISPLAY_HEIGHT).toPx()
-            val line = { factor: Float ->
-                meter.measure("Ag", base.copy(fontSize = base.fontSize * factor)).size.height + Spacing.tiny.toPx()
-            }
-            val capped = minOf(fontScale, NAV_LABEL_MAX_SCALE) / fontScale
             when {
-                targets.size * (target + line(1f)) <= available -> RailLabels(base.fontSize, all = true)
-                targets.size * (target + line(capped)) <= available -> RailLabels(base.fontSize * capped, all = true)
+                targets.size * (target + lines[0]) <= available -> RailLabels(base.fontSize, all = true)
+                targets.size * (target + lines[1]) <= available -> RailLabels(base.fontSize * capped, all = true)
                 else -> RailLabels(base.fontSize * capped, all = false)
             }
         }

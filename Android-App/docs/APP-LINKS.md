@@ -28,7 +28,8 @@ place: `app/link/OpenLink.kt`.
   and `fp`, each once, and exactly one of `h` and `t`. `t` opens only until `LEGACY_TOKEN_LINKS_UNTIL` (2027-03-01,
   UTC, `ShareLink.kt`): a link passes through other apps and the clipboard, and the plaintext token in it opens the
   share; afterwards the link opens nothing. Once the day has passed, the task `legacyShareLinksGate` stops a release
-  build until the `t` branch is removed. The app always speaks https to `{host}`;
+  build until the `t` branch is removed. The app always speaks https to `{host}`; `fp` is only a hint, never a
+  trust anchor by itself;
   without `fp` the system CAs decide. With `fp` the chain must carry that root (`trustJob`),
   but anyone can make a link, so the root counts only under the QR sign-in's rule
   (`foreignPinCounts`): at once if it is a system root or the root of a share already stored

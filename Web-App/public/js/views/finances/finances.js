@@ -4,14 +4,13 @@ import { loadDisplay, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { colorName, t, tRaw } from '../../../i18n.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { api } from '../../generic/api.js';
-import { emptyState, reportHits, ico, G, queryAll, setHtml } from '../../generic/dom.js';
-import { scopeQuery } from '../../components/account-filter.js';
-import { hasCurve, onSnapshot, overviewQuery, showChart, showChartFailure } from '../../components/value-curve.js';
+import { emptyState, reportHits, ico, G, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
+import { hasCurve, onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
 import { viewState } from '../../core/view-state.js';
 import { registerView } from '../../core/view-hooks.js';
+import { financeRequests, sumsFrom } from './finance-requests.js';
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
 /** @typedef {import('../../components/finance-rows.js').ValuedSet} ValuedSet */
 
@@ -107,34 +106,11 @@ function filterEnabled(enabled) {
 
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
 
-/** The sections' sums and the grand total, as the overview sends them; the rows come from the valuations.
- * @param {import('../../components/finance-metrics.js').Overview} o */
-function sumsFrom(o) {
-  const s = o.sections;
-  return {
-    purchase: { sets: s.sets.purchase, parts: s.parts.purchase, figs: s.figs.purchase, all: o.cards.total_paid },
-    value: { sets: s.sets.value, parts: s.parts.value, figs: s.figs.value, all: o.cards.total_market_value },
-    basis: {
-      withoutMarket: o.positions.without_market_price,
-      partial: o.cards.value_partial || o.cards.cost_partial,
-      valued: o.positions.valued,
-      total: o.positions.total,
-      costBasis: o.cards.cost_basis,
-      marketValue: o.cards.market_value,
-    },
-  };
-}
-
 async function loadFinance() {
   const hadTable = financeLoading();
   // All with the same account filter — otherwise a total from one scope would sit next to a listing from
   // another. The rows come from the valuations, every number above and below them from ONE snapshot.
-  const [d, partsVal, figsVal, overview] = await Promise.all([
-    api('GET', `/v2/finance/valuation${scopeQuery('finance')}`),
-    api('GET', `/v2/finance/parts-valuation${scopeQuery('finance')}`),
-    api('GET', `/v2/finance/minifigs-valuation${scopeQuery('finance')}`),
-    api('GET', `/v2/finance/overview?${overviewQuery()}`),
-  ]);
+  const { d, overview, parts: partsItems, figs: figsItems } = await financeRequests();
   if (financeFailed(d, hadTable) || !d?.success) return;
   if (!overview.success) {
     if (overview.status === 401) return;
@@ -143,8 +119,6 @@ async function loadFinance() {
   }
   filterEnabled(true);
   const cur = d.currency;
-  const partsItems = partsVal.success ? partsVal.parts : [];
-  const figsItems = figsVal.success ? figsVal.figs : [];
   const allRows = [...(d.sets || []), ...partsItems, ...figsItems];
   const multiAccount = new Set(allRows.flatMap(row => (row.owners || []).map(o => o.id))).size > 1;
   showMetrics(overview);
@@ -203,6 +177,10 @@ const financesState = viewState(() => ({
   sort: { field: '', ab: false },
   /** @type {null | { sets: ValuedSet[], parts: import('../../../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
   loaded: null,
+  /** The filtered and sorted entries the tables show, and how many of each are drawn.
+   * @type {null | { sets: ValuedSet[], parts: import('../../../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../../../frontend-types/contract').FigsValuationResponse['figs'] }} */
+  view: null,
+  shown: { sets: 0, parts: 0, figs: 0 },
   /** @type {IntersectionObserver | null} */
   observer: null,
   /** @type {ReturnType<typeof setTimeout> | undefined} */
@@ -230,10 +208,8 @@ function sortValue(s) {
   return Number(s.pnl_percent ?? -Infinity);
 }
 
-/** Tables from the current state: search, sort and the block limit. */
-function renderFinanceTables() {
-  const st = financesState.loaded;
-  if (!st) return;
+/** The entries search and sort leave, over everything loaded. @param {NonNullable<typeof financesState.loaded>} st */
+function financeView(st) {
   const q = financesState.search.toLocaleLowerCase();
   const matches = (/** @type {unknown[]} */ ...fields) =>
     !q ||
@@ -250,66 +226,135 @@ function renderFinanceTables() {
       const r = x < y ? -1 : x > y ? 1 : 0;
       return financesState.sort.ab ? -r : r;
     });
-  const parts = st.parts.filter(p => matches(p.part_name, p.part_number, p.color_name));
-  const figs = st.figs.filter(f => matches(f.fig_name, f.fig_number));
-  const setRows = sets.flatMap(s => {
-    const acqs = s.acquisitions || [];
-    return acqs.length <= 1 ? [setRow(s, acqs[0] || null, st.ctx)] : acqs.map(a => setRow(s, a, st.ctx));
-  });
-  const manLimit = Math.round(financesState.limit / 2);
-  const partsRows = parts
-    .slice(0, manLimit)
-    .map(p =>
-      pmRows(
-        p,
-        html`${p.part_name || p.part_number}${p.color_name ? html` <span class="text-mut text-1">(${colorName(p.color_name)})</span>` : ''}`,
-        st.ctx,
-      ),
-    );
-  const figsRows = figs.slice(0, manLimit).map(f => pmRows(f, html`${f.fig_name || f.fig_number}`, st.ctx));
-  const rest =
-    Math.max(0, setRows.length - financesState.limit) +
-    Math.max(0, parts.length - manLimit) +
-    Math.max(0, figs.length - manLimit);
-  const more = rest ? html`<div class="load-dot" id="fin-sentinel" aria-hidden="true"></div>` : '';
+  return {
+    sets,
+    parts: st.parts.filter(p => matches(p.part_name, p.part_number, p.color_name)),
+    figs: st.figs.filter(f => matches(f.fig_name, f.fig_number)),
+  };
+}
+
+/** How many of each kind the block limit draws; parts and figures share half of it each. */
+function shownFor(/** @type {NonNullable<typeof financesState.view>} */ v) {
+  const manual = Math.round(financesState.limit / 2);
+  return {
+    sets: Math.min(v.sets.length, financesState.limit),
+    parts: Math.min(v.parts.length, manual),
+    figs: Math.min(v.figs.length, manual),
+  };
+}
+
+/** The rows of entries [from, to) of each kind; only those are built, not the whole list. */
+function rowsOf(
+  /** @type {NonNullable<typeof financesState.loaded>} */ st,
+  /** @type {NonNullable<typeof financesState.view>} */ v,
+  /** @type {{ sets: number, parts: number, figs: number }} */ from,
+  /** @type {{ sets: number, parts: number, figs: number }} */ to,
+) {
+  return {
+    sets: joinHtml(
+      v.sets.slice(from.sets, to.sets).flatMap(s => {
+        const acqs = s.acquisitions || [];
+        return acqs.length <= 1 ? [setRow(s, acqs[0] || null, st.ctx)] : acqs.map(a => setRow(s, a, st.ctx));
+      }),
+    ),
+    parts: joinHtml(
+      v.parts
+        .slice(from.parts, to.parts)
+        .map(p =>
+          pmRows(
+            p,
+            html`${p.part_name || p.part_number}${p.color_name ? html` <span class="text-mut text-1">(${colorName(p.color_name)})</span>` : ''}`,
+            st.ctx,
+          ),
+        ),
+    ),
+    figs: joinHtml(v.figs.slice(from.figs, to.figs).map(f => pmRows(f, html`${f.fig_name || f.fig_number}`, st.ctx))),
+  };
+}
+
+/** Marker for the next block plus a way to everything at once: search in the page (Ctrl+F) and print only
+ * see drawn rows. */
+function moreRows(/** @type {NonNullable<typeof financesState.view>} */ v) {
+  const n = v.sets.length + v.parts.length + v.figs.length;
+  return html`<div class="fin-more-rows" id="fin-more-rows"><div class="load-dot" id="fin-sentinel" aria-hidden="true"></div><button type="button" class="btn bs btn-sm" data-click="finShowAll">${tRaw('finance.show_all', { n })}</button></div>`;
+}
+
+const restOf = (
+  /** @type {NonNullable<typeof financesState.view>} */ v,
+  /** @type {{ sets: number, parts: number, figs: number }} */ shown,
+) => v.sets.length - shown.sets + v.parts.length - shown.parts + v.figs.length - shown.figs;
+
+/** Tables from the current state: search, sort and the block limit. */
+function renderFinanceTables() {
+  const st = financesState.loaded;
+  if (!st) return;
+  const v = financeView(st);
+  const shown = shownFor(v);
+  financesState.view = v;
+  financesState.shown = shown;
+  const rows = rowsOf(st, v, { sets: 0, parts: 0, figs: 0 }, shown);
+  const more = restOf(v, shown) ? moreRows(v) : '';
   const noHits =
-    q && !setRows.length && !parts.length && !figs.length
+    financesState.search && !v.sets.length && !v.parts.length && !v.figs.length
       ? html`<p class="text-mut">${tRaw('common.no_hits', { query: financesState.search })}</p>`
       : '';
   setHtml(
     G('fin-tbl'),
-    html`${noHits}${setsTable(joinHtml(setRows.slice(0, financesState.limit)), st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection(
-      {
-        kind: 'parts',
-        title: tRaw('parts.manual_section'),
-        symbol: 'part',
-        rows: joinHtml(partsRows),
-        count: parts.length,
-        purchase: st.purchase.parts,
-        value: st.value.parts,
-        cur: st.cur,
-        withoutPrice: withoutPurchase(st.parts),
-      },
-    )}${manualSection({
+    html`${noHits}${setsTable(rows.sets, st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection({
+      kind: 'parts',
+      title: tRaw('parts.manual_section'),
+      symbol: 'part',
+      rows: rows.parts,
+      count: v.parts.length,
+      purchase: st.purchase.parts,
+      value: st.value.parts,
+      cur: st.cur,
+      withoutPrice: withoutPurchase(st.parts),
+    })}${manualSection({
       kind: 'figs',
       title: tRaw('finance.figs_section'),
       symbol: 'minifig',
-      rows: joinHtml(figsRows),
-      count: figs.length,
+      rows: rows.figs,
+      count: v.figs.length,
       purchase: st.purchase.figs,
       value: st.value.figs,
       cur: st.cur,
       withoutPrice: withoutPurchase(st.figs),
-    })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis, [sets.length, parts.length, figs.length].filter(n => n > 0).length > 1)}`,
+    })}${more}${totalsTable(st.purchase, st.value, st.cur, st.basis, [v.sets.length, v.parts.length, v.figs.length].filter(n => n > 0).length > 1)}`,
   );
-  if (q) reportHits(tRaw('match.entries', { n: sets.length + parts.length + figs.length }));
+  if (financesState.search) reportHits(tRaw('match.entries', { n: v.sets.length + v.parts.length + v.figs.length }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.
   finFilterApply();
   finSentinelBind();
 }
 
-/** As in the catalog: when the table's end comes into view, the next block follows. The marker is
- * recreated on every redraw; a new observer reports right away whether it is already visible (tall windows). */
+/** The next block (or all) appended below the drawn rows: redrawing the tables per block grew quadratically. */
+function finMore(all = false) {
+  const st = financesState.loaded,
+    v = financesState.view;
+  if (!st || !v) return;
+  financesState.limit = all ? Infinity : financesState.limit + FIN_BLOCK;
+  const from = financesState.shown,
+    to = shownFor(v);
+  const rows = rowsOf(st, v, from, to);
+  for (const kind of /** @type {const} */ (['sets', 'parts', 'figs']))
+    if (to[kind] > from[kind])
+      insertHtml(queryOne(`#fin-tbl [data-fin-kind="${kind}"] tbody`), 'beforeend', rows[kind]);
+  financesState.shown = to;
+  if (!restOf(v, to)) {
+    financesState.observer?.disconnect();
+    G('fin-more-rows')?.remove();
+    return;
+  }
+  finSentinelBind();
+}
+
+function finShowAll() {
+  finMore(true);
+}
+
+/** As in the catalog: when the table's end comes into view, the next block follows. Observing anew reports
+ * right away whether the marker is still visible (tall windows), so blocks follow until it is not. */
 function finSentinelBind() {
   financesState.observer?.disconnect();
   const s = G('fin-sentinel');
@@ -325,10 +370,14 @@ function finSentinelBind() {
   } else {
     // Without an observer there is no scrolling to track: better to show everything than leave rows
     // unreachable.
-    financesState.limit = Infinity;
-    renderFinanceTables();
+    finMore(true);
   }
 }
+
+// Print shows the whole inventory, not the blocks scrolled to so far.
+window.addEventListener('beforeprint', () => {
+  if (financesState.view && restOf(financesState.view, financesState.shown)) finMore(true);
+});
 
 /** @this {HTMLInputElement} */
 function finSearch() {
@@ -350,10 +399,6 @@ function finSort(field) {
   /** @type {HTMLElement | null} */ (
     document.querySelector(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`)
   )?.focus();
-}
-function finMore() {
-  financesState.limit += FIN_BLOCK;
-  renderFinanceTables();
 }
 // Category filter like in the Android app; empty selection means all. Filtering hides rather than
 // re-renders: the totals describe the inventory, not the selection, and should stay put.
@@ -394,6 +439,7 @@ function finFilter(kind) {
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────
 registerActions({
   loadFinance,
+  finShowAll,
   finSearch,
   finSort,
   finFilter,

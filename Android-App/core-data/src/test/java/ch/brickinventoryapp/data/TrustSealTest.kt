@@ -30,13 +30,16 @@ import java.io.IOException
  *   C  changeTrust() without its checkSeal() → red „an unlocked write never seals a planted entry along“
  *      (the planted pin is sealed with the new one and survives)
  *   D  checkSeal() writing a fresh seal when none is stored (adopting) → red „a set without any seal …“
+ *   E  DeviceTrust reading the trust file without moveTrustEntries() → red „trust entries of an older install move …“
+ *      (the pin is gone); moveTrustEntries() leaving the design copy → red there too (the design file keeps a pin)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TrustSealTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
-    private val mirror: SharedPreferences = ctx.getSharedPreferences(DeviceMirror.FILE, Context.MODE_PRIVATE)
+    private val mirror: SharedPreferences = ctx.getSharedPreferences(DeviceMirror.TRUST_FILE, Context.MODE_PRIVATE)
+    private val design: SharedPreferences = ctx.getSharedPreferences(DeviceMirror.FILE, Context.MODE_PRIVATE)
     private val host = "brick.example.org:443"
     private val planted = "boese.example.org:443"
     private val fp = "sha256/AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKKK="
@@ -46,7 +49,10 @@ class TrustSealTest {
     private val locked = TrustCipher(info = { throw IOException("device locked") }) { ByteArray(32) { 7 } }
 
     @Before
-    fun empty() = mirror.edit(commit = true) { clear() }
+    fun empty() {
+        mirror.edit(commit = true) { clear() }
+        design.edit(commit = true) { clear() }
+    }
 
     private fun start(cipher: TrustCipher = testTrustCipher()) = DeviceTrust(DeviceMirror(ctx), cipher).also { it.prepare() }
 
@@ -61,6 +67,24 @@ class TrustSealTest {
         assertNull("the planted pin counts", unlocked.pin(planted))
         assertNull("the whole set goes, the user confirms the own server anew", unlocked.pin(host))
         assertFalse("nothing left of the set on disk", mirror.all.keys.any { it.startsWith(DeviceTrust.PIN_NAME_PREFIX) })
+    }
+
+    @Test
+    fun `trust entries of an older install move into the trust file with a valid seal`() {
+        start().rememberPin(host, fp)
+        start().setUserCa(true)
+        // As an install before the trust file wrote it: every trust entry in the design mirror, beside design values.
+        design.edit(commit = true) {
+            mirror.all.forEach { (k, v) -> if (v is Boolean) putBoolean(k, v) else putString(k, v.toString()) }
+            putString("sprache", "de")
+        }
+        mirror.edit(commit = true) { clear() }
+
+        val g = start()
+        assertEquals("the pin survives the move, its seal still matches", fp, g.pin(host))
+        assertTrue("and so does the switch", g.userCaAllowed())
+        assertEquals("only design values stay in the design mirror", setOf("sprache"), design.all.keys)
+        assertTrue(mirror.contains(DeviceTrust.TRUST_SEAL))
     }
 
     @Test

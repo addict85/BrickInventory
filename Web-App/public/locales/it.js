@@ -919,6 +919,7 @@ window.I18N_IT = {
   'finance.basis.without_purchase_one': '{n} elemento senza prezzo d’acquisto non incluso (valore di mercato {amount})',
   'finance.grand.value': 'Valore di mercato',
   'finance.sum': 'Somma',
+  'finance.show_all': 'Mostra tutto ({n})',
   'finance.price_missing_n': 'Prezzo di mercato mancante per {n} elementi',
   'finance.price_missing_n_one': 'Prezzo di mercato mancante per {n} elemento',
   'finance.foreign_currency_n': '{n} prezzi d’acquisto in un’altra valuta non inclusi',
@@ -1530,7 +1531,7 @@ window.I18N_IT = {
   'comparison.unknown': 'Questo set non è nel catalogo.',
   'pk.col.created': 'Configurata il',
   'required.hint_admin':
-    'Questa password è provvisoria: la password iniziale di data/admin-startpasswort.txt o una impostata da un altro amministratore. Imposta prima la tua.',
+    'Questa password è provvisoria: la password iniziale di keys/start-password/admin.txt o una impostata da un altro amministratore. Imposta prima la tua.',
   'finance.sum_without_purchase': 'Somma ({n} senza prezzo d’acquisto)',
   'finance.no_access': 'Senza accesso BrickLink non ci sono prezzi di mercato.',
   'finance.no_access_enter': 'Inserisci accesso',

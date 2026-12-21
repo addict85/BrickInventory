@@ -98,4 +98,9 @@ function emptyOverview() {
   });
 }
 
-module.exports = { overview, chart, emptyOverview };
+/** A /v2/finance/curve response: the chart of a period change. @param {Record<string, any>} [over] chart parts */
+function curve(over = {}) {
+  return { success: true, as_of: '2026-11-28T10:00:00.000Z', currency: 'EUR', chart: chart(over) };
+}
+
+module.exports = { overview, chart, emptyOverview, curve };

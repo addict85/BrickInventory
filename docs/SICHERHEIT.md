@@ -70,13 +70,13 @@ Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 als `brickinventory_system_jobs` (Aufträge, Umschlüsselung, Aufräumen, fällige Übernahmen), im
 Web-Prozess als `brickinventory_system_web`. Die Jobs-Systemrolle hat die Tabellenrechte der alten
 Systemrolle, öffnet fremde Zeilen aber nur über eine benannte Policy `system_jobs` je Tabelle in
-`JOBS_TABLES` (`postgres/app-role.sh`) und auf den Kopien vor Migrationen. Die Challenges der
+`jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor Migrationen. Die Challenges der
 Anmeldung (`webauthn_challenges`, `step_up_*`, `device_nonces`), `user_sessions` und jede neue
 Tabelle bleiben ihr zu: Der Dienst liest fremde CSV-, PDF- und Bilddateien, und eine Lücke dort soll
 nicht jede Zeile erreichen. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im
 Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) —
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
-Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `WEB_TABLES` in `postgres/app-role.sh` gibt der Web-Systemrolle **keine Tabelle mit
+Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `web_tables` in `postgres/app-role.sql` gibt der Web-Systemrolle **keine Tabelle mit
 Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
 - volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
   anfügen;
@@ -137,7 +137,7 @@ erreicht, startet im Betrieb nicht (`checkWebSignInTables()`, Abhilfe:
 
 **Die Web-Systemrolle hat kein `BYPASSRLS` mehr (0183) und keine Policy (0221–0225).**
 `app-role.sh` setzt sie `NOBYPASSRLS`, entfernt jede Policy `system_web` und verweigert eine Tabelle
-mit Zeilenschutz in `WEB_TABLES`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
+mit Zeilenschutz in `web_tables`. Ein später von Hand vergebenes Tabellenrecht öffnet so keine
 Zeilen. Das Freigabe-Protokoll (`share_access_log`) erreicht sie nur über `share_log_access()`. Der
 Start prüft, dass die Systemrolle eines Webprozesses die Funktionen trägt (`systemFrameActs()`) und
 keine Tabelle mit Zeilenschutz direkt erreicht (`checkWebSignInTables()`, sonst „still reaches …
@@ -617,6 +617,9 @@ betreibt, setzt beides ebenso.
   derselben Mindestdauer (1 s, `withMinDuration` in `src/account/registration/registrationFlow.ts`);
   die Mail geht danach ohne Warten hinaus, damit die Laufzeit des Mailservers den Fall nicht
   verrät. `email_sent` heisst darum „Mail unterwegs“ — `security-across-cut-db`.
+- Startpasswort des ersten Verwalters in `keys/start-password/admin.txt` (0600), neben dem
+  Datenschlüssel und damit ausserhalb jeder Sicherung von `data/`; nur der Dienst `migration`
+  schreibt dort, `app` und `jobs` sehen den Ordner nur lesend — `start-password-file-db`.
 - Startpasswort (`must_change_password`): bis zum Wechsel nur
   `change-password`, `logout` und `POST /device/key` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
@@ -696,12 +699,15 @@ betreibt, setzt beides ebenso.
 ### Uploads (4)
 - Typ aus dem Inhalt, Endung aus dem MIME-Typ, Name zufällig, Kontingent je
   Konto: `routes/api/sets.ts`, `src/http/fileUpload.ts` — `upload-limits-db`.
-- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: `reserveUpload()` prüft
-  Platte plus offene Buchungen und bucht die Grösse vor dem Schreiben (eine Prüfung nach der
-  anderen); die Buchung endet mit der Antwort. Ohne `Content-Length` bucht die Route ihre
+- Kontingent je Konto und Gesamtgrenze auch bei gleichzeitigen Uploads: Jede Zeile, der eine Datei
+  gehört, trägt deren Grösse (`instructions.file_bytes`, `vouchers.pdf_bytes`, Migration 0252), in
+  derselben Transaktion wie die Zeile; die Gesamtgrenze liest `upload_bytes_total()`. `reserveUpload()`
+  liest diese Summen, prüft sie samt offenen Buchungen und bucht die Grösse ohne weiteres Warten vor
+  dem Schreiben; kein Ordner wird gelesen, und Uploads verschiedener Konten warten nicht aufeinander.
+  Die Buchung endet mit der Antwort. Zeilen von vor 0252 misst die stündliche Aufräumarbeit nach. Ohne `Content-Length` bucht die Route ihre
   Höchstgrösse. Anleitungen prüfen nach dem Schreiben erneut und löschen bei Überschreitung, das
   deckt auch eine zweite Web-Instanz; bei Gutschein-PDFs (höchstens 2 MB) bleibt zwischen zwei
-  Instanzen ein Rest von einer Datei — `upload-reservation`.
+  Instanzen ein Rest von einer Datei — `upload-reservation`, `instruction-upload-db`.
 - Gleichzeitig je Konto höchstens 2 Uploads, ein Gutschein-PDF und 6 Ereignisströme, über alle
   Web-Prozesse: Jeder Platz ist ein Advisory Lock auf einer eigenen Verbindung je Prozess
   (`src/http/accountLimit.ts`); ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei —
@@ -739,6 +745,8 @@ betreibt, setzt beides ebenso.
   `Content-Security-Policy: sandbox; default-src 'none'` statt der App-CSP
   (`routes/imgProxy.ts`) — `guest-image-proxy-db`.
 - Nummern als kodiertes Pfadsegment (`pathSegment()`) — `foreign-paths-db`.
+- Der Brickset-Schlüssel geht als Formularfeld eines POST, nie in der Adresse, die Proxys und
+  Zugriffsprotokolle festhalten: `clients/brickset.ts` — `clients-brickset`.
 
 ### Eingaben (2, 3)
 - Teileliste des PDF-Auftrags nach Schema (`PdfInput`): höchstens 5000
@@ -833,6 +841,10 @@ betreibt, setzt beides ebenso.
   nennen ihn; nennen mehrere offene Registrierungen die Adresse, verweist die
   Mail ohne Namen darauf — `email-new-db`, `email-confirm-browser`,
   `mail-foreign-text-db`.
+- Datenexport (`GET /settings/export/data`): einer je Konto (429) und zwei auf der Instanz
+  (503 mit `Retry-After`); das Archiv entsteht in einer kurzen Transaktion als Datei in
+  `data/export-tmp` und geht danach ohne Datenbankverbindung hinaus, höchstens 10 Minuten
+  lang: `src/management/dataExport.ts`, `src/http/accountLimit.ts` — `data-export-zip-db`.
 - Teile-Import 30/h je Konto, leere Rebrickable-Antworten 10 min gemerkt;
   Währungswechsel 5/h je Konto (jeder zieht den Preislauf vor).
 - Rumpf höchstens 256 KB, nur der PDF-Auftrag 4 MB (pfadgenau vor dem
@@ -849,9 +861,11 @@ betreibt, setzt beides ebenso.
   unlesbar zu machen (`prepareDataKey` in `startup/database.ts`) — `data-key-missing-db`.
 - Mail-Links ohne Token in den Protokollen: `src/mail/transport.ts`.
 - Aufbewahrung von Adressen in `rate_limit_attempts` (Anmeldebremsen,
-  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Konto>`
-  und `login-adresse|<Adresse>` stehen mit der IP (IPv6 als /64)
-  im Klartext und werden nach einem Tag aufgeräumt. `login-bekannt|…` (Vorrang
+  `src/account/credentials/loginLimiter.ts`): Die Zeilen `login|<Adresse>|<Name>`
+  und `login-adresse|<Adresse>` tragen seit Dezember 2026 statt der IP (IPv6 als /64)
+  deren HMAC (`addressDigest`, wie die Freigabe), den Namen ebenfalls nur als HMAC, und
+  werden nach einem Tag aufgeräumt; ältere Zeilen mit Klartext laufen nach ihrem Fenster
+  von 15 Minuten aus — `login-lock-db`. `login-bekannt|…` (Vorrang
   bekannter Anmeldungen, 30 Tage) und `login-erfolg|…` (1 Tag) tragen statt der
   IP deren HMAC mit eigenem Teilschlüssel des Datenschlüssels, Konten stehen
   als `konto:<id>` oder als HMAC des Namens. Seit „bekannt“ am Geräte-Cookie hängt,
@@ -1112,7 +1126,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Anmeldezähler und Protokollzeilen nicht — `backup-restore-db`.
 - Kein Datenbank-Werkzeug im Browser — `compose-operation`. Zum Nachsehen dient `psql` als Leserolle
   `brickinventory_lesen` im Postgres-Container. Die Leserolle liest nur eine
-  Allowlist je Tabelle (`READ_COLUMNS` in `postgres/app-role.sh`): eine neue
+  Allowlist je Tabelle (`read_columns` in `postgres/app-role.sql`): eine neue
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
   Passwort-Hashes, TOTP, Einstellungswerte und Gutschein-PINs stehen nicht
   darin — `db-role-db`.

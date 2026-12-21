@@ -10,6 +10,8 @@
  *   B  the `void preloadImageLocals([localPath])` in resolveImageLocal() removed → red: “the next call
  *      knows the preview”
  *   C  imageIfPresent() without its preloadImageLocals() → red: “a single image prefers its preview”
+ *   D  (20.12.2026) resolveImageLocal() without the `?v=` stamp → red: the first equality of “a list
+ *      checks its previews ahead …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,7 +39,9 @@ function withPreview(t, name) {
     fs.rmSync(original, { force: true });
     fs.rmSync(preview, { force: true });
   });
-  return { web: `/images/sets/${name}.jpg`, thumb: `/images/sets/${name}_thumb.jpg` };
+  // The list hands out the preview with its content stamp, the mtime in base 36 (imageStamp()).
+  const stamp = Math.floor(fs.statSync(preview).mtimeMs).toString(36);
+  return { web: `/images/sets/${name}.jpg`, thumb: `/images/sets/${name}_thumb.jpg?v=${stamp}` };
 }
 
 test('a list checks its previews ahead and then resolves each row from memory', async t => {

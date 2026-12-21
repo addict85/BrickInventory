@@ -21,7 +21,7 @@ sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach
 sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
 docker compose up -d
-docker compose exec app cat /app/data/admin-startpasswort.txt   # Erstpasswort von admin
+docker compose exec app cat /app/keys/start-password/admin.txt   # Erstpasswort von admin
 ```
 
 Danach unter `https://<BRICK_HOST>` (Port 80 leitet auf HTTPS um). Was dabei
@@ -49,9 +49,9 @@ entsteht und warum:
    und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
    `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
-   `data/admin-startpasswort.txt` (nur für den Dienst lesbar; der letzte Befehl oben
-   zeigt es), das bei der ersten Anmeldung geändert werden muss; danach verschwindet
-   die Datei. Den ersten Start macht der Dienst `migration`; sein Protokoll
+   `keys/start-password/admin.txt` (nur für den Dienst lesbar und neben dem Datenschlüssel,
+   also nie in der Sicherung von `data/`; der letzte Befehl oben zeigt es), das bei der
+   ersten Anmeldung geändert werden muss; danach verschwindet die Datei. Den ersten Start macht der Dienst `migration`; sein Protokoll
    (`docker compose logs migration`) nennt nur den Pfad, nicht das Passwort.
 
 **Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (selbst gebaut:
@@ -302,7 +302,7 @@ ist der Host `postgres`, den es nur im Compose-Netz gibt.
 export DATABASE_URL=postgres://bim:geheim@127.0.0.1:5432/bim
 npm ci --ignore-scripts && npm rebuild esbuild
 npm run dev        # baut das Bündel, startet den Server mit tsx watch (NODE_ENV=development)
-# → http://localhost:3000, Konto `admin`: Passwort aus ADMIN_PASSWORD oder in data/admin-startpasswort.txt
+# → http://localhost:3000, Konto `admin`: Passwort aus ADMIN_PASSWORD oder in keys/start-password/admin.txt
 ```
 
 Ohne `npm run dev` geht es auch gebaut: `npm run build`, dann
@@ -506,7 +506,7 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 
 Das Passwort steht in `./secrets/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
-`postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
+`postgres/app-role.sql` (`read_columns`). Reparaturen an Zeilen gehen mit
 `psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
 Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 
@@ -525,7 +525,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
 | `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
 | `DATA_KEY_CREATE` | Nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält, und ein Server ohne diesen Dienst legt einen an, obwohl die Datenbank schon Geheimnisse hielt (sonst verweigert er den Start) — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
-| `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `data/admin-startpasswort.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
+| `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `keys/start-password/admin.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
 | `PGSSLMODE` | TLS zur Datenbank. Liegt sie auf einem anderen Rechner (nicht `postgres`, nicht Loopback), `verify-full` setzen (oder `sslmode=verify-full` in `DATABASE_URL`); sonst warnt der Start mit `[datenbank]`. |

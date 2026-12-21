@@ -164,6 +164,21 @@ class InventoryDatabaseTest {
         assertEquals(emptyList<DiscardedItem>(), outbox.discarded("a").first())
     }
 
+    /**
+     * Counter-checks (as patches, not yet run): InventoryDao.append without deleteKeys → red (the key exists, the
+     * insert fails); append keeping an existing row's position → red „a repeated item moves behind the others“.
+     */
+    @Test
+    fun `discarded items keep their order and a repeated item moves behind the others`() = runBlocking {
+        val first = DiscardedItem("k1", "10001-1", "gibt es nicht", 404)
+        val second = DiscardedItem("k2", "10002-1", "gibt es nicht", 404)
+        outbox.rememberDiscarded("a", first)
+        outbox.rememberDiscarded("a", second)
+        assertEquals(listOf("k1", "k2"), outbox.discarded("a").first().map { it.id })
+        outbox.rememberDiscarded("a", first.copy(message = "wieder"))
+        assertEquals("a repeated item moves behind the others", listOf("k2", "k1"), outbox.discarded("a").first().map { it.id })
+    }
+
     @Test
     fun `a settled item is held, keeps its hint and leaves the outbox`() = runBlocking {
         val editing = Editing.SetQuantity("10001-1", 1)

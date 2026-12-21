@@ -27,7 +27,7 @@
         <div id="qr-container">
           <!-- Hidden URL field — auto-filled from window.location -->
           <!-- How long should the access opened by THIS code stay valid? … -->
-          <form class="sform qr-form" data-submit="btn-gen-qr">
+          <form class="sform qr-form" data-submit="btn-gen-qr" novalidate>
           <div class="fg">
             <label for="qr-validity" data-i18n="qr.validity_label">Zugang gültig für</label>
             <select id="qr-validity">
@@ -36,7 +36,7 @@
               <option value="2m" data-i18n="qr.validity_2m">2 Monate</option>
             </select>
           </div>
-          <div><button type="button" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
+          <div><button type="submit" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
           </form>
           <div class="text-small hint-warning" id="qr-unavailable" role="note" hidden></div>
           <div id="qr-code"></div>

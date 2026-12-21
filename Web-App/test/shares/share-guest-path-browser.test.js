@@ -1,8 +1,8 @@
 /**
  * The whole way of a guest in real Chrome, without the owner's session: the link from the mail, the
  * code, then data, design and images that really show (naturalWidth > 0, not hidden by the lazy fade),
- * the set image as well as the placeholder. A second visit runs from the filled cache with the
- * conditional headers Chrome sends; the images then come as 304 and must still show. On a phone, with
+ * the set image as well as the placeholder. A second visit runs from the filled cache: the preview
+ * carries its content stamp (`?v=`) and comes from the cache without a request, the API is not cached. On a phone, with
  * a browser language the page does not know (fr), arriving from a foreign site, under the Werkbank theme.
  *
  * Counter-checks (measured 13.12.2026, A and B again 15.12.2026 on the owner's views, each alone, then
@@ -12,13 +12,13 @@
  *      earlier check, actions.js without watchImages(), no longer turns red on the owner's tiles
  *   B  in views/share.html without <template id="theme-styles"> → red: “on a phone from a foreign
  *      site, the theme's stylesheet applies” (data-theme set, the pegboard missing)
- *   C  in src/images/http/imageDelivery.ts Cache-Control `no-store` instead of `private, max-age=0`
- *      → red: “the second visit revalidates: images as 304, still shown” (no 304: the test then does
- *      not walk the 304 path)
+ *   C  (20.12.2026, intended) in src/images/http/imageDelivery.ts the stamped preview again with
+ *      `private, max-age=0` → red: “the second visit takes the stamped preview from the cache” (the preview
+ *      is requested again, as 304)
  *   D  in src/shares/http/guestGuard.ts loginOrGuest() always the login steps → red: “the guest sees
  *      data, design and the images” (401, the set shows the placeholder)
- *   E  in startup/app.ts without `Cache-Control: no-store` for /api → red: “the second visit
- *      revalidates: images as 304, still shown” (API answers cacheable)
+ *   E  in startup/app.ts without `Cache-Control: no-store` for /api → red: “the second visit takes the
+ *      stamped preview from the cache” (API answers cacheable)
  *   F  loadLang() in public/i18n.js back to '/locales/' + lang + '.js?v=' + window.__APP_VERSION (never set)
  *      → red: “the second language comes with its file stamp” (en.js?v= without a stamp, cached for days)
  *
@@ -143,10 +143,9 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
       assert.ok(Number(p.opacity) >= 0.8, `${when}: invisible ${JSON.stringify(p)}`);
       assert.ok(p.height > 50, `${when}: no height ${JSON.stringify(p)}`);
     }
-    assert.deepEqual(list.map((/** @type {{ src: unknown }} */ p) => p.src).sort(), [
-      '/assets/set-placeholder.svg',
-      `/images/sets/${nr}_thumb.jpg`,
-    ]);
+    const srcs = list.map((/** @type {{ src: string }} */ p) => p.src).sort();
+    assert.equal(srcs[0], '/assets/set-placeholder.svg', when);
+    assert.match(srcs[1] ?? '', new RegExp(`^/images/sets/${nr}_thumb\\.jpg\\?v=[0-9a-z]+$`), when);
   };
   const exceptions = () => b.eventList.filter(e => e.method === 'Runtime.exceptionThrown').length;
 
@@ -169,7 +168,7 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     assert.equal(exceptions(), before, 'exceptions on the page');
   });
 
-  await t.test('the second visit revalidates: images as 304, still shown', async () => {
+  await t.test('the second visit takes the stamped preview from the cache', async () => {
     await b.tab('Page.navigate', { url: 'about:blank' });
     await until(`location.href === 'about:blank'`, 'blank page');
     seen.length = 0;
@@ -177,12 +176,9 @@ test('the guest way in the browser', { concurrency: 1, timeout: 300_000 }, async
     await until(`document.querySelectorAll('#gallery .sc').length === 2`, 'set tiles from the cookie');
     assertShown(await pictures(), 'second visit');
     // The tile's preview as the browser picks it from the srcset (a WebP variant), or the JPEG fallback.
-    const preview = new RegExp(`^/images/sets/${nr}_thumb(-400)?\\.(webp|jpg)$`);
-    const image =
-      seen.find(s => preview.test(pathOf(s)) && s.status === 304) ?? seen.find(s => preview.test(pathOf(s)));
-    assert.ok(image, `image requested again: ${seen.map(pathOf).join(', ')}`);
-    assert.ok(lower(image.sent)['if-none-match'] || lower(image.sent)['if-modified-since'], 'conditional request');
-    assert.equal(image.status, 304);
+    const preview = new RegExp(`^/images/sets/${nr}_thumb(-400)?\\.(webp|jpg)\\?v=`);
+    const asked = seen.filter(s => preview.test(pathOf(s)));
+    assert.deepEqual(asked.map(pathOf), [], 'the second visit takes the stamped preview from the cache');
     const api = seen.filter(s => pathOf(s).startsWith('/api/v2/share/'));
     assert.ok(api.length >= 2, 'info and sets');
     for (const s of api) {

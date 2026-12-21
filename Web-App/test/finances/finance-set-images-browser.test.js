@@ -80,7 +80,10 @@ test('finance table shows the set images', { concurrency: 1, timeout: 300_000 },
 
   await t.test('the row shows the preview', async () => {
     await until(`${cell(fine)}?.loaded === true`, 'preview loaded', 100).catch(() => {});
-    assert.deepEqual(await b.evaluate(cell(fine)), { src: `/images/sets/${fine}_thumb.jpg`, loaded: true });
+    const shown = await b.evaluate(cell(fine));
+    // The preview carries its content stamp (`?v=`), so the browser may keep it.
+    assert.match(shown?.src ?? '', new RegExp(`^/images/sets/${fine}_thumb\\.jpg\\?v=[0-9a-z]+$`));
+    assert.equal(shown?.loaded, true);
     // The browser takes a WebP variant of the srcset (or the JPEG it is redirected to while missing).
     const previews = [...answered].filter(([p]) => p.startsWith(`/images/sets/${fine}_thumb`));
     assert.ok(

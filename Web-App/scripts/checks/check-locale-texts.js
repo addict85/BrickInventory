@@ -5,8 +5,8 @@
  * Two rules for the UI texts that no type checker sees. A help text that sends the reader to
  * “Mehr → X” / “More → X” must name an entry the web page “Mehr” really has (views/more/more.html),
  * in that language: texts written for the Android app pointed web users to places that do not exist.
- * And no text may name an environment variable by its old German name (RENAMED_VARIABLES in
- * src/infra/configEnvironment.ts): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
+ * And no text may name an environment variable by its old German name (`variables` of
+ * env-renamed-variables in compat.json): an operator searching for it finds it nowhere. Arrows ↑ ↓ say no
  * direction in words (newest or oldest first?) and a screen reader reads “arrow”. English is British
  * (colour, catalogue): one spelling throughout. Every language file names exactly the keys of de.js with
  * the same {placeholders}: a missing key would show German in a French page, a lost {n} a bare number.
@@ -74,10 +74,12 @@ for (const [lang, [name, more]] of Object.entries(LOCALES)) {
     }
   }
 }
-const renamed = fs.readFileSync(path.join(ROOT, 'src', 'infra', 'configEnvironment.ts'), 'utf8');
-const block = /RENAMED_VARIABLES[^{]*\{([^}]*)\}/.exec(renamed)?.[1] ?? '';
-const oldNames = [...block.matchAll(/:\s*'([A-Z0-9_]+)'/g)].map(m => m[1] ?? '');
-if (!oldNames.length) errors.push('RENAMED_VARIABLES not found in src/infra/configEnvironment.ts');
+const compat = JSON.parse(fs.readFileSync(path.join(ROOT, 'compat.json'), 'utf8'));
+/** @type {Record<string, { old: string }>} */
+const renamed =
+  compat.entries.find((/** @type {{ id: string }} */ e) => e.id === 'env-renamed-variables')?.variables ?? {};
+const oldNames = Object.values(renamed).map(v => v.old);
+if (!oldNames.length) errors.push('compat.json: env-renamed-variables has no variables');
 for (const [lang, [name]] of Object.entries(LOCALES))
   for (const [key, text] of Object.entries(locale(lang, name)))
     for (const old of oldNames)

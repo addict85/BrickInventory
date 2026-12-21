@@ -3,10 +3,10 @@
 import express from 'express';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { toLargeId } from '../../infra/validate';
-import { failDomain } from '../../infra/errorTexts';
+import { failDomain, type ErrorCode } from '../../infra/errorTexts';
 import { sendError } from '../../http/httpResponse';
 import { bodyProofHolds } from '../../http/bodyDigest';
-import { queueForPage, receiptsAccountSpace, type Gate } from '../../http/accountLimit';
+import { ALL_ACCOUNTS, INSTANCE_WIDE, queueForPage, receiptsAccountSpace, type Gate } from '../../http/accountLimit';
 import { userId } from './login';
 
 const onlyIf =
@@ -55,13 +55,32 @@ export const readBody: RequestHandler[] = [
   },
 ];
 
-/** Before receiving the body: at the limit the file is not even read. */
+const BUSY_CODE: Record<Gate, ErrorCode> = {
+  upload: 'upload_running',
+  voucherPdf: 'upload_running',
+  stream: 'too_many_connections',
+  dataExport: 'too_many_requests',
+};
+
+/** Before receiving the body: at the limit the file is not even read. A gate with an instance-wide
+ * limit answers 503 there: the account did nothing wrong, the server is busy. */
 export function accountGate(kind: Gate) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const uid = userId(req);
     if (uid === null) return next();
-    const free = await receiptsAccountSpace(kind, uid);
-    if (!free) failDomain('too_many', kind === 'stream' ? 'too_many_connections' : 'upload_running');
+    const own = await receiptsAccountSpace(kind, uid);
+    if (!own) failDomain('too_many', BUSY_CODE[kind], kind === 'dataExport' ? { minutes: 1 } : undefined);
+    const wide = INSTANCE_WIDE[kind];
+    const all = wide ? await receiptsAccountSpace(kind, ALL_ACCOUNTS, wide) : () => {};
+    if (!all) {
+      own();
+      res.setHeader('Retry-After', '60');
+      failDomain('unavailable', 'server_busy');
+    }
+    const free = () => {
+      own();
+      all();
+    };
     res.once('finish', free); // an immediately following upload would otherwise arrive before 'close'
     res.once('close', free);
     next();

@@ -138,7 +138,9 @@ async function loadMinifigs() {
   const list = G('figs-list');
   if (list && (!list.children.length || list.querySelector('.error-state')))
     setHtml(list, skeletonTiles(8, tRaw('common.loading')));
-  const d = await minifigsGuard.whenCurrent(api('GET', `/v2/minifigs?${figParams(1)}`));
+  const d = await minifigsGuard.whenCurrent(
+    api('GET', `/v2/minifigs?${figParams(1)}`, null, { signal: minifigsGuard.signal() }),
+  );
   if (d === undefined) return;
   if (listLoadError(G('figs-list'), d, { again: 'loadMinifigs', keep: minifigsState.allFigsCache.length > 0 })) return;
   minifigsState.allFigsCache = d.figs || [];

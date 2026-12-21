@@ -1,10 +1,12 @@
 import type { Viewer } from '../household';
 import type { Scope } from './calculation/prices';
-import { profitLossSnapshot, type Position } from './calculation/profitLoss';
+import { profitLossSnapshot, valuationVersion, type Position } from './calculation/profitLoss';
 import { valueCurve, PERIODS, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
 import { inTenThousandths, toCents } from '../contract/money';
 import type { FinancesContext } from './context';
+import { Cache } from '../infra/cache';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);
 const sum = (ps: Position[], unit: (p: Position) => number) =>
@@ -110,26 +112,47 @@ function priceRange(rows: Position[]) {
   };
 }
 
-/** ONE snapshot per request: cards, counts, price range and chart from the same calculation,
- * so the chart's last point is the market value of the cards and both apps show one picture. */
-export async function financeOverview(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope, period: Period) {
-  const snap = await profitLossSnapshot(k, viewerId, idsChoice);
+type Snapshot = Awaited<ReturnType<typeof profitLossSnapshot>>;
+
+/** What a period change needs of a snapshot: the positions behind the curve and everything but the chart. */
+interface CurveBasis {
+  rows: Position[];
+  view: Awaited<ReturnType<typeof snapshotView>>;
+}
+
+/** The basis of the last overview per viewer and scope, so a period change draws only the curve instead of
+ * valuing every position again. The valuation counters are part of the key: once a set or a price moves,
+ * the next period change values again. Ten minutes cover a visit of the tab. */
+const curveBases = (k: FinancesContext) =>
+  k.compartments.slot(
+    'financeCurveBasis',
+    () => new Cache<string, CurveBasis>(500, { ms: 600_000, now: () => k.clock.now() }),
+  );
+const basisKey = (viewerId: number, uids: number[], currency: string, version: string) =>
+  `${viewerId}|${[...uids].sort((a, b) => a - b).join(',')}|${currency}|${version}`;
+
+/** The basis of this viewer's last overview, if the valuation counters have not moved since. */
+async function lastBasis(k: FinancesContext, viewerId: number, idsChoice: Viewer | Scope) {
+  const uids = await k.household.scopeFrom(idsChoice);
+  const currency = await k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY);
+  return curveBases(k).get(basisKey(viewerId, uids, currency, await valuationVersion(k, viewerId, uids, currency)));
+}
+
+/** Everything of the overview but its chart; `daily` is the curve the day change comes from. */
+function snapshotView(
+  snap: Snapshot,
+  basis: ReturnType<typeof basisOf>,
+  daily: { points: { date: string; value: number }[] },
+) {
   const t = snap.totals;
-  const basis = basisOf(snap.positions);
-  const cards = cardsOf(basis, t);
-  const curve = await valueCurve(k, snap.currency, basis.rows, period, cards.market_value);
-  // A chart by month has no yesterday; the day change always comes from the daily curve.
-  const daily =
-    curve.resolution === 'day' ? curve : await valueCurve(k, snap.currency, basis.rows, 'week', cards.market_value);
   const oldest = basis.rows
     .map(p => p.trace.pricedAt)
     .filter((d): d is Date => d != null)
     .reduce<Date | null>((a, d) => (!a || d < a ? d : a), null);
   return {
-    as_of: new Date(k.clock.now()).toISOString(),
     currency: snap.currency,
     prices_oldest_at: oldest ? oldest.toISOString() : null,
-    cards,
+    cards: cardsOf(basis, t),
     positions: {
       total: t.positions,
       valued: t.positions_valued,
@@ -149,6 +172,44 @@ export async function financeOverview(k: FinancesContext, viewerId: number, idsC
     },
     price_range: basis.rows.length ? priceRange(basis.rows) : null,
     day_change: dayChange(daily.points),
-    chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
+  };
+}
+
+/** ONE snapshot per request: cards, counts, price range and chart from the same calculation,
+ * so the chart's last point is the market value of the cards and both apps show one picture.
+ * `pieces` adds the valued parts and figures the snapshot computed anyway (the web's finance table);
+ * `reuseBasis` (a period change) draws the chart from the viewer's last snapshot when it is still current. */
+export async function financeOverview(
+  k: FinancesContext,
+  viewerId: number,
+  idsChoice: Viewer | Scope,
+  period: Period,
+  options: { pieces?: boolean; reuseBasis?: boolean } = {},
+) {
+  const last = options.reuseBasis && !options.pieces ? await lastBasis(k, viewerId, idsChoice) : undefined;
+  if (last) {
+    const { cards, currency } = last.view;
+    const curve = await valueCurve(k, currency, last.rows, period, cards.market_value);
+    return {
+      as_of: new Date(k.clock.now()).toISOString(),
+      ...last.view,
+      chart: chartOf(curve.points, curve.resolution, period, cards.cost_basis),
+      pieces: undefined as Snapshot['pieces'] | undefined,
+    };
+  }
+  const snap = await profitLossSnapshot(k, viewerId, idsChoice);
+  const basis = basisOf(snap.positions);
+  const marketValue = cardsOf(basis, snap.totals).market_value;
+  const curve = await valueCurve(k, snap.currency, basis.rows, period, marketValue);
+  // A chart by month has no yesterday; the day change always comes from the daily curve.
+  const daily =
+    curve.resolution === 'day' ? curve : await valueCurve(k, snap.currency, basis.rows, 'week', marketValue);
+  const view = snapshotView(snap, basis, daily);
+  curveBases(k).set(basisKey(viewerId, snap.uids, snap.currency, snap.version), { rows: basis.rows, view });
+  return {
+    as_of: new Date(k.clock.now()).toISOString(),
+    ...view,
+    chart: chartOf(curve.points, curve.resolution, period, view.cards.cost_basis),
+    pieces: options.pieces ? snap.pieces : undefined,
   };
 }

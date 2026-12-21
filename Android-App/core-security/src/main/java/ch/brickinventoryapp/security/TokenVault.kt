@@ -46,7 +46,7 @@ internal class KeystoreTokenVault(
     private val onlyUnlocked: Boolean = false,
     /** Legacy data: read-only. A missing key means „gone“; a new one could never open something old. */
     private val readOnly: Boolean = false,
-    private val bund: Keychain = AndroidKeychain,
+    private val keychain: Keychain = AndroidKeychain,
     /** Whether the device has a screen lock (KeyguardManager.isDeviceSecure). */
     private val deviceSecure: () -> Boolean = { true },
 ) : TokenEncryption {
@@ -58,12 +58,12 @@ internal class KeystoreTokenVault(
     private val lockedAlias = alias + LOCKED_SUFFIX
 
     private fun key(): SecretKey? =
-        bund.fetch(alias) ?: if (readOnly) null else create()
+        keychain.fetch(alias) ?: if (readOnly) null else create()
 
     /** With a screen lock an [onlyUnlocked] vault writes only under [lockedAlias]; otherwise as before. */
     private fun writeKey(): Pair<String, SecretKey> =
         if (onlyUnlocked && deviceSecure()) {
-            PREFIX_LOCKED to (bund.fetch(lockedAlias) ?: bund.generate(lockedAlias, onlyUnlocked = true))
+            PREFIX_LOCKED to (keychain.fetch(lockedAlias) ?: keychain.generate(lockedAlias, onlyUnlocked = true))
         } else {
             PREFIX_AAD to checkNotNull(key())
         }
@@ -73,10 +73,10 @@ internal class KeystoreTokenVault(
     // fallback nobody without a lock could sign in. With a lock a failure stays a failure.
     private fun create(): SecretKey =
         try {
-            bund.generate(alias, onlyUnlocked)
+            keychain.generate(alias, onlyUnlocked)
         } catch (e: ProviderException) {
             if (!onlyUnlocked || deviceSecure()) throw e
-            bund.generate(alias, onlyUnlocked = false)
+            keychain.generate(alias, onlyUnlocked = false)
         }
 
     override fun encrypt(plaintext: String): String = encryptBytes(plaintext.toByteArray(Charsets.UTF_8))
@@ -106,7 +106,7 @@ internal class KeystoreTokenVault(
         val locked = saved.startsWith(PREFIX_LOCKED)
         val withAad = locked || saved.startsWith(PREFIX_AAD)
         val raw = Base64.getDecoder().decode(saved.removePrefix(PREFIX_LOCKED).removePrefix(PREFIX_AAD))
-        val k = if (locked) bund.fetch(lockedAlias) else key()
+        val k = if (locked) keychain.fetch(lockedAlias) else key()
         if (raw.size <= IV_LENGTH || k == null) return null
         val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(GCM_TAG_BITS, raw, 0, IV_LENGTH))
@@ -123,19 +123,19 @@ internal class KeystoreTokenVault(
     }
 
     override fun forgetLegacyStock() {
-        if (onlyUnlocked && bund.fetch(lockedAlias) != null) bund.delete(alias)
+        if (onlyUnlocked && keychain.fetch(lockedAlias) != null) keychain.delete(alias)
     }
 
     override fun forgetNow() {
-        bund.delete(alias)
-        bund.delete(lockedAlias)
+        keychain.delete(alias)
+        keychain.delete(lockedAlias)
     }
 
     companion object {
         private const val ALIAS = "brickinventory_auth_token"
 
         /** Its own alias: an existing key does not take on the condition retroactively. */
-        const val ALIAS_UNLOCKED = "brickinventory_auth_token_entsperrt"
+        const val ALIAS_UNLOCKED = LegacyNames.TOKEN_ALIAS_UNLOCKED
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12      // GCM-Standard
         private const val GCM_TAG_BITS = 128
@@ -145,7 +145,7 @@ internal class KeystoreTokenVault(
 
         /** Like [PREFIX_AAD], under the key of [lockedAlias]. */
         private const val PREFIX_LOCKED = "l1:"
-        private const val LOCKED_SUFFIX = "_sperre"
+        private const val LOCKED_SUFFIX = LegacyNames.LOCKED_ALIAS_SUFFIX
         private val AAD = "token".toByteArray(Charsets.UTF_8)
     }
 }

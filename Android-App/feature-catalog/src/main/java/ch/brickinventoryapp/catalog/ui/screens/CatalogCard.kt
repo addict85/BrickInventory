@@ -249,7 +249,7 @@ private val CATALOG_BADGE_EDGE = Spacing.small + Spacing.tiny
 internal fun CatalogPlaceholderCard() {
     Card(
         shape = Shapes.bar,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.fillMaxWidth().height(200.dp).testTag(PLACEHOLDER_TAG)
     ) {}
 }

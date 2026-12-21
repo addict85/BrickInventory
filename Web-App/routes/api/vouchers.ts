@@ -37,7 +37,7 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'config' | 'clock'>;
+type Deps = Pick<Services, 'account' | 'login' | 'accesses' | 'vouchers' | 'sets' | 'config' | 'clock'>;
 
 export function buildVouchersRouter(d: Deps) {
   const router = contractRouter('/api/v2', accessGuards(d));
@@ -61,7 +61,8 @@ export function buildVouchersRouter(d: Deps) {
     accountGate('voucherPdf'),
     // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
     async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-      res.on('close', await reserveUpload(Number(req.headers['content-length']) || PDF_MAX_BYTES, d.config));
+      const length = Number(req.headers['content-length']) || PDF_MAX_BYTES;
+      res.on('close', await reserveUpload(length, d.config, d.sets.uploads));
       next();
     },
     upload.single('file'),

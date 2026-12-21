@@ -15,12 +15,14 @@
  * starts a release run that skips). The newest successful build of an android-v… tag, and each
  * workflow's newest successful run on that tag's commit (the release reads its security run),
  * stay seven days. Running or waiting runs are never touched, and neither are the real runs of
- * the release and publish workflows (KEPT_WORKFLOWS).
+ * the release and publish workflows (KEPT_WORKFLOWS). The newest successful run of each workflow
+ * on an open pull request's head stays too: main's rule reads the required checks from those runs.
  * @param {{ id: number, workflow_id: number, path?: string, head_branch: string | null, head_sha: string, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
  * @param {number} now milliseconds since the epoch
+ * @param {Set<string>} openHeads head commits of the open pull requests
  * @returns {number[]}
  */
-function deletable(runs, now = Date.now()) {
+function deletable(runs, now = Date.now(), openHeads = new Set()) {
   const tagged = new Set(runs.filter(r => r.head_branch?.startsWith('android-v')).map(r => r.head_sha));
   const newest = new Map();
   const remember = (key, r) => {
@@ -34,6 +36,7 @@ function deletable(runs, now = Date.now()) {
     if (r.head_branch === 'main') remember(`latest\u0000${r.workflow_id}\u0000main`, r);
     if (r.head_branch?.startsWith('android-v')) remember(`tag\u0000${r.workflow_id}\u0000${r.head_branch}`, r);
     if (tagged.has(r.head_sha) && !r.head_branch?.startsWith('android-v')) remember(`tag\u0000${r.workflow_id}\u0000${r.head_sha}`, r);
+    if (openHeads.has(r.head_sha)) remember(`latest\u0000${r.workflow_id}\u0000${r.head_sha}\u0000${r.event}`, r);
   }
   const held = prefix => new Set([...newest].filter(([k]) => k.startsWith(prefix)).map(([, r]) => r.id));
   const latest = held('latest\u0000');
@@ -92,7 +95,8 @@ async function main() {
     runs.push(...batch);
     if (batch.length < 100) break;
   }
-  const ids = deletable(runs).slice(0, limit);
+  const open = await api('pulls?state=open&per_page=100');
+  const ids = deletable(runs, Date.now(), new Set(open.map(p => p.head.sha))).slice(0, limit);
   for (const id of ids) await api(`actions/runs/${id}`, 'DELETE');
   console.log(`${ids.length} old runs removed, ${runs.length - ids.length} kept.`);
 }

@@ -99,12 +99,12 @@ internal class AppLockStore(context: Context, private val seal: LockSeal = Keyst
     override fun setLocked(on: Boolean) = write { putBoolean(LOCKED, on) }
 
     private companion object {
-        const val FILE = "app_sperre"
-        const val MINUTES = "minuten"
-        const val SINCE = "hintergrund_seit"
-        const val LOCKED = "gesperrt"
-        const val START = "hintergrund_geraetestart"
-        const val SEAL = "siegel"
+        const val FILE = LegacyNames.APP_LOCK_FILE
+        const val MINUTES = LegacyNames.APP_LOCK_MINUTES
+        const val SINCE = LegacyNames.APP_LOCK_BACKGROUND_SINCE
+        const val LOCKED = LegacyNames.APP_LOCK_LOCKED
+        const val START = LegacyNames.APP_LOCK_BACKGROUND_BOOT
+        const val SEAL = LegacyNames.APP_LOCK_SEAL
     }
 }
 
@@ -122,7 +122,7 @@ internal interface LockSeal {
  * The key never leaves the Keystore, so a copied or edited file cannot be sealed anew.
  */
 internal object KeystoreLockSeal : LockSeal {
-    private const val ALIAS = "app_sperre_siegel"
+    private const val ALIAS = LegacyNames.APP_LOCK_SEAL_ALIAS
     private const val KEYSTORE = "AndroidKeyStore"
 
     private fun keystore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }

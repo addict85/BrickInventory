@@ -35,18 +35,33 @@ function between(text: string, name: string, ab: number): { content: string; end
   return { content: text.slice(up.lastIndex, row.index), end: to.lastIndex };
 }
 
+const NAMED: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+
+/** One pass, so "&amp;lt;" stays "&lt;". Without a DTD only the five predefined and the numeric
+ * entities exist; anything else, and a number that is no character, stays as written. */
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
+    if (name[0] !== '#') return Object.hasOwn(NAMED, name) ? NAMED[name]! : whole;
+    const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    const character = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+    return character ? String.fromCodePoint(code) : whole;
+  });
+}
+
+/** CDATA is literal text: decoded, its "&amp;" would become "&". indexOf instead of a lazy pattern,
+ * for the same reason as in between(). */
 function field(block: string, name: string): string | null {
   const m = between(block, name, 0);
   if (!m) return null;
-  // Only the five predefined entities; &amp; LAST, otherwise
-  // "&amp;lt;" would become a "<".
-  return m.content
-    .trim()
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&');
+  let text = '';
+  let at = 0;
+  for (let open = m.content.indexOf('<![CDATA['); open >= 0; open = m.content.indexOf('<![CDATA[', at)) {
+    const close = m.content.indexOf(']]>', open + 9);
+    if (close < 0) break;
+    text += decodeEntities(m.content.slice(at, open)) + m.content.slice(open + 9, close);
+    at = close + 3;
+  }
+  return (text + decodeEntities(m.content.slice(at))).trim();
 }
 
 export interface ReadResult {

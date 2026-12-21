@@ -44,6 +44,8 @@ class EntryFieldsTest {
     @Test
     fun `an acquisition without the estimate flag is refused, not counted as paid`() {
         val withoutFlag = response.replace("\"price_estimated\":true,", "")
-        assertThrows(SerializationException::class.java) { BrickJson.decodeFromString(AcquisitionsResponse.serializer(), withoutFlag) }
+        assertThrows(SerializationException::class.java) {
+            BrickJson.decodeFromString(AcquisitionsResponse.serializer(), withoutFlag)
+        }
     }
 }

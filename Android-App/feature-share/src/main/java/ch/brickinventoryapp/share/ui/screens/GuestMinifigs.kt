@@ -57,15 +57,18 @@ public data class GuestMinifigsState(
     val stats: Loaded<MinifigsMetricsView> = Loaded(),
 )
 
-/** What the guest's minifigures tab can do. */
-// The parameter object that keeps the screen's signature short, as the owner's GalleryEvents.
-@Suppress("LongParameterList")
-public class GuestMinifigsActions(
+/** The controls the guest's parts and minifigures lists share: search, order, view, paging and refresh. */
+public class GuestListControls<O>(
     public val search: (String) -> Unit,
-    public val order: (FigureOrder) -> Unit,
+    public val order: (O) -> Unit,
     public val view: (ListView) -> Unit,
     public val more: () -> Unit,
     public val refresh: () -> Unit,
+)
+
+/** What the guest's minifigures tab can do: its list controls and where a tap leads. */
+public class GuestMinifigsActions(
+    public val list: GuestListControls<FigureOrder>,
     public val open: (figNumber: String) -> Unit,
     /** A single figure opens the owner's page of a manual entry, a figure from sets its sheet. */
     public val openManual: (figNumber: String) -> Unit,
@@ -90,7 +93,7 @@ public fun GuestMinifigs(
             value = searchInput,
             onValue = {
                 searchInput = it
-                actions.search(it)
+                actions.list.search(it)
             },
             placeholder = stringResource(R.string.minifigs_search_placeholder),
             activeFilter = 0,
@@ -99,7 +102,7 @@ public fun GuestMinifigs(
                 SortMenu(
                     options = FigureOrder.entries.map { it to stringResource(it.label()) },
                     chosen = state.order,
-                    onChoice = actions.order,
+                    onChoice = actions.list.order,
                     default = FigureOrder.DEFAULT,
                 )
             },
@@ -108,15 +111,19 @@ public fun GuestMinifigs(
         val failure = state.figs.failure
         val manual = state.manual.value?.rows.orEmpty()
         when {
-            page == null && failure != null -> AreaFailure(failure, actions.refresh)
+            page == null && failure != null -> AreaFailure(failure, actions.list.refresh)
             page == null -> SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
             page.rows.isEmpty() && manual.isEmpty() && searchInput.isNotBlank() -> NoHits(searchInput)
-            else -> PullToRefreshBox(isRefreshing = state.figs.loading, onRefresh = actions.refresh, modifier = Modifier.fillMaxSize()) {
+            else -> PullToRefreshBox(
+                isRefreshing = state.figs.loading,
+                onRefresh = actions.list.refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 FigsGrid(state, page, manual, env, actions, gridState)
             }
         }
     }
-    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, resetOn = null) { ViewSection(state.view, actions.view) }
+    if (showFilter) FilterSheetFrame(onClose = { showFilter = false }, resetOn = null) { ViewSection(state.view, actions.list.view) }
 }
 
 private fun FigureOrder.label(): Int = when (this) {
@@ -177,6 +184,6 @@ private fun FigsGrid(
                 }
             }
         }
-        loadMore(state.figs.more, state.figs.loadingMore, page.rows.size, actions.more)
+        loadMore(state.figs.more, state.figs.loadingMore, page.rows.size, actions.list.more)
     }
 }

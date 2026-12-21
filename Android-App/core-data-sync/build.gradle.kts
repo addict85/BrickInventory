@@ -56,12 +56,10 @@ dependencies {
     testFixturesImplementation(testFixtures(project(":core-data")))
     // Sets, wishlist, parts and figures as the repositories write them before the outbox sends.
     testFixturesImplementation(testFixtures(project(":core-data-collection")))
-    testFixturesImplementation(testFixtures(project(":core-data-parts")))
     testFixturesImplementation(project(":core-data-api"))
     testFixturesImplementation(project(":core-offline"))
     testImplementation(testFixtures(project(":core-data")))
     testImplementation(testFixtures(project(":core-data-collection")))
-    testImplementation(testFixtures(project(":core-data-parts")))
     testImplementation(testFixtures(project(":core-offline")))
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
@@ -72,7 +70,7 @@ dependencies {
     androidTestImplementation(testFixtures(project(":core-offline")))
     androidTestImplementation(testFixtures(project(":core-contract")))
     androidTestImplementation(testFixtures(project(":core-data")))
-    androidTestImplementation(testFixtures(project(":core-data-parts")))
+    androidTestImplementation(testFixtures(project(":core-data-collection")))
     // The store key of the encrypted stock, as the app opens it.
     androidTestImplementation(project(":core-security"))
 }

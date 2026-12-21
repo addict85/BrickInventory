@@ -32,6 +32,8 @@ import java.io.File
  * Counter-check: PartListVault's write
  * writes the plaintext instead of the ciphertext → red “the parts list lies only
  * encrypted …”; patch part-list-in-plaintext
+ * Counter-check: PartListVault.size() back to `read(intern)?.size` → red “the size comes without the key …”
+ * (the locked cipher throws).
  */
 class PartListsStoreTest {
 
@@ -119,6 +121,20 @@ class PartListsStoreTest {
         assertNull("A truncated list counts", vault.read(intern))
         file.delete()
         assertNull(vault.read(intern))
+    }
+
+    @Test
+    fun `the size comes without the key and matches the plaintext`() {
+        val key = ByteArray(32) { it.toByte() }
+        val pdf = ByteArray(12_345) { (it % 251).toByte() }
+        PartListVault(StoreCipher { key.copyOf() }).put(intern, extern, pdf)
+        val locked = PartListVault(StoreCipher { throw java.io.IOException("Keystore locked") })
+
+        assertEquals(pdf.size.toLong(), locked.size(intern))
+        File(File(intern, "pdf"), PART_LIST_FILE).writeBytes("%PDF plaintext".toByteArray())
+        assertNull("no bound ciphertext, no size", locked.size(intern))
+        File(File(intern, "pdf"), PART_LIST_FILE).delete()
+        assertNull(locked.size(intern))
     }
 
     @Test

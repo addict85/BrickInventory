@@ -40,7 +40,6 @@ dependencies {
     // the UI sees the outbox only through what the repositories report.
     implementation(project(":core-offline"))
     implementation(project(":core-resources"))
-    implementation(project(":core-log"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // Network only as implementation: no module above should see OkHttp or Retrofit,

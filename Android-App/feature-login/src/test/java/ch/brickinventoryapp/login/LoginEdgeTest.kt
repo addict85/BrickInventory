@@ -124,9 +124,9 @@ class LoginEdgeTest {
 
     private fun height() = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
 
-    /** The scroll area is the visible viewport: it must lie between the bars. */
+    /** The scroll area is the visible viewport: it must lie between the bars. A secure text field scrolls too. */
     private fun checkBetweenBars(was: String) {
-        val surface = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val surface = compose.onNode(hasScrollAction() and !hasSetTextAction()).fetchSemanticsNode().boundsInRoot
         assertTrue("$was starts under the status bar: ${surface.top / density} dp", surface.top >= px(24) - 1f)
         assertTrue(
             "$was ends under the gesture bar: ${(height() - surface.bottom) / density} dp free",

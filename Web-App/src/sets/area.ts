@@ -42,7 +42,14 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
       ...bindAll(sk, barcode),
       ...bindAll(sk, renumber, ['repairSetNumbers', 'atAccountRenumbered']),
       ...bindAll(sk, service, ['rebrickableList', 'setBelongsAccount', 'setLocationForSet', 'locationsWithDefault']),
-      ...bindAll(sk, ownInstructions, ['rememberInstruction', 'deleteInstruction', 'reloadInstructions']),
+      ...bindAll(sk, ownInstructions, ['deleteInstruction', 'reloadInstructions']),
+      // Uploaded files and their bytes: what fileUpload.ts reads as UploadSpace.
+      uploads: bindAll(sk, ownInstructions, [
+        'rememberInstruction',
+        'uploadedBytes',
+        'uploadBytesTotal',
+        'measureUploads',
+      ]),
       jobKinds: () => setsJobKinds(sk),
     }),
     inspect,

@@ -47,7 +47,6 @@ internal class StoreShape<T, A>(
     }
 
     private companion object {
-        /** The version field's name in stored rows; German, as rows already written carry it. */
-        const val STORED_VERSION_FIELD = "fassung"
+        const val STORED_VERSION_FIELD = LegacyNames.ROW_VERSION_FIELD
     }
 }

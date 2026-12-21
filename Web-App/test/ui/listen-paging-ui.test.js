@@ -14,6 +14,13 @@
  *   E  minifigs.js p.set('source', 'set') removed → “minifigures: source …” red
  *   F  parts.js setColorFilter without loadPartsData() → “parts list: color filter …” red
  *   G  minifigs.js loadMinifigsMore without appendFigs(batch) → “minifigures: follow-up page …” red
+ *
+ * Counter-checks (20.12.2026, intended):
+ *   H  byKeyset() always false in collection.js → red: “gallery: first page by cursor …” (page=1)
+ *   I  the follow-up page again with `page + 1` under a keyset sort → red: same place (no cursor c2)
+ *   J  loadStats() back at the end of every loadGallery() → red: “gallery: the metrics follow …”
+ *      (a stats request per search)
+ *   K  loadGuard().start() without controller.abort() → red: “gallery: a newer search aborts …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,7 +42,45 @@ const part = (nr, name, color = 'Red') => ({
 /** @param {import('../helpers/ui').UiCall[]} calls @param {string} path */
 const callsTo = (calls, path) => calls.filter(a => a.url.includes(`/api${path}?`)).map(a => query(a.url));
 
-test('gallery: first page with page and page_size, the follow-up page is appended', async () => {
+test('gallery: first page by cursor, the follow-up page after it is appended', async () => {
+  const first = Array.from({ length: 60 }, (_, i) => set(`${1000 + i}-1`, `Set ${i}`));
+  const { w, d, waitFor, calls } = await openUi({
+    '/v2/sets': (/** @type {string} */ url) =>
+      query(url).get('cursor') === 'c2'
+        ? {
+            success: true,
+            sets: [set('9999-1', 'Folge-Set')],
+            count: 1,
+            total: 61,
+            next_cursor: /** @type {string | null} */ (null),
+          }
+        : { success: true, sets: first, count: 60, total: 61, next_cursor: 'c2' },
+  });
+  try {
+    const tile = () => d.querySelector('#gallery .sgrid > *');
+    assert.ok(await waitFor(() => tile()));
+    const firstTile = tile();
+    assert.ok(await waitFor(() => /Folge-Set/.test(d.getElementById('gallery').textContent)));
+    const [p1, p2] = callsTo(calls, '/v2/sets');
+    assert.equal(p1.get('cursor'), '');
+    assert.equal(p1.get('page'), null);
+    assert.equal(p1.get('page_size'), '60');
+    assert.equal(p2.get('cursor'), 'c2');
+    assert.equal(p2.get('page'), null);
+    assert.equal(tile(), firstTile, 'the first page was rebuilt instead of extended');
+    assert.equal(d.querySelectorAll('#gallery .sgrid > *').length, 61);
+    assert.equal(callsTo(calls, '/v2/sets').length, 2, 'no request after the last cursor');
+    assert.ok(
+      d.getElementById('gallery-sentinel') &&
+        !d.getElementById('gallery').contains(d.getElementById('gallery-sentinel')),
+      'the sentinel is next to #gallery',
+    );
+  } finally {
+    w.close();
+  }
+});
+
+test('gallery: a sort without keyset pages by number', async () => {
   const first = Array.from({ length: 60 }, (_, i) => set(`${1000 + i}-1`, `Set ${i}`));
   const { w, d, waitFor, calls } = await openUi({
     '/v2/sets': (/** @type {string} */ url) =>
@@ -44,21 +89,77 @@ test('gallery: first page with page and page_size, the follow-up page is appende
         : { success: true, sets: first, count: 60, total: 61 },
   });
   try {
-    const tile = () => d.querySelector('#gallery .sgrid > *');
-    assert.ok(await waitFor(() => tile()));
-    const firstTile = tile();
-    assert.ok(await waitFor(() => /Folge-Set/.test(d.getElementById('gallery').textContent)));
-    const [p1, p2] = callsTo(calls, '/v2/sets');
-    assert.equal(p1.get('page'), '1');
-    assert.equal(p1.get('page_size'), '60');
-    assert.equal(p2.get('page'), '2');
-    assert.equal(tile(), firstTile, 'the first page was rebuilt instead of extended');
-    assert.equal(d.querySelectorAll('#gallery .sgrid > *').length, 61);
-    assert.ok(
-      d.getElementById('gallery-sentinel') &&
-        !d.getElementById('gallery').contains(d.getElementById('gallery-sentinel')),
-      'the sentinel is next to #gallery',
+    assert.ok(await waitFor(() => d.querySelector('#gallery .sgrid > *')));
+    d.getElementById('gsort').value = 'name_asc';
+    d.getElementById('gsort').dispatchEvent(new w.Event('change'));
+    assert.ok(await waitFor(() => callsTo(calls, '/v2/sets').some(q => q.get('page') === '2')));
+    const named = callsTo(calls, '/v2/sets').filter(q => q.get('sort') === 'name_asc');
+    assert.deepEqual(
+      named.map(q => [q.get('page'), q.get('cursor')]),
+      [
+        ['1', null],
+        ['2', null],
+      ],
     );
+  } finally {
+    w.close();
+  }
+});
+
+test('gallery: the metrics follow the stock, not the search', async () => {
+  const { w, d, waitFor, calls, settle } = await openUi({
+    '/v2/sets': {
+      success: true,
+      sets: [set('10294-1', 'Titanic')],
+      count: 1,
+      total: 1,
+      next_cursor: /** @type {string | null} */ (null),
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => d.querySelector('#gallery .sgrid > *')));
+    await settle();
+    const stats = () => calls.filter(a => a.url.includes('/api/v2/stats')).length;
+    const sets = () => callsTo(calls, '/v2/sets').length;
+    const before = stats();
+    assert.ok(before >= 1, 'the opened collection loads its metrics');
+    const listed = sets();
+    d.getElementById('gs').value = 'tita';
+    d.getElementById('gs').dispatchEvent(new w.Event('input'));
+    assert.ok(await waitFor(() => sets() > listed));
+    await settle();
+    assert.equal(stats(), before, 'the metrics follow the stock, not the search');
+  } finally {
+    w.close();
+  }
+});
+
+test('gallery: a newer search aborts the older request', async () => {
+  /** @type {AbortSignal[]} */
+  const signals = [];
+  const { w, d, waitFor } = await openUi({
+    '/v2/sets': (/** @type {string} */ url, /** @type {{ signal?: AbortSignal }} */ o) => {
+      if (query(url).get('search') === 'a') {
+        if (o.signal) signals.push(o.signal);
+        return new Promise(() => {});
+      }
+      return {
+        success: true,
+        sets: [set('10294-1', 'Titanic')],
+        count: 1,
+        total: 1,
+        next_cursor: /** @type {string | null} */ (null),
+      };
+    },
+  });
+  try {
+    assert.ok(await waitFor(() => d.querySelector('#gallery .sgrid > *')));
+    d.getElementById('gs').value = 'a';
+    d.getElementById('gs').dispatchEvent(new w.Event('input'));
+    assert.ok(await waitFor(() => signals.length === 1), 'the request carries a signal');
+    d.getElementById('gs').value = 'ab';
+    d.getElementById('gs').dispatchEvent(new w.Event('input'));
+    assert.ok(await waitFor(() => signals[0]?.aborted), 'a newer search aborts the older request');
   } finally {
     w.close();
   }

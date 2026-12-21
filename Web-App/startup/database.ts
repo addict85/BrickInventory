@@ -6,7 +6,7 @@ import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
 /** The schema, then the values its triggers read: the settings area owns them, db/ knows no areas. */
-export async function schemaReady(db: Db, d: Pick<Services, 'settings'>): Promise<void> {
+export async function schemaReady(db: Db, d: Pick<Services, 'settings' | 'registration'>): Promise<void> {
   try {
     await db.initSchemaOnce();
   } catch (e) {
@@ -14,6 +14,7 @@ export async function schemaReady(db: Db, d: Pick<Services, 'settings'>): Promis
     throw e;
   }
   await d.settings.syncEntryTimeZone(config().entryTimeZone);
+  d.registration.moveLegacyStartPassword();
 }
 
 /** A start the operator must fix first; only server.ts ends the process, so callers and tests can catch it. */

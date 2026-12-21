@@ -96,7 +96,6 @@ private suspend fun <A, T> list(
  */
 // One round reads sets, parts and figures of the account in view: three warmers would compete for the
 // same image slots instead of filling them in turn.
-@Suppress("LongParameterList")
 @Singleton
 public class CollectionWarmUp @Inject constructor(
     private val prewarmer: PreviewWarming,

@@ -7,10 +7,12 @@
  *   A  the focus part deleted in showPanel() → red: “focus when switching” (BODY instead of forgot-email)
  *   B  #forgot-form again <div> instead of <form> → red: „Enter sendet ab“ (no POST forgot-password)
  *   C  reset.title again „Neues Passwort“ → red: “forgot password: title, explanation and Enter submits”
+ *   D  (20.12.2026) #btn-forgot back to type="button" → red: „Enter sendet ab“ (no default button, so
+ *      the implicit submission that pressEnter() plays clicks nothing)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('../helpers/ui');
+const { openUi, pressEnter, waitFor } = require('../helpers/ui');
 
 /** @param {string} id
  * @param {import('../helpers/ui').UiDocument} d
@@ -48,7 +50,7 @@ test('forgot password: title, explanation and Enter submits', async () => {
     const field = d.getElementById('forgot-email');
     assert.match(d.getElementById(field.getAttribute('aria-describedby')).textContent, /Link/);
     field.value = 'anna@example.org';
-    field.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    pressEnter(field);
     assert.ok(
       await waitFor(() => calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/auth/forgot-password'))),
       'Enter sendet ab',

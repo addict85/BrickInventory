@@ -135,7 +135,7 @@ public fun GuestManualScreen(part: ManualPartView?, fig: ManualMinifigView?, num
                 ),
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).testTag("guest-manual"),

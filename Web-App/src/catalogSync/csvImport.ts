@@ -205,7 +205,7 @@ export function createCatalogImports(
       filename: 'inventory_minifigs.csv.gz',
       tmp: path.join(DATA_DIR, 'inventory_minifigs.csv.tmp'),
       cols: ['inventory_id', 'fig_num', 'quantity'],
-      conflict: 'ignorieren',
+      conflict: 'ignore',
       mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 1), parseInt(sp(c, 2), 10) || 1],
     }),
     inventory_parts: swap({

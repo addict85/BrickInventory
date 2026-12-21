@@ -195,7 +195,9 @@ async function loadCatalogSets() {
   const grid = G('catalog-grid');
   setHtml(grid, skeletonTiles(8, tRaw('catalog.loading')));
   _catState.page = 1;
-  const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(1)}`));
+  const d = await loadCatalog.whenCurrent(
+    api('GET', `/v2/catalog/sets?${_catQuery(1)}`, null, { signal: loadCatalog.signal() }),
+  );
   if (d === undefined) return;
   if (listLoadError(grid, d, { again: 'loadCatalogSets' })) return;
 
@@ -221,7 +223,10 @@ async function loadCatalogSets() {
   _loadYearDistribution();
   watchPages(
     catalogState.pageCount,
-    page => loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`)),
+    page =>
+      loadCatalog.whenCurrent(
+        api('GET', `/v2/catalog/sets?${_catQuery(page)}`, null, { signal: loadCatalog.signal() }),
+      ),
     sets => {
       catalogState.items = catalogState.items.concat(sets);
     },
@@ -294,7 +299,9 @@ async function _loadYearDistribution() {
   if (p.toString() === catalogState.yearDistributionFor && catalogState.yearDistribution.length) return;
   catalogState.yearDistributionFor = p.toString();
   catalogState.yearDistribution = [];
-  const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/year-distribution?${p.toString()}`));
+  const d = await loadCatalog.whenCurrent(
+    api('GET', `/v2/catalog/year-distribution?${p.toString()}`, null, { signal: loadCatalog.signal() }),
+  );
   if (d === undefined) return;
   if (d?.success) catalogState.yearDistribution = (d.years || []).filter(y => y.year);
   else catalogState.yearDistributionFor = '';

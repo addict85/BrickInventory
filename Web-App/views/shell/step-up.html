@@ -3,7 +3,7 @@
     <div class="dialog-symbol neutral"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h2 class="dialog-title-center" id="su-title" data-i18n="stepup.title">Bitte bestätigen</h2>
     <p class="dialog-text-center" id="su-msg"></p>
-    <form class="without-border" data-submit="su-confirm">
+    <form class="without-border" data-submit="su-confirm" novalidate>
     <div id="su-pw-wrap" class="step-up-field" hidden>
       <label for="su-pw" data-i18n="stepup.password">Aktuelles Passwort</label>
       <div class="secret-field"><input type="password" id="su-pw" autocomplete="current-password"><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="su-pw" aria-pressed="false" aria-controls="su-pw" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
@@ -17,7 +17,7 @@
     </div>
     <div class="button-row-center button-row-wide">
       <button type="button" class="btn bs min-100" id="su-cancel" data-dialog-close data-i18n="common.cancel">Abbrechen</button>
-      <button type="button" class="btn bp min-100" id="su-confirm" data-writing data-i18n="stepup.confirm">Bestätigen</button>
+      <button type="submit" class="btn bp min-100" id="su-confirm" data-writing data-i18n="stepup.confirm">Bestätigen</button>
     </div>
     </form>
   </div>

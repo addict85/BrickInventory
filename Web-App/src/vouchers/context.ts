@@ -37,7 +37,7 @@ export const access = (db: Db) => ({
     markDeleted: bound(db)(vouchers.markVoucherDeleted),
     restore: bound(db)(vouchers.restoreVoucherRow),
     purgeDeleted: bound(db)(vouchers.purgeDeletedVoucherRows),
-    ...bindAll(db, vouchers, ['rememberVoucherPdf', 'vouchersOfAccount']),
+    ...bindAll(db, vouchers, ['rememberVoucherPdf', 'vouchersOfAccount', 'unmeasuredPdfs', 'setPdfBytes']),
     accountsWithCards: asSystem(db, 'nightly voucher balances: accounts with cards', vouchers.accountsWithCards),
     ...bindAll(db, vouchers, ['reencryptAllVouchers', 'reencryptCopies', 'reencryptNumbers']),
   },

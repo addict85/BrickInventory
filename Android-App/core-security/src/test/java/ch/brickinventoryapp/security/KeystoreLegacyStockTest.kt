@@ -25,7 +25,7 @@ import javax.crypto.SecretKey
 class KeystoreLegacyStockTest {
 
     /** Like the Keystore, but in memory; remembers which aliases were ever created. */
-    private class Bund : Keychain {
+    private class RecordingKeychain : Keychain {
         val key = mutableMapOf<String, SecretKey>()
         val created = mutableListOf<String>()
         override fun fetch(alias: String) = key[alias]
@@ -37,7 +37,7 @@ class KeystoreLegacyStockTest {
         override fun delete(alias: String) { key.remove(alias) }
     }
 
-    private val bund = Bund()
+    private val keychain = RecordingKeychain()
     private val folder = File(System.getProperty("java.io.tmpdir"), "bim-altbestand-${System.nanoTime()}").apply { mkdirs() }
 
     private val file = File(folder, "ablage.schluessel")
@@ -52,14 +52,14 @@ class KeystoreLegacyStockTest {
 
     /** A ciphertext as versions before the AAD stored it: Base64( IV ‖ ciphertext ), without a prefix. */
     private fun oldCiphertext(alias: String, plaintext: String): String {
-        val k = bund.key.getOrPut(alias) { KeyGenerator.getInstance("AES").apply { init(256) }.generateKey() }
+        val k = keychain.key.getOrPut(alias) { KeyGenerator.getInstance("AES").apply { init(256) }.generateKey() }
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, k) }
         return Base64.getEncoder().encodeToString(c.iv + c.doFinal(plaintext.toByteArray()))
     }
 
     @Test
     fun `a new ciphertext carries the AAD, an old one without stays readable and counts as outdated`() {
-        val vault = KeystoreTokenVault("t", bund = bund)
+        val vault = KeystoreTokenVault("t", keychain = keychain)
         val old = oldCiphertext("t", "token-alt")
         assertEquals(VaultFinding.Readable("token-alt"), vault.open(old))
         assertTrue("without AAD it is re-encrypted", vault.stale(old))
@@ -73,12 +73,12 @@ class KeystoreLegacyStockTest {
 
     @Test
     fun `the legacy stock creates no key and reports gone`() {
-        val old = KeystoreTokenVault("brickinventory_auth_token", readOnly = true, bund = bund)
-        val secret = KeystoreTokenVault("anderer", bund = bund).encrypt("x").removePrefix("a1:")
+        val old = KeystoreTokenVault("brickinventory_auth_token", readOnly = true, keychain = keychain)
+        val secret = KeystoreTokenVault("anderer", keychain = keychain).encrypt("x").removePrefix("a1:")
         assertEquals(VaultFinding.Gone, old.open(secret))
-        assertFalse("no new key under the old alias: ${bund.created}", "brickinventory_auth_token" in bund.created)
-        assertEquals(VaultFinding.Gone, UnlockVault(KeystoreTokenVault("neu", true, bund = bund), old).open(secret))
-        assertFalse("${bund.created}", "brickinventory_auth_token" in bund.created)
+        assertFalse("no new key under the old alias: ${keychain.created}", "brickinventory_auth_token" in keychain.created)
+        assertEquals(VaultFinding.Gone, UnlockVault(KeystoreTokenVault("neu", true, keychain = keychain), old).open(secret))
+        assertFalse("${keychain.created}", "brickinventory_auth_token" in keychain.created)
     }
 
     @Test
@@ -87,12 +87,12 @@ class KeystoreLegacyStockTest {
         val hex = "ab".repeat(32)
         file.writeText(oldCiphertext("brickinventory_ablage", hex))
         val vault = UnlockVault(
-            KeystoreTokenVault("brickinventory_ablage_entsperrt", onlyUnlocked = true, bund = bund),
-            KeystoreTokenVault("brickinventory_ablage", readOnly = true, bund = bund),
+            KeystoreTokenVault("brickinventory_ablage_entsperrt", onlyUnlocked = true, keychain = keychain),
+            KeystoreTokenVault("brickinventory_ablage", readOnly = true, keychain = keychain),
         )
         assertArrayEquals("the same key", ByteArray(32) { 0xab.toByte() }, StoreKey(file, vault).fetch())
         assertFalse("re-encrypted: ${stored()}", vault.stale(stored()))
-        assertFalse("the old alias is gone: ${bund.key.keys}", "brickinventory_ablage" in bund.key)
+        assertFalse("the old alias is gone: ${keychain.key.keys}", "brickinventory_ablage" in keychain.key)
         assertArrayEquals("readable after the restart", ByteArray(32) { 0xab.toByte() }, StoreKey(file, vault).fetch())
     }
 
@@ -101,8 +101,8 @@ class KeystoreLegacyStockTest {
         val hex = "cd".repeat(32)
         file.writeText(UNLOCKED_PREFIX + oldCiphertext("e", hex))
         val vault = UnlockVault(
-            KeystoreTokenVault("e", onlyUnlocked = true, bund = bund),
-            KeystoreTokenVault("a", readOnly = true, bund = bund)
+            KeystoreTokenVault("e", onlyUnlocked = true, keychain = keychain),
+            KeystoreTokenVault("a", readOnly = true, keychain = keychain)
         )
         assertTrue(vault.stale(stored()))
         assertArrayEquals(ByteArray(32) { 0xcd.toByte() }, StoreKey(file, vault).fetch())

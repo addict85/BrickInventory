@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.model.util.PRICE_ALERT_CHANNEL
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.services.LegacyNames
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -43,7 +44,7 @@ public class PriceAlarmWorker @AssistedInject constructor(
         }
 
     public companion object {
-        private const val NAME = "preisalarm-abruf"
+        private const val NAME = LegacyNames.PRICE_ALERT_WORK
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
 
         /** Prices move slowly; three hours leave a few runs a day without waking the phone every hour. */

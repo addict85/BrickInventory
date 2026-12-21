@@ -3,12 +3,12 @@
   <div class="text-small space-bottom-075" id="wiz-steps"></div>
 
   <section class="wiz-step" data-step="password">
-    <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.</p>
+    <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in keys/start-password/admin.txt. Bitte jetzt ein eigenes setzen.</p>
     <div class="lerr" id="wiz-pw-error" role="alert" hidden></div>
-    <form class="sform" data-submit="wiz-pw-set">
+    <form class="sform" data-submit="wiz-pw-set" novalidate>
       <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-new" aria-pressed="false" aria-controls="wiz-pw-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-repeat" aria-pressed="false" aria-controls="wiz-pw-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
-      <div><button type="button" class="btn bp" id="wiz-pw-set" data-click="setupPassword" data-i18n="setup.pw_set">Passwort setzen</button></div>
+      <div><button type="submit" class="btn bp" id="wiz-pw-set" data-click="setupPassword" data-i18n="setup.pw_set">Passwort setzen</button></div>
     </form>
   </section>
 

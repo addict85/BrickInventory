@@ -61,7 +61,7 @@ class VaultKeySpecTest {
     @Test
     fun `with a lock the vault writes under the _sperre alias, and only with the condition`() {
         val chain = RecordingKeychain()
-        val vault = KeystoreTokenVault("t", onlyUnlocked = true, bund = chain, deviceSecure = { true })
+        val vault = KeystoreTokenVault("t", onlyUnlocked = true, keychain = chain, deviceSecure = { true })
         val saved = vault.encrypt("bearer")
         assertTrue(saved.startsWith("l1:"))
         assertEquals(listOf(Triple("t_sperre", true, true), Triple("t_sperre", false, true)), chain.specs.summary())
@@ -71,7 +71,7 @@ class VaultKeySpecTest {
     @Test
     fun `without a lock the vault writes under its own alias, still asking for the condition first`() {
         val chain = RecordingKeychain()
-        val vault = KeystoreTokenVault("t", onlyUnlocked = true, bund = chain, deviceSecure = { false })
+        val vault = KeystoreTokenVault("t", onlyUnlocked = true, keychain = chain, deviceSecure = { false })
         val saved = vault.encrypt("bearer")
         assertTrue(saved.startsWith("a1:"))
         assertEquals(listOf(Triple("t", true, true), Triple("t", false, true)), chain.specs.summary())

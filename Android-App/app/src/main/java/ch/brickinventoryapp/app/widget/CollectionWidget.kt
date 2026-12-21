@@ -37,6 +37,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.app.AppLockStore
+import ch.brickinventoryapp.app.LegacyNames
 import ch.brickinventoryapp.app.MainActivity
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
@@ -139,7 +140,7 @@ class WidgetWorker @AssistedInject constructor(
     }
 
     companion object {
-        private const val NAME = "sammlungs-widget"
+        private const val NAME = LegacyNames.WIDGET_WORK
 
         /** The value follows prices the server moves hourly at most; a glance needs no hourly wake-up. */
         const val INTERVAL_HOURS = 3L

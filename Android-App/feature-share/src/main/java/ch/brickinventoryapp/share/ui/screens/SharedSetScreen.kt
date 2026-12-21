@@ -95,7 +95,7 @@ public fun SharedSetScreen(
                 ),
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) { inner ->
         val failure = state.detail.failure
         when {

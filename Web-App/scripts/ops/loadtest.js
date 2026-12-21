@@ -293,6 +293,8 @@ const LATENCY_PATHS = [
   ['gallery-value-deep', 'Galerie nach Wert (Seite 40)', '/api/v2/sets?sort=pnl_desc&page=40&page_size=60'],
   ['pnl', 'GuV', '/api/v2/finance/pnl'],
   ['overview', 'Finanzübersicht', '/api/v2/finance/overview?period=year'],
+  ['overview-pieces', 'Finanzübersicht mit Teilen und Figuren', '/api/v2/finance/overview?period=year&pieces=1'],
+  ['curve', 'Wertkurve (Zeitraumwechsel)', '/api/v2/finance/curve?period=month'],
   ['export', 'Datenexport (ZIP)', '/api/v2/settings/export/data'],
 ];
 

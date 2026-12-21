@@ -43,7 +43,7 @@ internal fun BricksetQueueRow(
 
     Surface(
         shape = Shapes.tile,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {

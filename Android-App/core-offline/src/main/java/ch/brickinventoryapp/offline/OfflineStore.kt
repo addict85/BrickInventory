@@ -213,9 +213,12 @@ public object Slots {
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()
 }
 
-/** Schedules sending the outbox; on the device via WorkManager (OutboxWorker). */
+/**
+ * Schedules sending the outbox; on the device via WorkManager (OutboxWorker). [userChange]: the person just
+ * changed something and waits for it to reach the server, so the run may go ahead of other background work.
+ */
 public fun interface OutboxPlanner {
-    public fun scheduleWork()
+    public fun scheduleWork(userChange: Boolean)
 }
 
 /**

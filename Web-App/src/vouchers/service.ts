@@ -124,7 +124,8 @@ export async function createVoucherWithPdf(
       const relPath = `${uid}/${row.id}.pdf`;
       written.push(path.join(VOUCHER_DIR, relPath));
       await writeVoucherPdf(written[0]!, pdf);
-      await repo(t).rememberVoucherPdf(uid, row.id, relPath);
+      const { size } = await fs.promises.stat(written[0]!);
+      await repo(t).rememberVoucherPdf(uid, row.id, relPath, size);
       return { ...row, pdf_path: relPath };
     });
   } catch (e) {
@@ -237,6 +238,25 @@ export async function purgeDeletedVouchers(k: VoucherContext): Promise<number> {
     if (file) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:delete-pdf'));
   }
   return rows.length;
+}
+
+const MEASURE_BATCH = 200;
+
+/** Rows from before migration 0252 carry no size yet; a missing file counts 0, so it is not asked again.
+ * Runs in the hourly cleanup until every row is measured. @returns how many rows were measured */
+export async function measurePdfs(k: VoucherContext): Promise<number> {
+  let n = 0;
+  for (let rows = await repo(k).unmeasuredPdfs(MEASURE_BATCH); rows.length; ) {
+    for (const row of rows) {
+      const file = voucherFile(row.user_id, row.pdf_path);
+      const stat = file ? await fs.promises.stat(file).catch(withoutMissingFile('voucher:measure', null)) : null;
+      // A row this frame may not write would come back forever.
+      if (!(await repo(k).setPdfBytes(row.id, stat?.size ?? 0)).changes) return n;
+      n++;
+    }
+    rows = await repo(k).unmeasuredPdfs(MEASURE_BATCH);
+  }
+  return n;
 }
 
 export async function voucherPlaintext(k: VoucherContext, uid: number, id: number): Promise<VoucherRow> {

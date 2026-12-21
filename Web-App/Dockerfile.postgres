@@ -8,3 +8,5 @@ FROM postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a9567
 RUN apk add --no-cache 'libxml2>=2.13.9-r5'
 COPY --chmod=755 postgres/app-role.sh /docker-entrypoint-initdb.d/10-app-role.sh
 COPY --chmod=755 postgres/app-role.sh /app-role.sh
+# Beside the script, not in the initdb folder: initdb would run a .sql file there on its own.
+COPY --chmod=644 postgres/app-role.sql /app-role.sql

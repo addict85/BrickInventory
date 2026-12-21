@@ -19,6 +19,8 @@
  *   E  `.wanted-box:not([open]){padding-block:.5rem}` removed → red:
  *      “wishlist on the phone” (86 px with a 44 px title)
  *   F  the logo of the login again as <h1> → red: “login” (two h1)
+ *   G  (21.12.2026) the overview stub without `pieces` → red: “finances without positions”
+ *      (the patterned figures come along from the real overview)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,6 +29,7 @@ const path = require('node:path');
 const { startApp } = require('../helpers/app-browser');
 const { patternCollection } = require('../helpers/inventory');
 const { AXE } = require('../helpers/layout-measurement');
+const { emptyOverview } = require('../helpers/overview');
 
 const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
@@ -53,6 +56,12 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
       { pattern: '*finance/*valuation*', contains: '/finance/valuation', response: { ...EMPTY, totals: {} } },
       { pattern: '*finance/*valuation*', contains: '/finance/parts-valuation', response: EMPTY },
       { pattern: '*finance/*valuation*', contains: '/finance/minifigs-valuation', response: EMPTY },
+      // The overview brings the valued parts and figures along (pieces=1); empty like the valuations.
+      {
+        pattern: '*finance/overview*',
+        contains: '/finance/overview',
+        response: { ...emptyOverview(), pieces: { parts: [], figs: [] } },
+      },
     ],
   });
   if (a.reason) {

@@ -166,8 +166,8 @@ export async function setEstimatedPrice(
         estimated: true,
         currency: row.currency,
       });
-      if (target) await repo.putEntryTogether(t.db, kind, id, target, row.quantity);
-      else await repo.setPriceEstimated(t.db, kind, id, price);
+      if (target) await repo.putEntryTogether(t.db, kind, id, target, row.quantity, [row.user_id]);
+      else await repo.setPriceEstimated(t.db, kind, id, price, [row.user_id]);
       return true;
     },
     { repeatAtConflict: true },

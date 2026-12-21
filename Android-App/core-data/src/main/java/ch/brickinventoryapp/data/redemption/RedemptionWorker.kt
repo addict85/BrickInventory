@@ -19,6 +19,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.data.device.DetailVault
 import ch.brickinventoryapp.data.device.RedemptionLog
 import ch.brickinventoryapp.data.device.onlyUnlocked
@@ -46,7 +47,6 @@ import javax.inject.Inject
  */
 // WorkManager adds context and params; the rest is what one revocation needs, and a split would hand the
 // token key to a second class that has no business with it.
-@Suppress("LongParameterList")
 @HiltWorker
 internal class RedemptionWorker @AssistedInject constructor(
     @Assisted context: Context,
@@ -103,14 +103,14 @@ internal class RedemptionWorker @AssistedInject constructor(
 
     companion object {
         /** The whole job as a ciphertext (JobStore). */
-        const val JOB = "auftrag_geheim"
+        const val JOB = LegacyNames.REDEMPTION_JOB
 
         /** Fields of older versions: only read any more. */
         const val SERVER = "server"
-        const val TOKEN = "token_geheim"
+        const val TOKEN = LegacyNames.REDEMPTION_TOKEN
         const val PIN = "pin"
-        const val ORIGIN = "herkunft"
-        private const val CHANNEL = "abmeldung"
+        const val ORIGIN = LegacyNames.REDEMPTION_ORIGIN
+        private const val CHANNEL = LegacyNames.REDEMPTION_CHANNEL
 
         /** The hint to sign out users in the web app under „Angemeldete Geräte“. */
         fun showMessage(context: Context, server: String, appLanguage: LocalizedLanguage) {

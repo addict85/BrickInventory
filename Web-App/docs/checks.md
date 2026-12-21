@@ -47,6 +47,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-bundle-size.js` | `npm run lint` | Bündelgrössen (gzip) unter `scripts/checks/bundle-budget.json` | ein Budget unter der gemessenen Grösse |
 | `scripts/checks/check-test-strictness.js` | `npm run typecheck:tests` | Tests mit `strictNullChecks` und `noImplicitAny`, ausser den alten Dateien in `test/strictness-exceptions.json`; die Liste wird nur kürzer | ein neuer Test mit untypisiertem Parameter |
 | `scripts/checks/check-compat.js` | `npm run lint` | jeder Ausweichweg für eine frühere Fassung steht mit `removeAfter` in `compat.json` und ist noch nicht fällig | `package.json` auf 2.0.0, solange `compat: role-beides` im Code steht |
+| `scripts/checks/check-renamed-variables.js` | `npm run lint` | die alten Variablennamen in `compose.yaml` (`${NEU:-${ALT}}`) und `scripts/ops` (`setting NEU ALT`) sind genau die aus `variables` von `env-renamed-variables` in `compat.json`, die auch der Server liest | ein neues `${X_DIR:-${X_ORDNER}}` in `compose.yaml` ohne Eintrag → lint rot |
 | `scripts/checks/check-system-frames.js` | `npm run lint` | jeder Aufruf von `asSystem`, `inSystemContext` und `inSystemFrame` (Zeilenschutz aufgehoben) steht mit Begründung in `scripts/checks/system-frames.json` | ein neues `asSystem(db, '…', accounts.foo)` ohne Eintrag → lint rot |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
@@ -61,7 +62,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/build-frontend.js` | `npm run build` | jeder Handler im Markup ist registriert | `data-action="x"` ohne Eintrag |
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
 | **Leistung** | | | |
-| `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
+| `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht (auch mit Teilen und Figuren), Wertkurve und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
 | `lighthouserc.json`, `../.github/scripts/lighthouse.sh` | CI (`lighthouse.yml`) | angemeldet gegen die Demo: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für Galerie, Finanzen und Setdetail | ein Galeriebild ohne feste Grösse (CLS) |
 | **Typen** | | | |
 | `tsconfig.json` | `npm run typecheck` | Server streng | ein unbenutzter Parameter |
@@ -92,6 +93,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |
 | `check-security-doc.js` | vergleicht Zahlen in `docs/SICHERHEIT.md` mit dem Code |
+| `check-renamed-variables.js` | Grit sieht weder YAML noch Shell, und die Liste muss mit `compat.json` übereinstimmen |
 | `check-system-frames.js` | Grit fände `asSystem(…)`, aber nicht die Liste mit Begründung je Aufruf |
 | `check-table-owners.js` | liest Tabellennamen aus SQL-Texten; dependency-cruiser sieht nur Importe |
 | `check-test-strictness.js` | lässt tsc je Datei streng laufen, ausser einer Liste, die nur schrumpft |

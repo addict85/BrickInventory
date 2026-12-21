@@ -42,6 +42,12 @@ https-Adresse eintragen).
 | Zertifikat später anders | Passt keine Kette mehr zum gespeicherten Fingerabdruck, geht nichts hinaus. Der Dialog zeigt den bisherigen und den neuen Fingerabdruck; übernommen wird nur, wenn man mindestens die letzten 32 Hex-Zeichen des neuen aus einer zweiten Quelle abschreibt (Webapp oder Zertifikatdetails des Browsers) — oder per neuem QR-Code. |
 | Neuer Serverschlüssel unter öffentlicher CA | Ist eine System-Wurzel gepinnt, merkt sich die App zusätzlich den Schlüssel des Blatts (zweiter Pin, `host:port#blatt`). Zeigt der Server später einen anderen, geht nichts hinaus — auch wenn dasselbe Zwischenzertifikat ihn unterschrieben hat: Wer kurz den DNS-Eintrag oder DynDNS-Namen kontrolliert, bekommt ein Zertifikat genau dieses Zwischenzertifikats. Der Dialog „Der Server hat einen neuen Schlüssel“ nennt beide; übernommen wird erst mit dem Zertifikat-Code oder Anmelde-Code der Webapp (Scan, Hauptweg) oder mit abgeschriebenem neuem Fingerabdruck, still nur über einen Code mit `fp` vom angemeldeten Bildschirm. Ältere Fassungen ohne zweiten Pin merken ihn beim nächsten Verbindungsaufbau. |
 
+Entschieden wird an einer Stelle: `decideTrust` (`security/TrustDecision.kt`) ist eine reine Funktion über die
+Fakten eines Handshakes (Pin, Herkunft aus einem Code, Blatt-Pin, Art der Kette) und gibt `Trusted`,
+`TrustedRecordingLeaf`, `Ask` (Frage an den Menschen) oder ohne Host `Refused` zurück; `PinTrust` sammelt nur
+die Fakten und führt das Ergebnis aus. `TrustDecisionMatrixTest` prüft jede Zeile der Tabelle,
+`CertificatePinTest` dieselben Wege über echtes TLS.
+
 Die Dialoge zum Fingerabdruck erklären in einfachen Worten, was er ist und in
 drei Schritten, wo er in der Webapp steht (Texte `cert_text_*`, `setup_qr_pin_type`).
 
@@ -65,6 +71,18 @@ nur die Frage, wenn die CA ihre Ketten umstellt. Andere Hosts prüft nur die Sys
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
 
+**Links von aussen.** Geteilte Sammlungen öffnen sich über `brickinventory://share/{host}?h=…&fp=…`. Dieses
+Schema kann jede andere App ebenfalls anmelden; verifizierte https-App-Links (`assetlinks.json`, `autoVerify`) gehen
+nicht, weil jeder Betreiber seine eigene Domain hat und die App sie erst bei der Anmeldung erfährt, die Prüfung aber
+die Domain im Manifest zur Bauzeit verlangt. Ein Link ist darum nie ein Vertrauensanker: `fp` ist nur ein Hinweis.
+Er gilt ohne Zutun nur, wenn er auf eine System-Wurzel zeigt (deren Kette ohnehin öffentlich gültig sein muss) oder
+dem schon gespeicherten Pin einer Freigabe dieses Hosts entspricht; sonst zeigt der Code-Schritt den Fingerabdruck,
+sendet nichts und verlangt die letzten 32 Hex-Zeichen aus einer zweiten Quelle (`ShareRepository.pinPending`,
+`foreignPinCounts`, `RedeemPinTest`). Bei einer lokalen Adresse zählt auch eine System-Wurzel erst abgetippt. Ein
+unbekannter Host erscheint vorher als „Fremder Server“ und braucht ein ausdrückliches „Diesem Server vertrauen“
+(`ForeignHostTest`). Abtippen statt eines blossen Bestätigungsdialogs, weil ein Tipp genau das ist, was ein
+untergeschobener Link braucht. Einzelheiten: `docs/APP-LINKS.md`.
+
 **Kein Widerruf unter eigenem Pin.** Unter einer gepinnten eigenen CA prüft die App
 keinen Widerruf (`fitsToPin`, `isRevocationEnabled = false`): Caddys interne CA
 veröffentlicht weder Sperrliste noch OCSP, und eine Abfrage verriete Dritten den
@@ -86,7 +104,16 @@ Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer 
 den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
 um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
 
-**Logcat.** Die App schreibt nur über `core-log/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
+**Schlüssel ohne Nutzerauthentisierung (bewusst).** Weder der Token-Schlüssel (`KeystoreTokenVault`) noch der
+Anfrageschlüssel (`KeystoreRequestKey`) verlangt Fingerabdruck oder PIN je Benutzung: Ausgang, Widget, Preisalarm
+und Abmeldeaufträge laufen ohne Nutzer im Hintergrund und müssen das Token lesen und jede Anfrage signieren. Eine
+Authentisierung je Benutzung hiesse, dass nichts davon arbeitet, und ein Zeitfenster nach dem Entsperren schützte
+gegen Code mit der UID der App nichts. Dagegen stehen: Der Token-Schlüssel arbeitet nur entsperrt
+(`setUnlockedDeviceRequired`, Ausnahme ohne Displaysperre siehe unten), der Anfrageschlüssel ist nicht
+exportierbar, ein kopiertes Token nützt ohne ihn nichts; dazu Rotation, 90 Tage Höchstdauer und Entwertung am
+Server. Wer Code mit der UID der App ausführt, kann beide benutzen, aber nicht vom Gerät tragen.
+
+**Logcat.** Die App schreibt nur über `core-resources/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
 zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).
@@ -120,7 +147,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
 | Bauanleitungen `cache/anleitung_*.bin` (höchstens 500 MB) | `EncryptedFileSystem` (Zweck `anleitungen`, an den Dateinamen gebunden, Endmarker); angezeigt aus einem Bereich ohne Namen (siehe unten); beim Abmelden gelöscht, Klartext älterer Fassungen (`pdfview_*`) beim Start |
 | Gast-Zugänge geteilter Sammlungen (`shared_prefs/guest_shares.xml`) | ein Geheimtext unter eigenem Keystore-Schlüssel `brickinventory_share_guest` (entsperrt, `GuestVault`), getrennt vom Konto-Token: Gast-Token, Server, `fp`, SHA-256 des Links, Name der teilenden Person, Bereiche, Ablaufdatum. Die geteilten Listen und Bilder liegen nie auf der Platte, nur im Speicher (`ShareRepositoryTest`). Je Freigabe ein eigener Signierschlüssel im Keystore (`guest_request_<id>`, `GuestKeys`, ohne Attestierung): sein öffentlicher Teil geht beim Bestätigen als `request_key` an den Server, jede Gastanfrage trägt `X-Request-Proof` (`GuestProof`); ein kopierter Gast-Token öffnet nichts. Weg mit „Entfernen“ (`GuestBindingTest`) |
-| Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `PartListsProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden) |
+| Teileliste-PDF `files/pdf/teileliste.bin` | AES-GCM (Ablageschlüssel, Zweck „teileliste“); die Ziel-App liest über den nicht exportierten `PartListsProvider` aus dem Speicher (Proxy-Deskriptor), nie Klartext auf der Platte; nach 30 Minuten gelöscht (WorkManager, dazu beim Start und beim Abmelden); danach und beim Abmelden entzieht die App jedes Leserecht auf die Uri (`revokeUriPermission`) |
 
 **Anleitungen anzeigen:** `PdfRenderer` braucht einen Deskriptor, in dem er
 springt. Bis 64 MB entschlüsselt der Betrachter in einen memfd; darüber
@@ -163,8 +190,9 @@ liegt damit unter einem schwächeren Schlüssel. Die Einstellungen (App-Sperre) 
 auf einem Gerät ohne Sperre. Wird später eine Sperre eingerichtet, schreibt die App unter
 dem strengen Alias (Endung `_sperre`) neu. Mit Displaysperre bleibt ein Fehler ein Fehler.
 
-**Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
-als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
+**Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in einer eigenen Datei `trust_state.xml`, getrennt
+von Design und Widget (`design_spiegel.xml`, wo ältere Fassungen sie hielten; der erste Zugriff verschiebt sie
+unverändert, das Siegel bleibt gültig, `TrustSealTest`), als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
 eigenen Ablageschlüssel (`vertrauen.schluessel`), den das Abmelden nicht erneuert:
 Ein Pin gehört zum Server, nicht zum Konto. Was sich nicht entschlüsseln lässt,
 gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu. Klartext

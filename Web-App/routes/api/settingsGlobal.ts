@@ -53,15 +53,18 @@ export function buildSettingsGlobalRouter(
     res.json(await d.management.exportConfig(req.apiUser.user_id, admin, userName(req) ?? null));
   });
 
-  router.endpoint('GET /api/v2/settings/export/data', async (req, res) => {
+  // The gate counts per account and instance-wide: each export holds a pool connection while it writes.
+  router.endpoint('GET /api/v2/settings/export/data', accountGate('dataExport'), async (req, res) => {
+    const zip = await d.management.dataZip(req.apiUser.user_id);
     res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Length', String(zip.size));
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="brickinventory-export-${d.clock.date().toISOString().substring(0, 10)}.zip"`,
     );
-    await d.management.dataZip(req.apiUser.user_id, res, e => {
-      log.error('[export-zip]', e.message);
-      res.status(500).end();
+    await zip.writeTo(res).catch((e: Error) => {
+      log.warn('[export-zip] sending ended early', { reason: e.name });
+      res.destroy();
     });
   });
 

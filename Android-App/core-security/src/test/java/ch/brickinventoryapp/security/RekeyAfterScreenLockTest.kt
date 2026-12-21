@@ -41,8 +41,8 @@ class RekeyAfterScreenLockTest {
 
     private val device = Device()
     private val vault = UnlockVault(
-        KeystoreTokenVault("t", onlyUnlocked = true, bund = device, deviceSecure = { device.secure }),
-        KeystoreTokenVault("alt", readOnly = true, bund = device),
+        KeystoreTokenVault("t", onlyUnlocked = true, keychain = device, deviceSecure = { device.secure }),
+        KeystoreTokenVault("alt", readOnly = true, keychain = device),
     )
 
     /** What LegacyTokenTakeover does at start: stale → open → encrypt → drop the legacy key. */

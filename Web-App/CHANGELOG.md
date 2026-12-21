@@ -34,6 +34,14 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   (`bricklink_access` in der Preisgeschichte eines Sets), und ein leeres Konto bekommt unter
   „Import und Export“ einen Satz statt leerer Exporte. Die Android-App löscht Wiederherstellbares
   überall ohne Rückfrage, mit „Rückgängig“.
+- Server: Der Datenexport läuft je Konto einmal und auf der Instanz höchstens zweimal gleichzeitig
+  und hält beim Senden keine Datenbankverbindung mehr; das Upload-Kontingent steht an den Zeilen der
+  Dateien (Migration 0252) statt aus Ordner-Scans; das Startpasswort des ersten Verwalters liegt in
+  `keys/start-password/` statt in `data/`; der Brickset-Schlüssel geht per POST statt in der
+  Adresse; die Anmeldebremse speichert Adressen nur als HMAC; Wunschlisten-XML liest numerische
+  Entitäten und CDATA; Rollen und Rechte stehen in `postgres/app-role.sql`; alte Variablennamen
+  stehen in einer Liste in `compat.json`, und `compose.yaml` reicht die toten `PG_*`-Variablen nicht
+  mehr durch (UPGRADE.md, „Brechende Schritte je Fassung“).
 
 ## 1.0.0 (Dezember 2026)
 

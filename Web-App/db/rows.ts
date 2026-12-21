@@ -174,6 +174,7 @@ export interface Tables {
     description: string | null;
     local_path: string | null;
     downloaded_at: Date | null;
+    file_bytes: string | null;
   };
   job_exclusive_locks: {
     type: string;
@@ -776,6 +777,7 @@ export interface Tables {
     balance_checked_at: Date | null;
     number_search: string | null;
     deleted_at: Date | null;
+    pdf_bytes: string | null;
   };
   wanted: {
     id: number;

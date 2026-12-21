@@ -942,6 +942,7 @@ window.I18N_EN = {
   'finance.basis.without_purchase_one': '{n} item without purchase price not included (market value {amount})',
   'finance.grand.value': 'Market value',
   'finance.sum': 'Sum',
+  'finance.show_all': 'Show all ({n})',
   'finance.price_missing_n': 'Market price missing for {n} items',
   'finance.price_missing_n_one': 'Market price missing for {n} item',
   'finance.foreign_currency_n': '{n} purchase prices in another currency not included',
@@ -1549,7 +1550,7 @@ window.I18N_EN = {
   'comparison.unknown': 'This set is not in the catalogue.',
   'pk.col.created': 'Set up on',
   'required.hint_admin':
-    'This password is temporary: the initial password from data/admin-startpasswort.txt or one set by another administrator. Please set your own first.',
+    'This password is temporary: the initial password from keys/start-password/admin.txt or one set by another administrator. Please set your own first.',
   'finance.sum_without_purchase': 'Sum ({n} without purchase price)',
   'finance.no_access': 'Without BrickLink access there are no market prices.',
   'finance.no_access_enter': 'Enter access',

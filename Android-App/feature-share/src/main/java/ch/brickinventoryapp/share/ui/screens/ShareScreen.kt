@@ -53,8 +53,7 @@ import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.LocalListHeader
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.Tab
-import ch.brickinventoryapp.ui.components.TabBar
-import ch.brickinventoryapp.ui.components.TabSidebar
+import ch.brickinventoryapp.ui.components.TabFrame
 import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.lowAndLarge
 import ch.brickinventoryapp.ui.components.withBarCollapse
@@ -106,13 +105,9 @@ public fun ShareScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value)
         val yields = maxWidth.value < MIDDLE_WIDTH_DP || lowAndLarge()
-        Row(Modifier.fillMaxSize()) {
-            val tabs = frame.tabs()
-            if (kind == NavigationMode.SIDEBAR && tabs != null) {
-                TabSidebar(tabs, frame::chosen, frame::choose)
-            }
+        TabFrame(kind, frame.tabs(), frame::chosen, frame::choose) {
             Scaffold(
-                modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
+                modifier = Modifier.fillMaxSize().nestedScroll(collapse.nestedScrollConnection),
                 topBar = {
                     Column {
                         TabTopBar(state.view?.let { titleOf(it) } ?: stringResource(R.string.share_redeem_title), collapse)
@@ -120,8 +115,7 @@ public fun ShareScreen(
                         if (kind == NavigationMode.BAR_BOTTOM) frame.Switcher(Modifier.withBarCollapse { collapse.state.collapsedFraction })
                     }
                 },
-                bottomBar = { if (kind == NavigationMode.BAR_BOTTOM && tabs != null) TabBar(tabs, frame::chosen, frame::choose) },
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             ) { inner ->
                 Column(Modifier.fillMaxSize().padding(inner)) {
                     // As in the owner's frame: with the side bar the switcher belongs to the content, next to a

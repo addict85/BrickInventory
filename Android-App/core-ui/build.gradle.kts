@@ -22,6 +22,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // ListAndDetail splits at the hinge of a foldable (FoldingFeature).
     implementation(libs.androidx.window)
+    // Material's adaptive frame: bar or rail placement (TabFrame) and the list-detail panes (ListAndDetail).
+    implementation(libs.androidx.material3.adaptive.navigation.suite)
+    implementation(libs.androidx.material3.adaptive.layout)
     implementation(libs.bundles.camera)
     implementation(libs.androidx.appcompat)
     implementation(libs.coil.network.core)

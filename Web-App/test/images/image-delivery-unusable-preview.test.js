@@ -20,6 +20,9 @@
  *      “an empty original is not complete” (true)
  *   E  in deliverImage() the check before sendOr() removed → red: “empty original: via the proxy” (the
  *      original itself, 200 with 0 bytes)
+ *   F  (20.12.2026, as root) the service's identity released right after the first request → red in the
+ *      loaded full run: “the unreadable preview is rebuilt” (the background rebuild ran as root, read the
+ *      0600 file and kept it)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,16 +37,23 @@ const _req = buildAndRequire();
 
 const SERVICE = 65534;
 const asRoot = process.getuid?.() === 0;
-/** The file system as the service sees it: as root only with a foreign effective UID. */
-async function asService(/** @type {() => Promise<any>} */ fn) {
+let serviceDepth = 0;
+/** The file system as the service sees it: as root only with a foreign effective UID. Nested calls keep it,
+ * so a block can hold it across a request and the rebuild that request starts in the background.
+ * @template T @param {() => Promise<T>} fn @returns {Promise<T>} */
+async function asService(fn) {
   if (!asRoot) return fn();
-  process.setegid(SERVICE);
-  process.seteuid(SERVICE);
+  if (serviceDepth++ === 0) {
+    process.setegid(SERVICE);
+    process.seteuid(SERVICE);
+  }
   try {
     return await fn();
   } finally {
-    process.seteuid(0);
-    process.setegid(0);
+    if (--serviceDepth === 0) {
+      process.seteuid(0);
+      process.setegid(0);
+    }
   }
 }
 
@@ -110,13 +120,22 @@ test('a preview that cannot be served falls back instead of 500', async t => {
       return { status: r.status, location: r.headers.get('location'), body: Buffer.from(await r.arrayBuffer()) };
     });
 
+  // The request starts the rebuild after its response; run as root, that rebuild would read the 0600 file
+  // and keep it. The service's identity therefore holds until the rebuilt preview has been seen.
+  /** @type {(value?: unknown) => void} */
+  let released = () => {};
+  const held = asService(() => new Promise(r => (released = r)));
   await t.test('unreadable preview: the original goes out', async () => {
     const r = await get('/images/sets/1-1_thumb.jpg');
     assert.equal(r.status, 200);
     assert.deepEqual(r.body, ORIGINAL);
   });
 
-  await t.test('the unreadable preview is rebuilt', async () => {
+  await t.test('the unreadable preview is rebuilt', async t2 => {
+    t2.after(async () => {
+      released();
+      await held;
+    });
     let meta = null;
     for (let i = 0; i < 100 && !meta; i++) {
       meta = await asService(() =>

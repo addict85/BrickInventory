@@ -96,7 +96,7 @@
     <div class="divider-top">
       <h3 class="ctitle" data-i18n="settings.users_new">Neues Konto erstellen</h3>
       <!-- A form like the login fields; display:contents keeps the row (.frow) unchanged. -->
-      <form class="only-content" data-submit="btn-cu">
+      <form class="only-content" data-submit="btn-cu" novalidate>
       <div class="frow user-new">
         <div class="fg"><label for="nu-n" data-i18n="settings.users_username">Benutzername</label><input type="text" id="nu-n" autocomplete="off" aria-describedby="nu-n-rule" />
           <div class="text-small" id="nu-n-rule" data-i18n="users.name_rule">3–32 Zeichen: Buchstaben, Zahlen und _ . - (ohne Leerzeichen)</div></div>
@@ -107,7 +107,7 @@
              (and pointed at a foreign field here by accident). -->
           <label><input class="w-auto" type="checkbox" id="nu-a" /> <span data-i18n="users.role.admin">Administrator</span></label>
         </div>
-        <button type="button" class="btn bp" id="btn-cu" data-writing data-i18n="settings.users_create" data-ico="plus">Erstellen</button>
+        <button type="submit" class="btn bp" id="btn-cu" data-writing data-i18n="settings.users_create" data-ico="plus">Erstellen</button>
       </div>
       </form>
     </div>

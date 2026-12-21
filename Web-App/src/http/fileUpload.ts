@@ -1,11 +1,9 @@
 import type { AppConfig } from '../infra/config';
-import { DATA_DIR } from '../infra/appPaths';
 import multer from 'multer';
 import crypto from 'node:crypto';
 import type { Request } from 'express';
 import { fromTable } from '../infra/validate';
 import { failDomain, fileError } from '../infra/errorTexts';
-import { withoutMissingFile } from '../infra/error';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -61,13 +59,14 @@ function uploadQuotaBytes(k: UploadLimits): number {
   return k.uploadQuotaMb * 1024 * 1024;
 }
 
-async function occupiedSpace(folder: string): Promise<number> {
-  const entries = await fs.promises
-    .readdir(folder, { withFileTypes: true })
-    .catch(withoutMissingFile('upload:folder', []));
-  let sum = 0;
-  for (const e of entries) if (e.isFile()) sum += (await fs.promises.stat(path.join(folder, e.name))).size;
-  return sum;
+function uploadTotalBytes(k: UploadLimits): number {
+  return k.uploadTotalMb * 1024 * 1024;
+}
+
+/** What is on disk, from the rows that own the files (migration 0252): no folder is read. */
+export interface UploadSpace {
+  uploadedBytes(account: number): Promise<number>;
+  uploadBytesTotal(): Promise<number>;
 }
 
 /** Uploads can be private (invoices): readable only by the service, even
@@ -109,52 +108,42 @@ export function privateReceive(o: {
   });
 }
 
-/** The per-account quota does not stop many accounts; this limit applies to all of them together. */
-const TOTAL_ROOTS = ['uploads', 'vouchers'].map(n => path.join(DATA_DIR, n));
+/** Bytes accepted but not yet booked by their row, in total and per account. Read from the database first,
+ * then checked and booked without another await: two concurrent uploads of this process cannot both take
+ * the same last megabytes, and uploads of other accounts never wait for each other. A second web process
+ * has its own bookings; checkReceivedFile catches what both let through. */
+const pending = { total: 0, byAccount: new Map<number, number>() };
 
-async function totalOccupied(): Promise<number> {
-  let sum = 0;
-  for (const w of TOTAL_ROOTS)
-    for (const k of await fs.promises.readdir(w, { withFileTypes: true }).catch(withoutMissingFile('upload:total', [])))
-      if (k.isDirectory()) sum += await occupiedSpace(path.join(w, k.name));
-  return sum;
-}
-
-async function totalSufficesFor(length: number, k: UploadLimits): Promise<boolean> {
-  return (await totalOccupied()) + length <= k.uploadTotalMb * 1024 * 1024;
-}
-
-/** Bytes accepted but not yet on disk, in total and per account folder. A check that only read the disk let two
- * concurrent uploads (also of different accounts) both fit into the same last megabytes; with the bookings the
- * second sees the first. Per process: a second web instance is caught by the check after writing. */
-const pending = { total: 0, byFolder: new Map<string, number>() };
-let turn: Promise<unknown> = Promise.resolve();
-
-/** Before writing: checks quota (with `folder`) and total limit against the disk plus the open bookings and
- * books `length`, one request at a time. Content-Length includes the form envelope, so it is never smaller;
- * without one the route passes its largest file. @returns the release, for when the request has ended */
-export function reserveUpload(length: number, k: UploadLimits, folder?: string): Promise<() => void> {
-  const run = turn.then(async () => {
-    const own = folder ? (pending.byFolder.get(folder) ?? 0) : 0;
-    if (folder && (await occupiedSpace(folder)) + own + length > uploadQuotaBytes(k))
-      failDomain('too_large', 'upload_quota_full', { mb: k.uploadQuotaMb });
-    if (!(await totalSufficesFor(pending.total + length, k)))
-      failDomain('storage_full', 'upload_total_full', { mb: k.uploadTotalMb });
-    pending.total += length;
-    if (folder) pending.byFolder.set(folder, own + length);
-    let open = true;
-    return () => {
-      if (!open) return;
-      open = false;
-      pending.total -= length;
-      const left = folder ? (pending.byFolder.get(folder) ?? 0) - length : 0;
-      if (folder && left > 0) pending.byFolder.set(folder, left);
-      else if (folder) pending.byFolder.delete(folder);
-    };
-  });
-  // The next check waits for this one only; its refusal belongs to its own caller.
-  turn = Promise.allSettled([run]);
-  return run;
+/** Before writing: checks quota (with `account`) and total limit against the booked bytes plus the open
+ * bookings and books `length`. Content-Length includes the form envelope, so it is never smaller; without one
+ * the route passes its largest file. @returns the release, for when the request has ended */
+export async function reserveUpload(
+  length: number,
+  k: UploadLimits,
+  space: UploadSpace,
+  account?: number,
+): Promise<() => void> {
+  const [own, total] = await Promise.all([
+    account === undefined ? 0 : space.uploadedBytes(account),
+    space.uploadBytesTotal(),
+  ]);
+  const ownPending = account === undefined ? 0 : (pending.byAccount.get(account) ?? 0);
+  if (account !== undefined && own + ownPending + length > uploadQuotaBytes(k))
+    failDomain('too_large', 'upload_quota_full', { mb: k.uploadQuotaMb });
+  if (total + pending.total + length > uploadTotalBytes(k))
+    failDomain('storage_full', 'upload_total_full', { mb: k.uploadTotalMb });
+  pending.total += length;
+  if (account !== undefined) pending.byAccount.set(account, ownPending + length);
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    pending.total -= length;
+    if (account === undefined) return;
+    const left = (pending.byAccount.get(account) ?? 0) - length;
+    if (left > 0) pending.byAccount.set(account, left);
+    else pending.byAccount.delete(account);
+  };
 }
 
 /** The path comes from the request (multer); the service does not touch what would lie outside the storage. */
@@ -165,16 +154,24 @@ export function belowRoot(root: string, file: string): string {
   return d;
 }
 
-/** After writing: readable only by the service, content matches the type, and the
- * quota holds even without Content-Length (chunked). Otherwise the file is gone again. */
-export async function checkReceivedFile(root: string, received: string, mime: string, k: UploadLimits): Promise<void> {
+/** After writing: readable only by the service, content matches the type, and the quota holds even
+ * without Content-Length (chunked) or with a second web process. Otherwise the file is gone again. */
+export async function checkReceivedFile(
+  root: string,
+  received: string,
+  mime: string,
+  k: UploadLimits,
+  space: UploadSpace,
+  account: number,
+): Promise<void> {
   const file = belowRoot(root, received);
   await fs.promises.chmod(file, 0o600);
+  const { size } = await fs.promises.stat(file);
   const refusal = !(await contentFitsToType(file, mime))
     ? fileError('invalid', 'file_content_wrong')
-    : (await occupiedSpace(path.dirname(file))) > uploadQuotaBytes(k)
+    : (await space.uploadedBytes(account)) + size > uploadQuotaBytes(k)
       ? fileError('too_large', 'upload_quota_full', { mb: k.uploadQuotaMb })
-      : !(await totalSufficesFor(0, k))
+      : (await space.uploadBytesTotal()) + size > uploadTotalBytes(k)
         ? fileError('storage_full', 'upload_total_full', { mb: k.uploadTotalMb })
         : null;
   if (!refusal) return;

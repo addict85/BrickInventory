@@ -7,6 +7,8 @@
  *   A  the size/time comparison in syncStatic() removed (always copy) → red: “a second run copies nothing”
  *   B  the loop that removes orphaned copies removed → red: “a copy without source disappears …”
  *   C  `!isProduct(rel)` dropped from that loop → red: “index.html was removed” (chunk and .br likewise)
+ *   D  (20.12.2026) PRECACHE_REL missing from isProduct() → red: “js/precache.json was removed” (every
+ *      sync without a new bundle took the service worker's chunk list away)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,7 +32,7 @@ test('syncStatic copies public/ once and keeps built files', t => {
 
   assert.equal(syncStatic(target), 0, 'a second run copies nothing');
 
-  const built = ['index.html', 'js/app.bundle.js', 'js/chunks/admin-ABC123.js', 'styles.css.br'];
+  const built = ['index.html', 'js/app.bundle.js', 'js/chunks/admin-ABC123.js', 'js/precache.json', 'styles.css.br'];
   for (const rel of built) {
     fs.mkdirSync(path.dirname(path.join(target, rel)), { recursive: true });
     fs.writeFileSync(path.join(target, rel), 'built');

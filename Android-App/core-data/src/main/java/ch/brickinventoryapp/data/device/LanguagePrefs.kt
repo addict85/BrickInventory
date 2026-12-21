@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import ch.brickinventoryapp.data.LegacyNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,7 +22,7 @@ public class LanguagePrefs @Inject constructor(
     mirror: DeviceMirror,
 ) : LanguageStore {
     public companion object {
-        public const val LANGUAGE_MIRROR: String = "sprache"
+        public const val LANGUAGE_MIRROR: String = LegacyNames.LANGUAGE
 
         // "system" (follows the OS language), "en", "de", "fr" or "it"
         public val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")

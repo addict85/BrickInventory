@@ -15,11 +15,13 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
-    implementation(project(":core-navigation"))
+    implementation(project(":core-ui-shell"))
     implementation(project(":core-resources"))
 
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))
+    // The test factories default to an offline store; Kotlin 2.5 warns when the default's type is off the classpath.
+    testImplementation(project(":core-offline"))
     // The real address rules (NetworkAddressRules) instead of a double.
     testImplementation(project(":core-network"))
     testImplementation(testFixtures(project(":core-state")))

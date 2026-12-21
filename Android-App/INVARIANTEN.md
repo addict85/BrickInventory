@@ -156,6 +156,13 @@ Datei: `datasync/Reconcile.kt` · Test: `OutboxKeyExpiryTest`
 **Zeit aus einer Quelle.** Wandzeit über `Clock` (core-model, Hilt), Fristen über `Uptime` (core-auth); kein
 direkter Aufruf der Systemuhren im Hauptcode. Prüfung: detekt `brickinventory: SystemTime`
 
+**Der Anwendungs-Scope meldet, statt abzustürzen.** `@ApplicationScope` trägt `SupervisorJob` und
+`applicationFailures`: Ein ungefangener Fehler eines Hintergrundauftrags geht ins Log und als Bericht in den
+`CrashRecorder`, der Prozess läuft weiter. Keine detekt-Regel gegen ein blosses `launch`: Den Scope erkennt sie
+nur am Namen (`area`, `scope`, `areas.application`), der Qualifier steht an der Einspritzstelle, und ein Zwang
+zu `try` an jedem Aufruf wickelte genau die Fehler ein, die der Handler an einer Stelle meldet.
+Datei: `data/di/CoroutinesModule.kt` · Test: `ApplicationScopeFailureTest`
+
 ## Zustand und Module
 
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
@@ -170,6 +177,11 @@ ViewModelStore je Sitzung (`SessionScope`, Schlüssel `AppViewModel.sessionGener
 Ein ViewModel mit Nutzerdaten ist damit leer für das nächste Konto. Das ist der einzige Weg: Kein ViewModel setzt
 sich selbst auf `Session.logouts` zurück (ein zweiter Weg liefe mit der Zeit auseinander).
 Datei: `app/SessionScope.kt` · Test: `SessionScopeTest`
+
+**Löschen mit Rückgängig über Bildschirme hinweg.** Reiter und Detailseite nutzen je ihr eigenes ViewModel und
+teilen die Marke über `PendingDeletions` (kein `getBackStackEntry`, um ein fremdes ViewModel zu leihen). Eine
+Marke gehört zur Sitzung: nach dem Abmelden ist sie weg und wird nie mit dem Token des nächsten Kontos gelöscht.
+Datei: `state/ui/viewmodel/PendingDeletions.kt` · Test: `PendingDeletionsTest`
 
 **Keine Testvorgaben im Hauptcode.** Ein `@Inject`-Konstruktor hat keine Standardwerte: Hilt nutzt sie nie,
 und ein Test, der einen vergisst, prüfte ein anderes Verhalten als die App (etwa „nie gesperrt“). Testbauer
@@ -243,8 +255,10 @@ nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWor
 
 **Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
 nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im Speicher
-(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt.
-Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
+(Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
+aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
+`PartListsProvider.revokeGrants` jedes Leserecht.
+Dateien: `services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
@@ -323,6 +337,11 @@ Prüfung: Review
 `model.data`, `model.domain`, `model.local` und einzelne Zustände), hat nur `val` mit unveränderlichen Typen; sonst
 überspringt Compose eine Änderung. Die Regel liest die Liste aus der Datei selbst (`Detekt.kt`).
 Prüfung: detekt `brickinventory: StableModelValues`
+
+**Gespeicherte Namen von früher.** Was ältere Fassungen auf Deutsch auf die Platte oder in den Keystore schrieben
+(Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
+neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
+Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
 
 ## Daten auf dem Gerät
 

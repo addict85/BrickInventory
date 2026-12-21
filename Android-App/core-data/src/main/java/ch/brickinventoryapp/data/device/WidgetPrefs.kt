@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.data.device
 
 import androidx.core.content.edit
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.security.VaultFinding
 import javax.inject.Inject
@@ -13,8 +14,8 @@ public class WidgetPrefs @Inject constructor(
     private val vault: DetailVault,
 ) : WidgetStatusStore {
     public companion object {
-        public const val WIDGET_VALUES: String = "widget_werte"
-        public const val WIDGET_STATUS: String = "widget_stand"
+        public const val WIDGET_VALUES: String = LegacyNames.WIDGET_VALUES
+        public const val WIDGET_STATUS: String = LegacyNames.WIDGET_STATUS
     }
 
     private val designMirror by mirror.prefs

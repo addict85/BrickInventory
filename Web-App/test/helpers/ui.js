@@ -6,7 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { complete } = require('./contract-fill');
-const { emptyOverview } = require('./overview');
+const { emptyOverview, curve } = require('./overview');
 
 const ROOT = path.join(__dirname, '..', '..');
 // TEST_BUNDLE: the bundle with source map from test-run.js --coverage.
@@ -129,6 +129,14 @@ const SIGNED_IN = {
     page_size: 0,
   },
   '/v2/finance/overview': emptyOverview(),
+  '/v2/finance/curve': curve({
+    enough_history: false,
+    points: [],
+    x_ticks: [],
+    y_ticks: [],
+    reference_line: null,
+    change: null,
+  }),
   '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' } },
   '/v2/auth/users': {
     success: true,
@@ -383,4 +391,16 @@ async function view(w, name) {
   await tick(50);
 }
 
-module.exports = { openUi, switchTab, view, waitFor, tick, SIGNED_IN, SIGNED_OUT, checkResponse };
+/** Enter in a field as a browser handles it, which jsdom does not: the implicit submission clicks the form's
+ * default button (its first submit button); a field outside a form or a form without one submits nothing.
+ * @param {HTMLInputElement} field */
+function pressEnter(field) {
+  const view = field.ownerDocument.defaultView;
+  if (!view) throw new Error('pressEnter: the field is in no window');
+  const keydown = new view.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  if (!field.dispatchEvent(keydown) || !field.form) return;
+  const first = [...field.form.elements].find(e => /** @type {HTMLButtonElement} */ (e).type === 'submit');
+  /** @type {HTMLButtonElement | undefined} */ (first)?.click();
+}
+
+module.exports = { openUi, switchTab, view, waitFor, tick, pressEnter, SIGNED_IN, SIGNED_OUT, checkResponse };

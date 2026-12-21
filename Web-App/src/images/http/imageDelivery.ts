@@ -10,7 +10,9 @@ import { countProxyError } from '../imgProxyStats';
 import { imageReleased } from '../imageScope';
 import { previewFrom, usablePreviewType } from '../thumbs';
 import { imageFilePresent } from '../imageGuard';
-import { IMG_PROXY_PATH } from '../images';
+import { withoutMissingFile } from '../../infra/error';
+import fs from 'node:fs';
+import { IMG_PROXY_PATH, imageStamp } from '../images';
 import type { ImageServices } from './imageProxy';
 
 /** At most this many previews are rebuilt on the side at a time: a table of hundreds of rows
@@ -52,6 +54,21 @@ async function webpVariantMissing(res: Response, segments: string[], stem: strin
   res.redirect(302, '/images/' + [...dir, `${stem}_thumb.jpg`].map(encodeURIComponent).join('/'));
 }
 
+/** private: the response depends on a login. max-age=0 so that a replaced image applies immediately. */
+const REVALIDATE = 'private, max-age=0';
+/** An address with the file's current stamp names exactly this content: a replaced file gets a new one. */
+const IMMUTABLE = 'private, max-age=31536000, immutable';
+
+/** Does `?v=` name the file's current content? The WebP variants carry the stamp of their JPEG preview,
+ * which the list hands out (resolveImageLocal), so they are compared with it. */
+async function stampMatches(req: Request, filePath: string): Promise<boolean> {
+  const v = req.query.v;
+  if (typeof v !== 'string' || !v) return false;
+  const source = filePath.replace(/_thumb(?:-\d+)?\.webp$/, '_thumb.jpg');
+  const st = await fs.promises.stat(source).catch(withoutMissingFile('images:stamp', null));
+  return !!st && imageStamp(st.mtimeMs) === v;
+}
+
 /** Sends the file; calls `unusable` instead of answering when it is missing or cannot be read
  * (send() reports a read error such as EACCES as 500). An error with its own number (416) stays. */
 function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown>): void {
@@ -59,8 +76,9 @@ function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown
     if (!err || res.headersSent) return;
     const status = (err as { status?: number }).status;
     if (status && status !== 404 && status !== 500) return responseOnFileError(res, err);
-    // The type of the preview must not travel along with the substitute.
+    // The type of the preview must not travel along with the substitute, nor a year of caching.
     res.removeHeader('Content-Type');
+    res.setHeader('Cache-Control', REVALIDATE);
     await unusable();
   });
 }
@@ -99,8 +117,7 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
   const segments = pathSegments(req, 'path');
   const filePath = safeDataPath('images', segments);
   if (!filePath || !(await imageReleased(imgUserId, segments))) return fileMissing(res);
-  // private: the response depends on a login. max-age=0 so that a replaced image applies immediately.
-  res.setHeader('Cache-Control', 'private, max-age=0');
+  res.setHeader('Cache-Control', REVALIDATE);
   // If the file is missing, via the image proxy to the CDN address: heals without cleanup in the DB.
   const viaCdn = async () => {
     const cdn = await d.images.cdnForMissingImage('/images/' + segments.join('/'));
@@ -119,6 +136,8 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
     res.type(type);
   }
   if (!/_thumb\.jpg$/.test(filePath) && !(await imageFilePresent(filePath))) return viaCdn();
+  // Only on a file that goes out: a redirect held for a year would outlive the missing preview.
+  if (await stampMatches(req, filePath)) res.setHeader('Cache-Control', IMMUTABLE);
   sendOr(res, filePath, async () => {
     if (!(await originalInsteadOfPreview(res, segments, viaCdn))) await viaCdn();
   });

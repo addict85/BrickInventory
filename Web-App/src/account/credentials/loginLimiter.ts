@@ -26,9 +26,10 @@ const RUNNING_EXPIRY_S = 60;
 // singleValue(): if the name arrives twice, Express returns an array.
 const _entered = (name: string) => singleValue(name).toLowerCase();
 /** Per address and the name AS ENTERED, not per account: this lock answers with its own 429, which must
- * not tell that a username and an address belong to one account. Only the HMAC: a name is sometimes a password. */
-const _key = (ip: string, name: string) => `login|${throttleAddress(ip)}|${namedDigest(_entered(name))}`;
-const _addressKey = (ip: string) => `login-adresse|${throttleAddress(ip)}`;
+ * not tell that a username and an address belong to one account. Only HMACs: a name is sometimes a
+ * password, and the reading role reads the table. */
+const _key = (ip: string, name: string) => `login|${addressDigest(ip)}|${namedDigest(_entered(name))}`;
+const _addressKey = (ip: string) => `login-adresse|${addressDigest(ip)}`;
 const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()}`;
 /** The release link counts for an address; the reading role reads the table, so only its HMAC. */
 function addressDigest(ip: string): string {

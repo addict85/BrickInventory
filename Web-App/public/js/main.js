@@ -73,7 +73,6 @@ import './views/parts/part-add.js';
 import './views/profile/settings.js';
 import './views/app/accesses.js';
 import './views/household/household.js';
-import './views/shares/shares.js';
 import './views/alerts/alerts.js';
 import './views/locations/storage-locations.js';
 import './views/minifigs/minifigs.js';
@@ -129,12 +128,19 @@ registerPart(
   ['vouchers'],
 );
 registerPart('barcode', () => import('./views/gallery/barcode-reader.js'));
+// Shares (menu): page and code come along on the first visit.
+registerPart(
+  'shares',
+  () => import('./shares-entry.js'),
+  ['shares'],
+  ['createShare', 'extendShare', 'resendShare', 'revokeShare', 'sharePricesState'],
+);
 // Finances (tables, value curve) and the catalog: a view each, loaded when it first opens.
 registerPart(
   'finances',
   () => import('./views/finances/finances.js'),
   ['finance'],
-  ['loadFinance', 'finSearch', 'finSort', 'finFilter', 'loadPortfolioChart', 'setChartPeriod'],
+  ['loadFinance', 'finShowAll', 'finSearch', 'finSort', 'finFilter', 'loadPortfolioChart', 'setChartPeriod'],
 );
 registerPart(
   'catalog',

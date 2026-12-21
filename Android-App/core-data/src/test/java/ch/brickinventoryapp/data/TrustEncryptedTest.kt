@@ -54,12 +54,16 @@ class TrustEncryptedTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
     private val mirror: SharedPreferences =
-        ctx.getSharedPreferences(DeviceMirror.FILE, Context.MODE_PRIVATE)
+        ctx.getSharedPreferences(DeviceMirror.TRUST_FILE, Context.MODE_PRIVATE)
+    private val design: SharedPreferences = ctx.getSharedPreferences(DeviceMirror.FILE, Context.MODE_PRIVATE)
     private val host = "brick.example.org:443"
     private val fp = "sha256/AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJKKK="
 
     @Before
-    fun empty() = mirror.edit(commit = true) { clear() }
+    fun empty() {
+        mirror.edit(commit = true) { clear() }
+        design.edit(commit = true) { clear() }
+    }
 
     /** As at app start: new instance, prepare() before the first connection setup. */
     private fun start(cipher: TrustCipher = testTrustCipher()): DeviceTrust {

@@ -102,7 +102,7 @@ export interface FetchStream extends FetchHeader {
 }
 
 const REDIRECT = new Set([301, 302, 303, 307, 308]);
-/** Without the query part: API keys are in it (Brickset), and error texts end up in the log. */
+/** Without the query part: a service may carry a key there, and error texts end up in the log. */
 function addressShort(u: string): string {
   try {
     const x = new URL(u);

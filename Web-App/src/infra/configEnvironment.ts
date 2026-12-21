@@ -2,6 +2,7 @@
  * a new variable is one line in config.ts, and every invalid value is reported with its name. */
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import compat from '../../compat.json';
 
 export type Environment = Record<string, string | undefined>;
 
@@ -46,33 +47,19 @@ export const REQUEST_PROOF_DEFAULT_DAY = '2027-02-01';
  * The same day stands as promisedUntil in compat.json, where npm run lint holds it. */
 const LEGACY_NAMES_END = '2028-01-01';
 
-/** Renamed from German to English; the old name still counts, and startup names it
- * (server.ts), so that an existing .env keeps working until it is switched over. */
+/** Renamed from German to English; the old name still counts, and startup names it (server.ts), so that
+ * an existing .env keeps working until it is switched over. compat.json holds the one list for the server,
+ * compose.yaml and scripts/ops (check-renamed-variables.js). */
 // compat: env-renamed-variables
-const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
-  ROLE: 'ROLLE',
-  PROXY_NETWORK_CONFIRMED: 'PROXY_NETZ_BESTAETIGT',
-  APP_BASE_URL_MISSING_OK: 'APP_BASE_URL_FEHLT_OK',
-  ACQUISITION_TIME_ZONE: 'ERFASSUNG_ZEITZONE',
-  UPLOAD_QUOTA_MB: 'UPLOAD_KONTINGENT_MB',
-  UPLOAD_TOTAL_MB: 'UPLOAD_GESAMT_MB',
-  MAIL_CONSOLE_WITH_TOKEN: 'MAIL_KONSOLE_MIT_TOKEN',
-  IMAGE_CACHE_MAX_MB: 'BILD_CACHE_MAX_MB',
-  IMAGE_FETCHES_PER_MINUTE: 'BILD_ABRUFE_JE_MINUTE',
-  CSV_ROW_DEADLINE_MS: 'CSV_ZEILE_FRIST_MS',
-  JOB_PARALLEL: 'AUFTRAG_PARALLEL',
-  BCRYPT_WORKERS: 'BCRYPT_ARBEITER',
-  JOB_DEADLINE_SEC: 'AUFTRAG_FRIST_SEK',
-  CA_CERTIFICATE: 'CA_ZERTIFIKAT',
-  CHECK_CONTRACT: 'VERTRAG_PRUEFEN',
-  PASSKEY_ANDROID_CERTIFICATES: 'PASSKEY_ANDROID_ZERTIFIKATE',
-  PASSKEY_ANDROID_PACKAGE: 'PASSKEY_ANDROID_PAKET',
-  DB_SUPERUSER_ALLOWED: 'DB_SUPERUSER_ERLAUBT',
-  ATTESTATION_ROOTS: 'ATTESTATION_WURZELN',
-  DEVICE_KEY_OLD_UNTIL: 'GERAETESCHLUESSEL_ALT_BIS',
-  ATTESTATION_REVOCATION_DAYS: 'ATTESTATION_WIDERRUF_TAGE',
-  ATTESTATION_PATCH_MINIMUM: 'ATTESTATION_PATCH_MINDESTENS',
-};
+const RENAMED_VARIABLES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(renamedVariables()).flatMap(([name, v]) => (v.read.includes('server') ? [[name, v.old]] : [])),
+);
+
+function renamedVariables(): Record<string, { old: string; read: string[] }> {
+  const entry = compat.entries.find(e => e.id === 'env-renamed-variables');
+  if (!entry || !('variables' in entry)) throw new Error('compat.json: env-renamed-variables without variables');
+  return entry.variables;
+}
 
 /** The environment with every old name copied to its new one, unless the new one is set. */
 export function withRenamedVariables(env: Environment): Environment {

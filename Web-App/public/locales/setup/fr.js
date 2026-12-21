@@ -25,7 +25,7 @@ export default {
   'es.hint.ca':
     'Caddy crée le certificat au premier démarrage. Il doit être installé sur chaque appareil — voir ci-dessous.',
   'es.hint.account':
-    'Le premier administrateur est créé au démarrage ; le mot de passe est écrit une fois dans data/admin-startpasswort.txt et doit être remplacé.',
+    'Le premier administrateur est créé au démarrage ; le mot de passe est écrit une fois dans keys/start-password/admin.txt et doit être remplacé.',
   'es.hint.source': 'Sans clé Rebrickable, aucun nouveau set, aucune pièce ni image n’est ajouté. La clé est gratuite.',
   'es.ca_title': 'Installer le certificat racine',
   'es.ca_hint':
@@ -55,7 +55,8 @@ export default {
   'setup.currency_hint':
     'Les prix d’achat et les valeurs marchandes sont affichés dans cette devise. Elle vaut pour ton compte et par défaut pour les nouveaux comptes ; tu peux la changer plus tard sous Compte.',
   'setup.step': 'Étape {n} sur {of}',
-  'setup.pw_hint': 'Le mot de passe initial se trouvait dans data/admin-startpasswort.txt. Définis maintenant le tien.',
+  'setup.pw_hint':
+    'Le mot de passe initial se trouvait dans keys/start-password/admin.txt. Définis maintenant le tien.',
   'setup.pw_set': 'Définir le mot de passe',
   'setup.pw_done': 'Mot de passe défini',
   'setup.where_rb': 'Crée une clé sur rebrickable.com (Account → Settings → API)',

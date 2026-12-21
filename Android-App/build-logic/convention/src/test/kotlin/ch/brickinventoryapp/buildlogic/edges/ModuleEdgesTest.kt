@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Who maps the wire format, as the violation names them (sorted). */
-private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-parts, core-data-share, core-data-sync"
+private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-share, core-data-sync"
 
 /**
  * Table tests for the graph rule: each row plants one edge and names the violation it must yield
@@ -29,9 +29,11 @@ private const val WIRE = "core-data, core-data-account, core-data-collection, co
  *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
  *   m) reverseTest without `&& k.after !in implemented` → red „the data layer's area modules know only the base“
  *      (19.12.2026, seen red: a sibling's test fixtures counted as reversed). Not run separately, by the same
- *      branches as above: core-data-collection added to cores["core-data-parts"] or core-data-parts to
+ *      branches as above: core-data-collection added to cores["core-data-account"] or core-data-account to
  *      cores["core-data"] → red there; an area module removed from `implemented` → red „a test with core-data-api
  *      reaches core-data through Hilt“; one removed from depthCores → red „no area knows network, vault or data layer“
+ *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
+ *      (the merged stem `log` of core-resources counts as outside)
  */
 class ModuleEdgesTest {
 
@@ -51,8 +53,8 @@ class ModuleEdgesTest {
 
     @Test
     fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
-        edge("core-state", "core-navigation", "testImplementation") to
-            "core-state tests with core-navigation, which builds on core-state: the test belongs in core-navigation",
+        edge("core-state", "core-ui-shell", "testImplementation") to
+            "core-state tests with core-ui-shell, which builds on core-state: the test belongs in core-ui-shell",
         edge("core-model", "feature-parts", "testImplementation") to
             "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
         edge("core-network", "app", "androidTestImplementation") to
@@ -64,19 +66,19 @@ class ModuleEdgesTest {
         // core-state builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
         edge("core-data", "core-state", "testImplementation") to
             "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
-        edge("core-data-parts", "core-state", "testImplementation") to
-            "core-data-parts tests with core-state, which builds on core-data-parts: the test belongs in core-state",
+        edge("core-data-account", "core-state", "testImplementation") to
+            "core-data-account tests with core-state, which builds on core-data-account: the test belongs in core-state",
     ))
 
     @Test
     fun `the data layer's area modules know only the base`() = assertRows(listOf(
-        edge("core-data-parts", "core-data") to null,
-        edge("core-data-parts", "core-data-collection") to "layering of the core modules: core-data-parts depends on core-data-collection",
-        edge("core-data", "core-data-parts") to "layering of the core modules: core-data depends on core-data-parts",
-        edge("core-data-collection", "core-data-parts", "testImplementation") to null,
+        edge("core-data-account", "core-data") to null,
+        edge("core-data-account", "core-data-collection") to "layering of the core modules: core-data-account depends on core-data-collection",
+        edge("core-data", "core-data-account") to "layering of the core modules: core-data depends on core-data-account",
+        edge("core-data-collection", "core-data-account", "testImplementation") to null,
         edge("core-data-account", "core-data", "testImplementation") to null,
-        edge("core-data", "core-data-parts", "testImplementation") to
-            "core-data tests with core-data-parts, which builds on core-data: the test belongs in core-data-parts",
+        edge("core-data", "core-data-account", "testImplementation") to
+            "core-data tests with core-data-account, which builds on core-data: the test belongs in core-data-account",
         edge("core-data-sync", "core-data-collection", "testFixturesImplementation") to null,
     ))
 
@@ -107,20 +109,20 @@ class ModuleEdgesTest {
         edge("feature-parts", "core-security") to "feature-parts depends on core-security, which lies below the state",
         edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
         edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",
-        edge("feature-parts", "core-data-parts") to "feature-parts depends on core-data-parts, which lies below the state",
+        edge("feature-parts", "core-data-collection") to "feature-parts depends on core-data-collection, which lies below the state",
         edge("feature-parts", "core-data-api") to null,
     ))
 
     @Test
     fun `the design system draws no lock`() = assertRows(listOf(
-        edge("core-ui-auth", "core-auth") to null,
-        edge("core-ui-auth", "core-ui") to null,
+        edge("core-ui-shell", "core-auth") to null,
+        edge("core-ui-shell", "core-ui") to null,
         edge("core-ui", "core-auth") to "layering of the core modules: core-ui depends on core-auth",
     ))
 
     @Test
     fun `vault and network rules do not know each other`() = assertRows(listOf(
-        edge("core-security", "core-log") to null,
+        edge("core-security", "core-resources") to null,
         edge("core-security", "core-network") to "layering of the core modules: core-security depends on core-network",
         edge("core-network", "core-security") to "layering of the core modules: core-network depends on core-security",
         edge("core-security", "core-network", "testImplementation") to null,
@@ -130,7 +132,7 @@ class ModuleEdgesTest {
     fun `core-state does not know the network`() = assertRows(listOf(
         edge("core-state", "core-data-api") to null,
         edge("core-state", "core-network") to "layering of the core modules: core-state depends on core-network",
-        edge("core-navigation", "core-network") to "layering of the core modules: core-navigation depends on core-network",
+        edge("core-ui-shell", "core-network") to "layering of the core modules: core-ui-shell depends on core-network",
         edge("core-model", "core-ui-state") to "layering of the core modules: core-model depends on core-ui-state",
         edge("core-unknown", "core-model") to
             "layering of the core modules: core-unknown depends on core-model (core-unknown has no rule in ModuleEdges.cores)",
@@ -176,8 +178,15 @@ class ModuleEdgesTest {
             ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
         )
         assertEquals(
-            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.uiinventory"),
+            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.uiinventory"),
             ModuleEdges.packageViolations("core-ui-inventory", listOf("main/java/ch/brickinventoryapp/uiinventory", "main/java/ch/brickinventoryapp/ui")),
+        )
+        // A merged module keeps the stem of the module it took in, and only that one.
+        assertEquals(
+            listOf("core-resources: src/main/java/ch/brickinventoryapp/ui lies outside the package stems " +
+                "ch.brickinventoryapp.log, ch.brickinventoryapp.resources"),
+            ModuleEdges.packageViolations("core-resources", listOf("main/java/ch/brickinventoryapp/log", "main/java/ch/brickinventoryapp/resources",
+                "main/java/ch/brickinventoryapp/ui")),
         )
     }
 

@@ -52,7 +52,9 @@ public suspend fun <T> OfflineStore.directWithPrecondition(
     call: suspend () -> Response<T>,
 ): Outcome<T> {
     val (sent, r) = json.withPrecondition(read, ::classify, call)
-    if (sent is SendOutcome.Conflict && held.holdConflict(editing, sent.server)) reload()
+    if (sent is SendOutcome.Conflict && held.holdConflict(editing, sent.server)) {
+        reload()
+    }
     return r
 }
 

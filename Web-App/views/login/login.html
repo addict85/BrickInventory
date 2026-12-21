@@ -18,12 +18,12 @@
       <div class="login-hint" id="login-hint" role="status" hidden></div>
       <p class="login-hint login-warning" id="login-without-https" data-i18n="auth.without_https" hidden>Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.</p>
       <!-- A FORM so password managers offer saving and filling: … -->
-      <form class="sform" data-submit="btn-login">
+      <form class="sform" data-submit="btn-login" novalidate>
         <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" /></div>
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div class="fg" id="lc-row" hidden><label for="lc" data-i18n="login.code">Code aus der Authenticator-App (optional)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes</div>
           <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
-        <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
+        <button type="submit" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
         <!-- Offered from the start, below the main button: with a factor the code goes along with the first attempt. -->
         <button type="button" class="text-button login-code-open" id="lc-open" data-i18n="login.have_code">Mit Einmal-Code anmelden</button>
@@ -46,7 +46,7 @@
       <h1 class="login-subline" data-i18n="register.title">Registrieren</h1>
       <div class="lerr" id="reg-err" role="alert" hidden></div>
       <div class="success-box" id="reg-success" hidden></div>
-      <form class="sform" id="reg-form" data-submit="btn-register">
+      <form class="sform" id="reg-form" data-submit="btn-register" novalidate>
         <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
         <div class="reg-names">
           <div class="fg"><label for="reg-first" data-i18n="register.firstname">Vorname (optional)</label><input type="text" id="reg-first" autocomplete="given-name" /></div>
@@ -65,7 +65,7 @@
             <option value="it" lang="it">Italiano</option>
           </select>
         </div>
-        <button type="button" class="btn bp button-wide" id="btn-register" data-i18n="register.submit">Konto erstellen</button>
+        <button type="submit" class="btn bp button-wide" id="btn-register" data-i18n="register.submit">Konto erstellen</button>
       </form>
       <div class="login-footer">
         <a class="color-primary" href="#" id="link-to-login" data-i18n="auth.back_to_login">← Zurück zur Anmeldung</a>
@@ -78,9 +78,9 @@
       <p class="text-small text-mut" id="forgot-explanation" data-i18n="reset.explanation">Gib die E-Mail-Adresse deines Kontos ein. Wir senden dir einen Link, mit dem du ein neues Passwort setzt.</p>
       <div class="lerr" id="forgot-err" role="alert" hidden></div>
       <div class="success-box" id="forgot-success" hidden></div>
-      <form class="sform" id="forgot-form" data-submit="btn-forgot">
+      <form class="sform" id="forgot-form" data-submit="btn-forgot" novalidate>
         <div class="fg"><label for="forgot-email" data-i18n="auth.email_label">E-Mail-Adresse</label><input type="email" id="forgot-email" autocomplete="email" aria-describedby="forgot-explanation" /></div>
-        <button type="button" class="btn bp button-wide" id="btn-forgot" data-i18n="auth.send_reset_link">Link senden</button>
+        <button type="submit" class="btn bp button-wide" id="btn-forgot" data-i18n="auth.send_reset_link">Link senden</button>
       </form>
       <div class="login-footer">
         <a class="color-primary" href="#" id="link-forgot-to-login" data-i18n="auth.back_to_login">← Zurück zur Anmeldung</a>
@@ -92,11 +92,11 @@
       <h1 class="login-subline" data-i18n="reset.new_password">Neues Passwort setzen</h1>
       <div class="lerr" id="reset-err" role="alert" hidden></div>
       <div class="success-box" id="reset-success" hidden></div>
-      <form class="sform" id="reset-form" data-submit="btn-reset">
+      <form class="sform" id="reset-form" data-submit="btn-reset" novalidate>
         <div class="fg"><label for="reset-pass" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="reset-pass" autocomplete="new-password" aria-describedby="reset-pass-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reset-pass" aria-pressed="false" aria-controls="reset-pass" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="reset-pass-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
         <div class="fg"><label for="reset-pass2" data-i18n="reset.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="reset-pass2" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reset-pass2" aria-pressed="false" aria-controls="reset-pass2" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
-        <button type="button" class="btn bp button-wide" id="btn-reset" data-i18n="reset.button">Passwort ändern</button>
+        <button type="submit" class="btn bp button-wide" id="btn-reset" data-i18n="reset.button">Passwort ändern</button>
       </form>
     </div>
 
@@ -127,11 +127,11 @@
       <h1 class="login-subline" data-i18n="required.title">Vorläufiges Passwort ersetzen</h1>
       <div class="text-small space-bottom-075" id="required-hint" data-i18n="required.hint">Dieses Passwort hat ein Administrator für dich gesetzt. Bitte wähle jetzt ein eigenes.</div>
       <div class="lerr" id="required-err" role="alert" hidden></div>
-      <form class="sform" data-submit="btn-required">
+      <form class="sform" data-submit="btn-required" novalidate>
         <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-new" aria-pressed="false" aria-controls="required-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="required-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
         <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="required-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-repeat" aria-pressed="false" aria-controls="required-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
-        <button type="button" class="btn bp button-wide" id="btn-required" data-i18n="reset.button">Passwort ändern</button>
+        <button type="submit" class="btn bp button-wide" id="btn-required" data-i18n="reset.button">Passwort ändern</button>
       </form>
       <button type="button" class="btn bs button-wide space-top-075" data-click="requiredLogout" data-i18n="sf_required.logout">Abmelden</button>
     </div>

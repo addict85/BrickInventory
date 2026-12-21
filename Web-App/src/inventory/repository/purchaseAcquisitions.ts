@@ -124,15 +124,22 @@ export async function stallEntryOn(
   return !!r.changes;
 }
 
+/** Both rows must belong to the accounts: the ids come from a locked row, but a
+ * wrong id must never move quantity across accounts. */
 export async function putEntryTogether(
   tx: DbInterface,
   kind: AcquisitionKind,
   fromValue: number,
   toValue: number,
   quantity: number,
+  accounts: number[],
 ): Promise<void> {
-  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2`, [quantity, toValue]);
-  await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1`, [fromValue]);
+  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2 AND user_id = ANY($3)`, [
+    quantity,
+    toValue,
+    accounts,
+  ]);
+  await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1 AND user_id = ANY($2)`, [fromValue, accounts]);
 }
 
 export async function setPriceEstimated(
@@ -140,11 +147,12 @@ export async function setPriceEstimated(
   kind: AcquisitionKind,
   id: number,
   price: number,
+  accounts: number[],
 ): Promise<void> {
-  await tx.run(`UPDATE ${SHAPES[kind].table} SET ${SHAPES[kind].price} = $1, price_estimated = true WHERE id = $2`, [
-    price,
-    id,
-  ]);
+  await tx.run(
+    `UPDATE ${SHAPES[kind].table} SET ${SHAPES[kind].price} = $1, price_estimated = true WHERE id = $2 AND user_id = ANY($3)`,
+    [price, id, accounts],
+  );
 }
 
 /** Amounts into the account's currency, at the day's rate (in_currency, 0077); null without a rate. */

@@ -17,7 +17,8 @@ import org.junit.runner.RunWith
 /**
  * The app with a large stock: the benchmark run seeds the test account with 20,000 manual parts on the server
  * (PROFILE_PARTS, scripts/ops/profile-account.js), never on the device, so the release build carries no fixture.
- * Measured: the cold start signed in with that stock in Room, and the frames while flinging the parts list.
+ * Measured: the cold start signed in with that stock in Room (first frame and fully drawn), the frames while
+ * flinging the parts list, and the frames while the order changes (20,000 parts sorted again off the main thread).
  * The budgets stand in benchmark-thresholds.json; without a server the tests are skipped.
  */
 @RunWith(AndroidJUnit4::class)
@@ -45,6 +46,9 @@ class LargeStockBenchmark {
             },
         ) {
             startActivityAndWait()
+            // Time to full display needs the trace to reach reportFullyDrawn (ReportDrawnWhen in gallery and parts).
+            device.wait(Until.hasObject(By.scrollable(true)), WAIT_MS)
+            device.waitForIdle()
         }
     }
 
@@ -75,6 +79,33 @@ class LargeStockBenchmark {
         }
     }
 
+    @Test
+    fun changePartsOrder() {
+        val account = TestAccount.fromArguments()
+        assumeNotNull(account)
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.Partial(),
+            iterations = ITERATIONS,
+            startupMode = StartupMode.WARM,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                signIn(checkNotNull(account))
+                openParts()
+            },
+        ) {
+            for (order in ORDERS) {
+                checkNotNull(device.wait(Until.findObject(By.descStartsWith(SORT)), WAIT_MS)) { "no sort button" }.click()
+                checkNotNull(device.wait(Until.findObject(By.text(order)), WAIT_MS)) { "no order „$order“" }.click()
+                // The list stands in the new order once its sort button names it.
+                check(device.wait(Until.hasObject(By.desc("$SORT $order")), WAIT_MS)) { "order „$order“ not applied" }
+                device.waitForIdle()
+            }
+        }
+    }
+
     // A seeded part on screen: the list has synced, not the empty state or a spinner being measured.
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openParts() {
         openTab(TABS)
@@ -86,6 +117,10 @@ class LargeStockBenchmark {
         const val ITERATIONS = 5
         const val FLINGS = 6
         const val GESTURE_MARGIN_PART = 5
+
+        /** The sort button's name (sort_menu_cd) and the three orders, ending where the list started. */
+        const val SORT = "Sort:"
+        val ORDERS = listOf("By name", "By count", "By colour")
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"

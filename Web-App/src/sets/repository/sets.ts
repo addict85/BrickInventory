@@ -461,9 +461,12 @@ export function sharedInstructions(db: DbInterface, setNumbers: string[], uids: 
   );
 }
 
+/** What a set's answer shows of an own instruction; file_bytes only books the upload quota. */
+const OWN_INSTRUCTION_COLUMNS = 'id, user_id, set_number, url, description, local_path, downloaded_at';
+
 export function ownInstructions(db: DbInterface, uids: number[], setNumbers: string[]) {
   return db.all<Row<{ set_number: string }>>(
-    'SELECT * FROM instructions WHERE user_id = ANY($1) AND set_number = ANY($2)',
+    `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = ANY($2)`,
     [uids, setNumbers],
   );
 }
@@ -523,10 +526,10 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
 }
 
 export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber: string) {
-  return db.all<Row<{ set_number: string }>>('SELECT * FROM instructions WHERE user_id = ANY($1) AND set_number = $2', [
-    uids,
-    setNumber,
-  ]);
+  return db.all<Row<{ set_number: string }>>(
+    `SELECT ${OWN_INSTRUCTION_COLUMNS} FROM instructions WHERE user_id = ANY($1) AND set_number = $2`,
+    [uids, setNumber],
+  );
 }
 
 export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) {

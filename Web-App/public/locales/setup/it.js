@@ -24,7 +24,7 @@ export default {
   'es.hint.https': 'Senza TLS le password viaggiano in chiaro. Usa Caddy da compose.yaml.',
   'es.hint.ca': 'Caddy crea il certificato al primo avvio. Deve essere installato su ogni dispositivo — vedi sotto.',
   'es.hint.account':
-    'Il primo amministratore viene creato all’avvio; la password viene scritta una volta in data/admin-startpasswort.txt e deve essere sostituita.',
+    'Il primo amministratore viene creato all’avvio; la password viene scritta una volta in keys/start-password/admin.txt e deve essere sostituita.',
   'es.hint.source':
     'Senza una chiave Rebrickable non vengono aggiunti nuovi set, pezzi o immagini. La chiave è gratuita.',
   'es.ca_title': 'Installa il certificato radice',
@@ -55,7 +55,7 @@ export default {
   'setup.currency_hint':
     'Prezzi d’acquisto e valori di mercato vengono mostrati in questa valuta. Vale per il tuo account e come predefinita per i nuovi account; puoi cambiarla più tardi in Account.',
   'setup.step': 'Passaggio {n} di {of}',
-  'setup.pw_hint': 'La password iniziale si trovava in data/admin-startpasswort.txt. Imposta ora la tua.',
+  'setup.pw_hint': 'La password iniziale si trovava in keys/start-password/admin.txt. Imposta ora la tua.',
   'setup.pw_set': 'Imposta password',
   'setup.pw_done': 'Password impostata',
   'setup.where_rb': 'Crea una chiave su rebrickable.com (Account → Settings → API)',

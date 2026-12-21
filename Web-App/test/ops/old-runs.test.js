@@ -15,6 +15,7 @@
  *   H  the `head_branch === 'main'` line removed → red „main's newest successful run stays …“
  *   I  `!noise(r) &&` removed → red „a failed run stays one day …“ and “real release and publish runs are never deleted, however old; their skipped ones are”
  *   J  the `tagged.has(r.head_sha)` line removed → red „the security run of a tagged commit …“
+ *   K  (21.12.2026) the `openHeads.has(r.head_sha)` line removed → red „an open pull request's head …“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -137,4 +138,15 @@ test('real release and publish runs are never deleted, however old; their skippe
     at(8, 'security.yml'),
   ];
   assert.deepEqual(deletable(runs).sort(), [5, 7, 8]);
+});
+
+test("an open pull request's head keeps its newest successful run per workflow and event", () => {
+  const runs = [
+    run(1, 10, 'feature', '2026-11-29T06:00:00Z', 'completed', 'success', 'push', 'head'),
+    run(2, 10, 'feature', '2026-11-29T06:00:01Z', 'completed', 'success', 'pull_request', 'head'),
+    run(3, 10, 'other', '2026-11-29T07:00:00Z', 'completed', 'success', 'pull_request', 'other-head'),
+    run(4, 10, 'feature', '2026-11-29T05:00:00Z', 'completed', 'success', 'push', 'old-head'),
+  ];
+  assert.deepEqual(deletableAt(runs, Date.parse('2026-11-29T12:00:00Z'), new Set(['head'])).sort(), [4]);
+  assert.deepEqual(deletable(runs).sort(), [1, 2, 4], 'without open pull requests only the newest stays');
 });

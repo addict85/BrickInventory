@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.device
 
+import ch.brickinventoryapp.data.LegacyNames
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.VaultFinding
 import javax.inject.Inject
@@ -19,6 +20,6 @@ public class DetailVault @Inject constructor(private val trustCipher: TrustCiphe
     internal fun decryptOldDetail(secret: String, name: String): String? = trustCipher.decrypt(secret, INFO + name)
 
     private companion object {
-        const val INFO = "angabe:"
+        const val INFO = LegacyNames.DETAIL_BINDING
     }
 }

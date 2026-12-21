@@ -273,7 +273,7 @@ export function decrypt(value: string | null | undefined, k: Context): string | 
   }
   const raw = Buffer.from(value.slice(V2.length), 'base64');
   const plain = open(v2Key(), raw, k) ?? withOldKey(raw, k);
-  if (plain === null) warn('Ein gespeichertes Geheimnis');
+  if (plain === null) warn('a stored secret');
   return plain === null ? null : plain.toString('utf8');
 }
 
@@ -302,7 +302,7 @@ export function readOldValue(value: string | null | undefined, k: Context): stri
   if (isEncrypted(value)) return decrypt(value, k);
   if (!value.startsWith(V1)) return value;
   const plain = open(dataKey(), Buffer.from(value.slice(V1.length), 'base64'), null);
-  if (plain === null) warn('Ein gespeichertes Geheimnis (v1)');
+  if (plain === null) warn('a stored secret (v1)');
   return plain === null ? null : plain.toString('utf8');
 }
 

@@ -23,7 +23,7 @@ export default {
   'es.hint.https': 'Without TLS, passwords travel in clear text. Please use Caddy from compose.yaml.',
   'es.hint.ca': 'Caddy creates the certificate on first start. It must be installed on every device — see below.',
   'es.hint.account':
-    'The first administrator is created at start-up; the password is written once to data/admin-startpasswort.txt and must be replaced.',
+    'The first administrator is created at start-up; the password is written once to keys/start-password/admin.txt and must be replaced.',
   'es.hint.source': 'Without a Rebrickable key no new sets, parts or images are added. The key is free.',
   'es.ca_title': 'Install the root certificate',
   'es.ca_hint':
@@ -53,7 +53,7 @@ export default {
   'setup.currency_hint':
     'Purchase prices and market values are shown in this currency. It applies to your account and as the default for new accounts; you can change it later under Account.',
   'setup.step': 'Step {n} of {of}',
-  'setup.pw_hint': 'The initial password was in data/admin-startpasswort.txt. Please set your own now.',
+  'setup.pw_hint': 'The initial password was in keys/start-password/admin.txt. Please set your own now.',
   'setup.pw_set': 'Set password',
   'setup.pw_done': 'Password set',
   'setup.where_rb': 'Create a key at rebrickable.com (Account → Settings → API)',
