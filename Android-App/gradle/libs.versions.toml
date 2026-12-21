@@ -68,7 +68,7 @@ sqlcipher                   = "4.21.0"
 junit                       = "4.13.2"
 # org.json is only a stub in android.jar that throws in the JVM test. The real
 # version comes before it on the test classpath.
-orgJson                     = "20260814"
+orgJson                     = "20261213"
 robolectric                 = "4.18.1"
 roborazzi                   = "1.82.0"
 # Finds the @Preview functions for the generated screenshot tests; the version Roborazzi
