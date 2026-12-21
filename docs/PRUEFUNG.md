@@ -46,7 +46,7 @@ gilt `all`).
   [`openapi-v2.json`](../Web-App/docs/openapi-v2.json), daraus die Kotlin-Typen der App
   (`npm run contract`; die CI bricht bei einer Abweichung ab). Gemeinsame Werte:
   [`shared/README.md`](../shared/README.md).
-- **Android-App:** Kotlin, Compose, Hilt; 32 Gradle-Module (`app`, `core-*`, `feature-*`) mit
+- **Android-App:** Kotlin, Compose, Hilt; 29 Gradle-Module (`app`, `core-*`, `feature-*`, `baselineprofile`) mit
   erlaubten Kanten, die `moduleEdgesCheck` prüft
   ([`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.md)). Offline-Ablage in Room mit
   SQLCipher, Änderungen über einen Ausgang ([`Android-App/docs/outbox.md`](../Android-App/docs/outbox.md)).

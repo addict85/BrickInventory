@@ -68,7 +68,7 @@ class OutboxOnTheDeviceTest {
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
         context.deleteDatabase(name)
         keyFile.delete()
     }
