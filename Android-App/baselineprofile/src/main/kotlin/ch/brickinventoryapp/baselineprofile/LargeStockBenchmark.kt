@@ -109,7 +109,11 @@ class LargeStockBenchmark {
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openParts() {
         openTab(TABS)
         openTab("Parts")
-        check(device.wait(Until.hasObject(By.textStartsWith(SEEDED_PREFIX)), SYNC_MS)) { "the seeded parts did not arrive" }
+        check(device.wait(Until.hasObject(By.textStartsWith(SEEDED_PREFIX)), SYNC_MS)) {
+            // The CI log shows only this message: what the screen showed instead tells the cause.
+            val shown = device.findObjects(By.textContains("")).mapNotNull { it.text }.take(SHOWN_TEXTS)
+            "the seeded parts did not arrive; on screen: $shown"
+        }
     }
 
     private companion object {
@@ -123,6 +127,7 @@ class LargeStockBenchmark {
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"
+        const val SHOWN_TEXTS = 40
 
         /** 20,000 rows over an emulator's network and into Room take longer than a screen change. */
         const val SYNC_MS = 120_000L
