@@ -67,7 +67,7 @@ public fun hasPartList(intern: File): Boolean = File(File(intern, "pdf"), PART_L
  * the count, 0 at the end. That is how the provider's proxy descriptor reads: the
  * target app may seek, the list lies only in memory meanwhile.
  */
-internal fun readFromStorage(content: ByteArray, offset: Long, length: Int, target: ByteArray): Int {
+public fun readFromStorage(content: ByteArray, offset: Long, length: Int, target: ByteArray): Int {
     if (offset < 0 || length < 0) throw IOException("Invalid read range")
     if (offset >= content.size) return 0
     val n = minOf(length.toLong(), content.size - offset, target.size.toLong()).toInt()

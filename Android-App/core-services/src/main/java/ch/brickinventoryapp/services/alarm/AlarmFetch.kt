@@ -69,7 +69,7 @@ internal object AlarmFetch {
     fun text(a: PriceAlertView, below: String, over: String, numbers: Locale): String {
         val direction = if (a.direction == AlarmDirection.BELOW) below else over
         val format = NumberFormat.getCurrencyInstance(numberFormatLocale(numbers)).apply {
-            runCatching { currency = Currency.getInstance(a.currencyCode.code) }
+            val _ = runCatching { currency = Currency.getInstance(a.currencyCode.code) }
             minimumFractionDigits = 2
             maximumFractionDigits = 2
         }

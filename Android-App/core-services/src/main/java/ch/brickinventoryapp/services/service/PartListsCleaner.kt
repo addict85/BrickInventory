@@ -7,7 +7,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import ch.brickinventoryapp.data.service.PartListsProvider
 import ch.brickinventoryapp.data.util.PART_LIST_DEADLINE_MS
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.hasPartList

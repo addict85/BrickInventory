@@ -105,7 +105,7 @@ class SegmentChoiceTest {
         compose.waitForIdle()
         val node = compose.onNode(hasText("Settimana"), useUnmergedTree = true).fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals("lines of „Settimana“", 1, layouts.single().lineCount)
         assertFalse("cut off", layouts.single().hasVisualOverflow)
         assertTrue("outside its segment", node.boundsInRoot.right <= segments().first().boundsInRoot.right)

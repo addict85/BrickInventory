@@ -160,7 +160,7 @@ class AccessibilityTest {
 
     private fun layout(n: SemanticsNode): TextLayoutResult {
         val outcome = mutableListOf<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()
     }
 

@@ -469,7 +469,7 @@ class SubpagesTest {
         val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(R.string.register_first_name)))[0]
-            .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Marc")) }
+            .performSemanticsAction(SemanticsActions.SetText) { val _ = it(AnnotatedString("Marc")) }
         compose.waitForIdle()
         compose.onNode(hasText(ctx.getString(R.string.account_save)) and hasClickAction()).performScrollTo().performClick()
         wait("saved") { world.paths.requests.any { it.startsWith("PUT") && it.endsWith("/auth/profile") } }
@@ -485,7 +485,7 @@ class SubpagesTest {
         val vm = world.buildList()
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number)))
-            .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("21318")) }
+            .performSemanticsAction(SemanticsActions.SetText) { val _ = it(AnnotatedString("21318")) }
         compose.waitForIdle()
         compose.onNodeWithContentDescription(ctx.getString(R.string.partslist_add_set)).performClick()
         compose.waitForIdle()

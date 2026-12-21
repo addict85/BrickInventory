@@ -230,7 +230,7 @@ class PlayStorePhotoTest(private val listing: String, private val language: Stri
             condition = { vm.setDetailState.value },
             // Values and price history are the point of this photo: they start at the top.
             arrange = {
-                compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, DETAIL_SCROLL) }
+                compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, DETAIL_SCROLL) }
                 compose.waitForIdle()
             },
         ) {

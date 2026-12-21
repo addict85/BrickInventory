@@ -34,7 +34,7 @@ class PdfAndCsvFetchTest {
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
         folder.deleteRecursively()
     }
 

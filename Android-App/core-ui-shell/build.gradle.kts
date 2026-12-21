@@ -1,6 +1,7 @@
-// The screens of core-auth: app lock, step lock, the warning without a screen lock and the copy warning.
-// Apart from the design system, so core-ui holds building blocks without domain knowledge and a change to
-// core-auth does not rebuild every area.
+// What every area gets from the app's frame, drawn in Compose above the session: the area environment
+// (AreaEnvironment: NavController, images, snackbar, session flows) and the screens of core-auth (app lock,
+// step lock, the warning without a screen lock, the copy warning). Both need Compose and the state below, which
+// core-ui and core-ui-inventory must not know and core-state, without Compose, cannot draw.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -8,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "ch.brickinventoryapp.core.uiauth"
+    namespace = "ch.brickinventoryapp.core.uishell"
     // The test activity comes from the merged test manifest (ui-test-manifest).
     testOptions.unitTests.isIncludeAndroidResources = true
 }
@@ -17,8 +18,11 @@ dependencies {
     api(project(":core-model"))
     implementation(project(":core-resources"))
     implementation(project(":core-ui"))
+    implementation(project(":core-ui-state"))
     implementation(project(":core-auth"))
+    implementation(project(":core-state"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
 
     // The overview protection is checked against a real window under Robolectric.
     testImplementation(libs.robolectric)

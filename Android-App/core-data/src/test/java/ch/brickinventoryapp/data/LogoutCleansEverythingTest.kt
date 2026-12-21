@@ -32,6 +32,7 @@ import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
+import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.dataapi.session.GuestShareCleanup
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.model.domain.Condition
@@ -173,6 +174,7 @@ class LogoutCleansEverythingTest {
             CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
             AccountFilesStep(
                 ctx,
+                PartListGrants { },
                 Dispatchers.IO
             ),
             AccountDataStep(accountData), GuestSharesStep(guestShares),
@@ -183,7 +185,7 @@ class LogoutCleansEverythingTest {
     @After
     fun tearDown() {
         area.cancel()
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
     }
 
     private fun file(basis: File, path: String) = File(basis, path).apply {

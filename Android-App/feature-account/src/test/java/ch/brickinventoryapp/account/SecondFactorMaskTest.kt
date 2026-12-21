@@ -348,7 +348,7 @@ class SecondFactorMaskTest {
                     n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
             }
         val outcome = mutableListOf<TextLayoutResult>()
-        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        val _ = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()
     }
 

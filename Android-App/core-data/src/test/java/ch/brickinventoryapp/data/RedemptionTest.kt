@@ -45,7 +45,7 @@ class RedemptionTest {
 
     @After
     fun tearDown() {
-        runCatching { server.shutdown() }
+        val _ = runCatching { server.shutdown() }
         dir.deleteRecursively()
     }
 

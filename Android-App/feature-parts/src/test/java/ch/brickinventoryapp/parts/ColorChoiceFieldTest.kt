@@ -67,7 +67,7 @@ class ColorChoiceFieldTest {
         assertEquals(compose.activity.getString(R.string.parts_color_unknown), fieldText())
         assertFalse("The color number stands in the field: ${fieldText()}", fieldText().contains("5"))
         val layouts = mutableListOf<TextLayoutResult>()
-        field().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = field().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals("Font size of the field", value.fontSize, layouts.single().layoutInput.style.fontSize)
     }
 

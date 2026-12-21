@@ -79,7 +79,7 @@ class ValueTilesTest {
 
     private fun rows(node: SemanticsNodeInteraction): Int {
         val outcome = mutableListOf<TextLayoutResult>()
-        node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+        val _ = node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single().lineCount
     }
 
@@ -99,7 +99,7 @@ class ValueTilesTest {
         }
         for (amount in listOf(market, purchase, pnl)) {
             val outcome = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(amount, useUnmergedTree = true).fetchSemanticsNode()
+            val _ = compose.onNodeWithText(amount, useUnmergedTree = true).fetchSemanticsNode()
                 .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
             val t = outcome.single()
             assertEquals("$amount in one line", 1, t.lineCount)

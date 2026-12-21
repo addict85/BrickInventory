@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.log
 
-import ch.brickinventoryapp.core.log.BuildConfig
+import ch.brickinventoryapp.resources.BuildConfig
 
 /** Where the app writes diagnostics. Injected where a class is built by Hilt; [AppLog] elsewhere. */
 public interface Logger {

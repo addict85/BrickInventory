@@ -82,7 +82,7 @@ private suspend fun <A, T> list(
     store: Flow<Local<T>>
 ): List<T> {
     if (query == null) {
-        refresh()
+        val _ = refresh()
         return store.first().list
     }
     view.refresh(query)

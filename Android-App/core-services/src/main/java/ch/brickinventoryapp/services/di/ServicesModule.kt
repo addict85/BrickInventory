@@ -1,10 +1,12 @@
 package ch.brickinventoryapp.services.di
 
+import ch.brickinventoryapp.data.util.PartListGrants
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.services.alarm.PriceAlertPass
 import ch.brickinventoryapp.services.alarm.WorkManagerAlarmPlanner
+import ch.brickinventoryapp.services.service.ProviderGrants
 import ch.brickinventoryapp.services.service.WorkManagerCsvImportRunner
 import dagger.Binds
 import dagger.Module
@@ -20,4 +22,6 @@ internal abstract class ServicesModule {
     @Binds abstract fun alarm(p: WorkManagerAlarmPlanner): AlarmPlanner
 
     @Binds abstract fun priceAlarms(d: PriceAlertPass): PriceAlertRepository
+
+    @Binds abstract fun partListGrants(g: ProviderGrants): PartListGrants
 }

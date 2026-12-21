@@ -143,21 +143,18 @@ dependencies {
     // The area repositories: the app's Hilt graph binds them to the interfaces of core-data-api.
     implementation(project(":core-data-account"))
     implementation(project(":core-data-collection"))
-    implementation(project(":core-data-parts"))
     implementation(project(":core-data-sync"))
     implementation(project(":core-data-share"))
     implementation(project(":core-data-api"))
-    implementation(project(":core-log"))
     // NetworkPolicy.
     implementation(project(":core-network"))
     implementation(project(":core-security"))
     implementation(project(":core-services"))
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
-    implementation(project(":core-ui-auth"))
+    implementation(project(":core-ui-shell"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
-    implementation(project(":core-navigation"))
     implementation(project(":feature-login"))
     implementation(project(":feature-catalog"))
     implementation(project(":feature-collection"))
@@ -179,7 +176,7 @@ dependencies {
         libs.androidx.navigation.compose, libs.coil.compose, libs.hilt.android)) {
         testFixturesCompileOnly(lib)
     }
-    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-auth",
+    for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth", ":core-ui-shell", ":core-offline",
         ":core-state", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }

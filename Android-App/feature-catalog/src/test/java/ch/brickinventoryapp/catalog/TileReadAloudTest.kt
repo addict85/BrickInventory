@@ -143,7 +143,7 @@ class TileReadAloudTest {
     /** Font size in sp, as the text was actually set. */
     private fun size(text: String): Float {
         val outcome = mutableListOf<TextLayoutResult>()
-        compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode()
+        val _ = compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(outcome)
         return outcome.single().layoutInput.style.fontSize.value
     }

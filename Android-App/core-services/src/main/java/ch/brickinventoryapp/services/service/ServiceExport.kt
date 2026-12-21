@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.services.service
 
 import android.content.Context
-import ch.brickinventoryapp.data.service.PartListsProvider
 import ch.brickinventoryapp.dataapi.parts.ExportResult
 import ch.brickinventoryapp.dataapi.parts.PartListsExport
 import ch.brickinventoryapp.dataapi.parts.PdfFailure

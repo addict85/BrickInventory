@@ -26,7 +26,7 @@ dependencies {
     // The offline store the repositories read from and write through.
     implementation(project(":core-offline"))
     // AccountRepositoryImpl logs a sign-out the server did not confirm.
-    implementation(project(":core-log"))
+    implementation(project(":core-resources"))
     // NetworkPolicy: whether the server address is HTTPS (sign-in, 'never expires').
     implementation(project(":core-network"))
     implementation(libs.kotlinx.coroutines.android)

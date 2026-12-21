@@ -5,7 +5,6 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkInfo
 import androidx.work.testing.TestListenableWorkerBuilder
 import ch.brickinventoryapp.data.di.Scopes
-import ch.brickinventoryapp.data.service.PartListsProvider
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testPartListVault
@@ -17,6 +16,7 @@ import ch.brickinventoryapp.model.domain.PartListJob
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.services.service.PartListsProvider
 import ch.brickinventoryapp.services.service.PdfExportManager
 import ch.brickinventoryapp.services.service.PdfExportState
 import ch.brickinventoryapp.services.service.PdfExportWorker

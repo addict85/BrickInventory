@@ -468,7 +468,7 @@ class FormsAndMarginsTest {
         val button = compose.onNode(hasText(text(R.string.partslist_generate)) and hasClickAction()).fetchSemanticsNode()
         fun rows(n: SemanticsNode): List<Int> {
             val layouts = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
             return layouts.map { it.lineCount } + n.children.flatMap { rows(it) }
         }
         val bottom = compose.onNode(hasText(text(R.string.partslist_generate)), useUnmergedTree = true).fetchSemanticsNode()

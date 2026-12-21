@@ -14,7 +14,6 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // The conventions only set what was the same in several modules. Module edges
@@ -113,10 +112,11 @@ class JvmLibraryConvention : Plugin<Project> {
  * the library conventions switch it on, not only the areas.
  */
 internal fun Project.explicitApi() {
-    extensions.getByType(KotlinBaseExtension::class.java).explicitApi()
-    // Test fixtures are test helpers other modules' tests use, not an API the app depends on.
+    // As a flag on the main compilations only, not through the extension: that also reaches the test fixtures
+    // (test helpers other modules' tests use, no API the app depends on), and a second flag to switch it off
+    // there draws a warning from Kotlin 2.5.
     tasks.withType(KotlinJvmCompile::class.java).configureEach { task ->
-        if (task.name.contains("TestFixtures")) task.compilerOptions.freeCompilerArgs.add("-Xexplicit-api=disable")
+        if (!task.name.contains("Test")) task.compilerOptions.freeCompilerArgs.add("-Xexplicit-api=strict")
     }
 }
 
@@ -166,6 +166,23 @@ class AndroidHiltConvention : Plugin<Project> {
             target.library("implementation", "hilt.android")
             target.library("ksp", "hilt.compiler")
             kspSequential(target)
+            kotlinMetadataForHilt(target)
+        }
+    }
+
+    /**
+     * Hilt reads our classes' Kotlin metadata with kotlin-metadata-jvm, which reads at most one Kotlin version past
+     * its own. Dagger 2.61 brings 2.3.21 and refuses the metadata of Kotlin 2.5; the catalog's Kotlin raises it on
+     * the processor classpaths only, so a Kotlin step no longer waits for a Dagger release.
+     */
+    private fun kotlinMetadataForHilt(target: Project) {
+        val kotlin = target.libs.findVersion("kotlin").get().requiredVersion
+        target.configurations.configureEach { c ->
+            if (c.name.startsWith("ksp") || c.name.startsWith("hilt")) {
+                c.resolutionStrategy.eachDependency { d ->
+                    if (d.requested.group == "org.jetbrains.kotlin" && d.requested.name == "kotlin-metadata-jvm") d.useVersion(kotlin)
+                }
+            }
         }
     }
 

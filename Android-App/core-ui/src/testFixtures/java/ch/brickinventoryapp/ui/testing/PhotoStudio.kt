@@ -177,7 +177,7 @@ class PhotoStudio(
         val scales = mutableListOf<Float>()
         fun collect(n: SemanticsNode) {
             val outcome = mutableListOf<TextLayoutResult>()
-            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
+            val _ = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
             outcome.firstOrNull()?.layoutInput?.density?.fontScale?.let { scales += it }
             n.children.forEach { collect(it) }
         }
