@@ -67,7 +67,9 @@ function compare(root, place, want, files, patterns) {
     for (const pair of pairsIn(fs.readFileSync(file, 'utf8'), patterns)) {
       seen.add(pair);
       if (!want.has(pair))
-        findings.push(`${path.relative(root, file)}: ${pair.replaceAll('>', ' falls back to ')}, not listed for ${place}`);
+        findings.push(
+          `${path.relative(root, file)}: ${pair.replaceAll('>', ' falls back to ')}, not listed for ${place}`,
+        );
     }
   for (const pair of want)
     if (!seen.has(pair))
