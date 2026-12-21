@@ -1,25 +1,25 @@
 {
-  "_why": "Upper bounds for the CI emulator (software rendering, no GPU), not for a phone: a run above them means a regression, not noise. Keys: benchmark class.method[parameter] → metric path → limit in ms. Measured medians/P90 of android-benchmark.yml on 21.12.2026 plus about 30 %; LargeStock still estimated until it measures.",
+  "_why": "Upper bounds for the CI emulator (software rendering, no GPU), not for a phone: a run above them means a regression, not noise. Keys: benchmark class.method[parameter] → metric path → limit in ms. The highest value of three android-benchmark.yml runs on 21.12.2026 plus about 30 %; the runs spread by up to 40 %.",
   "StartupBenchmark.startup[COLD]": {
-    "metrics.timeToInitialDisplayMs.median": 3800
+    "metrics.timeToInitialDisplayMs.median": 4100
   },
   "StartupBenchmark.startup[WARM]": {
-    "metrics.timeToInitialDisplayMs.median": 1700
+    "metrics.timeToInitialDisplayMs.median": 2100
   },
   "GalleryScrollBenchmark.scrollGallery": {
-    "sampledMetrics.frameDurationCpuMs.P90": 320,
-    "sampledMetrics.frameOverrunMs.P90": 440
+    "sampledMetrics.frameDurationCpuMs.P90": 350,
+    "sampledMetrics.frameOverrunMs.P90": 500
   },
   "LargeStockBenchmark.startupWithLargeStock": {
-    "metrics.timeToInitialDisplayMs.median": 3500,
-    "metrics.timeToFullDisplayMs.median": 6000
+    "metrics.timeToInitialDisplayMs.median": 3300,
+    "metrics.timeToFullDisplayMs.median": 6500
   },
   "LargeStockBenchmark.scrollLargePartsList": {
-    "sampledMetrics.frameDurationCpuMs.P90": 25,
-    "sampledMetrics.frameOverrunMs.P90": 16
+    "sampledMetrics.frameDurationCpuMs.P90": 230,
+    "sampledMetrics.frameOverrunMs.P90": 310
   },
   "LargeStockBenchmark.changePartsOrder": {
-    "sampledMetrics.frameDurationCpuMs.P90": 30,
-    "sampledMetrics.frameOverrunMs.P90": 20
+    "sampledMetrics.frameDurationCpuMs.P90": 245,
+    "sampledMetrics.frameOverrunMs.P90": 420
   }
 }
