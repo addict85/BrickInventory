@@ -391,6 +391,15 @@ async function view(w, name) {
   await tick(50);
 }
 
+/** Open a view whose page comes with its part (generic/templates.js), once its markup is mounted.
+ * @param {UiWindow} w
+ * @param {string} name
+ */
+async function viewMounted(w, name) {
+  await view(w, name);
+  await waitFor(() => !!w.document.querySelector(`#tab-${name} > .ph`));
+}
+
 /** Enter in a field as a browser handles it, which jsdom does not: the implicit submission clicks the form's
  * default button (its first submit button); a field outside a form or a form without one submits nothing.
  * @param {HTMLInputElement} field */
@@ -403,4 +412,15 @@ function pressEnter(field) {
   /** @type {HTMLButtonElement | undefined} */ (first)?.click();
 }
 
-module.exports = { openUi, switchTab, view, waitFor, tick, pressEnter, SIGNED_IN, SIGNED_OUT, checkResponse };
+module.exports = {
+  openUi,
+  switchTab,
+  view,
+  viewMounted,
+  waitFor,
+  tick,
+  pressEnter,
+  SIGNED_IN,
+  SIGNED_OUT,
+  checkResponse,
+};

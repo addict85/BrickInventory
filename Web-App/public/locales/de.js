@@ -708,7 +708,6 @@ window.I18N_DE = {
   'qr.regenerate': 'Neu generieren',
   'profile.verified': 'verifiziert',
   'profile.not_verified': 'nicht verifiziert',
-  'figs.group_manual': 'Manuell erfasst',
   'figs.group_sets': 'Aus Sets',
   'figs.number_required': 'Figur-Nummer erforderlich',
   'pdf.created': 'PDF erstellt',

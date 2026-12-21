@@ -18,7 +18,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor, tick, view, switchTab } = require('../helpers/ui');
+const { openUi, waitFor, tick, view, viewMounted, switchTab } = require('../helpers/ui');
 
 /** Remembers every body and answers like the server after the decision.
  * @param {unknown[]} list @param {Record<string, unknown>} [answer] */
@@ -112,6 +112,7 @@ test('emptying the trash asks for the step-up proof', async () => {
         : { success: true, entries: [] },
   });
   try {
+    await viewMounted(w, 'trash');
     d.getElementById('trash-empty').click();
     await givePassword(d);
     assert.ok(await waitFor(() => calls.length === 2), `${calls.length} request(s)`);

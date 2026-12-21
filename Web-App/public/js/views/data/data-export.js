@@ -1,5 +1,7 @@
 // The export buttons of „Import und Export“. An empty account has nothing to export: a ZIP of five empty
 // files looks like a failed export, so the page says so instead of offering the buttons.
+// Its own part (main.js): the page's markup first, so the fields exist when this module runs.
+import './markup.js';
 import { api } from '../../generic/api.js';
 import { registerView } from '../../core/view-hooks.js';
 

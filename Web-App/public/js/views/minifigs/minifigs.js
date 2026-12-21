@@ -38,6 +38,7 @@ import {
   tablesView,
 } from '../../components/manual-items.js';
 import { figCard } from '../../components/fig-cards.js';
+import { windowRows } from '../../components/windowed-rows.js';
 import { viewState } from '../../core/view-state.js';
 import { isGuest } from '../../core/share-mode.js';
 
@@ -55,6 +56,8 @@ const minifigsState = viewState(() => ({
   setMinifigsEmpty: null, // null: not loaded yet
   /** @type {boolean | null} */
   manualMinifigsEmpty: null,
+  /** The drawn part of the list (components/windowed-rows.js). @type {import('../../components/windowed-rows.js').Windowed | null} */
+  window: null,
 }));
 /** The most recently loaded figures from sets (read only). */
 function allMinifigs() {
@@ -94,7 +97,7 @@ async function loadMinifigsMore() {
     minifigsState.page++;
     minifigsState.allFigsCache = minifigsState.allFigsCache.concat(batch);
     if (minifigsState.allFigsCache.length >= (minifigsState.total || 0)) minifigsState.done = true;
-    appendFigs(batch);
+    appendFigs();
   } catch (_) {
     /* silent — the sentinel tries again on the next scroll */
   } finally {
@@ -177,65 +180,23 @@ function filterFigs() {
 }
 
 /**
- * Appends a page loaded later instead of rebuilding the list: replacing via innerHTML aborted the
- * running image requests, and tiles whose image never got past one round stayed empty.
+ * A page loaded later joins the window instead of rebuilding the list: replacing via innerHTML aborted
+ * the running image requests, and tiles whose image never got past one round stayed empty.
  */
-/** @param {Minifig[]} batch */
-function appendFigs(batch) {
-  const el = G('figs-list');
-  // Render the page detached, so that the existing list stays untouched.
-  const tmp = document.createElement('div');
-  renderFigs(batch, tmp);
-
-  const tbody = el.querySelector('.dt tbody');
-  const newRows = tmp.querySelectorAll('.dt tbody tr');
-  if (tbody && newRows.length) {
-    tbody.append(...newRows);
-    return;
-  }
-
-  // Tile view: append to the last grid, otherwise adopt new groups.
-  const lastGrid = [...el.querySelectorAll('.parts-grid, .man-grid, .figs-grid, .sgrid')].pop();
-  const newTiles = tmp.querySelectorAll('.parts-grid > *, .man-grid > *, .figs-grid > *, .sgrid > *');
-  if (lastGrid && newTiles.length) {
-    lastGrid.append(...newTiles);
-    return;
-  }
-
+function appendFigs() {
+  const w = minifigsState.window;
+  if (w?.connected()) w.grow(minifigsState.allFigsCache.length);
   // The structure does not fit (e.g. empty state before) → rebuild once.
-  renderFigs(minifigsState.allFigsCache);
+  else renderFigs(minifigsState.allFigsCache);
 }
 
-/**
- * @param {(Minifig | ManualMinifig)[]} list
- * @param {HTMLElement} [target] default #figs-list; another one renders detached (appendFigs())
- */
-function renderFigs(list, target) {
-  const el = target || G('figs-list');
-  if (!target) minifigsState.setMinifigsEmpty = !list.length;
-  if (!target && list.length && G('fig-search')?.value.trim()) reportHits(tRaw('match.entries', { n: list.length }));
-  if (!list.length) {
-    if (target) el.replaceChildren();
-    else reconcileMinifigsEmpty();
-    return;
-  }
-  if (!target) reconcileMinifigsEmpty();
-
-  if (tablesView('figs-view')) {
-    // Without "source" and trash: this list only loads source=set, both columns would be the same or empty
-    // in every row. Manual figures have their own area with editable cards.
-    setHtml(
-      el,
-      html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.minifigs')}">
-      <thead><tr>
-        <th>${tRaw('col.image')}</th><th>${tRaw('col.number')}</th><th>${tRaw('col.name')}</th><th>${tRaw('detail.qty')}</th><th>${tRaw('detail.created')}</th>
-      </tr></thead>
-      <tbody>${list.map(f => {
-        const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
-        const dateVal = /** @type {string | null} */ (f.set_added_at || null);
-        const captured = dateVal ? fmtDate(dateVal) : '—';
-        // Clickable like the tile: the same detail dialog in both views.
-        return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
+/** A figure from a set as a table row; clickable like the tile, the same detail dialog in both views.
+ * @param {Minifig} f */
+function figRow(f) {
+  const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
+  const dateVal = /** @type {string | null} */ (f.set_added_at || null);
+  const captured = dateVal ? fmtDate(dateVal) : '—';
+  return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
           <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'minifig' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('minifig')}</span>`}</td>
           <td>${rowsButton(
             {
@@ -251,34 +212,43 @@ function renderFigs(list, target) {
           <td><span class="item-number">${f.total_quantity || f.quantity}</span></td>
           <td class="text-small">${captured}</td>
         </tr>`;
-      })}</tbody></table></div>`,
-    );
-    return;
-  }
+}
 
-  // Grid view: group by source (Set / Manual)
-  /** @type {Record<string, (Minifig | ManualMinifig)[]>} */
-  const groups = {};
-  for (const f of list) {
-    const key = f.source === 'manual' ? tRaw('figs.group_manual') : tRaw('figs.group_sets');
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(f);
-  }
+/**
+ * Only figures from sets (source=set): manual figures have their own area with editable cards, so this
+ * list has neither a source column nor a second group.
+ * @param {Minifig[]} list
+ */
+function renderFigs(list) {
+  const el = G('figs-list');
+  minifigsState.setMinifigsEmpty = !list.length;
+  minifigsState.window = null;
+  if (list.length && G('fig-search')?.value.trim()) reportHits(tRaw('match.entries', { n: list.length }));
+  reconcileMinifigsEmpty();
+  if (!list.length) return;
+  const table = tablesView('figs-view');
   setHtml(
     el,
-    Object.entries(groups).map(
-      ([label, figs]) => html`
+    table
+      ? html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.minifigs')}">
+      <thead><tr>
+        <th>${tRaw('col.image')}</th><th>${tRaw('col.number')}</th><th>${tRaw('col.name')}</th><th>${tRaw('detail.qty')}</th><th>${tRaw('detail.created')}</th>
+      </tr></thead><tbody></tbody></table></div>`
+      : html`
     <div class="parts-group">
       <div class="group-hd">
-        ${ico('set')}<span class="group-title">${label}</span>
-        <span class="group-sub">${tRaw('parts.group_types', { n: figs.length })}</span>
+        ${ico('set')}<span class="group-title">${tRaw('figs.group_sets')}</span>
+        <span class="group-sub">${tRaw('parts.group_types', { n: list.length })}</span>
       </div>
-      <div class="parts-grid">
-        ${figs.map(figCard)}
-      </div>
+      <div class="parts-grid"></div>
     </div>`,
-    ),
   );
+  minifigsState.window = windowRows({
+    container: /** @type {HTMLElement} */ (el.querySelector(table ? 'tbody' : '.parts-grid')),
+    count: list.length,
+    render: (a, b) => minifigsState.allFigsCache.slice(a, b).map(table ? figRow : figCard),
+    estimate: table ? 70 : 260,
+  });
 }
 
 async function loadManualFigsTable() {

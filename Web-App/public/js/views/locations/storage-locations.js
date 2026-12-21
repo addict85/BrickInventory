@@ -1,3 +1,5 @@
+// Its own part (main.js): the page's markup first, so the fields exist when this module runs.
+import './markup.js';
 import { emit } from '../../core/events.js';
 import { genuine, registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';

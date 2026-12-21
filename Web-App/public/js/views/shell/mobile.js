@@ -5,10 +5,10 @@ import { rollKind } from '../../generic/dom.js';
 (() => {
   // ── 1. data-label on table cells ────────────────────────────────────
 
-  /** Take a table's labels from its <thead>. */
-  /** @param {HTMLTableElement | null | undefined} table */
-  function labelTable(table) {
-    if (!table || table.dataset.labelled === '1') return;
+  /** Take a table's labels from its <thead>; `again` for rows added to a labelled table (a page, a window).
+   * @param {HTMLTableElement | null | undefined} table */
+  function labelTable(table, again = false) {
+    if (!table || (!again && table.dataset.labelled === '1')) return;
     const head = table.tHead;
     if (!head?.rows.length) return;
 
@@ -48,10 +48,11 @@ import { rollKind } from '../../generic/dom.js';
   /** @param {Element | null | undefined} root */
   function labelAll(root) {
     const scope = root ?? document;
-    if (scope instanceof HTMLTableElement && scope.matches('table.dt')) labelTable(scope);
-    /** @type {NodeListOf<HTMLTableElement>} */ (scope.querySelectorAll('table.dt:not([data-labelled])')).forEach(
-      labelTable,
-    );
+    if (scope instanceof HTMLTableElement && scope.matches('table.dt')) labelTable(scope, true);
+    for (const table of /** @type {NodeListOf<HTMLTableElement>} */ (
+      scope.querySelectorAll('table.dt:not([data-labelled])')
+    ))
+      labelTable(table);
   }
 
   // Lists are built via innerHTML, so we watch child nodes. characterData and attributes are
