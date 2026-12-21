@@ -120,6 +120,11 @@ android {
     }
 }
 
+// Only the shipped variant drops the profile receiver: benchmarkRelease reads src/release as well and needs it.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    variant.sources.manifests.addStaticManifestFile("src/shipped/AndroidManifest.xml")
+}
+
 // Pin DataStore to the catalog's version: a transitive bump would yield
 // an APK different from the checked one. The 16 KB alignment is measured by `tools/apk-alignment.py`
 // on the built APK.
