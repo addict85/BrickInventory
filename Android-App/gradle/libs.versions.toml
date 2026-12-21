@@ -10,8 +10,8 @@ agp                         = "9.5.3"
 # KSP 2 runs on its own and need not match the Kotlin number (that applied to KSP 1).
 # The Compose compiler and serialization carry the Kotlin number (version.ref = "kotlin").
 kotlin                      = "2.4.21"
-ksp                         = "2.3.15"
-coreKtx                     = "1.19.1"
+ksp                         = "2.3.16"
+coreKtx                     = "1.20.0"
 coreSplashscreen            = "1.2.0"
 lifecycleRuntimeKtx         = "2.11.1"
 # Lower bounds of all Android modules (build-logic, androidxAtLeast): on its own a lean
@@ -64,7 +64,7 @@ work                        = "2.12.0"
 room                        = "2.8.5"
 # Encrypted store of the stock; Maven Central, signed by Zetetic
 # (verification-keyring.keys), .so aligned to 16 KB.
-sqlcipher                   = "4.21.0"
+sqlcipher                   = "4.22.0"
 junit                       = "4.13.2"
 # org.json is only a stub in android.jar that throws in the JVM test. The real
 # version comes before it on the test classpath.
