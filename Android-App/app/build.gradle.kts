@@ -120,9 +120,12 @@ android {
     }
 }
 
-// Only the shipped variant drops the profile receiver: benchmarkRelease reads src/release as well and needs it.
-androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
-    variant.sources.manifests.addStaticManifestFile("src/shipped/AndroidManifest.xml")
+// Release and debug drop the profile receiver (LibraryComponentsTest reads the debug manifest);
+// benchmarkRelease and nonMinifiedRelease read src/release as well and need it.
+androidComponents.onVariants { variant ->
+    if (variant.buildType in setOf("release", "debug")) {
+        variant.sources.manifests.addStaticManifestFile("src/shipped/AndroidManifest.xml")
+    }
 }
 
 // Pin DataStore to the catalog's version: a transitive bump would yield
