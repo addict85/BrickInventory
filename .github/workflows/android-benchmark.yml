@@ -54,6 +54,12 @@ jobs:
       - name: Testserver-Protokoll
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
+      # The reasons stand in the log, not only in the artefact: a reader without artefact access sees them too.
+      - name: Fehlgeschlagene Benchmarks
+        if: failure()
+        working-directory: Android-App
+        run: |
+          find baselineprofile/build -name 'TEST-*.xml' -exec grep -h -A12 '<failure' {} + | head -n 150 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
