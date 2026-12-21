@@ -7,7 +7,8 @@ import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
-import { reportHits, G, insertHtml, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
+import { reportHits, G, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
+import { replaceDrawn, windowRows } from '../../components/windowed-rows.js';
 import { addScopeParam, addLocationParam, locationMode } from '../../components/account-filter.js';
 import { gallerySets } from '../../core/state.js';
 import { setGallerySets } from '../../core/state-store.js';
@@ -30,6 +31,8 @@ const collectionState = viewState(() => ({
   total: 0,
   // Until the first answer an empty list means "not known yet", not "no sets".
   loaded: false,
+  /** The drawn part of the tiles or rows (components/windowed-rows.js). @type {import('../../components/windowed-rows.js').Windowed | null} */
+  window: null,
 }));
 
 // A remembered choice wins; otherwise cards, as on the guest page.
@@ -54,13 +57,14 @@ function applySetAggregate(agg) {
   setGallerySets(gallerySets.map(s => (s.set_number === agg.set_number ? { ...s, ...agg } : s)));
   if (gallerySets === before) return;
   const set = gallerySets.find(s => s.set_number === agg.set_number);
-  const old = G('gallery')?.querySelector(`:is(.sc, tr)[data-arg="${CSS.escape(agg.set_number)}"]`);
-  if (!set || !old) {
+  if (!set) {
     renderGallery();
     return;
   }
-  insertHtml(old, 'afterend', old.matches('.sc') ? gridCard(set) : tableRow(set));
-  old.remove();
+  // A set outside the drawn window is drawn from gallerySets once it comes near.
+  const old = G('gallery')?.querySelector(`:is(.sc, tr)[data-arg="${CSS.escape(agg.set_number)}"]`);
+  if (!(old instanceof HTMLElement)) return;
+  replaceDrawn(old, old.matches('.sc') ? gridCard(set) : tableRow(set));
   observeLazyImages(G('gallery'));
 }
 // The server filters and sorts; searching the loaded pages only searched those.
@@ -118,7 +122,7 @@ async function loadGalleryMore() {
     setGallerySets(gallerySets.concat(batch));
     if (gallerySets.length >= (collectionState.total || 0) || (keyset && collectionState.cursor === null))
       collectionState.done = true;
-    appendGallery(batch);
+    appendGallery();
     showCount();
     kickGallerySentinel(); // see explanation there
   } catch (_) {
@@ -128,22 +132,11 @@ async function loadGalleryMore() {
   }
 }
 
-/**
- * Appends a following page without rebuilding the tiles already drawn.
- * @param {Tile[]} batch
- */
-function appendGallery(batch) {
-  const c = G('gallery');
-  const grid = c.querySelector('.sgrid');
-  const tbody = c.querySelector('.dt tbody');
-  if (asTiles() && grid) {
-    insertHtml(grid, 'beforeend', batch.map(gridCard));
-    observeLazyImages(grid);
-  } else if (tbody) {
-    insertHtml(tbody, 'beforeend', batch.map(tableRow));
-  } else {
-    renderGallery(); // structure is missing (empty state)
-  }
+/** A following page joins the window without rebuilding the tiles already drawn. */
+function appendGallery() {
+  const w = collectionState.window;
+  if (w?.connected()) w.grow(gallerySets.length);
+  else renderGallery(); // structure is missing (empty state)
 }
 
 function maybeLoadMoreGallery() {
@@ -284,13 +277,16 @@ function renderGallery() {
     if (!filtered) background(showFirstSteps(), 'collection:firstSteps');
     return;
   }
-  if (asTiles()) {
-    setHtml(c, html`<div class="${tileClass()}">${list.map(gridCard)}</div>`);
-    observeLazyImages(c);
-  } else {
-    setHtml(c, setsTable(list));
-    observeLazyImages(c); // was completely missing for the list view
-  }
+  const tiles = asTiles();
+  setHtml(c, tiles ? html`<div class="${tileClass()}"></div>` : setsTable([]));
+  const container = /** @type {HTMLElement} */ (c.querySelector(tiles ? '.sgrid' : '.dt tbody'));
+  collectionState.window = windowRows({
+    container,
+    count: list.length,
+    render: (a, b) => gallerySets.slice(a, b).map(tiles ? gridCard : tableRow),
+    estimate: tiles ? 380 : 90,
+    inserted: () => observeLazyImages(container),
+  });
 }
 /** @param {string} field */
 async function sortSets(field) {

@@ -42,6 +42,7 @@ import {
   partsTableRow,
 } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
+import { windowRows } from '../../components/windowed-rows.js';
 import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 async function loadParts() {
@@ -89,6 +90,10 @@ const partsState = viewState(() => ({
   scrollBound: false,
   /** @type {IntersectionObserver | null} */
   observer: null,
+  /** A flat list's entries so far, and its drawn part (components/windowed-rows.js). @type {PartRow[]} */
+  rows: [],
+  /** @type {import('../../components/windowed-rows.js').Windowed | null} */
+  window: null,
 }));
 const partsGuard = loadGuard();
 
@@ -128,6 +133,8 @@ async function loadPartsData() {
   partsState.done = false;
   partsState.loading = false;
   partsState.lastColor = null;
+  partsState.rows = [];
+  partsState.window = null;
   partsEmpty.sets = null;
 
   const main = G('parts-main');
@@ -147,10 +154,8 @@ async function loadPartsPage(isFirst) {
   const d = await partsGuard.whenCurrent(
     api('GET', `/v2/parts?${partsParams(page)}`, null, { signal: partsGuard.signal() }),
   );
-  if (d === undefined) {
-    partsState.loading = false;
-    return;
-  }
+  // A newer load owns `loading` now: freeing it here let the sentinel fetch page 1 a second time.
+  if (d === undefined) return;
   if (listLoadError(G('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
     partsState.loading = false;
     return;
@@ -224,21 +229,21 @@ function continueLastGroup(list, g) {
  * @param {PartRow[]} parts
  */
 function appendParts(parts) {
-  if (tablesView('parts-view')) {
-    const tb = G('parts-main').querySelector('tbody.parts-body');
-    if (!tb) return;
-    insertHtml(tb, 'beforeend', parts.map(partsTableRow));
-    observeImages(tb);
-    if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(tb.closest('table'));
-    return;
-  }
-
-  const list = G('parts-main').querySelector('.parts-list');
-  if (!list) return;
-  // Ungrouped: the same grid without color tiles, the order comes from the server.
-  if (G('parts-order').value !== 'color') {
-    insertHtml(list, 'beforeend', parts.map(partsCard));
-    observeImages(list);
+  const table = tablesView('parts-view');
+  const list = G('parts-main').querySelector(table ? 'tbody.parts-body' : '.parts-list');
+  if (!(list instanceof HTMLElement)) return;
+  // A flat list (table, or tiles without color groups) is windowed; the server's order stays.
+  if (table || G('parts-order').value !== 'color') {
+    partsState.rows.push(...parts);
+    if (partsState.window?.connected()) partsState.window.grow(partsState.rows.length);
+    else
+      partsState.window = windowRows({
+        container: list,
+        count: partsState.rows.length,
+        render: (a, b) => partsState.rows.slice(a, b).map(table ? partsTableRow : partsCard),
+        estimate: table ? 70 : 230,
+        inserted: () => observeImages(list),
+      });
     return;
   }
 

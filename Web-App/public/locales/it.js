@@ -677,7 +677,6 @@ window.I18N_IT = {
   'qr.regenerate': 'Rigenera',
   'profile.verified': 'verificato',
   'profile.not_verified': 'non verificato',
-  'figs.group_manual': 'Aggiunte manualmente',
   'figs.group_sets': 'Dai set',
   'figs.number_required': 'Numero della figura obbligatorio',
   'pdf.created': 'PDF creato',

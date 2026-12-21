@@ -272,6 +272,9 @@
   .dt tr:has(+ .field-error-row:not([hidden])) { margin-bottom: 0; border-bottom: none; border-radius: 10px 10px 0 0; }
   .dt tr.field-error-row { border-top: none; border-radius: 0 0 10px 10px; padding-top: 0; }
   .dt tr.field-error-row > td { display: block; text-align: left; }
+  /* The window's spacer only holds height (js/components/windowed-rows.js): no card around it. */
+  .dt tr.win-spacer { display: block; padding: 0; border: none; margin: 0; background: none; box-shadow: none; }
+  .dt tr.win-spacer > td { display: block; padding: 0; border: none; }
   /* When it gets tight (large text), the value stands below its label. */
   .dt td { flex-wrap: wrap; row-gap: .25rem; }
   .dt td > * { max-width: 100%; }
