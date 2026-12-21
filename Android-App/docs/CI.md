@@ -95,6 +95,12 @@ Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) i
 Neu aufnehmen: `./gradlew :feature-…:recordRoborazziDebug`. `PreviewGoldensTest` hält
 Vorschauen und Bilder im Gleichschritt.
 
+Alle Referenzen auf einmal nimmt der Workflow `Android-App` auf (manuell starten mit
+`screenshots: true` auf dem Zweig, nie auf `main`); der Job `screenshots-commit` checkt sie
+dort ein. Diesen Push macht der `GITHUB_TOKEN`, und der startet keine Workflows: Die
+Pflichtprüfungen des Pull-Requests laufen erst mit dem nächsten eigenen Commit. Von Hand
+gestartete Läufe (`workflow_dispatch`) zählen für die Merge-Regel von `main` nicht.
+
 Das Baseline Profile (`app/src/release/generated/baselineProfiles/baseline-prof.txt`)
 erzeugt das Modul `baselineprofile` auf einem Emulator, den Gradle anlegt:
 `./gradlew :app:generateBaselineProfile`. Ohne Server nimmt es nur den Start auf; für die
