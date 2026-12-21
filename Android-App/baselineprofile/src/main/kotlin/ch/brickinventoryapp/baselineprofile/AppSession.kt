@@ -82,7 +82,7 @@ internal fun MacrobenchmarkScope.openTab(label: String) {
     }
 }
 
-private const val EDIT = "android.widget.EditText"
+internal const val EDIT = "android.widget.EditText"
 
 /**
  * The startup metric pairs reportFullyDrawn (ReportDrawnWhen) with the next RenderThread frame; a list that

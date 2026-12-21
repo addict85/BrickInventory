@@ -13,6 +13,7 @@ import org.junit.Assume.assumeNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.regex.Pattern
 
 /**
  * The app with a large stock: the benchmark run seeds the test account with 20,000 manual parts on the server
@@ -105,11 +106,19 @@ class LargeStockBenchmark {
         }
     }
 
-    // A seeded part on screen: the list has synced, not the empty state or a spinner being measured.
+    // A seeded part found by the search: the list has synced, not the empty state or a spinner being measured.
+    // The seeded parts sort below the set parts, so only the search brings one onto the screen; it is cleared
+    // again so that the measurements see the whole list.
     private fun androidx.benchmark.macro.MacrobenchmarkScope.openParts() {
         openTab(TABS)
         openTab("Parts")
-        check(device.wait(Until.hasObject(By.textStartsWith(SEEDED_PREFIX)), SYNC_MS)) {
+        val search = checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no parts search" }
+        search.text = SEEDED_PREFIX
+        // A number after the prefix: the search field itself holds the bare prefix.
+        val arrived = device.wait(Until.hasObject(By.text(Pattern.compile("$SEEDED_PREFIX\\d+.*"))), SYNC_MS)
+        device.findObject(By.clazz(EDIT))?.text = ""
+        device.waitForIdle()
+        check(arrived) {
             // The CI log shows only this message: what the screen showed instead tells the cause.
             val shown = device.findObjects(By.textContains("")).mapNotNull { it.text }.take(SHOWN_TEXTS)
             "the seeded parts did not arrive; on screen: $shown"
