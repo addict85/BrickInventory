@@ -16,7 +16,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor, tick } = require('../helpers/ui');
+const { openUi, viewMounted, waitFor, tick } = require('../helpers/ui');
 
 const FP_HEX = 'AB:'.repeat(31) + 'CD';
 const QR = {
@@ -38,6 +38,7 @@ test('the code names its lifetime, the certificate and the plain address', async
   ])) {
     const o = await openUi({ '/v2/auth/qr-token': { ...QR, expires_in: 300, token_days: days } });
     try {
+      await viewMounted(o.w, 'app');
       o.d.getElementById('btn-gen-qr').click();
       assert.ok(await waitFor(() => o.d.getElementById('qr-code').textContent.includes('bim:xyz')));
       assert.match(o.d.getElementById('qr-access-hint').textContent, expected);
@@ -56,6 +57,7 @@ test('a refused code shows the reason instead of a code', async () => {
     '/v2/auth/qr-token': { $status: 429, success: false, error: 'Zu viele Codes', code: 'rate_limited' },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     assert.ok(await waitFor(() => o.d.getElementById('qr-hint').textContent.includes('Zu viele Codes')));
     assert.equal(o.d.getElementById('qr-code').textContent, '');
@@ -70,6 +72,7 @@ test('an expired code disappears', async () => {
     '/v2/auth/qr-pairing/9': { success: true, state: 'open', device: null, ip_range: null },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     assert.ok(await waitFor(() => o.d.getElementById('qr-code').textContent.includes('bim:xyz')));
     assert.ok(await waitFor(() => /abgelaufen/i.test(o.d.getElementById('qr-hint').textContent), 3000));
@@ -93,6 +96,7 @@ test('the comparison code: six digits, a refusal, the answer', async () => {
     },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     assert.ok(await waitFor(() => !o.d.getElementById('qr-compare').hidden));
     const field = o.d.getElementById('qr-compare-nonce');
@@ -132,6 +136,7 @@ test('a confirmed pairing waits for the app; a refused confirmation is reported;
     },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     assert.ok(await waitFor(() => !o.d.getElementById('qr-pairing').hidden, 4000), 'the question appears');
     assert.match(o.d.getElementById('qr-pairing-text').textContent, /—/);
@@ -333,7 +338,10 @@ test('the certificate panel', async () => {
     const o = await openUi({ '/v2/settings/tls': answer });
     try {
       o.d.querySelector('#tab-more [data-more-id="app"]').click();
-      assert.ok(await waitFor(() => expected.test(o.d.getElementById('tls-surface').textContent)), String(expected));
+      assert.ok(
+        await waitFor(() => expected.test(o.d.getElementById('tls-surface')?.textContent ?? '')),
+        String(expected),
+      );
     } finally {
       o.w.close();
     }

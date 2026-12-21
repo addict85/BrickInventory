@@ -175,6 +175,10 @@ async function financesPhone(_t, a) {
  */
 async function setNumberFields(_t, a) {
   const { b } = a;
+  // The alerts page comes with its part: open it so its field exists.
+  const before = await b.evaluate('location.hash');
+  await b.evaluate(`location.hash = '#/alarme'; true`);
+  await a.until(`!!document.getElementById('alert-new-set')`, 'alerts page');
   const fields =
     await b.evaluate(`['add-num', 'mk-num', 'pl-setnr', 'alert-new-set'].map(id => { const f = document.getElementById(id);
     return [id, f.inputMode || '', f.getAttribute('autocapitalize'), f.getAttribute('autocorrect'), f.spellcheck]; })`);
@@ -184,6 +188,7 @@ async function setNumberFields(_t, a) {
     assert.equal(correction, 'off', `${id}: Autokorrektur`);
     assert.equal(spelling, false, `${id}: spell check`);
   }
+  await b.evaluate(`location.hash = ${JSON.stringify(before)}; true`);
 }
 
 /** @param {import('node:test').TestContext} _t

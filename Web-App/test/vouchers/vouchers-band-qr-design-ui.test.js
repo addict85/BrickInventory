@@ -17,7 +17,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
+const { openUi, viewMounted, switchTab, view, waitFor, tick } = require('../helpers/ui');
 
 const STYLE = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
 const withStyle = (/** @type {import('../helpers/ui').UiWindow} */ w) =>
@@ -103,6 +103,7 @@ test('Rebrickable banner only in collection and catalog', async () => {
 test('QR area only with a code', async () => {
   const o = await openUi({}, { before: withStyle });
   try {
+    await viewMounted(o.w, 'app');
     const f = o.d.getElementById('qr-code');
     assert.equal(o.w.getComputedStyle(f).display, 'none');
     f.innerHTML = '<canvas></canvas>';

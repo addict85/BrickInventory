@@ -43,7 +43,8 @@ test('QR code: the second code stays after the first expires', { timeout: 180_00
     });
   });
 
-  await b.evaluate(`document.querySelector('.ntab[data-tab="settings"]').click(); true`);
+  // The app page comes with its part: its button exists once the page is open.
+  await b.evaluate(`location.hash = '#/android-app'; true`);
   await until(`typeof document.getElementById('btn-gen-qr')?.onclick === 'function'`, 'QR-Knopf verdrahtet');
   // The library only comes with the first code, not with every start (qr-loader.js).
   assert.equal(

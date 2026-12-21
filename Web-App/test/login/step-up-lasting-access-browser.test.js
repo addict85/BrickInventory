@@ -87,7 +87,8 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
 
   await t.test('a QR code only after the proof', async () => {
     const image = `document.querySelector('#qr-code img')?.getAttribute('src') || ''`;
-    await b.evaluate(klick('.ntab[data-tab="settings"]'));
+    // The app page comes with its part: its button exists once the page is open.
+    await b.evaluate(`location.hash = '#/android-app'; true`);
     await until(`typeof document.getElementById('btn-gen-qr')?.onclick === 'function'`, 'QR button wired');
     await b.evaluate(klick('#btn-gen-qr'));
     await until(stepUpOpen, 'Step-up dialog');

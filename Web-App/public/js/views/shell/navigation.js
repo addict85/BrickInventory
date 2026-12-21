@@ -3,7 +3,6 @@ import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
 import { lastImportAt, loggedInAccount } from '../../core/state.js';
-import { loadTrash } from '../../components/trash.js';
 import { registerView, runView } from '../../core/view-hooks.js';
 import { reportView } from '../../generic/router.js';
 import { setScrollLabel } from '../../generic/scrollbar.js';
@@ -156,7 +155,6 @@ const VIEWS = new Set([
   'comparison',
   'app',
 ]);
-registerView('trash', { open: loadTrash });
 
 /** The release only for administrators, from /health: the page shell every visitor gets names none,
  * so it cannot tell an attacker which known flaws to try. */

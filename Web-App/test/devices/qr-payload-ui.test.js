@@ -10,7 +10,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('../helpers/ui');
+const { openUi, viewMounted, waitFor } = require('../helpers/ui');
 
 const FP = '6a2+vi4vM1RWOxXv8B8h4GIn8x0V+ELcjAp3DATfCE8=';
 const LEAF = 'N3/8TmZexexJN1wTiG1qcdjYhdQ/Bm3Gds0Om73H7wQ=';
@@ -28,6 +28,7 @@ async function payload(extra) {
     },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     await waitFor(() => o.d.getElementById('qr-code').textContent.includes('bim:abc'));
     return JSON.parse(o.d.getElementById('qr-code').textContent);

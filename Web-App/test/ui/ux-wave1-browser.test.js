@@ -21,6 +21,8 @@
  *      once → red: “delete rule” (dialog below not inert) and “inert background”; announce()
  *      always polite → red: “inert background and live regions”
  *   H  monitor.js back to alert() → red: “no browser alert: a blocked pop-up is a toast”
+ *   I  (21.12.2026) in views/alerts/alerts.html `ptitle-sub` renamed → red: “every page head: title and
+ *      subtitle” (the alerts page is mounted by its part and checked)
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -271,16 +273,26 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
   });
 
   await t.test('every page head: title and subtitle', async () => {
-    // The monitor's, the settings', the vouchers' and the shares' content come with their parts (generic/templates.js).
+    // The menu's rarely used pages come with their parts (generic/templates.js): each is opened first.
     await b.evaluate(klick('.ntab[data-tab="monitor"]'));
     await until(
       `!!document.querySelector('#tab-monitor > .ph') && !!document.querySelector('#tab-settings > .ph')`,
       'Hintergrundarbeiten',
     );
-    await b.evaluate(`location.hash = '#/gutscheine'; true`);
-    await until(`!!document.querySelector('#tab-vouchers > .ph')`, 'Gutscheine');
-    await b.evaluate(`location.hash = '#/freigaben'; true`);
-    await until(`!!document.querySelector('#tab-shares > .ph')`, 'Freigaben');
+    for (const [path, tab] of [
+      ['gutscheine', 'vouchers'],
+      ['freigaben', 'shares'],
+      ['alarme', 'alerts'],
+      ['lagerorte', 'locations'],
+      ['haushalt', 'household'],
+      ['daten', 'data'],
+      ['papierkorb', 'trash'],
+      ['vergleich', 'comparison'],
+      ['android-app', 'app'],
+    ]) {
+      await b.evaluate(`location.hash = '#/${path}'; true`);
+      await until(`!!document.querySelector('#tab-${tab} > .ph')`, tab);
+    }
     const without = await b.evaluate(`[...document.querySelectorAll('#app .tab')].filter(t => {
       const ph = t.querySelector(':scope > .ph'); return !ph?.querySelector('h1.ptitle') || !ph.querySelector('.ptitle-sub')?.textContent.trim();
     }).map(t => t.id)`);

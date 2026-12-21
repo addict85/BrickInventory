@@ -151,6 +151,9 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   });
 
   await t.test('placeholder does not look like a value', async () => {
+    // The alerts page comes with its part: its field exists once the page is open.
+    await geh('alarme');
+    await until(`!!document.getElementById('alert-new-set')`, 'alerts page');
     const row = await b.evaluate(`(() => { const f = document.getElementById('alert-new-set');
       return { text: f.placeholder, style: getComputedStyle(f, '::placeholder').fontStyle }; })()`);
     assert.deepEqual(row, { text: 'z. B. 75192-1', style: 'italic' });

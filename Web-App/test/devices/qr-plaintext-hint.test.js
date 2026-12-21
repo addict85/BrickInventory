@@ -15,7 +15,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, view, waitFor } = require('../helpers/ui');
+const { openUi, view, viewMounted, waitFor } = require('../helpers/ui');
 
 /** @param {string} url */
 async function hintFor(url) {
@@ -23,6 +23,7 @@ async function hintFor(url) {
     '/v2/auth/qr-token': { success: true, url, token: 'abc', expires_in: 300, token_days: null },
   });
   try {
+    await viewMounted(o.w, 'app');
     o.d.getElementById('btn-gen-qr').click();
     await waitFor(() => o.d.getElementById('qr-code').textContent.includes('abc'));
     const el = o.d.getElementById('qr-tls-hint');
@@ -76,6 +77,7 @@ test("the countdown counts from the server's duration, the hint names the same",
       { language },
     );
     try {
+      await viewMounted(w, 'app');
       assert.match(d.querySelector('[data-i18n="settings.qr.hint"]').textContent, minutes);
       d.getElementById('btn-gen-qr').click();
       await waitFor(() => d.getElementById('qr-code').textContent.includes('abc'));

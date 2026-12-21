@@ -214,7 +214,10 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
     });
     try {
       d.querySelector('#tab-more [data-more-id="app"]').click();
-      assert.ok(await waitFor(() => expected.test(d.getElementById('tls-surface').textContent)), `admin ${admin}`);
+      assert.ok(
+        await waitFor(() => expected.test(d.getElementById('tls-surface')?.textContent ?? '')),
+        `admin ${admin}`,
+      );
       // The README only inside the folded detail, and only for the administrator.
       const folded = d.querySelector('#tls-surface details');
       assert.equal(!!folded, admin, `details for admin ${admin}`);
@@ -238,7 +241,7 @@ test('household consent: the button says „Einladung annehmen“', async () => 
   });
   try {
     d.querySelector('#tab-more [data-more-id="household"]').click();
-    await tick(50);
+    await waitFor(() => !!d.getElementById('household-redeem-code'));
     d.getElementById('household-redeem-code').value = 'ABCD-EFGH-IJKL-MNOP';
     d.querySelector('[data-click="redeemHouseholdInvite"]').click();
     assert.ok(await waitFor(() => d.getElementById('stepup-modal').classList.contains('open')), 'consent dialog');
