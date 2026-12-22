@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/FailureActionsTest.kt
+Breaks: errorAction() maps Rejected to RETRY
+Red: every failure kind has a text and its action
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
+index 8387e4da..6cef3305 100644
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
+@@ -44,7 +44,7 @@ public fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
+  * plain http is the server address the user typed, hence SETTINGS.
+  */
+ public fun errorAction(f: Outcome.Failure): ErrorAction = when (f) {
+-    is Outcome.Failure.Rejected -> ErrorAction.LOGIN
++    is Outcome.Failure.Rejected -> ErrorAction.RETRY
+     Outcome.Failure.Plaintext -> ErrorAction.SETTINGS
+     is Outcome.Failure.Network, Outcome.Failure.Timeout, Outcome.Failure.Cancelled, is Outcome.Failure.EmptyResponse,
+     is Outcome.Failure.Server, is Outcome.Failure.Refusal, is Outcome.Failure.Unknown,

@@ -60,9 +60,8 @@ function noOpChanges(/** @type {string} */ text) {
   return [...text.matchAll(same)].filter(m => m[1] === m[2]).map(m => m[0]);
 }
 
-function main() {
-  const given = process.argv.slice(2);
-  const files = given.length ? given.filter(isTestFile) : git('ls-files').split('\n').filter(isTestFile);
+/** One line per stale header finding in the given test files. @param {string[]} files */
+function staleFindings(files) {
   const tokens = codeTokens();
   const all = [...tokens];
   const known = (/** @type {string} */ n) => FOREIGN.has(n) || tokens.has(n) || all.some(t => t.includes(n));
@@ -74,11 +73,18 @@ function main() {
     for (const s of noOpChanges(text)) findings.push(`${f}: no change: ${s}`);
     for (const n of namesIn(text)) if (!known(n)) findings.push(`${f}: names ${n}, which the code no longer has`);
   }
+  return findings;
+}
+
+module.exports = { staleFindings };
+
+if (require.main === module) {
+  const given = process.argv.slice(2);
+  const files = given.length ? given.filter(isTestFile) : git('ls-files').split('\n').filter(isTestFile);
+  const findings = staleFindings(files);
   for (const line of findings) console.log(line);
   if (findings.length) {
     console.error(`${findings.length} stale counter-check header(s)`);
     process.exit(1);
   }
 }
-
-main();

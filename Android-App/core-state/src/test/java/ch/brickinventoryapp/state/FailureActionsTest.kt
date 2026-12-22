@@ -13,7 +13,7 @@ import org.junit.Test
 /**
  * Every kind of [Outcome.Failure] has a text and a way out (retry, sign in, settings), and the loaded state
  * carries that way out. The kinds come from the class itself, not from a list here: a new nested kind without
- * an example fails the first test. Java reflection (`declaredClasses`) stands in for `sealedSubclasses`,
+ * an example fails the first test. Java reflection (`declaredClasses`) stands in for Kotlin's sealedSubclasses,
  * since kotlin-reflect is not on the test classpath; Kotlin keeps the kinds nested in Failure.
  *
  * Counter-checks (planned, verify in test phase):
