@@ -750,6 +750,9 @@ export interface Tables {
     email_revert_until: Date | null;
     email_revert_to: string | null;
     passkey_only: boolean;
+    email_search: string | null;
+    new_email_search: string | null;
+    email_revert_to_search: string | null;
   };
   valuation_price_state: {
     shard: number;
