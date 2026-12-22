@@ -1,6 +1,6 @@
-// The stock as one area: one's own sets (gallery, set detail, watchlist, purchases, comparison, scanner), the
-// set catalog (package catalog) and parts, minifigures, manual entries and parts lists (package parts). Catalog
-// and parts open the gallery's destinations at nearly every step and change with it.
+// The stock as one area: one's own sets (gallery, set detail, watchlist, purchases, comparison, scanner) and the
+// set catalog (package catalog). Parts and minifigures are feature-parts; they open the gallery's destinations
+// through the app's callbacks like any other area.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }

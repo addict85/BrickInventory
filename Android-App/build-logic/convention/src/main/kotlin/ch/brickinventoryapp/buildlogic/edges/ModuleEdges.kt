@@ -68,7 +68,7 @@ object ModuleEdges {
      */
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
-        "feature-collection" to setOf("catalog", "parts"),
+        "feature-collection" to setOf("catalog"),
         "feature-account" to setOf("management"),
     )
 
@@ -124,7 +124,7 @@ object ModuleEdges {
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
         "DevicesSettingsViewModel" to "device switches in the settings and the admins' monitoring (both feature-account); " +
             "moving it renames a class of the baseline profile, a change of its own",
-        "PurchasesViewModel" to "purchases of a set and of a manual part or figure (feature-collection), the app's test " +
+        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts), the app's test " +
             "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )
 

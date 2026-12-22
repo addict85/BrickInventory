@@ -128,11 +128,12 @@ checked by `moduleEdgesCheck` ([MODULES.md](../Android-App/docs/MODULES.md), Ger
 | --- | --- |
 | `app` | Navigation, Hilt entry, activity, widget |
 | `feature-login` | Sign in, server setup, QR pairing |
-| `feature-collection` | Gallery, set detail, wanted list, scanner, catalog, parts, minifigures |
+| `feature-collection` | Gallery, set detail, wanted list, scanner, catalog |
+| `feature-parts` | Loose parts, minifigures, manual entries, parts lists |
 | `feature-finances` | Values, vouchers, PDF viewer |
 | `feature-account` | Settings, own shares, admin monitoring |
 | `feature-share` | Read-only guest view of a share |
-| `core-ui`, `core-ui-shell`, `core-ui-state` | Design system and shared composables; frame of the app; UI state without Compose |
+| `core-ui`, `core-ui-inventory`, `core-ui-shell`, `core-ui-state` | Design system; domain building blocks several features draw; frame of the app; UI state without Compose |
 | `core-state` | Session and app-wide view models |
 | `core-data-api` | Interfaces the features see (pure Kotlin) |
 | `core-data`, `core-data-remote`, `core-data-collection`, `core-data-sync`, `core-data-share` | Data layer: base, transport (Retrofit/OkHttp), repositories, outbox sending and background work, shares |
