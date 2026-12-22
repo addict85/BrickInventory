@@ -41,6 +41,8 @@ async function createUser(_t, a) {
   const { b, until } = a;
   await size(b, 1280);
   await switchTab(b, 'settings');
+  // The settings page comes with its part.
+  await until(`!!document.querySelector('.settings-link[data-arg="usermgmt"]')`, 'Einstellungen');
   await b.evaluate(`document.querySelector('.settings-link[data-arg="usermgmt"]').click(); true`);
   await until(`document.getElementById('btn-cu')?.checkVisibility()`, 'Benutzerverwaltung');
   /** @param {string} id @param {string} value */

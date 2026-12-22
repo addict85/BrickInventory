@@ -83,9 +83,7 @@ test('part categories', { timeout: 300_000 }, async t => {
       b99901: 'Unbekannt',
       filter: ['Steine', 'Unbekannt'],
     });
-    await b.evaluate(
-      `(() => { const s = document.getElementById('lang-select'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
-    );
+    await app.setLanguage('en');
     try {
       await until(
         `[...document.querySelectorAll('#parts-cat option')].some(o => o.textContent === 'Unknown')`,
@@ -94,9 +92,7 @@ test('part categories', { timeout: 300_000 }, async t => {
       );
       assert.equal(await b.evaluate(text('#link-register')), 'Register');
     } finally {
-      await b.evaluate(
-        `(() => { const s = document.getElementById('lang-select'); s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
-      );
+      await app.setLanguage('de');
     }
   });
 

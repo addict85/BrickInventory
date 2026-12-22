@@ -51,7 +51,7 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
     .filter(e => !e.hidden).map(e => e.id || e.getAttribute('data-arg'))`);
   // Only the profile and the source link (AGPL section 13): everything else is on "Mehr".
-  assert.deepEqual(entries, ['profile', 'umenu-source', 'btn-logout']);
+  assert.deepEqual(entries, ['profile', 'umenu-source', 'umenu-licenses', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');
