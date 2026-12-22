@@ -33,7 +33,9 @@ async function contrastMode(_t, a) {
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
   try {
-    const rand = await b.evaluate(`getComputedStyle(document.querySelector('#tab-gallery .btn.btn-primary')).borderTopWidth`);
+    const rand = await b.evaluate(
+      `getComputedStyle(document.querySelector('#tab-gallery .btn.btn-primary')).borderTopWidth`,
+    );
     assert.ok(parseFloat(rand) >= 1, `main button without border: ${rand}`);
   } finally {
     await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
