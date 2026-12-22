@@ -1,11 +1,6 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -109,15 +104,13 @@ fun BrickInventoryRoute(
     // Every destination shows its messages on this one host, also a detail page outside the tab scaffold.
     CompositionLocalProvider(LocalMessages provides snackbarHostState) {
         TransitionFrame {
-            // Subtle transitions: fade in briefly and move up a bit, back in the
-            // opposite direction. The default (700 ms pure crossfade) felt sluggish.
             NavHost(
                 navController,
                 startDestination = root,
-                enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-                exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
-                popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
-                popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+                enterTransition = AppTransitions.enter,
+                exitTransition = AppTransitions.exit,
+                popEnterTransition = AppTransitions.popEnter,
+                popExitTransition = AppTransitions.popExit,
             ) {
                 // No state passed in: the NavHost builder runs only once, a passed-in
                 // value would stay the snapshot of the first frame. The destinations read themselves.
@@ -206,6 +199,3 @@ internal fun Message.asSet(ctx: Context, appLanguage: LocalizedLanguage): String
         )
     }
 }
-
-/** Duration of a page change; short enough not to hold things up. */
-private const val TRANSITION_MS = 220

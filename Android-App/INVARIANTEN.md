@@ -332,6 +332,10 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 Erlaubnisliste in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
 kein `screenOrientation` oder `resizeableActivity`. Prüfung: detekt, sonst Review
 
+**Zurück mit Vorschau.** Jede Seite des NavHost nutzt `AppTransitions`: Die Rückgeste spult
+`popExit` mit dem Finger ab, die Seite darunter scheint durch, ein abgebrochener Wisch federt
+zurück. Sheets sind `ModalBottomSheet` (Vorschau von Material). Test: `BackGestureOnTheDeviceTest`
+
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
 Belegt wird es nur am fertigen APK (CI). Prüfung: Review

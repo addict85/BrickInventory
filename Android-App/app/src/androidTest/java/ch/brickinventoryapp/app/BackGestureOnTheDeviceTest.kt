@@ -4,6 +4,8 @@ import android.view.KeyEvent
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -11,6 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ch.brickinventoryapp.ui.components.ListAndDetail
@@ -30,6 +36,15 @@ import org.junit.runner.RunWith
  * sent with dispatchKeyEvent, each on its own, 08.12.2026):
  *   BackHandler removed from ListAndDetail → red “a finished swipe closes the detail”
  *   onCloseDetail called in onBackStarted (PredictiveBackHandler) → red “a cancelled swipe keeps the detail”
+ *
+ * The same gesture on the other kinds of destination: a page of the NavHost (every detail: set, part, figure,
+ * wishlist item, catalog, purchases, subpages) with the app's transitions, and a sheet (filters, voucher form,
+ * catalog year and theme, a set's item). Mid-swipe the page below already shows (the preview), a cancelled
+ * swipe keeps the page, a finished one leaves it.
+ * Counter-checks (planned, verify in test phase on a device):
+ *   A  AppTransitions.popExit without its seek (NavHost with popExitTransition = { ExitTransition.None })
+ *      → red “mid-swipe the page below shows”
+ *   B  the sheet's onDismissRequest called on onBackStarted → red “a cancelled swipe keeps the sheet”
  */
 @RunWith(AndroidJUnit4::class)
 class BackGestureOnTheDeviceTest {
@@ -78,5 +93,74 @@ class BackGestureOnTheDeviceTest {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
         assertEquals("then back leaves the list", 1, left)
+    }
+
+    @Test
+    fun backSwipeOnAPagePreviewsTheOneBelowAndLeavesIt() {
+        lateinit var nav: NavHostController
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                Surface {
+                    nav = rememberNavController()
+                    NavHost(
+                        nav,
+                        startDestination = "list",
+                        enterTransition = AppTransitions.enter,
+                        exitTransition = AppTransitions.exit,
+                        popEnterTransition = AppTransitions.popEnter,
+                        popExitTransition = AppTransitions.popExit,
+                    ) {
+                        composable("list") { Text("Liste") }
+                        composable("detail") { Text("Detail") }
+                    }
+                }
+            }
+        }
+        compose.runOnUiThread { nav.navigate("detail") }
+        compose.waitForIdle()
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 900f, 0f, BackEventCompat.EDGE_LEFT)) }
+        compose.waitForIdle()
+        compose.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(300f, 900f, 0.5f, BackEventCompat.EDGE_LEFT)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Liste").assertExists("mid-swipe the page below shows")
+        compose.runOnUiThread { dispatcher.dispatchOnBackCancelled() }
+        compose.waitForIdle()
+        assertEquals("a cancelled swipe keeps the page", "detail", nav.currentDestination?.route)
+        swipeOn(dispatcher, finish = true)
+        assertEquals("a finished swipe leaves the page", "list", nav.currentDestination?.route)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun backSwipeOnASheetKeepsItWhenCancelledAndClosesItWhenFinished() {
+        var sheet by mutableStateOf(true)
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                Surface {
+                    Text("Liste")
+                    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }) { Text("Filter") }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        swipeOn(dispatcher, finish = false)
+        assertEquals("a cancelled swipe keeps the sheet", true, sheet)
+        swipeOn(dispatcher, finish = true)
+        assertEquals("a finished swipe closes the sheet", false, sheet)
+    }
+
+    /** As [swipe], on [dispatcher]; a sheet's window takes the gesture through the activity's dispatcher too. */
+    private fun swipeOn(dispatcher: androidx.activity.OnBackPressedDispatcher, finish: Boolean) {
+        fun send(event: () -> Unit) {
+            compose.runOnUiThread(event)
+            compose.waitForIdle()
+        }
+        send { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 900f, 0f, BackEventCompat.EDGE_LEFT)) }
+        for (step in 1..5) {
+            send { dispatcher.dispatchOnBackProgressed(BackEventCompat(step * 60f, 900f, step * 0.15f, BackEventCompat.EDGE_LEFT)) }
+        }
+        send { if (finish) dispatcher.onBackPressed() else dispatcher.dispatchOnBackCancelled() }
     }
 }
