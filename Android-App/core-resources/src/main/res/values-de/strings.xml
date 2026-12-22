@@ -1382,6 +1382,8 @@
         <item quantity="other">In der Sammlung, %1$s Exemplare</item>
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
+    <string name="about_data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</string>
+    <string name="about_trademark">LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.</string>
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">

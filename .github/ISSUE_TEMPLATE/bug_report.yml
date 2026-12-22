@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Issues may be written in English or German.
+        **Security problems do not belong here**: use Private Vulnerability Reporting (SECURITY.md).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Web app / server
+        - Android app
+        - Operation (Docker, Caddy, backup, scripts)
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Server version (Settings → More shows it to admins, or `GET /api/v2/health` as admin), image digest or commit; app version from the Play Store.
+      placeholder: "1.0.0 / sha-1a2b3c4 / android-v2026.12.10.3"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Host (e.g. Raspberry Pi 4, x86 NAS), Docker version; for the app the Android version and device.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines (`docker compose logs app jobs`). Remove passwords, tokens, card numbers and e-mail addresses first.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: The report contains no secrets or personal data.
+          required: true

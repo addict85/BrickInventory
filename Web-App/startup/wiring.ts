@@ -146,7 +146,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
   const externalSources = createForeignSources(
-    { db, clock, settings, jobQueue, jobState, spare: sources },
+    { db, clock, settings, jobQueue, jobState, spare: sources, legoComRequests: () => config.legoComRequests },
     show('externalSources'),
   );
   const { images, imageMisses } = createImages(

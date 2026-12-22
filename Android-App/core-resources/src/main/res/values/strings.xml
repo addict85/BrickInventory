@@ -1406,6 +1406,8 @@
         <item quantity="other">In the collection, %1$s copies</item>
     </plurals>
     <string name="source_code">Source code (AGPL-3.0)</string>
+    <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset and BrickLink, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
+    <string name="about_trademark">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.</string>
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>

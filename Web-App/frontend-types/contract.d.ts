@@ -666,6 +666,7 @@ export type ErrorCode =
   | 'balance_pin_missing'
   | 'balance_interval'
   | 'balance_bot_protection'
+  | 'balance_lookup_off'
   | 'balance_failed'
   | 'balance_country_invalid'
   | 'wanted_number_unknown'

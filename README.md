@@ -12,6 +12,7 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 [![Android-App](https://github.com/addict85/BrickInventory/actions/workflows/android.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/android.yml)
 [![Web-App](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/addict85/BrickInventory/badge)](https://scorecard.dev/viewer/?uri=github.com/addict85/BrickInventory)
 
 </div>
 
@@ -88,7 +89,9 @@ abgeleitet.</td>
 ## Schnellstart
 
 Der einfachste Weg ist Docker mit Compose. PostgreSQL und Caddy (HTTPS) kommen
-mit; die App selbst veröffentlicht keinen Port. Alles im Ordner `Web-App/`:
+mit; die App selbst veröffentlicht keinen Port. Systemanforderungen (RAM, Disk, CPU,
+Plattformen): [`Web-App/docs/ops/REQUIREMENTS.md`](Web-App/docs/ops/REQUIREMENTS.md).
+Alles im Ordner `Web-App/`:
 
 ```bash
 git clone https://github.com/addict85/BrickInventory.git
@@ -286,3 +289,12 @@ ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`
 Beiträge mit Sign-off nach dem Developer Certificate of Origin:
 [`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich melden:
 [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Marken und Datenquellen / Trademarks and data sources
+
+LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
+Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
+API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
+what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).

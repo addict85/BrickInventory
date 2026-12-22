@@ -1,0 +1,36 @@
+# Developer Certificate of Origin: every commit of a pull request is signed off (CONTRIBUTING.md).
+# The check script comes from the base branch, so a pull request cannot loosen its own check;
+# only the pull request that adds the script runs its own copy.
+name: DCO
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: dco-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sign-off:
+    name: Sign-off (DCO)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Sign-off jedes Commits prüfen
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          script="$RUNNER_TEMP/dco-check.js"
+          git show "$BASE_SHA:.github/scripts/dco-check.js" > "$script" 2>/dev/null \
+            || cp .github/scripts/dco-check.js "$script"
+          node "$script" "$BASE_SHA" "$HEAD_SHA"

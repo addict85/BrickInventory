@@ -81,7 +81,8 @@ Vor einem Pull-Request laufen dieselben Prüfungen wie in der CI:
 
 ## Regeln für Code
 
-Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md); kurz:
+Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md), auf Englisch in
+[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); kurz:
 
 - **Sprache:** Bezeichner, Kommentare, Testnamen, Datei- und Schemanamen auf Englisch;
   Commit-Nachrichten und Oberflächentexte auf Deutsch (Schweizer Schreibweise, «»).
@@ -134,3 +135,10 @@ Die CI (`.github/workflows/counterchecks.yml`) prüft die Regel bei jedem Pull-R
 Patches der berührten Tests aus; nachts laufen alle Patches. Der Altbestand ist noch nicht
 vollständig abgedeckt: belegt sind zuerst `core-security`, Teile von `core-data-sync` und
 `Web-App/test/security`. Wer einen Test anfasst, legt für ihn mindestens einen Patch an.
+
+## Weiteres / More
+
+*English:* [`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md) (rules),
+[`docs/CONTRIBUTOR-QUICKSTART.md`](docs/CONTRIBUTOR-QUICKSTART.md) (first green test),
+[`docs/CODEBASE-MAP.md`](docs/CODEBASE-MAP.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
+[`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md).
