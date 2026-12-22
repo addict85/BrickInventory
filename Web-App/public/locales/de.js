@@ -627,7 +627,8 @@ window.I18N_DE = {
   'detail.alert_armed': 'aktiv',
   'detail.alert_fired': 'gemeldet — wieder aktiv, sobald der Preis zurückkehrt',
   'detail.alert_no_access': 'Ohne BrickLink-Zugang kommen keine Marktpreise, deshalb kann ein Preisalarm nie auslösen.',
-  'detail.alert_unavailable': 'nicht verfügbar',
+  'detail.alert_unavailable': 'nicht verfügbar – BrickLink-Zugang fehlt, aufklappen zum Eintragen',
+  'detail.alert_unavailable_ask': 'nicht verfügbar – BrickLink-Zugang fehlt, Administrator fragen',
   'detail.storage_ph': 'z. B. Kiste 3',
   'detail.storage_none': 'Kein Lagerort',
   'detail.storage_new': '＋ neuer Lagerort …',
@@ -1127,7 +1128,7 @@ window.I18N_DE = {
   'col.part_nr': 'Teilenr.',
   'col.sets': 'Sets',
   'common.cancel': 'Abbrechen',
-  'chart.offline': 'Nicht verfügbar – offline',
+  'chart.offline': 'Nicht verfügbar – offline. Wieder online das Fenster neu öffnen.',
   'chart.unavailable': 'Diagramm nicht verfügbar',
   'finance.chart.loading': 'Laden…',
   'monitor.sub.imgs_cached': 'Alle {n} Bilder gespeichert',
@@ -1349,7 +1350,8 @@ window.I18N_DE = {
   'gallery.add.scan_stop': 'Scannen beenden',
   'gallery.add.scan_unknown': 'Zum Barcode {code} ist kein Set bekannt. Bitte die Setnummer eintippen.',
   'gallery.add.scan_uncertain': 'Set {num} ist nur eine Vermutung zum Barcode — bitte prüfen.',
-  'gallery.add.scan_no_camera': 'Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert.',
+  'gallery.add.scan_no_camera':
+    'Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert. Setnummer von Hand eingeben oder den Kamerazugriff in den Browser-Einstellungen erlauben.',
   'gallery.add.unreachable':
     'Set {num} lässt sich gerade nicht prüfen, weil Rebrickable nicht erreichbar ist. Du kannst es trotzdem anlegen — Name und Bild kommen nach.',
   'gallery.add.throttled':

@@ -598,7 +598,8 @@ window.I18N_IT = {
   'detail.alert_fired': 'inviato — di nuovo attivo non appena il prezzo torna indietro',
   'detail.alert_no_access':
     'Senza accesso BrickLink non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare.',
-  'detail.alert_unavailable': 'non disponibile',
+  'detail.alert_unavailable': 'non disponibile – manca l’accesso BrickLink, espandi per inserirlo',
+  'detail.alert_unavailable_ask': 'non disponibile – manca l’accesso BrickLink, chiedi all’amministratore',
   'detail.storage_ph': 'ad es. scatola 3',
   'detail.storage_none': 'Nessuna ubicazione',
   'detail.storage_new': '＋ nuova ubicazione …',
@@ -1092,7 +1093,7 @@ window.I18N_IT = {
   'col.part_nr': 'N. pezzo',
   'col.sets': 'Set',
   'common.cancel': 'Annulla',
-  'chart.offline': 'Non disponibile – offline',
+  'chart.offline': 'Non disponibile – offline. Riapri la finestra quando sei di nuovo online.',
   'chart.unavailable': 'Grafico non disponibile',
   'finance.chart.loading': 'Caricamento…',
   'monitor.sub.imgs_cached': 'Tutte le {n} immagini in cache',
@@ -1312,7 +1313,8 @@ window.I18N_IT = {
   'gallery.add.scan_stop': 'Interrompi scansione',
   'gallery.add.scan_unknown': 'Per il codice a barre {code} non è noto alcun set. Digita il numero del set.',
   'gallery.add.scan_uncertain': 'Il set {num} è solo un’ipotesi per il codice a barre — controlla.',
-  'gallery.add.scan_no_camera': 'La fotocamera non è disponibile o l’accesso è stato negato.',
+  'gallery.add.scan_no_camera':
+    'La fotocamera non è disponibile o l’accesso è stato negato. Inserisci il numero del set a mano o consenti la fotocamera nelle impostazioni del browser.',
   'gallery.add.unreachable':
     'Il set {num} non può essere verificato al momento perché Rebrickable non è raggiungibile. Puoi aggiungerlo comunque — nome e immagine seguiranno.',
   'gallery.add.throttled':

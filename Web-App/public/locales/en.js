@@ -620,7 +620,8 @@ window.I18N_EN = {
   'detail.alert_armed': 'active',
   'detail.alert_fired': 'sent — active again once the price moves back',
   'detail.alert_no_access': 'Without BrickLink access no market prices arrive, so a price alert can never go off.',
-  'detail.alert_unavailable': 'not available',
+  'detail.alert_unavailable': 'not available – BrickLink access missing, expand to enter it',
+  'detail.alert_unavailable_ask': 'not available – BrickLink access missing, ask the administrator',
   'detail.storage_ph': 'e.g. box 3',
   'detail.storage_none': 'No location',
   'detail.storage_new': '＋ new location …',
@@ -1112,7 +1113,7 @@ window.I18N_EN = {
   'col.part_nr': 'Part no.',
   'col.sets': 'Sets',
   'common.cancel': 'Cancel',
-  'chart.offline': 'Not available – offline',
+  'chart.offline': 'Not available – offline. Reopen the window once you are back online.',
   'chart.unavailable': 'Chart not available',
   'finance.chart.loading': 'Loading…',
   'monitor.sub.imgs_cached': 'All {n} images cached',
@@ -1331,7 +1332,8 @@ window.I18N_EN = {
   'gallery.add.scan_stop': 'Stop scanning',
   'gallery.add.scan_unknown': 'No set is known for barcode {code}. Please type the set number.',
   'gallery.add.scan_uncertain': 'Set {num} is only a guess for the barcode — please check.',
-  'gallery.add.scan_no_camera': 'The camera is not available or access was denied.',
+  'gallery.add.scan_no_camera':
+    'The camera is not available or access was denied. Type the set number by hand or allow camera access in the browser settings.',
   'gallery.add.unreachable':
     'Set {num} cannot be checked right now because Rebrickable is unreachable. You can still add it — name and image follow.',
   'gallery.add.throttled':
