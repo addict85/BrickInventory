@@ -7,15 +7,16 @@
  * Counter-checks (measured 07.12.2026, each alone):
  *   A  `r.conclusion !== 'success'` dropped from the loop → red „a newer failed run does not push out …“
  *   B  `latest.has(r.id) ||` removed → red „only the newest successful run …“ and others
- *   C  the FAILED_MAX_AGE_MS check removed → red „a failed run stays one day …“
+ *   C  the FAILED_MAX_AGE_MS check removed → red „a failed or cancelled run stays one day …“
  *   D  the tagRun check removed → red „a tag's newest successful build …“ and „the security run …“
  *   E  `r.status === 'completed' &&` removed → red „a running or waiting run is never deleted“
  *   F  `kept(r) ||` removed → red „real release and publish runs are never deleted …“
  *   G  newest chosen by id only → red „the later created run stays …“
  *   H  the `head_branch === 'main'` line removed → red „main's newest successful run stays …“
- *   I  `!noise(r) &&` removed → red „a failed run stays one day …“ and “real release and publish runs are never deleted, however old; their skipped ones are”
+ *   I  `!noise(r) &&` removed → red „a failed or cancelled run stays one day …“ and “real release and publish runs are never deleted, however old; their skipped ones are”
  *   J  the `tagged.has(r.head_sha)` line removed → red „the security run of a tagged commit …“
  *   K  (21.12.2026) the `openHeads.has(r.head_sha)` line removed → red „an open pull request's head …“
+ *   L  (22.12.2026) `|| r.conclusion === 'cancelled'` back in `noise` → red „a failed or cancelled run stays one day …“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -66,15 +67,16 @@ test('a newer failed run does not push out the last successful one', () => {
   assert.deepEqual(deletable(runs).sort(), [1]);
 });
 
-test('a failed run stays one day, then goes; skipped and cancelled runs go at once', () => {
+test('a failed or cancelled run stays one day, then goes; skipped runs go at once', () => {
   const runs = [
     run(1, 10, 'main', '2026-11-29T06:00:00Z'),
     run(2, 10, 'main', '2026-11-29T08:00:00Z', 'completed', 'failure'),
     run(3, 10, 'main', '2026-11-28T06:00:00Z', 'completed', 'failure'),
     run(4, 10, 'main', '2026-11-29T09:00:00Z', 'completed', 'cancelled'),
     run(5, 10, 'main', '2026-11-29T10:00:00Z', 'completed', 'skipped'),
+    run(6, 10, 'main', '2026-11-28T09:00:00Z', 'completed', 'cancelled'),
   ];
-  assert.deepEqual(deletable(runs).sort(), [3, 4, 5]);
+  assert.deepEqual(deletable(runs).sort(), [3, 5, 6]);
 });
 
 test("the security run of a tagged commit stays with the tag's build", () => {

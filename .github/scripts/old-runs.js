@@ -10,9 +10,9 @@
 /**
  * Runs to delete: per workflow only the newest successful run stays, the owner wants a short list.
  * The newest successful run on main stays as well: a Docker publish by hand needs main's green CI
- * run, and a run on another branch must not push it out. A failed run stays one day, so its log
- * can still be read; skipped and cancelled runs go at once, whatever workflow (every Android build
- * starts a release run that skips). The newest successful build of an android-v… tag, and each
+ * run, and a run on another branch must not push it out. A failed or cancelled run stays one day, so
+ * its log can still be read (a job past its time limit ends as cancelled); skipped runs go at once,
+ * whatever workflow (every Android build starts a release run that skips). The newest successful build of an android-v… tag, and each
  * workflow's newest successful run on that tag's commit (the release reads its security run),
  * stay seven days. Running or waiting runs are never touched, and neither are the real runs of
  * the release and publish workflows (KEPT_WORKFLOWS). The newest successful run of each workflow
@@ -42,7 +42,7 @@ function deletable(runs, now = Date.now(), openHeads = new Set()) {
   const latest = held('latest\u0000');
   const tagRun = held('tag\u0000');
   const age = r => now - Date.parse(r.created_at);
-  const noise = r => r.conclusion === 'skipped' || r.conclusion === 'cancelled';
+  const noise = r => r.conclusion === 'skipped';
   const stays = r =>
     !noise(r) &&
     (kept(r) ||
