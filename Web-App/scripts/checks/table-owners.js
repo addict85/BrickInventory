@@ -73,6 +73,8 @@ const OWNERS = {
     'set_valuation',
   ],
   'src/inventory': [
+    'list_changes',
+    'list_changes_global',
     'minifig_acquisitions',
     'minifigs',
     'trash',
