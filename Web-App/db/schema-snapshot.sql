@@ -335,6 +335,7 @@ CREATE TABLE import_journal (
   CONSTRAINT import_journal_source CHECK ((source = ANY (ARRAY['parts_csv'::text, 'minifigs_csv'::text, 'wanted_csv'::text, 'alerts_csv'::text]))),
   CONSTRAINT import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE INDEX import_journal_owner ON import_journal USING btree (owner_id);
 CREATE INDEX import_journal_run ON import_journal USING btree (user_id, run_id);
 ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;

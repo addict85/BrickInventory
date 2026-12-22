@@ -111,7 +111,7 @@ export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: strin
   const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
   if (!open.length) return;
   // The query lives in src/catalog/bricklink/blMapping.ts.
-  const found = await k.bricklink.blFetchNumbers('part', open);
+  const found = new Map(await k.bricklink.blFetchNumbers('part', open));
   for (const n of open) {
     const bl = found.get(n);
     if (bl != null) blPart(k).remember(n, bl);
