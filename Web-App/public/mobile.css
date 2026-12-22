@@ -593,15 +593,13 @@
    a floating button, import an overflow menu next to the title, figures and filters one line each. */
 @media (max-width: 640px) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) { position: relative; }
-  /* The title is as high as the button next to it: the subtitle only starts below. */
+  /* Every page names itself where the eye lands first; the switch below says which part of the collection
+     it is, but a switch is no heading. The title shares its line with the import button at the top right. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph > div:first-child { flex: 1 1 100%; min-width: 0; }
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { padding-right: 52px; min-height: 44px; }
-  /* The Sets/Parts/Minifigs switch is the visible heading here (aria-current); the title stays for screen
-     readers. Two header lines pushed the first card below 40 % of the height. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { position: absolute; opacity: 0; pointer-events: none; }
-  /* Absolutely positioned it would take the width of its longest word, which widened the window at 200 %. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { left: 0; right: 0; overflow: hidden; }
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph :is(.ptitle-sub, .breadcrumb) { display: none; }
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: auto; flex: 1 1 auto; margin-right: 52px; }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: 100%; flex: 1 1 100%; }
   .capture-bar { margin: 0; position: static; }
   .capture-bar .import-menu { position: absolute; top: 0; right: 0; flex: none; }
   .capture-bar .import-menu > summary { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
