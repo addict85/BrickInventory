@@ -76,6 +76,8 @@ class StatusAnnouncementTest {
         compose.setContent { BrickInventoryManagerTheme { OutboxBar(count = count, onShow = {}) } }
         compose.mainClock.autoAdvance = false
         count = 0
+        // A write from the test thread reaches the composition once the snapshot is applied; the clock stays put.
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(100)
         val sent = context.getString(R.string.outbox_sent)
         assertEquals("all sent is announced", LiveRegionMode.Polite, liveRegion(sent))

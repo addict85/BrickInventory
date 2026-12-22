@@ -84,6 +84,9 @@ class AndroidUnittestConvention : Plugin<Project> {
                 // Google copy of Central as the build, since Central answers CI runners with 429.
                 test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
                 test.systemProperty("robolectric.dependency.repo.id", "CentralMirror")
+                // The accessibility checks of every screen test draw the window to measure contrast; the legacy
+                // shadows hand out no bitmap to draw into.
+                test.systemProperty("robolectric.graphicsMode", "NATIVE")
             }
             target.group("testImplementation", "unit.tests")
         }

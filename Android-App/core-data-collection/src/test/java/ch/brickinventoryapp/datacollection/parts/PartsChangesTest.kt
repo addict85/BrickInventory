@@ -37,12 +37,13 @@ class PartsChangesTest {
     private var replaces = 0
     private val stock = object : LocalInventory by inner {
         override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) {
-            upserts++
+            if (kind == StockKind.PARTS) upserts++
             inner.upsertOne(area, kind, key, row, replaces, state)
         }
 
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {
-            replaces++
+            // The manual parts list (its own slot, a few rows) is fetched whole beside it on every refresh.
+            if (kind == StockKind.PARTS) replaces++
             inner.replace(area, kind, rows, state)
         }
     }

@@ -8,6 +8,7 @@ import ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.datasync.services.service.CsvImportWorker
 import ch.brickinventoryapp.datasync.services.service.PartListsCleaner
 import ch.brickinventoryapp.datasync.services.service.PdfExportWorker
+import ch.brickinventoryapp.resources.log.AppLog
 
 /**
  * WorkManager stores the worker's class name with every job, the periodic price alert included. Jobs written
@@ -17,10 +18,17 @@ import ch.brickinventoryapp.datasync.services.service.PdfExportWorker
 internal class RenamedWorkerFactory(private val delegate: WorkerFactory) : WorkerFactory() {
     override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker? {
         val current = RENAMED_WORKERS[workerClassName] ?: return delegate.createWorker(appContext, workerClassName, workerParameters)
-        return delegate.createWorker(appContext, current, workerParameters)
-            ?: Class.forName(current).asSubclass(ListenableWorker::class.java)
-                .getDeclaredConstructor(Context::class.java, WorkerParameters::class.java)
-                .newInstance(appContext, workerParameters)
+        return delegate.createWorker(appContext, current, workerParameters) ?: byReflection(appContext, current, workerParameters)
+    }
+
+    /** Like WorkManager's fallback: a worker without the plain constructor is logged and skipped, never thrown. */
+    private fun byReflection(appContext: Context, name: String, parameters: WorkerParameters): ListenableWorker? = try {
+        Class.forName(name).asSubclass(ListenableWorker::class.java)
+            .getDeclaredConstructor(Context::class.java, WorkerParameters::class.java)
+            .newInstance(appContext, parameters)
+    } catch (e: ReflectiveOperationException) {
+        AppLog.warning("RenamedWorkerFactory", "Could not build $name", e)
+        null
     }
 }
 

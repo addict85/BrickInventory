@@ -1112,7 +1112,7 @@
     <string name="cert_trust">Considera attendibile questo certificato</string>
     <string name="cert_trust_new">Accetta il nuovo certificato</string>
     <string name="cert_title_key_new">Il server ha un nuovo certificato</string>
-    <string name="cert_text_key_new">%1$s mostra una nuova chiave del server che il server non ha annunciato prima; non è stato inviato nulla. Un cambio annunciato passa senza domanda. Senza annuncio può essere un rinnovo – oppure risponde qualcun altro. Confermala quindi con un nuovo codice QR dall’interfaccia web.</string>
+    <string name="cert_text_key_new">%1$s mostra una nuova chiave del server non annunciata; non è stato inviato nulla. Confermala con un nuovo codice QR dall’interfaccia web.</string>
     <string name="cert_user_ca">Usa invece un’autorità installata su questo dispositivo</string>
     <string name="cert_changed_input">Nella web app, menu sotto il tuo nome → App Android → Certificato del server mostra il «Codice di controllo per l’app» (32 caratteri in blocchi di quattro, ad es. 3FA2 81C0 …). Digitalo qui; gli spazi non contano.</string>
     <string name="cert_key_new_input">Senza fotocamera: nei dettagli del certificato di questa pagina, il browser del tuo computer mostra la «Chiave pubblica (SHA-256)» del certificato più in basso (quello del server). Digita qui gli ultimi 32 caratteri; due punti e spazi non contano.</string>

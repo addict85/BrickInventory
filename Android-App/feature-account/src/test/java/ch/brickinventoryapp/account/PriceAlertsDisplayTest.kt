@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
@@ -155,6 +156,8 @@ class PriceAlertsDisplayTest {
         assertEquals("a tap on the bin already deletes", emptyList<String>(), requests("DELETE"))
         compose.onNodeWithText(ctx.getString(R.string.alerts_deleted, "Millennium Falcon")).fetchSemanticsNode()
         host.currentSnackbarData?.dismiss()
+        // The snackbar's end reaches UndoMessage on the composition's clock, not on the main looper alone.
+        compose.waitForIdle()
         wait("delete") { requests("DELETE").isNotEmpty() }
         assertTrue(requests("DELETE").single().startsWith("DELETE /api/v2/sets/75192-1/alert"))
     }
@@ -239,7 +242,7 @@ class PriceAlertsDisplayTest {
             all[all.fetchSemanticsNodes().size - 1]
         }
         field(R.string.gallery_set_number).performTextReplacement("10294")
-        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performClick()
+        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         field(R.string.alerts_threshold).assertIsFocused()
         val error = field(R.string.alerts_threshold).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)

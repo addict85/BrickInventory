@@ -6,7 +6,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -70,18 +74,21 @@ class RecoveryCodesExportTest {
     private fun showSettings() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SecondFactorCard(
-                    uiState.value,
-                    onSetUp = {},
-                    onConfirm = {},
-                    onNewCodes = {},
-                    onTurnOff = {},
-                    onBack = {
-                        cleared++
-                        uiState.value = SecondFactorUiState(active = true)
-                    },
-                    guard = { _, then -> then() },
-                )
+                // In a scrolling column as on the settings page, where the save button may sit below the fold.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SecondFactorCard(
+                        uiState.value,
+                        onSetUp = {},
+                        onConfirm = {},
+                        onNewCodes = {},
+                        onTurnOff = {},
+                        onBack = {
+                            cleared++
+                            uiState.value = SecondFactorUiState(active = true)
+                        },
+                        guard = { _, then -> then() },
+                    )
+                }
             }
         }
         compose.waitForIdle()

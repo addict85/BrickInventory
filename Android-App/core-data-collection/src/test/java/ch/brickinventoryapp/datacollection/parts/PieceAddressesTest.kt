@@ -54,7 +54,7 @@ class PieceAddressesTest {
         bodies["/api/v2/minifigs/manual"] = """{"success":true,"figs":[{"fig_number":"sw0001","quantity":1,"user_id":3,"version":"v1"}]}"""
         bodies["/api/v2/minifigs/sw0001"] = """{"success":true,"version":"v2"}"""
         assertTrue(figures.refreshMinifigs() is Outcome.Success)
-        assertTrue(paths.requests.containsAll(listOf("GET /api/v2/minifigs?source=set", "GET /api/v2/minifigs/manual")))
+        assertTrue(paths.requests.containsAll(listOf("GET /api/v2/minifigs?source=set&changes=1", "GET /api/v2/minifigs/manual")))
         assertEquals(emptyList<Any>(), figures.observeMinifigs("").first().list)
 
         assertTrue(figures.updateMinifig("sw0001", 3, Money(5000), null, Condition.USED, owner = 3) is Outcome.Success)
