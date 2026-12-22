@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificateCodeTest.kt
+Breaks: parse() accepts fewer than 64 hex digits
+Red: a shortened code is not a code
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+index 1666263e..c52cbf7a 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+@@ -77,7 +77,7 @@ internal object CertificateCode {
+         val parts = versionAndHash(payload) ?: return null
+         if (!parts[0].equals(VERSION, ignoreCase = true) || !parts[1].equals(HASH, ignoreCase = true)) return null
+         val hex = parts[2].filterNot { it == ':' || it.isWhitespace() }.lowercase()
+-        return hex.takeIf { it.length == HASH_BYTES * 2 && it.all { c -> c in "0123456789abcdef" } }
++        return hex.takeIf { it.length >= 24 && it.length % 2 == 0 && it.all { c -> c in "0123456789abcdef" } }
+     }
+ 
+     private fun versionAndHash(payload: String?): List<String>? {

@@ -30,11 +30,11 @@ import org.junit.Test
  * holds behind a „later“, conflicts and retryable refusals are held, the account must not change
  * mid-run. Runs under pitest (core-data-sync).
  *
- * Counter-checks (run locally, each on its own):
- *   `affected += p.editing.kind` after Accepted removed → red “accepted items leave in order”
- *   `if (store.area() != area)` check removed → red “an account switch stops the run before the next send”
- *   `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
- *   `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
+ * Counter-checks (each on its own):
+ *   A  `affected += p.editing.kind` after Accepted removed → red “accepted items leave in order”
+ *   B  `if (store.area() != area)` check removed → red “an account switch stops the run before the next send”
+ *   C  `code in RETRYABLE` → `code !in RETRYABLE` → red “a refusal another attempt may overcome is held, a final one not”
+ *   D  `p.attempts + 1 < MAX_ATTEMPTS` → `p.attempts < MAX_ATTEMPTS` → red “after the last attempt the item is discarded and held”
  *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)

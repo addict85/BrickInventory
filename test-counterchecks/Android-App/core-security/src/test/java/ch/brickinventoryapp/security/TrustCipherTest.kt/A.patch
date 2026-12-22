@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustCipherTest.kt
+Breaks: name() encodes the binding itself instead of its HMAC
+Red: a name does not reveal the server and stays the same
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
+index f6d02ead..65185a1d 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt
+@@ -34,7 +34,7 @@ public class TrustCipher(
+         val base = trust()
+         val nameKey = try { hmac(base, NAMES) } finally { base.fill(0) }
+         try {
+-            Base64.getUrlEncoder().withoutPadding().encodeToString(hmac(nameKey, binding)).take(NAME_LENGTH)
++            Base64.getUrlEncoder().withoutPadding().encodeToString(binding.toByteArray()).take(NAME_LENGTH)
+         } finally {
+             nameKey.fill(0)
+         }

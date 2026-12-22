@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/EncryptedFileFormatTest.kt
+Breaks: encrypt() throws the cipher's own exception instead of an IOException
+Red: a locked key fails as IOException
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+index b8aab24f..6a7b3a4c 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+@@ -152,7 +152,7 @@ public class EncryptedFileSystem(
+     /** OkHttp only catches IOException; a locked Keystore should not abort the fetch. */
+     private fun encrypt(clear: ByteArray, binding: String): ByteArray =
+         catchUnlessCancelled { cipher.encrypt(clear, binding) }
+-            .getOrElse { throw it as? IOException ?: IOException("not encrypted: $binding", it) }
++            .getOrElse { throw it }
+ 
+     public companion object {
+         /** Prefix of hashed names; whatever lies in the hashed folder without it is from before. */

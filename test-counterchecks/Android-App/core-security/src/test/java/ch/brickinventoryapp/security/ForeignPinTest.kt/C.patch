@@ -1,0 +1,14 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ForeignPinTest.kt
+Breaks: with a confirmed pin the system roots count as well
+Red: another root does not replace it
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
+index d84dfb5c..93d112a2 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
+@@ -9,4 +9,4 @@ import ch.brickinventoryapp.model.trust.Transcript
+  */
+ public fun foreignPinCounts(fingerprint: String, confirmed: String?, systemRoots: SystemRoots, typed: String? = null): Boolean =
+     Transcript.confirmed(typed, fingerprint) ||
+-        if (confirmed != null) confirmed == fingerprint else systemRoots.contains(fingerprint)
++        confirmed == fingerprint || systemRoots.contains(fingerprint)

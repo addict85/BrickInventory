@@ -88,9 +88,49 @@ Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md); kurz:
 - **Kommentare** sagen in zwei bis fünf Zeilen, *warum* der Code so ist; die Geschichte
   einer Änderung gehört in die Commit-Nachricht.
 - **Tests** prüfen Verhalten, nicht Quelltext, und nennen im Kopf ihre **Gegenprobe**: was
-  absichtlich kaputt gemacht wurde und welcher Test dann rot war.
+  absichtlich kaputt gemacht wurde und welcher Test dann rot war (siehe unten).
 - **Struktur** prüfen Werkzeuge (Biome mit `Web-App/biome/*.grit`, dependency-cruiser,
   detekt, Lint, `moduleEdgesCheck`); eine neue Regel gehört dorthin.
 - Sicherheitsrelevante Entscheide und Restrisiken stehen in
   [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); eine Änderung daran gehört in denselben
   Pull-Request.
+
+## Gegenproben als Patches
+
+Eine Gegenprobe ist erst belegt, wenn sie als Patch vorliegt und eine Maschine sie rot sieht.
+Für beide Apps gilt dieselbe Ablage:
+
+```
+test-counterchecks/<Pfad der Testdatei ab Repo-Wurzel>/<Buchstabe>.patch
+```
+
+zum Beispiel `test-counterchecks/Web-App/test/security/hsts.test.js/A.patch` oder
+`test-counterchecks/Android-App/core-security/src/test/java/…/StrictLockTest.kt/C.patch`. Der
+Buchstabe steht im Kopf der Testdatei bei derselben Gegenprobe. Vor dem Diff stehen zwei Felder:
+
+```
+Breaks: was der Patch kaputt macht (eine Zeile)
+Red: Name des Tests, der rot werden muss (oder ein Teil davon, oder der Text seiner Meldung)
+```
+
+`Red:` darf mehrfach stehen. Der Patch ändert nur Code, nie die Testdatei. Erzeugen: die Stelle im
+Code kaputt machen, `git diff -- <Codedateien>` unter die beiden Felder schreiben, Code zurücksetzen.
+
+- `node tools/counterchecks/run.js [Pfad …]` wendet jeden gewählten Patch an, führt den Test aus
+  (Web: `scripts/test-run.js`, Android: `./gradlew :<modul>:testDebugUnitTest --tests …`), erwartet
+  die unter `Red:` genannten Tests rot und stellt den Stand wieder her. Vorher läuft der Test einmal
+  ohne Patch und muss grün sein. Ein Patch, der nicht mehr passt, ein Test, der grün bleibt, und ein
+  Kompilierfehler (kein Test lief) gelten als nicht belegt. `--app web|android` und `--changed <ref>`
+  grenzen die Auswahl ein.
+- `node tools/counterchecks/check.js --base <ref>` ist die Regel für Pull-Requests: Jede seit `<ref>`
+  neue oder geänderte Testdatei hat mindestens einen Patch (eine Änderung nur an Kommentarzeilen
+  zählt nicht), jeder Patch hat `Breaks:` und `Red:`, passt noch auf den Baum, und sein Buchstabe
+  steht im Testkopf; kein Patch überlebt seine Testdatei.
+- `node tools/counterchecks/stale-heads.js` findet Testköpfe, die Code nennen, den es nicht mehr gibt,
+  oder eine «Änderung» von `X` zu `X`. Namen aus Bibliotheken stehen in
+  `tools/counterchecks/foreign-names.txt`.
+
+Die CI (`.github/workflows/counterchecks.yml`) prüft die Regel bei jedem Pull-Request und führt die
+Patches der berührten Tests aus; nachts laufen alle Patches. Der Altbestand ist noch nicht
+vollständig abgedeckt: belegt sind zuerst `core-security`, Teile von `core-data-sync` und
+`Web-App/test/security`. Wer einen Test anfasst, legt für ihn mindestens einen Patch an.

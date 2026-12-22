@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/EncryptedFileFormatTest.kt
+Breaks: Inbox.next() without the upper bound on a section length
+Red: a broken section length is refused
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+index b8aab24f..369aecc1 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+@@ -129,7 +129,7 @@ public class EncryptedFileSystem(
+                 return false
+             }
+             val length = source.readInt()
+-            if (length <= 0 || length > SECTION + 64) throw IOException("unlesbarer Abschnitt in $binding")
++            if (length <= 0) throw IOException("unlesbarer Abschnitt in $binding")
+             val sentence = source.readByteArray(length.toLong())
+             val content = cipher.decrypt(sentence, "$binding@$situation")
+             if (content != null) {

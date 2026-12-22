@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/EncryptedFileFormatTest.kt
+Breaks: appendingSink() starts counting at 0 instead of the size on disk
+Red: appending behind a section boundary continues the file
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+index b8aab24f..023e2159 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+@@ -51,7 +51,7 @@ public class EncryptedFileSystem(
+ 
+     override fun appendingSink(file: Path, mustExist: Boolean): Sink {
+         val ab = delegate.metadataOrNull(jittered(file))?.size ?: 0L
+-        return Outbox(delegate.appendingSink(jittered(file), mustExist), binding(file), ab)
++        return Outbox(delegate.appendingSink(jittered(file), mustExist), binding(file), 0L + ab * 0)
+     }
+ 
+     // Random access would read ciphertext as content; OkHttp doesn't need it.
