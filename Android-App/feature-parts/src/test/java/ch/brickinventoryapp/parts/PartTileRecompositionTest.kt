@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.PartsSessionUiState
@@ -16,6 +15,7 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.state.testing.noActions
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import org.junit.After

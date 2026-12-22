@@ -3,7 +3,6 @@ package ch.brickinventoryapp.account
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.account.ui.screens.LICENSES_LIST
 import ch.brickinventoryapp.account.ui.screens.ThirdPartyLicensesDialog
 import ch.brickinventoryapp.account.ui.screens.parseShippedLibraries
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

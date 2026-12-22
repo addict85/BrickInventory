@@ -28,10 +28,8 @@ internal fun isShareLink(raw: String): Boolean = raw.regionMatches(0, SHARE_PREF
 /**
  * `brickinventory://share/<host[:port]>?h=<handoff>[&fp=<fp>]`, built by the web app's guest page. Never a plaintext
  * token (`t=`): a link passes through other apps and the clipboard, and the token would open the share for whoever
- * reads it. Strict, because the host becomes the server the app talks to: no user info, path or fragment, only
- * `h` and `fp`, each once.
- * A host on this device or a private network needs `fp`: any app could otherwise aim the guest at the router or
- * a local service, and the repository counts that root only once it is typed in (ShareRepository.pinPending).
+ * reads it. Strict, because the host becomes the server: only `h` and `fp`, each once. A local or private host
+ * needs `fp`, or any app could aim the guest at the router (the root counts once typed in, ShareRepository.pinPending).
  */
 internal fun parseShare(raw: String): AppLink.Share? {
     val rest = raw.substring(SHARE_PREFIX.length)

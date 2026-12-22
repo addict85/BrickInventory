@@ -147,18 +147,28 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
         "gallery" -> world.gallery().let { vm ->
             Shown(
                 { GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {}) },
-                vm::refresh, { vm.galleryState.value.fetch }, { vm.galleryState.value.offlineStatus != null },
+                vm::refresh,
+                { vm.galleryState.value.fetch },
+                { vm.galleryState.value.offlineStatus != null },
             )
         }
         "set-detail" -> world.setDetail().let { vm ->
             Shown(
                 {
                     SetDetailRoute(
-                        Examples.SET, vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules,
+                        Examples.SET,
+                        vm,
+                        serverUrl = "",
+                        imageLoader = images,
+                        onBack = {},
+                        onDelete = {},
+                        addresses = NetworkAddressRules,
                     )
                 },
                 // Without network a detail has nothing stored to fall back on: offline is its own error sentence.
-                vm::refresh, { vm.setDetailState.value.detailFetch }, { vm.setDetailState.value.detailFetch is Load.Failure },
+                vm::refresh,
+                { vm.setDetailState.value.detailFetch },
+                { vm.setDetailState.value.detailFetch is Load.Failure },
             )
         }
         "parts" -> world.parts().let { vm ->
@@ -174,7 +184,9 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
         "wanted" -> world.wantedList().let { vm ->
             Shown(
                 { WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules) },
-                vm::loadWanted, { vm.wantedState.value.fetch }, { vm.wantedState.value.offlineStatus != null },
+                vm::loadWanted,
+                { vm.wantedState.value.fetch },
+                { vm.wantedState.value.offlineStatus != null },
             )
         }
         "wanted-detail" -> world.wantedList().let { vm ->
@@ -183,12 +195,29 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
             Shown(
                 {
                     WantedItemDetailRoute(
-                        vm, CATALOG_SET, Condition.NEW, images, onBack = {}, addresses = NetworkAddressRules,
+                        vm,
+                        CATALOG_SET,
+                        Condition.NEW,
+                        images,
+                        onBack = {},
+                        addresses = NetworkAddressRules,
                     )
                 },
-                { vm.loadWantedItemDetail(CATALOG_SET) }, fetch, { fetch() is Load.Failure },
+                { vm.loadWantedItemDetail(CATALOG_SET) },
+                fetch,
+                { fetch() is Load.Failure },
             )
         }
+        "finances" -> world.finances().let { vm ->
+            Shown({ FinanceRoute(vm = vm, imageLoader = images) }, vm::loadValuation, { vm.financeState.value.valuationLoad }) {
+                vm.financeState.value.overviewStored
+            }
+        }
+        else -> catalogShown()
+    }
+
+    /** The catalog's pages, built from their module-internal ViewModels. */
+    private fun catalogShown(): Shown = when (target) {
         "catalog" -> catalogVm().let { vm ->
             val actions = vm as CatalogActions
             val state = vm.stateOf<CatalogUiState>("getState")
@@ -198,29 +227,32 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
                     CatalogScreen(shown, serverUrl = "", catalog = actions, imageLoader = images, onSetClick = {})
                 },
                 // Without a store the stored list cannot stand: offline is the error that says so.
-                actions::loadCatalogSets, { state.value.fetch }, { state.value.fetch is Load.Failure },
+                actions::loadCatalogSets,
+                { state.value.fetch },
+                { state.value.fetch is Load.Failure },
             )
         }
         "catalog-detail" -> catalogDetailVm().let { vm ->
             val detail = vm.stateOf<Load<CatalogDetailView>>("getDetail")
-            val again = { vm.javaClass.getMethod("retry").invoke(vm); Unit }
+            val again: () -> Unit = { vm.javaClass.getMethod("retry").invoke(vm) }
             Shown(
                 {
                     val loaded by detail.collectAsState()
                     CatalogDetailScreen(
-                        CATALOG_SET, loaded, images, serverUrl = "", actions = object : CatalogDetailActions {
+                        CATALOG_SET,
+                        loaded,
+                        images,
+                        serverUrl = "",
+                        actions = object : CatalogDetailActions {
                             override fun retry() = again()
                         },
                         addresses = NetworkAddressRules,
                     )
                 },
-                again, { detail.value }, { detail.value is Load.Failure },
+                again,
+                { detail.value },
+                { detail.value is Load.Failure },
             )
-        }
-        "finances" -> world.finances().let { vm ->
-            Shown({ FinanceRoute(vm = vm, imageLoader = images) }, vm::loadValuation, { vm.financeState.value.valuationLoad }) {
-                vm.financeState.value.overviewStored
-            }
         }
         else -> error("no destination $target")
     }
@@ -231,7 +263,12 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
         val t = world.t
         val type = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel")
         val vm = type.constructors.single().newInstance(
-            testCatalogRepository(t.api), t.messages, ContextTexts(ctx), tracking(), t.scrollMemory, SavedStateHandle(),
+            testCatalogRepository(t.api),
+            t.messages,
+            ContextTexts(ctx),
+            tracking(),
+            t.scrollMemory,
+            SavedStateHandle(),
         ) as ViewModel
         return t.track(vm).shown { it.stateOf<CatalogUiState>("getState") }
     }

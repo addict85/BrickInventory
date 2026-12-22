@@ -91,7 +91,6 @@ class TipTargetAndNameTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
     private val images = SampleImages.loader(ctx)

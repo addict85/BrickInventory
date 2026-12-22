@@ -39,7 +39,7 @@ class IncrementalListTest {
 
     private val items = Domain(
         StockKind.PARTS,
-        StoreShape(Item.serializer(), { it: Item -> it }, { it: Item -> it.also { decoded.incrementAndGet() } }),
+        StoreShape(Item.serializer(), { item: Item -> item }, { item: Item -> item.also { decoded.incrementAndGet() } }),
         { it.name },
     )
     private val byWeight = Comparator<Item> { a, b -> compared.incrementAndGet().let { a.weight.compareTo(b.weight) } }

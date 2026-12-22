@@ -58,7 +58,13 @@ class MainScreens(private val world: Examples.World, ctx: Context) {
         "set-detail" -> world.setDetail().let { vm ->
             MainScreen(name, { vm.setDetailState.value.let { it.setDetail != null && !it.priceFetch.loading } }) {
                 SetDetailRoute(
-                    Examples.SET, vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules,
+                    Examples.SET,
+                    vm,
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules,
                 )
             }
         }
@@ -68,6 +74,10 @@ class MainScreens(private val world: Examples.World, ctx: Context) {
         "figures" -> world.figures().also { it.loadMinifigs() }.let { vm ->
             MainScreen(name, { vm.minifigsState.value.minifigs.isNotEmpty() }) { MinifigsRoute(vm = vm, imageLoader = images) }
         }
+        else -> morePage(name)
+    }
+
+    private fun morePage(name: String): MainScreen = when (name) {
         "finances" -> world.finances().also { it.loadValuation() }.let { vm ->
             MainScreen(name, { vm.financeState.value.valuation != null }) { FinanceRoute(vm = vm, imageLoader = images) }
         }
@@ -76,6 +86,11 @@ class MainScreens(private val world: Examples.World, ctx: Context) {
                 WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
             }
         }
+        else -> fixedPage(name)
+    }
+
+    /** The pages that need no loaded data. */
+    private fun fixedPage(name: String): MainScreen = when (name) {
         "catalog" -> MainScreen(name, { true }) {
             val sets = (1..4).map {
                 CatalogSetView(setNumber = "1030$it-1", name = "Beispielset $it", year = 2020 + it, numParts = 500 * it)
@@ -92,7 +107,13 @@ class MainScreens(private val world: Examples.World, ctx: Context) {
         "settings" -> MainScreen(name, { true }) {
             SettingsScreen(
                 uiState = SettingsState(
-                    AppUiState(serverUrl = "https://brick.example.org"), "system", Design.CLASSIC, false, false, false, false,
+                    AppUiState(serverUrl = "https://brick.example.org"),
+                    "system",
+                    Design.CLASSIC,
+                    false,
+                    false,
+                    false,
+                    false,
                 ),
                 actions = noOp<SettingsActions>(),
                 appearance = noOp<AppearanceActions>(),

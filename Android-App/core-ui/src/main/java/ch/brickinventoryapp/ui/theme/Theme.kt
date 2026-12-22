@@ -326,8 +326,13 @@ internal fun systemStatusColors(theme: Design, dark: Boolean, scheme: ColorSchem
  */
 internal fun readableOn(status: StatusColors, scheme: ColorScheme): StatusColors {
     val surfaces = listOf(
-        scheme.surface, scheme.background, scheme.surfaceContainerLowest, scheme.surfaceContainerLow,
-        scheme.surfaceContainer, scheme.surfaceContainerHigh, scheme.surfaceContainerHighest,
+        scheme.surface,
+        scheme.background,
+        scheme.surfaceContainerLowest,
+        scheme.surfaceContainerLow,
+        scheme.surfaceContainer,
+        scheme.surfaceContainerHigh,
+        scheme.surfaceContainerHighest,
     )
     val away = if (scheme.surface.luminance() > HALF) Color.Black else Color.White
     fun reach(color: Color, target: Float): Color {

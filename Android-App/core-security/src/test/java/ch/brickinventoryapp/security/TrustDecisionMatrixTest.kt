@@ -209,7 +209,18 @@ class TrustDecisionMatrixTest {
             root: String = ROOT,
             leafPin: String? = null,
             announced: Set<String> = emptySet(),
-        ) = decideWithoutHost(pin, pin == ROOT, { fits }, { root }, LEAF, { leafPin }, ::family) { announced }
+        ) = decideWithoutHost(
+            object : HostlessFacts {
+                override val pin = pin
+                override val publicPin = pin == ROOT
+                override val leaf = LEAF
+                override fun fitsPin() = fits
+                override fun root() = root
+                override fun leafPin() = leafPin
+                override fun announcedLeaves() = announced
+                override fun sameOperator(a: String, b: String) = family(a, b)
+            },
+        )
         val table = listOf(
             Triple("hostless, no pin", hostless(null), TrustDecision.SystemOnly),
             Triple("hostless, private pin fits", hostless(OWN_CA, fits = true), TrustDecision.Trusted),

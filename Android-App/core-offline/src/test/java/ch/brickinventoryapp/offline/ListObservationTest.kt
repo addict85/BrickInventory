@@ -136,12 +136,12 @@ class ListObservationTest {
     @Test
     fun `a set is found by its year and its theme`() = runBlocking {
         store.adopt(Slots.SETS, listOf(set("1", year = 1990).copy(theme = "Castle"), set("2", year = null)))
-        assertEquals(listOf("1"), store.filter(Slots.SETS, FilterColumns(searchText = "castle"))!!.list.map { it.setNumber })
-        assertEquals(listOf("1"), store.filter(Slots.SETS, FilterColumns(searchText = "1990"))!!.list.map { it.setNumber })
+        assertEquals(listOf("1"), store.read(Slots.SETS, FilterColumns(searchText = "castle"))!!.list.map { it.setNumber })
+        assertEquals(listOf("1"), store.read(Slots.SETS, FilterColumns(searchText = "1990"))!!.list.map { it.setNumber })
         assertEquals(
             "no year counts as 0",
             listOf("2"),
-            store.filter(Slots.SETS, FilterColumns(searchText = "\n0"))!!.list.map { it.setNumber }
+            store.read(Slots.SETS, FilterColumns(searchText = "\n0"))!!.list.map { it.setNumber }
         )
     }
 

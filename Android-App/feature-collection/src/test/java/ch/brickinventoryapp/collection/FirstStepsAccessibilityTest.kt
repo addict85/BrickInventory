@@ -39,7 +39,6 @@ class FirstStepsAccessibilityTest {
 
     private val ctx get() = compose.activity
 
-
     private fun show(fontScale: Float) {
         val events = GalleryEvents(
             search = {},

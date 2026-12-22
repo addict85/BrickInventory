@@ -55,8 +55,15 @@ class ReceivedUndoTest {
             val list by vm.shares.collectAsStateWithLifecycle()
             val removed by vm.removal.value.collectAsStateWithLifecycle()
             BrickInventoryManagerTheme {
-                ReceivedScreen(list, onOpen = {}, onRemove = vm::removeReserve, onBack = {}, removed = removed,
-                    onUndo = vm.removal::undo, onRemoveDone = vm.removal::execute)
+                ReceivedScreen(
+                    list,
+                    onOpen = {},
+                    onRemove = vm::removeReserve,
+                    onBack = {},
+                    removed = removed,
+                    onUndo = vm.removal::undo,
+                    onRemoveDone = vm.removal::execute
+                )
             }
         }
         return vm

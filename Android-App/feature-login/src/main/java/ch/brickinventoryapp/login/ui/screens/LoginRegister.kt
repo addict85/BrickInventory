@@ -72,10 +72,7 @@ internal fun RegisterFields(
         val emailField = checks.required(email.isBlank(), stringResource(R.string.register_email_missing))
         val pwField = checks.required(pw1.isBlank(), stringResource(R.string.register_password_missing))
         val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
-        val moveOn = {
-            focusMgr.moveFocus(FocusDirection.Down)
-            Unit
-        }
+        val moveOn: () -> Unit = { focusMgr.moveFocus(FocusDirection.Down) }
         val next = KeyboardActions(onNext = { moveOn() })
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
         // the server's (`src/infra/passwordRule.ts`), anticipated here to save a round trip.

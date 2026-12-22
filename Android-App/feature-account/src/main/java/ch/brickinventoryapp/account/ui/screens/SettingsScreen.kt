@@ -110,7 +110,11 @@ internal fun SettingsRoute(
     val crashReport by crashes.latest.collectAsStateWithLifecycle()
     val crashGone by crashes.removal.value.collectAsStateWithLifecycle()
     UndoMessage(
-        crashGone, stringResource(R.string.crash_report_deleted), rememberMessages(), crashes.removal::undo, crashes.removal::execute
+        crashGone,
+        stringResource(R.string.crash_report_deleted),
+        rememberMessages(),
+        crashes.removal::undo,
+        crashes.removal::execute
     )
     val brightness by appearance.brightness.collectAsStateWithLifecycle()
     val design by appearance.appTheme.collectAsStateWithLifecycle()

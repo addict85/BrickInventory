@@ -100,42 +100,69 @@ class TrustDecisionTableTest {
     @Test
     fun `every combination follows the rules`() {
         var rows = 0
-        for (pin in Pin.entries) for (chain in Chain.entries) for (fits in BOOLEANS) for (fromCode in BOOLEANS)
-            for (codeLeaf in LEAVES) for (knownLeaf in LEAVES) for (announced in ANNOUNCED) {
-                val c = Case(pin, chain, fits, fromCode, codeLeaf, knownLeaf, announced)
-                assertEquals(c.toString(), rule(c), decideTrust(c).outcome())
-                rows++
-            }
+        for (pin in Pin.entries) for (chain in Chain.entries) for (fits in BOOLEANS) for (fromCode in BOOLEANS) {
+            rows += checkLeafAxes(pin, chain, fits, fromCode)
+        }
         assertEquals(4 * 8 * 2 * 2 * 3 * 3 * 3, rows)
+    }
+
+    /** The three leaf axes under one pin, chain, fit and origin; returns the rows checked. */
+    private fun checkLeafAxes(pin: Pin, chain: Chain, fits: Boolean, fromCode: Boolean): Int {
+        var rows = 0
+        for (codeLeaf in LEAVES) for (knownLeaf in LEAVES) for (announced in ANNOUNCED) {
+            val c = Case(pin, chain, fits, fromCode, codeLeaf, knownLeaf, announced)
+            assertEquals(c.toString(), rule(c), decideTrust(c).outcome())
+            rows++
+        }
+        return rows
     }
 
     @Test
     fun `every hostless combination follows the rules`() {
         var rows = 0
-        for (pin in Pin.entries) for (fits in BOOLEANS) for (root in listOf(ROOT, FAMILY_ROOT, OTHER_ROOT))
-            for (leaf in listOf(LEAF, null)) for (knownLeaf in LEAVES) for (announced in ANNOUNCED) {
-                val actual = decideWithoutHost(
-                    pin = pin.value,
-                    publicPin = pin.public,
-                    fitsPin = { fits },
-                    root = { root },
-                    leaf = leaf,
-                    leafPin = { knownLeaf },
-                    sameOperator = ::family,
-                    announcedLeaves = { announced },
-                ).outcome()
-                val rootOk = root == ROOT || root == FAMILY_ROOT
-                val leafOk = knownLeaf == null || leaf == knownLeaf || leaf != null && leaf in announced
-                val expected = when {
-                    pin == Pin.NONE -> Outcome.SystemOnly
-                    !pin.public -> if (fits) Outcome.Trusted else Outcome.Refused
-                    rootOk && leafOk -> Outcome.Trusted
-                    else -> Outcome.Refused
-                }
-                assertEquals("$pin fits=$fits root=$root leaf=$leaf leafPin=$knownLeaf announced=$announced", expected, actual)
-                rows++
-            }
+        for (pin in Pin.entries) for (fits in BOOLEANS) for (root in listOf(ROOT, FAMILY_ROOT, OTHER_ROOT)) {
+            rows += checkHostlessLeafAxes(pin, fits, root)
+        }
         assertEquals(4 * 2 * 3 * 2 * 3 * 3, rows)
+    }
+
+    private fun checkHostlessLeafAxes(pin: Pin, fits: Boolean, root: String): Int {
+        var rows = 0
+        for (leaf in listOf(LEAF, null)) for (knownLeaf in LEAVES) for (announced in ANNOUNCED) {
+            val h = Hostless(pin, fits, root, leaf, knownLeaf, announced)
+            assertEquals(h.toString(), hostlessRule(h), decideWithoutHost(h).outcome())
+            rows++
+        }
+        return rows
+    }
+
+    private fun hostlessRule(h: Hostless): Outcome {
+        val rootOk = h.anchor == ROOT || h.anchor == FAMILY_ROOT
+        val leafOk = h.knownLeaf == null || h.leaf == h.knownLeaf || h.leaf != null && h.leaf in h.announced
+        return when {
+            h.pinCase == Pin.NONE -> Outcome.SystemOnly
+            !h.pinCase.public -> if (h.fits) Outcome.Trusted else Outcome.Refused
+            rootOk && leafOk -> Outcome.Trusted
+            else -> Outcome.Refused
+        }
+    }
+
+    private class Hostless(
+        val pinCase: Pin,
+        val fits: Boolean,
+        val anchor: String,
+        override val leaf: String?,
+        val knownLeaf: String?,
+        val announced: Set<String>,
+    ) : HostlessFacts {
+        override val pin = pinCase.value
+        override val publicPin = pinCase.public
+        override fun fitsPin() = fits
+        override fun root() = anchor
+        override fun leafPin() = knownLeaf
+        override fun announcedLeaves() = announced
+        override fun sameOperator(a: String, b: String) = family(a, b)
+        override fun toString() = "$pinCase fits=$fits root=$anchor leaf=$leaf leafPin=$knownLeaf announced=$announced"
     }
 
     private companion object {

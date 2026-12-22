@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.security
 
+import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.PinOutcome
 import java.io.File
 import java.io.IOException
@@ -20,11 +21,14 @@ import javax.crypto.spec.SecretKeySpec
 public class AppPin(
     /** Salt, iterations and a check value sealed under the PIN key; present means „on“. */
     private val file: File,
-    private val attempts: File = File(file.parentFile, file.name + "_attempts"),
-    private val clock: () -> Long = System::currentTimeMillis,
+    attemptsFile: File = File(file.parentFile, file.name + "_attempts"),
+    clock: Clock = Clock.System,
     private val iterations: Int = ITERATIONS,
 ) {
     @Volatile private var key: ByteArray? = null
+    private val attempts = PinAttempts(attemptsFile, clock)
+
+    private val currentKey: ByteArray get() = key?.copyOf() ?: throw IOException(VAULT_NOT_READY)
 
     public fun enabled(): Boolean = file.isFile
 
@@ -41,9 +45,9 @@ public class AppPin(
     @Synchronized
     public fun unlock(pin: String, onExhausted: () -> Unit): PinOutcome {
         if (!enabled()) return PinOutcome.Ok
-        waitSeconds()?.let { return PinOutcome.Wait(it) }
-        val derived = check(pin) ?: return failed(onExhausted)
-        attempts.delete()
+        attempts.waitSeconds()?.let { return PinOutcome.Wait(it) }
+        val derived = check(file.readText(), pin) ?: return failed(onExhausted)
+        attempts.clear()
         lock()
         key = derived
         return PinOutcome.Ok
@@ -83,7 +87,7 @@ public class AppPin(
             file.writeText(saved)
             throw e
         }
-        attempts.delete()
+        attempts.clear()
         lock()
         return PinOutcome.Ok
     }
@@ -92,45 +96,24 @@ public class AppPin(
     @Synchronized
     public fun forget() {
         file.delete()
-        attempts.delete()
+        attempts.clear()
         lock()
     }
 
-    internal fun seal(inner: String): String = PREFIX + sealWith(currentKey(), inner)
+    internal fun seal(inner: String): String = PREFIX + sealWith(currentKey, inner)
 
     /** The inner wrapping, null if it was not sealed under this PIN; [IOException] while locked. */
-    internal fun open(saved: String): String? = openWith(currentKey(), saved.removePrefix(PREFIX))
-
-    private fun currentKey(): ByteArray = key?.copyOf() ?: throw IOException(VAULT_NOT_READY)
-
-    /** The derived key if [pin] opens the check value, else null. */
-    private fun check(pin: String): ByteArray? {
-        val parts = file.readText().split(';')
-        if (parts.size != FIELDS || parts[0] != VERSION) return null
-        val derived = derive(pin, Base64.getDecoder().decode(parts[1]), parts[2].toInt())
-        return if (openWith(derived.copyOf(), parts[3]) == CHECK) derived else null.also { derived.fill(0) }
-    }
+    internal fun open(saved: String): String? = openWith(currentKey, saved.removePrefix(PREFIX))
 
     private fun failed(onExhausted: () -> Unit): PinOutcome {
-        val count = failures() + 1
+        val count = attempts.failures() + 1
         if (count >= MAX_ATTEMPTS) {
             onExhausted()
             forget()
             return PinOutcome.Exhausted
         }
-        attempts.writeText("$count;${clock()}")
-        return waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(MAX_ATTEMPTS - count)
-    }
-
-    private fun failures(): Int = attempts.takeIf { it.isFile }?.readText()?.substringBefore(';')?.toIntOrNull() ?: 0
-
-    /** Seconds until the next try counts, or null if it counts now. */
-    private fun waitSeconds(): Long? {
-        val count = failures()
-        if (count < FREE_ATTEMPTS) return null
-        val since = attempts.readText().substringAfter(';').toLongOrNull() ?: return null
-        val left = since + delayMillis(count) - clock()
-        return if (left > 0) (left + MILLIS - 1) / MILLIS else null
+        attempts.record(count)
+        return attempts.waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(MAX_ATTEMPTS - count)
     }
 
     public companion object {
@@ -154,7 +137,6 @@ public class AppPin(
         private const val KEY_BITS = 256
         private const val IV_LENGTH = 12
         private const val TAG_BITS = 128
-        private const val MILLIS = 1000L
         private const val FIRST_DELAY_MILLIS = 30_000L
         private const val MAX_DELAY_MILLIS = 15 * 60_000L
 
@@ -178,6 +160,14 @@ public class AppPin(
                 spec.clearPassword()
                 chars.fill('\u0000')
             }
+        }
+
+        /** The derived key if [pin] opens the check value in [saved], else null. */
+        private fun check(saved: String, pin: String): ByteArray? {
+            val parts = saved.split(';')
+            if (parts.size != FIELDS || parts[0] != VERSION) return null
+            val derived = derive(pin, Base64.getDecoder().decode(parts[1]), parts[2].toInt())
+            return if (openWith(derived.copyOf(), parts[3]) == CHECK) derived else null.also { derived.fill(0) }
         }
 
         private fun b64(bytes: ByteArray) = Base64.getEncoder().encodeToString(bytes)
@@ -213,6 +203,30 @@ public class AppPin(
         }
 
         private val AAD = "app-pin".toByteArray(Charsets.UTF_8)
+    }
+}
+
+/** Wrong tries in a row and when the last one came, on disk so that a restart does not reset the wait. */
+internal class PinAttempts(private val file: File, private val clock: Clock) {
+    fun failures(): Int = file.takeIf { it.isFile }?.readText()?.substringBefore(';')?.toIntOrNull() ?: 0
+
+    fun record(count: Int) = file.writeText("$count;${clock.now()}")
+
+    fun clear() {
+        file.delete()
+    }
+
+    /** Seconds until the next try counts, or null if it counts now. */
+    fun waitSeconds(): Long? {
+        val count = failures()
+        if (count < AppPin.FREE_ATTEMPTS) return null
+        val since = file.readText().substringAfter(';').toLongOrNull() ?: return null
+        val left = since + AppPin.delayMillis(count) - clock.now()
+        return if (left > 0) (left + MILLIS - 1) / MILLIS else null
+    }
+
+    private companion object {
+        const val MILLIS = 1000L
     }
 }
 

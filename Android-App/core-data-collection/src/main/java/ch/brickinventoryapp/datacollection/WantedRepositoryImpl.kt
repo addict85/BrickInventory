@@ -45,8 +45,10 @@ internal class WantedRepositoryImpl @Inject constructor(
     private val retry: RetryPolicy,
 ) : WantedRepository {
 
-    override fun observeWanted(search: String?, condition: Condition?, sort: WantedSort?): Flow<Local<WantedItemView>> =
-        store.observe(Slots.WANTED_LIST, FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier), rememberOrder(sort))
+    override fun observeWanted(search: String?, condition: Condition?, sort: WantedSort?): Flow<Local<WantedItemView>> {
+        val filter = FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier)
+        return store.observe(Slots.WANTED_LIST, filter, rememberOrder(sort))
+    }
 
     /** The wishlist comes whole, without pages: the total is the length of the response. */
     override suspend fun refreshWanted(): Outcome<Unit> =
