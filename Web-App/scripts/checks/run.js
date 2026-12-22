@@ -20,6 +20,7 @@ const GROUPS = {
     'check-contrast.js',
     'check-system-frames.js',
     'check-renamed-variables.js',
+    'check-licenses.js',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };

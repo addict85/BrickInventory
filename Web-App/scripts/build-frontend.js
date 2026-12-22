@@ -583,6 +583,7 @@ function placePageSafe() {
 /** The web root with the delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
   syncStatic();
+  writeLicenses();
   placePageSafe();
   const entry = path.join(WEB, OUT_REL);
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
@@ -591,9 +592,21 @@ function placeDeliverySafe() {
   return true;
 }
 
+/**
+ * The third-party licenses for the dialog behind “Quellcode” (licenses.js). Written, not checked: the check
+ * runs in `npm run lint`, and a build without node_modules (npx fallback) keeps the previous list.
+ */
+function writeLicenses(target = WEB) {
+  if (!fs.existsSync(path.join(ROOT, 'node_modules'))) return;
+  const { entries } = require('./checks/check-licenses').collect(ROOT);
+  fs.mkdirSync(target, { recursive: true });
+  fs.writeFileSync(path.join(target, 'third-party-licenses.json'), `${JSON.stringify(entries)}\n`);
+}
+
 /** The whole web root: copies of public/, both pages, the bundles. */
 function buildWebRoot() {
   syncStatic();
+  writeLicenses();
   buildPage();
   buildDelivery();
 }

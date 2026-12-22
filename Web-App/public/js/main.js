@@ -159,6 +159,7 @@ registerPart(
   ],
 );
 registerPart('data', () => import('./views/data/data-export.js'), ['data']);
+registerPart('licenses', () => import('./views/licenses/licenses.js'), [], ['openLicenses', 'closeLicenses']);
 registerPart('trash', () => import('./views/trash/trash-view.js'), ['trash']);
 registerPart('comparison', () => import('./views/comparison/markup.js'), ['comparison']);
 registerPart(

@@ -196,6 +196,8 @@ export const READING_ACTIONS = new Set([
   'setupLater',
   'setupStatusNew',
   'closeSetupStatus',
+  'openLicenses',
+  'closeLicenses',
   'setupNext',
   'setupTarget',
   'setupBack',
