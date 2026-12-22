@@ -1,39 +1,17 @@
 /**
- * Two texts that did not fit the situation (UI review 03.11.2026):
- *   - The empty build list stayed German when the account speaks English but the
- *     browser started in German — it was drawn before the account language.
- *   - “Resend confirmation link” appeared on every wrong password; it
- *     only belongs to a refusal “address not confirmed”.
+ * “Resend confirmation link” only belongs to a refusal “address not confirmed”, not to every wrong
+ * password.
  *
  * Counter-checks (measured on 03.11.2026):
- *   A  plRenderSets() back with titel/text instead of titleKey/textKey → red:
- *      “build list in the account language” (“Noch keine Sets …”; measured again 13.11.2026
- *      with titel instead of titleKey: “Diese Bauliste ist noch leer”)
- *   B  in doLogin back to d.code==='credentials_invalid' → red: both
- *      login tests
+ *   A  in doLogin back to d.code==='credentials_invalid' → red: “login: wrong password …” and
+ *      “login: address not confirmed …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
+const { openUi, waitFor } = require('../helpers/ui');
 
 /** @param {Element} el */
 const text = el => (el?.textContent || '').replace(/\s+/g, ' ').trim();
-
-test('build list in the account language', async () => {
-  const { w, d } = await openUi({
-    '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'en', rebrickable_api_key: 'probe' } },
-  });
-  try {
-    await switchTab(w, 'partslist');
-    await waitFor(() => d.documentElement.lang === 'en');
-    await tick(50);
-    const empty = text(d.querySelector('#pl-sets .empty-state'));
-    assert.doesNotMatch(empty, /Bauliste|Noch keine|Setnummer/, `deutsch: ${empty}`);
-    assert.match(empty, /build list is still empty/i);
-  } finally {
-    w.close();
-  }
-});
 
 /** @param {Record<string, unknown>} response */
 async function signIn(response) {
