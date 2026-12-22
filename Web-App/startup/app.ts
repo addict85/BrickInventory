@@ -133,7 +133,8 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   // Before the origin check: browsers send CSP reports without a reliable origin.
   app.use(buildCspReportRouter(clock));
   app.use(onlyOwnOrigin(k));
-  // no-store by default: responses carry accounts, vouchers and tokens; cached routes overwrite it.
+  // no-store by default: responses carry accounts, vouchers and tokens. Pure reads of an account's data
+  // overwrite it with `private, no-cache` and an ETag (src/http/cachePolicy.ts).
   app.use(
     '/api',
     (_req, res, next) => {
