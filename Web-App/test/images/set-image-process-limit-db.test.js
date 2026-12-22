@@ -143,6 +143,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
           ROLE: role,
           NODE_ENV: 'production',
           DB_SUPERUSER_ALLOWED: '1',
+          PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED,REQUIRE_SECOND_FACTOR',
           APP_BASE_URL_MISSING_OK: '1',
           DATA_KEY: dataKey,
           // Production asks every account for a second factor by default; this case is about images.

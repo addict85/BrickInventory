@@ -175,8 +175,11 @@ keine eigene CA und kein `/ca.crt`; das Zertifikat kommt vom Proxy.
 
 Wer ohne TLS betreiben will (etwa zum Ausprobieren auf `localhost`), nimmt in
 `compose.yaml` beim Dienst `app` die Zeilen `ports:` ein und setzt in `.env`
-`COOKIE_SECURE=0` und `APP_BASE_URL=http://…`. Passwort, Sitzung und App-Token
-gehen dann lesbar durchs Netz; Passkeys gibt es
+`COOKIE_SECURE=0`, `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE` und
+`APP_BASE_URL=http://…`. Ohne die Bestätigung verweigert der Betrieb den Start;
+mit ihr nennt jeder Start die Ausnahme im Protokoll (UPGRADE.md#schutz-aus).
+Wer zusätzlich HSTS abschaltet (`HSTS_MAX_AGE=0`), nennt auch `HSTS_MAX_AGE`.
+Passwort, Sitzung und App-Token gehen dann lesbar durchs Netz; Passkeys gibt es
 dann nicht. Browser erreichen den Server dann nur unter dem Namen aus
 `APP_BASE_URL` (oder `localhost`); ein anderer Name oder die blosse IP-Adresse
 bekommt 421 (UPGRADE.md#startpruefungen).
@@ -426,9 +429,9 @@ Wer den ganzen Installationsordner sichert (rsync, NAS-Schnappschuss, Cloud-Ordn
 nimmt beide Ordner dort aus — etwa `rsync -a --exclude keys/ --exclude secrets/ …` —
 und bewahrt den Datenschlüssel einmal getrennt auf (USB-Stick, Passwortmanager, Ausdruck
 im Tresor). Sonst liegt in einer gestohlenen Sicherung neben den verschlüsselten Werten
-auch der Schlüssel dazu. Mit dem Datenschlüssel als Docker-Secret
-(`DATA_KEY_SECRET=yes sh scripts/ops/setup-secrets.sh`, UPGRADE.md#datenschluessel-secret)
-liegt er in `secrets/` statt in `keys/`; die Regel gilt dann für `secrets/`.
+auch der Schlüssel dazu. Der Datenschlüssel ist das Docker-Secret `data_key`
+(UPGRADE.md#datenschluessel-secret): bei neuen Installationen `secrets/data_key`,
+bei älteren `keys/data-key` (`DATA_KEY_SECRET_FILE` in `.env`).
 
 ### Automatische Kopie vor einem Update
 
@@ -534,11 +537,11 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
 | `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
 | `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
-| `REQUIRE_SECOND_FACTOR` | `all` (Vorgabe) oder `admins`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. Mit `admins` nur für Verwalter; dann warnt jeder Start. |
+| `REQUIRE_SECOND_FACTOR` | `all` (Vorgabe) oder `admins`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. Mit `admins` nur für Verwalter; das startet im Betrieb nur mit `REQUIRE_SECOND_FACTOR` in `PROTECTION_OFF_CONFIRMED`. |
 | `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
 | `WEB_TOKEN_MAX_DAYS` | Höchstdauer eines im Browser angelegten Gerätezugangs (Einstellungen, `token-create`) in Tagen (Vorgabe `30`, `1` bis `365`, nie über `TOKEN_MAX_DAYS`): Ein solcher Token trägt keinen Anfrageschlüssel. |
-| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-02-01`. `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
-| `APP_DELETION_STEP_UP_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss auch die App vor „Papierkorb leeren“ und „Alle Daten löschen“ mit Passwort, Code oder Passkey bestätigen; der Browser fragt immer. Vorgabe `2027-03-01`; Apps bis android-v2026.12.10.3 können die Rückfrage nicht beantworten. `off`: Für die App genügt die Anmeldung, jeder Start meldet dazu eine Warnung. |
+| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-02-01`. `off`: solche Zugänge arbeiten weiter unsigniert; das startet im Betrieb nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
+| `PROTECTION_OFF_CONFIRMED` | Namen der Einstellungen, die bewusst eine Schutzschicht abschalten (`COOKIE_SECURE`, `HSTS_MAX_AGE`, `REQUEST_PROOF_REQUIRED_FROM`, `REQUIRE_SECOND_FACTOR`, `DB_SUPERUSER_ALLOWED`, `PGSSLMODE`, `DATA_KEY_FILE`), durch Komma getrennt. Ohne Nennung verweigert der Betrieb den Start (UPGRADE.md#schutz-aus). Endgültiges Löschen (Papierkorb, alle Daten) verlangt immer Passwort, Code oder Passkey, auch von der App; `APP_DELETION_STEP_UP_FROM` gibt es nicht mehr. |
 | `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. Abschalten lässt sie sich nicht: `0` ist ungültig und verweigert wie jeder ungültige Wert den Start. |
 | `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert verweigert den Start mit einer Meldung, die die Variable nennt. |
 | `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Kürzere Fristen für **Verwaltersitzungen** im Browser: Leerlauf in Minuten (Vorgabe `30`) und Höchstdauer ab der Anmeldung in Stunden (Vorgabe `12`). Höchstens so lang wie `SESSION_IDLE_MINUTES` bzw. `SESSION_MAX_HOURS`. Jede Anfrage der offenen Seite zählt als Betrieb. |

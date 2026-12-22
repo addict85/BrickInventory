@@ -1,5 +1,6 @@
-/** Database connection settings and the startup bans and warnings. Apart from the typed AppConfig:
+/** Database connection settings and the startup bans. Apart from the typed AppConfig:
  * these read process.env directly, because scripts and the worker need them before (or without) it. */
+import path from 'node:path';
 import { proxyTrust } from './proxyTrust';
 import {
   REQUEST_PROOF_DEFAULT_DAY,
@@ -56,8 +57,9 @@ function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 /** A publicly known database password or a TRUST_PROXY that lets clients
- * state their address themselves should stand out on deploy. */
-export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
+ * state their address themselves should stand out on deploy. `dataDir`: the data volume, which must not
+ * hold the data key (server.ts passes DATA_DIR). */
+export function startBans(raw: NodeJS.ProcessEnv = process.env, dataDir?: string): string[] {
   const env = withRenamedVariables(raw);
   if (developmentEnvironment(env)) return [];
   const reasons: string[] = [];
@@ -97,7 +99,117 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[mail] MAIL_CONSOLE_WITH_TOKEN=1 writes reset and confirmation links with their token into the log — ' +
         'start refused in operation. Set it only on a development machine (NODE_ENV=development).',
     );
+  // No confirmation: the step-up of final deletions is not an operator's choice any more.
+  if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
+    reasons.push(
+      '[start] APP_DELETION_STEP_UP_FROM=off would let an app token delete for good without password, code or ' +
+        'passkey — start refused. The setting is gone: remove the line from .env (docs/ops/UPGRADE.md#schutz-aus).',
+    );
+  const confirmed = confirmedSwitches(env);
+  for (const p of switchedOff(env, dataDir))
+    if (!confirmed.has(p.name))
+      reasons.push(
+        `${p.risk} Start refused in operation; to run like this on purpose, name ${p.name} in ` +
+          'PROTECTION_OFF_CONFIRMED in .env (docs/ops/UPGRADE.md#schutz-aus).',
+      );
   return reasons;
+}
+
+/** The switches PROTECTION_OFF_CONFIRMED names; the server logs them at every start, so the decision stays
+ * visible. Empty outside operation, where nothing is refused either. */
+export function confirmedExceptions(raw: NodeJS.ProcessEnv = process.env, dataDir?: string): string[] {
+  const env = withRenamedVariables(raw);
+  if (developmentEnvironment(env)) return [];
+  const confirmed = confirmedSwitches(env);
+  return switchedOff(env, dataDir)
+    .filter(p => confirmed.has(p.name))
+    .map(p => `${p.risk} Confirmed in PROTECTION_OFF_CONFIRMED.`);
+}
+
+/** Variable names, separated by comma or space: each switch is confirmed on its own, so a second one
+ * switched off later is refused again. */
+function confirmedSwitches(env: NodeJS.ProcessEnv): Set<string> {
+  return new Set(
+    (env.PROTECTION_OFF_CONFIRMED ?? '')
+      .split(/[\s,;]+/)
+      .map(n => n.trim().toUpperCase())
+      .filter(Boolean),
+  );
+}
+
+interface ProtectionOff {
+  /** The variable PROTECTION_OFF_CONFIRMED has to name. */
+  name: string;
+  risk: string;
+}
+
+/** Every setting that turns off a protection layer. A new one belongs here, never into a mere warning. */
+function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): ProtectionOff[] {
+  const off: ProtectionOff[] = [];
+  if (readVariable(env, 'COOKIE_SECURE', flag, null, []) === false)
+    off.push({
+      name: 'COOKIE_SECURE',
+      risk:
+        '[start] COOKIE_SECURE=0: the session cookie also travels over http, password and session readable on ' +
+        'the network. Meant only for operation without TLS (README.md, “Ohne HTTPS”).',
+    });
+  if (env.HSTS_MAX_AGE?.trim() === '0')
+    off.push({
+      name: 'HSTS_MAX_AGE',
+      risk:
+        '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
+        'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
+    });
+  // From that day an app access without a request key stops working; `off` keeps copied tokens alive.
+  if (env.REQUEST_PROOF_REQUIRED_FROM?.trim() === 'off')
+    off.push({
+      name: 'REQUEST_PROOF_REQUIRED_FROM',
+      risk:
+        '[start] REQUEST_PROOF_REQUIRED_FROM=off: a copied app token without a request key keeps working until ' +
+        `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` for the default day (${REQUEST_PROOF_DEFAULT_DAY}) ` +
+        'or set a day (YYYY-MM-DD) (docs/SICHERHEIT.md, .env.example).',
+    });
+  if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
+    off.push({
+      name: 'REQUIRE_SECOND_FACTOR',
+      risk:
+        '[start] REQUIRE_SECOND_FACTOR=admins: ordinary accounts sign in with the password alone, so a leaked ' +
+        'password opens the collection and the vouchers. Remove the line for the default (all).',
+    });
+  // compat: db-superuser-allowed-all
+  if (readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, []))
+    off.push({
+      name: 'DB_SUPERUSER_ALLOWED',
+      risk:
+        '[start] DB_SUPERUSER_ALLOWED=1 lifts three database start checks at once (superuser, row security ' +
+        'bypass, assert_account in the web process). Set only the one you need: DB_ALLOW_SUPERUSER, ' +
+        'DB_ALLOW_ROW_SECURITY_BYPASS or DB_ALLOW_WEB_ACCOUNT_ASSERT (UPGRADE.md#superuser-ausnahme).',
+    });
+  if (dbWithoutTls(env))
+    off.push({
+      name: 'PGSSLMODE',
+      risk:
+        '[database] The database is on another machine, but the connection checks no certificate: password ' +
+        'and data cross the network unprotected. Set PGSSLMODE=verify-full (or sslmode=verify-full in ' +
+        'DATABASE_URL), README.md “Externe Datenbank”.',
+    });
+  const keyInData = dataDir ? keyFilesIn(env, dataDir) : [];
+  if (keyInData.length)
+    off.push({
+      name: 'DATA_KEY_FILE',
+      risk:
+        `[secret] ${keyInData.join(', ')} lies in the data volume: every backup of data/ carries the key next to ` +
+        'what it locks. Keep it as the Docker secret data_key (docs/ops/UPGRADE.md#datenschluessel-secret).',
+    });
+  return off;
+}
+
+/** The configured key files that resolve into `dataDir`. */
+function keyFilesIn(env: NodeJS.ProcessEnv, dataDir: string): string[] {
+  const root = path.resolve(dataDir);
+  return [env.DATA_KEY_FILE, env.DATA_KEY_ALT_FILE]
+    .map(f => f?.trim())
+    .filter((f): f is string => !!f && path.resolve(f).startsWith(root + path.sep));
 }
 
 // The placeholders from compose.yaml/README are public: with them anyone could sign sessions.
@@ -125,57 +237,6 @@ export function sessionSecretRule(k: {
         ? 'SESSION_SECRET is too short (at least 32 characters are needed) — start refused.'
         : null;
   return refused ? { refused } : { secret: k.sessionSecret ?? '' };
-}
-
-/** Allowed, but loud: switches that turn off a protection layer in production. */
-export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
-  const env = withRenamedVariables(raw);
-  if (developmentEnvironment(env)) return [];
-  const w: string[] = [];
-  if (readVariable(env, 'COOKIE_SECURE', flag, null, []) === false)
-    w.push(
-      '[start] COOKIE_SECURE=0: the session cookie also travels over http, password and session readable on the ' +
-        'network. Meant only for operation without TLS (README.md, “Ohne HTTPS”).',
-    );
-  if (env.HSTS_MAX_AGE?.trim() === '0')
-    w.push(
-      '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
-        'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
-    );
-  // From that day an app access without a request key (device without key attestation, token made via the API)
-  // stops working. There is a default day; switching it off is said at every start so it stays a decision.
-  if (env.REQUEST_PROOF_REQUIRED_FROM?.trim() === 'off')
-    w.push(
-      '[start] REQUEST_PROOF_REQUIRED_FROM is off: a copied app token without a request key keeps working ' +
-        'until its fixed maximum age (TOKEN_MAX_DAYS). Remove `off` for the default day ' +
-        `(${REQUEST_PROOF_DEFAULT_DAY}) or set a day (YYYY-MM-DD); from then such tokens ` +
-        'get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
-    );
-  // `all` is the default; narrowing it to administrators is a decision the log repeats at every start.
-  if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
-    w.push(
-      '[start] REQUIRE_SECOND_FACTOR=admins: ordinary accounts sign in with the password alone, so a leaked ' +
-        'password opens the collection and the vouchers. Remove the line for the default (all).',
-    );
-  if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
-    w.push(
-      '[start] APP_DELETION_STEP_UP_FROM=off: an app token empties the trash and clears the collection without ' +
-        'password, code or passkey. Remove the setting for the default day or set a day (YYYY-MM-DD).',
-    );
-  // compat: db-superuser-allowed-all
-  if (readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, []))
-    w.push(
-      '[start] DB_SUPERUSER_ALLOWED=1 lifts three database start checks at once (superuser, row security bypass, ' +
-        'assert_account in the web process). Set only the one you need: DB_ALLOW_SUPERUSER, ' +
-        'DB_ALLOW_ROW_SECURITY_BYPASS or DB_ALLOW_WEB_ACCOUNT_ASSERT (UPGRADE.md#superuser-ausnahme).',
-    );
-  if (dbWithoutTls(env))
-    w.push(
-      '[database] The database is on another machine, but the connection checks no certificate: ' +
-        'password and data cross the network unprotected. Set PGSSLMODE=verify-full (or sslmode=verify-full ' +
-        'in DATABASE_URL), README.md “Externe Datenbank”.',
-    );
-  return w;
 }
 
 /** Without ROLE the process would take both roles (config.ts); 'beides' is the old spelling. */

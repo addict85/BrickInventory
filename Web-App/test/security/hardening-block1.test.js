@@ -193,6 +193,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
         ROLE: 'web',
         NODE_ENV: 'production',
         DB_SUPERUSER_ALLOWED: '1',
+        PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED,COOKIE_SECURE,REQUIRE_SECOND_FACTOR',
         APP_BASE_URL_MISSING_OK: '1',
         COOKIE_SECURE: '0',
         // Production asks every account for a second factor by default; this case is about shutdown.

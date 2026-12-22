@@ -280,6 +280,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
       NODE_ENV: 'production',
       TRUST_PROXY: 'false',
       DB_SUPERUSER_ALLOWED: '1',
+      PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED',
       APP_BASE_URL_MISSING_OK: '1',
       ROLE_COMBINED_CONFIRMED: '1',
       // The combined process runs jobs; the test run's system role has BYPASSRLS.

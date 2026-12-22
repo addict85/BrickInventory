@@ -340,12 +340,11 @@ betreibt, setzt beides ebenso.
     an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
     (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
     `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
-  - Massenlöschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
-    endgültig leeren, im Elternkonto samt Unterkonten) lässt sich nur aus einer Sicherung
-    zurückholen: Im Browser verlangt es den Beweis, die Frage ist dort der einzige Dialog.
-    App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
-    2027-03-01, `off` für nie; der Start warnt bei `off`), weil Apps bis android-v2026.12.10.3 diese
-    Anfragen ohne Beweis senden — `mass-deletion-step-up-db`, `start-warnings`.
+  - Endgültiges Löschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
+    leeren, `DELETE /trash/:id`: ein Eintrag, im Elternkonto samt Unterkonten) lässt sich nur aus
+    einer Sicherung zurückholen: Sitzung und App-Zugang verlangen den Beweis, die Frage ist der
+    einzige Dialog. Eine Übergangsfrist gibt es nicht mehr; `APP_DELETION_STEP_UP_FROM=off` verweigert
+    den Start — `mass-deletion-step-up-db`, `protection-off`.
   - Verwalterschritte (`POST /auth/users`, `PUT /auth/users/:id/{admin,active,approve,password}`,
     `DELETE /auth/users/:id`, `DELETE /auth/users/:id/second-factor` und globale Werte in
     `POST /settings`) verlangen einen frischen Beweis (Feld `admin_password`, sonst wie oben), damit
@@ -560,8 +559,8 @@ betreibt, setzt beides ebenso.
     angelegter Token (`token-create`) bindet nie und endet deshalb schon nach `WEB_TOKEN_MAX_DAYS`
     (Vorgabe 30 Tage). Danach bekommt
     ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
-    und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
-    `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
+    und neu zu koppeln. `off` schaltet ab; der Betrieb startet dann nur mit
+    `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED` (`startBans()`, `protection-off`). Wie viele lebende Zugänge noch ungebunden sind und ab
     wann sie enden, zeigt die Verwaltung unter „Hintergrundarbeiten“
     (`GET /api/v2/admin/request-binding`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
@@ -1383,8 +1382,8 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
 - **Zweiter Faktor abschaltbar**: Ohne Eintrag gilt `REQUIRE_SECOND_FACTOR=all`
   (`factorDefault()` in `src/infra/config.ts`). Wer `admins` setzt, lässt normale Konten mit dem
-  Passwort allein herein; jeder Start warnt dann (`startWarnings()` in
-  `src/infra/configChecks.ts`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
+  Passwort allein herein; der Betrieb startet dann nur mit `REQUIRE_SECOND_FACTOR` in
+  `PROTECTION_OFF_CONFIRMED` (`startBans()` in `src/infra/configChecks.ts`, `protection-off`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
   erst „Nur Passkey“ schaltet das Passwort ab. Passkeys brauchen einen Namen in `APP_BASE_URL`
   (keine IP-Adresse).
 - **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
@@ -1404,19 +1403,16 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   stehen die Härtung der Container (`read_only`, keine Capabilities, kein neues Privileg) und die
   schmalen Datenbankrollen. Ein externer Schlüsseldienst (KMS/HSM) wäre die Abhilfe und ist für
   einen Heimserver bewusst nicht vorgesehen.
-- **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
-  Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
-  hat, hat auch die Geheimnisse. **Empfohlen ist der Docker-Secret-Modus**
-  (`compose.data-key-secret.yaml`): Der Schlüssel liegt dann nur als Secret-Datei unter
-  `/run/secrets` in genau den Diensten, die ihn brauchen, nicht als eingehängter Ordner, und ein
-  fehlendes Secret hält den Start an, statt still einen neuen Schlüssel anzulegen. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
-  den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
-  Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
-  `scripts/ops/setup-secrets.sh`, ob der Schlüssel als Docker-Secret
-  (`compose.data-key-secret.yaml`, über `COMPOSE_FILE` in `.env`) entstehen soll; fehlt
-  das Secret, startet der Server nicht, statt einen neuen anzulegen
-  (UPGRADE.md#datenschluessel-secret) — `data-key-location`, `compose-secrets`,
-  `secrets-set-up`.
+- **Datenschlüssel auf demselben Rechner**: Der Schlüssel ist das Docker-Secret `data_key`
+  (Vorgabe von `compose.yaml`), Quelle `secrets/data_key` oder bei älteren Installationen
+  `keys/data-key` (`DATA_KEY_SECRET_FILE`), in beiden Fällen auf dem Server. Wer den ganzen Rechner
+  hat, hat auch die Geheimnisse. Der Schlüssel liegt nur als Secret-Datei unter `/run/secrets` in
+  genau den Diensten, die ihn brauchen, in keinem Volume, und ein fehlendes Secret hält den Start
+  an, statt still einen neuen Schlüssel anzulegen. Liegt er doch in `data/`, verweigern
+  `setup-secrets.sh`, der Dienst `keys` und der Server den Start, ausser `PROTECTION_OFF_CONFIRMED`
+  nennt `DATA_KEY_FILE`. Eine Sicherung gibt ihn nicht preis: `backup.sh` nimmt den Schlüssel nie
+  mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus Ordnersicherungen auszunehmen
+  (UPGRADE.md#datenschluessel-secret) — `compose-secrets`, `secrets-set-up`, `protection-off`.
 - **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
   Sitzung oder einen App-Token hat (mit Anfrageschlüssel nur zusammen mit dem Gerät), liest und ändert die Sammlung, beendet andere Zugänge
   und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —

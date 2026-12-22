@@ -42,7 +42,11 @@ x-settings: &settings
   PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
   DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
   REQUEST_PROOF_REQUIRED_FROM: ${REQUEST_PROOF_REQUIRED_FROM:-}
+  # No longer read; still passed so that a forgotten `off` stops the start instead of going unnoticed.
   APP_DELETION_STEP_UP_FROM: ${APP_DELETION_STEP_UP_FROM:-}
+  COOKIE_SECURE: ${COOKIE_SECURE:-}
+  # A switched-off protection (COOKIE_SECURE=0, HSTS_MAX_AGE=0, …) starts only when named here (.env.example).
+  PROTECTION_OFF_CONFIRMED: ${PROTECTION_OFF_CONFIRMED:-}
   ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
   ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
   PG_POOL_MAX: ${PG_POOL_MAX:-}
@@ -162,9 +166,10 @@ services:
       migration:
         condition: service_completed_successfully
 
-  # ── Create the data key ─────────────────────────────────────────────────────────
-  # Creates ./keys/data-key once and ends; app and jobs see the folder read-only
-  # (docs/ops/COMPOSE.md, „Datenschlüssel“).
+  # ── Data key and key folder ─────────────────────────────────────────────────────
+  # The data key comes as Docker secret data_key (below; scripts/ops/setup-secrets.sh creates it), so
+  # it is in no volume. This service prepares ./keys (start password, the previous key of a rotation)
+  # and ends; app and jobs see that folder read-only (docs/ops/COMPOSE.md, „Datenschlüssel“).
   keys:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -186,6 +191,11 @@ services:
     environment:
       # 1 only when the key is in DATA_KEY or really lost (UPGRADE.md#schluessel-ordner).
       DATA_KEY_CREATE: ${DATA_KEY_CREATE:-}
+      DATA_KEY_FILE: /run/secrets/data_key
+      # Written on the host during a rotation (scripts/ops/rotate-data-key.sh); handed to brickinv here.
+      DATA_KEY_ALT_FILE: /app/keys/data-key.old
+      PROTECTION_OFF_CONFIRMED: ${PROTECTION_OFF_CONFIRMED:-}
+    secrets: [data_key]
     volumes:
       - ${DATA_KEY_DIR:-./keys}:/app/keys
       - ${APP_DATA_DIR:-./data}:/app/data:ro
@@ -320,10 +330,9 @@ services:
       # All images including previews lie under data/ (src/infra/appPaths.ts);
       # a backup of ./data includes them.
       - ${APP_DATA_DIR:-./data}:/app/data
-      # The data key for stored secrets, apart from ./data: a backup of data/
-      # (scripts/ops/backup.sh) thus never contains it. Read-only: the service
-      # `keys` creates it, so a bug in the server
-      # cannot overwrite it.
+      # The key folder apart from ./data (start password, the previous data key of a rotation):
+      # a backup of data/ (scripts/ops/backup.sh) never contains it. Read-only, so a bug in the
+      # server cannot overwrite it. The data key itself is the secret data_key.
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
       # Only the public root certificate that Caddy copies in (see
       # there); the app does not see Caddy's folder with the CA key.
@@ -357,9 +366,8 @@ services:
       HSTS_PRELOAD: ${HSTS_PRELOAD:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
-      # Created by the service keys. An older data/.datenschluessel is copied here by keys
-      # and deleted from data/ by the start (UPGRADE.md#datenschluessel-ort).
-      DATA_KEY_FILE: /app/keys/data-key
+      # A Docker secret, never in a volume (UPGRADE.md#datenschluessel-secret).
+      DATA_KEY_FILE: /run/secrets/data_key
       # Only present during a rotation (scripts/ops/rotate-data-key.sh).
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
       # PORT: 3000
@@ -386,7 +394,7 @@ services:
       PGSYSTEM_USER: brickinventory_system_web
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_web_password
       # PGDATABASE: brickinventory
-    secrets: [session_secret, db_app_password, db_system_web_password]
+    secrets: [session_secret, db_app_password, db_system_web_password, data_key]
 
     healthcheck:
       test: ["CMD", "node", "-e",
@@ -434,7 +442,7 @@ services:
         condition: service_completed_successfully
       db-grants:
         condition: service_completed_successfully
-    # Images, instructions, PDFs and the data key lie where
+    # Images, instructions, PDFs and the key folder lie where
     # `app` looks for them too.
     volumes:
       - ${APP_DATA_DIR:-./data}:/app/data
@@ -445,7 +453,7 @@ services:
       JOB_PARALLEL: ${JOB_PARALLEL:-}
       JOB_DEADLINE_SEC: ${JOB_DEADLINE_SEC:-}
       METRICS_PORT: ${METRICS_PORT:-}
-      DATA_KEY_FILE: /app/keys/data-key
+      DATA_KEY_FILE: /run/secrets/data_key
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
       # The jobs role: the runtime role's rows, and jobs of an account name it to the
       # database (assert_account). Only this service gets its password (UPGRADE.md#jobsrolle).
@@ -456,7 +464,7 @@ services:
       # row security (UPGRADE.md#jobs-systemrolle). It parses foreign CSV, PDF and images.
       PGSYSTEM_USER: brickinventory_system_jobs
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_jobs_password
-    secrets: [db_jobs_password, db_system_jobs_password]
+    secrets: [db_jobs_password, db_system_jobs_password, data_key]
     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
       test: ["CMD", "node", "-e",
@@ -631,6 +639,10 @@ secrets:
     file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/db_jobs_password
   pgweb_db_password:
     file: ${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/pgweb_db_password
+  # setup-secrets.sh creates it; an installation from before keeps its ./keys/data-key, named in .env as
+  # DATA_KEY_SECRET_FILE (UPGRADE.md#datenschluessel-secret).
+  data_key:
+    file: ${DATA_KEY_SECRET_FILE:-${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}/data_key}
 
 networks:
   # A fixed network: the proxy in front of the app (Caddy or an own one) gets the

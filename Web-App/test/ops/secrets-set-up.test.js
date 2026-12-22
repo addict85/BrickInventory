@@ -21,11 +21,12 @@
  *   G  the check for both folders deleted → red: “both folders: refused …” (exit 0)
  *   H  `setting SECRETS_DIR GEHEIMNIS_ORDNER` without the old name → red: “an old folder named in
  *      .env stays where it is” (SECRETS_DIR appended a second time)
- * Counter-checks (17.12.2026, each on its own):
- *   I  the call of the data-key-secret step in setup-secrets.sh removed → red: “DATA_KEY_SECRET=yes on a fresh install …” (no data_key)
- *   J  the copy of an existing key replaced by a new key → red: “an existing key is taken over …”
+ * Counter-checks (planned, verify in test phase; the data key is a default secret now):
+ *   I  the call of data_key_secret in setup-secrets.sh removed → red: “a new installation gets random
+ *      secrets …” and “a fresh install gets a new data key as secret …” (no data_key)
+ *   J  an existing ./keys/data-key replaced by a new secret → red: “an existing key stays where it lies …”
  *   K  the check for data without a key removed → red: “data without a key: refused …” (a key is made)
- *   L  the COMPOSE_FILE line not written → red: “DATA_KEY_SECRET=yes on a fresh install …”
+ *   L  inside_data_dir() always false → red: “a key in the data folder is refused …” (exit 0)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,6 +38,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'ops', 'setup-secrets.sh');
 const NAMES = [
+  'data_key',
   'db_app_password',
   'db_jobs_password',
   'db_migration_password',
@@ -199,41 +201,53 @@ test('an old folder named in .env stays where it is', t => {
   }
 });
 
-test('DATA_KEY_SECRET=yes on a fresh install: a new key as secret, compose takes the override', t => {
+test('a fresh install gets a new data key as secret, a second run keeps it', t => {
   const s = sandbox(t);
-  const quiet = s.lauf();
-  assert.match(quiet.stdout, /Hint: DATA_KEY_SECRET=yes/, 'a fresh install names the option');
-  assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'data_key')), false);
-  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  const r = s.lauf();
   assert.equal(r.status, 0, r.stderr);
   const key = s.read('data_key');
   assert.match(key, /^[A-Za-z0-9+/]{43}=\n$/);
   assert.equal(fs.statSync(path.join(s.location, 'secrets', 'data_key')).mode & 0o777, 0o444);
-  const env = () => fs.readFileSync(path.join(s.location, '.env'), 'utf8');
-  assert.match(env(), /^COMPOSE_FILE=compose\.yaml:compose\.data-key-secret\.yaml$/m);
-  assert.equal(s.lauf({ DATA_KEY_SECRET: 'yes' }).status, 0);
+  assert.equal(s.lauf().status, 0);
   assert.equal(s.read('data_key'), key, 'a second run keeps the key');
-  assert.equal(env().match(/COMPOSE_FILE=/g)?.length, 1, 'COMPOSE_FILE only once');
+  assert.equal(fs.existsSync(path.join(s.location, '.env')), false, 'nothing to name in .env');
 });
 
-test('an existing key is taken over byte for byte, never replaced', t => {
+test('an existing key stays where it lies, byte for byte, and .env names it once', t => {
   const s = sandbox(t);
   fs.mkdirSync(path.join(s.location, 'keys'));
   fs.mkdirSync(path.join(s.location, 'data'));
   fs.writeFileSync(path.join(s.location, 'data', 'x'), '1');
   fs.writeFileSync(path.join(s.location, 'keys', 'data-key'), 'vorhandener-schluessel\n');
-  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  const r = s.lauf();
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(s.read('data_key'), 'vorhandener-schluessel\n');
-  assert.doesNotMatch(r.stdout, /Hint:/, 'no hint outside a fresh install');
+  assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'data_key')), false, 'no second copy');
+  assert.equal(fs.readFileSync(path.join(s.location, 'keys', 'data-key'), 'utf8'), 'vorhandener-schluessel\n');
+  const env = () => fs.readFileSync(path.join(s.location, '.env'), 'utf8');
+  assert.equal(env(), 'DATA_KEY_SECRET_FILE=./keys/data-key\n');
+  assert.equal(s.lauf().status, 0);
+  assert.equal(env(), 'DATA_KEY_SECRET_FILE=./keys/data-key\n', 'written twice');
 });
 
 test('data without a key: refused, no new key', t => {
   const s = sandbox(t);
   fs.mkdirSync(path.join(s.location, 'data'));
   fs.writeFileSync(path.join(s.location, 'data', 'x'), '1');
-  const r = s.lauf({ DATA_KEY_SECRET: 'yes' });
+  const r = s.lauf();
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stderr, /holds data, but there is no data key/);
   assert.equal(fs.existsSync(path.join(s.location, 'secrets', 'data_key')), false);
+});
+
+test('a key in the data folder is refused unless confirmed', t => {
+  const s = sandbox(t);
+  fs.mkdirSync(path.join(s.location, 'data'));
+  fs.writeFileSync(path.join(s.location, 'data', 'key'), 'k\n');
+  fs.writeFileSync(path.join(s.location, '.env'), 'DATA_KEY_SECRET_FILE=./data/key\n');
+  const r = s.lauf();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stderr, /lies in data; every backup of the data would carry the key/);
+  const confirmed = s.lauf({ PROTECTION_OFF_CONFIRMED: 'DATA_KEY_FILE' });
+  assert.equal(confirmed.status, 0, confirmed.stderr);
+  assert.match(confirmed.stderr, /\(confirmed\)/);
 });

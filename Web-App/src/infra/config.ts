@@ -20,10 +20,10 @@ import {
 
 export { secretsFromFiles } from './configEnvironment';
 export {
+  confirmedExceptions,
   databaseConnection,
   sessionSecretRule,
   startBans,
-  startWarnings,
   systemConnection,
   systemWebConnection,
 } from './configChecks';
@@ -128,9 +128,6 @@ export interface AppConfig {
    * (src/devices/requestProof.ts); null (`off`) keeps unbound families working. Without a value:
    * REQUEST_PROOF_DEFAULT_DAY, except under NODE_ENV=test. */
   requestProofRequiredFrom: Date | null;
-  /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
-   * (routes/api/trash.ts); null (`off`) leaves them with the login. */
-  appDeletionStepUpFrom: Date | null;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
   attestationPatchAtLeast: number | null;
@@ -160,9 +157,18 @@ export class ConfigError extends Error {
 }
 
 /** No longer read: still set in an .env or an own compose file, startup names them instead of ignoring them.
- * The pool timings became constants in db/database.ts (1.0.0); no installation had a reason to tune them. */
+ * The pool timings became constants in db/database.ts (1.0.0); no installation had a reason to tune them.
+ * APP_DELETION_STEP_UP_FROM: final deletions always need the step-up (`off` is a start ban, configChecks.ts). */
 // compat: stale-variables
-const STALE = ['WEB_WORKERS', 'PG_POOL_MIN', 'PG_IDLE_MS', 'PG_CONN_MS', 'PG_IDLE_TX_MS', 'PG_LOCK_MS'] as const;
+const STALE = [
+  'WEB_WORKERS',
+  'PG_POOL_MIN',
+  'PG_IDLE_MS',
+  'PG_CONN_MS',
+  'PG_IDLE_TX_MS',
+  'PG_LOCK_MS',
+  'APP_DELETION_STEP_UP_FROM',
+] as const;
 
 const percent = z
   .string()
@@ -228,10 +234,8 @@ const isoDay = z
   .transform(v => new Date(`${v}T00:00:00Z`))
   .refine(d => !Number.isNaN(d.getTime()), 'is not a date YYYY-MM-DD');
 
-/** A day, or `off` for a deliberate "never" that startWarnings() reports. */
+/** A day, or `off` for a deliberate "never" that startBans() refuses unless confirmed. */
 const dayOrOff = z.union([z.literal('off').transform(() => null), isoDay]);
-/** Apps up to android-v2026.12.10.3 cannot answer the step-up of a mass deletion; by then they are updated. */
-const APP_DELETION_STEP_UP_DEFAULT = new Date('2027-03-01T00:00:00Z');
 
 /** Safe enough to be inserted into a connection option. */
 function timeZoneValid(name: string): boolean {
@@ -355,7 +359,6 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
       nodeEnv === 'test' ? null : new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`),
       f,
     ),
-    appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
