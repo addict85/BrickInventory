@@ -41,7 +41,8 @@ public class BrickInventoryRules : RuleSetProvider {
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
             LifecycleCollect(config), EagerSharing(config), MutableStateExposed(config), NavControllerInGraph(config),
-            RawLog(config), OwnMessageHost(config))
+            RawLog(config), OwnMessageHost(config), ClickSemantics(config),
+            ComposeRuleWithChecks(config))
             + architectureRules(config) + invariantRules(config) + commentRules(config))
 }
 
@@ -530,5 +531,71 @@ public class RawLog(config: Config = Config.empty) : Rule(config) {
         const val LOG = "android.util.Log"
         val STREAMS = setOf("System.out", "System.err", "java.lang.System.out", "java.lang.System.err")
         val PRINTS = setOf("println", "print")
+    }
+}
+
+/**
+ * A tappable area without role and label reads as "double tap to activate": TalkBack names neither what it is nor
+ * what happens. Compose's clickable and combinedClickable therefore name both, and a long press its own label.
+ * Glance's clickable (widgets) takes an action, not these parameters, so only Compose's import counts.
+ */
+public class ClickSemantics(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "clickable and combinedClickable name role and onClickLabel.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        if (name !in NAMES || !importsCompose(expression, name)) return
+        val named = expression.valueArguments.mapNotNull { it.getArgumentName()?.asName?.asString() }.toSet()
+        val missing = REQUIRED.filter { it !in named } +
+            listOf("onLongClickLabel").filter { "onLongClick" in named && it !in named }
+        if (missing.isNotEmpty()) {
+            report(CodeSmell(issue, Entity.from(expression),
+                "$name() without ${missing.joinToString()}: TalkBack reads only \"double tap to activate\"."))
+        }
+    }
+
+    private fun importsCompose(expression: KtCallExpression, name: String): Boolean =
+        expression.containingKtFile.importDirectives.any {
+            val path = it.importPath?.pathStr
+            path == "$PACKAGE.$name" || path == "$PACKAGE.*"
+        }
+
+    private companion object {
+        const val PACKAGE = "androidx.compose.foundation"
+        val NAMES = setOf("clickable", "combinedClickable")
+        val REQUIRED = listOf("role", "onClickLabel")
+    }
+}
+
+/**
+ * Screen tests take their compose rule from core-ui's test fixtures, which switch the Accessibility Test Framework
+ * on: a test built on the plain rule would tap through a screen without anyone checking names, targets or contrast.
+ * Switching the checks off or muting a finding is reported as well; a finding is fixed in the screen.
+ */
+public class ComposeRuleWithChecks(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "Screen tests use the compose rules with accessibility checks.", Debt.FIVE_MINS)
+
+    override fun visitImportDirective(importDirective: KtImportDirective) {
+        super.visitImportDirective(importDirective)
+        val path = importDirective.importPath?.pathStr ?: return
+        if (path in PLAIN_RULES) {
+            report(CodeSmell(issue, Entity.from(importDirective),
+                "import $path: use ch.brickinventoryapp.ui.testing.${path.substringAfterLast('.')}, which checks accessibility."))
+        }
+    }
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        if (name in MUTING) report(CodeSmell(issue, Entity.from(expression), "$name(): fix the finding instead of muting it."))
+    }
+
+    private companion object {
+        val PLAIN_RULES = listOf("androidx.compose.ui.test.junit4", "androidx.compose.ui.test.junit4.v2")
+            .flatMap { pkg -> listOf("createComposeRule", "createAndroidComposeRule").map { "$pkg.$it" } }.toSet()
+        val MUTING = setOf("disableAccessibilityChecks", "setSuppressingResultMatcher")
     }
 }

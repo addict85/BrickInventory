@@ -3,7 +3,6 @@ package ch.brickinventoryapp.catalog
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.catalog.ui.CatalogUiState
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
@@ -15,6 +14,7 @@ import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.network.util.NetworkAddressRules
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader

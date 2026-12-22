@@ -305,14 +305,23 @@ Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
-mit `lockedColors()` (4,5:1). Dateien: `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
-Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
+mit `lockedColors()` (4,5:1). Pflichtfelder laufen über `FormChecks`: geprüft beim Verlassen
+des Felds, beim Absenden Fokus ins erste fehlende, Fehler als `error()`-Semantik und angesagt.
+Dateien: `ui/components/FormChecks.kt`, `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
+Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`, `LoginFormChecksTest`,
+`LocationFormChecksTest`, `PriceAlertsDisplayTest`
 
 **Einfachwahl ist kein Chip.** Zwei bis vier Möglichkeiten: `SegmentChoice` (bei grosser Schrift
 untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTest`
 
 **Tippziel und Name.** Jedes antippbare Element der Hauptbildschirme hat 48 dp und einen Namen.
-Test: `TipTargetAndNameTest`
+Jedes `clickable`/`combinedClickable` nennt `role` und `onClickLabel`, damit TalkBack sagt, was
+passiert. Test: `TipTargetAndNameTest` · Prüfung: detekt `brickinventory: ClickSemantics`
+
+**Jeder Bildschirmtest prüft die Bedienbarkeit.** Die Compose-Regeln der Tests kommen aus
+`core-ui` (`ui/testing/AccessibleCompose.kt`) und schalten das Accessibility Test Framework
+ein; jede Aktion prüft das ganze Fenster. Befunde werden behoben, nicht stummgeschaltet.
+Prüfung: detekt `brickinventory: ComposeRuleWithChecks`
 
 ## Darstellung von Zahlen
 
@@ -336,6 +345,10 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 `BackHandler` ohne Gerätetest der Wischgeste (der der Detailspalte: `BackGestureOnTheDeviceTest`;
 Erlaubnisliste in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
 kein `screenOrientation` oder `resizeableActivity`. Prüfung: detekt, sonst Review
+
+**Zurück mit Vorschau.** Jede Seite des NavHost nutzt `AppTransitions`: Die Rückgeste spult
+`popExit` mit dem Finger ab, die Seite darunter scheint durch, ein abgebrochener Wisch federt
+zurück. Sheets sind `ModalBottomSheet` (Vorschau von Material). Test: `BackGestureOnTheDeviceTest`
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.

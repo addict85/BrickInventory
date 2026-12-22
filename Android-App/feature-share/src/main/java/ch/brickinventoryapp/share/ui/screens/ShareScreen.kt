@@ -57,7 +57,7 @@ import ch.brickinventoryapp.ui.components.TabFrame
 import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.lowAndLarge
 import ch.brickinventoryapp.ui.components.withBarCollapse
-import ch.brickinventoryapp.ui.navigationMode
+import ch.brickinventoryapp.ui.currentNavigationMode
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -103,7 +103,7 @@ public fun ShareScreen(
     val listHeader = remember { ListHeader() }
     LaunchedEffect(state.view) { collapse.state.heightOffset = 0f }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value)
+        val kind = currentNavigationMode()
         val yields = maxWidth.value < MIDDLE_WIDTH_DP || lowAndLarge()
         TabFrame(kind, frame.tabs(), frame::chosen, frame::choose) {
             Scaffold(

@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.PriceAlertView
 
 /** What settings and its subpages change on the account; the cards only know this interface. */
 @Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
@@ -15,6 +16,9 @@ public interface SettingsActions {
     public fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money)
     public fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
     public fun deleteAlarm(setNumber: String, condition: Condition)
+
+    /** Delete with "Undo"; without a page that offers it, delete right away. */
+    public fun alarmDeleteReserve(alert: PriceAlertView): Unit = deleteAlarm(alert.setNumber, alert.condition)
 
     /** Create an alert as in the web app: set number, condition, direction and threshold (raw). */
     public fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)

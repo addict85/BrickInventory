@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.doubleClick
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -22,6 +21,7 @@ import ch.brickinventoryapp.finances.ui.screens.PdfPages
 import ch.brickinventoryapp.finances.ui.screens.ZoomAnchor
 import ch.brickinventoryapp.finances.ui.screens.zoomTargetX
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.Spacing
 import kotlinx.coroutines.CompletableDeferred

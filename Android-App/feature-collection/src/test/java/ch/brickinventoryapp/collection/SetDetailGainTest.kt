@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
@@ -10,6 +9,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.util.fmtMoney
 import org.junit.After
 import org.junit.Assert.assertEquals

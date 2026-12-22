@@ -1,13 +1,13 @@
 package ch.brickinventoryapp.parts
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.screens.PartListRow
 import ch.brickinventoryapp.ui.testing.ImageRequests
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.parts.MinifigCard
 import ch.brickinventoryapp.uiinventory.parts.PartCard

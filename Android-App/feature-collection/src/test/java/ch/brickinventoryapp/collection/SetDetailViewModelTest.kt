@@ -63,6 +63,12 @@ import org.junit.Test
  *   I  (16.12.2026) in loadInstructionHigh() the type check dropped → red “an instruction that is too large …”
  *      (the Word file goes to the server, its refusal stands instead of the app's own message)
  *
+ * Counter-checks (planned, verify in test phase):
+ *   J  deleteInstruction() calls the server right away again → red “undo brings a removed instruction back …”
+ *      (DELETE before undo)
+ *   K  withoutInstruction() returns the state unchanged → red “undo brings …” (instruction still listed while marked)
+ *   L  the delete lambda of instructionDelete left empty → red “an instruction leaves the server …”
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   set-detail-does-not-load-itself  the set detail loads nothing when shown
  *       → red “the set comes from the SavedStateHandle and everything is loaded on creation”
@@ -287,5 +293,37 @@ class SetDetailViewModelTest {
             t.messages.acknowledge()
         }
         assertTrue("nothing uploaded", paths.requests.none { it.startsWith("POST") && "instructions" in it })
+    }
+
+    private fun withInstruction() {
+        paths.responses["/api/v2/sets/75192-1"] = """{"success":true,"quantity":2,"set":{"set_number":"75192-1","name":"Falke",
+            "quantity":2,"instructions":[{"id":7,"set_number":"75192-1","url":"/files/7.pdf","description":"Heft 1",
+            "local_path":null,"is_manual":true}]}}"""
+    }
+
+    private fun instructionIds(vm: SetDetailViewModel) = vm.setDetailState.value.setDetail?.instructions.orEmpty().map { it.id }
+
+    @Test
+    fun `undo brings a removed instruction back and sends nothing`() {
+        withInstruction()
+        val vm = vm()
+        assertEquals("instruction loaded", listOf<Int?>(7), instructionIds(vm))
+        vm.deleteInstruction("75192-1", 7)
+        assertEquals("hidden while marked", emptyList<Int?>(), instructionIds(vm))
+        assertEquals("Heft 1", vm.instructionDelete.value.value?.title)
+        vm.instructionDelete.undo()
+        assertEquals("back after undo", listOf<Int?>(7), instructionIds(vm))
+        assertTrue("nothing deleted", paths.requestsTo("DELETE /api/v2/sets/75192-1/instructions/7").isEmpty())
+    }
+
+    @Test
+    fun `an instruction leaves the server only when its message ends without undo`() {
+        withInstruction()
+        paths.responses["/api/v2/sets/75192-1/instructions/7"] = """{"success":true}"""
+        val vm = vm()
+        vm.deleteInstruction("75192-1", 7)
+        assertTrue("not yet", paths.requestsTo("DELETE /api/v2/sets/75192-1/instructions/7").isEmpty())
+        vm.instructionDelete.execute()
+        assertEquals(1, paths.requestsTo("DELETE /api/v2/sets/75192-1/instructions/7").size)
     }
 }

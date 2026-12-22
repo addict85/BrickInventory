@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.appearance.Design
@@ -18,6 +17,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.model.domain.TimeTickView
 import ch.brickinventoryapp.model.domain.ValueTickView
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.LocalChartColors
 import ch.brickinventoryapp.uiinventory.finances.ChartTexts

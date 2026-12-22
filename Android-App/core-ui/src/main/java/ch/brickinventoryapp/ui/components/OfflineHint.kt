@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Warning
@@ -20,6 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +43,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.twentyFourHours
 import ch.brickinventoryapp.uistate.OutboxNotice
+import kotlinx.coroutines.delay
 
 /**
  * A banner over a list that doesn't come from the server but from disk storage, together with the changes
@@ -72,10 +80,25 @@ public fun OfflineHint(
 /**
  * The banner above the content as long as changes are waiting in the outbox — on every
  * tab, because you can change something offline anywhere. Announced, so TalkBack names
- * the number when it changes.
+ * the number when it changes; when the last one has gone out it says so for a moment,
+ * since a banner that merely vanishes is announced by nobody.
  */
 @Composable
 public fun OutboxBar(count: Int, onShow: (() -> Unit)?, modifier: Modifier = Modifier) {
+    var last by remember { mutableIntStateOf(count) }
+    var sent by remember { mutableStateOf(false) }
+    LaunchedEffect(count) {
+        sent = last > 0 && count == 0
+        last = count
+        if (sent) {
+            delay(SENT_SHOWN_MS)
+            sent = false
+        }
+    }
+    if (sent) {
+        NoticeBanner(symbol = Icons.Default.CloudDone, title = stringResource(R.string.outbox_sent), text = null, modifier = modifier)
+        return
+    }
     if (count <= 0) return
     NoticeBanner(
         symbol = Icons.Default.CloudUpload,
@@ -164,3 +187,6 @@ private fun NoticeBanner(
         }
     }
 }
+
+/** How long „sent“ stands after the outbox emptied: long enough to be read and announced. */
+internal const val SENT_SHOWN_MS: Long = 4_000L

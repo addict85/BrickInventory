@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.auth.AppLock
@@ -15,6 +14,7 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.WithoutLock
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

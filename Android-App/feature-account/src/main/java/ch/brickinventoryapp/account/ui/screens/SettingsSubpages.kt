@@ -59,6 +59,14 @@ public fun PriceAlarmsRoute(
     reportToggle: @Composable () -> Unit = { PriceAlertToggleRoute() },
 ) {
     val overview by vm.alarmOverview.collectAsStateWithLifecycle()
+    val alarmGone = vm.alarmDelete.value.collectAsStateWithLifecycle().value
+    UndoMessage(
+        alarmGone,
+        stringResource(R.string.alerts_deleted, alarmGone?.name ?: alarmGone?.setNumber.orEmpty()),
+        snackbarHostState,
+        vm.alarmDelete::undo,
+        vm.alarmDelete::execute,
+    )
     Subpage(
         stringResource(R.string.alerts_group),
         snackbarHostState,

@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
+import android.graphics.Color as Color
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -35,7 +36,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -99,6 +99,7 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.ui.EntryFields
@@ -119,7 +120,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.util.Locale
-import android.graphics.Color as Color
 
 /**
  * Forms, margins and bars, checked as behavior — phone 411 dp, de-CH: field labels,

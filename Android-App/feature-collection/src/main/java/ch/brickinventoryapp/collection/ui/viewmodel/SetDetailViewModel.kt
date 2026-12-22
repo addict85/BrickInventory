@@ -19,6 +19,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.session.Session
 import ch.brickinventoryapp.state.ui.viewmodel.AreaContext
+import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onStart
@@ -80,6 +82,12 @@ public class SetDetailViewModel @Inject constructor(
     private val requests = MutableSharedFlow<Section>(extraBufferCapacity = Section.entries.size * 2)
 
     /**
+     * An own instruction marked for removal: it leaves the list at once and the server learns of it only when its
+     * snackbar ends without „undo“. The server keeps no trash for uploads, so undo must not need a way back there.
+     */
+    public val instructionDelete: DeletionMark<ReservedInstruction> = DeletionMark(viewModelScope) { removeInstruction(it) }
+
+    /**
      * Everything on showing, and again when this set changes in the store — here or elsewhere —
      * because detail and purchases are then no longer valid. Only while the detail is shown.
      */
@@ -97,7 +105,7 @@ public class SetDetailViewModel @Inject constructor(
                 }
             }
         }
-        _setDetailState.collect { send(it) }
+        combine(_setDetailState, instructionDelete.value) { st, gone -> withoutInstruction(st, gone) }.collect { send(it) }
     }.stateIn(viewModelScope, WHILE_SHOWN, SetDetailUiState())
 
     /**
@@ -208,13 +216,19 @@ public class SetDetailViewModel @Inject constructor(
     }
 
     override fun deleteInstruction(setNumber: String, instrId: Int) {
-        viewModelScope.launch {
-            when (val r = files.deleteInstructionNow(setNumber, instrId)) {
-                is Outcome.Success -> loadDetail()
-                is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
-            }
+        val title = _setDetailState.value.setDetail?.instructions?.firstOrNull { it.id == instrId && it.isManual }?.description
+        instructionDelete.reserve(ReservedInstruction(setNumber, instrId, title))
+    }
+
+    private suspend fun removeInstruction(marked: ReservedInstruction) {
+        when (val r = files.deleteInstructionNow(marked.setNumber, marked.id)) {
+            is Outcome.Success -> loadDetail()
+            is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
         }
     }
+
+    /** An own upload waiting for its snackbar; [title] is what the snackbar names. */
+    public data class ReservedInstruction(val setNumber: String, val id: Int, val title: String?)
 
     private enum class Section { DETAIL, PRICE, HISTORY, PURCHASES, ALERTS }
 
@@ -225,3 +239,11 @@ public class SetDetailViewModel @Inject constructor(
 
 /** The preview stays subscribed this long after the last observer (rotating the device). */
 private const val PREVIEW_HOLD_MS = 5_000L
+
+/** The detail without the instruction that waits for „undo“; the server's own manuals share ids, so only uploads. */
+internal fun withoutInstruction(state: SetDetailUiState, gone: SetDetailViewModel.ReservedInstruction?): SetDetailUiState {
+    val detail = state.setDetail ?: return state
+    if (gone == null || detail.setNumber != gone.setNumber) return state
+    val kept = detail.instructions.filterNot { it.isManual && it.id == gone.id }
+    return if (kept.size == detail.instructions.size) state else state.copy(setDetail = detail.copy(instructions = kept))
+}

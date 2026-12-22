@@ -32,7 +32,8 @@ import ch.brickinventoryapp.ui.theme.Shapes
 /**
  * A button that looks small ([surface] in [form]) and yet has a 48 × 48 dp tap area. Material only enlarges
  * the layout around small buttons; the node that taps and TalkBack see would stay as small as the shape. Here
- * it is the whole area, the ripple shows on the shape.
+ * it is the whole area, the ripple shows on the shape. [onClickLabel] names the action for TalkBack when the
+ * content's own text does not ("double tap to activate" alone leaves the outcome open).
  */
 @Composable
 public fun SmallerButton(
@@ -44,12 +45,19 @@ public fun SmallerButton(
     contentColor: Color = LocalContentColor.current,
     edge: BorderStroke? = null,
     inner: PaddingValues = PaddingValues(0.dp),
+    onClickLabel: String? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     Box(
         modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = onClickLabel,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Row(

@@ -791,7 +791,6 @@
     <string name="register_last_name">Nachname (optional)</string>
     <string name="register_password_repeat">Passwort wiederholen</string>
     <string name="register_button">Registrieren</string>
-    <string name="register_req_fields">Benutzername, E-Mail und Passwort sind erforderlich.</string>
     <string name="register_password_short">Das Passwort muss mindestens 12 Zeichen lang sein.</string>
     <string name="register_password_mismatch">Die Passwörter stimmen nicht überein.</string>
     <string name="register_done">Konto erstellt. Bitte bestätige deine E-Mail-Adresse.</string>
@@ -923,8 +922,6 @@
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
     <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
-    <string name="alerts_delete">Preisalarm löschen?</string>
-    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Den Grenzpreis müsstest du danach neu setzen.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Gutscheine</string>
@@ -1408,7 +1405,6 @@
     <string name="barcode_already_owned">Schon in deiner Sammlung (×%1$d)</string>
     <string name="alerts_create_title">Preisalarm anlegen</string>
     <string name="alerts_create">Alarm anlegen</string>
-    <string name="alerts_create_lock_reason">Setnummer und Grenzpreis eingeben, dann anlegen.</string>
     <string name="household_invite_share">Teilen</string>
     <string name="household_invite_valid_until">Gültig bis %1$s</string>
     <string name="household_redeem_lock_reason">Code eingeben, dann Einladung annehmen.</string>
@@ -1590,8 +1586,6 @@
     <string name="crash_report_copy">Kopieren</string>
     <string name="crash_report_share">Teilen</string>
     <string name="crash_report_delete">Löschen</string>
-    <string name="crash_report_delete_title">Absturzberichte löschen?</string>
-    <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scannen</string>
     <string name="shortcut_add">Hinzufügen</string>
@@ -1691,4 +1685,19 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
+    <string name="cd_page_open">Seite öffnen</string>
+    <string name="cd_csv_choose_file">Datei wählen</string>
+    <string name="cd_suggestion_take">Dieses Set übernehmen</string>
+    <string name="cd_instruction_open">Anleitung öffnen</string>
+    <string name="instr_deleted">«%1$s» entfernt</string>
+    <string name="alerts_deleted">Preisalarm für «%1$s» gelöscht</string>
+    <string name="share_removed">Sammlung von %1$s entfernt</string>
+    <string name="crash_report_deleted">Absturzbericht gelöscht</string>
+    <string name="outbox_sent">Alle Änderungen gesendet</string>
+    <string name="register_username_missing">Benutzername eingeben</string>
+    <string name="register_email_missing">E-Mail-Adresse eingeben</string>
+    <string name="register_password_missing">Passwort eingeben</string>
+    <string name="alerts_number_missing">Setnummer eingeben</string>
+    <string name="alerts_threshold_missing">Grenzpreis eingeben</string>
+    <string name="storage_name_missing">Namen eingeben</string>
 </resources>

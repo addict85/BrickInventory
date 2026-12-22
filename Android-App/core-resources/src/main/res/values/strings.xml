@@ -807,7 +807,6 @@
     <string name="register_last_name">Last name (optional)</string>
     <string name="register_password_repeat">Repeat password</string>
     <string name="register_button">Register</string>
-    <string name="register_req_fields">Username, email and password are required.</string>
     <string name="register_password_short">Password must be at least 12 characters.</string>
     <string name="register_password_mismatch">The passwords do not match.</string>
     <string name="register_done">Account created. Please confirm your email address.</string>
@@ -944,8 +943,6 @@
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
     <string name="alerts_bad_value">The limit price must be greater than 0.</string>
-    <string name="alerts_delete">Delete price alert?</string>
-    <string name="alerts_confirm_delete">The price alert for %1$s will be deleted. You would have to set the limit price again.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Vouchers</string>
@@ -1434,7 +1431,6 @@
     <string name="barcode_already_owned">Already in your collection (×%1$d)</string>
     <string name="alerts_create_title">Create price alert</string>
     <string name="alerts_create">Create alert</string>
-    <string name="alerts_create_lock_reason">Enter the set number and limit price, then create.</string>
     <string name="household_invite_share">Share</string>
     <string name="household_invite_valid_until">Valid until %1$s</string>
     <string name="household_redeem_lock_reason">Enter the code, then accept the invitation.</string>
@@ -1611,8 +1607,6 @@
     <string name="crash_report_copy">Copy</string>
     <string name="crash_report_share">Share</string>
     <string name="crash_report_delete">Delete</string>
-    <string name="crash_report_delete_title">Delete crash reports?</string>
-    <string name="crash_report_delete_text">The kept crash reports are removed from this device.</string>
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scan</string>
     <string name="shortcut_add">Add set</string>
@@ -1712,4 +1706,19 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="cd_page_open">Open page</string>
+    <string name="cd_csv_choose_file">Choose file</string>
+    <string name="cd_suggestion_take">Use this set</string>
+    <string name="cd_instruction_open">Open instructions</string>
+    <string name="instr_deleted">“%1$s” removed</string>
+    <string name="alerts_deleted">Price alert for “%1$s” deleted</string>
+    <string name="share_removed">Collection of %1$s removed</string>
+    <string name="crash_report_deleted">Crash report deleted</string>
+    <string name="outbox_sent">All changes sent</string>
+    <string name="register_username_missing">Enter a username</string>
+    <string name="register_email_missing">Enter an email address</string>
+    <string name="register_password_missing">Enter a password</string>
+    <string name="alerts_number_missing">Enter a set number</string>
+    <string name="alerts_threshold_missing">Enter a limit price</string>
+    <string name="storage_name_missing">Enter a name</string>
 </resources>

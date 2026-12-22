@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -41,7 +39,6 @@ import ch.brickinventoryapp.ui.theme.windowSurface
 internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
     val text = report ?: return
     var shown by rememberSaveable { mutableStateOf(false) }
-    var deleteAsk by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     val title = stringResource(R.string.crash_report_title)
     SettingsCard(title = title, icon = Icons.Default.BugReport) {
@@ -55,7 +52,8 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
             TextButton(onClick = { shown = true }) { Text(stringResource(R.string.crash_report_show)) }
             TextButton(onClick = { SecretClipboard.copy(ctx, title, text) }) { Text(stringResource(R.string.crash_report_copy)) }
             TextButton(onClick = { shareReport(ctx, title, text) }) { Text(stringResource(R.string.crash_report_share)) }
-            TextButton(onClick = { deleteAsk = true }) { Text(stringResource(R.string.crash_report_delete)) }
+            // No question first: the card leaves at once and the snackbar offers „undo“.
+            TextButton(onClick = onDelete) { Text(stringResource(R.string.crash_report_delete)) }
         }
     }
     if (shown) {
@@ -73,19 +71,6 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
                 )
             },
             confirmButton = { TextButton(onClick = { shown = false }) { Text(stringResource(R.string.detail_close)) } },
-        )
-    }
-    if (deleteAsk) {
-        Prompt(
-            title = stringResource(R.string.crash_report_delete_title),
-            text = stringResource(R.string.crash_report_delete_text),
-            confirm = stringResource(R.string.crash_report_delete),
-            onConfirm = {
-                deleteAsk = false
-                onDelete()
-            },
-            onCancel = { deleteAsk = false },
-            symbol = Icons.Default.Delete,
         )
     }
 }

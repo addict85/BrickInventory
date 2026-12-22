@@ -45,8 +45,8 @@ import ch.brickinventoryapp.ui.components.TabFrame
 import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withBarCollapse
+import ch.brickinventoryapp.ui.currentNavigationMode
 import ch.brickinventoryapp.ui.forgetTab
-import ch.brickinventoryapp.ui.navigationMode
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uiinventory.outbox.WaitingChangesDialog
 import ch.brickinventoryapp.uiinventory.outbox.WaitingList
@@ -111,13 +111,13 @@ fun MainScaffold(
         navController.toTab(target)
     }
 
-    // The window width decides, not the device: a tablet in split
-    // screen is narrow and gets the bar at the bottom.
+    // The window's size class decides (currentNavigationMode): a tablet in split screen gets the bar at the bottom,
+    // a phone held sideways the compact rail.
     // The snackbar lies above the content; its height lifts the add button above it.
     var snackbarHeight by remember { mutableIntStateOf(0) }
     val listHeader = remember { ListHeader() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value)
+        val kind = currentNavigationMode()
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.

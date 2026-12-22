@@ -15,6 +15,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
 import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
@@ -83,9 +84,14 @@ public class SettingsViewModel @Inject constructor(
             }
             .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
+    /** A price alert that's only deleted once the snackbar ends without "Undo"; finding a threshold again is work. */
+    public val alarmDelete: DeletionMark<PriceAlertView> = DeletionMark(viewModelScope) { deleteAlarm(it.setNumber, it.condition) }
+
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
-    public val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
-        .stateIn(viewModelScope, WHILE_SHOWN, _alarmOverview.value)
+    public val alarmOverview: StateFlow<AlarmOverviewUiState> =
+        combine(_alarmOverview, alarmDelete.value) { overview, gone -> withoutAlarm(overview, gone) }
+            .refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
+            .stateIn(viewModelScope, WHILE_SHOWN, _alarmOverview.value)
 
     // ── Currency and condition ──────────────────────────────────────────────────
 
@@ -162,6 +168,8 @@ public class SettingsViewModel @Inject constructor(
     override fun deleteAlarm(setNumber: String, condition: Condition): Unit =
         alarmLock { alerts.deletePriceAlert(setNumber, condition) }
 
+    override fun alarmDeleteReserve(alert: PriceAlertView): Unit = alarmDelete.reserve(alert)
+
     /** Without a hyphen, the first version applies ("10294" → "10294-1"), as when entering. */
     override fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
         val number = setNumber.trim().let { if (it.isBlank() || it.contains('-')) it else "$it-1" }
@@ -226,3 +234,11 @@ public class SettingsViewModel @Inject constructor(
         is Outcome.Failure -> false to messages.messageForSnackbar(this)
     }
 }
+
+/** The overview without the alert that waits for "Undo"; set and condition are its key. */
+private fun withoutAlarm(overview: AlarmOverviewUiState, gone: PriceAlertView?): AlarmOverviewUiState =
+    if (gone == null) {
+        overview
+    } else {
+        overview.copy(alerts = overview.alerts.filterNot { it.setNumber == gone.setNumber && it.condition == gone.condition })
+    }

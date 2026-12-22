@@ -2,9 +2,9 @@ package ch.brickinventoryapp.uiinventory
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
 import ch.brickinventoryapp.uiinventory.ui.SectionCard

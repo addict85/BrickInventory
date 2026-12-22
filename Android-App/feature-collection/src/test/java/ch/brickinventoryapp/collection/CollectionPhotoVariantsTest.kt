@@ -15,8 +15,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
@@ -43,10 +44,12 @@ import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.ui.components.TABLETOP_TAG
 import ch.brickinventoryapp.ui.screens.CameraPermissionHint
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
@@ -84,6 +87,7 @@ class CollectionPhotoVariantsTest {
 
     @After
     fun tearDown() {
+        studio.flat()
         Locale.setDefault(before)
         world.close()
     }
@@ -134,19 +138,21 @@ class CollectionPhotoVariantsTest {
         design: String = "classic",
         dark: Boolean = false,
         language: String? = PhotoStudio.GERMAN,
-        font: Float = 1f
+        font: Float = 1f,
+        device: String = "phone",
     ) {
         val vm = world.setDetail()
         studio.show(
             name,
             design,
             dark,
+            device = device,
             language = language,
             font = font,
             ready = detailDone(vm),
             condition = { vm.setDetailState.value }
         ) { Detail(vm) }
-        studio.photo(name, design, dark)
+        studio.photo(name, design, dark, device)
     }
 
     // One test each, because a Compose rule may draw only once per test.
@@ -485,6 +491,42 @@ class CollectionPhotoVariantsTest {
     @Test fun scannerPhone() = scannerPhoto("phone")
 
     @Test fun scannerTablet() = scannerPhoto("tablet")
+
+    // ── Window classes: phone across, foldable opened flat and on the table ──
+
+    @Test fun scannerLandscape() = scannerPhoto("landscape")
+
+    @Test fun scannerFoldable() = scannerPhoto("foldable")
+
+    /**
+     * On the table the frame stays above the fold, where one looks, and typing the number sits below it.
+     * Counter-checks (planned, verify in test phase): CameraOverlay without TabletopSplit → red “a tabletop
+     * layout”; top and bottom swapped → red “typing below the fold”.
+     */
+    @Test
+    fun scannerTabletop() {
+        studio.halfOpened()
+        scannerPhoto("tabletop")
+        compose.onNodeWithTag(TABLETOP_TAG).fetchSemanticsNode("a tabletop layout")
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val typeIn = compose.onNode(hasText(ctx.getString(R.string.scanner_number_type_in)) and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot
+        Assert.assertTrue("typing below the fold ($typeIn)", typeIn.top >= root.height / 2)
+    }
+
+    @Test fun detailLandscape() = detailPhoto("set-detail", device = "landscape")
+
+    @Test fun detailTablet() = detailPhoto("set-detail", device = "tablet")
+
+    @Test fun detailFoldable() = detailPhoto("set-detail", device = "foldable")
+
+    /** On the table image and prices above the fold, the fields below it (SetDetailColumns). */
+    @Test
+    fun detailTabletop() {
+        studio.halfOpened()
+        detailPhoto("set-detail", device = "tabletop")
+        compose.onNodeWithTag(TABLETOP_TAG).fetchSemanticsNode("a tabletop layout")
+    }
 
     @Test
     fun scannerPermission() {

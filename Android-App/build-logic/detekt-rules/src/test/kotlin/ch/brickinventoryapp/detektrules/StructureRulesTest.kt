@@ -31,6 +31,9 @@ import org.junit.Test
  *   RawLog without visitImportDirective → "an imported Log"; without the receiver check on print → "a printer's
  *   own print" (found where none is); without the kotlin.io branch → "a qualified println"; printStackTrace with
  *   arguments counted → "a stack trace into a writer".
+ *   ClickSemantics without the import check → "Glance's clickable"; without the onLongClick branch →
+ *   "a long press without its label"; counting positional arguments → "role only by position".
+ *   ComposeRuleWithChecks without the v2 package → "the plain v2 rule"; without visitCallExpression → "muting a finding".
  */
 class StructureRulesTest {
 
@@ -242,6 +245,36 @@ class StructureRulesTest {
             "the app's host" to ("@Composable fun S() { val m = rememberMessages() }" to 0),
             "a host passed in" to ("@Composable fun S(m: SnackbarHostState) { MessageHost(m) }" to 0),
             "a host of another name" to ("fun f() = PagerSnackbarHostState()" to 0),
+        )
+    }
+
+    @Test
+    fun `ClickSemantics wants role and label on every Compose clickable`() {
+        val compose = "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.combinedClickable\n"
+        table(ClickSemantics(config("ClickSemantics" to emptyMap())),
+            "role and label" to ("${compose}val m = Modifier.clickable(role = Role.Button, onClickLabel = \"x\") {}" to 0),
+            "no label" to ("${compose}val m = Modifier.clickable(role = Role.Button) {}" to 1),
+            "no role" to ("${compose}val m = Modifier.clickable(onClickLabel = \"x\", onClick = {})" to 1),
+            "nothing" to ("${compose}val m = Modifier.clickable { }" to 1),
+            "role only by position" to ("${compose}val m = Modifier.clickable(true, \"x\", Role.Button) {}" to 1),
+            "a long press without its label" to
+                ("${compose}val m = Modifier.combinedClickable(role = Role.Button, onClickLabel = \"x\", onLongClick = {}) {}" to 1),
+            "a long press with its label" to ("${compose}val m = Modifier.combinedClickable(role = Role.Button, " +
+                "onClickLabel = \"x\", onLongClick = {}, onLongClickLabel = \"y\") {}" to 0),
+            "a star import" to ("import androidx.compose.foundation.*\nval m = Modifier.clickable { }" to 1),
+            "Glance's clickable" to ("import androidx.glance.action.clickable\nval m = GlanceModifier.clickable(action)" to 0),
+        )
+    }
+
+    @Test
+    fun `ComposeRuleWithChecks keeps the accessibility checks on in screen tests`() {
+        table(ComposeRuleWithChecks(config("ComposeRuleWithChecks" to emptyMap())),
+            "the fixture's rule" to ("import ch.brickinventoryapp.ui.testing.createComposeRule\nval c = createComposeRule()" to 0),
+            "the plain v2 rule" to ("import androidx.compose.ui.test.junit4.v2.createComposeRule" to 1),
+            "the plain activity rule" to ("import androidx.compose.ui.test.junit4.createAndroidComposeRule" to 1),
+            "muting a finding" to ("val v = validator.setSuppressingResultMatcher(m)" to 1),
+            "switching it off" to ("fun f() = compose.disableAccessibilityChecks()" to 1),
+            "another rule from the package" to ("import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule" to 0),
         )
     }
 }

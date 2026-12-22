@@ -2,7 +2,6 @@ package ch.brickinventoryapp.collection
 
 import android.content.Context
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule

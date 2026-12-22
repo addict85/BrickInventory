@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.finances.ui.FinanceUiState
 import ch.brickinventoryapp.finances.ui.screens.FinanceScreen
@@ -13,6 +12,7 @@ import ch.brickinventoryapp.finances.ui.viewmodel.FinanceActions
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiauth.AppOverviewProtection
 import coil3.ImageLoader

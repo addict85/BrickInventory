@@ -815,7 +815,6 @@
     <string name="register_last_name">Nom (facultatif)</string>
     <string name="register_password_repeat">Répéter le mot de passe</string>
     <string name="register_button">S’inscrire</string>
-    <string name="register_req_fields">Le nom d’utilisateur, l’e-mail et le mot de passe sont obligatoires.</string>
     <string name="register_password_short">Le mot de passe doit comporter au moins 12 caractères.</string>
     <string name="register_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="register_done">Compte créé. Confirme ton adresse e-mail.</string>
@@ -952,8 +951,6 @@
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
-    <string name="alerts_delete">Supprimer l’alerte de prix ?</string>
-    <string name="alerts_confirm_delete">L’alerte de prix pour %1$s sera supprimée. Tu devrais redéfinir le prix limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Bons</string>
@@ -1460,7 +1457,6 @@
     <string name="barcode_already_owned">Déjà dans ta collection (×%1$d)</string>
     <string name="alerts_create_title">Créer une alerte de prix</string>
     <string name="alerts_create">Créer l’alerte</string>
-    <string name="alerts_create_lock_reason">Saisis le numéro de set et le prix limite, puis crée l’alerte.</string>
     <string name="household_invite_share">Partager</string>
     <string name="household_invite_valid_until">Valable jusqu’au %1$s</string>
     <string name="household_redeem_lock_reason">Saisis le code, puis accepte l’invitation.</string>
@@ -1651,8 +1647,6 @@
     <string name="crash_report_copy">Copier</string>
     <string name="crash_report_share">Partager</string>
     <string name="crash_report_delete">Supprimer</string>
-    <string name="crash_report_delete_title">Supprimer les rapports de plantage ?</string>
-    <string name="crash_report_delete_text">Les rapports de plantage conservés sont supprimés de cet appareil.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scanner</string>
     <string name="shortcut_add">Ajouter</string>
@@ -1753,4 +1747,19 @@
         <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
+    <string name="cd_page_open">Ouvrir la page</string>
+    <string name="cd_csv_choose_file">Choisir un fichier</string>
+    <string name="cd_suggestion_take">Reprendre ce set</string>
+    <string name="cd_instruction_open">Ouvrir la notice</string>
+    <string name="instr_deleted">« %1$s » retirée</string>
+    <string name="alerts_deleted">Alerte de prix pour « %1$s » supprimée</string>
+    <string name="share_removed">Collection de %1$s retirée</string>
+    <string name="crash_report_deleted">Rapport de plantage supprimé</string>
+    <string name="outbox_sent">Toutes les modifications envoyées</string>
+    <string name="register_username_missing">Saisis un nom d’utilisateur</string>
+    <string name="register_email_missing">Saisis une adresse e-mail</string>
+    <string name="register_password_missing">Saisis un mot de passe</string>
+    <string name="alerts_number_missing">Saisis un numéro de set</string>
+    <string name="alerts_threshold_missing">Saisis un prix limite</string>
+    <string name="storage_name_missing">Saisis un nom</string>
 </resources>

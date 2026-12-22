@@ -45,7 +45,9 @@ import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.ToggleRow
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.appLanguageOptions
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -105,6 +107,10 @@ internal fun SettingsRoute(
     val crashes: CrashReportViewModel = hiltViewModel()
     val appState by vm.state.collectAsStateWithLifecycle()
     val crashReport by crashes.latest.collectAsStateWithLifecycle()
+    val crashGone by crashes.removal.value.collectAsStateWithLifecycle()
+    UndoMessage(
+        crashGone, stringResource(R.string.crash_report_deleted), rememberMessages(), crashes.removal::undo, crashes.removal::execute
+    )
     val brightness by appearance.brightness.collectAsStateWithLifecycle()
     val design by appearance.appTheme.collectAsStateWithLifecycle()
     val systemColors by appearance.systemColors.collectAsStateWithLifecycle()
@@ -206,7 +212,8 @@ public fun SettingsScreen(
 @Composable
 private fun AccountLink(onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_page_open), onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {

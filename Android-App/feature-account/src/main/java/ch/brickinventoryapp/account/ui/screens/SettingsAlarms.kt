@@ -30,9 +30,11 @@ import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
-import ch.brickinventoryapp.ui.components.LockReason
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.errorBelow
+import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -60,11 +62,6 @@ internal fun PriceAlarmsCard(
     serverUrl: String,
     onSetClick: (String) -> Unit,
 ) {
-    // The confirmation records the ROW, not just a yes/no: the text
-    // names the set, and confirming needs both parts of the
-    // key (set and condition).
-    var deleteAsks by remember { mutableStateOf<PriceAlertView?>(null) }
-
     SettingsCard(
         title = stringResource(R.string.alerts_list_title),
         icon = Icons.Default.NotificationsActive,
@@ -86,24 +83,10 @@ internal fun PriceAlarmsCard(
             )
         }
         for (a in overview.alerts) {
-            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { deleteAsks = a }
+            // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
+            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
         }
         AlarmCreate(actions)
-    }
-
-    // Confirmation before deleting — as in the web app. An alert is gone with one
-    // tap and doesn't come back; the threshold would have to be found again.
-    deleteAsks?.let { a ->
-        Prompt(
-            title = stringResource(R.string.alerts_delete),
-            text = stringResource(R.string.alerts_confirm_delete, a.name ?: a.setNumber),
-            confirm = stringResource(R.string.common_delete),
-            onConfirm = {
-                deleteAsks = null
-                actions.deleteAlarm(a.setNumber, a.condition)
-            },
-            onCancel = { deleteAsks = null },
-        )
     }
 }
 
@@ -282,8 +265,8 @@ private fun AlarmThresholdField(
 }
 
 /**
- * "Create price alert" as in the web app: set number, condition, direction and threshold.
- * Without a number or a threshold the button stays disabled, and the line above says why.
+ * "Create price alert" as in the web app: set number, condition, direction and threshold. Never locked for what
+ * is missing (INVARIANTEN.md, „Bedienung“): each field says it when left, and „Create“ moves the focus there.
  */
 @Composable
 private fun AlarmCreate(actions: SettingsActions) {
@@ -291,6 +274,9 @@ private fun AlarmCreate(actions: SettingsActions) {
     var condition by rememberSaveable { mutableStateOf(Condition.NEW) }
     var direction by rememberSaveable { mutableStateOf(AlarmDirection.BELOW) }
     var threshold by rememberSaveable { mutableStateOf("") }
+    val checks = rememberFormChecks()
+    val numberField = checks.required(number.isBlank(), stringResource(R.string.alerts_number_missing))
+    val thresholdField = checks.required(AlarmInput.number(threshold) == null, stringResource(R.string.alerts_threshold_missing))
     HorizontalDivider()
     Text(
         stringResource(R.string.alerts_create_title),
@@ -303,9 +289,11 @@ private fun AlarmCreate(actions: SettingsActions) {
         onValueChange = { number = NumericInput.setNumber(it) },
         label = { Text(stringResource(R.string.gallery_set_number)) },
         singleLine = true,
+        isError = numberField.showsError,
+        supportingText = errorBelow(numberField),
         keyboardOptions = NumericInput.setNumberKeyboard(),
         shape = Shapes.field,
-        modifier = Modifier.amountWidth(),
+        modifier = Modifier.amountWidth().checked(numberField),
     )
     ConditionRow(condition = condition, onConditionChange = { condition = it }, modifier = Modifier.amountWidth())
     AlarmDirectionChoice(
@@ -318,19 +306,20 @@ private fun AlarmCreate(actions: SettingsActions) {
         onValueChange = { threshold = NumericInput.price(it) },
         label = { Text(stringResource(R.string.alerts_threshold)) },
         singleLine = true,
+        isError = thresholdField.showsError,
+        supportingText = errorBelow(thresholdField),
         keyboardOptions = NumericInput.priceKeyboard(),
         shape = Shapes.field,
-        modifier = Modifier.amountWidth(),
+        modifier = Modifier.amountWidth().checked(thresholdField),
     )
-    val ready = number.isNotBlank() && AlarmInput.number(threshold) != null
-    if (!ready) LockReason(stringResource(R.string.alerts_create_lock_reason))
     Button(
         onClick = {
-            actions.createAlarm(number, condition, direction, threshold)
-            number = ""
-            threshold = ""
+            if (checks.submit()) {
+                actions.createAlarm(number, condition, direction, threshold)
+                number = ""
+                threshold = ""
+            }
         },
-        enabled = ready,
         modifier = Modifier.amountWidth(),
     ) { Text(stringResource(R.string.alerts_create)) }
 }

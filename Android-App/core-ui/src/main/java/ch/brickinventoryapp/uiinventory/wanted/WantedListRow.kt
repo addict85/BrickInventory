@@ -50,7 +50,7 @@ public fun WantedItemRow(
     Card(
         Modifier.fillMaxWidth()
             .semantics { selected = chosen }
-            .clickable(role = Role.Button, onClick = onOpen),
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_details_open), onClick = onOpen),
         border = if (chosen) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         // The same card as gallery and finances (AppCard): the gray surface of the
         // default card would be a third card style for the same level.

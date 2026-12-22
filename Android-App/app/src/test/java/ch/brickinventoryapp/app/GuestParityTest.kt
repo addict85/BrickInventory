@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.app
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule

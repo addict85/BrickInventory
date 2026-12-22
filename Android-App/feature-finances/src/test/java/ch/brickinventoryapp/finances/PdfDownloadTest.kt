@@ -8,7 +8,6 @@ import android.provider.MediaStore
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +17,7 @@ import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
 import ch.brickinventoryapp.finances.ui.pdf.PdfSource
 import ch.brickinventoryapp.finances.ui.screens.PdfViewerScreen
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

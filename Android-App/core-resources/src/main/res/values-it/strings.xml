@@ -815,7 +815,6 @@
     <string name="register_last_name">Cognome (facoltativo)</string>
     <string name="register_password_repeat">Ripeti password</string>
     <string name="register_button">Registrati</string>
-    <string name="register_req_fields">Nome utente, e-mail e password sono obbligatori.</string>
     <string name="register_password_short">La password deve avere almeno 12 caratteri.</string>
     <string name="register_password_mismatch">Le password non coincidono.</string>
     <string name="register_done">Account creato. Conferma il tuo indirizzo e-mail.</string>
@@ -952,8 +951,6 @@
     <string name="alerts_fired">Scattato</string>
     <string name="alerts_last">ultimo %1$s</string>
     <string name="alerts_bad_value">Il prezzo limite deve essere maggiore di 0.</string>
-    <string name="alerts_delete">Eliminare l’avviso di prezzo?</string>
-    <string name="alerts_confirm_delete">L’avviso di prezzo per %1$s verrà eliminato. Dovresti impostare di nuovo il prezzo limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Buoni</string>
@@ -1460,7 +1457,6 @@
     <string name="barcode_already_owned">Già nella tua collezione (×%1$d)</string>
     <string name="alerts_create_title">Crea avviso di prezzo</string>
     <string name="alerts_create">Crea avviso</string>
-    <string name="alerts_create_lock_reason">Inserisci numero del set e prezzo limite, poi crea l’avviso.</string>
     <string name="household_invite_share">Condividi</string>
     <string name="household_invite_valid_until">Valido fino al %1$s</string>
     <string name="household_redeem_lock_reason">Inserisci il codice, poi accetta l’invito.</string>
@@ -1651,8 +1647,6 @@
     <string name="crash_report_copy">Copia</string>
     <string name="crash_report_share">Condividi</string>
     <string name="crash_report_delete">Elimina</string>
-    <string name="crash_report_delete_title">Eliminare i rapporti di arresto anomalo?</string>
-    <string name="crash_report_delete_text">I rapporti di arresto anomalo conservati vengono rimossi da questo dispositivo.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scansiona</string>
     <string name="shortcut_add">Aggiungi</string>
@@ -1753,4 +1747,19 @@
         <item quantity="many">%1$d giorni</item>
         <item quantity="other">%1$d giorni</item>
     </plurals>
+    <string name="cd_page_open">Apri pagina</string>
+    <string name="cd_csv_choose_file">Scegli file</string>
+    <string name="cd_suggestion_take">Usa questo set</string>
+    <string name="cd_instruction_open">Apri istruzioni</string>
+    <string name="instr_deleted">«%1$s» rimosse</string>
+    <string name="alerts_deleted">Avviso di prezzo per «%1$s» eliminato</string>
+    <string name="share_removed">Collezione di %1$s rimossa</string>
+    <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
+    <string name="outbox_sent">Tutte le modifiche inviate</string>
+    <string name="register_username_missing">Inserisci un nome utente</string>
+    <string name="register_email_missing">Inserisci un indirizzo e-mail</string>
+    <string name="register_password_missing">Inserisci una password</string>
+    <string name="alerts_number_missing">Inserisci un numero di set</string>
+    <string name="alerts_threshold_missing">Inserisci un prezzo limite</string>
+    <string name="storage_name_missing">Inserisci un nome</string>
 </resources>
