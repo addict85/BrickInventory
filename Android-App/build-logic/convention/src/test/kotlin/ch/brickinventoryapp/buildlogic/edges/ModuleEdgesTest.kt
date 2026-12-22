@@ -11,19 +11,19 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  * (or none). One allowed and one forbidden edge per branch of [ModuleEdges.violations].
  *
  * Counter-checks (02.12.2026, each alone, seen red):
- *   a) the `api` branch without `k.after != "core-model"` → red „api only to core-model“
- *   b) reverseTest without the `implemented` lookup → red „a test with core-data-api …“
- *   c) `k.onlyTest -> null` removed → red „test edges below the module are allowed“
- *   d) the wire-format branch removed → red „only core-data knows the wire format“
- *   e) the depthCores branch removed → red „no area knows network, vault or data layer“
- *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
+ *   A  the `api` branch without `k.after != "core-model"` → red „api only to core-model“
+ *   B  reverseTest without the `implemented` lookup → red „a test with core-data-api …“
+ *   C  `k.onlyTest -> null` removed → red „test edges below the module are allowed“
+ *   D  the wire-format branch removed → red „only core-data knows the wire format“
+ *   E  the depthCores branch removed → red „no area knows network, vault or data layer“
+ *   F  core-network back in cores["core-state"] → red „core-state does not know the network“ and
  *      „the same violation is reported once“
- *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
- *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“;
+ *   G  stateViewModelViolations without the second half → red „a listed ViewModel must exist“
+ *   H  core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“;
  *      core-ui-state removed → red there too
- *   i) appWiringViolations without the `di/` branch → red „only the app's di names implementation modules“;
+ *   I  appWiringViolations without the `di/` branch → red „only the app's di names implementation modules“;
  *      `startsWith("di/")` as `contains("di/")` → red there too (nav/di/ must not count)
- *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
+ *   J  the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
  *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
  *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“

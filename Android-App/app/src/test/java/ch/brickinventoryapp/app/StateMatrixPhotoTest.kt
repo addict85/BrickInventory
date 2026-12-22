@@ -56,6 +56,9 @@ import java.util.Locale
  *   D  CatalogScreen's error branch dropped (the grid stays empty) → photo diff “state-catalog-error”
  *   E  the catalog detail's ErrorHint replaced by the spinner → photo diff “state-catalog-detail-error”
  *      (and “… -offline” times out waiting for the failure)
+ *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   F  the gallery's offline state never set → red “photo[gallery-offline]” (the wait for offline times out)
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

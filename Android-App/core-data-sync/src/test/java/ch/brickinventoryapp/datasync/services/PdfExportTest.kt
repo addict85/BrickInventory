@@ -51,7 +51,7 @@ import org.robolectric.annotation.Config
  * and the notification.
  *
  * Counter-checks (seen red):
- *   pdf-no-cleaner        follow() without PartListsCleaner.scheduleWork → red „the cleaner is scheduled …“
+ *   A  pdf-no-cleaner     follow() without PartListsCleaner.scheduleWork → red „the cleaner is scheduled …“
  *   pdf-ready-silent      AndroidPdfNotifier.ready() posts nothing → red „the tap notification …“
  *   pdf-job-error-lost    applyChange drops the server's sentence (Job(null)) → red „the server's sentence …“
  *   pdf-no-polling        questionAbUntilDone gives up at once (Timeout) → red „without a stream …“
