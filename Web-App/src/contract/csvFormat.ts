@@ -1,4 +1,5 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
@@ -236,3 +237,19 @@ export function csvImportReport(d: {
   };
 }
 export type CsvImportReport = ReturnType<typeof csvImportReport>;
+
+/** The rows of a CSV file as arrays of text, read as a stream: a catalog file of a hundred megabytes never sits
+ * in memory whole, and a quoted field may span lines. `onBytes` counts what was read, for a progress figure. */
+export async function* csvFileRows(file: string, onBytes?: (n: number) => void): AsyncGenerator<string[]> {
+  const input = fs.createReadStream(file, { highWaterMark: 64 * 1024 });
+  const parser = parse({
+    bom: true,
+    relax_column_count: true,
+    skip_empty_lines: true,
+    skip_records_with_empty_values: true,
+  });
+  input.on('error', e => parser.destroy(e));
+  if (onBytes) input.on('data', d => onBytes(Buffer.byteLength(d)));
+  input.pipe(parser);
+  for await (const record of parser) yield record as string[];
+}

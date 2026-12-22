@@ -695,9 +695,16 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       });
   });
 
-  await t.test('the catalog import swaps as the jobs role', async () => {
+  // Counter-checks (planned, verify in test phase):
+  //   A  app-role.sql grants catalog_swap_* to app_role as well → red: “… only the system role swaps”
+  //   B  catalog_swap_finish without the ACL copy → red: the same test (runtime role reads no row)
+  //   C  catalog_swap_finish without the index rename → red: the same test (idx_… missing)
+  await t.test('the catalog import swaps as the system role, only the system role swaps', async () => {
     const exchange = require(path.join(ROOT, 'dist', 'src', 'catalog', 'csvSwap.js'));
-    await as(fresh, JOBS, JOBS_PW, async app => {
+    await as(fresh, ROLE, PASSWORD, async app => {
+      await assert.rejects(app.query(`SELECT catalog_swap_prepare('rb_colors')`), /permission denied/);
+    });
+    await as(fresh, SYS, SYS_PW, async app => {
       // The repository takes a transaction handle; here one over the raw connection of the role.
       const tx = {
         run: async (/** @type {string} */ sql, /** @type {unknown[]} */ p) => ({
@@ -711,28 +718,41 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       };
       await app.query('BEGIN');
       await exchange.lockTable(tx, 'rb_colors');
-      await exchange.createShadow(tx, 'rb_colors', 'rb_colors_import');
-      await exchange.addBlockOne(
+      const shadow = await exchange.createSwapShadow(tx, 'rb_colors');
+      await exchange.addBlock(
         tx,
-        'rb_colors_import',
+        shadow,
         ['id', 'name', 'rgb', 'is_trans'],
+        ['int', 'text', 'text', 'bool'],
         [
           [9001, 'Probe-Rot', 'C91A09', false],
           [9002, 'Probe-Blau', '0055BF', false],
         ],
         ['id'],
       );
-      await exchange.swap(tx, 'rb_colors', 'rb_colors_import', ['id', 'name', 'rgb', 'is_trans']);
+      await exchange.swap(tx, 'rb_colors');
       await app.query('COMMIT');
       assert.equal(
         await exchange.maintenance((/** @type {string} */ sql) => app.query(sql), 'rb_colors'),
         true,
         'VACUUM (ANALYZE) bricht ab',
       );
+    });
+    // The swapped table keeps its owner, its rights and its index names.
+    await as(fresh, ROLE, PASSWORD, async app => {
       assert.deepEqual((await app.query('SELECT id, name FROM rb_colors ORDER BY id')).rows, [
         { id: 9001, name: 'Probe-Rot' },
         { id: 9002, name: 'Probe-Blau' },
       ]);
+      const meta = (
+        await app.query(`SELECT pg_get_userbyid(c.relowner) AS owner,
+                                (SELECT array_agg(i.relname::text ORDER BY i.relname) FROM pg_index x
+                                   JOIN pg_class i ON i.oid = x.indexrelid WHERE x.indrelid = c.oid) AS indexes
+                           FROM pg_class c WHERE c.oid = 'public.rb_colors'::regclass`)
+      ).rows[0];
+      assert.equal(meta.owner, MIG);
+      assert.deepEqual(meta.indexes, ['rb_colors_pkey']);
+      assert.equal((await app.query(`SELECT to_regclass('public.rb_colors_import') AS t`)).rows[0].t, null);
     });
     await as(fresh, null, null, c => c.query('DELETE FROM rb_colors'));
   });

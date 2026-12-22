@@ -492,6 +492,13 @@ BEGIN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I', r.name, app_role, jobs_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I, %I', r.name, web_role, sys_role, sysjobs_role);
   END LOOP;
+  -- The catalog import swaps whole tables (0262): only the system roles that run it, never the web process.
+  FOR r IN SELECT p.oid::pg_catalog.regprocedure AS name FROM pg_catalog.pg_proc p
+            WHERE p.pronamespace = 'public'::pg_catalog.regnamespace
+              AND p.proname OPERATOR(pg_catalog.~~) 'catalog\_swap\_%' LOOP
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I', r.name, app_role, jobs_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', r.name, sys_role, sysjobs_role);
+  END LOOP;
   FOREACH writer IN ARRAY ARRAY['public.account_of_secret(text)', 'public.admin_proven(text)',
                                 'public.qr_row(public.qr_login_tokens)', 'public.token_family_alive(integer, timestamptz)',
                                 'public.household_down(integer)'] LOOP

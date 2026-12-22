@@ -70,7 +70,7 @@ test('list cursor pages', { concurrency: 1 }, async t => {
     { path: '/api/v2/finance/pnl?page_size=500', field: 'sets', id: (/** @type {any} */ r) => r.set_number },
   ];
 
-  /** @param {string} path @param {string} field @param {(r: any) => string} id @param {() => Promise<void>} [between] */
+  /** @param {string} path @param {string} field @param {(r: any) => string} id @param {() => Promise<unknown>} [between] */
   const walk = async (path, field, id, between) => {
     const out = [];
     let cursor = '';
