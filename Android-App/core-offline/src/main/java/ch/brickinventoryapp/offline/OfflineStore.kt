@@ -97,11 +97,12 @@ public object Slots {
             )
         }
     )
+    /** Keyed like the server's groups (the number trimmed, in lower case), so a removed group names its row. */
     public val FIGURES: Domain<FigureView> =
         Domain(
             StockKind.FIGURES,
             StoreShape(MinifigRow.serializer(), StoreRows::figure, StoreRows::figure),
-            { it.figNumber },
+            { figureKey(it.figNumber) },
             columns = {
                 FilterColumns(searchText(it.figNumber, it.figName))
             }
@@ -213,6 +214,9 @@ public object Slots {
 
     /** The key of [PARTS] for a group the server names by BrickLink number and color. */
     public fun partKey(blPartNumber: String, colorId: Int): String = "$blPartNumber|$colorId"
+
+    /** The key of [FIGURES] for a group the server names by its number. */
+    public fun figureKey(figNumber: String): String = figNumber.trim().lowercase()
 
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()
 }

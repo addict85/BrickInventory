@@ -142,10 +142,12 @@ geändert hat, und nur sie werden in die vorige Reihenfolge eingesetzt (`Increme
 `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`, `offline/IncrementalList.kt` · Tests:
 `TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
 
-**Die Teileliste gleicht per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung nur
-`/parts/changes` und schreibt die geänderten Zeilen einzeln; der Cursor liegt am Platz der Seiten-Tags und
-geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Dateien: `data/repository/ChangesFetch.kt`,
-`offline/OfflineStore.kt` (`adoptChanges`) · Test: `PartsChangesTest`
+**Teile, Sets und Minifiguren gleichen per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung
+nur `/parts/changes`, `/sets/changes` bzw. `/minifigs/changes` und schreibt die geänderten Zeilen einzeln; der
+Cursor liegt am Platz der Seiten-Tags und geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Der
+Schlüssel der Zeile ist der des Servers (Minifiguren: Nummer getrimmt und klein), sonst trifft `removed` nichts.
+Dateien: `data/repository/ChangesFetch.kt`, `offline/OfflineStore.kt` (`adoptChanges`) · Tests:
+`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
