@@ -132,6 +132,7 @@ function isProduct(rel) {
     rel === PRECACHE_REL ||
     rel === 'styles.css' ||
     rel === 'mobile.css' ||
+    rel === 'third-party-licenses.json' ||
     /^css\/[\w.-]+\.css$/.test(rel) ||
     /^locales\/[a-z]{2}\.js$/.test(rel) ||
     rel.startsWith(`${CHUNKS_REL}/`) ||
