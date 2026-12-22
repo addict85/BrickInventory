@@ -13,6 +13,7 @@ import * as renumber from './renumber';
 import { createSetCsvImport } from './csvImport';
 import { ownInstructions } from './instructions';
 import { createSetPrices } from './prices';
+import { createSetChanges } from './changes';
 
 /** One callback per facade name, so a test can look into each facade's context. */
 type InspectFacade = (facade: string) => Inspect<SetsContext> | undefined;
@@ -24,6 +25,7 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
     sets: createSetsCore(deps, inspect?.('sets')),
     setCsvImport: createSetCsvImport(deps, inspect?.('setCsvImport')),
     setPrices: createSetPrices(deps, inspect?.('setPrices')),
+    setChanges: createSetChanges(deps, inspect?.('setChanges')),
   };
 }
 
@@ -59,3 +61,4 @@ function createSetsCore(deps: SetsDependencies, inspect?: Inspect<SetsContext>) 
 export type SetsServices = ReturnType<typeof createSets>['sets'];
 export type { SetCsvImportServices } from './csvImport';
 export type { SetPricesServices } from './prices';
+export type { SetChangesServices } from './changes';

@@ -4,6 +4,8 @@ import ch.brickinventoryapp.contract.AddMinifigResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.data.repository.ListChanges
+import ch.brickinventoryapp.data.repository.WholeList
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.directWithPrecondition
@@ -12,6 +14,7 @@ import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
+import ch.brickinventoryapp.data.repository.refreshByChanges
 import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
@@ -60,14 +63,22 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     override fun observeManualMinifigs(search: String?): Flow<Local<ManualMinifigView>> =
         store.observe(Slots.MANUAL_FIGURES, FilterColumns(searchText = search?.ifBlank { null }))
 
+    /** The figures from sets with a held cursor in one call for what changed; whole only the first time or after a reset. */
     override suspend fun refreshMinifigs(): Outcome<Unit> {
-        // Both lists come whole, without pages: the total is the length of the response.
-        val figures = store.refreshTagged(Slots.FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _, tag ->
-            api.getMinifigs(source = "set", tag = tag)
-        }
+        val figures = store.refreshByChanges(Slots.FIGURES, retry, ::figuresChangedSince, ::wholeFigureList)
         if (figures is Outcome.Failure) return figures
         return refreshManualFigures()
     }
+
+    private suspend fun figuresChangedSince(since: String): Outcome<ListChanges<FigureView>> =
+        safeCall { api.getMinifigsChanges(since, source = FROM_SETS) }.mapData { r ->
+            ListChanges(r.reset, r.cursor, r.figs.map { it.asView() }, r.removed.map { Slots.figureKey(it.figKey) })
+        }
+
+    /** Without pages: the server answers the figures from sets in one response. */
+    private suspend fun wholeFigureList(): Outcome<WholeList<FigureView>> =
+        retry.retry { safeCall { api.getMinifigs(source = FROM_SETS, changes = "1") } }
+            .mapData { r -> WholeList(r.figs.map { it.asView() }, r.changesCursor) }
 
     private suspend fun refreshManualFigures(): Outcome<Unit> =
         store.refreshTagged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _, tag ->
@@ -168,4 +179,9 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         accounts: AccountSelection?
     ): Outcome<UsageView> =
         safeCall { api.getSetsWithMinifig(figNumber, accounts?.request) }.promised({ it.success }) { it.asView() }
+
+    private companion object {
+        /** The offline figure list holds the figures from sets; the manual ones are a list of their own. */
+        const val FROM_SETS = "set"
+    }
 }

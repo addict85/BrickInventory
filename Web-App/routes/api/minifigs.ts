@@ -51,7 +51,18 @@ export function buildMinifigsRouter(d: MinifigsDeps) {
   router.endpoint('GET /api/v2/minifigs', async req => {
     // Without page_size unchanged behavior — the Android app calls it that way.
     const r = await d.minifigs.readMinifigs(viewOf(req), req.queryArgs);
-    return { figs: r.figs, total: r.total, ...('next_cursor' in r ? { next_cursor: r.next_cursor } : {}) };
+    return {
+      figs: r.figs,
+      total: r.total,
+      ...('next_cursor' in r ? { next_cursor: r.next_cursor } : {}),
+      ...('changes_cursor' in r ? { changes_cursor: r.changes_cursor } : {}),
+    };
+  });
+
+  /** The app's offline minifigure list catches up with one call instead of the whole list again. */
+  router.endpoint('GET /api/v2/minifigs/changes', async req => {
+    const q = req.queryArgs;
+    return { ...(await d.minifigs.readMinifigsChanges(viewOf(req), q.since, q.source)) };
   });
 
   router.endpoint('POST /api/v2/minifigs', req => postMinifigs(d, req));

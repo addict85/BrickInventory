@@ -196,6 +196,19 @@ export const SetsResponse = z.looseObject({
   themes: z.array(z.string()).optional(),
   /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
   next_cursor: z.string().nullable().optional(),
+  /** Only with `changes=1`: where GET /sets/changes continues after this list. */
+  changes_cursor: z.string().nullable().optional(),
+});
+
+export const SetsChangesResponse = z.looseObject({
+  success: z.boolean(),
+  /** true: the cursor no longer applies (another scope, too many changes, a catalog or rate run): fetch the list whole. */
+  reset: z.boolean(),
+  /** Where the next call continues; null together with `reset`. */
+  cursor: z.string().nullable(),
+  sets: z.array(SetItem),
+  /** Set numbers that left the list. */
+  removed: z.array(z.string()),
 });
 
 /** 202: loading happens in the job process (job `instructions`); the list is the state before loading. */
@@ -338,7 +351,15 @@ export const routes = {
       cursor: Q.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
       with_total: Q.toggle,
+      /** Also answer `changes_cursor`, the start for GET /sets/changes (the app's offline list). */
+      changes: Q.toggle,
     }),
+  },
+  'GET /api/v2/sets/changes': {
+    access: 'login',
+    clients: CALLERS.appOfflineSync,
+    response: SetsChangesResponse,
+    query: query({ accounts: Q.accounts, since: Q.text(200) }),
   },
   'GET /api/v2/sets/:setNumber': { access: 'login', response: SetResponse, query: query({ accounts: Q.accounts }) },
   'GET /api/v2/sets/:setNumber/instructions/fetch': {

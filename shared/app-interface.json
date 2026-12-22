@@ -752,6 +752,10 @@
         {
           "name": "search",
           "required": false
+        },
+        {
+          "name": "changes",
+          "required": false
         }
       ],
       "body": null,
@@ -870,6 +874,27 @@
       "body_fields": [
         "storage"
       ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/minifigs/changes",
+      "type": "MinifigsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
+        {
+          "name": "source",
+          "required": false
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
+      "body": null,
+      "body_fields": []
     },
     {
       "method": "POST",
@@ -1250,6 +1275,10 @@
         {
           "name": "storage",
           "required": false
+        },
+        {
+          "name": "changes",
+          "required": false
         }
       ],
       "body": null,
@@ -1442,6 +1471,23 @@
       "path": "/api/v2/sets/barcode/{barcode}",
       "type": "BarcodeResponse",
       "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/sets/changes",
+      "type": "SetsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
       "body": null,
       "body_fields": []
     },

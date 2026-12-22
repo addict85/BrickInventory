@@ -238,6 +238,7 @@ public data class MinifigsResponse(
     @SerialName("total") val total: Int = 0,
     @SerialName("figs") val figs: List<Minifig>,
     @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("source") val source: String = "",
     @SerialName("error") val error: String = "",
 )

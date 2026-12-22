@@ -254,6 +254,10 @@ CREATE TABLE exchange_rates (
   CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency, day)
 );
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON exchange_rates REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON exchange_rates REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON exchange_rates REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 
 CREATE TABLE global_settings (
   key text NOT NULL,
@@ -350,6 +354,9 @@ CREATE TABLE instructions (
 );
 CREATE INDEX idx_instructions_user ON instructions USING btree (user_id, set_number);
 CREATE TRIGGER instructions_set_number BEFORE INSERT OR UPDATE OF set_number ON instructions FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON instructions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON instructions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON instructions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
 ALTER TABLE instructions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE instructions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON instructions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -421,6 +428,30 @@ CREATE TABLE known_devices (
 );
 CREATE UNIQUE INDEX known_devices_device ON known_devices USING btree (user_id, COALESCE(device_hash, ''::text));
 
+CREATE TABLE list_changes (
+  user_id integer NOT NULL,
+  area text NOT NULL,
+  key text NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT list_changes_area_check CHECK ((area = ANY (ARRAY['sets'::text, 'figs'::text]))),
+  CONSTRAINT list_changes_pkey PRIMARY KEY (user_id, area, key),
+  CONSTRAINT list_changes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_list_changes_changed ON list_changes USING btree (user_id, area, changed_xid);
+ALTER TABLE list_changes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE list_changes FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON list_changes TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON list_changes USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
+CREATE TABLE list_changes_global (
+  area text NOT NULL,
+  key text NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT list_changes_global_area_check CHECK ((area = ANY (ARRAY['sets'::text, 'figs'::text]))),
+  CONSTRAINT list_changes_global_pkey PRIMARY KEY (area, key)
+);
+CREATE INDEX idx_list_changes_global_changed ON list_changes_global USING btree (area, changed_xid);
+
 CREATE TABLE minifig_acquisitions (
   id integer NOT NULL DEFAULT nextval('minifig_acquisitions_id_seq'::regclass),
   user_id integer NOT NULL,
@@ -443,6 +474,9 @@ CREATE UNIQUE INDEX idx_minifig_acq_acquisition_day ON minifig_acquisitions USIN
 CREATE TRIGGER minifig_acquisitions_currency BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
 CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifig_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifig_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifig_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -457,6 +491,9 @@ CREATE TABLE minifig_custom (
   CONSTRAINT minifig_custom_pkey PRIMARY KEY (user_id, fig_number),
   CONSTRAINT minifig_custom_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifig_custom REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifig_custom REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifig_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifig_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_custom TO pg_database_owner USING (true) WITH CHECK (true);
@@ -529,6 +566,9 @@ CREATE INDEX idx_minifigs_storage_ref ON minifigs USING btree (storage_id) WHERE
 CREATE UNIQUE INDEX idx_minifigs_unique ON minifigs USING btree (user_id, COALESCE(set_number, ''::text), fig_number);
 CREATE TRIGGER minifigs_entry_version BEFORE UPDATE ON minifigs FOR EACH ROW EXECUTE FUNCTION entry_version_on_update();
 CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifigs FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifigs TO pg_database_owner USING (true) WITH CHECK (true);
@@ -544,6 +584,10 @@ CREATE TABLE minifigs_catalog (
 );
 CREATE INDEX idx_minifigs_catalog_image_master ON minifigs_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
 CREATE INDEX idx_minifigs_catalog_name_trgm ON minifigs_catalog USING gin (lower(fig_name) gin_trgm_ops);
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifigs_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifigs_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_trunc_figs AFTER TRUNCATE ON minifigs_catalog FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifigs_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
 
 CREATE TABLE part_acquisitions (
   id integer NOT NULL DEFAULT nextval('part_acquisitions_id_seq'::regclass),
@@ -874,6 +918,10 @@ CREATE TABLE price_cache (
 );
 CREATE INDEX idx_price_cache_lookup ON price_cache USING btree (set_number, condition, currency_code, fetched_at DESC);
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_cache REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_cache REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_cache REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE price_history (
   id integer NOT NULL DEFAULT nextval('price_history_id_seq'::regclass),
@@ -896,6 +944,10 @@ CREATE TABLE price_history (
 CREATE UNIQUE INDEX idx_price_history_day ON price_history USING btree (set_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
 CREATE INDEX idx_price_history_set ON price_history USING btree (set_number, recorded_at);
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE qr_login_tokens (
   token text NOT NULL,
@@ -1004,6 +1056,10 @@ CREATE INDEX idx_rb_sets_name_trgm ON rb_sets USING gin (name gin_trgm_ops);
 CREATE INDEX idx_rb_sets_set_num_trgm ON rb_sets USING gin (set_num gin_trgm_ops);
 CREATE INDEX idx_rb_sets_theme_year ON rb_sets USING btree (theme_id, year);
 CREATE INDEX idx_rb_sets_year ON rb_sets USING btree (year);
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON rb_sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON rb_sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON rb_sets FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON rb_sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
 
 CREATE TABLE rb_themes (
   id integer NOT NULL,
@@ -1011,6 +1067,10 @@ CREATE TABLE rb_themes (
   parent_id integer,
   CONSTRAINT rb_themes_pkey PRIMARY KEY (id)
 );
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON rb_themes REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON rb_themes REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON rb_themes FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON rb_themes REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 
 CREATE TABLE request_keys (
   user_id integer NOT NULL,
@@ -1111,6 +1171,9 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFER
 CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
 CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
 CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE set_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON set_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1142,6 +1205,10 @@ CREATE TABLE set_catalog (
 );
 CREATE INDEX idx_set_catalog_image_master ON set_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
 CREATE TRIGGER set_catalog_set_number BEFORE INSERT OR UPDATE OF set_number ON set_catalog FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON set_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON set_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_catalog FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE set_import_journal (
   id bigint NOT NULL DEFAULT nextval('set_import_journal_id_seq'::regclass),
@@ -1173,6 +1240,14 @@ CREATE TABLE set_minifigs (
 );
 CREATE INDEX idx_set_minifigs_fig ON set_minifigs USING btree (fig_number);
 CREATE TRIGGER set_minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON set_minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON set_minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON set_minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON set_minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON set_minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_figs AFTER TRUNCATE ON set_minifigs FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_minifigs FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE set_parts (
   set_number text NOT NULL,
@@ -1245,6 +1320,9 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD T
 CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
 CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
 CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sets FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON sets TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1338,6 +1416,10 @@ CREATE TABLE shared_instructions (
   CONSTRAINT shared_instructions_pkey PRIMARY KEY (id),
   CONSTRAINT shared_instructions_set_number_url_key UNIQUE (set_number, url)
 );
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON shared_instructions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON shared_instructions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON shared_instructions FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON shared_instructions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE shares (
   id integer NOT NULL,
@@ -1428,6 +1510,7 @@ CREATE TABLE storage_locations (
 );
 CREATE UNIQUE INDEX storage_locations_account_name ON storage_locations USING btree (user_id, lower(name));
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_storage_upd();
+CREATE TRIGGER trg_list_changes_location AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_location();
 ALTER TABLE storage_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_locations FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON storage_locations TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1483,6 +1566,9 @@ CREATE TABLE user_settings (
   CONSTRAINT user_settings_pkey PRIMARY KEY (user_id, key),
   CONSTRAINT user_settings_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON user_settings REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON user_settings REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON user_settings REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_settings FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON user_settings TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1955,6 +2041,121 @@ BEGIN
   RETURN NULL;
 END $function$;
 
+CREATE OR REPLACE FUNCTION catalog_swap_check(p_table text)
+ RETURNS regclass
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass;
+BEGIN
+  IF p_table IS NULL OR p_table NOT IN ('rb_colors', 'rb_part_categories', 'rb_parts', 'rb_inventories', 'rb_themes',
+                                       'rb_inventory_minifigs', 'rb_inventory_parts') THEN
+    RAISE EXCEPTION 'catalog swap: % is not a swappable catalog table', p_table;
+  END IF;
+  target := format('%I', p_table)::regclass;
+  -- A foreign key or a view would keep pointing at the old table once it is renamed away and dropped.
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE confrelid = target AND contype = 'f') THEN
+    RAISE EXCEPTION 'catalog swap: % is referenced by a foreign key', p_table;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid
+              WHERE d.classid = 'pg_rewrite'::regclass AND d.refobjid = target AND w.ev_class <> target) THEN
+    RAISE EXCEPTION 'catalog swap: a view depends on %', p_table;
+  END IF;
+  RETURN target;
+END $function$;
+
+CREATE OR REPLACE FUNCTION catalog_swap_finish(p_table text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass := catalog_swap_check(p_table);
+  shadow regclass := format('%I', p_table || '_import')::regclass;
+  owner_name name := (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = target);
+  r record;
+  renames text[] := '{}';
+  stmt text;
+BEGIN
+  IF session_user <> owner_name THEN
+    EXECUTE format('REVOKE ALL ON %s FROM %I', shadow, session_user);
+  END IF;
+  FOR r IN SELECT g.grantee, g.privilege_type FROM pg_class c, aclexplode(c.relacl) g
+            WHERE c.oid = target AND g.grantee <> c.relowner LOOP
+    EXECUTE format('GRANT %s ON %s TO %s', r.privilege_type, shadow,
+                   CASE WHEN r.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(r.grantee)) END);
+  END LOOP;
+
+  IF (SELECT relrowsecurity FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', shadow);
+  END IF;
+  IF (SELECT relforcerowsecurity FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', shadow);
+  END IF;
+  FOR r IN SELECT * FROM pg_policies WHERE schemaname = 'public' AND tablename = p_table LOOP
+    EXECUTE format('CREATE POLICY %I ON %s AS %s FOR %s TO %s%s%s', r.policyname, shadow, r.permissive, r.cmd,
+                   (SELECT string_agg(CASE WHEN x = 'public' THEN 'PUBLIC' ELSE quote_ident(x) END, ', ')
+                      FROM unnest(r.roles) x),
+                   COALESCE(' USING (' || r.qual || ')', ''), COALESCE(' WITH CHECK (' || r.with_check || ')', ''));
+  END LOOP;
+
+  FOR r IN SELECT d.objid::regclass AS seq, a.attname FROM pg_depend d
+             JOIN pg_class q ON q.oid = d.objid AND q.relkind = 'S'
+             JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+            WHERE d.classid = 'pg_class'::regclass AND d.refobjid = target AND d.deptype = 'a' LOOP
+    EXECUTE format('ALTER SEQUENCE %s OWNED BY %s.%I', r.seq, shadow, r.attname);
+  END LOOP;
+
+  FOR r IN SELECT o.conname AS old_name, n.conname AS new_name FROM pg_constraint o
+             JOIN pg_constraint n ON n.conrelid = shadow AND n.contype = o.contype
+                                 AND pg_get_constraintdef(n.oid) = pg_get_constraintdef(o.oid)
+            WHERE o.conrelid = target AND o.conname <> n.conname LOOP
+    renames := renames || format('ALTER TABLE %I RENAME CONSTRAINT %I TO %I', p_table, r.new_name, r.old_name);
+  END LOOP;
+  FOR r IN SELECT oi.relname AS old_name, ni.relname AS new_name FROM pg_index o
+             JOIN pg_class oi ON oi.oid = o.indexrelid
+             JOIN pg_index n ON n.indrelid = shadow
+             JOIN pg_class ni ON ni.oid = n.indexrelid
+            WHERE o.indrelid = target
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = o.indexrelid)
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = n.indexrelid)
+              AND regexp_replace(pg_get_indexdef(o.indexrelid), '^CREATE (UNIQUE )?INDEX \S+ ON \S+ ', '\1')
+                = regexp_replace(pg_get_indexdef(n.indexrelid), '^CREATE (UNIQUE )?INDEX \S+ ON \S+ ', '\1') LOOP
+    renames := renames || format('ALTER INDEX %I RENAME TO %I', r.new_name, r.old_name);
+  END LOOP;
+
+  EXECUTE format('DROP TABLE %s', target);
+  EXECUTE format('ALTER TABLE %s RENAME TO %I', shadow, p_table);
+  FOREACH stmt IN ARRAY renames LOOP
+    EXECUTE stmt;
+  END LOOP;
+END $function$;
+
+CREATE OR REPLACE FUNCTION catalog_swap_prepare(p_table text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass := catalog_swap_check(p_table);
+  shadow text := p_table || '_import';
+  tg record;
+BEGIN
+  EXECUTE format('DROP TABLE IF EXISTS %I', shadow);
+  EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)', shadow, p_table);
+  FOR tg IN SELECT pg_get_triggerdef(t.oid) AS def FROM pg_trigger t WHERE t.tgrelid = target AND NOT t.tgisinternal LOOP
+    EXECUTE replace(tg.def, format(' ON %s ', p_table), format(' ON %s ', shadow));
+  END LOOP;
+  IF session_user <> (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO %I', shadow, session_user);
+  END IF;
+  RETURN shadow;
+END $function$;
+
 CREATE OR REPLACE FUNCTION confirm_known_device(session_hash text, device_secret text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2147,6 +2348,137 @@ BEGIN
     RETURN NULL;
   END IF;
   RETURN NEW;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_account()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  users integer[];
+  keys text[];
+BEGIN
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
+     INTO users, keys;
+  PERFORM list_changes_note(TG_ARGV[0], users, keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_catalog()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  keys text[];
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    keys := ARRAY['*'];
+  ELSE
+    EXECUTE format('SELECT array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
+  END IF;
+  PERFORM list_changes_note_global(TG_ARGV[0], keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_currency()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  users integer[];
+BEGIN
+  EXECUTE format('SELECT array_agg(r.user_id) FROM (%s) r WHERE r.key = ''currency''', list_changes_rows(TG_OP))
+     INTO users;
+  IF users IS NOT NULL THEN
+    PERFORM list_changes_note('sets', users, array_fill('*'::text, ARRAY[cardinality(users)]));
+  END IF;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_location()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  users integer[];
+  keys text[];
+BEGIN
+  SELECT array_agg(s.user_id), array_agg(s.set_number) INTO users, keys
+    FROM sets s JOIN neu n ON s.user_id = n.user_id AND s.storage_id = n.id
+    JOIN alt o ON o.id = n.id
+   WHERE o.name IS DISTINCT FROM n.name;
+  PERFORM list_changes_note('sets', users, keys);
+  SELECT array_agg(m.user_id), array_agg(LOWER(TRIM(m.fig_number))) INTO users, keys
+    FROM minifigs m JOIN neu n ON m.user_id = n.user_id AND m.storage_id = n.id
+    JOIN alt o ON o.id = n.id
+   WHERE o.name IS DISTINCT FROM n.name;
+  PERFORM list_changes_note('figs', users, keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_note(p_area text, p_users integer[], p_keys text[])
+ RETURNS void
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  xid bigint := pg_current_xact_id()::text::bigint;
+  many boolean;
+BEGIN
+  IF p_users IS NULL THEN RETURN; END IF;
+  many := (SELECT count(DISTINCT (c.u, c.k)) FROM unnest(p_users, p_keys) c(u, k)) > 1000;
+  -- Sorted, so two writers upserting overlapping keys lock them in the same order and cannot deadlock.
+  INSERT INTO list_changes (user_id, area, key, changed_xid)
+  SELECT DISTINCT c.u, p_area, CASE WHEN many THEN '*' ELSE c.k END, xid
+    FROM unnest(p_users, p_keys) c(u, k)
+   WHERE c.u IS NOT NULL AND c.k IS NOT NULL AND c.u IN (SELECT id FROM users)
+   ORDER BY 1, 3
+  ON CONFLICT (user_id, area, key) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_note_global(p_area text, p_keys text[])
+ RETURNS void
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  xid bigint := pg_current_xact_id()::text::bigint;
+BEGIN
+  IF p_keys IS NULL THEN RETURN; END IF;
+  IF (SELECT count(DISTINCT k) FROM unnest(p_keys) k) > 1000 THEN
+    p_keys := ARRAY['*'];
+  END IF;
+  INSERT INTO list_changes_global (area, key, changed_xid)
+  SELECT DISTINCT p_area, k, xid FROM unnest(p_keys) k WHERE k IS NOT NULL ORDER BY 2
+  ON CONFLICT (area, key) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_rows(op text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  SELECT CASE op WHEN 'INSERT' THEN 'SELECT * FROM neu'
+                 WHEN 'DELETE' THEN 'SELECT * FROM alt'
+                 ELSE 'SELECT * FROM neu UNION ALL SELECT * FROM alt' END
+$function$;
+
+CREATE OR REPLACE FUNCTION list_changes_set_holding()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  users integer[];
+  keys text[];
+  fig_users integer[];
+  fig_keys text[];
+BEGIN
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg(r.set_number) FROM (%s) r', list_changes_rows(TG_OP))
+     INTO users, keys;
+  PERFORM list_changes_note('sets', users, keys);
+  SELECT array_agg(m.user_id), array_agg(LOWER(TRIM(m.fig_number))) INTO fig_users, fig_keys
+    FROM minifigs m JOIN unnest(users, keys) c(u, k) ON m.user_id = c.u AND m.set_number = c.k
+   WHERE m.source = 'set';
+  PERFORM list_changes_note('figs', fig_users, fig_keys);
+  RETURN NULL;
 END $function$;
 
 CREATE OR REPLACE FUNCTION minifig_entry_version_from_acquisition()

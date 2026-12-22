@@ -3,15 +3,19 @@ package ch.brickinventoryapp.datacollection
 import ch.brickinventoryapp.contract.AddSetResponse
 import ch.brickinventoryapp.contract.MoveSetRequest
 import ch.brickinventoryapp.contract.QuantityChanged
+import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.data.repository.ListChanges
+import ch.brickinventoryapp.data.repository.WholeList
+import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
-import ch.brickinventoryapp.data.repository.refreshTagged
+import ch.brickinventoryapp.data.repository.refreshByChanges
 import ch.brickinventoryapp.data.repository.setOrder
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
@@ -132,10 +136,21 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override fun observeSet(setNumber: String): Flow<SetView?> = store.observeOne(Slots.SETS, setNumber)
 
+    /** With a held cursor one call for what changed; the gallery's pages only the first time or after a reset. */
     override suspend fun refreshSets(): Outcome<Unit> =
-        store.refreshTagged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page, tag ->
-            api.getSets(null, null, null, null, page, GALLERY_PAGE_SIZE, tag = tag)
+        store.refreshByChanges(Slots.SETS, retry, ::setsChangedSince, ::wholeSetList)
+
+    private suspend fun setsChangedSince(since: String): Outcome<ListChanges<SetView>> =
+        safeCall { api.getSetsChanges(since) }.mapData { r -> ListChanges(r.reset, r.cursor, r.sets.map { it.asView() }, r.removed) }
+
+    private suspend fun wholeSetList(): Outcome<WholeList<SetView>> {
+        var cursor: String? = null
+        val all = allPages({ r: SetsResponse -> r.sets.map { it.asView() } }, Slots.SETS.key, { it.total }, retry) { page ->
+            safeCall { api.getSets(null, null, null, null, page, GALLERY_PAGE_SIZE, changes = "1") }
+                .also { r -> if (page == 1 && r is Outcome.Success) cursor = r.data.changesCursor }
         }
+        return all.mapData { WholeList(it, cursor) }
+    }
 
     override suspend fun moveSet(
         setNumber: String,

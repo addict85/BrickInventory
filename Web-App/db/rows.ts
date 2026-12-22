@@ -214,6 +214,17 @@ export interface Tables {
     first_seen: Date;
     last_seen: Date;
   };
+  list_changes: {
+    user_id: number;
+    area: string;
+    key: string;
+    changed_xid: string;
+  };
+  list_changes_global: {
+    area: string;
+    key: string;
+    changed_xid: string;
+  };
   minifig_acquisitions: {
     id: number;
     user_id: number;

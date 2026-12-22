@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.AddMinifigResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.ManualFigsResponse
 import ch.brickinventoryapp.contract.MinifigStatsResponse
+import ch.brickinventoryapp.contract.MinifigsChangesResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.StorageResponse
@@ -33,6 +34,8 @@ public interface MinifigsQueryApi {
         @Query("set_number") setNumber: String? = null,
         @Query("accounts") accounts: String? = null,
         @Query("search") search: String? = null,
+        /** "1": the answer also names `changes_cursor`, where [MinifigsApi.getMinifigsChanges] continues. */
+        @Query("changes") changes: String? = null,
         /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
         @Header("If-None-Match") tag: String? = null,
     ): Response<MinifigsResponse>
@@ -42,6 +45,14 @@ public interface MinifigsQueryApi {
  * Minifigures: manually entered figures, key figures, storage location (MinifigsRepository).
  */
 public interface MinifigsApi : MinifigsQueryApi {
+
+    /** The groups of the offline figure list changed or removed since [since], filtered by [source] like the list. */
+    @GET("api/v2/minifigs/changes")
+    public suspend fun getMinifigsChanges(
+        @Query("since") since: String,
+        @Query("source") source: String? = null,
+        @Query("accounts") accounts: String? = null,
+    ): Response<MinifigsChangesResponse>
 
     @GET("api/v2/minifigs/{figNumber}/sets")
     public suspend fun getSetsWithMinifig(

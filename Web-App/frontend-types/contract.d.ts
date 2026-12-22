@@ -987,6 +987,7 @@ export type GET_api_v2_minifigs = {
     [field: string]: unknown;
   }>;
   next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GET_api_v2_minifigs_figNumber_sets = {
@@ -2209,6 +2210,38 @@ export type MinifigParts = {
   parts: MinifigPartRow[];
   [field: string]: unknown;
 };
+export type MinifigsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  figs: Array<{
+    id: number | null;
+    in_sets: string | null;
+    set_number: string | null;
+    storage: string | null;
+    unit_price: number | null;
+    fig_number: string;
+    condition: string | null;
+    conditions: string[];
+    owners?: {
+      id: number;
+      username: string;
+      [field: string]: unknown;
+    }[];
+    owner_ids?: number[];
+    avg_purchase_price?: number | null;
+    fig_name: string | null;
+    quantity: number;
+    total_quantity: number | null;
+    image_url: string | null;
+    image_local: string | null;
+    source: string;
+    set_added_at: string | null;
+    [field: string]: unknown;
+  }>;
+  removed: RemovedFig[];
+  [field: string]: unknown;
+};
 export type MinifigStats = {
   unique_figs: number;
   types: number;
@@ -2938,6 +2971,11 @@ export type RegistrationStatusResponse = {
   languages?: string[];
   [field: string]: unknown;
 };
+export type RemovedFig = {
+  fig_key: string;
+  source: string;
+  [field: string]: unknown;
+};
 export type RemovedPart = {
   bl_part_number: string;
   color_id: number;
@@ -3147,6 +3185,14 @@ export type SetResponse = {
   set: SetItem | null;
   [field: string]: unknown;
 };
+export type SetsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  sets: SetItem[];
+  removed: string[];
+  [field: string]: unknown;
+};
 export type SetsResponse = {
   success: boolean;
   /** @deprecated Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead */
@@ -3155,6 +3201,7 @@ export type SetsResponse = {
   total: number;
   themes?: string[];
   next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type SettingsResponse = {
@@ -3829,6 +3876,7 @@ export type Route =
   | { m: 'GET'; p: `/v2/minifigs/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'GET'; p: `/v2/minifigs/${string}/sets`; a: GET_api_v2_minifigs_figNumber_sets }
   | { m: 'PUT'; p: `/v2/minifigs/${string}/storage`; a: StorageResponse }
+  | { m: 'GET'; p: '/v2/minifigs/changes'; a: MinifigsChangesResponse }
   | { m: 'POST'; p: '/v2/minifigs/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/minifigs/manual'; a: ManualFigsResponse }
   | { m: 'GET'; p: '/v2/minifigs/stats'; a: MinifigStatsResponse }
@@ -3876,6 +3924,7 @@ export type Route =
   | { m: 'GET'; p: `/v2/sets/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'PUT'; p: `/v2/sets/${string}/storage`; a: StorageResponse }
   | { m: 'GET'; p: `/v2/sets/barcode/${string}`; a: BarcodeResponse }
+  | { m: 'GET'; p: '/v2/sets/changes'; a: SetsChangesResponse }
   | { m: 'GET'; p: `/v2/sets/exists/${string}`; a: SetExistsResponse }
   | { m: 'GET'; p: '/v2/sets/household-members'; a: HouseholdMembersResponse }
   | { m: 'POST'; p: '/v2/sets/import/csv'; a: SetCsvImportStarted }

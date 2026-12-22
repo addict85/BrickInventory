@@ -40,6 +40,8 @@ export async function groupedMinifigs(
     search?: string | null;
     source?: string | null;
     setNumber: string | null;
+    /** Only these groups (LOWER(TRIM(fig_number))), for the list of changes. */
+    keys?: string[] | null;
     page: { size: number; offset: number } | null;
     /** With a page: count the groups beside it (default). */
     count?: boolean;
@@ -54,6 +56,10 @@ export async function groupedMinifigs(
   if (f.setNumber) {
     where += ` AND m.set_number = $${pi++}`;
     params.push(f.setNumber);
+  }
+  if (f.keys) {
+    where += ` AND LOWER(TRIM(m.fig_number)) = ANY($${pi++})`;
+    params.push(f.keys);
   }
   if (source === 'set') where += " AND m.source = 'set'";
   if (source === 'manual') where += " AND m.source = 'manual'";

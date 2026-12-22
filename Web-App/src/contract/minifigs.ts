@@ -20,6 +20,7 @@ import {
   DEGRADED,
   ManualMinifig,
   PieceChanged,
+  Minifig,
   MinifigsResponse,
   UsingSetsResponse,
   MovedToTrash,
@@ -76,6 +77,22 @@ export const MinifigParts = z.looseObject({
   parts: z.array(MinifigPartRow),
 });
 
+/** A group that left the list: groups are keyed by LOWER(TRIM(fig_number)) and source. */
+export const RemovedFig = z.looseObject({
+  fig_key: z.string(),
+  source: z.string(),
+});
+
+export const MinifigsChangesResponse = z.looseObject({
+  success: z.boolean(),
+  /** true: the cursor no longer applies (another scope, too many changes, a catalog run): fetch the list whole. */
+  reset: z.boolean(),
+  /** Where the next call continues; null together with `reset`. */
+  cursor: z.string().nullable(),
+  figs: z.array(Minifig),
+  removed: z.array(RemovedFig),
+});
+
 export const routes = {
   'GET /api/v2/minifigs': {
     access: 'login',
@@ -89,7 +106,15 @@ export const routes = {
       page: Q.number(),
       page_size: Q.number(),
       ...KEYSET,
+      /** Also answer `changes_cursor`, the start for GET /minifigs/changes (the app's offline list). */
+      changes: Q.toggle,
     }),
+  },
+  'GET /api/v2/minifigs/changes': {
+    access: 'login',
+    clients: CALLERS.appOfflineSync,
+    response: MinifigsChangesResponse,
+    query: query({ accounts: Q.accounts, since: Q.text(200), source: Q.text(20) }),
   },
   'GET /api/v2/minifigs/:figNumber/sets': {
     access: 'login',

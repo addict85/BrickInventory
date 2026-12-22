@@ -59,6 +59,8 @@ const NAMES = {
   GETApiV2MinifigsFigNumberSetsSetsEntry: 'UsingSet',
   GETApiV2MinifigsFigsEntry: 'Minifig',
   GETApiV2MinifigsFigsEntryOwnersEntry: 'AccountName',
+  MinifigsChangesResponseFigsEntry: 'Minifig',
+  MinifigsChangesResponseFigsEntryOwnersEntry: 'AccountName',
   GETApiV2Parts: 'PartsResponse',
   GETApiV2PartsPartsEntry: 'Part',
   HoldingRequestPartsEntry: 'HoldingPart',
