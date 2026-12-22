@@ -214,7 +214,14 @@ mandatory fields of a response without a default, test builders `test…()` in t
 domain types in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Only the data layer (core-data-remote, core-data,
 core-data-collection, core-data-sync, core-data-share) includes it (`implementation`, `ModuleEdges.wireMarker`), the store holds domain types; every repository returns domain types (`model.domain`),
 and a `success: false` is an `Outcome.Failure.Refusal`.
-File: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+File: `uishell/navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+
+**Package = module, at most 6000 lines.** Every file lies in the package stem of its module (`core-data-remote` →
+`ch.brickinventoryapp.dataremote`), tests and testFixtures too; a module holds at most 6000 lines of code in
+`src/main`, generated code exempt (docs/MODULES.md). Whoever moves a worker class enters the old name
+in `RENAMED_WORKERS`: WorkManager stores it with every job.
+File: `datasync/services/RenamedWorkerFactory.kt` · Tests: `moduleEdgesCheck`, `detekt PackageFollowsModule`,
+`RenamedWorkerFactoryTest`
 
 **Screens are stateless.** Only a composable `…Route` takes a ViewModel and passes on
 state and an `…Aktionen` interface (detekt `brickinventory: ViewModelParameter`); `hiltViewModel()` appears only in
@@ -259,13 +266,13 @@ as long as “not running” applies. File: `account/csv/CsvImportViewModel.kt` 
 
 **Notifications localised.** Texts from the resources via
 `AppLanguage.localizedContext(…)` (injected); `setSmallIcon()` only with a monochrome drawable.
-Files: `services/service/CsvImportNotifier.kt`, `services/service/PdfExportNotifier.kt`,
-`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Check: review
+Files: `datasync/services/service/CsvImportNotifier.kt`, `datasync/services/service/PdfExportNotifier.kt`,
+`datasync/services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Check: review
 
 **No foreground services.** CSV import and PDF export keep running after leaving the app as
 ordinary workers without `setForeground()` and report their end; the manifest takes `FOREGROUND_SERVICE`
-away from WorkManager too. Files: `services/service/CsvImportWorker.kt`,
-`services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
+away from WorkManager too. Files: `datasync/services/service/CsvImportWorker.kt`,
+`datasync/services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
 `PdfFollowUpTest`
 
 **No FileProvider.** The parts list is handed on only by the own `PartListsProvider`:
@@ -273,7 +280,7 @@ not exported, read permission only via the system's chooser, plain text only in 
 (proxy descriptor). On disk it lies encrypted with AES-GCM. The size comes without decryption
 from the file length (`PartListVault.size`); if the list is gone (deadline, sign-out),
 `PartListsProvider.revokeGrants` withdraws every read permission.
-Files: `services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
+Files: `datasync/services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
 **No self-update.** The app comes via Google Play (Play App Signing with the existing
@@ -282,7 +289,7 @@ app key, bundle with the upload key) and installs nothing itself: no permission
 Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **One CSV status path.** SSE first, polling only as a fallback, the status logic in
-`applyStatus()` including start-up protection. Files: `services/service/CsvImportWorker.kt`,
+`applyStatus()` including start-up protection. Files: `datasync/services/service/CsvImportWorker.kt`,
 `data/stream/CsvImportSseClient.kt` · Test: `CsvImportWatchTest`
 
 **PDF cache with a budget.** `prunePdfCache()` keeps `PDF_CACHE_BUDGET_BYTES`, oldest first,
