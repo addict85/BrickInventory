@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -48,4 +49,12 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the guest's and the owner's share repositories; tests on Robolectric or the
+// test server stay out.
+mutation {
+    targetClasses.add("ch.brickinventoryapp.datashare.*")
+    excludedTests.addAll(listOf("ShareRepositoryTest", "GuestBindingTest", "ForeignHostsTest").map { "ch.brickinventoryapp.datashare.$it" })
+    threshold.set(80)
 }
