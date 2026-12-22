@@ -1692,8 +1692,6 @@
     <string name="share_remove">Rimuovi</string>
     <string name="share_end_here">Termina su questo dispositivo</string>
     <string name="share_end_short">Termina</string>
-    <string name="share_remove_title">Rimuovere la collezione condivisa?</string>
-    <string name="share_remove_text">La collezione di %1$s lascia questo dispositivo. Per aprirla di nuovo servono il link d’invito e un nuovo codice.</string>
     <string name="share_ended_title">Questa condivisione è terminata</string>
     <string name="share_revoked_text">%1$s non condivide più questa collezione con te.</string>
     <string name="share_expired_text">La condivisione è scaduta. Chiedi a %1$s di prolungarla.</string>

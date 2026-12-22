@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.Role
 import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.HintText
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -73,14 +72,3 @@ public fun ReceivedScreen(
         }
     }
 }
-
-/** Removing an open share leaves its page, where no snackbar could offer „undo“: there it asks first. */
-@Composable
-internal fun RemovePrompt(owner: String, onConfirm: () -> Unit, onCancel: () -> Unit) = Prompt(
-    title = stringResource(R.string.share_remove_title),
-    text = stringResource(R.string.share_remove_text, owner),
-    confirm = stringResource(R.string.share_remove),
-    onConfirm = onConfirm,
-    onCancel = onCancel,
-    symbol = Icons.Outlined.Delete,
-)

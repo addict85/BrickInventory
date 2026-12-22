@@ -1631,8 +1631,6 @@
     <string name="share_remove">Entfernen</string>
     <string name="share_end_here">Auf diesem Gerät beenden</string>
     <string name="share_end_short">Beenden</string>
-    <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
-    <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
     <string name="share_ended_title">Diese Freigabe ist beendet</string>
     <string name="share_revoked_text">%1$s teilt diese Sammlung nicht mehr mit dir.</string>
     <string name="share_expired_text">Die Freigabe ist abgelaufen. Bitte %1$s, sie zu verlängern.</string>

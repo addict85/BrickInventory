@@ -1692,8 +1692,6 @@
     <string name="share_remove">Retirer</string>
     <string name="share_end_here">Terminer sur cet appareil</string>
     <string name="share_end_short">Terminer</string>
-    <string name="share_remove_title">Retirer la collection partagée ?</string>
-    <string name="share_remove_text">La collection de %1$s quitte cet appareil. Pour l’ouvrir à nouveau, il te faut le lien d’invitation et un nouveau code.</string>
     <string name="share_ended_title">Ce partage a pris fin</string>
     <string name="share_revoked_text">%1$s ne partage plus cette collection avec toi.</string>
     <string name="share_expired_text">Le partage a expiré. Demande à %1$s de le prolonger.</string>

@@ -2,7 +2,7 @@ package ch.brickinventoryapp.share
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -52,7 +52,8 @@ import java.time.Duration
  *   G  WholeProblem without the remove button → red „an ended share …“
  *   H  GuestGallery's sorts without the purchase-price filter → red „without purchase prices the gallery …“
  *      (price sort offered)
- *   K  the banner's „end on this device“ with onClick = {} → red „ending the share on this device …“
+ *   K  the banner's „end on this device“ with onClick = {} → red „ending the share on this device …“;
+ *      the remove question back in ShareScreen → red there too (planned, verify in test phase: a dialog, removed 0)
  *   L  AreaFailure's offline hint with onRetry = {} → red „a network failure …“; problem() reading every
  *      ShareResult.Failure as Other (not by Outcome.Failure.transient) → red there too (no offline hint)
  *   M  ShareScreen without the collection switcher → red „two parts of the collection …“
@@ -165,16 +166,14 @@ class ShareScreenTest {
         compose.onNodeWithText(guest.text(R.string.share_ended_title)).assertExists()
         compose.onNodeWithText(guest.text(R.string.share_revoked_text, "Anna")).assertExists()
         compose.onNodeWithTag("share-remove").performScrollTo().performClick()
-        compose.onNode(hasText(guest.text(R.string.share_remove)) and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, guest.removed)
     }
 
     @Test
-    fun `ending the share on this device asks first, then removes it`() {
+    fun `ending the share on this device removes it without a question`() {
         guest.show()
         compose.onNodeWithTag("share-end").performClick()
-        compose.onNodeWithText(guest.text(R.string.share_remove_title)).assertExists()
-        compose.onNode(hasText(guest.text(R.string.share_remove)) and hasAnyAncestor(isDialog())).performClick()
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
         assertEquals(1, guest.removed)
     }
 

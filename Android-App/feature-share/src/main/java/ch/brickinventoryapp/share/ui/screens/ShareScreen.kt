@@ -25,11 +25,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,14 +87,7 @@ public fun ShareScreen(
     /** The open area, drawn with the owner's composables. */
     area: @Composable (SharedView) -> Unit,
 ) {
-    var asking by rememberSaveable { mutableStateOf(false) }
     val owner = state.share?.ownerName.orEmpty()
-    if (asking) {
-        RemovePrompt(owner, onConfirm = {
-            asking = false
-            onRemove()
-        }, onCancel = { asking = false })
-    }
     val frame = GuestFrameParts(state, onSelect)
     val collapse = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val listHeader = remember { ListHeader() }
@@ -112,7 +101,7 @@ public fun ShareScreen(
                 topBar = {
                     Column {
                         TabTopBar(state.view?.let { titleOf(it) } ?: stringResource(R.string.share_redeem_title), collapse)
-                        state.share?.let { GuestBanner(it) { asking = true } }
+                        state.share?.let { GuestBanner(it, onRemove) }
                         if (kind == NavigationMode.BAR_BOTTOM) frame.Switcher(Modifier.withBarCollapse { collapse.state.collapsedFraction })
                     }
                 },
@@ -129,7 +118,7 @@ public fun ShareScreen(
                         }
                     }
                     CompositionLocalProvider(LocalListHeader provides switcher) {
-                        ShareContent(state, owner, onRetry, onRemove = { asking = true }, area)
+                        ShareContent(state, owner, onRetry, onRemove, area)
                     }
                 }
             }

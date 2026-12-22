@@ -1652,8 +1652,6 @@
     <string name="share_remove">Remove</string>
     <string name="share_end_here">End on this device</string>
     <string name="share_end_short">End</string>
-    <string name="share_remove_title">Remove shared collection?</string>
-    <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
     <string name="share_ended_title">This share has ended</string>
     <string name="share_revoked_text">%1$s no longer shares this collection with you.</string>
     <string name="share_expired_text">The share has expired. Ask %1$s to extend it.</string>
