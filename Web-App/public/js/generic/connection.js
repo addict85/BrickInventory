@@ -180,6 +180,13 @@ export const WRITING_ACTIONS = new Set([
 /** @internal the offline test checks every registered handler against both lists */
 export const READING_ACTIONS = new Set([
   'jumpToPartsColor',
+  // «Erneut versuchen» of a list's error state (components/view-frame.js frameFailed)
+  'loadAlertOverview',
+  'loadLocationManagement',
+  'loadTrash',
+  'loadShares',
+  'loadUsers',
+  'loadBricksetQueue',
   'chooseView',
   'userMenu',
   'blurOnEnter',
