@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  * the short attempt fails, a job goes into the queue that retries until the
  * server confirms. The worker itself (WorkManager) runs only on the device;
  * checked are canceller and the decision per run; sign-out through the account repository is
- * checked in core-data-account (LogoutJobTest).
+ * checked in core-data-collection (LogoutJobTest).
  *
  * Counter-checks:
  *   B  classifyRedemption(): 401 as LATER → red “the canceller …” (401 case)

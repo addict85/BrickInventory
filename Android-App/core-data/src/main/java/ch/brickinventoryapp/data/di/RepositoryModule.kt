@@ -12,7 +12,7 @@ import dagger.hilt.components.SingletonComponent
 
 /**
  * The base's own interfaces: language and instructions (binding and trust bind in core-data-remote). The area repositories bind in their
- * modules (core-data-account, -collection, -parts, -finances); whoever needs one does not see the implementation.
+ * module (core-data-collection); whoever needs one does not see the implementation.
  */
 @Module
 @InstallIn(SingletonComponent::class)

@@ -1,6 +1,6 @@
 // The data layer's base above the transport (core-data-remote: clients, Retrofit interfaces, token, device
 // stores): the rules every repository shares, session and sign-out cleanup, caches, files, streams and the image
-// client. The area repositories lie above it in core-data-account and -collection; sending the outbox in
+// client. The area repositories lie above it in core-data-collection; sending the outbox in
 // core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and TLS
 // trust in core-security. Knows no UI: what the app has to contribute comes in via Hilt.
 plugins {

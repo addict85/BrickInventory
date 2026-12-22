@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Who maps the wire format, as the violation names them (sorted). */
-private const val WIRE = "core-data, core-data-account, core-data-collection, core-data-remote, core-data-share, core-data-sync"
+private const val WIRE = "core-data, core-data-collection, core-data-remote, core-data-share, core-data-sync"
 
 /**
  * Table tests for the graph rule: each row plants one edge and names the violation it must yield
@@ -28,10 +28,10 @@ private const val WIRE = "core-data, core-data-account, core-data-collection, co
  *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
  *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
  *   m) reverseTest without `&& k.after !in implemented` → red „the data layer's area modules know only the base“
- *      (19.12.2026, seen red: a sibling's test fixtures counted as reversed). Not run separately, by the same
- *      branches as above: core-data-collection added to cores["core-data-account"] or core-data-account to
- *      cores["core-data"] → red there; an area module removed from `implemented` → red „a test with core-data-api
- *      reaches core-data through Hilt“; one removed from depthCores → red „no area knows network, vault or data layer“
+ *      (22.12.2026, seen red: the area module testing with the base, which Hilt also serves, counted as reversed);
+ *      core-data-collection added to cores["core-data-share"] → red there; core-data-collection removed from
+ *      `implemented` → red „a test with core-data-api reaches core-data through Hilt“; removed from depthCores →
+ *      red „no area knows network, vault or data layer“
  *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
  *      (the merged stem `log` of core-resources counts as outside)
  *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
@@ -69,8 +69,8 @@ class ModuleEdgesTest {
         // core-state builds on core-data-api, so through Hilt on core-data: core-data testing with it is reversed.
         edge("core-data", "core-state", "testImplementation") to
             "core-data tests with core-state, which builds on core-data: the test belongs in core-state",
-        edge("core-data-account", "core-state", "testImplementation") to
-            "core-data-account tests with core-state, which builds on core-data-account: the test belongs in core-state",
+        edge("core-data-collection", "core-state", "testImplementation") to
+            "core-data-collection tests with core-state, which builds on core-data-collection: the test belongs in core-state",
         edge("core-data-remote", "core-state", "testImplementation") to
             "core-data-remote tests with core-state, which builds on core-data-remote: the test belongs in core-state",
     ))
@@ -88,13 +88,13 @@ class ModuleEdgesTest {
 
     @Test
     fun `the data layer's area modules know only the base`() = assertRows(listOf(
-        edge("core-data-account", "core-data") to null,
-        edge("core-data-account", "core-data-collection") to "layering of the core modules: core-data-account depends on core-data-collection",
-        edge("core-data", "core-data-account") to "layering of the core modules: core-data depends on core-data-account",
-        edge("core-data-collection", "core-data-account", "testImplementation") to null,
-        edge("core-data-account", "core-data", "testImplementation") to null,
-        edge("core-data", "core-data-account", "testImplementation") to
-            "core-data tests with core-data-account, which builds on core-data: the test belongs in core-data-account",
+        edge("core-data-collection", "core-data") to null,
+        edge("core-data-share", "core-data-collection") to "layering of the core modules: core-data-share depends on core-data-collection",
+        edge("core-data", "core-data-collection") to "layering of the core modules: core-data depends on core-data-collection",
+        edge("core-data-share", "core-data-collection", "testImplementation") to null,
+        edge("core-data-collection", "core-data", "testImplementation") to null,
+        edge("core-data", "core-data-collection", "testImplementation") to
+            "core-data tests with core-data-collection, which builds on core-data: the test belongs in core-data-collection",
         edge("core-data-sync", "core-data-collection", "testFixturesImplementation") to null,
     ))
 

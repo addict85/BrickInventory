@@ -151,7 +151,6 @@ dependencies {
     // The transport below core-data: the Hilt graph binds token, device stores and clients from it.
     implementation(project(":core-data-remote"))
     // The area repositories: the app's Hilt graph binds them to the interfaces of core-data-api.
-    implementation(project(":core-data-account"))
     implementation(project(":core-data-collection"))
     implementation(project(":core-data-sync"))
     implementation(project(":core-data-share"))
