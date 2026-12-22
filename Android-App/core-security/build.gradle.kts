@@ -45,6 +45,8 @@ mutation {
     // Only the device has an AndroidKeyStore (GuestKeysOnTheDeviceTest); NONE is exercised by core-data's share tests.
     excludedClasses.addAll("ch.brickinventoryapp.security.KeystoreGuestKeys*", "ch.brickinventoryapp.security.GuestKeys*")
     threshold.set(85)
+    // The trust decision is a pure table (TrustDecisionTableTest): every mutant there must die.
+    fullyKilled.add("TrustDecision.kt")
 }
 
 // CA_FAMILIES (PinTrust.kt) is a reviewed list with a date: 60 days ahead every build warns, once it is due a
