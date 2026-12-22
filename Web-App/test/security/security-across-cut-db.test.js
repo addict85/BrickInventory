@@ -238,7 +238,12 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const others = `name_${MAIL}`;
     const taken = await register(NAME, others);
     assert.equal(taken.status, 200, JSON.stringify(taken.body));
-    assert.equal(await db.get('SELECT id FROM users WHERE email = $1', [others]), undefined, 'account created');
+    const search = _req('src/infra/personalData.js').addressSearch(others);
+    assert.equal(
+      await db.get('SELECT id FROM users WHERE email_search = $1 OR new_email_search = $1', [search]),
+      undefined,
+      'account created',
+    );
     assert.ok(
       await until(() => sent.some(m => m.to === others && /Benutzername schon vergeben/.test(m.subject))),
       sent.map(m => m.subject).join(' | '),

@@ -23,6 +23,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer, adminProven } = require('../helpers/server');
 const { adminWithFactor } = require('../helpers/admin');
@@ -82,7 +83,7 @@ test('inputs against the contract', { concurrency: 1 }, async t => {
       code: codes.shift(),
     });
     assert.equal(ok.status, 200, `valid input rejected: ${ok.code}`);
-    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [uid])).first_name, 'Brickfan');
+    assert.equal((await openedUser(_req, db, uid))?.first_name, 'Brickfan');
   });
 
   await t.test('a repeated query value is 400', async () => {

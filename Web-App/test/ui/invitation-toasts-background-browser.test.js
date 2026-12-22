@@ -33,6 +33,7 @@ const assert = require('node:assert/strict');
 const { startApp, sleep } = require('../helpers/app-browser');
 const { patternHousehold, holdsSet } = require('../helpers/inventory');
 const { buildAndRequire } = require('../helpers/sources');
+const { openedUser } = require('../helpers/personal');
 const { LAYOUT } = require('../helpers/layout-measurement');
 
 /** @param {string} sel */
@@ -124,7 +125,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(app.furtherCodes[0])};
       document.getElementById('su-confirm').click(); true`);
-    const fresh = async () => (await db.get('SELECT new_email FROM users WHERE id = $1', [app.uid]))?.new_email;
+    const fresh = async () => (await openedUser(buildAndRequire(), db, app.uid))?.new_email;
     for (let i = 0; i < 50 && (await fresh()) !== `neu-${process.pid}@example.org`; i++) await sleep(100);
     assert.equal(await fresh(), `neu-${process.pid}@example.org`, 'the new address waits for its link');
     assert.equal(await b.evaluate(open), false, 'a dialog opened');

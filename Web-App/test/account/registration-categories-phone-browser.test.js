@@ -26,6 +26,7 @@ const assert = require('node:assert/strict');
 const { startApp, sleep } = require('../helpers/app-browser');
 const { patternHousehold, holdsPart } = require('../helpers/inventory');
 const { buildAndRequire } = require('../helpers/sources');
+const { openedUser } = require('../helpers/personal');
 
 /** @param {string} sel */
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
@@ -304,7 +305,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
       `[...document.querySelectorAll('#toasts .toast')].some(x => x.textContent.includes(${JSON.stringify(`Neue Adresse ${NEW} bestätigt.`)}))`,
       'Toast',
     );
-    assert.equal((await db.get('SELECT email FROM users WHERE id = $1', [uid])).email, NEW);
+    assert.equal((await openedUser(buildAndRequire(), db, uid))?.email, NEW);
     // Nothing pending: confirming is no longer the suggested step.
     await b.tab('Page.navigate', { url: `http://127.0.0.1:${port}/verify?token=veraltet` });
     await until(
