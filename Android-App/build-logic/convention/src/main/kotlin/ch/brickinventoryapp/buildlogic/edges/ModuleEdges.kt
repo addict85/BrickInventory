@@ -40,12 +40,12 @@ object ModuleEdges {
         "core-data-account" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-offline", "core-data",
             "core-data-remote"),
         "core-data-collection" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-offline", "core-data", "core-data-remote"),
-        // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
-        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data", "core-data-remote"),
+        // Background work above the repositories: the outbox sends with their Retrofit interfaces and request
+        // builders; the other jobs (CSV, PDF, price alert, parts-list provider) write notifications with its texts.
+        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-offline", "core-data",
+            "core-data-remote"),
         // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
         "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data", "core-data-remote"),
-        // It depends on core-data, never the other way round.
-        "core-services" to setOf("core-resources", "core-data-api", "core-data", "core-data-remote"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
         // Design system and the domain building blocks several areas draw: only presentation. With data or state it
@@ -70,6 +70,7 @@ object ModuleEdges {
         "core-ui" to setOf("uiinventory"),
         "core-ui-shell" to setOf("navigation", "uiauth"),
         "core-data-collection" to setOf("dataparts"),
+        "core-data-sync" to setOf("services"),
     )
 
     /**
@@ -88,7 +89,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-resources", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data-remote",
-        "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services", "core-state",
+        "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-state",
     )
 
     /**
@@ -180,7 +181,7 @@ object ModuleEdges {
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
     val implementations: Set<String> = setOf(
-        "core-data-remote", "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services",
+        "core-data-remote", "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share",
         "core-network", "core-security", "core-offline",
     )
 

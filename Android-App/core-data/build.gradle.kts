@@ -51,7 +51,7 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.sse)
     // Coil, DataStore and WorkManager only here: areas get Coil via Compose,
-    // whoever names DataStore or WorkManager themselves (app, core-services) include them themselves.
+    // whoever names DataStore or WorkManager themselves (app, core-data-sync) include them themselves.
     implementation(libs.coil.core)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.datastore)
