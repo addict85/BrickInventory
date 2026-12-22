@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The mirror of the disk in the PreferencesManager: a value that an own write
+ * The mirror of the disk in TokenParts: a value that an own write
  * has already overtaken does not turn the memory back. Otherwise the interceptor
  * briefly holds the old token again after discarding.
  *

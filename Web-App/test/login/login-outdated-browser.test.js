@@ -3,7 +3,7 @@
  * on its way stays logged in: the late answer „nein“ must not throw the app
  * back to the login form.
  *
- * Counter-check (measured 31.10.2026): in checkAuth() the line `if (angemeldetesKonto) return;`
+ * Counter-check (measured 31.10.2026): in checkAuth() the line `if (loggedInAccount) return;`
  * removed → red: “a late startup response "not logged in" does not end the fresh login” (#app has display: none, the
  * login form stands there again). On 11.11.2026 repeated with settle() instead of a 5 s pause:
  * red as well.

@@ -46,16 +46,16 @@ import java.time.Instant
  * Counter-checks:
  *   A  in StartStateView.share the check `total > 0` removed → red
  *      “without a total there is none” (Infinity instead of null)
- *   B  in CsvImportKind.asData TEILE → CsvKind.SETS → red “every CSV kind arrives
+ *   B  in SingleMappings `CsvImportKind.PARTS -> CsvKind.PARTS` → `CsvKind.SETS` → red “every CSV kind arrives
  *      unchanged”
- *   C  in PriceAlertView.unter `== AlarmDirection.BELOW` → `OVER` → red
+ *   C  the price alert's direction BELOW mapped as ABOVE → red
  *   D  main classes as a jar instead of a folder (as under Gradle): the old search via
  *      the class folder → red „URI is not hierarchical“; with the list green
- *   E  „TeileAbbildungen“ deleted from Beispielfueller.ABBILDUNGSDATEIEN → red
- *      “every file with mappings is in the list“ and „Nur 48 Abbildungen“
+ *   E  "PartsMappings" deleted from SampleFiller.MAPPING_FILES → red
+ *      “every file with mappings is in the list“ and „Only … mappings found“
  *   F  in Profile.asView `emailConfirmed = emailVerified` → `= !emailVerified`
  *      → red “profile, household and CSV state …”; parent accounts from `parents` → red „ohne parents gilt linked_to“
- *   G  patch money-rounded-to-rappen: Geld.aus rounds to centimes instead of four places
+ *   G  patch money-rounded-to-rappen: asMoney() rounds to centimes instead of four places
  *      → red “amounts come as Money to four places …”
  *   H  patch purchase-without-timestamp: Acquisition.asView does not pass createdAt on → red, the same test
  *      and “every mapping carries every field of the same name unchanged“ not (filler values are no points in time)

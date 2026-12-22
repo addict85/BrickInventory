@@ -75,7 +75,7 @@ import java.util.concurrent.TimeUnit
  * Counter-check (run here): expiryReason() answering TOKEN for every code → red "a refused request proof is reported
  * as an unbound device …".
  * Counter-checks (run here): base-cached-globally  buildBaseClient() keeping its first result in a top-level var
- * (the earlier SharedBase) → red "… each graph builds its own base"; image-own-pool  the image client with
+ * → red "… each graph builds its own base"; image-own-pool  the image client with
  * `.connectionPool(ConnectionPool())` → red "every server client derives …" (image).
  */
 @RunWith(RobolectricTestRunner::class)

@@ -11,7 +11,7 @@
  *      “every route answers” (/api/v2/sets: 500 contract_violated, text instead of
  *      number) and “that many routes checked”
  *   B  MIN_CHECKED set to 59 → red: “that many routes checked”
- *   C  in src/sets/content.ts `...einePage(…)` removed from the parts list →
+ *   C  in src/sets/content.ts `...onePage(…)` removed from the parts list →
  *      red: “every route answers” (parts-list: 500 contract_violated)
  *   D  in src/infra/page.ts slice() replaced by the whole list → red:
  *      “long lists page” (05.11.2026)

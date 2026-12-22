@@ -17,37 +17,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A list filter belongs in the list's state, not in the call.
+ * A list filter belongs in the list's state, not in the call: as long as it is a parameter, a second
+ * path (loading more, refresh) can load unfiltered and append a foreign page to a filtered first page,
+ * with a total count from another query. `search`, `theme` and `sort` restrict a list next to a total;
+ * every paging loader under ui/ (also CatalogViewModel) holds them in its state.
  *
- * ── The finding ──────────────────────────────────────────────────────────────
- * The gallery holds search text, theme and sorting in GalleryUiState; EVERY
- * loader reads them there. The parts list held its search text in a local
- * variable of the screen (`var searchQuery by rememberSaveable`) and passed
- * it along as an argument — `loadParts(search = …)`.
- *
- * That meant only whoever loaded from the search field knew the filter. Every other
- * path loaded unfiltered:
- *
- *   - `onLoadMore(page)` fetched page 2 of the WHOLE stock and appended it to
- *     a filtered page 1; `partsTotal` came from the same unfiltered
- *     query, so infinite scroll was computing against a foreign number.
- *   - `onRefresh` explicitly passed `search = null` — the list jumped to the
- *     whole stock while the search field next to it kept showing the text.
- *
- * The same shape as the gallery's second loader (GalleryLoadsFilteredTest):
- * one path carries the filter along, a second does not. As long as the filter is a
- * parameter, this second path can keep reappearing — as a field in the
- * state, it cannot.
- *
- * ── Why only these three names ──────────────────────────────────────────────
- * `search`, `theme`, `sort` are the filters that restrict a LIST and
- * next to which a total count stands. That is exactly where the damage comes from:
- * paged pages and a total count from different queries.
- *
- * ALL loaders under ui/ are checked, not just MainViewModel's:
- * CatalogViewModel pages the same way (ensureCatalogPage) and also holds its
- * filters in the state. If the rule were limited to MainViewModel, of all
- * screens the second paging one would be allowed to break it.
+ * Counter-checks (planned, verify in test phase):
+ *   A  PartsViewModel loads the next page without the search text of its state → red
+ *      “first page, loading more and manual parts carry view and search text”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListFilterInStateTest {

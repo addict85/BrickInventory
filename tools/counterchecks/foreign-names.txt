@@ -1,0 +1,12 @@
+# Names from libraries and the platform that a test header may cite although our code never spells
+# them: an exception the test expects, an option a counter-check adds, a check class of a framework.
+NavType
+TextContrastCheck
+StrongBoxUnavailableException
+coerceInputValues
+SimpleDateFormat
+UnsatisfiedLinkError
+OutOfMemory
+OutOfMemoryError
+NumberFormatException
+VisualTransformation
