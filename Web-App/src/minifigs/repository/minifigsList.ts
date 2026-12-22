@@ -10,7 +10,7 @@ import {
 } from '../../inventory/readPort';
 import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
-import { afterKey } from '../../infra/keyset';
+import { afterKey, type KeyValue } from '../../infra/keyset';
 import { FIG_KEY_COLUMNS } from './minifigsShape';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
