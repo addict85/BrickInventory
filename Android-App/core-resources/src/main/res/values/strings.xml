@@ -1694,4 +1694,5 @@
     <string name="alerts_deleted">Price alert for “%1$s” deleted</string>
     <string name="share_removed">Collection of %1$s removed</string>
     <string name="crash_report_deleted">Crash report deleted</string>
+    <string name="outbox_sent">All changes sent</string>
 </resources>

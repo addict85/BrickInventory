@@ -1733,4 +1733,5 @@
     <string name="alerts_deleted">Avviso di prezzo per «%1$s» eliminato</string>
     <string name="share_removed">Collezione di %1$s rimossa</string>
     <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
+    <string name="outbox_sent">Tutte le modifiche inviate</string>
 </resources>
