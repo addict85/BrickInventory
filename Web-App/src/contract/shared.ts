@@ -65,6 +65,8 @@ export const CsvImportResult = z.looseObject({
   skipped: z.number().int().optional(),
   skipped_hint: z.string().optional(),
   currency_note: z.string().nullable().optional(),
+  /** For POST /imports/undo; only when the run wrote something it can take back. */
+  import_id: z.string().optional(),
 });
 
 export const ValuationAcquisition = z.looseObject({

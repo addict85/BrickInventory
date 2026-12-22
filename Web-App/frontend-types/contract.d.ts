@@ -413,6 +413,13 @@ export type CsvImportStatus = {
   finished_at?: string;
   [field: string]: unknown;
 };
+export type CsvImportUndone = {
+  success: true;
+  removed: number;
+  reduced: number;
+  restored: number;
+  [field: string]: unknown;
+};
 export type CurrentByCondition = {
   N?: CurrentPrice | null;
   U?: CurrentPrice | null;
@@ -629,6 +636,7 @@ export type ErrorCode =
   | 'field_too_high'
   | 'field_not_boolean'
   | 'no_import_running'
+  | 'csv_import_undo_unavailable'
   | 'import_undo_unavailable'
   | 'pdf_not_ready'
   | 'pdf_not_available'
@@ -2696,6 +2704,7 @@ export type POST_api_v2_minifigs_import_csv = {
   skipped?: number;
   skipped_hint?: string;
   currency_note?: string | null;
+  import_id?: string;
   [field: string]: unknown;
 };
 export type POST_api_v2_sets_import_csv_cancel = {
@@ -3817,6 +3826,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/health'; a: Health }
   | { m: 'GET'; p: '/v2/health/live'; a: Heartbeat }
   | { m: 'GET'; p: '/v2/health/ready'; a: Heartbeat }
+  | { m: 'POST'; p: '/v2/imports/undo'; a: CsvImportUndone }
   | { m: 'DELETE'; p: '/v2/inventory'; a: HoldingCleared }
   | { m: 'GET'; p: '/v2/minifigs'; a: GET_api_v2_minifigs }
   | { m: 'POST'; p: '/v2/minifigs'; a: AddMinifigResponse }

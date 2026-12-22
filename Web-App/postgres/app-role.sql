@@ -179,6 +179,7 @@ INSERT INTO pg_temp.jobs_tables (table_name) VALUES
   ('device_keys'),
   ('household_former_links'),
   ('idempotency'),
+  ('import_journal'),
   ('import_status'),
   ('instructions'),
   ('jobs'),

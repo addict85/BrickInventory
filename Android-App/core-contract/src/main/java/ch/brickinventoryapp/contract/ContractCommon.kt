@@ -65,6 +65,7 @@ public data class CsvImportResult(
     @SerialName("skipped") val skipped: Int = 0,
     @SerialName("skipped_hint") val skippedHint: String = "",
     @SerialName("currency_note") val currencyNote: String? = null,
+    @SerialName("import_id") val importId: String = "",
     @SerialName("started") val started: Boolean = false,
     @SerialName("existing") val existing: Int = 0,
     @SerialName("existing_numbers") val existingNumbers: List<String> = emptyList(),

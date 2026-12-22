@@ -11,6 +11,7 @@ import type { Sources } from '../externalSources';
 import * as V0 from '../contract/input';
 import { NewManualPart } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
+import type { ImportJournal } from '../infra/importJournal';
 import type { PartsContext } from './context';
 import { manualPartsList } from './queries';
 
@@ -311,7 +312,13 @@ async function partInfo(k: PartsContext, partNumber: string, colorId: number, ty
 
 // German headers come from exports before the English CSV names.
 // compat: import-old-export-names
-async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumber: string): Promise<PartImportResult> {
+async function importPartRow(
+  k: PartsContext,
+  uid: number,
+  row: CsvRow,
+  partNumber: string,
+  journal?: ImportJournal,
+): Promise<PartImportResult> {
   const part = V0.parsedInput(NewManualPart, {
     part_number: partNumber,
     color_id: csvAny(row, 'color_id', 'Farb-ID'),
@@ -341,23 +348,32 @@ async function importPartRow(k: PartsContext, uid: number, row: CsvRow, partNumb
     condition: effectiveCondition || 'N',
     createdAt: acquiredAt || k.clock.date().toISOString().slice(0, 10),
   };
-  if (await manualPartExists(k, uid, partNumber, colorId)) {
-    await k.inventory.bookDailyEntry('part', uid, [partNumber, colorId], acquisition);
-    return { part_number: partNumber, action: 'updated' };
+  const created = !(await manualPartExists(k, uid, partNumber, colorId));
+  if (created) {
+    // Catalog before stock: better a description without stock than the other way round.
+    const colorHex = await k.manualParts.rbColorHex(colorId);
+    if (typed) await k.catalogPieces.rememberPart(partNumber, partName, null, k.db, uid);
+    else await k.catalogPieces.rememberPart(partNumber, partName, categoryName);
+    await k.catalogPieces.rememberPartColor(partNumber, colorId, null, colorHex, imageUrl);
+    await k.catalogPieces.rememberPartColor(partNumber, colorId, colorName, null, null, null, k.db, uid);
   }
-  // Catalog before stock: better a description without stock than the other way round.
-  const colorHex = await k.manualParts.rbColorHex(colorId);
-  if (typed) await k.catalogPieces.rememberPart(partNumber, partName, null, k.db, uid);
-  else await k.catalogPieces.rememberPart(partNumber, partName, categoryName);
-  await k.catalogPieces.rememberPartColor(partNumber, colorId, null, colorHex, imageUrl);
-  await k.catalogPieces.rememberPartColor(partNumber, colorId, colorName, null, null, null, k.db, uid);
-  await k.inventory.manual.createRow('part', uid, [partNumber, colorId]);
-  await k.inventory.bookDailyEntry('part', uid, [partNumber, colorId], acquisition);
-  return { part_number: partNumber, action: 'added' };
+  await k.transact(async t => {
+    if (created) await t.inventory.manual.createRow('part', uid, [partNumber, colorId]);
+    const booked = await t.inventory.bookDailyEntry('part', uid, [partNumber, colorId], acquisition);
+    if (journal && booked.id !== null)
+      await journal(t.db, {
+        owner: uid,
+        item: { part_number: partNumber, color_id: colorId },
+        acquisitionId: booked.id,
+        quantity: Math.max(1, Math.trunc(qty) || 1),
+        created,
+      });
+  });
+  return { part_number: partNumber, action: created ? 'added' : 'updated' };
 }
 
 /** Same pricing rule as when adding by hand; one bad row doesn't abort the rest. */
-export async function importPartsCsv(k: PartsContext, uid: number, text: string) {
+export async function importPartsCsv(k: PartsContext, uid: number, text: string, journal?: ImportJournal) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   const results: PartImportResult[] = [];
   for (const row of cleaned) {
@@ -367,7 +383,7 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string)
     ).trim();
     if (!partNumber) continue;
     try {
-      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber)));
+      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber), journal));
     } catch (e) {
       results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row').error });
     }

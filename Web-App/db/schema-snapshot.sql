@@ -313,6 +313,30 @@ CREATE TABLE image_wanted (
 );
 CREATE INDEX idx_image_wanted_alter ON image_wanted USING btree (requested_at);
 
+CREATE TABLE import_journal (
+  id bigint NOT NULL DEFAULT nextval('import_journal_id_seq'::regclass),
+  user_id integer NOT NULL,
+  owner_id integer NOT NULL,
+  run_id text NOT NULL,
+  source text NOT NULL,
+  item jsonb NOT NULL,
+  acquisition_id integer,
+  quantity integer,
+  created boolean NOT NULL,
+  previous jsonb,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT import_journal_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT import_journal_pkey PRIMARY KEY (id),
+  CONSTRAINT import_journal_quantity CHECK ((quantity > 0)),
+  CONSTRAINT import_journal_source CHECK ((source = ANY (ARRAY['parts_csv'::text, 'minifigs_csv'::text, 'wanted_csv'::text, 'alerts_csv'::text]))),
+  CONSTRAINT import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX import_journal_run ON import_journal USING btree (user_id, run_id);
+ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON import_journal TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON import_journal USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE import_status (
   user_id integer NOT NULL,
   status text NOT NULL DEFAULT 'running'::text,

@@ -173,6 +173,8 @@ export const FR: Record<keyof typeof DE, string> = {
   field_too_high: '{field} est invraisemblablement élevé',
   field_not_boolean: '{field} doit être true ou false',
   no_import_running: 'Aucun import en cours',
+  csv_import_undo_unavailable:
+    'Cet import ne peut plus être annulé : il date de plus de 30 minutes, un import plus récent l’a remplacé ou il a déjà été annulé.',
   import_undo_unavailable:
     'Cet import ne peut plus être annulé : il date de plus de 24 heures, est encore en cours ou a déjà été annulé.',
   pdf_not_ready: 'Le PDF n’est pas encore prêt',

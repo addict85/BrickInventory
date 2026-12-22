@@ -1,8 +1,10 @@
 /**
- * Every way the web app deletes: restorable steps offer „Rückgängig“ afterwards, irreversible ones ask before
- * (a question or the step-up proof) and send nothing until answered. The list below names each path; it is
- * held against the contract, so a DELETE route the web app may call without a path here is red.
- * Real bundle in jsdom; the handlers run as the dispatcher calls them, with all parts loaded.
+ * Every way the web app deletes or overwrites: restorable steps offer „Rückgängig“ afterwards, irreversible ones
+ * ask before (a question or the step-up proof) and send nothing until answered. The CSV imports of parts,
+ * minifigures, wishlist and price alerts count as restorable: the server journals them (POST /imports/undo).
+ * The list below names each path; it is held against the contract, so a DELETE route the web app may call
+ * without a path here is red. Real bundle in jsdom; the handlers run as the dispatcher calls them, with all
+ * parts loaded.
  *
  * Counter-checks (planned, verify in test phase):
  *   A  in set-commands.js deleteRestorable() replaced by a bare api('DELETE') → red: “set (gallery)”
@@ -12,6 +14,10 @@
  *   C  in price-alert-field.js offerAlertUndo() not called → red: “price alert (emptied field)”
  *   D  in settings.js „delete everything“ back to a plain toast → red: “everything (into the trash)”
  *   E  a path removed from PATHS below → red: “every DELETE route of the web app has a path”
+ *   F  uploadCsv (components.js) asking before the upload again → red: “delete path: CSV import of parts” and the
+ *      three other imports (a question before a restorable step)
+ *   G  uploadCsv ignoring `import_id` (plain toast) → red: the four import paths (no undo in the toast)
+ *   H  undoImport() posting without `import_id` → red: “import undo sends the run of the import”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,9 +74,10 @@ const STEP_UP = {
 };
 
 /**
- * One delete path: the endpoint it reaches, the guard it must have and how it starts.
- * @typedef {{ name: string, path: string, guard: 'undo' | 'confirm' | 'step-up', answer?: object,
- *   reads?: Record<string, unknown>, run: (o: any) => Promise<unknown> | unknown }} DeletePath
+ * One delete path: the endpoint it reaches, the guard it must have and how it starts; `method` only when it
+ * is not DELETE.
+ * @typedef {{ name: string, path: string, method?: string, guard: 'undo' | 'confirm' | 'step-up',
+ *   answer?: object, reads?: Record<string, unknown>, run: (o: any) => Promise<unknown> | unknown }} DeletePath
  */
 
 /** @param {any} o @param {string} name @param {...unknown} args */
@@ -80,8 +87,44 @@ const act = (o, name, ...args) => {
   fn.apply(o.d.createElement('button'), args);
 };
 
+/** A CSV file in the field, as the file picker leaves it. @param {any} o @param {string} field */
+const pickCsv = (o, field) => {
+  const input = o.d.getElementById(field);
+  assert.ok(input, `field ${field}`);
+  Object.defineProperty(input, 'files', { configurable: true, value: [new o.w.File(['a\n1\n'], 'import.csv')] });
+};
+
+/** What the import answers: one row written, and the run to take back. */
+const IMPORTED = {
+  total: 1,
+  added: 1,
+  updated: 0,
+  errors: 0,
+  results: [{ part_number: '3001', action: 'added' }],
+  import_id: '77',
+};
+
+/** @type {DeletePath[]} */
+const IMPORTS = [
+  ['CSV import of parts', '/v2/parts/import/csv', 'part-csv-file', 'importPartsCsv'],
+  ['CSV import of minifigures', '/v2/minifigs/import/csv', 'fig-csv-file', 'importFigsCsv'],
+  ['CSV import of the wishlist', '/v2/wanted/import/csv', 'mk-csv-file', 'importWantedCsv'],
+  ['CSV import of price alerts', '/v2/alerts/import/csv', 'alerts-csv-file', 'importAlertsCsv'],
+].map(([name, path, field, action]) => ({
+  name,
+  path,
+  method: 'POST',
+  guard: /** @type {const} */ ('undo'),
+  answer: IMPORTED,
+  run: o => {
+    pickCsv(o, field);
+    act(o, action);
+  },
+}));
+
 /** @type {DeletePath[]} */
 const PATHS = [
+  ...IMPORTS,
   {
     name: 'set (gallery)',
     path: '/v2/sets/21318-1',
@@ -266,11 +309,11 @@ for (const p of PATHS)
     /** @type {string[]} */
     const done = [];
     const deleting = (/** @type {string} */ _url, /** @type {any} */ o) => {
-      if (o?.method !== 'DELETE') {
+      if (o?.method !== (p.method ?? 'DELETE')) {
         const read = p.reads?.[p.path];
         return read ?? { success: true };
       }
-      const body = o.body ? JSON.parse(o.body) : {};
+      const body = typeof o.body === 'string' ? JSON.parse(o.body) : {};
       if (p.guard === 'step-up' && !body.password && !body.admin_password) return STEP_UP;
       // The confirm paths that also want a proof (account, passkey, admin steps) get it asked too.
       if (
@@ -321,6 +364,36 @@ test('every DELETE route of the web app has a path', () => {
     .filter(([k, r]) => k.startsWith('DELETE ') && (!r.clients || r.clients.includes('web')))
     .map(([k]) => k)
     .sort();
-  const covered = [...new Set(PATHS.map(p => keyForRequest('DELETE', `/api${p.path}`)))].sort();
+  const covered = [...new Set(PATHS.filter(p => !p.method).map(p => keyForRequest('DELETE', `/api${p.path}`)))].sort();
   assert.deepEqual(covered, web);
+});
+
+test('import undo sends the run of the import', async () => {
+  /** @type {unknown[]} */
+  const undone = [];
+  const o = await openUi({
+    '/v2/parts/import/csv': (/** @type {string} */ _u, /** @type {any} */ r) =>
+      r?.method === 'POST' ? { success: true, ...IMPORTED } : { success: true },
+    '/v2/imports/undo': (/** @type {string} */ _u, /** @type {any} */ r) => {
+      undone.push(JSON.parse(r.body));
+      return { success: true, removed: 1, reduced: 0, restored: 0 };
+    },
+  });
+  try {
+    await o.w.__del.loadAllParts();
+    pickCsv(o, 'part-csv-file');
+    act(o, 'importPartsCsv');
+    assert.ok(await waitFor(() => undoOffered(o.d)), 'no „Rückgängig“ after the import');
+    const button = [...o.d.querySelectorAll('#toasts .toast-action')].find(b => b.textContent.trim() === 'Rückgängig');
+    assert.ok(button, 'undo button');
+    button.click();
+    assert.ok(await waitFor(() => undone.length === 1), 'the undo was not sent');
+    assert.deepEqual(undone, [{ import_id: '77' }]);
+    assert.ok(
+      await waitFor(() => o.d.querySelector('#toasts')?.textContent.includes('Import rückgängig gemacht')),
+      'no message after the undo',
+    );
+  } finally {
+    o.w.close();
+  }
 });

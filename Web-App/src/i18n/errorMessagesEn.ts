@@ -169,6 +169,8 @@ export const EN: Record<keyof typeof DE, string> = {
   field_too_high: '{field} is implausibly high',
   field_not_boolean: '{field} must be true or false',
   no_import_running: 'No import is running',
+  csv_import_undo_unavailable:
+    'This import can no longer be undone: it is older than 30 minutes, a newer import replaced it or it was already taken back.',
   import_undo_unavailable:
     'This import can no longer be undone: it is older than 24 hours, still running or already taken back.',
   pdf_not_ready: 'The PDF is not ready yet',

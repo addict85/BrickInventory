@@ -48,6 +48,14 @@ public data class AcquisitionsResponse(
 )
 
 @Serializable
+public data class CsvImportUndone(
+    @SerialName("success") val success: Boolean,
+    @SerialName("removed") val removed: Int,
+    @SerialName("reduced") val reduced: Int,
+    @SerialName("restored") val restored: Int,
+)
+
+@Serializable
 public data class DeleteWithQuantityResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,

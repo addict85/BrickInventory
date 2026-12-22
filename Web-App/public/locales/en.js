@@ -566,10 +566,7 @@ window.I18N_EN = {
   'adding.progress': 'Adding…',
   'adding.button': 'Add',
   'import.summary': '{added} added, {updated} updated, {errors}',
-  'import.confirm_title': 'Import the CSV file?',
-  'import.confirm_text':
-    '“{file}” will be read in: new entries are added, existing ones with the same number are updated. This cannot be undone.',
-  'import.confirm_btn': 'Import',
+  'import.undone': 'Import undone',
   'import.running': 'Import running… please wait',
   'csv.cancel': 'Cancel',
   'csv.close': 'Close',

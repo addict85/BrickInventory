@@ -19,6 +19,7 @@ export function createPriceAlerts(a: FinancesDependencies, inspect?: Inspect<Fin
         'triggeredSince',
         'priceAlertsCsvChunks',
         'deleteAlert',
+        'restoreAlert',
         'setAlert',
       ]),
       ...bindAll(k.db, renumber, ['renumberAlerts']),

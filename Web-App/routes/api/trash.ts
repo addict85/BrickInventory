@@ -38,6 +38,11 @@ export function buildTrashRouter(
     return await d.collection.deleteEverythingOwn(req.apiUser.user_id);
   });
 
+  // Like a restore from the trash: it puts back what the account had, so no fresh proof.
+  router.endpoint('POST /api/v2/imports/undo', async req => {
+    return await d.collection.undoCsvImport(req.apiUser.user_id, req.input.import_id);
+  });
+
   router.endpoint('DELETE /api/v2/trash', async (req, res) => {
     await guardFinalDeletion(req, res);
     return { removed: await d.inventoryTrash.emptyTrash({ writer: req.apiUser.user_id }) };

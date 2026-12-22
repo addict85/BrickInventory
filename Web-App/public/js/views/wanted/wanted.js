@@ -17,7 +17,8 @@ import {
 import { fmtN, readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
-import { tileName, uploadCsv } from '../../components/components.js';
+import { tileName } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { addScopeParam } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
 import { selectedOwner } from '../../components/account-locations.js';
@@ -365,6 +366,7 @@ async function importWantedCsv() {
     field: 'mk-csv-file',
     path: '/v2/wanted/import/csv',
     fields: owner ? { owner_user_id: String(owner) } : {},
+    after: loadWanted,
     show: l => {
       if (status) status.textContent = l ? tRaw('import.running') : '';
     },
