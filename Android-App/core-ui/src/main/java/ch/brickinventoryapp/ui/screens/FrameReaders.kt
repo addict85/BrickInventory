@@ -28,12 +28,12 @@ public interface FrameReaders {
 
 /** Reads nothing: what a preview or a screen test without the app's engine sees. */
 public object NoFrameReaders : FrameReaders {
-    private object Nothing : FrameReader {
+    private object Blind : FrameReader {
         override fun read(frame: ImageProxy, done: (Result<String?>) -> Unit): Unit = done(Result.success(null))
         override fun close(): Unit = Unit
     }
 
-    override fun codes(formats: Set<CodeFormat>): FrameReader = Nothing
+    override fun codes(formats: Set<CodeFormat>): FrameReader = Blind
     override fun text(): FrameReader? = null
 }
 
