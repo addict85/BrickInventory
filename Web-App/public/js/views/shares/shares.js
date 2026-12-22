@@ -31,7 +31,7 @@ async function loadShares() {
   byId('shares-form').disabled = !d.mail_ready;
   for (const o of document.querySelectorAll('#share-days option'))
     o.textContent = tText('shares.days', { n: o.getAttribute('value') });
-  renderShares(d.shares);
+  renderShares(d.shares ?? []);
 }
 
 /** @param {import('../../../../frontend-types/contract').SharesResponse['shares']} shares */

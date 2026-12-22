@@ -1,4 +1,5 @@
 import { viewState } from '../core/view-state.js';
+import { subscribe } from '../core/events.js';
 import { queryAll, queryOne } from './dom.js';
 // Keyboard handling for all dialogs in one place: Escape, focus moving in, Tab stays inside, focus moving back.
 // Closing happens via the data-dialog-close button, so the same cleanup runs as a click on ✕.
@@ -288,10 +289,17 @@ function initDialogs() {
   const observer = new MutationObserver(entries => {
     for (const e of entries) stateChanged(/** @type {HTMLElement} */ (e.target));
   });
-  for (const el of dialogs()) {
-    _wasOpen.set(el, isOpen(el));
-    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
-  }
+  const watch = () => {
+    for (const el of dialogs()) {
+      if (_wasOpen.has(el)) continue;
+      _wasOpen.set(el, isOpen(el));
+      observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+  };
+  watch();
+  // A dialog that joins with its part replaces its placeholder (generic/templates.js): a new element to watch,
+  // or focus would neither move in on opening nor return on closing.
+  subscribe('templateMounted', watch);
   // Capture: ahead of individual modules' own Escape handlers (user menu etc.).
   document.addEventListener('keydown', keyPressed, true);
   document.addEventListener('focusin', focusRemembered, true);

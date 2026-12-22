@@ -1,5 +1,6 @@
 import { byId, clearHits, elementById, queryOne } from './dom.js';
 import { toast, discardToasts } from './messages.js';
+import { reportTo } from './error-capture.js';
 import { tText } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
@@ -294,9 +295,19 @@ function applyOn(target, dlg) {
   const rejected = showView(target.view, target.sub ?? '');
   if (rejected) return true;
   routerState.pendingFilter = null;
-  // A view still loading gets its fields with its page, before its code reads them to load.
-  if (pendingPartOf(target.view)) routerState.pendingFilter = { view: target.view, filter: target.filter || {} };
-  else setFilter(target.view, target.filter || {});
+  // A view still loading gets its fields with its page or, if the page joined first, with its code; the
+  // address, written before, follows the fields then.
+  const tab = byId(`tab-${target.view}`);
+  if (pendingPartOf(target.view) || (tab && !tab.childElementCount)) {
+    const pending = { view: target.view, filter: target.filter || {} };
+    routerState.pendingFilter = pending;
+    viewReady(target.view).then(() => {
+      if (routerState.pendingFilter !== pending || !byId(`tab-${pending.view}`)?.childElementCount) return;
+      routerState.pendingFilter = null;
+      withRouter(() => setFilter(pending.view, pending.filter));
+      reportFilter();
+    }, reportTo('router'));
+  } else setFilter(target.view, target.filter || {});
   if (target.set && !showsSet(target.set)) withRouter(() => jumpTo('setDetail', target.set));
   return false;
 }
