@@ -199,7 +199,7 @@ private fun CatalogContent(
         )
         // The same error state as gallery, parts and watchlist.
         error != null && state.total == 0 -> StateHint {
-            ErrorHint(error.message.sentence(), onRefresh, error.kind)
+            ErrorHint(error.message.sentence(), onRefresh, error.kind, error.action)
         }
         // With search or filter: say why, and offer a way back.
         state.total == 0 && state.filtered -> StateHint {

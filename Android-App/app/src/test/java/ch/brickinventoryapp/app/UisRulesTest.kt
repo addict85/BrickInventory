@@ -89,6 +89,7 @@ import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
 import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.gallery.SetCard
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.loading
@@ -334,14 +335,14 @@ class UisRulesTest {
 
     @Test
     fun `error hint names the class and the sentence only where it says more`() {
-        show { ErrorHint("Serverfehler (500)", {}, ErrorClass.OFFLINE) }
+        show { ErrorHint("Serverfehler (500)", {}, ErrorClass.OFFLINE, ErrorAction.RETRY) }
         compose.onNodeWithText(ctx.getString(R.string.error_offline_title)).fetchSemanticsNode()
         compose.onAllNodesWithText("Serverfehler (500)").assertCountEquals(0)
     }
 
     @Test
     fun `error hint of a server error shows the code`() {
-        show { ErrorHint("Serverfehler (500)", {}, ErrorClass.SERVER) }
+        show { ErrorHint("Serverfehler (500)", {}, ErrorClass.SERVER, ErrorAction.RETRY) }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode()
         compose.onNodeWithText("Serverfehler (500)").fetchSemanticsNode()
     }
@@ -354,7 +355,7 @@ class UisRulesTest {
     @Test
     fun `a generic server error says it once and names only the code`() {
         val generic = ctx.getString(R.string.err_server, 500)
-        show { ErrorHint(generic, {}, ErrorClass.SERVER) }
+        show { ErrorHint(generic, {}, ErrorClass.SERVER, ErrorAction.RETRY) }
         compose.onNodeWithText(ctx.getString(R.string.error_server_text)).fetchSemanticsNode()
         assertTrue(
             "the generic sentence repeats the heading",

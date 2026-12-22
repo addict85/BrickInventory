@@ -2274,8 +2274,12 @@
       "path": "/api/v2/trash/{id}",
       "type": "Done",
       "query": [],
-      "body": null,
-      "body_fields": []
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
     },
     {
       "method": "POST",

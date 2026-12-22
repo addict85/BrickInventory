@@ -68,6 +68,8 @@ import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.errorAction
+import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -243,7 +245,9 @@ private fun PartsContent(
     val stats = partsState.partsStats
     when (display) {
         LoadingIndicator.LOADS -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
-        LoadingIndicator.ERROR -> StateHint { ErrorHint(errorText, onRefresh, (partsState.partsFetch as? Load.Failure)?.kind) }
+        LoadingIndicator.ERROR -> StateHint {
+            ErrorHint(errorText, onRefresh, partsState.partsFetch.errorKind, partsState.partsFetch.errorAction)
+        }
         LoadingIndicator.NO_HITS -> {
             // The key figures mean the whole collection; without a hit, the way back remains.
             if (stats != null) Box(Modifier.padding(Spacing.medium)) { PartsMetrics(stats) }

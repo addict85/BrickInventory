@@ -44,6 +44,12 @@ import org.junit.Test
  *   bulk() resetting clear on a step-up refusal too → red "emptying asks for the password …" (not running)
  *   stepUpCancel() without resetting clear → red "a cancelled proof frees the page …"
  *   deleteOwnInventory() sending StepUpProof() instead of the proof → red "deleting everything asks for the code …"
+ * Counter-checks (planned, verify in test phase):
+ *   A  deleteFinally() calling deleteFromTrash(id, StepUpProof()) instead of the proof → red "deleting one entry
+ *      asks for the password …" (the second request carries no password)
+ *   B  deleteFinally() showing the step-up refusal as a message and freeing the row → red "deleting one entry
+ *      asks for the password …" (message shown / not busy)
+ *   C  stepUpCancel() without resetting restoring → red "a cancelled proof for one entry frees the page …"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrashViewModelTest {
@@ -219,5 +225,47 @@ class TrashViewModelTest {
         assertFalse(vm.state.value.busy)
         assertEquals(listOf(5, 7), vm.state.value.entries.map { it.id })
         assertEquals(1, paths.requestsTo("DELETE /api/v2/trash").size)
+    }
+
+    @Test
+    fun `deleting one entry asks for the password once the server wants it, then sends it`() {
+        stepUpFor(
+            "/api/v2/trash/5",
+            "password",
+            """{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}""",
+            """{"success":true}""",
+        )
+        val vm = vm()
+        vm.deleteFinally(5)
+        assertEquals(StepUpKind.PASSWORD, vm.stepUp.value?.kind)
+        assertNull("the refusal is no message", t.messages.text)
+        assertTrue("the row still waits", vm.state.value.busy)
+        assertEquals(listOf(5, 7), vm.state.value.entries.map { it.id })
+
+        vm.stepUpConfirm("Mein-Passwort-1")
+        val deletes = paths.requests.withIndex().filter { it.value == "DELETE /api/v2/trash/5" }
+        assertEquals(2, deletes.size)
+        assertEquals("Mein-Passwort-1", JSONObject(paths.bodyBytes[deletes.last().index]).getString("password"))
+        assertNull("the dialog closes", vm.stepUp.value)
+        assertEquals(listOf(7), vm.state.value.entries.map { it.id })
+        assertEquals("t${R.string.trash_deleted}", t.messages.text)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `a cancelled proof for one entry frees the page and keeps the row`() {
+        stepUpFor(
+            "/api/v2/trash/5",
+            "password",
+            """{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}""",
+            """{"success":true}""",
+        )
+        val vm = vm()
+        vm.deleteFinally(5)
+        vm.stepUpCancel()
+        assertNull(vm.stepUp.value)
+        assertFalse(vm.state.value.busy)
+        assertEquals(listOf(5, 7), vm.state.value.entries.map { it.id })
+        assertEquals(1, paths.requestsTo("DELETE /api/v2/trash/5").size)
     }
 }

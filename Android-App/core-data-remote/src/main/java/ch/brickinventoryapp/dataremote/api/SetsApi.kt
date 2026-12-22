@@ -327,10 +327,11 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Path("id") id: Int,
     ): Response<Restored>
 
-    /** Without a body: the login is enough, the app asks before deleting for good. */
-    @DELETE("api/v2/trash/{id}")
+    /** Irreversible, so the body carries the step-up proof like emptyTrash. */
+    @HTTP(method = "DELETE", path = "api/v2/trash/{id}", hasBody = true)
     public suspend fun deleteFromTrash(
         @Path("id") id: Int,
+        @Body proof: SecondFactorRequest,
     ): Response<Done>
 
     /** The body carries the step-up proof; app accesses may send it empty until the operator requires it. */

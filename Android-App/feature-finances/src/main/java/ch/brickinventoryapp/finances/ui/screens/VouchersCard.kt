@@ -258,7 +258,7 @@ private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: ()
     if (uiState.vouchers.isNotEmpty() || uiState.fetch.loading) return
     val error = uiState.fetch as? Load.Failure
     if (error != null) {
-        ErrorHint(error.message.sentence(), onAgain, error.kind)
+        ErrorHint(error.message.sentence(), onAgain, error.kind, error.action)
     } else {
         Column(
             Modifier.fillMaxWidth().padding(vertical = Spacing.medium),

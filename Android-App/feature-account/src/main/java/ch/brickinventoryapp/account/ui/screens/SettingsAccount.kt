@@ -12,8 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -24,6 +22,7 @@ import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
+import ch.brickinventoryapp.ui.components.FormChecks
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
 import ch.brickinventoryapp.ui.components.PersonField
@@ -31,7 +30,9 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.formKeyboard
+import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -70,9 +71,8 @@ internal fun AccountCard(
     val passwords = remember { PasswordDraft() }
 
     val changed = profileChanged(profile, draft.username, draft.email, draft.firstName, draft.lastName)
-    // Save stays tappable and then marks what's missing (as with the set dialog).
-    var profileChecked by rememberSaveable(profile) { mutableStateOf(false) }
-    val profileFocus = remember { ProfileField.entries.associateWith { FocusRequester() } }
+    // Save stays tappable and then marks what's missing; a field left empty says so at once.
+    val profileChecks = rememberFormChecks(profile)
     val passwordCheck = rememberPasswordSwitchCheck()
 
     // "Profile", not "Account": the page's bar is already named that.
@@ -84,19 +84,10 @@ internal fun AccountCard(
         AccountMessages(accountUiState)
 
         if (profile != null) {
-            ProfileFields(
-                profile,
-                error = if (profileChecked) profileError(draft.username, draft.email) else emptyList(),
-                focus = profileFocus,
-                draft = draft,
-                onEdit = onMessageRoute
-            )
-            ProfileSaveButton(nothingChanged = profileChecked && !changed, saves = accountUiState.save.running) {
-                profileChecked = true
-                val first = profileError(draft.username, draft.email).firstOrNull()
-                if (first != null) {
-                    profileFocus.getValue(first).requestFocus()
-                } else if (changed) onSave(draft.username, draft.email, draft.firstName, draft.lastName)
+            ProfileFields(profile, profileChecks, draft = draft, onEdit = onMessageRoute)
+            ProfileSaveButton(nothingChanged = profileChecks.tried && !changed, saves = accountUiState.save.running) {
+                val complete = profileChecks.submit() && profileError(draft.username, draft.email).isEmpty()
+                if (complete && changed) onSave(draft.username, draft.email, draft.firstName, draft.lastName)
             }
         }
     }
@@ -188,14 +179,16 @@ internal fun profileError(username: String, email: String): List<ProfileField> =
 @Composable
 private fun ProfileFields(
     profile: ProfileView,
-    error: List<ProfileField>,
-    focus: Map<ProfileField, FocusRequester>,
+    checks: FormChecks,
     draft: ProfileDraft,
     /** Every keystroke clears the message about the last save. */
     onEdit: () -> Unit,
 ) {
     val pending = profile.emailNew
-    val nameMissing = ProfileField.USERNAME in error
+    val error = profileError(draft.username, draft.email)
+    val nameField = checks.required(ProfileField.USERNAME in error, stringResource(R.string.login_username_missing))
+    val emailField = checks.required(ProfileField.EMAIL in error, stringResource(R.string.account_email_missing))
+    val nameMissing = nameField.showsError
     OutlinedTextField(
         value = draft.username,
         onValueChange = {
@@ -206,10 +199,10 @@ private fun ProfileFields(
         leadingIcon = { Icon(Icons.Default.Person, null) },
         isError = nameMissing,
         supportingText = if (nameMissing) { { Text(stringResource(R.string.login_username_missing), Modifier.announce()) } } else null,
-        modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.USERNAME)),
+        modifier = Modifier.fillMaxWidth().checked(nameField),
         singleLine = true, shape = Shapes.field
     )
-    val emailMissing = ProfileField.EMAIL in error
+    val emailMissing = emailField.showsError
     OutlinedTextField(
         value = draft.email,
         onValueChange = {
@@ -227,7 +220,7 @@ private fun ProfileFields(
             else -> null
         },
         isError = emailMissing || !profile.emailConfirmed,
-        modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.EMAIL)).autofill(PersonField.EMAIL),
+        modifier = Modifier.fillMaxWidth().checked(emailField).autofill(PersonField.EMAIL),
         singleLine = true, shape = Shapes.field,
         keyboardOptions = formKeyboard(PersonField.EMAIL).first
     )

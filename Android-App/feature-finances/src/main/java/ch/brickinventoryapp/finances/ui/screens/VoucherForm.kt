@@ -10,8 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,8 +24,11 @@ import ch.brickinventoryapp.model.domain.isMaskedNumber
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
 import ch.brickinventoryapp.ui.components.Prompt
+import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -51,13 +52,11 @@ internal fun VoucherFormSheet(
     onSave: () -> Unit,
     onClose: () -> Unit,
 ) {
-    // Save stays tappable and then marks what is missing, as with the set dialog.
-    var checked by rememberSaveable { mutableStateOf(false) }
-    val error = if (checked) voucherError(uiState.number, uiState.amount, pdfSelected) else emptyList()
-    val numberMissing = VoucherField.NUMBER in error
-    val amountMissing = VoucherField.AMOUNT in error
-    val numberFocus = remember { FocusRequester() }
-    val amountFocus = remember { FocusRequester() }
+    // Save stays tappable and then marks what is missing; a field left empty says so at once.
+    val checks = rememberFormChecks()
+    val wrong = voucherError(uiState.number, uiState.amount, pdfSelected)
+    val numberField = checks.required(VoucherField.NUMBER in wrong, stringResource(R.string.vouchers_number_missing))
+    val amountField = checks.required(VoucherField.AMOUNT in wrong, stringResource(R.string.vouchers_amount_invalid))
     val initial = rememberSaveable { listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) }
     val changed = pdfSelected || listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) != initial
     val sheetState = discardGuardedSheet(changed, onClose)
@@ -75,9 +74,9 @@ internal fun VoucherFormSheet(
                     modifier = Modifier.semantics { heading() },
                 )
 
-                VoucherNumberField(uiState, numberMissing, numberFocus, onField)
+                VoucherNumberField(uiState, numberField, onField)
 
-                PinAndAmount(uiState, amountMissing, amountFocus, onField)
+                PinAndAmount(uiState, amountField, onField)
 
                 SelectionField(
                     stringResource(R.string.settings_currency),
@@ -94,12 +93,7 @@ internal fun VoucherFormSheet(
             ButtonRow(
                 confirm = stringResource(R.string.settings_save),
                 onConfirm = {
-                    checked = true
-                    when (voucherError(uiState.number, uiState.amount, pdfSelected).firstOrNull()) {
-                        VoucherField.NUMBER -> numberFocus.focusIfPresent()
-                        VoucherField.AMOUNT -> amountFocus.focusIfPresent()
-                        null -> onSave()
-                    }
+                    if (checks.submit() && voucherError(uiState.number, uiState.amount, pdfSelected).isEmpty()) onSave()
                 },
                 onCancel = onClose,
                 running = uiState.save.running,
@@ -150,22 +144,17 @@ internal fun voucherError(number: String, amount: String, withPdf: Boolean): Lis
     if (if (withPdf) amount.isNotBlank() && unreadable else unreadable) add(VoucherField.AMOUNT)
 }
 
-/** If the sheet is already closed, requestFocus throws; then there is nothing left to focus. */
-private fun FocusRequester.focusIfPresent() {
-    try { requestFocus() } catch (_: IllegalStateException) { /* sheet already closed */ }
-}
-
 private val CURRENCIES = CurrencyCode.SELECTABLE.map { it.code }
 
 /** The voucher number; masked by the server until it is typed anew. */
 @Composable
 private fun VoucherNumberField(
     uiState: VoucherUiState,
-    numberMissing: Boolean,
-    numberFocus: FocusRequester,
+    field: RequiredField,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
 ) {
     val numberMask = isMaskedNumber(uiState.number)
+    val numberMissing = field.showsError
     OutlinedTextField(
         shape = Shapes.field,
         value = uiState.number,
@@ -181,7 +170,7 @@ private fun VoucherNumberField(
         },
         singleLine = true,
         keyboardOptions = NumericInput.integerKeyboard(),
-        modifier = Modifier.fillMaxWidth().focusRequester(numberFocus),
+        modifier = Modifier.fillMaxWidth().checked(field),
     )
 }
 
@@ -189,10 +178,10 @@ private fun VoucherNumberField(
 @Composable
 private fun PinAndAmount(
     uiState: VoucherUiState,
-    amountMissing: Boolean,
-    amountFocus: FocusRequester,
+    field: RequiredField,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
 ) {
+    val amountMissing = field.showsError
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         val pinMask = uiState.pin == PIN_MASK_DISPLAY
         OutlinedTextField(
@@ -223,7 +212,7 @@ private fun PinAndAmount(
             // — „12.3.4" would otherwise be typeable and would only surface
             // on conversion, and then as a silent zero amount.
             keyboardOptions = NumericInput.priceKeyboard(),
-            modifier = Modifier.weight(1f).focusRequester(amountFocus),
+            modifier = Modifier.weight(1f).checked(field),
         )
     }
 }

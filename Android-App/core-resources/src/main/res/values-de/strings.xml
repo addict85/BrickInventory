@@ -123,6 +123,7 @@
     <string name="setup_url_label">Adresse</string>
     <string name="setup_url_placeholder">https://brick.fritz.box</string>
     <string name="setup_url_supporting">Die Adresse der BrickInventory Manager Web-App, z. B. brick.fritz.box oder brick.example.com – https:// darf fehlen</string>
+    <string name="setup_url_missing">Serveradresse eingeben</string>
     <string name="api_app_too_old">Diese App ist zu alt für den Server. Bitte die App in Google Play aktualisieren.</string>
     <string name="api_server_too_old">Der Server ist älter als diese App. Manches fehlt womöglich – bitte den Server aktualisieren.</string>
     <string name="setup_continue">Weiter</string>
@@ -1120,6 +1121,7 @@
     <string name="setup_qr_type_instead">Stattdessen den Prüfcode (32 Zeichen) abtippen</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
+    <string name="error_action_settings">Einstellungen öffnen</string>
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>
@@ -1629,8 +1631,6 @@
     <string name="share_remove">Entfernen</string>
     <string name="share_end_here">Auf diesem Gerät beenden</string>
     <string name="share_end_short">Beenden</string>
-    <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
-    <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
     <string name="share_ended_title">Diese Freigabe ist beendet</string>
     <string name="share_revoked_text">%1$s teilt diese Sammlung nicht mehr mit dir.</string>
     <string name="share_expired_text">Die Freigabe ist abgelaufen. Bitte %1$s, sie zu verlängern.</string>

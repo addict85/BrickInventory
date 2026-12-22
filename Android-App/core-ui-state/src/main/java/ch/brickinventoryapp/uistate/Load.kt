@@ -29,5 +29,7 @@ public val Load<*>.errorMessage: Message? get() = (this as? Load.Failure)?.messa
 
 public val Load<*>.errorKind: ErrorClass? get() = (this as? Load.Failure)?.kind
 
+public val Load<*>.errorAction: ErrorAction get() = (this as? Load.Failure)?.action ?: ErrorAction.RETRY
+
 /** The data, as long as there is any; while loading and after an error null. */
 public fun <T> Load<T>.dataOrNull(): T? = (this as? Load.Data<T>)?.value

@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -84,7 +85,11 @@ class StatusAnnouncementTest {
 
     @Test
     fun `an error is announced`() {
-        compose.setContent { BrickInventoryManagerTheme { ErrorHint("Server antwortet nicht", onAgain = {}, kind = ErrorClass.UNKNOWN) } }
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                ErrorHint("Server antwortet nicht", onAgain = {}, kind = ErrorClass.UNKNOWN, action = ErrorAction.RETRY)
+            }
+        }
         assertEquals("an error is announced", LiveRegionMode.Polite, liveRegion("Server antwortet nicht", substring = true))
     }
 }

@@ -344,7 +344,10 @@ betreibt, setzt beides ebenso.
     leeren, `DELETE /trash/:id`: ein Eintrag, im Elternkonto samt Unterkonten) lässt sich nur aus
     einer Sicherung zurückholen: Sitzung und App-Zugang verlangen den Beweis, die Frage ist der
     einzige Dialog. Eine Übergangsfrist gibt es nicht mehr; `APP_DELETION_STEP_UP_FROM=off` verweigert
-    den Start — `mass-deletion-step-up-db`, `protection-off`.
+    den Start. Einzige Ausnahme: Veröffentlichte Apps unter `X-App-Api` 4 (`TRASH_DELETE_STEP_UP_FROM`)
+    senden beim einzelnen Eintrag keinen Beweis und löschen ihn bis 2027-02-01 mit der Anmeldung allein
+    (`sunset` des Eintrags `trash-delete-without-step-up` in `compat.json`; die Ausnahme endet von
+    selbst, ohne Schalter) — `mass-deletion-step-up-db`, `protection-off`.
   - Verwalterschritte (`POST /auth/users`, `PUT /auth/users/:id/{admin,active,approve,password}`,
     `DELETE /auth/users/:id`, `DELETE /auth/users/:id/second-factor` und globale Werte in
     `POST /settings`) verlangen einen frischen Beweis (Feld `admin_password`, sonst wie oben), damit
@@ -356,8 +359,8 @@ betreibt, setzt beides ebenso.
     bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
     abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
     Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
-  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“, einzelne
-    Einträge im Papierkorb) fragen weiter nichts nach; ältere Apps dürfen die
+  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“) fragen
+    weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,

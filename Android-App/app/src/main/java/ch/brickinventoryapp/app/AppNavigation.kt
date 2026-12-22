@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
+import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.account.ui.accountGraph
 import ch.brickinventoryapp.app.link.navigateTo
 import ch.brickinventoryapp.app.nav.ActivityState
@@ -35,9 +36,11 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.shareGraph
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
+import ch.brickinventoryapp.ui.components.LocalErrorWayOut
 import ch.brickinventoryapp.ui.components.LocalMessages
 import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.components.TransitionFrame
+import ch.brickinventoryapp.uistate.ErrorAction
 import coil3.ImageLoader
 
 /**
@@ -101,8 +104,18 @@ fun BrickInventoryRoute(
     // Before the store is read every user looks signed out: a graph started on setup would be
     // rebuilt a moment later, showing setup and dropping a back stack restored after process death.
     if (!loginKnown) return
+    // A refused session leads to a new sign-in, a wrong address to the settings with „Server wechseln“.
+    val wayOut: (ErrorAction) -> Unit = remember(navController, vm) {
+        { action ->
+            when (action) {
+                ErrorAction.RETRY -> Unit
+                ErrorAction.LOGIN -> vm.logout()
+                ErrorAction.SETTINGS -> navController.navigate(AccountTarget.Settings) { launchSingleTop = true }
+            }
+        }
+    }
     // Every destination shows its messages on this one host, also a detail page outside the tab scaffold.
-    CompositionLocalProvider(LocalMessages provides snackbarHostState) {
+    CompositionLocalProvider(LocalMessages provides snackbarHostState, LocalErrorWayOut provides wayOut) {
         TransitionFrame {
             NavHost(
                 navController,

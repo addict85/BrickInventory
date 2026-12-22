@@ -72,10 +72,13 @@ public class RequiredField internal constructor(private val checks: FormChecks) 
     }
 }
 
-/** The checks of one form; [FormChecks.tried] survives rotation, the fields register as they are drawn. */
+/**
+ * The checks of one form; [FormChecks.tried] survives rotation, the fields register as they are drawn.
+ * A change of [keys] starts over, e.g. a form filled anew from the server after saving.
+ */
 @Composable
-public fun rememberFormChecks(): FormChecks =
-    rememberSaveable(saver = Saver(save = { it.tried }, restore = { FormChecks(it) })) { FormChecks(false) }
+public fun rememberFormChecks(vararg keys: Any?): FormChecks =
+    rememberSaveable(*keys, saver = Saver(save = { it.tried }, restore = { FormChecks(it) })) { FormChecks(false) }
 
 /** A required field of [checks]; [missing] and [message] follow every recomposition. */
 @Composable

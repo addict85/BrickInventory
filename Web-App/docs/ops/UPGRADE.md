@@ -605,7 +605,8 @@ Routen und Antworten, die nur noch für veröffentlichte Clients bleiben, nennen
 Vertrag (`legacy`). Ihre Antworten tragen `Deprecation` (RFC 9745, Tag der Markierung aus `since`)
 und `Sunset` (RFC 8594, aus `sunset`); eine Antwort, die nur eine ältere App bekommt (`appBelow`),
 trägt sie nur für diese. Heute: `GET /api/v2/catalog/bricklink` (alle Aufrufer) und
-`GET /api/v2/trash` (Apps unter `X-App-Api` 3). Die übrigen Einträge sind Felder oder Lesewege
+`GET /api/v2/trash` (Apps unter `X-App-Api` 3) und `DELETE /api/v2/trash/:id` (Apps unter `X-App-Api` 4,
+die den Eintrag bis 2027-02-01 ohne Step-up löschen dürfen). Die übrigen Einträge sind Felder oder Lesewege
 ohne eigene Route; ihr Ende steht nur in `compat.json` und im OpenAPI-Vertrag (`deprecated`).
 
 ## Ausweichnamen und ihr Ende
@@ -653,7 +654,8 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   `DB_SUPERUSER_ALLOWED=1`, eine entfernte Datenbank ohne `verify-full` und ein Datenschlüssel in
   `data/` verweigern im Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED` sie nennt
   ([Schutz abschalten](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` entfällt; `off` verweigert den Start.
-  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App.
+  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App;
+  nur veröffentlichte Apps unter `X-App-Api` 4 löschen den Einzeleintrag bis 2027-02-01 noch ohne.
 - **Datenschlüssel als Docker-Secret (Dezember 2026):** `compose.yaml` hängt ihn als Secret
   `data_key` ein. Vor `docker compose up -d` einmal `sh scripts/ops/check-image.sh` (oder
   `sh scripts/ops/setup-secrets.sh`): Es trägt für ein bestehendes `./keys/data-key`

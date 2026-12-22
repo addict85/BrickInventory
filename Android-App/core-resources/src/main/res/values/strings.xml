@@ -143,6 +143,7 @@
     <string name="setup_url_label">Address</string>
     <string name="setup_url_placeholder">https://brick.fritz.box</string>
     <string name="setup_url_supporting">The address of the BrickInventory Manager web app, e.g. brick.fritz.box or brick.example.com – https:// may be omitted</string>
+    <string name="setup_url_missing">Enter the server address</string>
     <string name="api_app_too_old">This app is too old for the server. Please update the app in Google Play.</string>
     <string name="api_server_too_old">The server is older than this app. Some functions may be missing — please update the server.</string>
     <string name="setup_continue">Continue</string>
@@ -1144,6 +1145,7 @@
     <string name="setup_qr_type_instead">Type the 32-character check code instead</string>
     <string name="common_load_failed">Could not be loaded</string>
     <string name="common_retry">Try again</string>
+    <string name="error_action_settings">Open settings</string>
     <string name="common_no_results">Nothing found</string>
     <string name="common_no_results_hint">Loosen the search or the filter.</string>
     <string name="cd_set_delete">Delete %1$s</string>
@@ -1650,8 +1652,6 @@
     <string name="share_remove">Remove</string>
     <string name="share_end_here">End on this device</string>
     <string name="share_end_short">End</string>
-    <string name="share_remove_title">Remove shared collection?</string>
-    <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
     <string name="share_ended_title">This share has ended</string>
     <string name="share_revoked_text">%1$s no longer shares this collection with you.</string>
     <string name="share_expired_text">The share has expired. Ask %1$s to extend it.</string>

@@ -131,7 +131,7 @@ public fun CatalogDetailScreen(
     ) { padding ->
         when {
             loaded is Load.Failure -> StateHint(Modifier.padding(padding)) {
-                ErrorHint(loaded.message.sentence(), actions::retry, loaded.kind)
+                ErrorHint(loaded.message.sentence(), actions::retry, loaded.kind, loaded.action)
             }
             detail == null -> LoadCircle(Modifier.padding(padding))
             else -> CatalogDetailContent(

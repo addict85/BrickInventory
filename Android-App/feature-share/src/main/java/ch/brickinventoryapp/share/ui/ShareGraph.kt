@@ -89,9 +89,13 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
             state,
             onSelect = vm::select,
             onRetry = vm::open,
+            // The share's page goes with it; the list takes its place and offers „undo“ there.
             onRemove = {
-                received.remove(vm.id)
-                nav.popBackStack()
+                received.removeReserve(vm.id)
+                nav.navigate(ShareTarget.Received) {
+                    popUpTo<ShareTarget.View> { inclusive = true }
+                    launchSingleTop = true
+                }
             },
         ) { view ->
             ShareAreaRoute(vm, view, env, details)

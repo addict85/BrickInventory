@@ -220,7 +220,7 @@ private fun SetDetailMissing(fetch: Load<*>, modifier: Modifier, onRetry: () -> 
     val error = fetch as? Load.Failure
     if (error != null) {
         StateHint(modifier) {
-            ErrorHint(error.message.sentence(), onRetry, error.kind)
+            ErrorHint(error.message.sentence(), onRetry, error.kind, error.action)
         }
     } else {
         LoadCircle(modifier)
