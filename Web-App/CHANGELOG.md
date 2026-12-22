@@ -1,5 +1,11 @@
 # Änderungen
 
+Alle nennenswerten Änderungen der Web-App stehen hier, im Format von
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/); die Fassungen folgen
+[Semantic Versioning](https://semver.org/lang/de/). Ein Etikett `vX.Y.Z` auf `main`
+veröffentlicht die Images mit diesem Abschnitt als Release-Text
+([`docs/RELEASING.md`](../docs/RELEASING.md)).
+
 Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
 („Brechende Schritte je Fassung“). Warum sich der Code geändert hat, steht in der
 Commit-Nachricht der Änderung: `git log -p -- <datei>` und `git blame` finden sie.
@@ -13,18 +19,20 @@ git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
 git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 ```
 
-## Nächste Fassung
+## [Unreleased]
 
-- Sicherheit: Sitzungen und zweiter Faktor erreicht der Web-Prozess nur noch über
-  Datenbankfunktionen (0171), Zeilenschutz mit `FORCE` (0172), getrennte Startsperren
-  (`DB_ALLOW_*`), Anfragesignatur ab 2027-02-01, im Browser angelegte Tokens höchstens 30 Tage, Geräteschlüssel im Anmelde-
-  Request, `REQUIRE_SECOND_FACTOR=all` als Vorgabe, `HSTS_PRELOAD`, Ratenbegrenzung je IP vor den
-  Anmeldepfaden, eigene CSP für den Bild-Proxy, ZAP-Lauf mit Anmeldung, Jobs-Systemrolle ohne
-  `BYPASSRLS`, Gastseite der Freigaben nur über Funktionen (0220), Web-Systemrolle ohne jede Policy
-  `USING (true)`: Konten, Zugänge, Geräte, Haushalt und Aufträge nur über Datenbankfunktionen, Listen
-  für Verwalter mit Nachweis in der Datenbank (0221–0225), kein stiller neuer Datenschlüssel,
-  Kontoschranke und Token-Sperre über alle Web-Prozesse, nur JSON-Rümpfe, CSP auf Caddys eigenen
-  Antworten (UPGRADE.md, „Brechende Schritte je Fassung“).
+### Hinzugefügt
+
+- Releases nach SemVer: Ein Etikett `vX.Y.Z` gibt das auf `main` gebaute und signierte Image
+  unter `X.Y.Z`, `X.Y` und `latest` frei und legt ein GitHub-Release mit diesem Abschnitt an
+  (`docs/RELEASING.md`).
+- Lizenzen: `npm run lint` prüft die Lizenz jedes ausgelieferten Pakets gegen eine Positivliste
+  (`scripts/checks/check-licenses.js`); das Kontomenü zeigt sie unter „Open-Source-Lizenzen“.
+  PDF.js liegt mit seinem Apache-2.0-Text aus.
+- Demo mit einem Befehl: `docker compose -f compose.demo.yaml up` (nur lokal, ohne TLS).
+
+### Geändert
+
 - Oberfläche: Das Menü unter dem Namen zeigt nur noch „Konto & Einstellungen“, Quellcode und
   „Abmelden“; Haushalt, Freigaben und Android-App stehen unter „Mehr → Konto“, wo „Abmelden“ die
   Gruppe abschliesst. Ohne `APP_BASE_URL` ist „QR-Code generieren“ gesperrt und sagt warum
@@ -42,8 +50,24 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   Entitäten und CDATA; Rollen und Rechte stehen in `postgres/app-role.sql`; alte Variablennamen
   stehen in einer Liste in `compat.json`, und `compose.yaml` reicht die toten `PG_*`-Variablen nicht
   mehr durch (UPGRADE.md, „Brechende Schritte je Fassung“).
+- Images: `latest` zeigt auf das neueste Release, nicht mehr auf den letzten Bau von `main`;
+  der heisst jetzt `edge` (UPGRADE.md, „Brechende Schritte je Fassung“). Die Images entstehen
+  mit `SOURCE_DATE_EPOCH` aus dem Commit (`docs/REPRODUCIBLE-BUILDS.md`).
 
-## 1.0.0 (Dezember 2026)
+### Sicherheit
+
+- Sitzungen und zweiter Faktor erreicht der Web-Prozess nur noch über
+  Datenbankfunktionen (0171), Zeilenschutz mit `FORCE` (0172), getrennte Startsperren
+  (`DB_ALLOW_*`), Anfragesignatur ab 2027-02-01, im Browser angelegte Tokens höchstens 30 Tage, Geräteschlüssel im Anmelde-
+  Request, `REQUIRE_SECOND_FACTOR=all` als Vorgabe, `HSTS_PRELOAD`, Ratenbegrenzung je IP vor den
+  Anmeldepfaden, eigene CSP für den Bild-Proxy, ZAP-Lauf mit Anmeldung, Jobs-Systemrolle ohne
+  `BYPASSRLS`, Gastseite der Freigaben nur über Funktionen (0220), Web-Systemrolle ohne jede Policy
+  `USING (true)`: Konten, Zugänge, Geräte, Haushalt und Aufträge nur über Datenbankfunktionen, Listen
+  für Verwalter mit Nachweis in der Datenbank (0221–0225), kein stiller neuer Datenschlüssel,
+  Kontoschranke und Token-Sperre über alle Web-Prozesse, nur JSON-Rümpfe, CSP auf Caddys eigenen
+  Antworten (UPGRADE.md, „Brechende Schritte je Fassung“).
+
+## [1.0.0] - 2026-12-17
 
 Erste Fassung mit semantischer Nummer. Ab hier zählen `package.json`, `compat.json` und
 UPGRADE.md in Fassungen; die Startseite nennt weiter den Bau (Commit), `GET /api/v2/health`
@@ -157,3 +181,6 @@ dazu die Fassung (`release`).
 - Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in vier Teilen parallel.
+
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

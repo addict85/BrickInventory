@@ -98,6 +98,8 @@ seinem alten Namen `datenschluessel`.
 prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
 trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
 Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
+`BRICK_TAG` wählt, welchem Tag es folgt: `latest` (Vorgabe, neuestes Release), eine Fassung
+wie `1.1` oder `1.1.0`, oder `edge` (jeder Bau von `main`).
 Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`,
 `CADDY_IMAGE=brickinventory-caddy:lokal` bzw.
 `POSTGRES_IMAGE=brickinventory-postgres:lokal`, dann `docker compose up -d --build`.
@@ -568,6 +570,13 @@ Ausweichnamen und bleiben.
 
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+
+<a id="latest-ist-release"></a>
+- **`latest` ist das neueste Release (Dezember 2026):** Ein Bau von `main` heisst `edge` und
+  `sha-…`; `latest`, `X.Y` und `X.Y.Z` setzt erst ein Release-Etikett `vX.Y.Z` auf dasselbe,
+  schon signierte Digest (`docs/RELEASING.md`). Wer weiter jedem Bau von `main` folgen will,
+  setzt `BRICK_TAG=edge` in `.env`; wer bei einer Fassung bleiben will, `BRICK_TAG=1.1`. Die
+  Signaturprüfung von `check-image.sh` bleibt dieselbe (`docker-publish.yml` auf `main`).
 
 <a id="startpasswort-ort"></a>
 - **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten

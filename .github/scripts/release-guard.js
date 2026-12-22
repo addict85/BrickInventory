@@ -42,6 +42,18 @@ must(tagInput.length === 1 && /\/env\/\w+$/.test(tagInput[0]), `docker-publish: 
 for (const [id, j] of Object.entries(docker.jobs))
   must(!json(j).includes('secrets.DOCKERHUB_') || j.environment === 'docker-hub', `${id} reads DOCKERHUB_* outside docker-hub`);
 
+// A release tag builds nothing: it tags the digest main signed, after checking that signature, and only
+// a job without secrets writes the release record.
+must(json(docker.on.push) === json({ tags: ['v[0-9]+.[0-9]+.[0-9]+'] }), 'docker-publish reacts to a push other than a release tag');
+const promote = docker.jobs.promote;
+must(!json(promote).includes('build-push-action'), 'docker-publish promote builds an image');
+must(index(promote, 'verify') >= 0 && index(promote, 'verify') < index(promote, 'tags'), 'promote tags before checking the signature');
+const promoteScript = read('.github/scripts/docker/promote.sh');
+must(promoteScript.includes('--certificate-identity "$IDENTITY"') && promoteScript.includes('docker-publish.yml@refs/heads/main'), 'promote.sh does not check the signature from main');
+const record = docker.jobs['github-release'];
+must(json(record.needs) === json(['check', 'promote']), 'the release record does not wait for promote');
+must(json(record.permissions) === json({ contents: 'write' }) && !json(record).includes('secrets.'), 'github-release holds more than contents: write');
+
 // The images start from bases pinned by digest; the app image carries its start scripts.
 const froms = file => [...read(file).matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
 for (const [file, base, n] of [

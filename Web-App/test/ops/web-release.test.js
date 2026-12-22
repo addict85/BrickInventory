@@ -1,0 +1,148 @@
+/**
+ * A release tag vX.Y.Z (docker-publish.yml, job check): release-gate.sh runs in a real Git repository
+ * with a `gh` stand-in. It releases only a SemVer tag on main with green CI whose version package.json
+ * and the CHANGELOG name, picks the image of the last commit that changed Web-App/, and moves `latest`
+ * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes.
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   A  the package.json comparison removed → red “package.json must name the version”
+ *   B  the CHANGELOG grep removed → red “the CHANGELOG must have a section for it”
+ *   C  `identical|behind)` → `identical|behind|ahead)` → red “only a commit on main”
+ *   D  the green-CI query removed → red “without green CI no release”
+ *   E  `git log … -- Web-App …` without the paths → red “the image comes from the last commit under Web-App/”
+ *   F  `latest=` always true → red “an older patch release moves neither latest nor X.Y”
+ *   G  the SemVer regex loosened to `^refs/tags/v.+$` → red “only vX.Y.Z counts”
+ *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const W = require('../helpers/workflows');
+const { section } = require('../../../.github/scripts/docker/changelog-section.js');
+
+const CHANGELOG = `# Änderungen
+
+## [Unreleased]
+
+### Geändert
+
+- noch offen
+
+## [1.2.0] - 2027-01-10
+
+### Hinzugefügt
+
+- neu in 1.2.0
+
+## [1.1.0] - 2026-12-30
+
+- alt
+
+[Unreleased]: https://example.org/compare/v1.2.0...HEAD
+[1.2.0]: https://example.org/v1.2.0
+`;
+
+/** @param {string} cwd @param {string[]} args */
+function git(cwd, ...args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout.trim();
+}
+
+/**
+ * A repository whose last commit only touches docs/, so the image commit differs from HEAD.
+ * @param {import('node:test').TestContext} t
+ * @param {{ version?: string, changelog?: string, tags?: string[] }} [o]
+ */
+function repo(t, { version = '1.2.0', changelog = CHANGELOG, tags = [] } = {}) {
+  const dir = W.scratch(t, 'web-release-');
+  git(dir, 'init', '-q');
+  git(dir, 'config', 'user.email', 'test@example.org');
+  git(dir, 'config', 'user.name', 'test');
+  fs.mkdirSync(path.join(dir, 'Web-App'));
+  fs.writeFileSync(path.join(dir, 'Web-App', 'package.json'), JSON.stringify({ version }));
+  fs.writeFileSync(path.join(dir, 'Web-App', 'CHANGELOG.md'), changelog);
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'web');
+  const image = git(dir, 'rev-parse', '--short=7', 'HEAD');
+  for (const tag of tags) git(dir, 'tag', tag);
+  fs.mkdirSync(path.join(dir, 'docs'));
+  fs.writeFileSync(path.join(dir, 'docs', 'x.md'), 'x');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'docs');
+  return { dir, image };
+}
+
+/**
+ * @param {import('node:test').TestContext} t
+ * @param {string} dir
+ * @param {{ ref?: string, onMain?: string, green?: string }} [o]
+ */
+function gate(t, dir, { ref = 'refs/tags/v1.2.0', onMain = 'behind', green = '1' } = {}) {
+  const bin = W.ghAnswering(t, { 'compare/main...': onMain, 'web-ci.yml/runs': green });
+  return W.runScript(t, 'docker/release-gate.sh', { cwd: dir, bin, env: { REF: ref, REPO: 'o/r', GH_TOKEN: 'x' } });
+}
+
+test('a tag on main with green CI releases the image of the last commit under Web-App/', t => {
+  const { dir, image } = repo(t);
+  const r = gate(t, dir);
+  assert.equal(r.status, 0, r.log);
+  assert.deepEqual(r.out, { release: '1.2.0', source: image, latest: 'true', minor: 'true' });
+});
+
+test('package.json must name the version', t => {
+  const r = gate(t, repo(t, { version: '1.1.0' }).dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.log, /package\.json says 1\.1\.0/);
+  assert.equal(r.out.release, undefined);
+});
+
+test('the CHANGELOG must have a section for it', t => {
+  const r = gate(t, repo(t, { changelog: CHANGELOG.replace('## [1.2.0]', '## 1.2.0') }).dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.log, /no section “## \[1\.2\.0\]”/);
+});
+
+test('only a commit on main', t => {
+  const { dir } = repo(t);
+  for (const state of ['ahead', 'diverged']) {
+    const r = gate(t, dir, { onMain: state });
+    assert.notEqual(r.status, 0, state);
+    assert.equal(r.out.release, undefined, state);
+  }
+});
+
+test('without green CI no release', t => {
+  const { dir } = repo(t);
+  for (const green of ['0', 'x']) assert.notEqual(gate(t, dir, { green }).status, 0, green);
+});
+
+test('only vX.Y.Z counts', t => {
+  const { dir } = repo(t);
+  for (const ref of [
+    'refs/tags/v1.2',
+    'refs/tags/v01.2.0',
+    'refs/tags/v1.2.0-rc.1',
+    'refs/heads/v1.2.0',
+    'refs/tags/android-v1.2.0',
+  ])
+    assert.notEqual(gate(t, dir, { ref }).status, 0, ref);
+});
+
+test('an older patch release moves neither latest nor X.Y', t => {
+  const newer = repo(t, { tags: ['v1.3.0'] });
+  assert.deepEqual([gate(t, newer.dir).out.latest, gate(t, newer.dir).out.minor], ['false', 'true']);
+  const samePatch = repo(t, { tags: ['v1.2.5'] });
+  assert.deepEqual([gate(t, samePatch.dir).out.latest, gate(t, samePatch.dir).out.minor], ['false', 'false']);
+  const older = repo(t, { tags: ['v1.1.9', 'v0.9.0'] });
+  assert.deepEqual([gate(t, older.dir).out.latest, gate(t, older.dir).out.minor], ['true', 'true']);
+});
+
+test('a section ends at the next version or the links', () => {
+  assert.equal(section(CHANGELOG, '1.2.0'), '### Hinzugefügt\n\n- neu in 1.2.0');
+  assert.equal(section(CHANGELOG, '1.1.0'), '- alt');
+  assert.equal(section(CHANGELOG, '2.0.0'), null);
+  assert.equal(section('## [3.0.0] - 2027-02-01\n\n## [2.0.0]\n- x\n', '3.0.0'), null, 'an empty section is no notes');
+});
