@@ -88,8 +88,13 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
     assert.deepEqual(keys(r), ['pc3|5', 'pc4|5']);
     assert.equal(r.parts.find((/** @type {any} */ p) => p.bl_part_number === 'pc3').total_quantity, 6);
     assert.deepEqual(r.removed, [{ bl_part_number: 'pc2', color_id: 1 }]);
-    next = r.cursor;
-    const again = await changes(next);
+    // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
+    // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
+    let again = await changes((next = r.cursor));
+    for (let i = 0; i < 40 && (keys(again).length || again.removed.length); i++) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      again = await changes((next = (await changes(start)).cursor));
+    }
     assert.deepEqual([keys(again), again.removed], [[], []], 'the new cursor starts after them');
   });
 

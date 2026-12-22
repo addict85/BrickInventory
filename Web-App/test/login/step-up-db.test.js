@@ -75,7 +75,7 @@ const REVEAL = [
   'POST /api/v2/vouchers/export/pdf-grant',
 ];
 /** Marked `stepUp` too, with a grace period for app tokens: mass-deletion-step-up-db.test.js. */
-const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
+const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/trash/:id', 'DELETE /api/v2/inventory'];
 /** Marked `stepUp` too, they need a mail server: test/security/share-lasting-access-db.test.js. */
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
 /** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */

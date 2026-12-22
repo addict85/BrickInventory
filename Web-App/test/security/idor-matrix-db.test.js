@@ -83,7 +83,8 @@ const EXCEPTIONS = {
   'GET /api/v2/sets/:setNumber/parts-list': { kind: 'own-view', why: 'the catalog inventory of the set' },
   'GET /api/v2/sets/:setNumber/minifigs-list': { kind: 'own-view', why: 'the catalog figures of the set' },
   'GET /api/v2/sets/:setNumber/alert': { kind: 'own-view', why: 'the caller’s own price alerts for the number' },
-  'DELETE /api/v2/sets/:setNumber/alert': { kind: 'own-view', why: 'removes the caller’s own alerts (removed: 0)' },
+  // Caller-owned: the PUT above made the caller's own alert for the number, which this removes again.
+  'DELETE /api/v2/sets/:setNumber/alert': { kind: 'caller-owned', why: 'removes only the caller’s own alerts' },
   'GET /api/v2/sets/:setNumber/acquisitions': { kind: 'own-view', why: 'purchases in the caller’s scope' },
   'GET /api/v2/sets/:setNumber/price-history': { kind: 'own-view', why: 'market prices and the caller’s purchases' },
   'GET /api/v2/sets/:setNumber/instructions/fetch': { kind: 'own-view', why: 'state of the catalog download' },
@@ -97,9 +98,12 @@ const EXCEPTIONS = {
   'GET /api/v2/wanted/:setNumber/prices': { kind: 'own-view', why: 'market prices of a catalog set' },
   'DELETE /api/v2/settings/sessions/:sessionId': { kind: 'own-view', why: 'ends only own sessions (deleted: 0)' },
   'DELETE /api/v2/auth/passkeys/:id': { kind: 'own-view', why: 'deletes only own passkeys (deleted: 0)' },
-  'DELETE /api/v2/sets/:setNumber/instructions/:id': { kind: 'own-view', why: 'deletes only own uploads ({})' },
+  'DELETE /api/v2/settings/tokens/:tokenId': { kind: 'own-view', why: 'revokes only own tokens (deleted: 0)' },
+  'DELETE /api/v2/wanted/:setNumber/:condition': { kind: 'own-view', why: 'removes only own wishes (deleted: 0)' },
+  'PUT /api/v2/sets/:setNumber/storage': { kind: 'own-view', why: 'moves only own sets (changed: 0)' },
+  'PUT /api/v2/parts/:partNumber/:colorId/storage': { kind: 'own-view', why: 'moves only own parts (changed: 0)' },
+  'PUT /api/v2/minifigs/:figNumber/storage': { kind: 'own-view', why: 'moves only own figures (changed: 0)' },
   'PUT /api/v2/sets/:setNumber/alert': { kind: 'caller-owned', why: 'an alert belongs to the caller, any set' },
-  'POST /api/v2/sets/:setNumber/instructions': { kind: 'caller-owned', why: 'queues the catalog instructions' },
   'GET /api/v2/sets/barcode/:barcode': { kind: 'no-object', why: 'a barcode names a catalog set, no account row' },
   'POST /api/v2/sets/:setNumber/instructions/upload': {
     kind: 'no-object',
@@ -299,8 +303,11 @@ test('IDOR: objects of another household give 403/404 on every route of the cont
       users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(row => JSON.stringify(row)),
       session: (await db.all('SELECT sid FROM user_sessions WHERE sid = $1', [victimSid])).map(r => r.sid),
     };
-    // The test server's own session row moves its expiry with every request.
-    for (const { table_name: tab, column_name: sp } of columns.filter(c => c.table_name !== 'user_sessions'))
+    // The test server's own session row moves its expiry with every request; the request budget is emptied
+    // by the matrix itself before every route.
+    for (const { table_name: tab, column_name: sp } of columns.filter(
+      c => c.table_name !== 'user_sessions' && c.table_name !== 'api_budget',
+    ))
       out[`${tab}.${sp}`] = (await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]))
         .map(row => JSON.stringify(row))
         .sort();
@@ -376,11 +383,13 @@ test('IDOR: objects of another household give 403/404 on every route of the cont
       .replaceAll(SET_NOBODY, SET)
       .replaceAll(FIGURE_NOBODY, FIGURE)
       .replaceAll(PART_NOBODY, PART)
-      .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, 'TIME');
+      .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, 'TIME')
+      .replace(/"request_id":"[^"]*"/g, '"request_id":"ID"');
 
-  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing).
+  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing, `threshold` above 0).
    * @param {string | number} k */
-  const sampleValue = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456' })[k];
+  const sampleValue = k =>
+    ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456', threshold: 100 })[k];
   const keys = Object.keys(CONTRACT).filter(k => k.includes(':'));
 
   await t.test('every parameter of the contract has a value', () => {

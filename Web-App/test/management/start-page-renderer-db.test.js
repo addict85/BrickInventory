@@ -48,7 +48,8 @@ test('the start page comes from the renderer; /health names the release only to 
     assert.equal(r.status, 200);
     assert.match(html, /<html[^>]*\sdata-signed-out/, 'the skeleton without a session comes from the renderer');
     assert.match(html, /<html[^>]*\sdata-theme="[a-z]+"/);
-    assert.match(html, /data-build-version><\/p>/, 'the "More" page footer stays empty in the shell');
+    // The More page joins with its part now; wherever its footer is in the shell, it stays empty.
+    assert.doesNotMatch(html, /data-build-version>[^<]/, 'the "More" page footer stays empty in the shell');
     assert.ok(!html.includes(`Version ${release}`), 'the shell names no version');
   });
 
