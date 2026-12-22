@@ -27,6 +27,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { startApp, sleep } = require('../helpers/app-browser');
+const { buildAndRequire } = require('../helpers/sources');
+const { openedUser } = require('../helpers/personal');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ENTER = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
@@ -54,13 +56,9 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
     await b.evaluate(
       `document.getElementById('prof-first').value = 'Erika'; document.getElementById('btn-sav-prof').click(); true`,
     );
-    for (
-      let i = 0;
-      i < 50 && (await db.get('SELECT first_name FROM users WHERE id = $1', [app.uid])).first_name !== 'Erika';
-      i++
-    )
+    for (let i = 0; i < 50 && (await openedUser(buildAndRequire(), db, app.uid))?.first_name !== 'Erika'; i++)
       await sleep(100);
-    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [app.uid])).first_name, 'Erika');
+    assert.equal((await openedUser(buildAndRequire(), db, app.uid))?.first_name, 'Erika');
     assert.equal(await b.evaluate(open('confirm-modal')), false, 'a dialog opened');
   });
 

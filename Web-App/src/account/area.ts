@@ -53,6 +53,7 @@ function accountServices(k: AccountContext) {
     addAccount: bound(k)(accounts.addAccount),
     removeAccount: bound(k)(accountRemoveBy),
     jobKinds: () => accountJobKinds(k),
+    sealPersonalData: bound(k)(sealPersonalData),
     ...bindAll(k, accountNotice),
     countRequest: bound(k)(countRequest),
     targetThrottled: bound(k)(targetThrottled),
@@ -65,6 +66,12 @@ function accountServices(k: AccountContext) {
     // The HTTP side (http/) has no context; it measures sessions and proofs with the same time.
     clock: k.clock,
   };
+}
+
+/** Startup in the jobs service: rows and copies before migrations; `all` after a key rotation.
+ * @returns rows rewritten */
+async function sealPersonalData(k: AccountContext, o: { all?: boolean } = {}): Promise<number> {
+  return (await k.sealing.sealStoredAccounts(o.all)) + (await k.sealing.sealAccountCopies(o.all));
 }
 
 type AccountAreas = ReturnType<typeof createAccount>;

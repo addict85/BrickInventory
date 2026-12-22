@@ -28,6 +28,8 @@ function createSharesCore(a: SharesDependencies, inspect?: Inspect<SharesContext
       grantResponseImages: bound(k)(grantResponseImages),
       imageAllowedForGuest: bound(k)(imageAllowedForGuest),
       endGuestSession: bound(k)(guest.endGuestSession),
+      // Startup in the jobs service (startup/database.ts); `all` after a key rotation.
+      sealPersonalData: (o: { all?: boolean } = {}) => k.sealing.sealStoredShares(o.all),
     }),
     inspect,
   );

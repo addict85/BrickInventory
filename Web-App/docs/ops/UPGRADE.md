@@ -134,7 +134,7 @@ ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
 ### Datenschlüssel
 
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
-Gutscheine, zweiter Faktor) liegt in `./keys/data-key`; der Ordner ist
+Gutscheine, zweiter Faktor, E-Mail-Adressen und Namen) liegt in `./keys/data-key`; der Ordner ist
 `DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
 beim ersten Start an, solange `./data` leer ist.
 
@@ -569,6 +569,15 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="personenbezogene-daten"></a>
+- **Adressen und Namen verschlüsselt (Dezember 2026, Migrationen 0260–0261):** E-Mail-Adressen,
+  Vor- und Nachnamen und die Angaben zum Gast einer Freigabe stehen nur noch verschlüsselt in der
+  Datenbank ([SECURITY.md](../../../SECURITY.md#personenbezogene-daten)). Der Dienst `jobs`
+  verschlüsselt den Bestand bei seinem nächsten Start, auch in den Kopien vor Migrationen; bis dahin
+  findet die Anmeldung ältere Zeilen weiter über den Klartext. Ohne Datenschlüssel ist die
+  Datenbank damit nicht mehr lesbar: Schlüssel und Backup gehören beide gesichert, getrennt
+  voneinander. Eigene Werkzeuge, die `users.email` oder `first_name` direkt lesen, sehen Chiffrat;
+  `sys_account_*`-Funktionen, die nach einer Adresse suchen, nehmen zusätzlich die Suchwerte.
 <a id="startpasswort-ort"></a>
 - **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
   Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,

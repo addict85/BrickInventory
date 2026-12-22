@@ -26,6 +26,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
@@ -107,8 +108,12 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
     assert.equal((await db.all('SELECT 1 FROM account_link_invites WHERE main_user_id = $1', [V])).length, 0);
   });
   await t.test('the pending address change is discarded', async () => {
-    const row = await db.get('SELECT email, new_email, new_email_token FROM users WHERE id = $1', [V]);
-    assert.deepEqual(row, { email: `${names[0]}@example.org`, new_email: null, new_email_token: null });
+    const row = await db.get('SELECT new_email_token FROM users WHERE id = $1', [V]);
+    const u = await openedUser(_req, db, V);
+    assert.deepEqual(
+      { email: u?.email, new_email: u?.new_email, new_email_token: row.new_email_token },
+      { email: `${names[0]}@example.org`, new_email: null, new_email_token: null },
+    );
   });
   await t.test('the mail names what was removed', async () => {
     const an = () => sent.find(m => m.to === `${names[0]}@example.org` && /zurückgesetzt/.test(m.text));

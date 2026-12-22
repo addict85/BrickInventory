@@ -32,6 +32,7 @@ process.env.APP_BASE_URL = 'https://inventar.example.org';
 const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
@@ -148,7 +149,7 @@ test('a login is enough', { concurrency: 1 }, async t => {
   }
 
   await t.test('the steps take effect', async () => {
-    const u = await db.get('SELECT first_name FROM users WHERE id = $1', [chef]);
-    assert.equal(u.first_name, 'Erika', 'the profile without a new address saves');
+    const u = await openedUser(_req, db, chef);
+    assert.equal(u?.first_name, 'Erika', 'the profile without a new address saves');
   });
 });

@@ -257,6 +257,12 @@
       "why": "Plaintext and v1 secrets (second factor, global settings, voucher files BIENC1) from before context-bound encryption; converted once on start."
     },
     {
+      "id": "personal-data-plaintext",
+      "removeAfter": "2.0.0",
+      "sunset": "2027-12-31",
+      "why": "Addresses and names stored before migration 0260 stay readable, and findable by their plaintext in the owner's functions, until the jobs service has sealed them at its next start. Removing it also means test fixtures insert sealed rows."
+    },
+    {
       "id": "bcrypt-hashes",
       "removeAfter": "2.0.0",
       "sunset": "2027-12-31",

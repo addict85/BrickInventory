@@ -11,6 +11,7 @@ import * as startAdmin from './repository/startAdmin';
 import * as takeovers from './repository/takeovers';
 import * as accesses from './repository/accesses';
 import * as signIns from './repository/signInNotices';
+import * as sealing from './repository/sealing';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { JobsServices } from '../jobQueue';
@@ -177,6 +178,14 @@ const sessionAccess = (db: Db) => ({
   },
 });
 
+const SEAL_ON_START = 'Start: seals the addresses and names of every account';
+const sealingAccess = (db: Db) => ({
+  sealing: {
+    sealStoredAccounts: asSystem(db, SEAL_ON_START, sealing.sealStoredAccounts),
+    sealAccountCopies: asSystem(db, SEAL_ON_START, sealing.sealAccountCopies),
+  },
+});
+
 const FOREIGN_ACCESS = 'Access end: shares belong to another area, their tables to the system role (0156)';
 const foreignAccess = (db: Db, endShares: AccountDependencies['endShares']) => ({
   foreignAccesses: { endShares: asSystem(db, FOREIGN_ACCESS, endShares) },
@@ -186,6 +195,7 @@ export const access = (db: Db, endShares: AccountDependencies['endShares']) => (
   ...setupAccess(db),
   ...accountAccess(db),
   ...sessionAccess(db),
+  ...sealingAccess(db),
   ...foreignAccess(db, endShares),
 });
 export type AccountContext = Context<AccountDependencies, ReturnType<typeof access>>;

@@ -4,6 +4,7 @@ import type { AppConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
 import { bindAll, asSystem, type Context } from '../infra/area';
 import * as repository from './repository/shares';
+import * as sealing from './repository/sealing';
 import type { ThrottleServices } from '../throttle';
 import type { SettingsServices } from '../settings';
 import type { MailServices } from '../mail';
@@ -65,6 +66,9 @@ export const access = (db: Db) => ({
     logAccess: asSystem(db, GUEST, repository.logAccess),
     grantImages: asSystem(db, GUEST, repository.grantImages),
     imageGranted: asSystem(db, GUEST, repository.imageGranted),
+  },
+  sealing: {
+    sealStoredShares: asSystem(db, 'Start: seals the guest address and names of every share', sealing.sealStoredShares),
   },
 });
 export type SharesContext = Context<SharesDependencies, ReturnType<typeof access>>;

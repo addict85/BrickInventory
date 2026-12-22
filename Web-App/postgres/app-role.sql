@@ -391,7 +391,8 @@ BEGIN
                 AND NOT a.attname::text OPERATOR(pg_catalog.=) ANY (ARRAY['password_hash', 'email',
                   'verification_token', 'token_expires', 'reset_token', 'reset_token_expires',
                   'new_email', 'new_email_token', 'new_email_until',
-                  'email_revert_token', 'email_revert_until', 'email_revert_to']));
+                  'email_revert_token', 'email_revert_until', 'email_revert_to',
+                  'email_search', 'new_email_search', 'email_revert_to_search']));
   END IF;
   -- Sessions only through the functions of migration 0171, for both system roles too: one hash or
   -- one account per call, never the table.
