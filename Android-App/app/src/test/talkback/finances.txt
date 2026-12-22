@@ -1,0 +1,26 @@
+Marktwert
+CHF 1'712.40
+Zum mittleren BrickLink-Preis
+Gewinn / Verlust
++14.2%
++CHF 212.40 zum Kaufpreis
+Marktwert der Sammlung
+Marktwert: CHF 1'712.40
+Sammlungswert, 27.10.2026 bis 29.10.2026: von CHF 1'690.00 auf CHF 1'712.40, Veränderung +1.3%
+RadioButton | Woche
+RadioButton | selected | Monat
+RadioButton | Jahr
+RadioButton | Max
++1.3%
+Entwicklung des Marktwerts seit 27.10.2026
+Switch | Off | Kaufpreise und Preisspanne
+heading | Positionen
+Checkbox | selected | Alle
+Checkbox | Sets
+Checkbox | Teile
+Checkbox | Minifiguren
+heading | Sets
+Millennium Falcon · Millennium Falcon · 75192-1 · Neuware · CHF 812.50 · Kaufpreis CHF 700.00 · +16.1%
+Titanic · 2 Stück · Titanic · 10294-1 · Neuware · CHF 899.90 · Kaufpreis CHF 800.00
+(je CHF 400.00) · +12.5%
+Baumhaus · Baumhaus · 21318-1 · Neuware · Kein Marktpreis · Kaufpreis CHF 180.00

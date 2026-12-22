@@ -271,8 +271,9 @@ public fun LazyListScope.financeSetRows(
                     Spacer(Modifier.width(Spacing.small))
                     // Purchase price and market price stacked, as in the web app. With several
                     // entries nothing stands here: the numbers then stand per purchase price below,
-                    // a sum next to it would be a second rendering of the same values.
-                    Column(horizontalAlignment = Alignment.End) {
+                    // a sum next to it would be a second rendering of the same values. At most half the row: a long
+                    // purchase label in another language otherwise squeezed name and number to nothing.
+                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.End) {
                         // Without a market price, a word instead of a dash: the dash looked like a value.
                         // A failed fetch is not the same as "none known" (the gallery's wording), as in
                         // the web app.

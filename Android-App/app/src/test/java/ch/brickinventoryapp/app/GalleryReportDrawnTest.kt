@@ -47,7 +47,8 @@ class GalleryReportDrawnTest {
     fun tearDown() = world.close()
 
     private fun show() {
-        val vm = world.gallery()
+        // The sample session names no server, so nothing triggers the first fetch: the page's pull does (as MainScreens).
+        val vm = world.gallery().also { it.loadSets() }
         compose.setContent {
             CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) {
                 GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = SampleImages.loader(ctx), onScanBarcode = {}, onSetClick = {})

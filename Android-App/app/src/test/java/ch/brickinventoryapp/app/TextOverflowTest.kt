@@ -113,6 +113,14 @@ class TextOverflowTest(private val variant: Variant) {
         return outcome.firstOrNull()
     }
 
+    /**
+     * The drawn lines need more room than the text got. Not hasVisualOverflow: the paragraph is laid out across the
+     * whole width it may take, so a short label in a narrower node counts as overflowing although every glyph shows.
+     */
+    private fun overflows(t: TextLayoutResult): Boolean =
+        t.multiParagraph.height > t.size.height + 1 ||
+            (0 until t.lineCount).any { t.getLineRight(it) - t.getLineLeft(it) > t.size.width + 1 }
+
     private fun inHorizontalScroller(node: SemanticsNode): Boolean {
         var n: SemanticsNode? = node.parent
         while (n != null) {
@@ -134,7 +142,7 @@ class TextOverflowTest(private val variant: Variant) {
                 val sideways = !inHorizontalScroller(node) && bounds.width > 0 &&
                     (bounds.width < node.size.width - 1 || bounds.left < root.left - 1 || bounds.right > root.right + 1)
                 when {
-                    t.hasVisualOverflow && !ellipsis -> "„${text.take(30)}“ overflows"
+                    overflows(t) && !ellipsis -> "„${text.take(30)}“ overflows"
                     sideways -> "„${text.take(30)}“ clipped by the window"
                     else -> null
                 }

@@ -209,7 +209,11 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
             )
         }
         "finances" -> world.finances().let { vm ->
-            Shown({ FinanceRoute(vm = vm, imageLoader = images) }, vm::loadValuation, { vm.financeState.value.valuationLoad }) {
+            val reload = {
+                vm.loadValuation()
+                vm.loadOverview(vm.financeState.value.period)
+            }
+            Shown({ FinanceRoute(vm = vm, imageLoader = images) }, reload, { vm.financeState.value.valuationLoad }) {
                 vm.financeState.value.overviewStored
             }
         }
@@ -290,7 +294,7 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
     /** The sample's answer for [endpoint] with its list [key] emptied; every other field stays. */
     private fun emptied(key: String): String {
         val body = checkNotNull(world.paths.responses[endpoint]) { "no sample answer for $endpoint" }
-        val start = body.indexOf("\"$key\":[") + key.length + 3
+        val start = body.indexOf("\"$key\":[") + key.length + 4
         var depth = 1
         var end = start
         while (depth > 0) {
@@ -330,7 +334,8 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
             "offline" -> {
                 val s = shown().also { it.reload() }
                 driveUntil("$name (stored)", requests = { world.paths.requests.size }, ready = { s.fetch() is Load.Data })
-                world.paths.priority = { _, path -> if (path.substringBefore('?') == endpoint) throw IOException("offline") else null }
+                // Offline is the whole device: a page whose stored part comes from a second call loses that one too.
+                world.paths.priority = { _, _ -> throw IOException("offline") }
                 s.reload()
                 studio.show(name, ready = s.offline, condition = { s.fetch() }) { s.content() }
                 studio.pause()
