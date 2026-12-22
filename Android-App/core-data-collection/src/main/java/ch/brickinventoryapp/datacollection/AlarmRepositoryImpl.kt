@@ -20,6 +20,7 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,7 +37,7 @@ internal class AlarmRepositoryImpl @Inject constructor(
             .promised({ it.success }) { r -> AlarmFetchView(r.alerts.map { it.asView() }, r.now) }
 
     override fun observeAlerts(setNumber: String?): Flow<Local<PriceAlertView>> =
-        store.observe(Slots.PRICE_ALARMS) { l -> l.filter { setNumber == null || it.setNumber == setNumber } }
+        store.observe(Slots.PRICE_ALARMS).map { l -> l.copy(list = l.list.filter { setNumber == null || it.setNumber == setNumber }) }
 
     /** The overview comes whole, without pages. */
     override suspend fun refreshAlerts(): Outcome<Unit> =

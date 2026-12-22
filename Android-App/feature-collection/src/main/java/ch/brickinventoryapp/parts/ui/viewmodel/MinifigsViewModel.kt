@@ -40,7 +40,6 @@ import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
@@ -74,7 +73,7 @@ public class MinifigsViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     internal val sessionValues: StateFlow<PartsSessionUiState> =
-        session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))
+        session.state.map(::partsSession).stateIn(viewModelScope, WHILE_SHOWN, partsSession(session.state.value))
 
     private val account = filter.accountFlow(ScopeFilter.View.MINIFIGS)
     private val accountNow get() = filter.accountFor(ScopeFilter.View.MINIFIGS)

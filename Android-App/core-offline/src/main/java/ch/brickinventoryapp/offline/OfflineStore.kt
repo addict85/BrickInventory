@@ -83,10 +83,11 @@ public object Slots {
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
+    /** Keyed like the server's groups (BrickLink number and color), so a removed group names its row. */
     public val PARTS: Domain<PartView> = Domain(
         StockKind.PARTS,
         StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
-        { "${it.partNumber}|${it.colorId}|${it.isSpare}" },
+        { partKey(it.blPartNumber ?: it.partNumber, it.colorId) },
         columns = {
             FilterColumns(
                 searchText(it.partNumber, it.partName, it.blPartNumber),
@@ -209,6 +210,9 @@ public object Slots {
     )
 
     private const val SINGLE = "einzeln"
+
+    /** The key of [PARTS] for a group the server names by BrickLink number and color. */
+    public fun partKey(blPartNumber: String, colorId: Int): String = "$blPartNumber|$colorId"
 
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()
 }
@@ -367,21 +371,22 @@ public class OfflineStore(
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
     /**
-     * The local list, only with the rows [filter] matches, put in order by [arrange]. Room asks the filtered
-     * query anew on every change, so what was changed offline also appears in a filtered view. Decoding and
-     * [arrange] run on [background]: a list of thousands of rows would otherwise be read on the collector's thread.
+     * The local list, only with the rows [filter] matches, in [order] (rows equal in it, and all without one, in the
+     * store's order). Room asks the filtered query anew on every change, so what was changed offline also appears in
+     * a filtered view. After a change only the changed rows are decoded and placed ([IncrementalList]), on
+     * [background]: a list of thousands of rows would otherwise be read and sorted on the collector's thread.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     public fun <T : Any> observe(
         domain: Domain<T>,
         filter: FilterColumns = FilterColumns(),
-        arrange: (List<T>) -> List<T> = { it },
+        order: Comparator<in T>? = null,
     ): Flow<Local<T>> = current.flatMapLatest { areaId ->
         when {
             areaId == null -> flowOf(Local(emptyList(), null))
             filter == FilterColumns() -> stock.observe(areaId, domain.kind)
             else -> stock.observe(areaId, domain.kind, filter)
-        }.decodedBy(lists.decoder(domain)).map { l -> l.copy(list = arrange(l.list)) }
+        }.decodedBy(lists.incremental(domain, order))
     }.flowOn(background)
 
     /** One row of [domain] by its key, without reading the whole list; null while there is none. */
@@ -418,9 +423,18 @@ public class OfflineStore(
     /**
      * Take over the server's whole list; whatever is still waiting lies over it again afterwards. [tags] are the
      * server's ETags of the pages it came in; without them (a list not fetched conditionally) the old ones go.
+     * [changesCursor]: where the server's list of changes continues after this list ([adoptChanges]); it takes the
+     * tags' place.
      */
-    public suspend fun <T : Any> adopt(domain: Domain<T>, list: List<T>, area: String? = null, tags: List<String>? = null) {
+    public suspend fun <T : Any> adopt(
+        domain: Domain<T>,
+        list: List<T>,
+        area: String? = null,
+        tags: List<String>? = null,
+        changesCursor: String? = null,
+    ) {
         val areaId = area ?: area() ?: return
+        val marks = changesCursor?.let { listOf(ListTags.cursorTag(it)) } ?: tags
         stock.cleanOther(areaId)
         // Under the lock: a buffer() between reading the outbox and
         // writing would otherwise get lost with the server list.
@@ -431,7 +445,7 @@ public class OfflineStore(
             // Tags first gone, then the rows, then the new tags: a death in between leaves no tag for rows it did not name.
             stock.rememberTags(areaId, domain.kind, null)
             stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
-            if (tags != null) stock.rememberTags(areaId, domain.kind, tags)
+            if (marks != null) stock.rememberTags(areaId, domain.kind, marks)
         }
     }
 
@@ -449,6 +463,29 @@ public class OfflineStore(
             // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
             val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
             stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
+        }
+    }
+
+    /**
+     * Take over what changed at the server since the list's cursor: [changed] rows replace theirs, the rows under
+     * [removed] go, every other row is neither read nor written. The cursor goes first and the new one comes last,
+     * so a death in between leaves none and the next refresh fetches the list whole.
+     */
+    public suspend fun <T : Any> adoptChanges(domain: Domain<T>, changed: List<T>, removed: List<String>, cursor: String, area: String) {
+        stock.cleanOther(area)
+        lists.lock(area, domain.kind).withLock {
+            val waiting = outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }
+            val now = clock()
+            stock.rememberTags(area, domain.kind, null)
+            for (key in removed) stock.upsertOne(area, domain.kind, key, null, null, now)
+            for (item in changed) {
+                val key = domain.key(item)
+                var row = listOf(item)
+                for (w in waiting) row = domain.apply(row, w)
+                stock.upsertOne(area, domain.kind, key, lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull(), null, now)
+            }
+            if (removed.isEmpty() && changed.isEmpty()) stock.touch(area, domain.kind, now)
+            stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
         }
     }
 
@@ -472,9 +509,9 @@ public class OfflineStore(
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
 
 /** One decoder per collection: its cache lives as long as the observer, never shared between two. */
-private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> RowDecoder<T>): Flow<Local<T>> = flow {
+private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> IncrementalList<T>): Flow<Local<T>> = flow {
     val d = decoder()
-    collect { emit(d.decode(it)) }
+    collect { emit(d.next(it)) }
 }
 
 /**

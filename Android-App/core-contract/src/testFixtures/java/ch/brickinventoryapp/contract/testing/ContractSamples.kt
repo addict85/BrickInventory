@@ -221,6 +221,7 @@ import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.PartValuationItem
 import ch.brickinventoryapp.contract.PartsCategoriesResponse
 import ch.brickinventoryapp.contract.PartsCategory
+import ch.brickinventoryapp.contract.PartsChangesResponse
 import ch.brickinventoryapp.contract.PartsFilterColor
 import ch.brickinventoryapp.contract.PartsFilterColorsResponse
 import ch.brickinventoryapp.contract.PartsLoaded
@@ -273,6 +274,7 @@ import ch.brickinventoryapp.contract.RateLimits
 import ch.brickinventoryapp.contract.RawSettings
 import ch.brickinventoryapp.contract.RegisterResponse
 import ch.brickinventoryapp.contract.RegistrationStatusResponse
+import ch.brickinventoryapp.contract.RemovedPart
 import ch.brickinventoryapp.contract.RequestBindingResponse
 import ch.brickinventoryapp.contract.Restored
 import ch.brickinventoryapp.contract.SecondFactorCodes
@@ -3914,6 +3916,20 @@ fun testPartsCategory(
     totalQuantity = totalQuantity,
 )
 
+fun testPartsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    parts: List<Part> = emptyList(),
+    removed: List<RemovedPart> = emptyList(),
+): PartsChangesResponse = PartsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    parts = parts,
+    removed = removed,
+)
+
 fun testPartsFilterColor(
     colorName: String? = null,
     colorHex: String? = null,
@@ -3953,6 +3969,7 @@ fun testPartsResponse(
     parts: List<Part> = emptyList(),
     degraded: List<String> = emptyList(),
     nextCursor: String? = null,
+    changesCursor: String? = null,
     error: String = "",
 ): PartsResponse = PartsResponse(
     source = source,
@@ -3963,6 +3980,7 @@ fun testPartsResponse(
     parts = parts,
     degraded = degraded,
     nextCursor = nextCursor,
+    changesCursor = changesCursor,
     error = error,
 )
 
@@ -4658,6 +4676,14 @@ fun testRegistrationStatusResponse(
     forgotPassword = forgotPassword,
     mailDelivery = mailDelivery,
     languages = languages,
+)
+
+fun testRemovedPart(
+    blPartNumber: String = "",
+    colorId: Int = 0,
+): RemovedPart = RemovedPart(
+    blPartNumber = blPartNumber,
+    colorId = colorId,
 )
 
 fun testRequestBindingResponse(

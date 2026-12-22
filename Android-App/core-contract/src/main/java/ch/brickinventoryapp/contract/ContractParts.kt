@@ -131,6 +131,15 @@ public data class PartsCategory(
 )
 
 @Serializable
+public data class PartsChangesResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("reset") val reset: Boolean,
+    @SerialName("cursor") val cursor: String?,
+    @SerialName("parts") val parts: List<Part>,
+    @SerialName("removed") val removed: List<RemovedPart>,
+)
+
+@Serializable
 public data class PartsFilterColor(
     @SerialName("color_name") val colorName: String?,
     @SerialName("color_hex") val colorHex: String?,
@@ -156,4 +165,10 @@ public data class PartsStats(
 public data class PartsStatsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("stats") val stats: PartsStats?,
+)
+
+@Serializable
+public data class RemovedPart(
+    @SerialName("bl_part_number") val blPartNumber: String,
+    @SerialName("color_id") val colorId: Int,
 )

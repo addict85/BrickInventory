@@ -12,7 +12,6 @@ import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.rememberOrder
-import ch.brickinventoryapp.data.repository.sorted
 import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
@@ -47,9 +46,7 @@ internal class WantedRepositoryImpl @Inject constructor(
 ) : WantedRepository {
 
     override fun observeWanted(search: String?, condition: Condition?, sort: WantedSort?): Flow<Local<WantedItemView>> =
-        store.observe(Slots.WANTED_LIST, FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier)) {
-            it.sorted(rememberOrder(sort))
-        }
+        store.observe(Slots.WANTED_LIST, FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier), rememberOrder(sort))
 
     /** The wishlist comes whole, without pages: the total is the length of the response. */
     override suspend fun refreshWanted(): Outcome<Unit> =

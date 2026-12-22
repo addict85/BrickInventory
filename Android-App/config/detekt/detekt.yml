@@ -195,6 +195,11 @@ brickinventory:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  EagerSharing:
+    # A screen's flow shared Eagerly keeps fetching and recomputing for a screen nobody sees; WHILE_SHOWN stops it.
+    # The session-wide holders in core-state and core-data live as long as the account and are not screens.
+    active: true
+    includes: ['**/feature-*/src/main/**']
   RawLog:
     # Logcat reaches adb, bug reports and OEM collectors; only AppLog writes there. Tests and the baseline
     # profile generator run on a developer's device, never in the release.

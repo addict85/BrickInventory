@@ -167,6 +167,11 @@ internal fun PartsScreen(
             }
 
             OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
+            // One instance while its inputs stay: a new one per list change made every tile's click lambda new,
+            // and every visible tile recomposed for a single changed part.
+            val tiles = remember(uiState.state, imageLoader, onOpenDetail, actions) {
+                PartTiles(uiState.state, imageLoader, onOpenDetail, actions)
+            }
             PartsContent(
                 display,
                 partsState,
@@ -180,7 +185,7 @@ internal fun PartsScreen(
                 onAdd = { showAddDialog = true }
             ) {
                 PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
-                    PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
+                    PartsGrid(partsState, gridState, tiles)
                 }
             }
         }

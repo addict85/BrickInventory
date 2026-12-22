@@ -22,6 +22,8 @@ import org.junit.Test
  *   AlertDialogSurface accepting any argument → "without a container".
  *   RememberedResource without the name check in the effect → "an effect for the other one" (the executor leaked).
  *   LifecycleCollect matching collectAsState* → "the lifecycle variant".
+ *   EagerSharing (planned, verify in test phase) without visitImportDirective → "an imported Eagerly"; matching any
+ *   SharingStarted member → "while subscribed".
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
  *   NavControllerInGraph without the file check → "the graph navigates".
@@ -179,6 +181,16 @@ class StructureRulesTest {
             "plain collectAsState" to ("@Composable fun S(f: StateFlow<Int>) { val v by f.collectAsState() }" to 1),
             "with an initial value" to ("@Composable fun S(f: Flow<Int>) { val v by f.collectAsState(initial = 0) }" to 1),
             "the lifecycle variant" to ("@Composable fun S(f: StateFlow<Int>) { val v by f.collectAsStateWithLifecycle() }" to 0),
+        )
+    }
+
+    @Test
+    fun `EagerSharing wants flows shared while subscribed`() {
+        table(EagerSharing(config("EagerSharing" to emptyMap())),
+            "eagerly" to ("class V : ViewModel() { val s = f.stateIn(viewModelScope, SharingStarted.Eagerly, 0) }" to 1),
+            "an imported Eagerly" to ("import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly\nval s = f.stateIn(scope, Eagerly, 0)" to 1),
+            "while subscribed" to ("class V : ViewModel() { val s = f.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0) }" to 0),
+            "the shared constant" to ("class V : ViewModel() { val s = f.stateIn(viewModelScope, WHILE_SHOWN, 0) }" to 0),
         )
     }
 

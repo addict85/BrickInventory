@@ -1020,25 +1020,10 @@ export type GET_api_v2_parts = {
   total: number;
   page: number;
   page_size: number;
-  parts: Array<{
-    part_number: string;
-    bl_part_number: string | null;
-    part_name: string | null;
-    color_id: number;
-    color_name: string | null;
-    color_hex: string | null;
-    image_url: string | null;
-    total_quantity: number;
-    is_spare: boolean;
-    condition?: string | null;
-    storage?: string | null;
-    category_name: string | null;
-    image_local: string | null;
-    in_sets?: string | null;
-    [field: string]: unknown;
-  }>;
+  parts: Part[];
   degraded?: string[];
   next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GuestAcquisition = {
@@ -2370,6 +2355,23 @@ export type ParsedVoucher = {
   currency: string | null;
   [field: string]: unknown;
 };
+export type Part = {
+  part_number: string;
+  bl_part_number: string | null;
+  part_name: string | null;
+  color_id: number;
+  color_name: string | null;
+  color_hex: string | null;
+  image_url: string | null;
+  total_quantity: number;
+  is_spare: boolean;
+  condition?: string | null;
+  storage?: string | null;
+  category_name: string | null;
+  image_local: string | null;
+  in_sets?: string | null;
+  [field: string]: unknown;
+};
 export type PartColorResponse = {
   image: 'present' | 'rebrickable' | null;
   success: boolean;
@@ -2395,6 +2397,14 @@ export type PartsCategory = {
   label: string | null;
   unique_parts: number;
   total_quantity: number;
+  [field: string]: unknown;
+};
+export type PartsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  parts: Part[];
+  removed: RemovedPart[];
   [field: string]: unknown;
 };
 export type PartsFilterColor = {
@@ -2920,6 +2930,11 @@ export type RegistrationStatusResponse = {
   forgot_password?: boolean;
   mail_delivery?: boolean;
   languages?: string[];
+  [field: string]: unknown;
+};
+export type RemovedPart = {
+  bl_part_number: string;
+  color_id: number;
   [field: string]: unknown;
 };
 export type RequestBindingResponse = {
@@ -3824,6 +3839,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/parts/bl-color-map'; a: BlColorTable }
   | { m: 'GET'; p: '/v2/parts/brick-colors'; a: BrickColorsResponse }
   | { m: 'GET'; p: '/v2/parts/categories'; a: PartsCategoriesResponse }
+  | { m: 'GET'; p: '/v2/parts/changes'; a: PartsChangesResponse }
   | { m: 'GET'; p: '/v2/parts/colors'; a: PartsFilterColorsResponse }
   | { m: 'POST'; p: '/v2/parts/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/parts/manual'; a: ManualPartsResponse }

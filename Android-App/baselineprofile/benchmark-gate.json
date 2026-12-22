@@ -1,0 +1,36 @@
+{
+  "_why": "The CI emulator renders in software, so fixed millisecond limits either flag noise or miss a regression. Each gated metric may be at most maxRegression worse than the median of the last `reference` passing runs (the history lives in the Actions cache, android-benchmark.yml). `limits` are absolute caps, `ratios` hold one metric against another. Keys: benchmark class.method[parameter] → metric path.",
+  "maxRegression": 0.15,
+  "reference": 3,
+  "keep": 10,
+  "gated": {
+    "StartupBenchmark.startup[COLD]": ["metrics.timeToInitialDisplayMs.median"],
+    "StartupBenchmark.startup[WARM]": ["metrics.timeToInitialDisplayMs.median"],
+    "GalleryScrollBenchmark.scrollGallery": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
+    "LargeStockBenchmark.startupWithLargeStock": [
+      "metrics.timeToInitialDisplayMs.median",
+      "metrics.timeToFullDisplayMs.median"
+    ],
+    "LargeStockBenchmark.scrollLargePartsList": [
+      "sampledMetrics.frameDurationCpuMs.P90",
+      "sampledMetrics.frameOverrunMs.P90"
+    ],
+    "LargeStockBenchmark.changePartsOrder": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
+    "LargeStockBenchmark.changeOnePart": ["sampledMetrics.frameDurationCpuMs.P90", "sampledMetrics.frameOverrunMs.P90"],
+    "LargeStockBenchmark.partsListMemory": ["metrics.memoryHeapSizeMaxKb.median"]
+  },
+  "limits": {
+    "LargeStockBenchmark.partsListMemory": {
+      "_why": "The heap with 20,000 parts decoded and the list flung: a cap, so the list never grows into the low-memory killer's range on a 2 GB device. To be confirmed by the first runs.",
+      "metrics.memoryHeapSizeMaxKb.median": 196608
+    }
+  },
+  "ratios": [
+    {
+      "_why": "A cold start with 20,000 parts in Room may take at most half as long again as one without stock: the first frame must not wait for the list.",
+      "of": "LargeStockBenchmark.startupWithLargeStock metrics.timeToInitialDisplayMs.median",
+      "to": "StartupBenchmark.startup[COLD] metrics.timeToInitialDisplayMs.median",
+      "max": 1.5
+    }
+  ]
+}

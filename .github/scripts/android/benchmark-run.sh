@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs the Macrobenchmarks of the module baselineprofile on the emulator Gradle creates, signed in with
-# the run's account (run in Android-App), and compares the medians with benchmark-thresholds.json.
-# EMULATOR is suppressed on purpose: the limits are set for this emulator, not for a phone.
+# the run's account (run in Android-App), and holds the medians against the last runs (benchmark-gate.json).
+# EMULATOR is suppressed on purpose: the reference runs come from this emulator, not from a phone.
+# BENCHMARK_HISTORY: the reference runs; BENCHMARK_RECORD set: a passing run is appended there.
 set -euo pipefail
 chmod +x gradlew
 bash "$(dirname "$0")/gradle-retry.sh" "$RUNNER_TEMP/benchmark.log" :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest \
@@ -14,4 +15,7 @@ bash "$(dirname "$0")/gradle-retry.sh" "$RUNNER_TEMP/benchmark.log" :baselinepro
   "-Pandroid.testInstrumentationRunnerArguments.fingerprint=$PROFILE_FINGERPRINT"
 mapfile -t results < <(find baselineprofile/build/outputs -name '*benchmarkData.json')
 if [ "${#results[@]}" -eq 0 ]; then echo "::error::no benchmark results"; exit 1; fi
-node ../.github/scripts/android/benchmark-check.js baselineprofile/benchmark-thresholds.json "${results[@]}"
+record=()
+if [ -n "${BENCHMARK_RECORD:-}" ]; then record=(--record "$BENCHMARK_RECORD" --sha "${GITHUB_SHA:-}"); fi
+node ../.github/scripts/android/benchmark-check.js baselineprofile/benchmark-gate.json \
+  --history "${BENCHMARK_HISTORY:?}" "${record[@]}" "${results[@]}"

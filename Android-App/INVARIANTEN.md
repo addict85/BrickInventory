@@ -138,8 +138,14 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 Liste beobachtet darum Revision und Stand dieser Liste (`observeMark`) und liest die Zeilen erst,
 wenn sich diese bewegen. Jeder Schreibweg, der Zeilen ändert, erhöht die Revision; eine
 unveränderte Liste vom Server schreibt keine Zeile. Dekodiert werden nur Zeilen, deren Text sich
-geändert hat (`RowDecoder`). Dateien: `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`,
-`offline/AreaLists.kt` · Tests: `TargetedObservationTest`, `StoreObservationTest`
+geändert hat, und nur sie werden in die vorige Reihenfolge eingesetzt (`IncrementalList`). Dateien:
+`offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`, `offline/IncrementalList.kt` · Tests:
+`TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
+
+**Die Teileliste gleicht per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung nur
+`/parts/changes` und schreibt die geänderten Zeilen einzeln; der Cursor liegt am Platz der Seiten-Tags und
+geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Dateien: `data/repository/ChangesFetch.kt`,
+`offline/OfflineStore.kt` (`adoptChanges`) · Test: `PartsChangesTest`
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten

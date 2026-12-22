@@ -1777,6 +1777,16 @@
               ]
             },
             {
+              "in": "query",
+              "wire": "changes",
+              "name": "changes",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** \"1\": the answer also names `changes_cursor`, where [PartsApi.getPartsChanges] continues. */"
+              ]
+            },
+            {
               "in": "header",
               "wire": "If-None-Match",
               "name": "tag",
@@ -1803,6 +1813,28 @@
         " */"
       ],
       "functions": [
+        {
+          "name": "getPartsChanges",
+          "route": "GET /api/v2/parts/changes",
+          "params": [
+            {
+              "in": "query",
+              "wire": "since",
+              "name": "since",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The groups of the offline parts list changed or removed since [since] (`changes_cursor` or the last `cursor`). */"
+          ]
+        },
         {
           "name": "getSetsWithPart",
           "route": "GET /api/v2/parts/{partNumber}/{colorId}/sets",

@@ -48,7 +48,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -81,7 +80,7 @@ public class PartsViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     internal val state: StateFlow<PartsSessionUiState> =
-        session.state.map(::partsSession).stateIn(viewModelScope, SharingStarted.Eagerly, partsSession(session.state.value))
+        session.state.map(::partsSession).stateIn(viewModelScope, WHILE_SHOWN, partsSession(session.state.value))
 
     private val filterValue = wanted.getStateFlow<PartsFilter?>(F_FILTER, null).map { it ?: PartsFilter() }
     private val account = filter.accountFlow(ScopeFilter.View.PARTS)

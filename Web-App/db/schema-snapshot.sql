@@ -731,19 +731,38 @@ CREATE TABLE parts_summary (
   total_quantity bigint DEFAULT 0,
   in_sets text,
   storage text,
+  changed_xid bigint NOT NULL DEFAULT 0,
   CONSTRAINT parts_summary_pkey PRIMARY KEY (user_id, part_key, color_id),
   CONSTRAINT parts_summary_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_parts_summary_cat ON parts_summary USING btree (user_id, category_name);
+CREATE INDEX idx_parts_summary_changed ON parts_summary USING btree (user_id, changed_xid);
 CREATE INDEX idx_parts_summary_color ON parts_summary USING btree (user_id, color_id);
 CREATE INDEX idx_parts_summary_sort ON parts_summary USING btree (user_id, color_name, part_name);
 CREATE INDEX idx_psum_blnumber_trgm ON parts_summary USING gin (bl_part_number gin_trgm_ops) WITH (fastupdate=off);
 CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_ops) WITH (fastupdate=off);
 CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
+CREATE TRIGGER trg_parts_summary_gone AFTER DELETE ON parts_summary REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_gone();
+CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_revived();
+CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary FOR EACH ROW EXECUTE FUNCTION parts_summary_stamp();
 ALTER TABLE parts_summary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts_summary FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts_summary TO pg_database_owner USING (true) WITH CHECK (true);
 CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
+CREATE TABLE parts_summary_removed (
+  user_id integer NOT NULL,
+  part_key text NOT NULL,
+  color_id integer NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT parts_summary_removed_pkey PRIMARY KEY (user_id, part_key, color_id),
+  CONSTRAINT parts_summary_removed_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_parts_summary_removed_changed ON parts_summary_removed USING btree (user_id, changed_xid);
+ALTER TABLE parts_summary_removed ENABLE ROW LEVEL SECURITY;
+ALTER TABLE parts_summary_removed FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON parts_summary_removed TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON parts_summary_removed USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE parts_summary_state (
   user_id integer NOT NULL,
@@ -2181,6 +2200,37 @@ AS $function$
       p_number)
   END
 $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_gone()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  INSERT INTO parts_summary_removed (user_id, part_key, color_id, changed_xid)
+  SELECT a.user_id, a.part_key, a.color_id, pg_current_xact_id()::text::bigint
+    FROM alt a WHERE a.user_id IN (SELECT id FROM users)
+  ON CONFLICT (user_id, part_key, color_id) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_revived()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  DELETE FROM parts_summary_removed r USING neu n
+   WHERE r.user_id = n.user_id AND r.part_key = n.part_key AND r.color_id = n.color_id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_stamp()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  NEW.changed_xid := pg_current_xact_id()::text::bigint;
+  RETURN NEW;
+END $function$;
 
 CREATE OR REPLACE FUNCTION prove_account(secret text)
  RETURNS integer

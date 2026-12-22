@@ -71,6 +71,8 @@ export const CALLERS = {
   appDevice: ['android'],
   /** A function only the app offers so far (the camera's lookup among them). */
   appFeature: ['android'],
+  /** What changed since the app's offline copy, instead of every page again; the web app holds no copy. */
+  appOfflineSync: ['android'],
   /** Numbers the app reads on their own that the web app takes from the list or detail routes. */
   appOwnRead: ['android'],
   /** Compose health checks, the operator's scripts and diagnostics. */
