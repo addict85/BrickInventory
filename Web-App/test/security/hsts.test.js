@@ -59,6 +59,7 @@ async function startServer(t, env) {
       // As in production: only there does Express trust the proxy; the test DB runs as superuser.
       NODE_ENV: 'production',
       DB_SUPERUSER_ALLOWED: '1',
+      PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED,HSTS_MAX_AGE',
       ...env,
     },
   });

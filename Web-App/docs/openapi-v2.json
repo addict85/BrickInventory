@@ -18268,6 +18268,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },

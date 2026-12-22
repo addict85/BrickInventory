@@ -30,7 +30,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   `USING (true)`: Konten, Zugänge, Geräte, Haushalt und Aufträge nur über Datenbankfunktionen, Listen
   für Verwalter mit Nachweis in der Datenbank (0221–0225), kein stiller neuer Datenschlüssel,
   Kontoschranke und Token-Sperre über alle Web-Prozesse, nur JSON-Rümpfe, CSP auf Caddys eigenen
-  Antworten (UPGRADE.md, „Brechende Schritte je Fassung“).
+  Antworten, abgeschaltete Schutzschichten nur mit `PROTECTION_OFF_CONFIRMED`, endgültiges Löschen
+  immer mit Step-up, Datenschlüssel als Docker-Secret, CSP ohne `blob:`, ein neuer Freigabe-Link
+  beendet die Gastsitzungen des alten (UPGRADE.md, „Brechende Schritte je Fassung“).
 - Oberfläche: Das Menü unter dem Namen zeigt nur noch „Konto & Einstellungen“, Quellcode und
   „Abmelden“; Haushalt, Freigaben und Android-App stehen unter „Mehr → Konto“, wo „Abmelden“ die
   Gruppe abschliesst. Ohne `APP_BASE_URL` ist „QR-Code generieren“ gesperrt und sagt warum

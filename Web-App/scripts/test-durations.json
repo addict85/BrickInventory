@@ -418,7 +418,7 @@
  "test/ops/start-bans.test.js": 19.3,
  "test/ops/start-password-concurrent.test.js": 1.7,
  "test/ops/start-password-file-db.test.js": 2.8,
- "test/ops/start-warnings.test.js": 8.7,
+ "test/ops/protection-off.test.js": 8.7,
  "test/ops/structure-rules.test.js": 2.3,
  "test/ops/test-run.test.js": 0.3,
  "test/ops/tls-cert-qr.test.js": 3.9,

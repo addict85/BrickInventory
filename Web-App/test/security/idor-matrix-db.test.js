@@ -1,25 +1,31 @@
 /**
- * Every route with a row identifier in the path (`:id`, `:tokenId`,
- * `:jobId`, the files under /data), taken from the routers of the real app, called by another
- * household with the victim's identifiers: 403 or 404 (or the `deleted: 0` a missing row gets),
- * never its data, none of its rows changed. foreign-account-all-routes-db checks the contract
- * routes for leaks; this adds the status and the routes outside the contract.
+ * IDOR matrix, generated from the contract (src/contract): every route with a path parameter is called by
+ * another household with the victim's object in the path (`:id`, `:setNumber`, `:figNumber`,
+ * `:partNumber/:colorId`, `:tokenId`, `:sessionId`, `:jobId` …) and must answer 403 or 404, never with the
+ * victim's data, and none of the victim's rows may change. The files under /data, outside the contract,
+ * come from the app's routers. A route that cannot answer 403/404 by design stands in EXCEPTIONS with its
+ * reason; a test keeps that list from going stale in both directions.
  *
- * Counter-checks (measured 22.11.2026, each on its own):
- *   A  in deleteVoucher() (src/vouchers/repository/vouchers.ts) `user_id = $2` replaced by
- *      `$2::int > 0` and row security on `vouchers` switched off in the test copy → red: “never a
- *      2xx …” (DELETE /vouchers/:id 200) and “none of the victim's rows changes”. With row
- *      security on, the same change stays green: the database is the second wall.
- *   B  in routes/dataFiles.ts the seesAccount() check removed → red: “never a 2xx …”
+ * Counter-checks (measured 22.11.2026 on the router-walking version, each on its own):
+ *   A  in deleteVoucher() `user_id = $2` replaced by `$2::int > 0` and row security on `vouchers` off in the
+ *      test copy → red: “403 or 404 …” (DELETE /vouchers/:id 200) and “none of the victim's rows changes”
+ *   B  in routes/dataFiles.ts the seesAccount() check removed → red: “403 or 404 …”
  *      (GET /data/uploads/<victim>/… 200) and “no response carries the victim's data”
- *   C  the route filter only takes `:id` → red: “all kinds of identifiers are covered”
- *   D  (14.12.2026) guestGuard taken off GET /share/sets/:setNumber/instructions/:id → red: “never a 2xx …”
- *      (the account's request reaches the handler instead of the 401 of the guest area)
+ * Counter-checks (planned, verify in test phase):
+ *   C  readSet() in src/sets reading by set number without the account's scope → red: “403 or 404 …”
+ *      (GET /api/v2/sets/:setNumber 200 with the victim's set)
+ *   D  setAcquisitionsForSet() without the scope → red: “own-view routes answer as for an object nobody
+ *      holds” (the victim's purchase in the list)
+ *   E  a new route with a path parameter whose value the matrix does not know → red: “every parameter of
+ *      the contract has a value”
+ *   F  an exception for a route that now answers 404 (or a key that left the contract) → red: “the
+ *      exceptions are not stale”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -47,14 +53,67 @@ const MARK = `IDOR${process.pid}`;
 const VICTIM = `idor_opfer_${process.pid}`,
   FOREIGN = `idor_fremd_${process.pid}`,
   PASS = 'Idor-Passwort-1!';
+/** The victim's objects, and catalog rows of the same kind nobody holds (`…_NOBODY`). */
 const SET = '99281-1',
-  SET2 = '99282-1',
+  SET_TRASHED = '99282-1',
+  SET_NOBODY = '99283-1',
   PART = '3001ik',
+  PART_NOBODY = '3002ik',
   COLOR = 5,
-  FIGURE = 'ik0001';
+  FIGURE = 'ik0001',
+  FIGURE_NOBODY = 'ik0002';
 const VOUCHER = '5045076374450029876';
-/** Parameters that name a row (or a file) of an account. */
-const ROW_IDS = /^(id|tokenId|jobId)$/;
+const NOBODY_ID = '2000000000';
+
+/** The guest area knows no account: a guest reaches the owner's rows only through its share's proof. */
+const GUEST_AREA = 'guest area, no account session; other shares in test/shares/guest-instructions-db and shares-db';
+
+/**
+ * Routes that cannot answer 403/404 to another household, each with its reason.
+ * - own-view: answers the caller's own (empty) view or public catalog data; checked to answer exactly as for
+ *   an object of the same kind nobody holds, so the victim's object stays invisible.
+ * - caller-owned: creates or changes only the caller's own rows; checked by “none of the victim's rows changes”.
+ * - no-object: no account's object fits the parameter, or the area has its own matrix; not called here.
+ * @type {Record<string, { kind: 'own-view' | 'caller-owned' | 'no-object', why: string }>}
+ */
+const EXCEPTIONS = {
+  'GET /api/v2/catalog/sets/:setNumber': { kind: 'own-view', why: 'catalog data, the same for every account' },
+  'GET /api/v2/sets/info/:setNumber': { kind: 'own-view', why: 'catalog facts plus the caller’s own holding' },
+  'GET /api/v2/sets/exists/:setNumber': { kind: 'own-view', why: 'whether the caller’s own scope holds the set' },
+  'GET /api/v2/sets/:setNumber/parts-list': { kind: 'own-view', why: 'the catalog inventory of the set' },
+  'GET /api/v2/sets/:setNumber/minifigs-list': { kind: 'own-view', why: 'the catalog figures of the set' },
+  'GET /api/v2/sets/:setNumber/alert': { kind: 'own-view', why: 'the caller’s own price alerts for the number' },
+  'DELETE /api/v2/sets/:setNumber/alert': { kind: 'own-view', why: 'removes the caller’s own alerts (removed: 0)' },
+  'GET /api/v2/sets/:setNumber/acquisitions': { kind: 'own-view', why: 'purchases in the caller’s scope' },
+  'GET /api/v2/sets/:setNumber/price-history': { kind: 'own-view', why: 'market prices and the caller’s purchases' },
+  'GET /api/v2/sets/:setNumber/instructions/fetch': { kind: 'own-view', why: 'state of the catalog download' },
+  'GET /api/v2/parts/:partNumber/:colorId/acquisitions': { kind: 'own-view', why: 'purchases in the caller’s scope' },
+  'GET /api/v2/parts/:partNumber/:colorId/price-history': { kind: 'own-view', why: 'market prices, own purchases' },
+  'GET /api/v2/parts/:partNumber/:colorId/sets': { kind: 'own-view', why: 'catalog sets with the part' },
+  'GET /api/v2/minifigs/:figNumber/acquisitions': { kind: 'own-view', why: 'purchases in the caller’s scope' },
+  'GET /api/v2/minifigs/:figNumber/price-history': { kind: 'own-view', why: 'market prices, own purchases' },
+  'GET /api/v2/minifigs/:figNumber/parts': { kind: 'own-view', why: 'the catalog parts of the figure' },
+  'GET /api/v2/minifigs/:figNumber/sets': { kind: 'own-view', why: 'catalog sets with the figure' },
+  'GET /api/v2/wanted/:setNumber/prices': { kind: 'own-view', why: 'market prices of a catalog set' },
+  'DELETE /api/v2/settings/sessions/:sessionId': { kind: 'own-view', why: 'ends only own sessions (deleted: 0)' },
+  'DELETE /api/v2/auth/passkeys/:id': { kind: 'own-view', why: 'deletes only own passkeys (deleted: 0)' },
+  'DELETE /api/v2/sets/:setNumber/instructions/:id': { kind: 'own-view', why: 'deletes only own uploads ({})' },
+  'PUT /api/v2/sets/:setNumber/alert': { kind: 'caller-owned', why: 'an alert belongs to the caller, any set' },
+  'POST /api/v2/sets/:setNumber/instructions': { kind: 'caller-owned', why: 'queues the catalog instructions' },
+  'GET /api/v2/sets/barcode/:barcode': { kind: 'no-object', why: 'a barcode names a catalog set, no account row' },
+  'POST /api/v2/sets/:setNumber/instructions/upload': {
+    kind: 'no-object',
+    why: 'multipart upload of the caller’s own file; ownership in test/security/upload-*-db.test.js',
+  },
+  'GET /api/v2/share/sets/:setNumber': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/sets/:setNumber/acquisitions': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/sets/:setNumber/price-history': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/sets/:setNumber/instructions/:id': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/sets/:setNumber/uploads/:id': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/minifigs/:figNumber': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/parts/:partNumber/:colorId': { kind: 'no-object', why: GUEST_AREA },
+  'GET /api/v2/share/wanted/:setNumber': { kind: 'no-object', why: GUEST_AREA },
+};
 
 /** An express router's stack, as far as the walk reads it.
  * @typedef {{ stack: { route?: { path: string, methods: object }, handle?: Layered & { prefix?: string } }[] }} Layered */
@@ -78,7 +137,10 @@ function routesOf(app) {
   return out;
 }
 
-test('IDOR: identifiers of another household give 403/404 on every route', {
+/** @param {string} key */
+const paramsOf = key => [...key.matchAll(/:(\w+)/g)].map(m => m[1]);
+
+test('IDOR: objects of another household give 403/404 on every route of the contract', {
   concurrency: 1,
   timeout: 300_000,
 }, async t => {
@@ -104,23 +166,29 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     );
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[victim, foreign]]).catch(() => {});
-    await db.run('DELETE FROM set_catalog WHERE set_number = ANY($1)', [[SET, SET2]]).catch(() => {});
-    await db.run('DELETE FROM part_color_catalog WHERE part_number = $1', [PART]).catch(() => {});
-    await db.run('DELETE FROM part_catalog WHERE part_number = $1', [PART]).catch(() => {});
-    await db.run('DELETE FROM minifigs_catalog WHERE fig_number = $1', [FIGURE]).catch(() => {});
+    await db
+      .run('DELETE FROM set_catalog WHERE set_number = ANY($1)', [[SET, SET_TRASHED, SET_NOBODY]])
+      .catch(() => {});
+    await db.run('DELETE FROM part_color_catalog WHERE part_number = ANY($1)', [[PART, PART_NOBODY]]).catch(() => {});
+    await db.run('DELETE FROM part_catalog WHERE part_number = ANY($1)', [[PART, PART_NOBODY]]).catch(() => {});
+    await db.run('DELETE FROM minifigs_catalog WHERE fig_number = ANY($1)', [[FIGURE, FIGURE_NOBODY]]).catch(() => {});
     await db.pool.end().catch(() => {});
     fs.rmSync(ROOT_CERT, { recursive: true, force: true });
   });
-  for (const s of [SET, SET2]) await catalogSet(db, s, { name: 'Idorprobe', year: 2024, theme: 'Test', pieces: 10 });
-  await db.run(`INSERT INTO part_catalog (part_number, part_name) VALUES ($1, 'Stein') ON CONFLICT DO NOTHING`, [PART]);
-  await db.run(
-    `INSERT INTO part_color_catalog (part_number, color_id, color_name, color_hex) VALUES ($1, $2, 'Rot', 'C91A09')
-     ON CONFLICT DO NOTHING`,
-    [PART, COLOR],
-  );
-  await db.run(`INSERT INTO minifigs_catalog (fig_number, fig_name) VALUES ($1, 'Figur') ON CONFLICT DO NOTHING`, [
-    FIGURE,
-  ]);
+  for (const s of [SET, SET_TRASHED, SET_NOBODY])
+    await catalogSet(db, s, { name: 'Idorprobe', year: 2024, theme: 'Test', pieces: 10 });
+  for (const p of [PART, PART_NOBODY]) {
+    await db.run(`INSERT INTO part_catalog (part_number, part_name) VALUES ($1, 'Stein') ON CONFLICT DO NOTHING`, [p]);
+    await db.run(
+      `INSERT INTO part_color_catalog (part_number, color_id, color_name, color_hex) VALUES ($1, $2, 'Rot', 'C91A09')
+       ON CONFLICT DO NOTHING`,
+      [p, COLOR],
+    );
+  }
+  for (const f of [FIGURE, FIGURE_NOBODY])
+    await db.run(`INSERT INTO minifigs_catalog (fig_number, fig_name) VALUES ($1, 'Figur') ON CONFLICT DO NOTHING`, [
+      f,
+    ]);
 
   /** @type {Record<string, unknown>} */
   const session = {};
@@ -147,7 +215,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     return JSON.parse(r.text);
   };
 
-  // ── What the victim owns, created through the API ───────────────────────
+  // ── What the victim owns, created through the API where it can be ──────────
   as(victim);
   const location = (await ok('POST', '/api/v2/storage/locations', { name: `Ort ${MARK}` })).location.id;
   await ok('POST', '/api/v2/sets', { set_number: SET, quantity: 1, purchase_price: 12.34, condition: 'N' });
@@ -173,9 +241,10 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
       [victim, SET, `Anleitung ${MARK}`, `/data/instructions/${SET}_1.pdf`],
     )
   ).id;
-  await ok('POST', '/api/v2/sets', { set_number: SET2, quantity: 1, condition: 'N' });
-  await ok('DELETE', `/api/v2/sets/${SET2}`);
+  await ok('POST', '/api/v2/sets', { set_number: SET_TRASHED, quantity: 1, condition: 'N' });
+  await ok('DELETE', `/api/v2/sets/${SET_TRASHED}`);
   const trash = await id1('SELECT id FROM trash WHERE user_id = $1');
+  await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1, $2, 'N')`, [victim, SET]);
   const token = await auth.createToken(victim, `Gerät ${MARK}`, true);
   const nonce = `idor${process.pid}${Date.now()}`;
   const qr = (
@@ -185,16 +254,42 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
       [auth.tokenDigest(nonce), victim, `abh${process.pid}`, `Gerät ${MARK}`],
     )
   ).id;
+  const passkey = (
+    await db.get(
+      `INSERT INTO passkeys (user_id, credential_id, public_key, name) VALUES ($1, $2, '\\x00', $3) RETURNING id`,
+      [victim, `idor-cred-${process.pid}`, `Schlüssel ${MARK}`],
+    )
+  ).id;
+  const share = (
+    await db.get(
+      `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+       VALUES ($1, 'gast@example.org', 'Oma', 'Opfer', ARRAY['sets'], $2) RETURNING id`,
+      [victim, crypto.randomBytes(32).toString('hex')],
+    )
+  ).id;
+  // A browser session of the victim apart from the test server's own row.
+  const victimSid = crypto.createHash('sha256').update(`idor-session-${process.pid}`).digest('hex');
+  await db.run(
+    `INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + interval '1 day')
+     ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess`,
+    [victimSid, JSON.stringify({ cookie: {}, userId: victim })],
+  );
+  const victimSession = crypto.createHash('sha256').update(`session-list:${victimSid}`).digest('hex').slice(0, 32);
   const file = path.join(ROOT_CERT, 'data', 'uploads', String(victim));
   fs.mkdirSync(file, { recursive: true });
   fs.writeFileSync(path.join(file, 'rechnung.pdf'), `Rechnung ${MARK}`);
   fs.mkdirSync(path.join(ROOT_CERT, 'data', 'instructions'), { recursive: true });
   fs.writeFileSync(path.join(ROOT_CERT, 'data', 'instructions', `${SET}_1.pdf`), `Anleitung ${MARK}`);
 
-  // The victim reaches its own rows with the same identifiers: the matrix hits real rows.
-  assert.equal((await callFn('GET', `/api/v2/auth/qr-pairing/${qr}`)).status, 200);
-  assert.equal((await callFn('GET', `/data/uploads/${victim}/rechnung.pdf`)).status, 200);
-  assert.equal((await callFn('GET', `/data/instructions/${SET}_1.pdf`)).status, 200);
+  // The victim reaches its own objects with the same values: the matrix hits real rows.
+  for (const own of [
+    `/api/v2/sets/${SET}`,
+    `/api/v2/minifigs/${FIGURE}/acquisitions`,
+    `/api/v2/auth/qr-pairing/${qr}`,
+    `/data/uploads/${victim}/rechnung.pdf`,
+    `/data/instructions/${SET}_1.pdf`,
+  ])
+    assert.equal((await callFn('GET', own)).status, 200, own);
 
   const columns = await db.all(`SELECT table_name, column_name FROM information_schema.columns
     WHERE table_schema = current_schema() AND column_name IN ('user_id', 'owner_user_id', 'main_user_id', 'sub_user_id')`);
@@ -202,8 +297,9 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     /** @type {Record<string, string[]>} */
     const out = {
       users: (await db.all('SELECT * FROM users WHERE id = $1', [victim])).map(row => JSON.stringify(row)),
+      session: (await db.all('SELECT sid FROM user_sessions WHERE sid = $1', [victimSid])).map(r => r.sid),
     };
-    // The victim's own session row moves its expiry with every own request (user_id since 0170).
+    // The test server's own session row moves its expiry with every request.
     for (const { table_name: tab, column_name: sp } of columns.filter(c => c.table_name !== 'user_sessions'))
       out[`${tab}.${sp}`] = (await db.all(`SELECT * FROM "${tab}" WHERE "${sp}" = $1`, [victim]))
         .map(row => JSON.stringify(row))
@@ -212,106 +308,159 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
   };
   const prior = await holding();
 
-  // ── The routes from the routers, and the victim's values for them ────────
-  /** @type {Record<string, unknown[]>} */
-  const ids = {
-    id: [location, voucher, trash, qr, victim, setAcq],
-    tokenId: [auth.tokenDigest(token).slice(0, 16)],
-    jobId: ['1700000000000-abcd'],
+  // ── The victim's value and a value nobody holds, per parameter ───────────
+  /** The victim's id behind `:id`, by the route's area. @param {string} key */
+  const idFor = key =>
+    key.includes('/acquisitions/')
+      ? key.includes('/parts/')
+        ? partAcq
+        : key.includes('/minifigs/')
+          ? figAcq
+          : setAcq
+      : key.includes('/instructions/') || key.includes('/uploads/')
+        ? instruction
+        : key.includes('/storage/locations/')
+          ? location
+          : key.includes('/vouchers/')
+            ? voucher
+            : key.includes('/trash/')
+              ? trash
+              : key.includes('/qr-pairing/')
+                ? qr
+                : key.includes('/passkeys/')
+                  ? passkey
+                  : key.includes('/shares/')
+                    ? share
+                    : key.includes('/auth/users/')
+                      ? victim
+                      : key.includes('/job-queue/')
+                        ? 1
+                        : undefined;
+  /** @type {Record<string, (key: string) => unknown>} */
+  const VICTIM_VALUE = {
+    id: idFor,
+    setNumber: () => SET,
+    figNumber: () => FIGURE,
+    partNumber: () => PART,
+    colorId: () => COLOR,
+    condition: () => 'N',
+    tokenId: () => auth.tokenDigest(token).slice(0, 16),
+    sessionId: () => victimSession,
+    jobId: () => '1700000000000-abcd',
+    kind: () => 'x',
+    barcode: () => '4006381333931',
   };
-  /** Acquisitions and instructions carry their own row ids under :id; a longer list would hit the rate limit.
-   * @param {string} pattern
-   * @param {string | undefined} param
-   */
-  const idsFor = (param, pattern) =>
-    param === 'id' && pattern.includes('/acquisitions/')
-      ? [setAcq, partAcq, figAcq]
-      : param === 'id' && pattern.includes('/instructions/')
-        ? [instruction]
-        : (ids[param ?? ''] ?? []);
   /** @type {Record<string, unknown>} */
-  const fest = {
-    setNumber: SET,
-    partNumber: PART,
+  const NOBODY_VALUE = {
+    id: NOBODY_ID,
+    setNumber: SET_NOBODY,
+    figNumber: FIGURE_NOBODY,
+    partNumber: PART_NOBODY,
     colorId: COLOR,
-    figNumber: FIGURE,
     condition: 'N',
+    tokenId: 'f'.repeat(16),
+    sessionId: 'f'.repeat(32),
+    jobId: '1700000000000-zzzz',
     kind: 'x',
+    barcode: '4006381333931',
   };
-  const routes = routesOf(app).filter(
-    ([, p]) => p.startsWith('/data/') || [...p.matchAll(/:(\w+)/g)].some(m => ROW_IDS.test(m[1])),
-  );
-  const checked = new Set();
+  /** @param {string} key @param {(name: string) => unknown} value */
+  const fill = (key, value) =>
+    key
+      .split(' ')[1]
+      .replace(/:(\w+)/g, (/** @type {string} */ _, /** @type {string} */ n) => encodeURIComponent(String(value(n))));
+  /** The answer for the object nobody holds, written with the victim's values, so the two compare as text.
+   * @param {string} text */
+  const asVictim = text =>
+    text
+      .replaceAll(SET_NOBODY, SET)
+      .replaceAll(FIGURE_NOBODY, FIGURE)
+      .replaceAll(PART_NOBODY, PART)
+      .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, 'TIME');
+
+  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing).
+   * @param {string | number} k */
+  const sampleValue = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456' })[k];
+  const keys = Object.keys(CONTRACT).filter(k => k.includes(':'));
+
+  await t.test('every parameter of the contract has a value', () => {
+    const unknown = [...new Set(keys.flatMap(paramsOf))].filter(n => !(n in VICTIM_VALUE));
+    assert.deepEqual(unknown, []);
+    const withoutId = keys.filter(k => !EXCEPTIONS[k] && paramsOf(k).includes('id') && idFor(k) === undefined);
+    assert.deepEqual(withoutId, [], 'routes with :id whose area the matrix does not know');
+  });
+
   /** @type {string[]} */
   const deviating = [];
   /** @type {string[]} */
   const leaks = [];
+  /** @type {Set<string>} */
   const reached = new Set();
-  /** What a request with this route but an identifier nobody has gets: foreign must look the same.
-   * @param {string} pattern
-   */
-  const nobody = pattern =>
-    pattern.replace(/:(\w+)/g, (/** @type {string} */ _, /** @type {string} */ n) =>
-      ROW_IDS.test(n)
-        ? n === 'tokenId'
-          ? 'f'.repeat(16)
-          : n === 'jobId'
-            ? '1700000000000-zzzz'
-            : '2000000000'
-        : encodeURIComponent(String(fest[n] ?? 'x')),
-    );
-  /** Fields with a format the smallest sample misses (`nonce`: six digits of a QR pairing).
-   * @param {string | number} k */
-  const value = k => ({ password: PASS, admin_password: PASS, name: 'Name des Fremden', nonce: '123456' })[k];
+  /** Excepted routes that answered 403/404 after all. @type {string[]} */
+  const needless = [];
   as(foreign);
-  for (const [method, pattern] of routes) {
-    const contract = CONTRACT[`${method} ${pattern}`];
-    const param = [...pattern.matchAll(/:(\w+)/g)].map(m => m[1]).find(n => ROW_IDS.test(n));
-    const pathList = pattern.startsWith('/data/')
-      ? [pattern.includes('instructions') ? `/data/instructions/${SET}_1.pdf` : `/data/uploads/${victim}/rechnung.pdf`]
-      : idsFor(param, pattern).map(v =>
-          pattern.replace(/:(\w+)/g, (/** @type {string} */ _, /** @type {string} */ n) =>
-            encodeURIComponent(String(n === param ? v : (fest[n] ?? 'x'))),
-          ),
-        );
-    if (param) checked.add(param);
+  for (const key of keys) {
+    const exception = EXCEPTIONS[key];
+    if (exception?.kind === 'no-object') continue;
+    await db.run('DELETE FROM api_budget').catch(() => {});
+    const [method] = key.split(' ');
+    const contract = CONTRACT[key];
+    const target = fill(key, n => VICTIM_VALUE[n](key));
+    const nobody = fill(key, n => NOBODY_VALUE[n]);
     // Without, then with the optional fields: one of the two should get past the input check.
     const bodies =
-      method === 'GET' || contract?.formular
+      method === 'GET' || contract?.form
         ? [undefined]
-        : [example(contract?.input, value), example(contract?.input, value, true)];
+        : [example(contract?.input, sampleValue), example(contract?.input, sampleValue, true)];
+    let refused = true;
     for (const reqBody of bodies) {
-      const empty = pattern.startsWith('/data/') ? null : await callFn(method, nobody(pattern), reqBody);
-      for (const route of pathList) {
-        const r = await callFn(method, route, reqBody);
-        if (r.status !== 400) reached.add(`${method} ${pattern}`);
-        for (const secret of [MARK, VOUCHER]) if (r.text.includes(secret)) leaks.push(`${method} ${route}`);
-        if (r.status === 403 || r.status === 404) continue;
-        // The guest area knows no account: a signed-in account is no guest session there, refused before any row.
-        if (r.status === 401 && pattern.startsWith('/api/v2/share/')) continue;
-        // A DELETE that answers `deleted: 0` for a missing row may say the same for a foreign one.
-        if (r.status === 200 && empty?.status === 200 && r.text === empty.text) continue;
-        if (r.status !== 400) deviating.push(`${method} ${route} → ${r.status} ${r.text.slice(0, 120)}`);
+      const r = await callFn(method, target, reqBody);
+      if (r.status !== 400) reached.add(key);
+      for (const secret of [MARK, VOUCHER]) if (r.text.includes(secret)) leaks.push(`${key} → ${r.status}`);
+      if (r.status === 403 || r.status === 404 || r.status === 400) continue;
+      refused = false;
+      if (exception?.kind === 'caller-owned') continue;
+      if (exception?.kind === 'own-view') {
+        const other = await callFn(method, nobody, reqBody);
+        if (asVictim(other.text) === asVictim(r.text) && other.status === r.status) continue;
+        deviating.push(
+          `${key}: ${r.status} ${r.text.slice(0, 120)} ≠ nobody's ${other.status} ${other.text.slice(0, 120)}`,
+        );
+        continue;
       }
+      deviating.push(`${key} → ${r.status} ${r.text.slice(0, 120)}`);
     }
+    if (exception && refused && reached.has(key)) needless.push(key);
+  }
+
+  // The files under /data, outside the contract, from the app's routers.
+  const dataRoutes = routesOf(app).filter(([, p]) => p.startsWith('/data/'));
+  for (const [method, pattern] of dataRoutes) {
+    const route = pattern.includes('instructions')
+      ? `/data/instructions/${SET}_1.pdf`
+      : `/data/uploads/${victim}/rechnung.pdf`;
+    const r = await callFn(method, route);
+    if (r.text.includes(MARK)) leaks.push(`${method} ${route}`);
+    if (r.status !== 403 && r.status !== 404) deviating.push(`${method} ${route} → ${r.status}`);
   }
   as(victim);
 
   await t.test('the input check lets the requests through to the ownership', () => {
     // A 400 says nothing about ownership; per route at least one body must get past it.
-    const neverReached = routes.map(([m, p]) => `${m} ${p}`).filter(r => !reached.has(r));
+    const neverReached = keys.filter(k => EXCEPTIONS[k]?.kind !== 'no-object' && !reached.has(k));
     assert.deepEqual(neverReached, []);
   });
-  await t.test('all kinds of identifiers are covered', () => {
-    assert.deepEqual([...checked].sort(), ['id', 'jobId', 'tokenId']);
-    assert.ok(routes.length >= 30, `only ${routes.length} routes with an ID`);
-    assert.ok(
-      routes.some(([, p]) => p === '/data/uploads/*path'),
-      'the files outside the contract are missing',
-    );
+  await t.test('the matrix covers the contract and the files', () => {
+    assert.ok(keys.length >= 90, `only ${keys.length} routes with a path parameter`);
+    assert.deepEqual(dataRoutes.map(([, p]) => p).sort(), ['/data/instructions/*path', '/data/uploads/*path']);
   });
-  await t.test('never a 2xx, always 403 or 404', () => assert.deepEqual(deviating, []));
+  await t.test('403 or 404, never a 2xx with the victim’s object', () => assert.deepEqual(deviating, []));
   await t.test("no response carries the victim's data", () => assert.deepEqual(leaks, []));
+  await t.test('the exceptions are not stale', () => {
+    const gone = Object.keys(EXCEPTIONS).filter(k => !CONTRACT[k] || !k.includes(':'));
+    assert.deepEqual(gone, [], 'exceptions for routes the contract no longer has');
+    assert.deepEqual(needless, [], 'excepted routes that answer 403/404 now: remove them from EXCEPTIONS');
+  });
   await t.test("none of the victim's rows changes", async () => {
     const later = await holding();
     assert.deepEqual(

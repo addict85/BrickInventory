@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
-import { errorText, type Language } from '../infra/errorTexts';
+import { errorText, failDomain, type Language } from '../infra/errorTexts';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
  * and treats the following field as a formula again. Also after whitespace and in
@@ -199,7 +199,13 @@ export async function csvRowsFromRequest(text: string): Promise<{
   cleaned: CsvRow[];
   skipped: number[];
 }> {
-  const read = await csvReadIn(text);
+  let read: Awaited<ReturnType<typeof csvReadIn>>;
+  try {
+    read = await csvReadIn(text);
+  } catch (e) {
+    // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
+    failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
+  }
   return {
     records: read.records,
     // The apostrophe before formula characters is set by the own export; it is removed here.

@@ -49,7 +49,7 @@ export const access = (db: Db) => ({
       'shareOf',
       'deleteShare',
       'setExpiry',
-      'setToken',
+      'rotateToken',
       'revoke',
     ]),
   },

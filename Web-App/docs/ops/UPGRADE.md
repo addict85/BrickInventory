@@ -76,7 +76,10 @@ Protokoll, wenn:
   ([Zurück auf eine ältere Fassung](#zurueck-auf-eine-aeltere-fassung));
 - der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
   Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
-  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort)).
+  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort));
+- eine Einstellung eine Schutzschicht abschaltet und `PROTECTION_OFF_CONFIRMED`
+  sie nicht nennt ([Schutz abschalten](#schutz-aus)), oder
+  `APP_DELETION_STEP_UP_FROM=off` noch gesetzt ist.
 
 Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
 Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
@@ -84,8 +87,37 @@ und `jobs` nicht.
 
 Laut, aber erlaubt (Warnung bei jedem Start): `DB_ALLOW_SUPERUSER=1`,
 `DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
-`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel noch in `data/` oder unter
-seinem alten Namen `datenschluessel`.
+`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel unter seinem alten Namen
+`datenschluessel`, und jede in `PROTECTION_OFF_CONFIRMED` bestätigte Ausnahme.
+
+<a id="schutz-aus"></a>
+### Schutz abschalten nur mit Bestätigung
+
+Bis zu dieser Fassung meldete der Start eine abgeschaltete Schutzschicht nur als
+Warnung. Jetzt verweigert der Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED`
+in `.env` genau diese Einstellung nennt (mehrere durch Komma getrennt):
+
+| Einstellung | Name in `PROTECTION_OFF_CONFIRMED` |
+|---|---|
+| `COOKIE_SECURE=0` (Betrieb ohne TLS, README „Ohne HTTPS“) | `COOKIE_SECURE` |
+| `HSTS_MAX_AGE=0` | `HSTS_MAX_AGE` |
+| `REQUEST_PROOF_REQUIRED_FROM=off` | `REQUEST_PROOF_REQUIRED_FROM` |
+| `REQUIRE_SECOND_FACTOR=admins` | `REQUIRE_SECOND_FACTOR` |
+| `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
+| entfernte Datenbank ohne `PGSSLMODE=verify-full` | `PGSSLMODE` |
+| Datenschlüssel (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
+
+Beispiel für einen Versuchsbetrieb ohne HTTPS:
+`COOKIE_SECURE=0` und `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Jeder Start nennt
+die bestätigten Ausnahmen im Protokoll. `APP_BASE_URL_MISSING_OK=1`,
+`ROLE_COMBINED_CONFIRMED=1` und `PROXY_NETWORK_CONFIRMED=1` bleiben eigene
+Bestätigungen.
+
+`APP_DELETION_STEP_UP_FROM` gibt es nicht mehr: Endgültiges Löschen (ein Eintrag
+im Papierkorb, Papierkorb leeren, alle Daten löschen) verlangt immer Passwort,
+Code oder Passkey, auch von der App. Steht noch `APP_DELETION_STEP_UP_FROM=off`
+in `.env`, startet der Betrieb nicht; die Zeile löschen. Jeder andere Wert wird
+nur als veraltet gemeldet.
 
 ## Einrichten und Umstellen
 
@@ -153,7 +185,7 @@ mv data/.datenschluessel keys/data-key
 docker compose up -d
 ```
 
-Mit Docker-Secret (`compose.data-key-secret.yaml`) die Datei als
+Mit dem Docker-Secret (Vorgabe, [unten](#datenschluessel-secret)) die Datei als
 `./secrets/data_key` ablegen und `data/.datenschluessel` löschen.
 
 `scripts/ops/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_KEY_TARGET` (früher
@@ -222,23 +254,38 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret** (empfohlen, docs/SICHERHEIT.md „Bekannte Restrisiken“): Eine neue
-Installation fragt `sh scripts/ops/setup-secrets.sh` danach, Enter heisst ja; ohne Terminal setzt
-man `DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
-`./data` leer ist; sonst übernimmt es `keys/data-key` Byte für Byte, dafür mit
-`sudo`) und schreibt `COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in
-`.env`, sodass `docker compose up -d` die Ergänzung von selbst lädt. Eine
-bestehende Installation stellt so um: `docker compose down`,
-`sudo DATA_KEY_SECRET=yes sh scripts/ops/setup-secrets.sh`, `docker compose up -d`,
-danach `keys/data-key` an einen sicheren Ort ausserhalb des Rechners verschieben.
-Fehlt die Datei, verweigert der Server den Start, statt einen neuen Schlüssel
-anzulegen. Ohne die Umstellung ändert sich nichts.
+**Als Docker-Secret (Vorgabe):** `compose.yaml` hängt den Datenschlüssel als
+Docker-Secret `data_key` ein, nicht mehr aus einem Volume. Die Quelle auf dem
+Rechner ist `DATA_KEY_SECRET_FILE` in `.env`, sonst `./secrets/data_key`.
+`sh scripts/ops/setup-secrets.sh` (auch über `scripts/ops/check-image.sh`):
+
+- **Neue Installation** (leeres `./data`): legt `./secrets/data_key` an.
+- **Bestehende Installation mit `./keys/data-key`:** Der Schlüssel bleibt Byte für
+  Byte, wo er ist; das Skript schreibt einmal
+  `DATA_KEY_SECRET_FILE=./keys/data-key` in `.env`. Nichts zu kopieren, kein `sudo`.
+- **Schlüssel noch in `data/.datenschluessel`:** Das Skript bricht ab und nennt
+  den Befehl: `sudo install -m 0444 data/.datenschluessel secrets/data_key` und
+  danach `sudo rm data/.datenschluessel`.
+
+**Upgrade-Reihenfolge:** `docker compose down`, `sh scripts/ops/check-image.sh`
+(ruft `setup-secrets.sh`), `docker compose up -d`. Wer direkt `docker compose up -d`
+aufruft, ohne dass die Quelle existiert, bekommt von Compose einen Fehler über die
+fehlende Secret-Datei; dann das Skript nachholen. Wer schon
+`COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in `.env` hat, kann die
+Zeile löschen; die Datei wiederholt nur noch, was `compose.yaml` sagt.
+
+Liegt die Quelle (oder `DATA_KEY_FILE` ohne Compose) innerhalb von `data/`,
+verweigern Skript, Dienst `keys` und Server den Start, ausser
+`PROTECTION_OFF_CONFIRMED` nennt `DATA_KEY_FILE` ([Schutz abschalten](#schutz-aus)).
+Fehlt die Datei, startet der Server nicht, statt einen neuen Schlüssel anzulegen.
+Die Kopie für den Notfall (`BACKUP_KEY_TARGET`) bleibt nötig: Sie gehört getrennt
+von `data/` und von `secrets/` aufbewahrt.
 
 <a id="datenschluessel-wechseln"></a>
 **Wechseln** (Verdacht auf Abfluss):
 
 ```bash
-sudo sh scripts/ops/rotate-data-key.sh            # alter Schlüssel → data-key.old, neuer entsteht
+sudo sh scripts/ops/rotate-data-key.sh            # alter Schlüssel → keys/data-key.old, neuer in der Secret-Datei
 docker compose logs jobs | grep "key rotation"
 sudo sh scripts/ops/rotate-data-key.sh finish
 ```
@@ -288,7 +335,8 @@ der Start warnt dann bei jedem Lauf:
 | `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | die Systemrolle des Jobs-Prozesses hat `BYPASSRLS` oder besitzt die Tabellen ([Jobs-Systemrolle](#jobs-systemrolle)) |
 
 Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
-alle drei, mit eigener Warnung beim Start; ersetzen durch den Schalter, der
+alle drei; im Betrieb nur noch mit `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
+([Schutz abschalten](#schutz-aus)). Besser durch den Schalter ersetzen, der
 wirklich gebraucht wird.
 
 <a id="migrationsrolle"></a>
@@ -598,6 +646,17 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Datenbank damit nicht mehr lesbar: Schlüssel und Backup gehören beide gesichert, getrennt
   voneinander. Eigene Werkzeuge, die `users.email` oder `first_name` direkt lesen, sehen Chiffrat;
   `sys_account_*`-Funktionen, die nach einer Adresse suchen, nehmen zusätzlich die Suchwerte.
+- **Abgeschaltete Schutzschichten nur bestätigt (Dezember 2026):** `COOKIE_SECURE=0`,
+  `HSTS_MAX_AGE=0`, `REQUEST_PROOF_REQUIRED_FROM=off`, `REQUIRE_SECOND_FACTOR=admins`,
+  `DB_SUPERUSER_ALLOWED=1`, eine entfernte Datenbank ohne `verify-full` und ein Datenschlüssel in
+  `data/` verweigern im Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED` sie nennt
+  ([Schutz abschalten](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` entfällt; `off` verweigert den Start.
+  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App.
+- **Datenschlüssel als Docker-Secret (Dezember 2026):** `compose.yaml` hängt ihn als Secret
+  `data_key` ein. Vor `docker compose up -d` einmal `sh scripts/ops/check-image.sh` (oder
+  `sh scripts/ops/setup-secrets.sh`): Es trägt für ein bestehendes `./keys/data-key`
+  `DATA_KEY_SECRET_FILE` in `.env` ein ([Docker-Secret](#datenschluessel-secret)).
+
 <a id="startpasswort-ort"></a>
 - **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
   Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,
@@ -631,7 +690,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   gilt `2027-02-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
-  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
+  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Betrieb startet nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Schutz abschalten](#schutz-aus)), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
   zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender
   Token behält sein Ende.
@@ -664,7 +723,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 - **Zweiter Faktor für alle (Dezember 2026, Vorgabe):** Ohne `REQUIRE_SECOND_FACTOR` gilt jetzt
   `all`, auch für eine bestehende `.env` ohne die Zeile: Jedes Konto ohne Code-Generator richtet
   nach der nächsten Anmeldung zuerst einen ein. Wer es bei Verwaltern belassen will, setzt
-  `REQUIRE_SECOND_FACTOR=admins`; dann warnt jeder Start. Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
+  `REQUIRE_SECOND_FACTOR=admins` und `PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR` ([Schutz abschalten](#schutz-aus)). Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
   lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
   Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
   nichts. Migration 0164 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker

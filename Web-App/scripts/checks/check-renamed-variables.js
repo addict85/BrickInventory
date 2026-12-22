@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /** `${A:-${B` where B is a default taken from another setting, not an old name. */
-const NOT_RENAMES = new Set(['TRUST_PROXY>PROXY_IP']);
+const NOT_RENAMES = new Set(['TRUST_PROXY>PROXY_IP', 'DATA_KEY_SECRET_FILE>SECRETS_DIR']);
 const FALLBACK = /\$\{([A-Z][A-Z0-9_]*):-\$\{([A-Z][A-Z0-9_]*)/g;
 const SETTING = /\bsetting ([A-Z][A-Z0-9_]*) ([A-Z][A-Z0-9_]*)\b/g;
 

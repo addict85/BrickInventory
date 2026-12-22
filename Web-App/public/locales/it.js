@@ -1610,7 +1610,8 @@ window.I18N_IT = {
   'shares.extend': 'Prolunga (90 giorni)',
   'shares.extended': 'Condivisione prolungata fino al {date}.',
   'shares.resend': 'Invia di nuovo',
-  'shares.resent': 'Nuovo link inviato a {email}; quello vecchio non funziona più.',
+  'shares.resent':
+    'Nuovo link inviato a {email}; quello vecchio non funziona più e i dispositivi collegati aprono il nuovo.',
   'shares.revoke': 'Revoca',
   'shares.revoke_title': 'Revocare la condivisione per {name}?',
   'shares.revoke_text':

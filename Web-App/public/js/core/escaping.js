@@ -69,15 +69,13 @@ const policy = tt?.createPolicy('app', {
     return s;
   },
 });
-/** Scripts only from our own origin: locale files, pdf.js's worker (also as blob:) and the offline start. @param {string} u */
+/** Scripts only from our own origin and as files: locale files, pdf.js's worker and the offline start.
+ * A blob: address would be script built from text, which the CSP's worker-src refuses as well. @param {string} u */
 function ownScript(u) {
   const url = new URL(u, globalThis.location?.href);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
   if (url.origin !== globalThis.location?.origin) return false;
-  return (
-    url.protocol === 'blob:' ||
-    url.pathname === '/sw.js' ||
-    /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname)
-  );
+  return url.pathname === '/sw.js' || /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname);
 }
 tt?.createPolicy('default', {
   createHTML: (/** @type {string} */ s) => {
