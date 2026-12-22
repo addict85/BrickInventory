@@ -33,6 +33,8 @@ dependencies {
     implementation(libs.androidx.material3.adaptive.navigation.suite)
     implementation(libs.androidx.material3.adaptive.layout)
     implementation(libs.bundles.camera)
+    // The scanners' engine without Google Play services (ZxingFrameReaders, distribution foss).
+    implementation(libs.zxing.core)
     implementation(libs.androidx.appcompat)
     implementation(libs.coil.network.core)
     // The step-up dialog asks the system's passkey picker itself (StepUpDialog).

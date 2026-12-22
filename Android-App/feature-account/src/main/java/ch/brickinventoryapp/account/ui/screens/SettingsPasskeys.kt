@@ -31,6 +31,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.PasskeysActions
 import ch.brickinventoryapp.model.domain.PasskeyView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
+import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -66,7 +67,8 @@ internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
                 for (p in state.passkeys) PasskeyRow(p) { actions.removePasskeyQuestion(p.id) }
             }
         }
-        if (state.available == true) {
+        val onDevice = LocalPasskeysOnDevice.current
+        if (state.available == true && onDevice) {
             val ctx = LocalContext.current
             val create = remember(ctx) { CredentialManagerCreate(ctx) }
             OutlinedButton(
@@ -81,7 +83,13 @@ internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
         }
         // Without a domain the server takes no passkey from the web app either.
         Text(
-            stringResource(if (state.available == false) R.string.passkeys_without_domain else R.string.passkeys_add_in_web),
+            stringResource(
+                when {
+                    state.available == false -> R.string.passkeys_without_domain
+                    !onDevice -> R.string.passkeys_device_needs_android14
+                    else -> R.string.passkeys_add_in_web
+                }
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.medium)

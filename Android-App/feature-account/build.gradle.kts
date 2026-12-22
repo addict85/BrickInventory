@@ -18,9 +18,8 @@ dependencies {
     implementation(project(":core-ui-shell"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
-    // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).
+    // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt); the Play provider is the app's.
     implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services)
     // The otpauth link as a QR code for an authenticator on a second device (screens/OtpauthQr.kt).
     implementation(libs.zxing.core)
 

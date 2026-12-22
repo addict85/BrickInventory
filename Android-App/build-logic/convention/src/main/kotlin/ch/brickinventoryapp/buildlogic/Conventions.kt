@@ -40,7 +40,10 @@ class AndroidLibraryConvention : Plugin<Project> {
     }
 }
 
-/** com.android.application with the same levels, targetSdk and detekt; version, signature and APK name (AppRelease.kt). */
+/**
+ * com.android.application with the same levels, targetSdk and detekt; version, signature and APK name (AppRelease.kt),
+ * distribution and license report (Distribution.kt, Licenses.kt).
+ */
 class AndroidApplicationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginFromCatalog("android.application")
@@ -51,6 +54,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         android.defaultConfig.minSdk = Sdk.minSdk
         android.defaultConfig.targetSdk = Sdk.targetSdk
         target.appRelease(android)
+        target.appDistribution(android)
         target.java17(android.compileOptions)
         target.guavaAtLeast()
         target.androidxAtLeast()

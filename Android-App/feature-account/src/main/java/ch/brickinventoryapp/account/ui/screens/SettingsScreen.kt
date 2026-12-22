@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -446,12 +447,14 @@ private fun ServerCard(
 
 /**
  * Who the app talks to (MASVS-PRIVACY): the same list as in `PLAYSTORE.md`. Below it the source link the AGPL asks
- * for (section 13); `source_url` is the one value a modified build changes to name its own code.
+ * for (section 13); `source_url` is the one value a modified build changes to name its own code. Then the licenses
+ * of the libraries the app ships, which their licenses ask to pass on.
  */
 @Composable
 private fun PrivacyCard() {
     val ctx = LocalContext.current
     val source = stringResource(R.string.source_url)
+    var licenses by rememberSaveable { mutableStateOf(false) }
     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
@@ -460,6 +463,16 @@ private fun PrivacyCard() {
             border = secondaryButtonRand(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
+        OutlinedButton(
+            onClick = { licenses = true },
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand(true),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(LICENSES_OPEN),
+        ) { Text(stringResource(R.string.licenses_open)) }
+    }
+    if (licenses) {
+        val libraries = remember { shippedLibraries(ctx) }
+        ThirdPartyLicensesDialog(libraries) { licenses = false }
     }
 }
 

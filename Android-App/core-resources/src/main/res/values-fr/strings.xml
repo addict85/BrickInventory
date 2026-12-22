@@ -1514,6 +1514,13 @@
     <string name="passkeys_added">Clé d’accès « %1$s » ajoutée</string>
     <string name="passkeys_add">Ajouter une clé d’accès</string>
     <string name="passkeys_without_domain">Les clés d’accès ne sont pas encore configurées sur ce serveur – adresse-toi à l’administrateur.</string>
+    <string name="passkeys_device_needs_android14">Dans cette version de l’app (sans les services Google Play), les clés d’accès nécessitent Android 14 ou plus récent. La connexion avec mot de passe et second facteur reste possible, tout comme les clés d’accès dans la web app.</string>
+    <string name="licenses_open">Licences open source</string>
+    <string name="licenses_title">Licences open source</string>
+    <string name="licenses_intro">BrickInventory est sous licence AGPL-3.0. L’app contient ces bibliothèques d’autres projets, chacune sous sa propre licence.</string>
+    <string name="licenses_missing">Cette compilation ne contient pas de liste des licences. Chaque version publiée en a une.</string>
+    <string name="licenses_project_page">Page du projet %1$s</string>
+    <string name="licenses_close">Fermer</string>
     <string name="data_delete_title">Vider la collection</string>
     <string name="data_delete_text">Tous tes sets, pièces et minifigurines saisies manuellement vont dans la corbeille. Tu peux les y restaurer pendant 30 jours.</string>
     <string name="data_delete_button">Supprimer toutes mes données…</string>
