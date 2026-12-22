@@ -130,7 +130,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js'), localeDir = path.join(WEB, 
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
       path.join(jsDir, path.basename(SHARE_OUT_REL)),
     );
-    for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
+    for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f), { force: true });
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }

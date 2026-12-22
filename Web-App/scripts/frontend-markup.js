@@ -190,7 +190,7 @@ function writeStyles(root = WEB) {
       written.add(rel);
     }
   for (const rel of filesUnder(path.join(root, 'css')).map(f => `css/${f}`))
-    if (!written.has(rel) && rel.endsWith('.css')) fs.rmSync(path.join(root, rel));
+    if (!written.has(rel) && rel.endsWith('.css')) fs.rmSync(path.join(root, rel), { force: true });
 }
 
 module.exports = { viewTemplates, partTemplates, allMarkup, assemblePage, styleSplit, writeStyles };

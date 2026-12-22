@@ -36,7 +36,8 @@ const relevant = relevantFor();
 
 /** @typedef {{ functionName: string, ranges: { startOffset: number }[] }} V8Function */
 /**
- * esbuild wraps every module a part's import() reaches in a function named after its path, and the
+ * esbuild wraps every module a part's import() reaches in a function named after its path (relative to the
+ * build's working folder: `public/js/…` or `generic/…`), and the
  * source map stretches that function over the whole original file. v8-to-istanbul lets the last
  * range over a line win, and V8 lists the wrapper after the module's functions: every function never
  * called counted as run. Applied first (after the bundle's own outer function), each function keeps
@@ -45,7 +46,7 @@ const relevant = relevantFor();
  */
 function wrappersFirst(functions) {
   const rank = (/** @type {V8Function} */ f) =>
-    f.ranges[0]?.startOffset === 0 ? 0 : /^public\/js\/.+\.js$/.test(f.functionName) ? 1 : 2;
+    f.ranges[0]?.startOffset === 0 ? 0 : /^(?:public\/js\/)?[\w./-]+\.js$/.test(f.functionName) ? 1 : 2;
   return [...functions].sort((a, b) => rank(a) - rank(b));
 }
 

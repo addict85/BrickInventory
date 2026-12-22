@@ -60,8 +60,8 @@ test('one selector the login page can use keeps the rule there', () => {
 });
 
 test('a media query splits by its rules, in source order', () => {
-  const b = split(`@media (max-width:640px){.lcard{a:1}.figs-grid{a:2}.lcard .x{a:3}}@keyframes spin{to{b:1}}`);
-  assert.match(b.boot, /@media \(max-width:640px\)\{\.lcard\{a:1\}\.lcard \.x\{a:3\}\}/);
+  const b = split(`@media (max-width:640px){.lcard{a:1}.figs-grid{a:2}.lcard .open{a:3}}@keyframes spin{to{b:1}}`);
+  assert.match(b.boot, /@media \(max-width:640px\)\{\.lcard\{a:1\}\.lcard \.open\{a:3\}\}/);
   assert.match(b.minifigs, /@media \(max-width:640px\)\{\.figs-grid\{a:2\}\}/);
   assert.match(b.boot, /@keyframes spin\{to\{b:1\}\}/);
 });
