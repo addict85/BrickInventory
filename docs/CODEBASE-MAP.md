@@ -128,7 +128,8 @@ checked by `moduleEdgesCheck` ([MODULES.md](../Android-App/docs/MODULES.md), Ger
 | --- | --- |
 | `app` | Navigation, Hilt entry, activity, widget |
 | `feature-login` | Sign in, server setup, QR pairing |
-| `feature-collection` | Gallery, set detail, wanted list, scanner, catalog |
+| `feature-collection` | Gallery, set detail, wanted list, scanner |
+| `feature-catalog` | Set catalog and catalog detail |
 | `feature-parts` | Loose parts, minifigures, manual entries, parts lists |
 | `feature-finances` | Values, vouchers, PDF viewer |
 | `feature-account` | Settings, own shares, admin monitoring |

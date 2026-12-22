@@ -68,7 +68,6 @@ object ModuleEdges {
      */
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
-        "feature-collection" to setOf("catalog"),
         "feature-account" to setOf("management"),
     )
 

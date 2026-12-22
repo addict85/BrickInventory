@@ -173,6 +173,7 @@ dependencies {
     implementation(project(":feature-login"))
     implementation(project(":feature-collection"))
     implementation(project(":feature-parts"))
+    implementation(project(":feature-catalog"))
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
     implementation(project(":feature-share"))
