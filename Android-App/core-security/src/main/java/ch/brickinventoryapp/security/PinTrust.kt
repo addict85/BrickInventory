@@ -55,7 +55,7 @@ public class PinTrust(
             override fun fitsPin() = rootPin != null && fitsToPin(certs, rootPin)
             override fun chain() = situation(certs, with)
             override fun leafPin() = pins.pin(sheetPinKey(host))
-            override fun announcedLeaves() = announcedLeaves(pins, host)
+            override fun announcedLeaves() = announcedLeavesOf(pins, host)
             override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
         }
         carryOut(decideTrust(facts), host) { with(foreignHosts) }
@@ -121,7 +121,7 @@ public class PinTrust(
             leaf = chain.firstOrNull()?.let(::spkiFingerprint),
             leafPin = { server?.let { pins.pin(sheetPinKey(it)) } },
             sameOperator = ::sameOperator,
-            announcedLeaves = { server?.let { announcedLeaves(pins, it) }.orEmpty() },
+            announcedLeaves = { server?.let { announcedLeavesOf(pins, it) }.orEmpty() },
         )
         carryOut(decision, null, system)
     }

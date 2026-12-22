@@ -57,7 +57,7 @@ public class AppPin(
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val derived = derive(pin, salt, iterations)
         file.parentFile?.mkdirs()
-        file.writeText(listOf(VERSION, b64(salt), iterations.toString(), sealWith(derived, CHECK)).joinToString(";"))
+        file.writeText(listOf(VERSION, b64(salt), iterations.toString(), sealWith(derived.copyOf(), CHECK)).joinToString(";"))
         key = derived
         try {
             store.rewrap()

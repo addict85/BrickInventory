@@ -16,7 +16,7 @@ import java.util.Base64
  *   A  the leaf-pin comparison in adoptAnnouncement() removed → red “an announcement over another leaf is ignored”
  *   B  the SPKI form check (isSpki) removed → red “a malformed announcement is ignored as a whole”
  *   C  MAX_ANNOUNCED raised past five → red “a malformed announcement …” (five values)
- *   D  announcedLeaves() without the split → red “an announcement over the pinned leaf is remembered”
+ *   D  announcedLeavesOf() without the split → red “an announcement over the pinned leaf is remembered”
  */
 class NextLeafAnnouncementTest {
 
@@ -40,7 +40,7 @@ class NextLeafAnnouncementTest {
     fun `an announcement over the pinned leaf is remembered`() {
         val pins = pins()
         assertTrue(adoptAnnouncement(pins, KEY, pinned, " $next , $reserve"))
-        assertEquals(setOf(next, reserve), announcedLeaves(pins, KEY))
+        assertEquals(setOf(next, reserve), announcedLeavesOf(pins, KEY))
         assertEquals("$next,$reserve", pins.map[announcedLeafKey(KEY)])
     }
 
@@ -50,7 +50,7 @@ class NextLeafAnnouncementTest {
         assertFalse(adoptAnnouncement(pins, KEY, next, next))
         assertFalse(adoptAnnouncement(Pins(), KEY, pinned, next))
         assertFalse(adoptAnnouncement(pins, KEY, null, next))
-        assertEquals(emptySet<String>(), announcedLeaves(pins, KEY))
+        assertEquals(emptySet<String>(), announcedLeavesOf(pins, KEY))
     }
 
     @Test
@@ -62,7 +62,7 @@ class NextLeafAnnouncementTest {
             assertFalse(header, adoptAnnouncement(pins, KEY, pinned, header))
         }
         assertFalse(adoptAnnouncement(pins, KEY, pinned, null))
-        assertEquals(emptySet<String>(), announcedLeaves(pins, KEY))
+        assertEquals(emptySet<String>(), announcedLeavesOf(pins, KEY))
     }
 
     @Test
@@ -70,7 +70,7 @@ class NextLeafAnnouncementTest {
         val pins = pins()
         adoptAnnouncement(pins, KEY, pinned, next)
         adoptAnnouncement(pins, KEY, pinned, reserve)
-        assertEquals(setOf(reserve), announcedLeaves(pins, KEY))
+        assertEquals(setOf(reserve), announcedLeavesOf(pins, KEY))
     }
 
     private companion object {

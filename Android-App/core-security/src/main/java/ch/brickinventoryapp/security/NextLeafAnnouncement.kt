@@ -14,7 +14,7 @@ private const val MAX_ANNOUNCED = 4
 private const val SPKI_BYTES = 32
 
 /** The announced leaf keys for [key]; empty without an announcement. */
-internal fun announcedLeaves(pins: PinStore, key: String): Set<String> =
+internal fun announcedLeavesOf(pins: PinStore, key: String): Set<String> =
     pins.pin(announcedLeafKey(key))?.split(',')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
 
 /**
