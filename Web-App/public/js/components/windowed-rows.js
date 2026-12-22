@@ -4,6 +4,7 @@
 // finds drawn rows), and print always gets every entry.
 import { insertHtml } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
+import { cappedRows, entriesInBand } from './window-band.js';
 
 /** Entries from which a list is windowed. */
 export const WINDOW_FROM = 150;
@@ -13,6 +14,8 @@ const BUFFER = 900;
 const FIRST = 40;
 /** A focused entry this close outside the band stays drawn; further away it would pin a huge range. */
 const KEEP_FOCUS = 200;
+/** Entries drawn at most, however tall the screen or small the rows: the list's share of the page stays bounded. */
+const MAX_DRAWN = 300;
 
 /**
  * @typedef {{
@@ -24,11 +27,12 @@ const KEEP_FOCUS = 200;
  *   estimate?: number,
  *   estimateFull?: number,
  *   inserted?: () => void,
+ *   onRange?: (first: number, last: number) => void,
  * }} WindowSpec
  * container: a tbody (rows) or a grid (tiles); `rowsOf` says how many elements entry i draws (default 1),
  * `fullWidth` marks a grid entry that spans a row of its own (a group header), `estimate` and
  * `estimateFull` the px per tile row and per full-width row before the first measurement, `inserted` runs
- * after new markup went in.
+ * after new markup went in, `onRange` with the first and last entry in view after every scroll step.
  */
 /**
  * @typedef {{
@@ -40,7 +44,7 @@ const KEEP_FOCUS = 200;
  * rowOf: the visual row of each entry; rowStart: the first entry of each row (and `count` at the end);
  * fullBefore: full-width rows before each row, so a row's offset is a sum of two products.
  */
-/** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean }} Windowed */
+/** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean, scrollToEntry: (i: number) => void, firstInView: () => number }} Windowed */
 
 const windowsState = viewState(() => ({
   /** @type {Set<Win>} */
@@ -286,13 +290,18 @@ function measure(w) {
   if (h - fullPx > 0 && rows > 0) w.unit = (h - fullPx) / rows;
 }
 
+/** Where the first row would stand on screen, from the first drawn entry. @param {Win} w */
+function originOf(w) {
+  const first = drawn(w)[0];
+  return first
+    ? first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop')) - offset(w, rowFrom(w, w.from))
+    : w.container.getBoundingClientRect().top;
+}
+
 /** Visual rows [u0, u1) the band needs, at least FIRST entries; out of view, the nearest end.
  * @param {Win} w */
 function wanted(w) {
-  const first = drawn(w)[0];
-  const origin = first
-    ? first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop')) - offset(w, rowFrom(w, w.from))
-    : w.container.getBoundingClientRect().top;
+  const origin = originOf(w);
   const { lo, hi } = visibleBand(w.container);
   const rows = rowCount(w);
   const clamp = (/** @type {number} */ u) => Math.min(rows, Math.max(0, u));
@@ -301,7 +310,30 @@ function wanted(w) {
   if (hi + BUFFER - origin < 0) u1 = u0;
   while (u1 < rows && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u1++;
   while (u0 > 0 && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u0--;
-  return keepFocus(w, u0, u1);
+  const band = keepFocus(w, u0, u1);
+  return cappedRows(w.rowStart, band.u0, band.u1, rowAt(w, (lo + hi) / 2 - origin), MAX_DRAWN);
+}
+
+/** The first and last entry the band shows, from the row offsets (no layout of undrawn rows needed).
+ * @param {Win} w @returns {[number, number]} */
+function inView(w) {
+  if (!active(w)) return entriesInBand(drawn(w), visibleBand(w.container));
+  const origin = originOf(w);
+  const { lo, hi } = visibleBand(w.container);
+  const top = rowAt(w, Math.max(0, lo - origin));
+  const bottom = rowAt(w, Math.max(0, hi - origin - 1));
+  const last = Math.min(w.count, /** @type {number} */ (w.rowStart[Math.min(rowCount(w), bottom + 1)])) - 1;
+  return [/** @type {number} */ (w.rowStart[top]) ?? 0, Math.max(0, last)];
+}
+
+/** Scrolls the page so entry i stands at the top of the band, below the sticky header. @param {Win} w @param {number} i */
+function scrollToEntry(w, i) {
+  const index = Math.max(0, Math.min(w.count - 1, i));
+  const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const el = active(w) ? null : w.container.querySelector(`[data-win="${index}"]`);
+  const top = el ? el.getBoundingClientRect().top : originOf(w) + offset(w, rowFrom(w, index));
+  window.scrollTo({ top: top + window.scrollY - header, behavior: 'instant' });
+  if (active(w)) update(w);
 }
 
 /** The row holding the focus is not taken away under the keyboard. @param {Win} w @param {number} u0 @param {number} u1 */
@@ -321,7 +353,11 @@ function update(w) {
     w.observer?.disconnect();
     return;
   }
-  if (!active(w) || windowsState.printing || !w.container.getClientRects().length) return;
+  if (windowsState.printing || !w.container.getClientRects().length) return;
+  if (!active(w)) {
+    if (w.spec.onRange) w.spec.onRange(...inView(w));
+    return;
+  }
   const c = columns(w);
   if (c !== w.cols) {
     // Another column count moves every tile: start over from the row holding the entry at the top.
@@ -333,6 +369,7 @@ function update(w) {
   measure(w);
   const { u0, u1 } = wanted(w);
   apply(w, /** @type {number} */ (w.rowStart[u0]), /** @type {number} */ (w.rowStart[u1]));
+  if (w.spec.onRange) w.spec.onRange(...inView(w));
 }
 
 /**
@@ -380,6 +417,8 @@ export function windowRows(spec) {
     grow: n => grow(w, n),
     showAll: () => showAll(w),
     connected: () => w.container.isConnected,
+    scrollToEntry: i => scrollToEntry(w, i),
+    firstInView: () => inView(w)[0],
   };
 }
 

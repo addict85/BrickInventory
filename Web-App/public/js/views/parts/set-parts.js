@@ -1,4 +1,4 @@
-import { detailRow, loadDisplay, rowsButton } from '../../components/components.js';
+import { detailRow, rowsButton } from '../../components/components.js';
 import { categoryName, colorName, locale, t, tRaw } from '../../../i18n.js';
 import { escHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
@@ -14,6 +14,7 @@ import { background } from '../../generic/error-capture.js';
 import { guestHides, isGuest } from '../../core/share-mode.js';
 import { mountView } from '../../generic/templates.js';
 import setItemTemplate from '../../../../views/gallery/set-item.html';
+import { frameLoading } from '../../components/view-frame.js';
 
 mountView(setItemTemplate);
 // Detail of parts and minifigs from sets: no market price, quantity from the inventories.
@@ -101,7 +102,7 @@ async function openSetItemDetail(type, id, colorId) {
   G('setitem-tit').textContent = id;
   G('setitem-sub').textContent = '';
   imgEl.hidden = true;
-  setHtml(bodyEl, loadDisplay('', { class: 'pad-1' }));
+  frameLoading(bodyEl, { class: 'pad-1' });
   modal.classList.add('open');
 
   // Pass the account scope along as everywhere: in a household, the sibling account's set belongs too.

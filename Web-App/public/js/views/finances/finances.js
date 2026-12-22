@@ -1,10 +1,10 @@
 // Finances: valuation, profit & loss, and the value development of the collection.
 import { subscribe } from '../../core/events.js';
-import { loadDisplay, listLoadError } from '../../components/components.js';
+import { listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { colorName, t, tRaw } from '../../../i18n.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { emptyState, reportHits, ico, G, queryAll, queryOne, setHtml } from '../../generic/dom.js';
+import { reportHits, ico, G, queryAll, queryOne, setHtml } from '../../generic/dom.js';
 import { WINDOW_FROM, windowRows } from '../../components/windowed-rows.js';
 import { hasCurve, onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
@@ -14,6 +14,7 @@ import { registerView } from '../../core/view-hooks.js';
 import { financeRequests, sumsFrom } from './finance-requests.js';
 import { mountView } from '../../generic/templates.js';
 import financesTemplate from '../../../../views/finances/finances.html';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 
 mountView(financesTemplate);
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
@@ -67,7 +68,7 @@ function setsTable(purchase, value, cur, withoutPrice) {
 /** Placeholder while loading; an existing table stays put. @returns {boolean} whether a table was already there */
 function financeLoading() {
   const hadTable = !!G('fin-tbl').querySelector('table');
-  if (!hadTable) setHtml(G('fin-tbl'), loadDisplay(tRaw('finance.fetch_prices')));
+  if (!hadTable) frameLoading(G('fin-tbl'), { label: tRaw('finance.fetch_prices') });
   G('fin-sum').hidden = false;
   if (!G('fin-sum').dataset.loaded) {
     G('fin-sum').setAttribute('aria-busy', 'true');
@@ -75,7 +76,7 @@ function financeLoading() {
   }
   // A previous error does not linger while reloading.
   const chart = G('portfolio-chart');
-  if (chart?.querySelector('.error-state')) setHtml(chart, loadDisplay(tRaw('common.loading'), { small: true }));
+  if (chart?.querySelector('.error-state')) frameLoading(chart, { kind: 'area' });
   return hadTable;
 }
 
@@ -86,7 +87,7 @@ function financeFailed(d, hadTable) {
   const inBox = !hadTable && !hasCurve();
   const target = G(inBox ? 'portfolio-chart' : 'fin-tbl');
   const title = tRaw('finance.error_title');
-  if (!listLoadError(target, d, { again: 'loadFinance', keep: hadTable, title: title })) return false;
+  if (!frameFailed(target, d, { again: 'loadFinance', keep: hadTable, title: title })) return false;
   if (inBox) {
     setHtml(G('fin-tbl'), '');
     // loadPortfolioChart() frees them again as soon as a history is there.
@@ -135,15 +136,12 @@ async function loadFinance() {
   G('fin-more').hidden = empty;
   // Nothing recorded: an empty state instead of tables reporting "price missing" five times over.
   if (empty) {
-    setHtml(
-      G('fin-tbl'),
-      emptyState({
-        ico: 'finances',
-        title: tRaw('finance.empty'),
-        text: tRaw('finance.empty_text'),
-        button: { text: tRaw('gallery.add.title'), click: 'openCapture', arg: 'set' },
-      }),
-    );
+    frameEmpty(G('fin-tbl'), {
+      ico: 'finances',
+      title: tRaw('finance.empty'),
+      text: tRaw('finance.empty_text'),
+      button: { text: tRaw('gallery.add.title'), click: 'openCapture', arg: 'set' },
+    });
     return;
   }
   // If the price is missing for most sets, that's an outage, not an isolated case: neutral instead of red.

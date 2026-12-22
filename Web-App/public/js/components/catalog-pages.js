@@ -13,6 +13,9 @@ import { viewState } from '../core/view-state.js';
 export const CAT_LIMIT = 60;
 /** Each page holds database connections on the server; two at a time keep up with scrolling. */
 const PAGES_AT_ONCE = 2;
+/** Loaded pages kept besides the first (which measures the placeholders): with it at most 300 tiles stay
+ * drawn, however far the list was scrolled; a page farther away turns back into its placeholder. */
+const PAGES_KEPT = 4;
 
 const pagesState = viewState(() => ({
   pageCount: 0,
@@ -127,6 +130,26 @@ function _loadVisiblePages(immediately) {
   else pagesState.loadTimer = setTimeout(tun, 150);
 }
 
+/** The loaded pages farthest from the screen go back to placeholders of their measured height. */
+function _releaseFarPages() {
+  const middle = window.scrollY + window.innerHeight / 2;
+  const distance = (/** @type {{ top: number, bottom: number }} */ b) => Math.max(0, b.top - middle, middle - b.bottom);
+  const far = pagesState.blockStates
+    .filter(b => b.page !== 1 && pagesState.loadedPages.has(b.page))
+    .sort((a, b) => distance(b) - distance(a));
+  while (far.length > PAGES_KEPT) {
+    const b = /** @type {{ page: number, top: number, bottom: number }} */ (far.shift());
+    const block = queryOne(`#catalog-grid .cat-page[data-page="${b.page}"]`);
+    if (!block || block.contains(document.activeElement)) continue;
+    block.dataset.count = String(block.childElementCount);
+    block.replaceChildren();
+    block.classList.remove('sgrid');
+    block.classList.add('cat-page-ph');
+    block.style.height = `${Math.round(b.bottom - b.top)}px`;
+    pagesState.loadedPages.delete(b.page);
+  }
+}
+
 function _startQueued() {
   while (pagesState.pagesInFlight < PAGES_AT_ONCE && pagesState.queue.length) {
     const page = pagesState.queue.shift();
@@ -213,6 +236,7 @@ async function loadPage(page) {
     // for the next scroll pause instead of being asked again right away.
     if (filled) {
       _measureBlocks();
+      _releaseFarPages();
       _loadVisiblePages(true);
     } else _startQueued();
   }

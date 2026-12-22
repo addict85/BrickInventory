@@ -13,6 +13,7 @@ import { deleteRestorable } from '../../components/deletion.js';
 import { gallerySets } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
 import { registerView } from '../../core/view-hooks.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Settings, price alerts section: overview, change threshold, delete, CSV import.
 
 /** A price alert created directly from the overview, without going via the set. */
@@ -56,11 +57,13 @@ async function loadAlertOverview() {
       suggestions,
       gallerySets.map(x => html`<option value="${x.set_number}">${x.name || ''}</option>`),
     );
+  if (!el.childElementCount) frameLoading(el, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/alerts');
-  if (!d?.success) return;
+  if (frameFailed(el, d, { again: 'loadAlertOverview', keep: !el.querySelector('.load-skeleton, .skeleton-list') }))
+    return;
   const alerts = d.alerts || [];
   if (!alerts.length) {
-    setHtml(el, html`<p class="text-mut">${tRaw('alerts.empty')}</p>`);
+    frameEmpty(el, { ico: 'alert', titleKey: 'alerts.empty', compact: true });
     return;
   }
   setHtml(
@@ -184,6 +187,7 @@ async function importAlertsCsv() {
 
 // Names below are registry-exposed (index.html/connection.js/tests) — kept unchanged.
 registerActions({
+  loadAlertOverview,
   createAlert,
   changeAlertThreshold,
   importAlertsCsv,

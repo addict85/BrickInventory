@@ -2,43 +2,41 @@
 // CSV import — both lists share filter and empty state.
 import { stored } from '../../core/storage.js';
 import { subscribe } from '../../core/events.js';
-import {
-  loadDisplay,
-  skeletonTiles,
-  listLoadError,
-  condBadges,
-  ownerBadges,
-  tileName,
-  tileOpen,
-} from '../../components/components.js';
-import { registerActions, genuine } from '../../core/registry.js';
-import { colorName, partName, partSearch, t, tRaw } from '../../../i18n.js';
-import { escHex, html } from '../../core/escaping.js';
+import { registerActions } from '../../core/registry.js';
+import { partSearch, tRaw } from '../../../i18n.js';
+import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
-import { imageTag, imgUrl, placeholderContent, thumbUrl } from '../../generic/images.js';
-import { G, reportHits, TRASH_ICON_SVG, setHtml, atPhoneSwitch } from '../../generic/dom.js';
-import { fmtN } from '../../generic/format.js';
-import { addScopeParam, addLocationParam, scopeQuery } from '../../components/account-filter.js';
-import { accountCurrency } from '../../core/state.js';
-import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
+import { G, reportHits, setHtml, atPhoneSwitch } from '../../generic/dom.js';
+import { addScopeParam, addLocationParam } from '../../components/account-filter.js';
+import { tablesView } from '../../components/manual-items.js';
 import { registerView } from '../../core/view-hooks.js';
 import {
   clearPartsFilter,
   showPartsChips,
   loadPartsFilters,
-  drawPartsFilter,
-  partFitsToFilter,
   partsFilter,
   partsEmpty,
   reconcilePartsEmpty,
 } from '../../components/parts-filter.js';
-import { colorGroups, loadPartsStats, observeImages, partsCard, partsTableRow } from '../../components/parts-cards.js';
+import {
+  colorGroups,
+  groupHead,
+  loadPartsStats,
+  observeImages,
+  partsCard,
+  partsTableRow,
+} from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { isGuest } from '../../core/share-mode.js';
+import { showListPosition } from '../../components/list-position.js';
+import { watchListEnd } from '../../components/list-end.js';
+import { loadManualParts, renderManualParts } from './manual-parts.js';
+import { jumpToColor, offerColorJump } from './parts-jump.js';
 import { mountView } from '../../generic/templates.js';
 import partsTemplate from '../../../../views/parts/parts.html';
+import { frameFailed, frameLoading } from '../../components/view-frame.js';
 
 mountView(partsTemplate);
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
@@ -73,35 +71,41 @@ function resetPartsFilter() {
   else partsFilterChanged();
 }
 
-// Paged instead of the whole wall (20 MB of nodes per tab switch); a color across a page boundary
-// continues its group instead of starting a second one.
+// Paged by the server's cursor instead of the whole wall (20 MB of nodes per tab switch); a color across a
+// page boundary continues its group instead of starting a second one. A share's guest pages by number.
 
 const PARTS_PAGE_SIZE = 100;
+/** The server's largest page: a reload that keeps the reader's place fetches what was loaded in few steps. */
+const PARTS_RESTORE_PAGE = 500;
 const partsState = viewState(() => ({
-  page: 0, // most recently loaded page
-  total: 0, // total number of groups according to the server
-  shown: 0, // groups already rendered
+  page: 0, // most recently loaded page (a guest's paging)
+  /** The next page's cursor: '' before the first, null after the last. @type {string | null} */
+  cursor: /** @type {string | null} */ (''),
+  total: 0, // total number of parts according to the server
+  shown: 0, // parts already rendered
   loading: false,
   done: false,
-  /** Without IntersectionObserver the listener hangs on the window, once per page. */
-  scrollBound: false,
-  /** @type {IntersectionObserver | null} */
-  observer: null,
   /** The list's entries so far (colour headers and parts), and its drawn part (components/windowed-rows.js).
    * @type {PartsEntry[]} */
   entries: [],
+  /** Parts before each entry, for the position «120–180 of 20,000» (heads count no part). @type {number[]} */
+  partsBefore: [],
   /** The header of the newest colour group: the next page may continue it. @type {GroupHead | null} */
   lastHead: null,
   /** @type {import('../../components/windowed-rows.js').Windowed | null} */
   window: null,
+  /** The first entry in view, kept while scrolling: a reopened tab or a reload returns there. */
+  anchor: 0,
+  /** The stock changed while the tab was hidden: its next opening loads afresh instead of keeping the list. */
+  stale: true,
 }));
 const partsGuard = loadGuard();
 
 /**
- * Filter and mode parameters for a page query.
- * @param {number} page
+ * Filter and mode parameters for a page query: after the cursor, or a guest's page number.
+ * @param {number} [size]
  */
-function partsParams(page) {
+function partsParams(size = PARTS_PAGE_SIZE) {
   const p = new URLSearchParams();
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
@@ -116,47 +120,80 @@ function partsParams(page) {
   // in_sets is opt-in on the server (costs about 155 ms and 2 MB at 380 sets). Only the table view has
   // a column for it, the tile does not.
   if (tablesView('parts-view')) p.set('with_sets', '1');
-  p.set('page', String(page));
-  p.set('page_size', String(PARTS_PAGE_SIZE));
+  if (isGuest()) p.set('page', String(partsState.page + 1));
+  else p.set('cursor', partsState.cursor ?? '');
+  p.set('page_size', String(size));
   addScopeParam(p, 'parts');
   addLocationParam(p, 'parts');
   return p;
 }
 
-/** Complete rebuild — on every filter, search or mode change. */
-async function loadPartsData() {
+/**
+ * Complete rebuild — on every filter, search or mode change. `keepPlace`: the stock changed under the
+ * reader; as many parts as were loaded come back, and the list returns to the entry that was at the top.
+ * @param {{ keepPlace?: boolean }} [o]
+ */
+async function loadPartsData(o = {}) {
   showPartsChips();
   partsGuard.start();
+  const loaded = o.keepPlace ? partsState.shown : 0;
+  const anchorKey = o.keepPlace ? entryKey(partsState.entries[partsState.anchor]) : '';
   partsState.page = 0;
+  partsState.cursor = '';
   partsState.shown = 0;
   partsState.total = 0;
   partsState.done = false;
   partsState.loading = false;
   partsState.entries = [];
+  partsState.partsBefore = [];
   partsState.lastHead = null;
   partsState.window = null;
+  partsState.stale = false;
   partsEmpty.sets = null;
 
-  const main = G('parts-main');
-  setHtml(main, skeletonTiles(12, tRaw('parts.loading'), 'part'));
-  await loadPartsPage(true);
+  if (!loaded) frameLoading(G('parts-main'), { kind: 'part-tiles', count: 12, label: tRaw('parts.loading') });
+  const gen = partsGuard.current();
+  await loadPartsPage(true, loaded > PARTS_PAGE_SIZE ? restorePage() : PARTS_PAGE_SIZE);
+  // Stops when a page brings nothing new (an error, or the sentinel loading the same page meanwhile).
+  for (let before = -1; loaded && !partsState.done && partsState.shown < loaded && partsGuard.isCurrent(gen); ) {
+    if (partsState.shown === before) break;
+    before = partsState.shown;
+    await loadPartsPage(false, restorePage());
+  }
+  if (anchorKey) returnToEntry(partsState.entries.findIndex(e => entryKey(e) === anchorKey));
+}
+
+/** A guest's pages are numbered, so their size never changes within one list. */
+const restorePage = () => (isGuest() ? PARTS_PAGE_SIZE : PARTS_RESTORE_PAGE);
+
+/** A part's identity across reloads, a colour header's by its colour. @param {PartsEntry | undefined} e */
+function entryKey(e) {
+  if (!e) return '';
+  return e.head ? `head|${e.head.color}` : `${e.part.part_number}|${e.part.color_id}|${e.part.is_spare ? 1 : 0}`;
+}
+
+/** @param {number} i */
+function returnToEntry(i) {
+  if (i < 0) return;
+  requestAnimationFrame(() => partsState.window?.scrollToEntry(i));
 }
 
 /**
  * Fetch and append the next page.
  * @param {boolean} isFirst
+ * @param {number} [size]
  */
-async function loadPartsPage(isFirst) {
+async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
   if (partsState.loading || partsState.done) return;
   partsState.loading = true;
   const page = partsState.page + 1;
 
   const d = await partsGuard.whenCurrent(
-    api('GET', `/v2/parts?${partsParams(page)}`, null, { signal: partsGuard.signal() }),
+    api('GET', `/v2/parts?${partsParams(size)}`, null, { signal: partsGuard.signal() }),
   );
   // A newer load owns `loading` now: freeing it here let the sentinel fetch page 1 a second time.
   if (d === undefined) return;
-  if (listLoadError(G('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
+  if (frameFailed(G('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
     partsState.loading = false;
     return;
   }
@@ -164,6 +201,7 @@ async function loadPartsPage(isFirst) {
   const parts = d.parts || [];
   partsState.total = d.total ?? partsState.total;
   partsState.page = page;
+  if (!isGuest()) partsState.cursor = d.next_cursor ?? null;
 
   if (isFirst && !parts.length) {
     partsEmpty.sets = true;
@@ -171,6 +209,7 @@ async function loadPartsPage(isFirst) {
     partsState.done = true;
     partsState.loading = false;
     updatePartsSentinel();
+    showJumpChoices();
     return;
   }
 
@@ -185,10 +224,12 @@ async function loadPartsPage(isFirst) {
   appendParts(parts);
 
   partsState.shown += parts.length;
-  // Done when everything is there or the server delivers less than a full page.
-  if (parts.length < PARTS_PAGE_SIZE || (partsState.total && partsState.shown >= partsState.total))
-    partsState.done = true;
+  // Done after the last cursor page, or (a guest) when everything is there or a page comes short.
+  partsState.done = isGuest()
+    ? parts.length < size || (!!partsState.total && partsState.shown >= partsState.total)
+    : partsState.cursor === null;
   updatePartsSentinel();
+  showJumpChoices();
   partsState.loading = false;
 
   // If the first page does not fill the screen, there would be no scroll event and the sentinel would stay
@@ -211,16 +252,6 @@ function preparePartsShell() {
   bindPartsSentinel();
 }
 
-/** A colour header: a row of its own in the one grid of all parts (a grid per colour made twelve parts in
- * twelve colours twelve almost empty grids). @param {GroupHead} g */
-function groupHead(g) {
-  return html`<div class="group-hd" data-group="${g.id}">
-    <div class="color-dot large" data-color-hex="${escHex(g.hex, 'var(--s300)')}"></div>
-    <span class="group-title">${g.color ? colorName(g.color) : tRaw('parts.color_unknown')}</span>
-    <span class="group-sub">${tRaw('parts.group_types', { n: g.n })}</span>
-  </div>`;
-}
-
 /**
  * Append a page to the existing display. Grouped by colour, a header joins the entries before its parts;
  * a colour that continues from the last page raises that header's count instead.
@@ -231,6 +262,7 @@ function appendParts(parts) {
   const list = G('parts-main').querySelector(table ? 'tbody.parts-body' : '.parts-list');
   if (!(list instanceof HTMLElement)) return;
   const entries = partsState.entries;
+  const from = entries.length;
   if (table || G('parts-order').value !== 'color') entries.push(...parts.map(part => ({ part })));
   else
     for (const g of colorGroups(parts)) {
@@ -245,6 +277,7 @@ function appendParts(parts) {
       }
       entries.push(...g.parts.map(part => ({ part })));
     }
+  countParts(from);
   if (partsState.window?.connected()) partsState.window.grow(entries.length);
   else
     partsState.window = windowRows({
@@ -256,7 +289,49 @@ function appendParts(parts) {
       estimate: table ? 70 : 230,
       estimateFull: 60,
       inserted: () => observeImages(list),
+      onRange: partsInView,
     });
+}
+
+/** Parts before each new entry from `from` on, for partsInView(). @param {number} from */
+function countParts(from) {
+  const { entries, partsBefore } = partsState;
+  let n = from ? (partsBefore[from - 1] ?? 0) + (entries[from - 1]?.part ? 1 : 0) : 0;
+  for (let i = from; i < entries.length; i++) {
+    partsBefore.push(n);
+    if (entries[i]?.part) n++;
+  }
+}
+
+/** The parts in view as «120–180 of 20,000», counted over the whole list, not the loaded part.
+ * @param {number} first @param {number} last entries; last < first: none in view */
+function partsInView(first, last) {
+  if (!G('tab-parts')?.classList.contains('active')) return;
+  partsState.anchor = Math.max(0, first);
+  const before = partsState.partsBefore;
+  const a = (before[first] ?? 0) + 1;
+  const b = (before[last] ?? 0) + (partsState.entries[last]?.part ? 1 : 0);
+  showListPosition('parts-position', a - 1, b - 1, Math.max(partsState.total, partsState.shown));
+}
+
+/** The colour choice of the jump, when the list has colour groups. */
+function showJumpChoices() {
+  offerColorJump(G('parts-order').value === 'color' && !partsFilter.color && partsState.entries.length > 0);
+}
+
+/** Scrolls to a colour's first entry; pages not loaded yet follow first. @this {HTMLSelectElement} */
+async function jumpToPartsColor() {
+  const gen = partsGuard.current();
+  await jumpToColor(this, {
+    entries: () => partsState.entries,
+    more: () => {
+      if (partsState.done || !partsGuard.isCurrent(gen)) return null;
+      // A page already on its way: wait for it instead of asking again (and spinning without a pause).
+      if (partsState.loading) return new Promise(r => setTimeout(r, 50));
+      return loadPartsPage(false, restorePage());
+    },
+    show: i => partsState.window?.scrollToEntry(i),
+  });
 }
 
 /** Loading hint or final row below the list. */
@@ -271,34 +346,12 @@ function updatePartsSentinel() {
         : '',
     );
   } else {
-    setHtml(s, loadDisplay('', { class: 'pad-1' }));
+    frameLoading(s, { class: 'pad-1' });
   }
 }
 
 function bindPartsSentinel() {
-  const s = G('parts-sentinel');
-  if (!s) return;
-  if (typeof IntersectionObserver !== 'undefined') {
-    if (partsState.observer) partsState.observer.disconnect();
-    partsState.observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(e => e.isIntersecting)) maybeLoadMoreParts();
-      },
-      { rootMargin: '600px' }, // Lead time, so that loading happens before becoming visible
-    );
-    partsState.observer.observe(s);
-  } else if (!partsState.scrollBound) {
-    // Fallback for browsers without IntersectionObserver
-    partsState.scrollBound = true;
-    window.addEventListener(
-      'scroll',
-      () => {
-        const el = G('parts-sentinel');
-        if (el && el.getBoundingClientRect().top < window.innerHeight + 600) maybeLoadMoreParts();
-      },
-      { passive: true },
-    );
-  }
+  watchListEnd(G('parts-sentinel'), maybeLoadMoreParts);
 }
 
 function maybeLoadMoreParts() {
@@ -321,7 +374,7 @@ G('parts-search').addEventListener('input', () => {
   clearTimeout(G('parts-search')._t);
   G('parts-search')._t = setTimeout(partsFilterChanged, 350);
 });
-G('parts-spare').addEventListener('change', loadPartsData);
+G('parts-spare').addEventListener('change', () => loadPartsData());
 // The order is a preference, not a filter: it stays in the browser.
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
@@ -347,90 +400,14 @@ atPhoneSwitch(() => {
   if (G('parts-view').value === 'table') partsViewChanged();
 });
 
-// ── MANUAL PARTS ─────────────────────────────────────────────────────────────
-
-async function loadManualParts() {
-  const [d, v] = await Promise.all([
-    api('GET', `/v2/parts/manual${manualQuery('parts', 'parts-search')}`),
-    // The same filter as the list, or counter and sum would come from different scopes.
-    api('GET', `/v2/finance/parts-valuation${scopeQuery('parts')}`),
-  ]);
-  if (!d.success) return;
-  setManualParts(d.parts || []);
-  renderManualParts();
-  if (v.success) {
-    if (G('mp-count')) G('mp-count').textContent = String(d.parts.length);
-    if (G('mp-qty')) G('mp-qty').textContent = String(d.parts.reduce((s, p) => s + (p.quantity || 0), 0));
-    if (G('mp-val')) G('mp-val').textContent = fmtN(v.value_total, v.currency || accountCurrency);
-  }
-}
-
-function renderManualParts() {
-  const el = G('manual-parts-list');
-  drawPartsFilter();
-  const parts = manualParts().filter(partFitsToFilter);
-  reconcilePartsEmpty(!parts.length);
-  if (G('manual-parts-n'))
-    G('manual-parts-n').textContent = parts.length ? tRaw('parts.group_types', { n: parts.length }) : '';
-  if (!parts.length) {
-    el.replaceChildren();
-    return;
-  }
-  if (tablesView('parts-view')) {
-    setHtml(el, manualTable(parts, 'part'));
-    if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(el.querySelector('table'));
-    return;
-  }
-  setHtml(
-    el,
-    html`<div class="man-grid">
-    ${parts.map(manualPartTile)}
-  </div>`,
-  );
-}
-
-/** One captured part as a tile; a share's guest gets it without the delete corner and its key.
- * @param {ReturnType<typeof manualParts>[number]} p */
-function manualPartTile(p) {
-  // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
-  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-  const img = imgSrc
-    ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
-    : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
-  const colorRow = p.color_name
-    ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
-    : '';
-  // As for the minifigures: weighted by quantity over the acquisitions.
-  const partPrice = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
-  // Unit price as in the finances with "each"; next to "×{n}" the bare amount would read as a sum.
-  const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
-  const condBadge = condBadges(p);
-  const k = tileName();
-  const open = tileOpen({
-    click: 'openManDetail',
-    args: ['part', p.part_number, p.color_id || 0],
-    k,
-    label: partName(p.part_name) || '—',
-    prefix: p.bl_part_number || p.part_number,
-    ...(isGuest() ? {} : { shortcut: 'Delete' }),
-  });
-  return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
-    ${img}
-    <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
-    <div class="man-tile-name">${open}</div>
-    ${colorRow}
-    <div class="tile-more"${k.part(0)}>
-    <div class="tag-row">
-      <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
-    </div>
-    <div class="price man-price">${priceStr}</div>
-    </div>
-    ${isGuest() ? '' : html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualPartStop"${genuine()} data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}" aria-label="${tRaw('tile.delete_named', { name: p.bl_part_number || p.part_number })}">${TRASH_ICON_SVG}</button></div>`}
-  </div>`;
-}
-
+// Changed under the open list (a detail dialog above it): the list reloads where the reader is. A hidden
+// tab only notes it and loads afresh with its next opening.
 subscribe('stockChanged', () => {
-  loadParts();
+  if (!G('tab-parts')?.classList.contains('active')) {
+    partsState.stale = true;
+    return;
+  }
+  Promise.all([loadPartsStats(), loadPartsFilters()]).then(() => loadPartsData({ keepPlace: true }));
   loadManualParts();
 });
 subscribe('loadParts', () => loadParts());
@@ -441,6 +418,7 @@ registerActions({
   setCatFilter,
   setColorFilter,
   clearPartsFilter,
+  jumpToPartsColor,
 });
 
 /** Both lists; a filter change reloads only these, not the color list part-add.js adds to 'open'. */
@@ -449,6 +427,15 @@ function loadBothLists() {
   loadManualParts();
 }
 
-registerView('parts', { open: loadBothLists, reload: loadBothLists, reset: resetPartsFilter });
+/** Back on the tab with nothing changed: the list stays as it was, and so does the reader's place. */
+function openParts() {
+  if (!partsState.stale && partsState.window?.connected()) {
+    returnToEntry(partsState.anchor);
+    return;
+  }
+  loadBothLists();
+}
+
+registerView('parts', { open: openParts, reload: loadBothLists, reset: resetPartsFilter });
 
 subscribe('manualPartsChanged', () => loadManualParts());

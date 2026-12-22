@@ -7,12 +7,14 @@ import { adoptStaticMarkup } from '../core/static-markup.js';
 import { loggedInAccount } from '../core/state.js';
 import { fillCurrencySelects } from './currencies.js';
 import { G, setHtml } from './dom.js';
+import { drawPageHeads } from './page-head.js';
 
 /**
  * What every mounted piece needs before anyone sees it: trusted, translated, pickers filled.
  * @param {HTMLElement} root
  */
 function prepare(root) {
+  drawPageHeads(root);
   adoptStaticMarkup(root);
   translateWithin(root);
   fillCurrencySelects(root);

@@ -1,6 +1,5 @@
 // The catalog: search sets, show details and add them to the collection.
 import { subscribe } from '../../core/events.js';
-import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { locale, tRaw } from '../../../i18n.js';
@@ -15,6 +14,7 @@ import { viewState } from '../../core/view-state.js';
 import { CAT_LIMIT, resetPages, watchPages } from '../../components/catalog-pages.js';
 import { mountView } from '../../generic/templates.js';
 import catalogTemplate from '../../../../views/catalog/catalog.html';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 
 mountView(catalogTemplate);
 
@@ -42,6 +42,9 @@ const catalogState = viewState(() => ({
   yearDistribution: [],
   /** Filter of the loaded year distribution: it does not change when re-entering the tab. */
   yearDistributionFor: '',
+  /** The server's cursor for a page, once the page before it answered: scrolling on follows it, a jump
+   * to a page nobody reached yet asks by number. @type {Map<number, string>} */
+  cursors: /** @type {Map<number, string>} */ (new Map()),
 }));
 
 /** Opened again, the current page reloads too: owned badges are then right after gallery changes.
@@ -165,6 +168,7 @@ function _syncYearUI() {
 }
 
 /**
+ * After the cursor where the page before it named one, else by number (the first page starts the cursor).
  * @param {number} page
  */
 function _catQuery(page) {
@@ -174,9 +178,16 @@ function _catQuery(page) {
   if (_catState.yearFrom) p.set('year_from', _catState.yearFrom);
   if (_catState.yearTo) p.set('year_to', _catState.yearTo);
   p.set('sort', _catState.sort);
-  p.set('page', String(page));
-  p.set('page_size', '60');
+  const cursor = page === 1 ? '' : catalogState.cursors.get(page);
+  if (cursor === undefined) p.set('page', String(page));
+  else p.set('cursor', cursor);
+  p.set('page_size', String(CAT_LIMIT));
   return p.toString();
+}
+
+/** Remembers the cursor of the page after `page`. @param {number} page @param {{ next_cursor?: string | null }} d */
+function _keepCursor(page, d) {
+  if (d.next_cursor) catalogState.cursors.set(page + 1, d.next_cursor);
 }
 
 /** One empty block per page instead of placeholder tiles (25,000 elements); its height from the first page. */
@@ -197,13 +208,15 @@ async function loadCatalogSets() {
   loadCatalog.start();
   resetPages();
   const grid = G('catalog-grid');
-  setHtml(grid, skeletonTiles(8, tRaw('catalog.loading')));
+  frameLoading(grid, { kind: 'tiles', count: 8, label: tRaw('catalog.loading') });
   _catState.page = 1;
+  catalogState.cursors = new Map();
   const d = await loadCatalog.whenCurrent(
     api('GET', `/v2/catalog/sets?${_catQuery(1)}`, null, { signal: loadCatalog.signal() }),
   );
   if (d === undefined) return;
-  if (listLoadError(grid, d, { again: 'loadCatalogSets' })) return;
+  _keepCursor(1, d);
+  if (frameFailed(grid, d, { again: 'loadCatalogSets' })) return;
 
   catalogState.total = d.total || 0;
   catalogState.pageCount = Math.max(1, Math.ceil(catalogState.total / CAT_LIMIT));
@@ -218,7 +231,7 @@ async function loadCatalogSets() {
   );
 
   if (!catalogState.items.length) {
-    setHtml(grid, catalogEmptyState(!!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo)));
+    frameEmpty(grid, catalogEmptyState(!!(_catState.q || _catState.theme || _catState.yearFrom || _catState.yearTo)));
     setScrollLabel(null);
     return;
   }
@@ -228,9 +241,12 @@ async function loadCatalogSets() {
   watchPages(
     catalogState.pageCount,
     page =>
-      loadCatalog.whenCurrent(
-        api('GET', `/v2/catalog/sets?${_catQuery(page)}`, null, { signal: loadCatalog.signal() }),
-      ),
+      loadCatalog
+        .whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`, null, { signal: loadCatalog.signal() }))
+        .then(r => {
+          if (r?.success) _keepCursor(page, r);
+          return r;
+        }),
     sets => {
       catalogState.items = catalogState.items.concat(sets);
     },

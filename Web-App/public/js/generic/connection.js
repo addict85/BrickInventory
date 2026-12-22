@@ -179,6 +179,7 @@ export const WRITING_ACTIONS = new Set([
 // setupNext only reports "done" in the last step; before that it only pages.
 /** @internal the offline test checks every registered handler against both lists */
 export const READING_ACTIONS = new Set([
+  'jumpToPartsColor',
   'chooseView',
   'userMenu',
   'blurOnEnter',

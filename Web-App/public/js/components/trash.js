@@ -7,6 +7,7 @@ import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { confirmDelete, withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
+import { frameEmpty, frameFailed } from './view-frame.js';
 
 // Trash: the server keeps a snapshot on deletion (src/inventory/trash/trash.ts); shown, restored or removed here.
 
@@ -55,17 +56,10 @@ export async function loadTrash(focusAfter) {
     : -1;
   const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
   const empty = G('trash-empty');
-  if (!d?.success) {
-    setHtml(list, html`<div class="voucher-empty">${tRaw('trash.load_error')}</div>`);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadTrash', title: tRaw('trash.load_error') })) return;
   const entries = d.entries || [];
-  setHtml(
-    list,
-    entries.length
-      ? joinHtml(entries.map(e => row(e, accounts)))
-      : html`<div class="voucher-empty" tabindex="-1">${tRaw('trash.empty')}</div>`,
-  );
+  if (entries.length) setHtml(list, joinHtml(entries.map(e => row(e, accounts))));
+  else frameEmpty(list, { ico: 'delete', titleKey: 'trash.empty', compact: true });
   if (empty) empty.hidden = !entries.length;
   if (before < 0) return;
   const rows = list.querySelectorAll('.pk-row');
@@ -180,4 +174,4 @@ export function deletedWithUndo(message, response, after, focus) {
   if (el && ids.length) el.dataset.trash = ids.join(',');
 }
 
-registerActions({ restoreFromTrash, deleteFromTrashPermanently, emptyTrash });
+registerActions({ loadTrash: () => loadTrash(), restoreFromTrash, deleteFromTrashPermanently, emptyTrash });
