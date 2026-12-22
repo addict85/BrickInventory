@@ -7,7 +7,7 @@
  *
  * Counter-checks (planned, verify in test phase):
  *   A  in dialogs.js the focus return on closing removed → red: “add a set”, “edit a part” (focus on body)
- *   B  the Ctrl+Z listener in messages.js removed → red: “delete and undo” (the set stays deleted)
+ *   B  the Ctrl+Z listener in deletion.js removed → red: “delete and undo” (the set stays deleted)
  *   C  tabindex="1" on #add-price → red: “add a set” (the order jumps back inside the dialog)
  *   D  the Delete shortcut in actions.js (cornerShortcut) removed → red: “delete and undo” (nothing deleted)
  *   E  #csv-file back to display:none → red: “import a CSV” (the file field is not reachable by Tab)

@@ -14,6 +14,3 @@ export function clearOfflineData() {
   if (typeof caches === 'undefined') return Promise.resolve(false);
   return caches.delete(DATA_CACHE).catch(() => false);
 }
-
-/** Answers the worker gave from its copy carry this header: the page then counts as offline. @param {Response} res */
-export const fromOfflineCopy = res => res.headers?.get?.('x-offline-copy') === '1';

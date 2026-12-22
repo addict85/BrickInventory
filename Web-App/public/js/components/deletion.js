@@ -74,3 +74,16 @@ export async function deleteFinal(o) {
   }
   return res;
 }
+
+// The undo of the newest message on Ctrl+Z (Cmd+Z): the message sits at the end of the page, and a keyboard
+// user would otherwise tab through every card to reach it. A text field keeps its own undo.
+if (typeof document !== 'undefined')
+  document.addEventListener('keydown', ev => {
+    if (ev.key.toLowerCase() !== 'z' || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey) return;
+    const t = ev.target;
+    if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select'))) return;
+    const undo = [...document.querySelectorAll('#toasts .toast-action[data-undo]')].at(-1);
+    if (!(undo instanceof HTMLElement)) return;
+    ev.preventDefault();
+    undo.click();
+  });

@@ -4,7 +4,7 @@
  * the copy. Real bundle in jsdom; the worker's side is in test/session/offline-start-db.test.js.
  *
  * Counter-checks (planned, verify in test phase):
- *   A  in api-raw.js the fromOfflineCopy() branch removed → red: “a list from the copy shows, writes locked”
+ *   A  in api-raw.js the x-offline-copy branch removed → red: “a list from the copy shows, writes locked”
  *      (receiveResponse() keeps the page online)
  *   B  in session.js clearOfflineData() not called in enterAfterLogin() → red: “signing in drops the copy”
  */

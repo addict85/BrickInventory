@@ -1492,7 +1492,7 @@ window.I18N_DE = {
   'startup.offline_button': 'Erneut versuchen',
   'startup.device_offline_title': 'Dieses Gerät ist offline',
   'startup.device_offline_text':
-    'Ohne Verbindung lässt sich die Anmeldung nicht prüfen, deshalb öffnet sich deine Sammlung erst wieder mit Verbindung. Eine schon offene App zeigt die zuletzt geladenen Listen weiter und lädt von selbst, sobald die Verbindung zurück ist.',
+    'Ohne Verbindung lässt sich die Anmeldung nicht prüfen. Eine offene App zeigt die zuletzt geladenen Listen weiter; die App lädt von selbst, sobald die Verbindung zurück ist.',
   'startup.session_open': 'Der Server hat gerade ein Problem',
   'startup.throttled_title': 'Zu viele Anfragen',
   'startup.throttled_text': 'Der Server nimmt gerade keine weiteren Anfragen an. Neuer Versuch in {seconds} s.',
