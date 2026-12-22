@@ -12,7 +12,7 @@ import {
   tileOpen,
 } from '../../components/components.js';
 import { registerActions, genuine } from '../../core/registry.js';
-import { colorName, partName, t, tRaw } from '../../../i18n.js';
+import { colorName, partName, partSearch, t, tRaw } from '../../../i18n.js';
 import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
@@ -102,7 +102,7 @@ function partsParams(page) {
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
   const search = G('parts-search').value.trim();
-  if (search) p.set('search', search);
+  if (search) p.set('search', partSearch(search));
   const spare = G('parts-spare').value;
   if (spare !== '') p.set('spare', spare);
   const order = G('parts-order').value;

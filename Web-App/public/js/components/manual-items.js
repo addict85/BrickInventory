@@ -3,7 +3,7 @@
 import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
-import { colorName, t, tRaw } from '../../i18n.js';
+import { colorName, partSearch, t, tRaw } from '../../i18n.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
@@ -235,7 +235,7 @@ export function manualQuery(view, searchId) {
   // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
   addLocationParam(p, view);
   const q = G(searchId)?.value?.trim();
-  if (q) p.set('search', q);
+  if (q) p.set('search', view === 'parts' ? partSearch(q) : q);
   const s = p.toString();
   return s ? '?' + s : '';
 }
