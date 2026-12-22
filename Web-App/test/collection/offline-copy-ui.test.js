@@ -64,8 +64,11 @@ test('a list from the copy shows, writes locked', async () => {
     assert.equal(res.ok, true, 'the copy is readable');
     assert.ok(await waitFor(() => !band.hidden), 'the offline band says why');
     assert.match(band.textContent, /gesperrt/);
-    const add = o.d.querySelector('#tab-gallery [data-click="openCapture"][data-arg="set"]');
-    assert.equal(add.getAttribute('aria-disabled'), 'true', 'adding is locked');
+    // A <button> is locked by `disabled`; aria-disabled is only for elements without it (connection.js).
+    const add = /** @type {HTMLButtonElement} */ (
+      o.d.querySelector('#tab-gallery [data-click="openCapture"][data-arg="set"]')
+    );
+    assert.equal(add.disabled, true, 'adding is locked');
     assert.ok((add.getAttribute('aria-describedby') || '').split(/\s+/).includes('offline-band'), 'the lock names why');
   } finally {
     o.w.close();
