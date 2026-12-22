@@ -1,0 +1,10 @@
+# The same measurement as .github/scripts/android/incremental-build-time.sh, for a local look with
+# gradle-profiler (several iterations, a profiler attached):
+#   gradle-profiler --benchmark --project-dir . --scenario-file tools/performance/incremental-core-ui.scenarios
+incremental_core_ui {
+    title = "Incremental debug build after a non-ABI change in core-ui"
+    tasks = [":app:assembleDebug"]
+    apply-non-abi-change-to = "core-ui/src/main/java/ch/brickinventoryapp/ui/LoadingIndicator.kt"
+    warm-ups = 2
+    iterations = 5
+}

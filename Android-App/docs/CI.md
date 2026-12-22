@@ -33,6 +33,14 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    In core-state, core-data-collection, core-data-share und core-ui-state mutiert pitest das ganze
    Modul mit der Schwelle 80 %; Tests mit Robolectric oder Testserver stehen dort unter `excludedTests`.
 
+Der Job `incremental-build` misst daneben einen inkrementellen Debug-Build nach einer Änderung in
+`core-ui`, die dessen ABI nicht berührt (`.github/scripts/android/incremental-build-time.sh`): Der zweite
+Lauf muss den Konfigurations-Cache wiederverwenden und unter der Grenze im Workflow bleiben (90 s,
+ein erster Wert, nach den ersten Läufen auf den gemessenen Wert mit Reserve zu setzen). Lokal misst
+dasselbe `gradle-profiler --benchmark --scenario-file tools/performance/incremental-core-ui.scenarios`.
+Konfigurations- und Build-Cache sind in `gradle.properties` an; ein Problem mit dem Konfigurations-Cache
+bricht den Build ab (`problems=fail`), nur `resolveLockedClasspaths` ist ausdrücklich ausgenommen.
+
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ops/ci-scripts.test.js und
 `tools/release-paths.test.js` führen sie mit Stellvertretern aus. Die Python-Prüfungen

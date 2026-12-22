@@ -62,6 +62,27 @@ jobs:
               - '.github/scripts/release/**'
               - '.github/scripts/android-red-tests.sh'
 
+  # An incremental debug build after a change in core-ui, against a fixed limit: configuration cache,
+  # build cache and compile avoidance keep it short, and a plugin or script that breaks one shows as time.
+  incremental-build:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: Android-App
+    permissions:
+      contents: read
+    steps:
+      # Full history: versionCode counts the commits, as in the build job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/android-setup
+      - name: Inkrementeller Build nach Änderung in core-ui
+        id: incremental
+        run: bash ../.github/scripts/android/incremental-build-time.sh 90
+
   build:
     needs: changes
     if: needs.changes.outputs.test == 'true'
