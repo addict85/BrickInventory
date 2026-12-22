@@ -1,6 +1,7 @@
 import { bindAll, bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as queries from './queries';
+import { partsChangesQuery } from './changes';
 import * as manualPartsService from './manualParts';
 import * as changeColorService from './changeColor';
 import { partsJobKinds } from './jobs';
@@ -16,6 +17,7 @@ export function createParts(a: Omit<PartsDependencies, 'compartments'>, inspect?
       // Reads with several queries run in one transaction per request (one connection, one proof).
       partColors: bound(k)(readsTogether(queries.partColorsQuery)),
       readParts: bound(k)(queries.partsQuery),
+      readPartsChanges: bound(k)(partsChangesQuery),
       partCategories: bound(k)(readsTogether(queries.partCategoriesQuery)),
       partStats: bound(k)(readsTogether(queries.partStatsQuery)),
       readManualParts: bound(k)(queries.manualPartsList),

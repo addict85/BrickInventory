@@ -371,6 +371,13 @@ export interface Tables {
     total_quantity: string | null;
     in_sets: string | null;
     storage: string | null;
+    changed_xid: string;
+  };
+  parts_summary_removed: {
+    user_id: number;
+    part_key: string;
+    color_id: number;
+    changed_xid: string;
   };
   parts_summary_state: {
     user_id: number;

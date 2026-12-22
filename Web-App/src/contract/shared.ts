@@ -292,6 +292,8 @@ export const PartsResponse = z.looseObject({
   degraded: DEGRADED,
   /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
   next_cursor: z.string().nullable().optional(),
+  /** Only with `changes=1`: where GET /parts/changes continues after this list; null without a summary. */
+  changes_cursor: z.string().nullable().optional(),
 });
 
 export const SetPartsResponse = z.looseObject({

@@ -8624,6 +8624,20 @@
             }
           },
           {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "If-None-Match",
             "in": "header",
             "required": false,
@@ -9907,6 +9921,79 @@
           }
         },
         "x-small": true
+      }
+    },
+    "/api/v2/parts/changes": {
+      "get": {
+        "tags": [
+          "parts"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/parts/colors": {
@@ -23838,99 +23925,7 @@
           "parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "part_number": {
-                  "type": "string"
-                },
-                "bl_part_number": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "part_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "color_id": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "color_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "color_hex": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "image_url": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "total_quantity": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "is_spare": {
-                  "type": "boolean"
-                },
-                "condition": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "storage": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "category_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "image_local": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "in_sets": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "part_number",
-                "bl_part_number",
-                "part_name",
-                "color_id",
-                "color_name",
-                "color_hex",
-                "image_url",
-                "total_quantity",
-                "is_spare",
-                "category_name",
-                "image_local"
-              ],
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/Part"
             }
           },
           "degraded": {
@@ -23940,6 +23935,12 @@
             }
           },
           "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes_cursor": {
             "type": [
               "string",
               "null"
@@ -30607,6 +30608,101 @@
         ],
         "additionalProperties": {}
       },
+      "Part": {
+        "type": "object",
+        "properties": {
+          "part_number": {
+            "type": "string"
+          },
+          "bl_part_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "part_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "color_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "is_spare": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_local": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "in_sets": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "part_number",
+          "bl_part_number",
+          "part_name",
+          "color_id",
+          "color_name",
+          "color_hex",
+          "image_url",
+          "total_quantity",
+          "is_spare",
+          "category_name",
+          "image_local"
+        ],
+        "additionalProperties": {}
+      },
       "PartColorResponse": {
         "type": "object",
         "properties": {
@@ -30734,6 +30830,43 @@
           "label",
           "unique_parts",
           "total_quantity"
+        ],
+        "additionalProperties": {}
+      },
+      "PartsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovedPart"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "parts",
+          "removed"
         ],
         "additionalProperties": {}
       },
@@ -33206,6 +33339,24 @@
         },
         "required": [
           "enabled"
+        ],
+        "additionalProperties": {}
+      },
+      "RemovedPart": {
+        "type": "object",
+        "properties": {
+          "bl_part_number": {
+            "type": "string"
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "bl_part_number",
+          "color_id"
         ],
         "additionalProperties": {}
       },

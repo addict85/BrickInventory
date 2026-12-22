@@ -35,6 +35,8 @@ export interface PartsFilter {
   set_number?: string | null;
   storage?: string | null;
   withoutManual?: boolean;
+  /** Only these groups of the summary (BrickLink number and color), for the list of changes. */
+  groups?: { keys: string[]; colors: number[] } | null;
 }
 
 export type PartsOrder = 'color' | 'name' | 'quantity';
@@ -146,6 +148,11 @@ function summaryWhere(uids: number[], f: PartsFilter) {
     cond.push(partsSearch('part_number', 'part_name', 'bl_part_number', params.length + 1));
     params.push(containsPattern(f.search));
   }
+  if (f.groups) {
+    const gi = params.length + 1;
+    cond.push(`(part_key, color_id) IN (SELECT * FROM unnest($${gi}::text[], $${gi + 1}::int[]))`);
+    params.push(f.groups.keys, f.groups.colors);
+  }
   return { where: cond.join(' AND '), params };
 }
 
@@ -198,6 +205,24 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
     ),
   ]);
   return { total: count?.c ?? null, rows };
+}
+
+/** Every transaction below this id has ended and its writes are visible; later ones may still commit. Read
+ * before the rows, so a write that commits meanwhile comes again with the next call instead of never. */
+export async function changeHorizon(db: DbInterface): Promise<string> {
+  const r = await db.get<{ x: string }>('SELECT pg_snapshot_xmin(pg_current_snapshot())::text AS x');
+  return r?.x ?? '0';
+}
+
+/** The summary groups written or removed from [since] on, across the scope's accounts. */
+export function changedGroups(db: DbInterface, uids: number[], since: string, limit: number) {
+  return db.all<{ part_key: string; color_id: number }>(
+    `SELECT part_key, color_id FROM parts_summary WHERE user_id = ANY($1) AND changed_xid >= $2::bigint
+     UNION
+     SELECT part_key, color_id FROM parts_summary_removed WHERE user_id = ANY($1) AND changed_xid >= $2::bigint
+     LIMIT $3`,
+    [uids, since, limit],
+  );
 }
 
 function partsWhere(uids: number[], f: PartsFilter) {

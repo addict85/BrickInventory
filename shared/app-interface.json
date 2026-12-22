@@ -967,6 +967,10 @@
         {
           "name": "storage",
           "required": false
+        },
+        {
+          "name": "changes",
+          "required": false
         }
       ],
       "body": null,
@@ -1119,6 +1123,23 @@
       "path": "/api/v2/parts/categories",
       "type": "PartsCategoriesResponse",
       "query": [
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/parts/changes",
+      "type": "PartsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
         {
           "name": "accounts",
           "required": false

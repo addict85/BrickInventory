@@ -12,6 +12,7 @@ import ch.brickinventoryapp.contract.ManualPartsResponse
 import ch.brickinventoryapp.contract.PartColorRequest
 import ch.brickinventoryapp.contract.PartColorResponse
 import ch.brickinventoryapp.contract.PartsCategoriesResponse
+import ch.brickinventoryapp.contract.PartsChangesResponse
 import ch.brickinventoryapp.contract.PartsFilterColorsResponse
 import ch.brickinventoryapp.contract.PartsResponse
 import ch.brickinventoryapp.contract.PartsStatsResponse
@@ -61,6 +62,8 @@ public interface PartsQueryApi {
         @Query("with_sets") withSets: String? = null,
         /** Storage location — its own parameter, not part of the search (see server). */
         @Query("storage") storage: String? = null,
+        /** "1": the answer also names `changes_cursor`, where [PartsApi.getPartsChanges] continues. */
+        @Query("changes") changes: String? = null,
         /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
         @Header("If-None-Match") tag: String? = null,
     ): Response<PartsResponse>
@@ -71,6 +74,13 @@ public interface PartsQueryApi {
  * because their management lies in the parts tab; sets and figures only read them.
  */
 public interface PartsApi : PartsQueryApi {
+
+    /** The groups of the offline parts list changed or removed since [since] (`changes_cursor` or the last `cursor`). */
+    @GET("api/v2/parts/changes")
+    public suspend fun getPartsChanges(
+        @Query("since") since: String,
+        @Query("accounts") accounts: String? = null,
+    ): Response<PartsChangesResponse>
 
     // ── In which sets is this part / this figure? ──
     //
