@@ -2377,6 +2377,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_account()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2391,6 +2392,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_catalog()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   keys text[];
@@ -2407,6 +2409,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_currency()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2422,6 +2425,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_location()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2443,6 +2447,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_note(p_area text, p_users integer[], p_keys text[])
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
@@ -2462,6 +2467,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_note_global(p_area text, p_keys text[])
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
@@ -2479,6 +2485,7 @@ CREATE OR REPLACE FUNCTION list_changes_rows(op text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
   SELECT CASE op WHEN 'INSERT' THEN 'SELECT * FROM neu'
                  WHEN 'DELETE' THEN 'SELECT * FROM alt'
@@ -2488,6 +2495,7 @@ $function$;
 CREATE OR REPLACE FUNCTION list_changes_set_holding()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2560,6 +2568,7 @@ $function$;
 CREATE OR REPLACE FUNCTION parts_summary_gone()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
   INSERT INTO parts_summary_removed (user_id, part_key, color_id, changed_xid)
@@ -2572,6 +2581,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION parts_summary_revived()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
   DELETE FROM parts_summary_removed r USING neu n

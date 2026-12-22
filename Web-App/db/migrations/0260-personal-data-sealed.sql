@@ -233,3 +233,23 @@ $$;
 CREATE OR REPLACE FUNCTION sys_account_invalid_addresses() RETURNS TABLE (id integer, email text)
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
   AS $$ SELECT u.id, u.email FROM public.users u WHERE COALESCE(u.email, '') <> '' ORDER BY u.id $$;
+
+-- The functions above are new objects: PUBLIC may execute them until revoked. Until the next app-role.sh run
+-- the system roles get them here as in 0225, so an upgrade without db-grants neither opens nor loses them.
+DO $$
+DECLARE
+  f regprocedure;
+  r record;
+BEGIN
+  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p
+            WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'sys\_account\_%' LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
+    FOR r IN SELECT ro.rolname FROM pg_roles ro
+              WHERE NOT ro.rolsuper AND ro.rolname !~ '^pg_'
+                AND ((ro.rolbypassrls AND has_table_privilege(ro.oid, 'public.admin_log', 'INSERT'))
+                     OR shobj_description(ro.oid, 'pg_authid') IN ('BrickInventory: Web-Systemrolle',
+                                                                   'BrickInventory: Jobs-Systemrolle')) LOOP
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, r.rolname);
+    END LOOP;
+  END LOOP;
+END $$;
