@@ -42,7 +42,7 @@ public class BrickInventoryRules : RuleSetProvider {
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
             LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
             RawLog(config), OwnMessageHost(config))
-            + architectureRules(config) + invariantRules(config))
+            + architectureRules(config) + invariantRules(config) + commentRules(config))
 }
 
 /**

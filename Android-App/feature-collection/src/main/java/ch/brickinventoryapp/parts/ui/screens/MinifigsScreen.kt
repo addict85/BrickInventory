@@ -251,12 +251,9 @@ private fun MinifigsGrid(
                 setsFollow = figs.isNotEmpty()
             )
         }
-        // As with the parts: in the table view every row takes the whole width,
-        // the grid container stays the same. The manual figures stay tiles in both
-        // views — like #manual-figs-list in the web app, which is not tied to
-        // figs-view.
-        // The server groups by the trimmed, lower-case number and the source: that pair is unique, an
-        // index would hand a row's state to another one after sorting or filtering.
+        // As with the parts: a table row spans the grid, the manual figures stay tiles (as in the web app).
+        // Keyed by the server's grouping (trimmed lower-case number and source), which is unique: an index
+        // would hand a row's state to another one after sorting or filtering.
         items(
             figs,
             key = { fig -> "${fig.figNumber.trim().lowercase()}_${fig.source}" },

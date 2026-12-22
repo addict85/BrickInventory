@@ -102,6 +102,11 @@ Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
 kein `running: Boolean`; alte Formen sind Review-Sache.
 Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
+**Jede Fehlerart hat Text und Ausweg.** `errorTextId()` und `errorAction()` (`state/ui/ErrorTexts.kt`) bilden
+jede Art von `Outcome.Failure` ohne `else` ab: Wiederholen, Anmelden (`Rejected`) oder Einstellungen
+(`Plaintext`); `loadError()` gibt den Ausweg im `Load.Failure` mit.
+Test: `FailureActionsTest`
+
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
 (per DI als `Json`); keine zweite `Json { }`, und `BrickJson` nennt nur das DI-Modul.
 Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Prüfung: detekt `brickinventory: OneJson`
@@ -342,6 +347,11 @@ Prüfung: detekt `brickinventory: StableModelValues`
 (Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
 neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
 Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
+
+**Kurze Kommentare.** Ein Kommentar im Produktivcode hat höchstens fünf Zeilen (ohne die Zeilen, die nur `/**`,
+`/*` oder `*/` tragen; eine Folge von `//`-Zeilen zählt als ein Kommentar). Er sagt das Warum, die Geschichte
+steht in der Commit-Nachricht. Erzeugte Dateien sind ausgenommen.
+Prüfung: detekt `brickinventory: LongComment`
 
 ## Daten auf dem Gerät
 

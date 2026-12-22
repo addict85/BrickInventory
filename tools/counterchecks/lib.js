@@ -12,7 +12,7 @@ const PATCH_DIR = 'test-counterchecks';
 
 /** A test file of either app, by its path from the repository root. */
 const WEB_TEST = /^Web-App\/test\/.+\.test\.(js|ts)$/;
-const ANDROID_TEST = /^Android-App\/[^/]+\/src\/test\/.+Test\.kt$/;
+const ANDROID_TEST = /^Android-App\/(?:build-logic\/)?[^/]+\/src\/test\/.+Test\.kt$/;
 const isTestFile = (/** @type {string} */ f) => WEB_TEST.test(f) || ANDROID_TEST.test(f);
 
 /** @param {string[]} args */

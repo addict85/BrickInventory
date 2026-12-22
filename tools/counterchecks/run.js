@@ -69,16 +69,18 @@ function runTest(test) {
     const ran = entries.length > 0;
     return { ran, failed, log };
   }
-  const m = /^Android-App\/([^/]+)\/src\/test\/(?:java|kotlin)\/(.+)\.kt$/.exec(test);
+  const m = /^Android-App\/((?:build-logic\/)?[^/]+)\/src\/test\/(?:java|kotlin)\/(.+)\.kt$/.exec(test);
   if (!m) throw new Error(`not an Android unit test: ${test}`);
-  const [, module, classPath] = m;
-  const fqcn = (classPath ?? '').split('/').join('.');
-  const jvm = /brickinventory\.jvm\.library/.test(fs.readFileSync(path.join(ROOT, 'Android-App', module ?? '', 'build.gradle.kts'), 'utf8'));
+  const [, module = '', classPath = ''] = m;
+  const fqcn = classPath.split('/').join('.');
+  // build-logic is an included build: its modules are plain Kotlin, addressed as :build-logic:<module>.
+  const script = fs.readFileSync(path.join(ROOT, 'Android-App', module, 'build.gradle.kts'), 'utf8');
+  const jvm = module.startsWith('build-logic/') || /brickinventory\.jvm\.library|kotlin\.jvm/.test(script);
   const task = jvm ? 'test' : 'testDebugUnitTest';
-  const results = path.join(ROOT, 'Android-App', module ?? '', 'build', 'test-results', task);
+  const results = path.join(ROOT, 'Android-App', module, 'build', 'test-results', task);
   const report = path.join(results, `TEST-${fqcn}.xml`);
   fs.rmSync(report, { force: true });
-  const r = spawnSync('./gradlew', ['--console=plain', `:${module}:${task}`, '--tests', fqcn], {
+  const r = spawnSync('./gradlew', ['--console=plain', `:${module.replace('/', ':')}:${task}`, '--tests', fqcn], {
     cwd: path.join(ROOT, 'Android-App'),
     encoding: 'utf8',
     maxBuffer: 256 << 20,
