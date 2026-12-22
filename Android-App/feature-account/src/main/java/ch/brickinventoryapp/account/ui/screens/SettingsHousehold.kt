@@ -263,6 +263,9 @@ private fun InviteHandOver(c: String) {
     val invitationLabel = stringResource(R.string.household_invite_label)
     val shareTitle = stringResource(R.string.household_invite_section)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        // Shareable on purpose: the code has to reach another person's device, and the channel the two
+        // already use is no worse than one the app could pick. A code that leaks joins nobody alone:
+        // it expires, the redeemer sees who invites, and accepting takes the redeemer's step-up proof.
         OutlinedButton(
             onClick = { partsCodes(context, shareTitle, listOf(c)) },
             modifier = Modifier.weight(1f),

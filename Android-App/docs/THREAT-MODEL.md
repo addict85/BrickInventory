@@ -30,3 +30,7 @@ Gerätetests laufen in `android.yml` (Jobs `device-tests` auf API 34, `device-ma
 | PLATFORM-3 | Bildschirmfoto, Aufnahme, App-Übersicht | Codes, Schlüssel, Einkaufspreise, Sammlungswert | `FLAG_SECURE` über `PrivacyShield` | `feature-finances/src/test/java/ch/brickinventoryapp/finances/FinanceSecureWindowTest.kt`, `feature-collection/src/test/java/ch/brickinventoryapp/collection/SetDetailSecureWindowTest.kt`, `feature-account/src/test/java/ch/brickinventoryapp/account/SecondFactorCardPrivacyTest.kt` |
 | PLATFORM-3 | Overlay einer fremden App (Tapjacking) | Bestätigungen | Berührungen bei verdecktem Fenster verworfen | `app/src/test/java/ch/brickinventoryapp/app/DevicesProtectionTest.kt` |
 | PLATFORM-3 | Sichtbares Passwort | Passwort | Schutz solange sichtbar | `feature-login/src/test/java/ch/brickinventoryapp/login/LoginProtectionTest.kt` |
+
+Bewusst offen: Der Haushalts-Einladungscode bleibt über «Teilen» an andere Apps übergebbar, weil er das Gerät
+einer anderen Person erreichen muss; ein abgegriffener Code allein verbindet niemanden, denn er läuft ab, die
+annehmende Person sieht, wer einlädt, und bestätigt mit ihrem eigenen Step-up (`SettingsHousehold.kt`, `InviteHandOver`).
