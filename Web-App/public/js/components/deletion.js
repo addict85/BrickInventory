@@ -42,20 +42,29 @@ export async function deleteRestorable(o) {
     showError(d);
     return null;
   }
-  const undo = o.undo;
-  if (!undo) deletedWithUndo(message, d, o.after, o.focus);
-  else
-    toast(message, 'success', {
-      text: tRaw('trash.undo'),
-      undo: true,
-      stays: true,
-      fn: async () => {
-        if (!(await undo())) return;
-        toast(tRaw('trash.restored'), 'success');
-        await o.after?.();
-      },
-    });
+  if (!o.undo) deletedWithUndo(message, d, o.after, o.focus);
+  else offerUndo(message, { undo: o.undo, after: o.after });
   return res;
+}
+
+/**
+ * The message of a step that can be taken back, with „Rückgängig“ (also on Ctrl+Z), for a step whose undo is
+ * not the trash.
+ * @param {string} message
+ * @param {{ undo: () => Promise<boolean>, after?: () => unknown, tone?: 'success' | 'info', done?: string }} o
+ *   `undo` reports a refusal itself and answers false; `done` is the message after it worked
+ */
+export function offerUndo(message, o) {
+  toast(message, o.tone ?? 'success', {
+    text: tRaw('trash.undo'),
+    undo: true,
+    stays: true,
+    fn: async () => {
+      if (!(await o.undo())) return;
+      toast(o.done ?? tRaw('trash.restored'), 'success');
+      await o.after?.();
+    },
+  });
 }
 
 /**

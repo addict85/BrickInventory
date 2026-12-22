@@ -14,8 +14,8 @@
  *   A  #mk-owner-box back to max-150 → red: „account names fit“
  *   B  @media (hover:hover){.mk-row .ca{opacity:.6} …} removed → red: „delete button visible“
  * Counter-check (planned, verify in test phase):
- *   C  the confirmDelete() in uploadCsv (components.js) removed → red: “wishlist: CSV import into the selected
- *      account” (no question before the upload)
+ *   C  a question before the upload back in uploadCsv (components.js) → red: “wishlist: CSV import into the
+ *      selected account” (nothing sent; the import is taken back by „Rückgängig“ instead)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -96,10 +96,12 @@ test('wishlist: CSV import into the selected account', { timeout: 120_000 }, asy
     feld.files = dt.files;
     feld.dispatchEvent(new Event('change', { bubbles: true }));
     return true; })()`);
-  // The import cannot be undone, so it asks first; nothing is sent before the answer.
-  await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Import-Rückfrage');
-  assert.equal(await b.evaluate(`window.__upload`), null, 'sent before the question was answered');
-  await b.evaluate(`document.getElementById('cd-confirm').click(); true`);
+  // The server journals the import, so it starts without a question.
   await until(`window.__upload !== null`, 'Upload gesendet');
+  assert.equal(
+    await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`),
+    false,
+    'asked before the import',
+  );
   assert.deepEqual(await b.evaluate(`window.__upload`), { owner_user_id: String(kid) }, 'target account in the upload');
 });

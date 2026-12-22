@@ -47,6 +47,7 @@ import ch.brickinventoryapp.contract.ConditionValuation
 import ch.brickinventoryapp.contract.CsvImportResult
 import ch.brickinventoryapp.contract.CsvImportRow
 import ch.brickinventoryapp.contract.CsvImportStatus
+import ch.brickinventoryapp.contract.CsvImportUndone
 import ch.brickinventoryapp.contract.CurrentByCondition
 import ch.brickinventoryapp.contract.CurrentPrice
 import ch.brickinventoryapp.contract.DashboardStats
@@ -977,6 +978,7 @@ fun testCsvImportResult(
     skipped: Int = 0,
     skippedHint: String = "",
     currencyNote: String? = null,
+    importId: String = "",
     started: Boolean = false,
     existing: Int = 0,
     existingNumbers: List<String> = emptyList(),
@@ -992,6 +994,7 @@ fun testCsvImportResult(
     skipped = skipped,
     skippedHint = skippedHint,
     currencyNote = currencyNote,
+    importId = importId,
     started = started,
     existing = existing,
     existingNumbers = existingNumbers,
@@ -1025,6 +1028,18 @@ fun testCsvImportStatus(
     err = err,
     error = error,
     finishedAt = finishedAt,
+)
+
+fun testCsvImportUndone(
+    success: Boolean = false,
+    removed: Int = 0,
+    reduced: Int = 0,
+    restored: Int = 0,
+): CsvImportUndone = CsvImportUndone(
+    success = success,
+    removed = removed,
+    reduced = reduced,
+    restored = restored,
 )
 
 fun testCurrentPrice(
@@ -2193,6 +2208,7 @@ fun testGuestPart(
     imageUrl: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
+    categoryLabel: String? = null,
 ): GuestPart = GuestPart(
     partNumber = partNumber,
     partName = partName,
@@ -2209,6 +2225,7 @@ fun testGuestPart(
     imageUrl = imageUrl,
     imageLocal = imageLocal,
     inSets = inSets,
+    categoryLabel = categoryLabel,
 )
 
 fun testGuestPartCategoriesResponse(
@@ -3796,6 +3813,7 @@ fun testPart(
     condition: String? = null,
     storage: String? = null,
     categoryName: String? = null,
+    categoryLabel: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
     blColorId: Int? = null,
@@ -3812,6 +3830,7 @@ fun testPart(
     condition = condition,
     storage = storage,
     categoryName = categoryName,
+    categoryLabel = categoryLabel,
     imageLocal = imageLocal,
     inSets = inSets,
     blColorId = blColorId,

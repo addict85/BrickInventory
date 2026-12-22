@@ -1,4 +1,5 @@
-import { closeCapture, registerCapture, uploadCsv } from '../../components/components.js';
+import { closeCapture, registerCapture } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { registerActions } from '../../core/registry.js';
 import { colorName, t, tRaw } from '../../../i18n.js';
 import { rawHex, html } from '../../core/escaping.js';
@@ -139,6 +140,7 @@ async function importPartsCsv() {
     field: 'part-csv-file',
     path: '/v2/parts/import/csv',
     show: l => csvImportStatus('part-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
+    after: () => emit('manualPartsChanged'),
   });
   if (d) emit('manualPartsChanged');
 }

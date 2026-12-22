@@ -65,6 +65,8 @@ export const CsvImportResult = z.looseObject({
   skipped: z.number().int().optional(),
   skipped_hint: z.string().optional(),
   currency_note: z.string().nullable().optional(),
+  /** For POST /imports/undo; only when the run wrote something it can take back. */
+  import_id: z.string().optional(),
 });
 
 export const ValuationAcquisition = z.looseObject({
@@ -267,6 +269,8 @@ export const Part = z.looseObject({
   condition: z.string().nullable().optional(),
   storage: z.string().nullable().optional(),
   category_name: z.string().nullable(),
+  /** Only with `order=category`: the category's name the list is sorted by, null without one. */
+  category_label: z.string().nullable().optional(),
   image_local: z.string().nullable(),
   /** Only with a set filter: the sets the part comes from. */
   in_sets: z.string().nullable().optional(),

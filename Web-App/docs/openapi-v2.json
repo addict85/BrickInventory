@@ -7039,6 +7039,65 @@
         ]
       }
     },
+    "/api/v2/imports/undo": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportUndone"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "import_id": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  }
+                },
+                "required": [
+                  "import_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
+        ]
+      }
+    },
     "/api/v2/inventory": {
       "delete": {
         "tags": [
@@ -8830,7 +8889,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -16453,7 +16513,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -22216,6 +22277,37 @@
         ],
         "additionalProperties": {}
       },
+      "CsvImportUndone": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reduced": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "restored": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "removed",
+          "reduced",
+          "restored"
+        ],
+        "additionalProperties": {}
+      },
       "CurrentByCondition": {
         "type": "object",
         "properties": {
@@ -22648,6 +22740,7 @@
           "field_too_high",
           "field_not_boolean",
           "no_import_running",
+          "csv_import_undo_unavailable",
           "import_undo_unavailable",
           "pdf_not_ready",
           "pdf_not_available",
@@ -26154,6 +26247,12 @@
             ]
           },
           "in_sets": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_label": {
             "type": [
               "string",
               "null"
@@ -31234,6 +31333,12 @@
               "null"
             ]
           },
+          "category_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "image_local": {
             "type": [
               "string",
@@ -32838,6 +32943,9 @@
               "string",
               "null"
             ]
+          },
+          "import_id": {
+            "type": "string"
           }
         },
         "required": [

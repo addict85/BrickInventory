@@ -154,6 +154,19 @@ export interface Tables {
     set_number: string | null;
     requested_at: Date;
   };
+  import_journal: {
+    id: string;
+    user_id: number;
+    owner_id: number;
+    run_id: string;
+    source: string;
+    item: unknown;
+    acquisition_id: number | null;
+    quantity: number | null;
+    created: boolean;
+    previous: unknown | null;
+    created_at: Date;
+  };
   import_status: {
     user_id: number;
     status: string;

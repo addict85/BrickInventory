@@ -8,7 +8,7 @@ import { ico, G, setHtml } from '../../generic/dom.js';
 import { fmtN, readAmount, amountForField } from '../../generic/format.js';
 import { fieldError } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
-import { uploadCsv } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { deleteRestorable } from '../../components/deletion.js';
 import { gallerySets } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
@@ -178,6 +178,7 @@ async function importAlertsCsv() {
     field: 'alerts-csv-file',
     path: '/v2/alerts/import/csv',
     hints: a => [a.currency_note],
+    after: loadAlertOverview,
     show: l => {
       if (status) status.textContent = l ? tRaw('import.running') : '';
     },

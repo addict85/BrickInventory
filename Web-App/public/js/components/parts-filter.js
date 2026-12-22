@@ -29,6 +29,11 @@ export function catLabel(cn) {
   return categoryLabel(cn, c?.label);
 }
 
+/** The categories' English names, as the list ordered by category carries them (category_label). */
+export function categoryLabels() {
+  return [...new Set(partsFilterState.partsCats.map(c => c.label).filter(l => !!l))].map(String);
+}
+
 export async function loadPartsFilters() {
   const [cd, catd] = await Promise.all([
     api('GET', `/v2/parts/colors${scopeQuery('parts')}`),

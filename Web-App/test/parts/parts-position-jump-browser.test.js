@@ -7,7 +7,7 @@
  * Counter-checks (planned, verify in test phase):
  *   A  `onRange: partsInView` dropped from the windowRows() spec → red: “the position names the range …”
  *   B  cappedRows() returns the band unchanged (no MAX_DRAWN) → red: “at most 300 entries on a tall screen”
- *   C  jumpToColor() without the loop over list.more() → red: “the jump loads the colour's page …” (toast
+ *   C  jumpTo() without the loop over list.more() → red: “the jump loads the colour's page …” (toast
  *      “Keine Teile …” instead of the group)
  *   D  openParts() always calls loadBothLists() → red: “after another tab” (the list starts at its top)
  *   E  partsState.cursor not taken from next_cursor → red: “the jump …” (the second page never asked)

@@ -1,7 +1,8 @@
 // Capture a minifigure by hand: the form in the minifigs tab and the CSV import with its template.
 // The tab reloads on 'figsChanged'.
 import { registerActions } from '../../core/registry.js';
-import { closeCapture, registerCapture, uploadCsv } from '../../components/components.js';
+import { closeCapture, registerCapture } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { t, tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { G, setTone } from '../../generic/dom.js';
@@ -83,6 +84,7 @@ async function importFigsCsv() {
     field: 'fig-csv-file',
     path: '/v2/minifigs/import/csv',
     show: l => csvImportStatus('fig-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
+    after: () => emit('figsChanged'),
   });
   if (d) emit('figsChanged');
 }

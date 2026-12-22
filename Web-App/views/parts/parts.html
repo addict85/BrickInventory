@@ -41,6 +41,7 @@
             <option value="color" data-i18n="parts.order.color">Nach Farbe gruppiert</option>
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
             <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
+            <option value="category" data-i18n="parts.order.category">Nach Kategorie</option>
           </select>
           <select id="scope-parts" class="scope-select" data-owner-only aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" hidden></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
@@ -60,8 +61,8 @@
           <div class="fg filter-field"><label for="storage-parts" data-i18n="detail.storage">Lagerort</label><select id="storage-parts" class="scope-select" data-owner-only data-change="onStorageChange" data-arg="parts" hidden></select></div>
       </div>
       <div class="filter-chips" id="parts-filter-chips" role="group" aria-label="Aktive Filter" data-i18n="parts.filter.active" data-i18n-attr="aria-label" hidden></div>
-      <!-- A jump to a colour group of the list ordered by colour (views/parts/parts.js). -->
-      <div class="fg list-jump" id="parts-jump-box" hidden><label for="parts-jump" data-i18n="parts.jump_label">Springen zu Farbe</label><select class="max-240" id="parts-jump" data-change="jumpToPartsColor"></select></div>
+      <!-- A jump to a colour or a category of the list ordered by it (views/parts/parts-jump.js). -->
+      <div class="fg list-jump" id="parts-jump-box" hidden><label for="parts-jump" data-i18n="parts.jump_label">Springen zu Farbe</label><select class="max-240" id="parts-jump" data-change="jumpInParts"></select></div>
 
       <!-- The manually captured parts stand BELOW the filter bar … -->
       <section class="parts-group group-manual" id="manual-parts-box" aria-labelledby="manual-parts-title" hidden>

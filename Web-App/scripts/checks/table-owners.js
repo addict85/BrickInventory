@@ -93,6 +93,7 @@ const OWNERS = {
     'parts_version_user',
   ],
   'src/wanted': ['wanted'],
+  'src/collection': ['import_journal'],
   'src/vouchers': ['voucher_balance_throttle', 'vouchers', 'pdf_tickets'],
   'src/shares': ['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
 };

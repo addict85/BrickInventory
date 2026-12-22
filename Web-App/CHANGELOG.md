@@ -30,6 +30,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   (`scripts/checks/check-licenses.js`); das Kontomenü zeigt sie unter „Open-Source-Lizenzen“.
   PDF.js liegt mit seinem Apache-2.0-Text aus.
 - Demo mit einem Befehl: `docker compose -f compose.demo.yaml up` (nur lokal, ohne TLS).
+- Rückgängig für die CSV-Importe von Teilen, Minifiguren, Merkliste und Preisalarmen: Die
+  Meldung nach dem Import bietet „Rückgängig“ (30 Minuten, bis zum nächsten Import); der Server
+  führt dazu ein Import-Journal (Migration 0270, `POST /api/v2/imports/undo`). Die Rückfrage vor
+  dem Import entfällt.
+- Teileliste nach Kategorie: `GET /api/v2/parts?order=category` (auch für Gäste einer Freigabe)
+  sortiert per Cursor nach dem Kategorienamen und nennt ihn in `category_label`; die Ansicht
+  bietet dann neben dem Farbsprung einen Sprung zur Kategorie (Namen über die Kategoriewörter).
 
 ### Geändert
 

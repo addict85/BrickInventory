@@ -33,7 +33,7 @@ import { isGuest } from '../../core/share-mode.js';
 import { showListPosition } from '../../components/list-position.js';
 import { watchListEnd } from '../../components/list-end.js';
 import { loadManualParts, renderManualParts } from './manual-parts.js';
-import { jumpToColor, offerColorJump } from './parts-jump.js';
+import { jumpTo, offerJump } from './parts-jump.js';
 import { mountView } from '../../generic/templates.js';
 import partsTemplate from '../../../../views/parts/parts.html';
 import { frameFailed, frameLoading } from '../../components/view-frame.js';
@@ -314,15 +314,18 @@ function partsInView(first, last) {
   showListPosition('parts-position', a - 1, b - 1, Math.max(partsState.total, partsState.shown));
 }
 
-/** The colour choice of the jump, when the list has colour groups. */
+/** The jump by colour or by category, when the list is ordered by it and not filtered to one. */
 function showJumpChoices() {
-  offerColorJump(G('parts-order').value === 'color' && !partsFilter.color && partsState.entries.length > 0);
+  const order = G('parts-order').value;
+  const loaded = partsState.entries.length > 0;
+  if (order === 'category') offerJump('category', !partsFilter.cat && loaded);
+  else offerJump('color', order === 'color' && !partsFilter.color && loaded);
 }
 
-/** Scrolls to a colour's first entry; pages not loaded yet follow first. @this {HTMLSelectElement} */
-async function jumpToPartsColor() {
+/** Scrolls to a group's first entry; pages not loaded yet follow first. @this {HTMLSelectElement} */
+async function jumpInParts() {
   const gen = partsGuard.current();
-  await jumpToColor(this, {
+  await jumpTo(this, {
     entries: () => partsState.entries,
     more: () => {
       if (partsState.done || !partsGuard.isCurrent(gen)) return null;
@@ -418,7 +421,7 @@ registerActions({
   setCatFilter,
   setColorFilter,
   clearPartsFilter,
-  jumpToPartsColor,
+  jumpInParts,
 });
 
 /** Both lists; a filter change reloads only these, not the color list part-add.js adds to 'open'. */

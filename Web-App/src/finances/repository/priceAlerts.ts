@@ -54,6 +54,42 @@ export function writeAlarm(
   );
 }
 
+/** The whole row as it was before an import overwrote it. */
+export function restoreAlarm(
+  db: DbInterface,
+  userId: number,
+  setNumber: string,
+  condition: string,
+  a: {
+    direction: string;
+    threshold: number;
+    currency_code: string;
+    triggered: boolean;
+    last_triggered_at: string | null;
+    last_price: number | null;
+  },
+) {
+  return db.run(
+    `INSERT INTO price_alerts (user_id, set_number, condition, direction, threshold, currency_code,
+                               triggered, last_triggered_at, last_price)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (user_id, set_number, condition) DO UPDATE
+        SET direction = $4, threshold = $5, currency_code = $6,
+            triggered = $7, last_triggered_at = $8, last_price = $9`,
+    [
+      userId,
+      setNumber,
+      condition,
+      a.direction,
+      a.threshold,
+      a.currency_code,
+      a.triggered,
+      a.last_triggered_at,
+      a.last_price,
+    ],
+  );
+}
+
 export function removeAlarm(db: DbInterface, userId: number, setNumber: string, c: string) {
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [userId, setNumber, c]);
 }

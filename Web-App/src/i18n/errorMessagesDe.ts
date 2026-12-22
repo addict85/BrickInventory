@@ -170,6 +170,8 @@ export const DE = {
   field_too_high: '{field} ist unplausibel hoch',
   field_not_boolean: '{field} muss true oder false sein',
   no_import_running: 'Kein Import läuft',
+  csv_import_undo_unavailable:
+    'Dieser Import lässt sich nicht mehr rückgängig machen: Er ist älter als 30 Minuten, ein neuerer Import hat ihn abgelöst oder er wurde schon zurückgenommen.',
   import_undo_unavailable:
     'Dieser Import lässt sich nicht mehr rückgängig machen: Er ist älter als 24 Stunden, läuft noch oder wurde schon zurückgenommen.',
   pdf_not_ready: 'PDF noch nicht fertig',

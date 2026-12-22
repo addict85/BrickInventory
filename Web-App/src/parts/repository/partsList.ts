@@ -39,20 +39,32 @@ export interface PartsFilter {
   groups?: { keys: string[]; colors: number[] } | null;
 }
 
-export type PartsOrder = 'color' | 'name' | 'quantity';
+export type PartsOrder = 'color' | 'name' | 'quantity' | 'category';
 /** Fixed list, because the value goes into the query as SQL. */
 export function partsOrder(value: unknown): PartsOrder {
-  return value === 'name' || value === 'quantity' ? value : 'color';
+  return value === 'name' || value === 'quantity' || value === 'category' ? value : 'color';
 }
-type SortParts = { color: string; name: string; quantity: string; number: [string, string] };
+type SortParts = { color: string; name: string; quantity: string; category: string; number: [string, string] };
 /** The number keys last make the order unique: stable pages, and a keyset can continue after any row. */
 function orderColumns(o: PartsOrder, sp: SortParts): KeyColumn[] {
   const asc = (sql: string): KeyColumn => ({ sql, descending: false });
   const number = sp.number.map(asc);
   if (o === 'name') return [asc(sp.name), asc(sp.color), ...number];
   if (o === 'quantity') return [{ sql: sp.quantity, descending: true }, asc(sp.name), ...number];
+  if (o === 'category') return [asc(sp.category), asc(sp.name), ...number];
   return [asc(sp.color), asc(sp.name), ...number];
 }
+
+/** A stored category is an id of rb_part_categories or an entered name; a part without one takes the
+ * catalog's. `a` prefixes the aliases, so the joins sit beside a query's own. */
+const categoryJoin = (column: string, number: string, a = '') => `
+      LEFT JOIN ${rbPartCategoriesTable()} ${a}rc
+             ON ${a}rc.id = (CASE WHEN ${column} ~ '^[0-9]+$' THEN ${column}::int ELSE NULL END)
+      LEFT JOIN ${rbPartsTable()} ${a}rp ON ${a}rp.part_num = ${number}
+      LEFT JOIN ${rbPartCategoriesTable()} ${a}rp_cat ON ${a}rp_cat.id = ${a}rp.part_cat_id`;
+/** The English name the category filter shows; a bare id without a catalog entry is none. */
+const categoryLabel = (column: string, a = '') =>
+  `COALESCE(${a}rc.name, ${a}rp_cat.name, CASE WHEN ${column} ~ '^[0-9]+$' THEN NULL ELSE NULLIF(${column}, '') END)`;
 const orderSql = (columns: KeyColumn[]) => columns.map(c => `${c.sql} ${c.descending ? 'DESC' : 'ASC'}`).join(', ');
 
 /** The sort key of a returned row, in the order of orderColumns(); `number` is the row's own group key. */
@@ -61,6 +73,7 @@ export function partsSortKey(o: PartsOrder, r: PartRow & { sort_key?: string }):
   const quantity = r.total_quantity == null ? null : Number(r.total_quantity);
   if (o === 'name') return [r.part_name, r.color_name, ...number];
   if (o === 'quantity') return [quantity, r.part_name, ...number];
+  if (o === 'category') return [r.category_label ?? null, r.part_name, ...number];
   return [r.color_name, r.part_name, ...number];
 }
 export const PARTS_KEY_LENGTH = 4;
@@ -73,6 +86,8 @@ export interface PartRow {
   color_name: string | null;
   color_hex: string | null;
   category_name: string | null;
+  /** Only ordered by category: the name the list is sorted and jumped by. */
+  category_label?: string | null;
   image_url: string | null;
   image_local: string | null;
   is_spare: boolean;
@@ -181,6 +196,9 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
     : `part_number, bl_part_number, color_id, part_name, color_name, color_hex,
        category_name, image_url, image_local, is_spare, total_quantity::int, storage` + (s.withSets ? ', in_sets' : '');
   const groupSql = multi ? ' GROUP BY part_key, color_id' : '';
+  const byCategory = s.order === 'category';
+  const label = categoryLabel('category_name', 'o');
+  const category = multi ? `MIN(${label})` : label;
   const columns = orderColumns(
     s.order,
     multi
@@ -188,9 +206,16 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
           color: 'MIN(color_name)',
           name: 'MIN(part_name)',
           quantity: 'SUM(total_quantity)',
+          category,
           number: ['part_key', 'color_id'],
         }
-      : { color: 'color_name', name: 'part_name', quantity: 'total_quantity', number: ['part_key', 'color_id'] },
+      : {
+          color: 'color_name',
+          name: 'part_name',
+          quantity: 'total_quantity',
+          category,
+          number: ['part_key', 'color_id'],
+        },
   );
   const pageParams = [...params];
   const after = s.after ? afterKey(columns, s.after, pageParams) : null;
@@ -198,7 +223,8 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
   const [count, rows] = await Promise.all([
     s.count === false ? null : summaryCount(db, where, params, multi),
     db.all<PartRow & { sort_key: string }>(
-      `SELECT ${cols}, part_key AS sort_key FROM parts_summary
+      `SELECT ${cols}, part_key AS sort_key${byCategory ? `, ${category} AS category_label` : ''} FROM parts_summary
+        ${byCategory ? categoryJoin('category_name', 'part_number', 'o') : ''}
         WHERE ${where}${multi ? '' : afterSql}${groupSql}${multi ? afterSql : ''}
         ORDER BY ${orderSql(columns)} LIMIT ${Number(s.size)} OFFSET ${s.after ? 0 : Number(s.offset)}`,
       pageParams,
@@ -284,10 +310,13 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
        SELECT 1 ${joinClause} WHERE ${where}
        GROUP BY ${blNumberSql('p.part_number')}, p.color_id
      ) g`;
+  const byCategory = s.order === 'category';
+  const category = `MIN(${categoryLabel(PART.category, 'o')})`;
   const columns = orderColumns(s.order, {
     color: `MIN(${PART.colorName})`,
     name: `MIN(${PART.name})`,
     quantity: qtyExpr,
+    category,
     number: [blNumberSql('p.part_number'), 'p.color_id'],
   });
   const pageParams = [...params];
@@ -301,7 +330,7 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
       p.color_id,
       MIN(${PART.colorName})  AS color_name,
       MIN(${PART.colorHex})  AS color_hex,
-      MIN(${PART.category}) AS category_name,
+      MIN(${PART.category}) AS category_name,${byCategory ? `\n      ${category} AS category_label,` : ''}
       MIN(${PART.image})      AS image_url,
       MIN(${PART.imageFile}) AS image_local,
       bool_or(COALESCE(tm_k.is_spare, false)) AS is_spare,
@@ -313,7 +342,7 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
       STRING_AGG(DISTINCT p.set_number, ',') AS in_sets`
           : ''
       }
-    ${joinClause}
+    ${joinClause}${byCategory ? categoryJoin(PART.category, 'p.part_number', 'o') : ''}
     WHERE ${where}
     GROUP BY ${blNumberSql('p.part_number')}, p.color_id${having}
     ORDER BY ${orderSql(columns)} LIMIT $${pageParams.length + 1} OFFSET $${pageParams.length + 2}`;
@@ -369,14 +398,8 @@ export function inventoryAsParts(db: DbInterface, inventoryId: number, setNumber
 
 export function categories(db: DbInterface, uids: number[], fromSummary: boolean) {
   type Category = { category_name: string | null; label: string | null; unique_parts: number; total_quantity: number };
-  const categoryJoin = (column: string, number: string) => `
-      LEFT JOIN ${rbPartCategoriesTable()} rc
-             ON rc.id = (CASE WHEN ${column} ~ '^[0-9]+$' THEN ${column}::int ELSE NULL END)
-      LEFT JOIN ${rbPartsTable()} rp ON rp.part_num = ${number}
-      LEFT JOIN ${rbPartCategoriesTable()} rp_cat ON rp_cat.id = rp.part_cat_id`;
   // Without a catalog entry a saved name remains ("Bricks"); anything with none shows as ONE unnamed entry.
-  const name = (k: string) =>
-    `COALESCE(rc.name, rp_cat.name, CASE WHEN ${k} ~ '^[0-9]+$' THEN NULL ELSE NULLIF(${k}, '') END)`;
+  const name = (k: string) => categoryLabel(k);
   const key = (k: string) =>
     `CASE WHEN ${name(k)} IS NULL THEN NULL ELSE COALESCE(rc.id::text, rp_cat.id::text, ${k}) END`;
   const groupBy = 'GROUP BY 1, 2 ORDER BY total_quantity DESC';

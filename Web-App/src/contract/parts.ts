@@ -151,7 +151,7 @@ export const routes = {
       spare: z.enum(['0', '1', '']),
       with_sets: Q.toggle,
       storage: Q.text(),
-      order: z.enum(['color', 'name', 'quantity']),
+      order: z.enum(['color', 'name', 'quantity', 'category']),
       /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
       cursor: Q.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
