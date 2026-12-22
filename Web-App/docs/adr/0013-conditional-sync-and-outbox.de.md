@@ -1,5 +1,7 @@
 # ADR 0013: Bedingte Listen und gebündelte Outbox für die Offline-App
 
+*Deutsch · [English](0013-conditional-sync-and-outbox.md)*
+
 **Stand:** angenommen. **Bereich:** `src/http/conditionalList.ts`, `routes/api/outbox.ts`,
 `src/idempotency`, Android `core-data-sync`, `core-offline`.
 
@@ -15,7 +17,7 @@ des Eintrags und ein `Idempotency-Key`.
 
 - Eine unveränderte Liste kostet weder Übertragung noch Dekodieren und Schreiben auf dem Gerät.
 - Das Tag hängt nur vom Inhalt ab und ist damit über mehrere Web-Prozesse gleich
-  ([ADR 0010](0010-web-processes.md)); ein Zeitstempel oder Zähler müsste abgeglichen werden.
+  ([ADR 0010](0010-web-processes.de.md)); ein Zeitstempel oder Zähler müsste abgeglichen werden.
 - Ein Bündel spart Verbindungsaufbau und Batterie nach langer Offline-Zeit; der Idempotenzschlüssel
   macht eine Wiederholung nach Abbruch harmlos, `If-Match` verhindert, dass eine alte Offline-Änderung
   eine neuere überschreibt (`409` mit dem aktuellen Stand).

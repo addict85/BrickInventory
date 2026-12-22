@@ -1,5 +1,7 @@
 # Strukturprüfungen der Web-App
 
+*Deutsch · [English](checks.md)*
+
 Was ein Werkzeug statt eines Tests prüft, je mit Zweck und einem Beispiel, das rot wird.
 Die eigenen Regeln stehen als Daten in `scripts/checks/rules.json`; `scripts/checks/check-rules.js`
 verlangt, dass jede dort genannte Datei auch hier vorkommt. `npm run lint` und `npm run deps` rufen

@@ -1,5 +1,7 @@
 # Lasttest (`npm run loadtest`)
 
+*Deutsch · [English](LOADTEST.md)*
+
 `scripts/ops/loadtest.js` füllt eine **leere** Test-Datenbank mit einer Sammlung
 realistischer Grösse (800 Sets, 60 000 Teile, 3200 Figuren, 36 000 Preisverlaufs-Zeilen)
 und misst die Endpunkte, die eine Sitzung wirklich berührt:

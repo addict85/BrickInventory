@@ -1,5 +1,7 @@
 # ADR 0007: Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage
 
+*Deutsch · [English](0007-row-security-with-account-proof.md)*
+
 **Stand:** angenommen. **Bereich:** `db/transaction.ts`, `src/infra/accountContext.ts`, `src/infra/area.ts`,
 `postgres/app-role.sh`.
 

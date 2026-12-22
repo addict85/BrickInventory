@@ -1,5 +1,7 @@
 # ADR 0012: Vertrag zuerst – Zod, OpenAPI, Kotlin
 
+*Deutsch · [English](0012-contract-first-api.md)*
+
 **Stand:** angenommen. **Bereich:** `src/contract`, `scripts/generate/contract.js`, Android
 `core-contract`.
 
@@ -22,4 +24,4 @@ die Eingabe gegen den Vertrag und registriert nur Routen, die dort stehen.
 
 Eine neue Route beginnt mit dem Vertragseintrag, danach `npm run contract`. Veraltete Felder tragen
 `deprecated` und einen `compat`-Eintrag; ganze Routen für alte Clients `legacy` mit Sunset
-([ADR 0006](0006-wire-names-outside-the-rule.md) für Leitungsnamen).
+([ADR 0006](0006-wire-names-outside-the-rule.de.md) für Leitungsnamen).

@@ -1,5 +1,7 @@
 # ADR 0002: `src/inventory` besitzt die Bestandstabellen
 
+*Deutsch · [English](0002-inventory-owns-stock-tables.md)*
+
 **Stand:** angenommen. **Bereich:** `src/inventory`, `src/sets`, `src/parts`, `src/minifigs`.
 
 ## Entscheid

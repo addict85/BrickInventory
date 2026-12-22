@@ -1,5 +1,7 @@
 # ADR 0003: Zwei PDF-Bibliotheken
 
+*Deutsch · [English](0003-two-pdf-libraries.md)*
+
 **Stand:** angenommen. **Bereich:** `src/vouchers`, `src/instructions/pdf`.
 
 ## Entscheid

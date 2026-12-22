@@ -1,5 +1,7 @@
 # SSE-Endpoint für den CSV-Import-Fortschritt
 
+*Deutsch · [English](sse-endpoint.md)*
+
 **Status: serverseitig implementiert.** Der Endpoint existiert jetzt im
 Backend (`routes/api/setsImport.ts`, Abo in `src/sets/csvImport/csvImport.ts`) und wird von der Android-App sowie der Webapp
 genutzt. Diese Datei dokumentiert das Zusammenspiel.

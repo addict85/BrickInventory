@@ -1,5 +1,7 @@
 # ADR 0004: Deutsche Namen, die bleiben
 
+*Deutsch · [English](0004-german-names-that-stay.md)*
+
 **Stand:** angenommen. **Bereich:** gespeicherte Werte und Leitungswerte älterer Gegenüber.
 
 ## Entscheid
@@ -7,9 +9,9 @@
 Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die gespeichert sind
 oder von einem älteren Gegenüber gelesen werden; eine Umbenennung bräche dort etwas. Jede Stelle
 im Code trägt dafür den Kommentar `German on purpose: <Grund>`; das ist eine Review-Regel, kein
-Detektor ([checks.md](../checks.md)). Ausweichnamen für
+Detektor ([checks.md](../checks.de.md)). Ausweichnamen für
 umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein Enddatum
-(`compat.json`, [UPGRADE.md](../ops/UPGRADE.md#ausweichnamen)).
+(`compat.json`, [UPGRADE.md](../ops/UPGRADE.de.md#ausweichnamen)).
 
 ## Die Werte
 
@@ -33,7 +35,7 @@ umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein 
 | `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
 | Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
 | Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
-| Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan in [ADR 0005](0005-trash-kinds-english.md) |
+| Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan in [ADR 0005](0005-trash-kinds-english.de.md) |
 | `isWarning` in Importergebnissen | `src/jobQueue/tracking/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-recipients.txt`, Artefakt `apk-unsigniert` | `scripts/ops/backup.sh`, `.github/workflows/android.yml`, `android-signing.yml` | vom Betreiber angelegt bzw. von älteren Läufen erzeugt |
 
@@ -41,4 +43,4 @@ umbenannte Einstellungen, Dateien und Dienste sind etwas anderes: Sie haben ein 
 
 Ein Leitungswert fällt, wenn `API_MIN_APP` die App-Fassung erreicht, die ihn nicht mehr braucht;
 ein gespeicherter mit einer Migration, die ihn umschreibt, und einem Ausweichweg für Zeilen, die
-ein älterer Prozess während des Updates noch schreibt. Beispiel: [ADR 0005](0005-trash-kinds-english.md).
+ein älterer Prozess während des Updates noch schreibt. Beispiel: [ADR 0005](0005-trash-kinds-english.de.md).

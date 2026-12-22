@@ -1,13 +1,15 @@
 # Oberfläche
 
+*Deutsch · [English](frontend.md)*
+
 Aufbau, Schichten und Lebenslauf einer Ansicht der Web-Oberfläche. Warum sie JavaScript bleibt:
-[ADR 0001](adr/0001-frontend-stays-javascript.md). Die Schichten des Servers:
-[architecture.md](architecture.md).
+[ADR 0001](adr/0001-frontend-stays-javascript.de.md). Die Schichten des Servers:
+[architecture.md](architecture.de.md).
 
 
 Die Oberfläche ist eine Seite (`index.html`) mit einem Bündel (dazu die Gastseite einer Freigabe,
 `share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`; die Ansichten
-des Besitzers lädt sie als Teil `js/guest-app.js`, [sharing.md](sharing.md)). `public/` ist nur Quelle:
+des Besitzers lädt sie als Teil `js/guest-app.js`, [sharing.md](sharing.de.md)). `public/` ist nur Quelle:
 `scripts/build-frontend.js` (esbuild) baut die Web-Wurzel `dist/public/` — Kopien aller Dateien aus
 `public/`, die Seiten aus `views/` und aus `public/js/main.js` das Bündel `js/app.bundle.js` mit
 seinen Chunks. Nur `dist/public/` liefert der Server aus (`WEB_DIR`). Ausserhalb des Bündels laufen

@@ -1,5 +1,7 @@
 # shared/ — was BEIDE Apps gleich beantworten müssen
 
+*Deutsch · [English](README.md)*
+
 Hier liegen keine Programme, sondern **gemeinsame Wahrheiten** in zwei Formen:
 
 * **Prüfkorpora** — Eingaben mit dem Ergebnis, das die Web-App *und* die

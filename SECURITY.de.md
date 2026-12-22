@@ -1,5 +1,7 @@
 # Sicherheitslücken melden
 
+*Deutsch · [English](SECURITY.md)*
+
 *English below.*
 
 Bitte melde eine vermutete Sicherheitslücke **nicht** als öffentliches Issue, sondern
@@ -33,7 +35,7 @@ weiter), die fehlende Sperrlistenprüfung der Android-App unter einem privaten Z
 dass die App-Sperre ohne „strenge Sperre“ nur die Oberfläche verdeckt (die Datenschlüssel hängen
 dann an der Gerätesperre; neu installiert mit Displaysperre ist die strenge Sperre an).
 Die Abläufe von Anmeldung, Kopplung, signierten Anfragen und Freigaben zeigt
-[`docs/security-flows.md`](docs/security-flows.md).
+[`docs/security-flows.md`](docs/security-flows.de.md).
 
 ---
 

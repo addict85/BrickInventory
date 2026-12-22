@@ -1,8 +1,10 @@
 # Migrationen und Sicherung
 
+*Deutsch · [English](MIGRATIONS.md)*
+
 Wie das Schema sich ändert und was vorher gesichert wird. Für den Ablauf eines
-Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptversion
-[POSTGRES-18.md](POSTGRES-18.md).
+Updates siehe [UPGRADE.md](UPGRADE.de.md), für einen Wechsel der PostgreSQL-Hauptversion
+[POSTGRES-18.md](POSTGRES-18.de.md).
 
 ## Nur vorwärts
 
@@ -96,7 +98,7 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    der Fassung für den Zwischenschritt.
 5. **Ausweichnamen:** Ist der Tag aus `LEGACY_NAMES_END`
    (`src/infra/configEnvironment.ts`) erreicht, fallen im selben Zug die
-   Ausweichwege der Liste in [UPGRADE.md](UPGRADE.md#ausweichnamen); `db/migrate.ts`
+   Ausweichwege der Liste in [UPGRADE.md](UPGRADE.de.md#ausweichnamen); `db/migrate.ts`
    lehnt eine Datenbank, die jünger als der Code ist, weiterhin ab
    (`refuseNewerSchema`), eine abgeschnittene ältere nicht.
 

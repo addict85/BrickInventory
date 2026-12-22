@@ -1,6 +1,8 @@
 # CI, Tests und Abhängigkeiten
 
-Was die Android-Läufe prüfen, wie die Tests aufgeteilt sind und wie Abhängigkeiten aktualisiert werden. Einstieg: [README.md](../README.md).
+*Deutsch · [English](CI.md)*
+
+Was die Android-Läufe prüfen, wie die Tests aufgeteilt sind und wie Abhängigkeiten aktualisiert werden. Einstieg: [README.md](../README.de.md).
 
 ## Continuous Integration
 

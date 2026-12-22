@@ -1,5 +1,7 @@
 # ADR 0001: Die Oberfläche bleibt JavaScript mit JSDoc-Typen
 
+*Deutsch · [English](0001-frontend-stays-javascript.md)*
+
 **Stand:** angenommen. **Bereich:** `public/js/`, `public/i18n.js`, `test/`.
 
 ## Entscheid

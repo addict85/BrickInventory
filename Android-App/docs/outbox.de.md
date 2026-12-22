@@ -1,5 +1,7 @@
 # Offline-Ausgang (Outbox)
 
+*Deutsch · [English](outbox.md)*
+
 Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code:
 `core-offline` (`OutboxQueue`, `Outbox`, Room-Tabelle `outbox`), `core-data-sync`
 (`Reconcile`, `ServerSender`, `OutboxWorker`; die Anfragen und die Einordnung der Antwort

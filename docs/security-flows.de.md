@@ -1,5 +1,7 @@
 # Sicherheitsabläufe im Überblick
 
+*Deutsch · [English](security-flows.md)*
+
 Vier Abläufe, an denen ein Zugang entsteht, als Diagramm. Jeder Schritt nennt die Datei, in der er
 steht (Pfade unter `Web-App/` bzw. `Android-App/`). Bedrohungsmodell, Grenzen und Restrisiken:
 [`SICHERHEIT.md`](SICHERHEIT.md). Stand: 16.12.2026.

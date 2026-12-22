@@ -1,5 +1,7 @@
 # Glossar der Oberfläche
 
+*Deutsch · [English](ui-glossary.md)*
+
 Welches Wort beide Apps für welchen Begriff zeigen. Wer einen Oberflächentext schreibt
 (`Web-App/public/locales/*.js`, `Android-App/core-resources/src/main/res/values*/strings.xml`),
 nimmt das Wort aus dieser Tabelle; das Glossar des Codes (englische Bezeichner) steht in

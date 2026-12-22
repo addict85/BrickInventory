@@ -1,5 +1,7 @@
 # Metriken und Beobachtbarkeit
 
+*Deutsch · [English](METRICS.md)*
+
 `app` liefert unter `/metrics` das Textformat von Prometheus (`src/infra/metrics.ts`,
 ohne Fremdbibliothek); `jobs` öffnet mit `METRICS_PORT` nur diesen Pfad. Zugriff:
 ohne `METRICS_TOKEN` nur vom selben Rechner ohne Proxy, mit Token nur mit

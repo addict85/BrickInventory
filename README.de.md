@@ -4,6 +4,8 @@
 
 # BrickInventory Manager
 
+*Deutsch · [English](README.md)*
+
 **Selbstgehostete Verwaltung für Klemmbaustein-Sammlungen** — Web-Oberfläche,
 Android-App und ein gemeinsamer Server.
 
@@ -18,9 +20,9 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 > **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
 > die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
 > bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
-> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.md), Protokoll für einen
-> [Usability-Test](docs/USABILITY-TEST.md) und die
-> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.md). Eine Demo mit
+> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.de.md), Protokoll für einen
+> [Usability-Test](docs/USABILITY-TEST.de.md) und die
+> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.de.md). Eine Demo mit
 > Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
 
 ---
@@ -123,7 +125,7 @@ Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 Das Startpasswort des Kontos `admin` steht in `keys/start-password/admin.txt` (nur für den
 Dienst lesbar, ausserhalb der Sicherung von `data/`; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
 Anmeldung geändert werden; danach verschwindet die Datei. Einzelheiten, Sicherung und
-alle Variablen: [`Web-App/README.md`](Web-App/README.md).
+alle Variablen: [`Web-App/README.md`](Web-App/README.de.md).
 
 ### Auf dem Raspberry Pi
 
@@ -210,7 +212,7 @@ Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-S
 liefert es in Play ein
 ([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
 die GitHub-Release des Etiketts ist nur ein Eintrag ohne APK. Siehe
-[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.de.md).
 
 Bis zum 17.12.2026 lag zusätzlich ein APK an jeder Release; die Links
 `…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine neue
@@ -238,8 +240,8 @@ bzw. `Web-App/test/**/*.test.js`).
 
 Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
 was Betreiber beim Update tun, in
-[`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.md), eine kurze Liste in
-[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md). Die
+[`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.de.md), eine kurze Liste in
+[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.de.md). Die
 Invarianten der App stehen in
 [`Android-App/INVARIANTEN.md`](Android-App/INVARIANTEN.md).
 
@@ -268,8 +270,8 @@ cd Android-App && ./gradlew testDebugUnitTest
 Datenbank-Suiten sich selbst, und der Lauf ist grün, ohne die Hälfte geprüft
 zu haben.
 
-Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.md) ·
-[`Android-App/README.md`](Android-App/README.md)
+Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.de.md) ·
+[`Android-App/README.md`](Android-App/README.de.md)
 
 ---
 
@@ -284,5 +286,5 @@ deren Quellcode unter derselben Lizenz offen. Eingebundene Schriften und Bibliot
 ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`).
 
 Beiträge mit Sign-off nach dem Developer Certificate of Origin:
-[`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich melden:
-[`SECURITY.md`](SECURITY.md).
+[`CONTRIBUTING.md`](CONTRIBUTING.de.md). Sicherheitslücken bitte vertraulich melden:
+[`SECURITY.md`](SECURITY.de.md).

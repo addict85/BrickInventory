@@ -1,5 +1,7 @@
 # Dienste in `compose.yaml`
 
+*Deutsch · [English](COMPOSE.md)*
+
 `compose.yaml` bleibt beim Betreiber unverändert; jede Einstellung geht über `.env`
 (`.env.example`). Hier steht, was jeder Dienst tut und warum er so gebaut ist; die
 Kommentare in `compose.yaml` verweisen hierher.
@@ -13,7 +15,7 @@ Kommentare in `compose.yaml` verweisen hierher.
 | `keys` | `BRICK_IMAGE` | einmal je `up` | legt den Datenschlüssel `./keys/data-key` an (`create-keys.sh`) |
 | `data-permissions` | `BRICK_IMAGE` | einmal je `up` | übergibt `./data` an `brickinv` (`data-permissions.sh`) |
 | `migration` | `BRICK_IMAGE` | einmal je `up` | Basisschema beim ersten Start, danach offene Migrationen (`dist/startup/migrate.js`) |
-| `db-grants` | `POSTGRES_IMAGE` | einmal je `up` | dasselbe Rollenskript nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.md#rechte-nach-migration)) |
+| `db-grants` | `POSTGRES_IMAGE` | einmal je `up` | dasselbe Rollenskript nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.de.md#rechte-nach-migration)) |
 | `app` | `BRICK_IMAGE` | dauernd | beantwortet Anfragen (`ROLE=web`) |
 | `jobs` | `BRICK_IMAGE` | dauernd | arbeitet die Auftragstabelle ab (`ROLE=jobs`), nimmt keine Anfragen an |
 | `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-root` und den Schlüssel der eigenen CA |
@@ -31,7 +33,7 @@ und `jobs` laufen dann ohne root und ohne jede Capability.
 - `keys` sieht `./keys` schreibend und `./data` nur lesend, ohne Netz. Er legt den
   Schlüssel einmal an (32 Zufallsbytes, base64, nur für `brickinv` lesbar),
   benennt ein altes `datenschluessel` um und legt keinen neuen an, solange `./data`
-  schon Daten enthält ([Datenschlüssel](UPGRADE.md#schluessel-ordner)).
+  schon Daten enthält ([Datenschlüssel](UPGRADE.de.md#schluessel-ordner)).
 - `data-permissions` sieht nur `./data`, ohne Netz. Er repariert Eigentümer,
   Markierung und Unterordner (`BRICKINV_CHOWN`). Ein Symlink, den ein Fehler in
   der App dort hinterlässt, führt `chown` höchstens in das schreibgeschützte Image.
@@ -57,7 +59,7 @@ eines Auftrags nennen). Für Arbeit über Konten hinweg nutzt `jobs` zusätzlich
 mit Zeilenschutz, Konten und Zugänge nur über die `sys_*`-Funktionen der Eigentümerin). Keine der beiden hat `BYPASSRLS`; die alte Systemrolle
 `brickinventory_system` bekommt kein Dienst mehr. Jedes Passwort liegt als
 Datei in `./secrets/` (`SECRETS_DIR`) und geht nur an die Dienste, die es brauchen
-([Datenbankrollen](UPGRADE.md#eigene-datenbankrolle)).
+([Datenbankrollen](UPGRADE.de.md#eigene-datenbankrolle)).
 
 ## Caddy
 

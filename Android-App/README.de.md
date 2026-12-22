@@ -1,5 +1,7 @@
 # BrickInventory Manager Android App
 
+*Deutsch · [English](README.md)*
+
 Kotlin + Jetpack Compose App für den BrickInventory Manager Server.
 
 ## Voraussetzungen
@@ -116,14 +118,14 @@ App-Bundle, die CI signiert es mit dem Upload-Schlüssel und liefert es in Play 
 mit dem App-Signaturschlüssel. Ein APK wird nicht veröffentlicht. Lokal signiert
 `assembleRelease` mit eigenen Werten (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`,
 `BRICK_KEY_ALIAS`, `BRICK_KEY_PASSWORD`) — nur für eigene Geräte, nicht als zweiter Vertriebsweg.
-Alles Weitere: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md).
+Alles Weitere: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.de.md).
 
 ## Weiter
 
-- [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md) — Release über Google Play, Upload-Schlüssel, Zertifikat, Etikett, Einstellungen in GitHub und Play; lokal signieren
-- [docs/CI.md](docs/CI.md) — Continuous Integration, Testarten, Abhängigkeiten und Lieferkette
-- [docs/SECURITY.md](docs/SECURITY.md) — Datenschutz, Netz, Daten auf dem Gerät, Manipulationsschutz
-- [docs/MODULES.md](docs/MODULES.md) — Module und ihre Grenzen
-- [docs/TALKBACK-CHECKLIST.md](docs/TALKBACK-CHECKLIST.md) — Durchgang mit TalkBack am Gerät: Hauptabläufe, erwartete Ansagen, Ergebnistabelle
+- [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.de.md) — Release über Google Play, Upload-Schlüssel, Zertifikat, Etikett, Einstellungen in GitHub und Play; lokal signieren
+- [docs/CI.md](docs/CI.de.md) — Continuous Integration, Testarten, Abhängigkeiten und Lieferkette
+- [docs/SECURITY.md](docs/SECURITY.de.md) — Datenschutz, Netz, Daten auf dem Gerät, Manipulationsschutz
+- [docs/MODULES.md](docs/MODULES.de.md) — Module und ihre Grenzen
+- [docs/TALKBACK-CHECKLIST.md](docs/TALKBACK-CHECKLIST.de.md) — Durchgang mit TalkBack am Gerät: Hauptabläufe, erwartete Ansagen, Ergebnistabelle
 - [INVARIANTEN.md](INVARIANTEN.md) — Regeln, die Tests festhalten
-- [docs/outbox.md](docs/outbox.md) — Offline-Ausgang: Reihenfolge, Konflikte, Idempotenz
+- [docs/outbox.md](docs/outbox.de.md) — Offline-Ausgang: Reihenfolge, Konflikte, Idempotenz

@@ -1,5 +1,7 @@
 # ADR 0010: Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich
 
+*Deutsch · [English](0010-web-processes.md)*
+
 **Stand:** angenommen. **Bereich:** `server.ts`, `src/infra/processWide.ts`, `db/pgNotify.ts`.
 
 ## Entscheid

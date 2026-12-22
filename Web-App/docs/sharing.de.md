@@ -1,5 +1,7 @@
 # Freigaben zum Ansehen
 
+*Deutsch · [English](sharing.md)*
+
 Ein Konto lädt eine Person ohne Konto per E-Mail ein. Sie sieht ausgewählte Bereiche der eigenen
 Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sql`, Vertrag
 `src/contract/shares.ts`, Gastseite `views/share.html` mit `public/js/share-main.js` und

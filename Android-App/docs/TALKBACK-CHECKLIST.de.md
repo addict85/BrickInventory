@@ -1,5 +1,7 @@
 # TalkBack-Prüfung am Gerät
 
+*Deutsch · [English](TALKBACK-CHECKLIST.md)*
+
 Die automatischen Prüfungen (Accessibility Test Framework in den Robolectric-Tests, Lint) finden fehlende
 Beschriftungen, zu kleine Tippziele und schwachen Kontrast. Ob sich die App mit TalkBack *bedienen* lässt –
 Reihenfolge, Ansagen, Rückmeldungen –, zeigt nur ein Durchgang am Gerät. Diese Liste führt durch die

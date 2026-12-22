@@ -1,16 +1,18 @@
 # Leitfaden für Prüfende
 
+*Deutsch · [English](REVIEW-GUIDE.md)*
+
 Der kürzeste Weg durch das Repository für eine Prüfung von Architektur, Sicherheit, Bedienbarkeit
 und Leistung. Jede Aussage nennt ihren Beleg: Datei und Zeile, Test oder Messwert. Zeilenangaben
 gelten für den Stand vom 20.12.2026; verschiebt sich eine Zeile, führt der genannte Name weiter.
 
 | Thema | Vertiefung |
 |---|---|
-| Bedrohungsmodell und alle Massnahmen | [`docs/SICHERHEIT.md`](SICHERHEIT.md), App-Seite [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.md) |
-| Abläufe (Anmeldung, Kopplung, Signatur, Freigabe) | [`docs/security-flows.md`](security-flows.md) |
-| Selbstbewertung OWASP ASVS 4.0.3, Stufe 2 | [`docs/ASVS-L2.md`](ASVS-L2.md) |
-| Usability-Test (Protokoll, SUS, Auswertung) | [`docs/USABILITY-TEST.md`](USABILITY-TEST.md) |
-| Barrierefreiheit der App (TalkBack) | [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.md) |
+| Bedrohungsmodell und alle Massnahmen | [`docs/SICHERHEIT.md`](SICHERHEIT.md), App-Seite [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.de.md) |
+| Abläufe (Anmeldung, Kopplung, Signatur, Freigabe) | [`docs/security-flows.md`](security-flows.de.md) |
+| Selbstbewertung OWASP ASVS 4.0.3, Stufe 2 | [`docs/ASVS-L2.md`](ASVS-L2.de.md) |
+| Usability-Test (Protokoll, SUS, Auswertung) | [`docs/USABILITY-TEST.md`](USABILITY-TEST.de.md) |
+| Barrierefreiheit der App (TalkBack) | [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.de.md) |
 
 ## Demo starten
 
@@ -40,32 +42,32 @@ gilt `all`).
 - **Web-App:** Node 26, Express 5, TypeScript strict, PostgreSQL 18. Ein Image, zwei Prozesse:
   `app` (`ROLE=web`, HTTP) und `jobs` (`ROLE=jobs`, Auftragstabelle mit `FOR UPDATE SKIP LOCKED`),
   davor Caddy für TLS ([`compose.yaml`](../Web-App/compose.yaml)). Schichten und Bereiche:
-  [`Web-App/docs/architecture.md`](../Web-App/docs/architecture.md); die Importregeln prüft
+  [`Web-App/docs/architecture.md`](../Web-App/docs/architecture.de.md); die Importregeln prüft
   dependency-cruiser ([`.dependency-cruiser.cjs`](../Web-App/.dependency-cruiser.cjs)).
 - **Vertrag zuerst:** Zod-Schemas in `Web-App/src/contract` erzeugen
   [`openapi-v2.json`](../Web-App/docs/openapi-v2.json), daraus die Kotlin-Typen der App
   (`npm run contract`; die CI bricht bei einer Abweichung ab). Gemeinsame Werte:
-  [`shared/README.md`](../shared/README.md).
+  [`shared/README.md`](../shared/README.de.md).
 - **Android-App:** Kotlin, Compose, Hilt; 24 Gradle-Module (`app`, `core-*`, `feature-*`, `baselineprofile`) mit
   erlaubten Kanten, die `moduleEdgesCheck` prüft
-  ([`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.md)). Offline-Ablage in Room mit
-  SQLCipher, Änderungen über einen Ausgang ([`Android-App/docs/outbox.md`](../Android-App/docs/outbox.md)).
+  ([`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.de.md)). Offline-Ablage in Room mit
+  SQLCipher, Änderungen über einen Ausgang ([`Android-App/docs/outbox.md`](../Android-App/docs/outbox.de.md)).
   Regeln, die kein Werkzeug prüft: [`Android-App/INVARIANTEN.md`](../Android-App/INVARIANTEN.md).
 
 Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 
 | ADR | Entscheid |
 |---|---|
-| [0001](../Web-App/docs/adr/0001-frontend-stays-javascript.md) · [0009](../Web-App/docs/adr/0009-frontend-without-framework.md) | Oberfläche in JavaScript mit JSDoc-Typen, ohne Framework |
-| [0002](../Web-App/docs/adr/0002-inventory-owns-stock-tables.md) | Der Bestand gehört einem Bereich |
-| [0003](../Web-App/docs/adr/0003-two-pdf-libraries.md) | Zwei PDF-Bibliotheken |
-| [0004](../Web-App/docs/adr/0004-german-names-that-stay.md) · [0005](../Web-App/docs/adr/0005-trash-kinds-english.md) · [0006](../Web-App/docs/adr/0006-wire-names-outside-the-rule.md) | Deutsche Werte, die gespeichert oder auf der Leitung bleiben |
-| [0007](../Web-App/docs/adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis |
-| [0008](../Web-App/docs/adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
-| [0010](../Web-App/docs/adr/0010-web-processes.md) | Getrennte Web- und Jobs-Prozesse |
-| [0011](../Web-App/docs/adr/0011-request-signing.md) | Signierte Anfragen der App |
-| [0012](../Web-App/docs/adr/0012-contract-first-api.md) | Vertrag zuerst |
-| [0013](../Web-App/docs/adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen (ETag) und gebündelter Ausgang |
+| [0001](../Web-App/docs/adr/0001-frontend-stays-javascript.de.md) · [0009](../Web-App/docs/adr/0009-frontend-without-framework.de.md) | Oberfläche in JavaScript mit JSDoc-Typen, ohne Framework |
+| [0002](../Web-App/docs/adr/0002-inventory-owns-stock-tables.de.md) | Der Bestand gehört einem Bereich |
+| [0003](../Web-App/docs/adr/0003-two-pdf-libraries.de.md) | Zwei PDF-Bibliotheken |
+| [0004](../Web-App/docs/adr/0004-german-names-that-stay.de.md) · [0005](../Web-App/docs/adr/0005-trash-kinds-english.de.md) · [0006](../Web-App/docs/adr/0006-wire-names-outside-the-rule.de.md) | Deutsche Werte, die gespeichert oder auf der Leitung bleiben |
+| [0007](../Web-App/docs/adr/0007-row-security-with-account-proof.de.md) | Zeilenschutz mit Kontonachweis |
+| [0008](../Web-App/docs/adr/0008-own-job-queue.de.md) | Eigene Auftragswarteschlange in PostgreSQL |
+| [0010](../Web-App/docs/adr/0010-web-processes.de.md) | Getrennte Web- und Jobs-Prozesse |
+| [0011](../Web-App/docs/adr/0011-request-signing.de.md) | Signierte Anfragen der App |
+| [0012](../Web-App/docs/adr/0012-contract-first-api.de.md) | Vertrag zuerst |
+| [0013](../Web-App/docs/adr/0013-conditional-sync-and-outbox.de.md) | Bedingte Listen (ETag) und gebündelter Ausgang |
 
 ## Sicherheitsentscheide mit Beleg
 
@@ -93,7 +95,7 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   ([`latency-budget.json`](../Web-App/scripts/ops/latency-budget.json)). Gemessen am 19.12.2026:
   26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78). Am 20.12.2026 lokal:
   GuV p95 rund 500 ms (vorher 2900), Finanzübersicht rund 500 ms (vorher 2900)
-  ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
+  ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.de.md)).
 - **Browser:** Lighthouse gegen die Demo, angemeldet: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für
   Galerie, Finanzen, Setdetail ([`lighthouserc.json`](../Web-App/lighthouserc.json)).
 - **Server:** bedingte Listen mit starkem ETag und `304`
@@ -105,7 +107,7 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
   Makrobenchmarks mit 20 000 Teilen gegen Schwellen
   ([`benchmark-thresholds.json`](../Android-App/baselineprofile/benchmark-thresholds.json));
-  warum ohne Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
+  warum ohne Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.de.md).
 
 ## Bewusst getragene Restrisiken
 
@@ -140,6 +142,6 @@ node scripts/test-run.js test/security          # ein Bereich einzeln
 `REQUIRE_DB=1` ist Pflicht: Ohne die Variable überspringen sich die Datenbanktests. Der Benutzer
 von `TEST_DATABASE_URL` braucht `CREATEDB`. Was Werkzeuge statt Tests prüfen (Biome mit
 `biome/*.grit`, dependency-cruiser, `scripts/checks/*`, detekt, Lint mit Warnungen als Fehler,
-`moduleEdgesCheck`, zizmor): [`Web-App/docs/checks.md`](../Web-App/docs/checks.md),
-[`Android-App/docs/CI.md`](../Android-App/docs/CI.md). Jeder Test nennt im Kopf seine
+`moduleEdgesCheck`, zizmor): [`Web-App/docs/checks.md`](../Web-App/docs/checks.de.md),
+[`Android-App/docs/CI.md`](../Android-App/docs/CI.de.md). Jeder Test nennt im Kopf seine
 **Gegenprobe**: was absichtlich kaputt gemacht wurde und welcher Teil dann rot war.

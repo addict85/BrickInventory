@@ -1,6 +1,8 @@
 # Änderungen
 
-Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
+*Deutsch · [English](CHANGELOG.md)*
+
+Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.de.md)
 („Brechende Schritte je Fassung“). Warum sich der Code geändert hat, steht in der
 Commit-Nachricht der Änderung: `git log -p -- <datei>` und `git blame` finden sie.
 

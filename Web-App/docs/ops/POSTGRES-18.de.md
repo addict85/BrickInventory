@@ -1,5 +1,7 @@
 # PostgreSQL 16 → 18
 
+*Deutsch · [English](POSTGRES-18.md)*
+
 **Lies das ganz durch, bevor du anfängst.** Der Weg ist unspektakulär, aber ein
 blosser Tausch des Image-Tags zerstört nichts und funktioniert auch nicht — der
 Container startet mit einer Fehlermeldung und rührt die alten Daten nicht an.

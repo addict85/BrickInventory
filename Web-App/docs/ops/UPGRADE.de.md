@@ -1,5 +1,7 @@
 # Upgrade-Hinweise
 
+*Deutsch · [English](UPGRADE.md)*
+
 Diese Seite sagt, wie eine Installation heute aussehen muss, was der Server beim
 Start prüft und welche Schritte ein Update von Hand braucht. Wie man neu
 installiert, steht in `README.md` („Docker“).
@@ -184,7 +186,7 @@ Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
 enthält, und `app` und `jobs` starten nicht — `docker compose logs
 keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
 entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Bis Dezember 2026 hiess
-der Dienst selbst `schluessel` ([Alte Namen](COMPOSE.md#alte-namen)).
+der Dienst selbst `schluessel` ([Alte Namen](COMPOSE.de.md#alte-namen)).
 
 Ein **eigenes compose-File**, das `./schluessel:/app/schluessel` einhängt und
 `DATA_KEY_FILE=/app/schluessel/datenschluessel` (und
@@ -543,7 +545,7 @@ ohne eigene Route; ihr Ende steht nur in `compat.json` und im OpenAPI-Vertrag (`
 Jede Umbenennung ins Englische (Dezember 2026) liess einen Ausweichweg für den alten
 Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
 selben Zug wie das jährliche Abschneiden alter Migrationen
-([MIGRATIONS.md](MIGRATIONS.md)). Bis dahin nennt der Start jeden benutzten alten
+([MIGRATIONS.md](MIGRATIONS.de.md)). Bis dahin nennt der Start jeden benutzten alten
 Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
 2028-01-01“; Caddy: Log beim Start mit `zwischen.key`). Das Datum steht als `promisedUntil`
 in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
@@ -553,7 +555,7 @@ sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 | --- | --- | --- |
 | Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — die eine Liste: `variables` von `env-renamed-variables` in `compat.json`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt; `compose.yaml` und `scripts/ops` nennen genau dieselben Paare (`check-renamed-variables.js`) |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
-| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
+| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.de.md#alte-namen)) |
 | Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
 | `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` nimmt die alten, solange `intermediate.key` fehlt |
 | Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
@@ -561,7 +563,7 @@ sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
 | CSP-Pfad `/csp-bericht` | `/csp-report` | der Server nimmt Berichte unter beiden an |
 
 Der Name des Docker-Volumes `<Projekt>_ca-wurzel` und gespeicherte Werte
-([ADR 0004](../adr/0004-german-names-that-stay.md)) sind keine
+([ADR 0004](../adr/0004-german-names-that-stay.de.md)) sind keine
 Ausweichnamen und bleiben.
 
 ## Brechende Schritte je Fassung
@@ -671,7 +673,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   `compose.yaml`); eine CA mit `zwischen.key` signiert weiter, und
   `setup-ca.sh` legt die alten Namen als harte Links an. Eine eigene
   Compose-Datei mit den alten Namen läuft unverändert weiter
-  ([Alte Namen](COMPOSE.md#alte-namen)).
+  ([Alte Namen](COMPOSE.de.md#alte-namen)).
 <a id="dienste-englisch"></a>
 - **Dienste englisch benannt (Dezember 2026):** `schluessel` → `keys`,
   `daten-rechte` → `data-permissions`, `caddy-rechte` → `caddy-permissions`,
@@ -680,7 +682,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   und stören nicht; weg mit `docker rm brickinventory-schluessel
   brickinventory-daten-rechte brickinventory-caddy-rechte brickinventory-db-rolle`. Eigene Override-Dateien und Skripte, die die alten Namen nennen,
   laden weiter, wirken dort aber nicht mehr: auf die neuen Namen umstellen
-  ([Alte Namen](COMPOSE.md#alte-namen)).
+  ([Alte Namen](COMPOSE.de.md#alte-namen)).
 <a id="stichtag-0050"></a>
 - **Stichtag Migration 0050.** Eine Datenbank älter als
   `0050-teilezaehler-nur-bestehende-konten.sql` startet nicht. Zuerst auf eine

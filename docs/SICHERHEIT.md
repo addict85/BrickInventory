@@ -1,5 +1,7 @@
 # Sicherheit der Web-App
 
+*Deutsch · [English](SECURITY-DESIGN.md)*
+
 Kurzes Bedrohungsmodell für `Web-App/`. Pfade sind relativ zu `Web-App/`,
 Tests liegen unter `Web-App/test/`. Die Begründungen stehen im Code und in
 den Commits, nicht hier.
@@ -1380,7 +1382,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   gelten dann die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
-  [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
+  [security-flows.md](security-flows.de.md#1-anmeldung-im-browser-passwort-totp-passkey).
 - **Zweiter Faktor abschaltbar**: Ohne Eintrag gilt `REQUIRE_SECOND_FACTOR=all`
   (`factorDefault()` in `src/infra/config.ts`). Wer `admins` setzt, lässt normale Konten mit dem
   Passwort allein herein; jeder Start warnt dann (`startWarnings()` in

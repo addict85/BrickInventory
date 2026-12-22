@@ -1,10 +1,12 @@
 # Architektur der Web-App
 
+*Deutsch · [English](architecture.md)*
+
 Wo was hingehört. Die Regeln selbst prüfen Werkzeuge, nicht diese Seite: Schichten und Importe
 dependency-cruiser (`npm run deps`, Rangfolge in `scripts/checks/layers.js`), Verbote im Code Biome
 (`biome/*.grit`), Typen `tsc` (streng). Alle eigenen Regeln mit Werkzeug und Gegenprobe:
-[`checks.md`](checks.md). Wer zum ersten Mal etwas ändert: [`first-change.md`](first-change.md).
-Die Oberfläche: [`frontend.md`](frontend.md). Entscheide mit Begründung: [`adr/`](adr/).
+[`checks.md`](checks.de.md). Wer zum ersten Mal etwas ändert: [`first-change.md`](first-change.de.md).
+Die Oberfläche: [`frontend.md`](frontend.de.md). Entscheide mit Begründung: [`adr/`](adr/).
 
 ## Prozesse
 
@@ -12,7 +14,7 @@ Ein Image, drei Rollen (`ROLE`): `web` (HTTP: Oberfläche, `/api/v2`, Bild-Proxy
 (Tabelle `jobs`, Zeitpläne) und `both` (nur Entwicklung; im Betrieb nur mit
 `ROLE_COMBINED_CONFIRMED=1`). Prozesse sprechen über PostgreSQL (Tabellen, `LISTEN/NOTIFY` in
 `db/pgNotify.ts`) oder Advisory Locks, nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind
-vorgesehen (was sie teilen und was je Prozess bleibt: [UPGRADE.md](ops/UPGRADE.md#mehrere-web-prozesse)).
+vorgesehen (was sie teilen und was je Prozess bleibt: [UPGRADE.md](ops/UPGRADE.de.md#mehrere-web-prozesse)).
 Bewusst prozessweiter Zustand nennt seinen Grund in `REASONS` (`src/infra/processWide.ts`).
 
 ## Schichten
@@ -92,9 +94,9 @@ ein abgebildeter Typ verlöre.
 | unter dem Besitzer | nur fertige Zeilen | Lesemodell `readModel.ts`, umgesetzt beim Besitzer |
 
   Der Dienst ist der Normalfall. Warum `src/inventory` die Bestandstabellen besitzt:
-  [ADR 0002](adr/0002-inventory-owns-stock-tables.md).
+  [ADR 0002](adr/0002-inventory-owns-stock-tables.de.md).
 - **Schema:** Die Wahrheit sind die Migrationen (`db/migrations/`, Regeln und Nummern in
-  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Die übrigen Quellen haben je eine Aufgabe; keine ersetzt
+  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.de.md)). Die übrigen Quellen haben je eine Aufgabe; keine ersetzt
   eine andere:
 
   | Datei | Rolle | entsteht |
@@ -143,7 +145,7 @@ mit dem Klartext ihrer Sitzung oder ihres Tokens (`prove_account`), ein Auftrag 
   seiner direkten Unterkonten; Zugangsdaten nur das Konto selbst. Tabellen mit Policies erzwingen
   den Schutz auch für ihre Eigentümerin (`FORCE`).
 - Der Gast einer Freigabe weist seine Gastsitzung nach (`prove_share`); nur `share_read` und die
-  maskierenden Views in `guest_read` öffnen dann Zeilen des Besitzers ([`sharing.md`](sharing.md)).
+  maskierenden Views in `guest_read` öffnen dann Zeilen des Besitzers ([`sharing.md`](sharing.de.md)).
 - Ohne Zeilenschutz (`users`, `global_settings`, Kataloge, Zwischenspeicher) schützen der Filter im
   Repository und die Rechte der Rolle (`postgres/app-role.sh`). Die Systemrollen prüfen die
   Berechtigung selbst. Mehr: [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
@@ -156,25 +158,25 @@ der App und `shared/app-interface.json`; die CI ist rot, wenn danach etwas abwei
 registriert sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`), der
 Vertrag prüft die Eingabe, der Dienst nimmt das typisierte Ergebnis. Neue Pfade englisch im Plural
 mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
-[ADR 0006](adr/0006-wire-names-outside-the-rule.md).
+[ADR 0006](adr/0006-wire-names-outside-the-rule.de.md).
 
 ## Entscheide (ADR)
 
 | ADR | Thema |
 |---|---|
-| [0001](adr/0001-frontend-stays-javascript.md) | Die Oberfläche bleibt JavaScript mit JSDoc-Typen |
-| [0002](adr/0002-inventory-owns-stock-tables.md) | `src/inventory` besitzt die Bestandstabellen |
-| [0003](adr/0003-two-pdf-libraries.md) | Zwei PDF-Bibliotheken |
-| [0004](adr/0004-german-names-that-stay.md) | Deutsche Namen, die bleiben (gespeicherte Werte) |
-| [0005](adr/0005-trash-kinds-english.md) | Papierkorb-Arten `teil`/`figur` werden englisch |
-| [0006](adr/0006-wire-names-outside-the-rule.md) | Leitungsfelder ausserhalb der Namensregel |
-| [0007](adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage |
-| [0008](adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
-| [0009](adr/0009-frontend-without-framework.md) | Oberfläche ohne Framework |
-| [0010](adr/0010-web-processes.md) | Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich |
-| [0011](adr/0011-request-signing.md) | Gerätegebundene Tokens mit signierten Anfragen |
-| [0012](adr/0012-contract-first-api.md) | Vertrag zuerst: Zod, OpenAPI, Kotlin |
-| [0013](adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen und gebündelte Outbox |
+| [0001](adr/0001-frontend-stays-javascript.de.md) | Die Oberfläche bleibt JavaScript mit JSDoc-Typen |
+| [0002](adr/0002-inventory-owns-stock-tables.de.md) | `src/inventory` besitzt die Bestandstabellen |
+| [0003](adr/0003-two-pdf-libraries.de.md) | Zwei PDF-Bibliotheken |
+| [0004](adr/0004-german-names-that-stay.de.md) | Deutsche Namen, die bleiben (gespeicherte Werte) |
+| [0005](adr/0005-trash-kinds-english.de.md) | Papierkorb-Arten `teil`/`figur` werden englisch |
+| [0006](adr/0006-wire-names-outside-the-rule.de.md) | Leitungsfelder ausserhalb der Namensregel |
+| [0007](adr/0007-row-security-with-account-proof.de.md) | Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage |
+| [0008](adr/0008-own-job-queue.de.md) | Eigene Auftragswarteschlange in PostgreSQL |
+| [0009](adr/0009-frontend-without-framework.de.md) | Oberfläche ohne Framework |
+| [0010](adr/0010-web-processes.de.md) | Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich |
+| [0011](adr/0011-request-signing.de.md) | Gerätegebundene Tokens mit signierten Anfragen |
+| [0012](adr/0012-contract-first-api.de.md) | Vertrag zuerst: Zod, OpenAPI, Kotlin |
+| [0013](adr/0013-conditional-sync-and-outbox.de.md) | Bedingte Listen und gebündelte Outbox |
 
 Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
 eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).

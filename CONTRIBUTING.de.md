@@ -1,5 +1,7 @@
 # Mitwirken an BrickInventory
 
+*Deutsch · [English](CONTRIBUTING.md)*
+
 Beiträge sind willkommen: Fehlermeldungen, Verbesserungsvorschläge, Übersetzungen und Code.
 *Contributions are welcome. Issues and pull requests may be written in English.*
 
@@ -59,16 +61,16 @@ geprüft hast und einreichen darfst.
 
 ## Sicherheitslücken
 
-Bitte **nicht** als öffentliches Issue melden, sondern wie in [`SECURITY.md`](SECURITY.md)
+Bitte **nicht** als öffentliches Issue melden, sondern wie in [`SECURITY.md`](SECURITY.de.md)
 beschrieben.
 
 ## Lokal starten und prüfen
 
-Abschnitt „Entwickeln“ im [`README.md`](README.md), ausführlich in
-[`Web-App/README.md`](Web-App/README.md) und [`Android-App/README.md`](Android-App/README.md).
+Abschnitt „Entwickeln“ im [`README.md`](README.de.md), ausführlich in
+[`Web-App/README.md`](Web-App/README.de.md) und [`Android-App/README.md`](Android-App/README.de.md).
 Zum Ausprobieren mit Beispieldaten genügt in `Web-App/`
 `DEMO_DATABASE_URL=postgres://… npm run demo` (Konten und Passwörter stehen danach auf der
-Konsole; Abschnitt „Demo mit Beispieldaten“ im [`Web-App/README.md`](Web-App/README.md#demo-mit-beispieldaten)).
+Konsole; Abschnitt „Demo mit Beispieldaten“ im [`Web-App/README.md`](Web-App/README.de.md#demo-mit-beispieldaten)).
 Einen Überblick für Prüfende gibt [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md).
 
 Vor einem Pull-Request laufen dieselben Prüfungen wie in der CI:

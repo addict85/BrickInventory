@@ -1,5 +1,7 @@
 # Android-Release
 
+*Deutsch · [English](ANDROID-RELEASE.md)*
+
 Die eine Quelle für Signatur und Veröffentlichung der App: Teil 1 sind die
 Einstellungen in GitHub und Google Play, die nur der Inhaber setzen kann; Teil 2 beschreibt
 Schlüssel, Etikett, Zertifikat und Prüfsummen.
@@ -304,7 +306,7 @@ weg, ein neues Etikett setzen.
 
 Früher `Android-App/docs/RELEASE.md`; dort steht nur noch ein Verweis hierher.
 
-Für den Bau im Alltag genügt [README.md](../Android-App/README.md).
+Für den Bau im Alltag genügt [README.md](../Android-App/README.de.md).
 
 ### Lokal signieren (nur für eigene Geräte)
 

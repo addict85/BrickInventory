@@ -1,7 +1,9 @@
 # ADR 0009: Oberfläche ohne Framework
 
+*Deutsch · [English](0009-frontend-without-framework.md)*
+
 **Stand:** angenommen. **Bereich:** `public/js`, `scripts/build-frontend.js`. Ergänzt
-[ADR 0001](0001-frontend-stays-javascript.md) (JavaScript mit JSDoc-Typen).
+[ADR 0001](0001-frontend-stays-javascript.de.md) (JavaScript mit JSDoc-Typen).
 
 ## Entscheid
 

@@ -1,9 +1,11 @@
 # Usability-Test: Protokoll
 
+*Deutsch · [English](USABILITY-TEST.md)*
+
 Ein moderierter Test mit 3–5 Personen, je 45–60 Minuten. Er prüft, ob Erstnutzende die Kernaufgaben
 der Web-App und der Android-App ohne Hilfe lösen, und liefert einen SUS-Wert als Vergleichszahl für
 spätere Runden. Barrierefreiheit der App prüft getrennt
-[`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.md).
+[`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.de.md).
 
 ## Ziele
 
@@ -41,7 +43,7 @@ DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo 
   (`docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit`), als `admin` unter
   *Mehr → Server-Verwaltung → E-Mail / SMTP* Host `127.0.0.1`, Port `1025` eintragen.
 - **Kopplung (Aufgabe 6)** braucht HTTPS, die App spricht kein http. Dafür die Installation mit
-  Compose und Caddy ([`Web-App/README.md`](../Web-App/README.md)) im selben WLAN; ohne sie die
+  Compose und Caddy ([`Web-App/README.md`](../Web-App/README.de.md)) im selben WLAN; ohne sie die
   Aufgabe auslassen und im Ergebnis vermerken.
 - Bildschirmaufnahme mit Ton, Beobachtungsbogen auf Papier, Stoppuhr.
 

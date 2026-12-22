@@ -1,7 +1,9 @@
 # Selbstbewertung nach OWASP ASVS 4.0.3, Stufe 2
 
+*Deutsch · [English](ASVS-L2.md)*
+
 Gegenstand: die Web-App (Server, Oberfläche, Betrieb mit Compose und Caddy) und die API, die die
-Android-App nutzt (`/api/v2`). Die App selbst bewertet [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.md)
+Android-App nutzt (`/api/v2`). Die App selbst bewertet [`Android-App/docs/SECURITY.md`](../Android-App/docs/SECURITY.de.md)
 nach MASVS; wo sie zur API gehört (Anfragesignatur, Pinning), steht sie hier mit.
 
 Stand 20.12.2026, eine **Selbstbewertung**, keine externe Prüfung. Status:
@@ -32,12 +34,12 @@ Die Massnahmen im Einzelnen: [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 
 | Anf. | Status | Beleg |
 |---|---|---|
-| 1.1.2 Bedrohungsmodell | erfüllt | [`SICHERHEIT.md`](SICHERHEIT.md) (Werte, Angreifer, Massnahmen, Restrisiken), [`security-flows.md`](security-flows.md) |
+| 1.1.2 Bedrohungsmodell | erfüllt | [`SICHERHEIT.md`](SICHERHEIT.md) (Werte, Angreifer, Massnahmen, Restrisiken), [`security-flows.md`](security-flows.de.md) |
 | 1.1.4 Entscheide dokumentiert | erfüllt | ADR in [`Web-App/docs/adr/`](../Web-App/docs/adr/), u. a. 0007 Zeilenschutz, 0011 Anfragesignatur |
 | 1.2.1–1.2.3 Dienste mit geringsten Rechten, eigene Konten | erfüllt | getrennte DB-Rollen (`postgres/app-role.sh`), Start verweigert Superuser und `BYPASSRLS` (`startup/database.ts`) — `roles-separation-db`, `db-role-db`, `system-role-web-db`, `system-role-jobs-db` |
 | 1.4.1 Zugriff serverseitig an einer Stelle | erfüllt | Vertrag je Route (`access` in `src/contract`), RLS in PostgreSQL — `rls-coverage-db`, `foreign-account-all-routes-db` |
 | 1.5.1 Ein- und Ausgabe zentral | erfüllt | Zod-Vertrag vor jeder Route (`src/http/contractRouter.ts`), Markup nur über `setHtml()` (Biome `ui-markup.grit`) |
-| 1.6.1 Schlüsselverwaltung beschrieben | erfüllt | [`Web-App/docs/ops/UPGRADE.md`](../Web-App/docs/ops/UPGRADE.md), Abschnitt Datenschlüssel; `SICHERHEIT.md` „Ruhende Daten“ |
+| 1.6.1 Schlüsselverwaltung beschrieben | erfüllt | [`Web-App/docs/ops/UPGRADE.md`](../Web-App/docs/ops/UPGRADE.de.md), Abschnitt Datenschlüssel; `SICHERHEIT.md` „Ruhende Daten“ |
 | 1.8.1 Daten klassifiziert | erfüllt | `SICHERHEIT.md` „Werte“; App: Tabelle „geheim“ in `Android-App/INVARIANTEN.md` |
 | 1.14.1 Trennung der Komponenten | erfüllt | Web- und Jobs-Prozess getrennt (ADR 0010), `app`, `jobs`, `migration` und Caddy ohne Root, jedes Dateisystem nur lesbar (`read_only`); nur die einmaligen Rechte-Dienste laufen als root — `compose-hardening` |
 

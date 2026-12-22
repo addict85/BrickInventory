@@ -1,5 +1,7 @@
 # Module
 
+*Deutsch · [English](MODULES.md)*
+
 Die Gradle-Module, ihr Paket und was sie dürfen. Die Kanten prüft `moduleEdgesCheck`.
 
 ## Module

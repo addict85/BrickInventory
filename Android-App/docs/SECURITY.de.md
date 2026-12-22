@@ -1,5 +1,7 @@
 # Datenschutz und Sicherheit der App
 
+*Deutsch · [English](SECURITY.md)*
+
 Mit wem die App spricht, wie sie das Netz absichert, was sie auf dem Gerät ablegt und wie sie sich gegen Manipulation schützt. Die Regeln dahinter stehen in [INVARIANTEN.md](../INVARIANTEN.md).
 
 ## Datenschutz: mit wem die App spricht

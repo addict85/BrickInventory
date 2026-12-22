@@ -1,5 +1,7 @@
 # ADR 0005: Papierkorb-Arten `teil` und `figur` werden englisch, in drei Schritten
 
+*Deutsch · [English](0005-trash-kinds-english.md)*
+
 **Stand:** Schritte 1 und 2 umgesetzt, Schritt 3 offen. **Bereich:** `trash.type`,
 `src/inventory/trash/trash.ts`, `src/contract/inventory.ts`, App `TrashMappings.kt`.
 

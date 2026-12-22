@@ -1,5 +1,7 @@
 # ADR 0006: Leitungsfelder ausserhalb der Namensregel
 
+*Deutsch · [English](0006-wire-names-outside-the-rule.md)*
+
 **Stand:** angenommen, schrumpft mit API-Version 3. **Bereich:** `src/contract`,
 `scripts/generate/contract-naming.js`, `scripts/generate/contract-opaque.js`.
 

@@ -1,9 +1,11 @@
 # Veröffentlichung im Google Play Store
 
+*Deutsch · [English](PLAYSTORE.md)*
+
 > **Stand: aktiv.** Die Einlieferung läuft über den Job `play` in
 > `.github/workflows/android-release.yml` (nicht über eine eigene,
 > gleichnamige Aktion) — ausführlich dokumentiert in
-> [`docs/ANDROID-RELEASE.md`](../docs/ANDROID-RELEASE.md), Abschnitte 6
+> [`docs/ANDROID-RELEASE.md`](../docs/ANDROID-RELEASE.de.md), Abschnitte 6
 > (Upload-Schlüssel) und 7 (`PLAY_SERVICE_ACCOUNT_JSON`). Google Play ist der
 > einzige Vertriebsweg der App; an GitHub hängt kein APK mehr. Diese Datei
 > beschreibt nur noch, was zusätzlich in der **Play Console selbst** einmalig

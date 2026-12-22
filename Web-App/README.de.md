@@ -1,15 +1,17 @@
 # BrickInventory Manager — Web-App
 
+*Deutsch · [English](README.md)*
+
 Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
 aufgebaut ist und den Schnellstart beschreibt das
-[README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
+[README im Wurzelordner](../README.de.md); hier steht der Betrieb im Einzelnen:
 Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
-hingehört: [`docs/architecture.md`](docs/architecture.md); der Weg einer ersten Änderung:
-[`docs/first-change.md`](docs/first-change.md).
+hingehört: [`docs/architecture.md`](docs/architecture.de.md); der Weg einer ersten Änderung:
+[`docs/first-change.md`](docs/first-change.de.md).
 
 ## Docker (empfohlen)
 
-Was jeder Dienst in `compose.yaml` tut und warum: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.md).
+Was jeder Dienst in `compose.yaml` tut und warum: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.de.md).
 
 Im Ordner mit `compose.yaml`, Schritt für Schritt:
 
@@ -37,13 +39,13 @@ entsteht und warum:
    ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
 3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
-   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
+   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.de.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
 4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
    `data-permissions` und `migration`. `scripts/ops/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
-   startet compose nicht. cosign muss dafür installiert sein ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), dazu `addict85/brickinventory-postgres`
+   startet compose nicht. cosign muss dafür installiert sein ([UPGRADE.md#image-digest](docs/ops/UPGRADE.de.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
+   es als `CADDY_IMAGE` ein ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.de.md#caddy-image)), dazu `addict85/brickinventory-postgres`
    (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
    `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
    und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
@@ -65,7 +67,7 @@ eigenen, lokalen CA (`tls internal`) für `BRICK_HOST` und leitet an die App
 weiter; die App selbst veröffentlicht keinen Port mehr. Caddy kommt aus
 `Dockerfile.caddy` (offizielle Basis per Digest, Go-Module nachgezogen),
 gebaut und signiert wie das App-Image (`CADDY_IMAGE`,
-[UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)); selbst gebaut dauert es einige Minuten. Die CA liegt unter
+[UPGRADE.md#caddy-image](docs/ops/UPGRADE.de.md#caddy-image)); selbst gebaut dauert es einige Minuten. Die CA liegt unter
 `./caddy/data/` — mitsichern. Der App-Container sieht davon nur das öffentliche
 Wurzelzertifikat (Volume `ca-root`), nie den Schlüssel der CA.
 
@@ -98,7 +100,7 @@ für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
 `BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
 eigene Wurzel auf den Geräten) oder ausdrücklich mit
 `CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation:
-[UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten).
+[UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.de.md#ca-einrichten).
 
 ### Proxy vor Caddy
 
@@ -252,7 +254,7 @@ und Status samt Dauer (`http_requests_total`, `http_request_duration_seconds`),
 Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
 `jobs_queue`, `jobs_heartbeat_age_seconds`), Verbindungspools
 (`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brickset, EZB …
-(`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
+(`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.de.md).
 
 - `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
   (404). Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner

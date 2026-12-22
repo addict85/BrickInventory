@@ -1,5 +1,7 @@
 # ADR 0008: Eigene Auftragswarteschlange in PostgreSQL
 
+*Deutsch · [English](0008-own-job-queue.md)*
+
 **Stand:** angenommen. **Bereich:** `src/jobQueue`, `jobs/`, Tabelle `jobs`.
 
 ## Entscheid

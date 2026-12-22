@@ -1,5 +1,7 @@
 # ADR 0011: Gerätegebundene Tokens mit signierten Anfragen
 
+*Deutsch · [English](0011-request-signing.md)*
+
 **Stand:** angenommen. **Bereich:** `src/devices` (`requestProof.ts`, `deviceKey.ts`),
 `src/account/deviceAuth`, Android `core-security`.
 
