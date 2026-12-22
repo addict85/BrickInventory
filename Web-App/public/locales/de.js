@@ -573,6 +573,10 @@ window.I18N_DE = {
   'adding.progress': 'Wird hinzugefügt…',
   'adding.button': 'Hinzufügen',
   'import.summary': '{added} hinzugefügt, {updated} aktualisiert, {errors}',
+  'import.confirm_title': 'CSV-Datei importieren?',
+  'import.confirm_text':
+    '«{file}» wird eingelesen: Neue Einträge kommen dazu, vorhandene mit derselben Nummer werden aktualisiert. Das lässt sich nicht rückgängig machen.',
+  'import.confirm_btn': 'Importieren',
   'import.running': 'Import läuft… bitte warten',
   'csv.cancel': 'Abbrechen',
   'csv.close': 'Schliessen',

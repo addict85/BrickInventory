@@ -543,6 +543,10 @@ window.I18N_IT = {
   'adding.progress': 'Aggiunta…',
   'adding.button': 'Aggiungi',
   'import.summary': '{added} aggiunti, {updated} aggiornati, {errors}',
+  'import.confirm_title': 'Importare il file CSV?',
+  'import.confirm_text':
+    '«{file}» verrà importato: le nuove voci vengono aggiunte, quelle esistenti con lo stesso numero aggiornate. Non si può annullare.',
+  'import.confirm_btn': 'Importa',
   'import.running': 'Importazione in corso… attendi',
   'csv.cancel': 'Annulla',
   'csv.close': 'Chiudi',

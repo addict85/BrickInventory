@@ -3,6 +3,7 @@ import { api } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
 import { counted, fmtBig, fmtPct, isGift, todayIso } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
+import { confirmDelete } from '../generic/confirm-prompt.js';
 import { echoDate } from '../generic/form.js';
 import { tRaw } from '../../i18n.js';
 import { registerActions, resolveAction } from '../core/registry.js';
@@ -293,6 +294,17 @@ export function closeCapture(kind) {
 export async function uploadCsv(o) {
   const fi = G(o.field);
   if (!fi?.files?.[0]) return null;
+  // These imports update existing entries and keep no journal to undo them: so they ask first.
+  const go = await confirmDelete(
+    tRaw('import.confirm_title'),
+    tRaw('import.confirm_text', { file: fi.files[0].name }),
+    'import',
+    { button: 'import.confirm_btn', kind: 'bp' },
+  );
+  if (!go) {
+    fi.value = '';
+    return null;
+  }
   const fd = new FormData();
   fd.append('file', fi.files[0]);
   for (const [k, v] of Object.entries(o.fields ?? {})) fd.append(k, v);

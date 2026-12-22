@@ -545,6 +545,10 @@ window.I18N_FR = {
   'adding.progress': 'Ajout…',
   'adding.button': 'Ajouter',
   'import.summary': '{added} ajoutés, {updated} mis à jour, {errors}',
+  'import.confirm_title': 'Importer le fichier CSV ?',
+  'import.confirm_text':
+    '« {file} » sera importé : les nouvelles entrées sont ajoutées, celles qui existent avec le même numéro sont mises à jour. Impossible d’annuler.',
+  'import.confirm_btn': 'Importer',
   'import.running': 'Import en cours… patiente',
   'csv.cancel': 'Annuler',
   'csv.close': 'Fermer',
