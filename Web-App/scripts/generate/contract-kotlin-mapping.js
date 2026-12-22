@@ -423,6 +423,7 @@ const REQUESTS = {
   'POST /api/v2/auth/second-factor/disable': 'SecondFactorRequest',
   'DELETE /api/v2/auth/account': 'SecondFactorRequest',
   'DELETE /api/v2/trash': 'SecondFactorRequest',
+  'DELETE /api/v2/trash/{id}': 'SecondFactorRequest',
   'DELETE /api/v2/inventory': 'SecondFactorRequest',
   'DELETE /api/v2/auth/passkeys/{id}': 'SecondFactorRequest',
   'POST /api/v2/auth/passkey/register/options': 'SecondFactorRequest',

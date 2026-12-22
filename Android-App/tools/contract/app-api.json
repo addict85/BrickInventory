@@ -2867,15 +2867,20 @@
         {
           "name": "deleteFromTrash",
           "route": "DELETE /api/v2/trash/{id}",
+          "hasBody": true,
           "params": [
             {
               "in": "path",
               "name": "id",
               "type": "Int"
+            },
+            {
+              "in": "body",
+              "name": "proof"
             }
           ],
           "doc": [
-            "/** Without a body: the login is enough, the app asks before deleting for good. */"
+            "/** Irreversible, so the body carries the step-up proof like emptyTrash. */"
           ]
         },
         {

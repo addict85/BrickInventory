@@ -356,6 +356,13 @@
       "sunset": "2027-06-30",
       "since": "2026-12-20",
       "why": "The first admin's start password lay in data/admin-startpasswort.txt; the next start moves it to keys/start-password, and the backup leaves the old place out."
+    },
+    {
+      "id": "trash-delete-without-step-up",
+      "removeAfter": "2.0.0",
+      "sunset": "2027-02-01",
+      "since": "2026-12-22",
+      "why": "Released apps below X-App-Api 4 delete one trash entry for good without the step-up proof they cannot send yet; the route stops granting it at the sunset by itself."
     }
   ]
 }

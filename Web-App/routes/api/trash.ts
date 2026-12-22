@@ -1,8 +1,10 @@
 /** Visible is what the caller may write: the own account and, as main account, the sub-accounts. */
 import type { Request, Response } from 'express';
-import { accessGuards, requireStepUp } from '../../src/account/http';
+import { accessGuards, requireStepUp, stepUpNotNeeded, isAppToken } from '../../src/account/http';
 import { contractRouter } from '../../src/http/contractRouter';
 import { appApiLevel } from '../../src/http/apiVersion';
+import { TRASH_DELETE_STEP_UP_FROM } from '../../src/contract/version';
+import { sunsetTime } from '../../src/contract/legacy';
 import { kindForClient } from '../../src/inventory';
 import type { Services } from '../../src/services';
 
@@ -14,6 +16,17 @@ export function buildTrashRouter(
   /** What these routes delete comes back only from a backup, so a stolen session or app token alone
    * must not suffice: every caller proves itself afresh. */
   const guardFinalDeletion = (req: Request, res: Response) => requireStepUp(d, req, res);
+
+  // compat: trash-delete-without-step-up
+  const OLD_APP_DELETES_UNTIL = sunsetTime('trash-delete-without-step-up');
+  /** Released apps send one entry's deletion without a body and cannot answer the step-up; only they
+   * keep the login alone, and only until the sunset, so the exception ends without an operator switch. */
+  const guardEntryDeletion = async (req: Request, res: Response) => {
+    const level = appApiLevel(req);
+    const oldApp = isAppToken(req) && level !== null && level < TRASH_DELETE_STEP_UP_FROM;
+    if (oldApp && d.account.clock.now() < OLD_APP_DELETES_UNTIL) stepUpNotNeeded(res);
+    else await guardFinalDeletion(req, res);
+  };
 
   router.endpoint('GET /api/v2/trash', async req => {
     const entries = await d.inventoryTrash.listTrash({ writer: req.apiUser.user_id });
@@ -28,7 +41,7 @@ export function buildTrashRouter(
   });
 
   router.endpoint('DELETE /api/v2/trash/:id', async (req, res) => {
-    await guardFinalDeletion(req, res);
+    await guardEntryDeletion(req, res);
     await d.inventoryTrash.deleteFinal({ writer: req.apiUser.user_id }, req.pathArgs.id);
     return {};
   });

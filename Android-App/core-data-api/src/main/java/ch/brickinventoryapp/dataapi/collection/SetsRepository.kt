@@ -84,8 +84,8 @@ public interface SetsRepository : SetLookup {
 
         public suspend fun restoreFromTrash(id: Int): Outcome<Unit>
 
-        /** Gone for good; the stock is untouched, the item already left it when it was deleted. */
-        public suspend fun deleteFromTrash(id: Int): Outcome<Unit>
+        /** Gone for good; the stock is untouched, the item already left it when it was deleted. Step-up as for [emptyTrash]. */
+        public suspend fun deleteFromTrash(id: Int, proof: StepUpProof): Outcome<Unit>
 
         /** Deletes every entry the caller may write; the number removed. [proof] may be empty: the server says when it wants one. */
         public suspend fun emptyTrash(proof: StepUpProof): Outcome<Int>
