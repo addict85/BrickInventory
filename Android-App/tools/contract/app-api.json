@@ -1460,6 +1460,16 @@
               "default": "null"
             },
             {
+              "in": "query",
+              "wire": "changes",
+              "name": "changes",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** \"1\": the answer also names `changes_cursor`, where [MinifigsApi.getMinifigsChanges] continues. */"
+              ]
+            },
+            {
               "in": "header",
               "wire": "If-None-Match",
               "name": "tag",
@@ -1485,6 +1495,35 @@
         " */"
       ],
       "functions": [
+        {
+          "name": "getMinifigsChanges",
+          "route": "GET /api/v2/minifigs/changes",
+          "params": [
+            {
+              "in": "query",
+              "wire": "since",
+              "name": "since",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "source",
+              "name": "source",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The groups of the offline figure list changed or removed since [since], filtered by [source] like the list. */"
+          ]
+        },
         {
           "name": "getSetsWithMinifig",
           "route": "GET /api/v2/minifigs/{figNumber}/sets",
@@ -2405,6 +2444,16 @@
               ]
             },
             {
+              "in": "query",
+              "wire": "changes",
+              "name": "changes",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "/** \"1\": the answer also names `changes_cursor`, where [SetsApi.getSetsChanges] continues. */"
+              ]
+            },
+            {
               "in": "header",
               "wire": "If-None-Match",
               "name": "tag",
@@ -2427,6 +2476,28 @@
             " * rule as the web app (`utils/handlers.ts`, getSets); an own search on the device",
             " * knew neither year nor sorting.",
             " */"
+          ]
+        },
+        {
+          "name": "getSetsChanges",
+          "route": "GET /api/v2/sets/changes",
+          "params": [
+            {
+              "in": "query",
+              "wire": "since",
+              "name": "since",
+              "type": "String"
+            },
+            {
+              "in": "query",
+              "wire": "accounts",
+              "name": "accounts",
+              "type": "String?",
+              "default": "null"
+            }
+          ],
+          "doc": [
+            "/** The rows of the offline set list changed or removed since [since] (`changes_cursor` or the last `cursor`). */"
           ]
         },
         {

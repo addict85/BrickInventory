@@ -195,6 +195,7 @@ import ch.brickinventoryapp.contract.MinifigPartRow
 import ch.brickinventoryapp.contract.MinifigParts
 import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
+import ch.brickinventoryapp.contract.MinifigsChangesResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.NewShare
@@ -274,6 +275,7 @@ import ch.brickinventoryapp.contract.RateLimits
 import ch.brickinventoryapp.contract.RawSettings
 import ch.brickinventoryapp.contract.RegisterResponse
 import ch.brickinventoryapp.contract.RegistrationStatusResponse
+import ch.brickinventoryapp.contract.RemovedFig
 import ch.brickinventoryapp.contract.RemovedPart
 import ch.brickinventoryapp.contract.RequestBindingResponse
 import ch.brickinventoryapp.contract.Restored
@@ -291,6 +293,7 @@ import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetItem
 import ch.brickinventoryapp.contract.SetPriceResponse
 import ch.brickinventoryapp.contract.SetResponse
+import ch.brickinventoryapp.contract.SetsChangesResponse
 import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.SettingsResponse
 import ch.brickinventoryapp.contract.Setup
@@ -3506,11 +3509,26 @@ fun testMinifigStatsResponse(
     stats = stats,
 )
 
+fun testMinifigsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    figs: List<Minifig> = emptyList(),
+    removed: List<RemovedFig> = emptyList(),
+): MinifigsChangesResponse = MinifigsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    figs = figs,
+    removed = removed,
+)
+
 fun testMinifigsResponse(
     success: Boolean = false,
     total: Int = 0,
     figs: List<Minifig> = emptyList(),
     nextCursor: String? = null,
+    changesCursor: String? = null,
     source: String = "",
     error: String = "",
 ): MinifigsResponse = MinifigsResponse(
@@ -3518,6 +3536,7 @@ fun testMinifigsResponse(
     total = total,
     figs = figs,
     nextCursor = nextCursor,
+    changesCursor = changesCursor,
     source = source,
     error = error,
 )
@@ -4688,6 +4707,14 @@ fun testRegistrationStatusResponse(
     languages = languages,
 )
 
+fun testRemovedFig(
+    figKey: String = "",
+    source: String = "",
+): RemovedFig = RemovedFig(
+    figKey = figKey,
+    source = source,
+)
+
 fun testRemovedPart(
     blPartNumber: String = "",
     colorId: Int = 0,
@@ -4966,6 +4993,20 @@ fun testSetResponse(
     set = set,
 )
 
+fun testSetsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    sets: List<SetItem> = emptyList(),
+    removed: List<String> = emptyList(),
+): SetsChangesResponse = SetsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    sets = sets,
+    removed = removed,
+)
+
 fun testSetsResponse(
     success: Boolean = false,
     count: Int? = null,
@@ -4973,6 +5014,7 @@ fun testSetsResponse(
     total: Int = 0,
     themes: List<String> = emptyList(),
     nextCursor: String? = null,
+    changesCursor: String? = null,
 ): SetsResponse = SetsResponse(
     success = success,
     count = count,
@@ -4980,6 +5022,7 @@ fun testSetsResponse(
     total = total,
     themes = themes,
     nextCursor = nextCursor,
+    changesCursor = changesCursor,
 )
 
 fun testSettingsResponse(

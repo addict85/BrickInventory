@@ -7,7 +7,7 @@ import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 export type SetsDeps = Pick<
   Services,
-  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'settings'
+  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'setChanges' | 'settings'
 >;
 
 /** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
@@ -69,6 +69,11 @@ export function buildSetsRouter(d: SetsDeps) {
   /** Only the scope of the asking account (own account or household). */
   router.endpoint('GET /api/v2/sets/exists/:setNumber', async req => {
     return d.sets.setPresent(req.apiUser.user_id, req.pathArgs.setNumber);
+  });
+
+  /** The app's offline set list catches up with one call instead of every page again. */
+  router.endpoint('GET /api/v2/sets/changes', async req => {
+    return { ...(await d.setChanges.readSetsChanges(viewOf(req), req.queryArgs.since)) };
   });
 
   router.endpoint('GET /api/v2/sets/barcode/:barcode', async req => {

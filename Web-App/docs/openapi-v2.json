@@ -7239,6 +7239,20 @@
             }
           },
           {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "If-None-Match",
             "in": "header",
             "required": false,
@@ -8239,6 +8253,88 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/minifigs/changes": {
+      "get": {
+        "tags": [
+          "minifigs"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinifigsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/minifigs/import/csv": {
@@ -10636,6 +10732,20 @@
             }
           },
           {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "If-None-Match",
             "in": "header",
             "required": false,
@@ -12597,6 +12707,79 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/sets/changes": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/exists/{setNumber}": {
@@ -23913,6 +24096,12 @@
               "string",
               "null"
             ]
+          },
+          "changes_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -30106,6 +30295,193 @@
         ],
         "additionalProperties": {}
       },
+      "MinifigsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "figs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "in_sets": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "set_number": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "storage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unit_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fig_number": {
+                  "type": "string"
+                },
+                "condition": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "owners": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "username": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "username"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "owner_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "avg_purchase_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fig_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "total_quantity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "image_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "image_local": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "set_added_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "in_sets",
+                "set_number",
+                "storage",
+                "unit_price",
+                "fig_number",
+                "condition",
+                "conditions",
+                "fig_name",
+                "quantity",
+                "total_quantity",
+                "image_url",
+                "image_local",
+                "source",
+                "set_added_at"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovedFig"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "figs",
+          "removed"
+        ],
+        "additionalProperties": {}
+      },
       "MinifigStats": {
         "type": "object",
         "properties": {
@@ -33537,6 +33913,22 @@
         ],
         "additionalProperties": {}
       },
+      "RemovedFig": {
+        "type": "object",
+        "properties": {
+          "fig_key": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fig_key",
+          "source"
+        ],
+        "additionalProperties": {}
+      },
       "RemovedPart": {
         "type": "object",
         "properties": {
@@ -34602,6 +34994,43 @@
         ],
         "additionalProperties": {}
       },
+      "SetsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetItem"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "sets",
+          "removed"
+        ],
+        "additionalProperties": {}
+      },
       "SetsResponse": {
         "type": "object",
         "properties": {
@@ -34633,6 +35062,12 @@
             }
           },
           "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes_cursor": {
             "type": [
               "string",
               "null"

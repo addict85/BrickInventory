@@ -21,6 +21,7 @@ export const GUEST_ROUTES = [
   ['/v2/parts/stats', '/v2/share/parts/stats', []],
   ['/v2/sets', '/v2/share/sets', ['search', 'theme', 'sort', 'page', 'page_size']],
   ['/v2/sets/barcode/:barcode', null, []],
+  ['/v2/sets/changes', null, []],
   ['/v2/sets/exists/:setNumber', null, []],
   ['/v2/sets/household-members', null, []],
   ['/v2/sets/info/:setNumber', null, []],

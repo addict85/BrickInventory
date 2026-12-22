@@ -237,6 +237,8 @@ export const MinifigsResponse = z.looseObject({
   total: z.number().int(),
   figs: z.array(Minifig),
   ...NEXT_CURSOR,
+  /** Only with `changes=1`: where GET /minifigs/changes continues after this list. */
+  changes_cursor: z.string().nullable().optional(),
 });
 
 /** `source` names the origin of the list; `error` why the source was disrupted. */

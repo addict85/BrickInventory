@@ -289,7 +289,7 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
   const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
   const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
   const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
-  const { sets, setCsvImport, setPrices } = createSets(
+  const { sets, setCsvImport, setPrices, setChanges } = createSets(
     {
       db,
       clock,
@@ -352,7 +352,7 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
     },
     show('minifigs'),
   );
-  return { sets, setCsvImport, setPrices, parts, minifigs };
+  return { sets, setCsvImport, setPrices, setChanges, parts, minifigs };
 }
 
 /** The wanted list, vouchers, the collection, administration and shares on top. */

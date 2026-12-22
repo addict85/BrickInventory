@@ -1,8 +1,10 @@
 import { preloadImageLocals, resolveImageLocal } from '../images';
 import { asIds, type Viewer } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
+import { changeHorizon } from '../inventory/readPort';
 import { withVersion } from '../contract/setNumber';
 import { Degradations } from '../infra/result';
+import { changesCursorOf } from '../infra/changeCursor';
 import { keysetRequest, nextCursor } from '../infra/keyset';
 import { FIG_KEY_LENGTH, figSortKey } from './repository/minifigsList';
 import type { MinifigsContext } from './context';
@@ -21,15 +23,19 @@ type MinifigsQuery = {
   page_size?: number | null | undefined;
   cursor?: string | undefined;
   with_total?: boolean | undefined;
+  /** Also answer `changes_cursor`, where GET /minifigs/changes continues. */
+  changes?: boolean | undefined;
 };
 export async function readMinifigs(
   k: MinifigsContext,
   userIdChoice: Viewer | number | number[],
-  { search, source, set_number, page = 1, page_size = null, cursor, with_total }: MinifigsQuery = {},
+  { search, source, set_number, page = 1, page_size = null, cursor, with_total, changes }: MinifigsQuery = {},
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
   // asIds(), so older callers with a bare ID keep working.
   const uids = asIds(userId);
+  // Before the rows: what commits while they are read comes again with the first call for changes.
+  const changesCursor = changes ? { changes_cursor: changesCursorOf(await changeHorizon(k.db), uids) } : {};
   const keyset = keysetRequest(cursor, FIG_KEY_LENGTH, with_total);
   // A cursor without page_size still pages: otherwise its next page would be the whole rest.
   const size = page_size || keyset ? clampPageSize(page_size ?? 60, 60) : null;
@@ -50,7 +56,23 @@ export async function readMinifigs(
     !size && figs.length >= FIG_UNPAGED_LIMIT
       ? (await k.minifigsList.groupedMinifigs(uids, { ...filter, page: { size: 0, offset: 0 } })).figCount
       : listed.figCount;
+  const mappedFigs = await figResponses(k, uids, figs);
 
+  // With a total count for infinite scroll, as with readSets.
+  const total = figCount ? figCount.c : (keyset?.knownTotal ?? mappedFigs.length);
+  return {
+    figs: mappedFigs,
+    total,
+    ...(keyset && size ? { next_cursor: nextCursor(figs, size, total, figSortKey) } : {}),
+    ...changesCursor,
+  };
+}
+
+type GroupRow = Awaited<ReturnType<MinifigsContext['minifigsList']['groupedMinifigs']>>['figs'][number];
+
+/** The grouped rows as the response carries them: condition, image and owners. The list and its changes
+ * (changes.ts) both answer through here, so a changed row equals the row of the list. */
+export async function figResponses(k: MinifigsContext, uids: number[], figs: GroupRow[]) {
   // One "used" acquisition is enough for the minifig to count as used.
   const usedFigRows = await k.minifigsList.conditionCountsOfManualMinifigs(uids);
   const conditionByMinifig = new Map<string, { acq_count: number; used_count: number }>(
@@ -68,14 +90,7 @@ export async function readMinifigs(
     condition: conditionFromAcquisitions(condition(f)?.acq_count, condition(f)?.used_count),
     conditions: conditionsFromAcquisitions(condition(f)?.acq_count, condition(f)?.used_count),
   }));
-
-  // With a total count for infinite scroll, as with readSets.
-  const total = figCount ? figCount.c : (keyset?.knownTotal ?? mappedFigs.length);
-  return {
-    figs: await k.household.attachOwners(uids, mappedFigs),
-    total,
-    ...(keyset && size ? { next_cursor: nextCursor(figs, size, total, figSortKey) } : {}),
-  };
+  return k.household.attachOwners(uids, mappedFigs);
 }
 
 // One count for the webapp and the app, so both show the same number for the same figures.
