@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.baselineprofile
 
 import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MemoryUsageMetric
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
@@ -20,8 +22,9 @@ import java.util.regex.Pattern
  * The app with a large stock: the benchmark run seeds the test account with 20,000 manual parts on the server
  * (PROFILE_PARTS, scripts/ops/profile-account.js), never on the device, so the release build carries no fixture.
  * Measured: the cold start signed in with that stock in Room (first frame and fully drawn), the frames while
- * flinging the parts list, and the frames while the order changes (20,000 parts sorted again off the main thread).
- * The budgets stand in benchmark-thresholds.json; without a server the tests are skipped.
+ * flinging the parts list, while the order changes (20,000 parts sorted again off the main thread) and while one
+ * part changes, and the memory the loaded list takes.
+ * The gate stands in benchmark-gate.json; without a server the tests are skipped.
  */
 @RunWith(AndroidJUnit4::class)
 class LargeStockBenchmark {
@@ -107,6 +110,72 @@ class LargeStockBenchmark {
         }
     }
 
+    /**
+     * One part's count raised in its detail and the list shown again: the store writes one row, and the list
+     * decodes and places that row alone (IncrementalList) instead of reading and sorting all 20,000.
+     */
+    @Test
+    fun changeOnePart() {
+        val account = TestAccount.fromArguments()
+        assumeNotNull(account)
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(FrameTimingMetric()),
+            compilationMode = CompilationMode.Partial(),
+            iterations = ITERATIONS,
+            startupMode = StartupMode.WARM,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                signIn(checkNotNull(account))
+                openParts()
+                openSeededPart()
+            },
+        ) {
+            checkNotNull(device.wait(Until.findObject(By.desc(INCREASE)), WAIT_MS)) { "no count stepper" }.click()
+            device.waitForIdle()
+            device.pressBack()
+            check(device.wait(Until.hasObject(By.scrollable(true)), WAIT_MS)) { "the parts list did not come back" }
+            device.waitForIdle()
+        }
+    }
+
+    /** Rendered memory with the whole list loaded: the cap in benchmark-gate.json limits it. */
+    @OptIn(ExperimentalMetricApi::class)
+    @Test
+    fun partsListMemory() {
+        val account = TestAccount.fromArguments()
+        assumeNotNull(account)
+        rule.measureRepeated(
+            packageName = PACKAGE,
+            metrics = listOf(MemoryUsageMetric(MemoryUsageMetric.Mode.Max)),
+            compilationMode = CompilationMode.Partial(),
+            iterations = ITERATIONS,
+            startupMode = StartupMode.WARM,
+            setupBlock = {
+                pressHome()
+                startActivityAndWait()
+                signIn(checkNotNull(account))
+                openParts()
+            },
+        ) {
+            val list = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), WAIT_MS)) { "no scrollable parts list" }
+            list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_PART)
+            repeat(FLINGS) {
+                list.fling(Direction.DOWN)
+                device.waitForIdle()
+            }
+        }
+    }
+
+    // The seeded parts sort below the set parts: the search brings one onto the screen to open it.
+    private fun androidx.benchmark.macro.MacrobenchmarkScope.openSeededPart() {
+        val seeded = By.text(Pattern.compile("$SEEDED_PREFIX\\d+.*"))
+        checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no parts search" }.text = SEEDED_PREFIX
+        checkNotNull(device.wait(Until.findObject(seeded), WAIT_MS)) { "no seeded part" }.click()
+        check(device.wait(Until.hasObject(By.desc(INCREASE)), WAIT_MS)) { "the part's detail did not open" }
+    }
+
     // A seeded part found by the search: the list has synced, not the empty state or a spinner being measured.
     // The seeded parts sort below the set parts, so only the search brings one onto the screen; it is cleared
     // again so that the measurements see the whole list.
@@ -145,6 +214,9 @@ class LargeStockBenchmark {
         /** The sort button's name (sort_menu_cd) and the three orders, ending where the list started. */
         const val SORT = "Sort:"
         val ORDERS = listOf("By name", "By count", "By colour")
+
+        /** The count stepper's plus (cd_qty_increase). */
+        const val INCREASE = "Increase count"
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"

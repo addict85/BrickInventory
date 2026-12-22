@@ -12,7 +12,10 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    ohne eingecheckte Referenzen `recordRoborazziDebug`)
 3. Testabdeckung über alle Module (Kover: `koverXmlReportApp koverVerifyApp`, Untergrenze
    `COVERAGE_MIN` in `build.gradle.kts`; sie darf steigen, nie sinken), dann Room-Schema eingecheckt?
-4. `assembleRelease bundleRelease`
+4. `assembleRelease bundleRelease`, dann die Download-Grösse für arm64 aus dem Bundle
+   (`.github/scripts/android/bundle-size.py`: alles ausser den Bibliotheken der anderen ABIs, die Play
+   je Gerät abtrennt). Mehr als 3 % über der Referenz von `main` (Actions-Cache) ist rot; ein Push auf
+   `main` legt die neue Referenz ab.
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
 7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest`
@@ -123,14 +126,17 @@ Im selben Modul liegen die Makrobenchmarks: Kalt- und Warmstart (`StartupBenchma
 `StartupTimingMetric`) und Bildzeiten beim Blättern durch die Galerie
 (`GalleryScrollBenchmark`, `FrameTimingMetric`), dazu Kaltstart (erstes Bild und vollständig
 gezeichnet, `ReportDrawnWhen` in Galerie und Teilen), Blättern und Wechsel der Sortierung mit grossem
-Bestand (`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
+Bestand, eine einzelne Änderung (`changeOnePart`) und der Speicher der geladenen Liste
+(`partsListMemory`) (`LargeStockBenchmark`: 20 000 manuelle Teile). Den Bestand legt `profile-account.js` mit
 `PROFILE_PARTS=20000` nur auf dem Wegwerf-Server an; kein Build der App trägt dafür eine Vorlage,
 und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
-Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich und auf Abruf mit
-demselben Testserver und vergleicht die Mediane mit
-`baselineprofile/benchmark-thresholds.json` (Schwellen für den CI-Emulator, nicht für ein
-Telefon). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
+Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich, auf Abruf und bei
+jedem Pull Request, der `core-offline`, `core-ui`, `feature-*` oder `app` ändert, mit demselben
+Testserver. `baselineprofile/benchmark-gate.json` legt fest, was rot ist: eine Kennzahl mehr als 15 %
+über dem Median der letzten drei grünen Läufe auf `main` (Verlauf im Actions-Cache, ein Pull Request
+liest ihn nur), dazu eine feste Speichergrenze für die Teileliste und das Verhältnis Kaltstart mit
+grossem Bestand zu Kaltstart ohne Bestand (höchstens 1,5). Lokal: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 
 **Warum Teile und Minifiguren ohne Paging 3 laden.** Die beiden Listen kommen ganz aus der Ablage,
@@ -145,8 +151,9 @@ Inhaltstyp). Paging 3 aus Room wurde geprüft und verworfen:
 - Die Sortierung rechnet je Teil einmal einen Kollationsschlüssel statt einen Vergleich je Paar.
 
 Ob das bei 20 000 Zeilen reicht, misst `LargeStockBenchmark` (Kaltstart mit dem Bestand in Room und
-Blättern durch die Teileliste) gegen die Schwellen in `baselineprofile/benchmark-thresholds.json`.
-Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
+Blättern durch die Teileliste, eine Änderung, Speicher) gegen `baselineprofile/benchmark-gate.json`.
+Eine Änderung dekodiert und sortiert nur ihre Zeile (`IncrementalList`). Reisst die Speichergrenze, ist
+Paging für die Teileliste der nächste Schritt.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,

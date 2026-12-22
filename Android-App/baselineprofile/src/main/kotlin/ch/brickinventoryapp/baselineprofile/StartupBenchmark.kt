@@ -11,8 +11,8 @@ import org.junit.runners.Parameterized
 
 /**
  * Time to the first frame, cold (process gone) and warm (activity gone), on the release build with its Baseline
- * Profile as a user installs it (CompilationMode.Partial). The thresholds live in benchmark-thresholds.json;
- * the CI script compares the medians.
+ * Profile as a user installs it (CompilationMode.Partial). The cold start without a stock is the reference of
+ * the large-stock start (benchmark-gate.json, ratios); the CI script holds the medians against the last runs.
  */
 @RunWith(Parameterized::class)
 class StartupBenchmark(private val mode: StartupMode) {

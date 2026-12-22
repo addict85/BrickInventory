@@ -103,8 +103,8 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 - **App:** Ausgang gebündelt, höchstens 50 Posten je Anfrage, Reihenfolge je Eintrag
   ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts#L10), `outbox-batch-db`,
   [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
-  Makrobenchmarks mit 20 000 Teilen gegen Schwellen
-  ([`benchmark-thresholds.json`](../Android-App/baselineprofile/benchmark-thresholds.json));
+  Makrobenchmarks mit 20 000 Teilen gegen die letzten Läufe, höchstens 15 % schlechter
+  ([`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json));
   warum ohne Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
 
 ## Bewusst getragene Restrisiken
