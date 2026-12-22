@@ -43,7 +43,7 @@ export function stockColors(db: DbInterface, uids: number[], fromSummary: boolea
            SUM(${subsetFrom('p', 'part')} * ${quantityFrom('sm', 1)})::int AS total_quantity
     FROM ${partsTable()} p
     ${setQuantityJoin('p', 'sm', '= ANY($1)')}
-    ${quantityJoin('p', 'part')}
+    ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}
     ${partViewJoin('p.user_id', 'p.part_number', 'p.color_id')}
     LEFT JOIN ${rbColorsTable()} rc ON rc.id = p.color_id
     WHERE p.user_id = ANY($1) AND COALESCE(p.source,'set') <> 'manual'
@@ -161,7 +161,7 @@ export async function stats(db: DbInterface, uids: number[], fromSummary: boolea
              FILTER (WHERE COALESCE(p.source, 'set') <> 'manual') AS total_parts
     FROM ${partsTable()} p
     ${setQuantityJoin('p', 'sm', '= ANY($1)')}
-    ${quantityJoin('p', 'part')}
+    ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}
     WHERE p.user_id = ANY($1)`,
         [uids],
       );
@@ -173,7 +173,7 @@ export async function stats(db: DbInterface, uids: number[], fromSummary: boolea
     SELECT SUM(${subsetFrom('p', 'part')} * ${quantityFrom('sm', 1)}) AS t
     FROM ${partsTable()} p
     ${setQuantityJoin('p', 'sm', '= ANY($1)')}
-    ${quantityJoin('p', 'part')}
+    ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}
     WHERE p.user_id = ANY($1) AND p.source = 'manual'`,
     [uids],
   );

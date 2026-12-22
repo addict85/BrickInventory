@@ -105,8 +105,8 @@ export async function groupedMinifigs(
            NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage,
            MAX(s.added_at) AS set_added_at
     FROM ${minifigsTable()} m
-    ${setQuantityJoin('m')}
-    ${quantityJoin('m', 'fig')}
+    ${setQuantityJoin('m', 'sm', '= ANY($1)')}
+    ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
     -- The sets row only for added_at; the quantity comes from setQuantityJoin().
     LEFT JOIN ${setHoldings()} s ON s.user_id = m.user_id AND s.set_number = m.set_number
     -- LEFT JOIN, so a minifig without a location doesn't fall out of the list.
@@ -179,7 +179,7 @@ export async function manualMinifigsList(
             -- Text: the token is opaque to clients and outgrows a 32-bit integer.
             m.version::text AS version
        FROM ${minifigsTable()} m
-       ${quantityJoin('m', 'fig')}
+       ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}
        ${minifigViewJoin('m.user_id', 'm.fig_number')}
        LEFT JOIN ${storages()} lo ON lo.id = m.storage_id
@@ -219,7 +219,7 @@ export function minifigStats(db: DbInterface, uids: number[]) {
         SELECT m.source, SUM(${subsetFrom('m', 'fig')} * ${quantityFrom('sm', 1)}) AS quantity
           FROM ${minifigsTable()} m
           ${setQuantityJoin('m', 'sm', '= ANY($1)')}
-          ${quantityJoin('m', 'fig')}
+          ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
          WHERE m.user_id = ANY($1)
          GROUP BY LOWER(TRIM(m.fig_number)), m.source
       ) g`,

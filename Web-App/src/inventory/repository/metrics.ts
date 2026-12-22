@@ -28,7 +28,7 @@ export function instructionNumbers(db: DbInterface, l: InventoryReadContract, ui
 export function partsInInventory(db: DbInterface, l: InventoryReadContract, uids: number[]) {
   return db.get<{ t: string | null }>(
     `SELECT SUM(${subsetFrom('p', 'part')}*${quantityFrom('sm', 1)}) AS t
-              FROM parts p ${l.setQuantityJoin('p', 'sm', '= ANY($1)')} ${l.quantityJoin('p', 'part')}
+              FROM parts p ${l.setQuantityJoin('p', 'sm', '= ANY($1)')} ${l.quantityJoin('p', 'part', 'tm', '= ANY($1)')}
              WHERE p.user_id = ANY($1)`,
     [uids],
   );
@@ -38,7 +38,7 @@ export function partsInInventory(db: DbInterface, l: InventoryReadContract, uids
 export function partsSingle(db: DbInterface, l: InventoryReadContract, uids: number[]) {
   return db.get<{ t: string | null }>(
     `SELECT SUM(${subsetFrom('p', 'part')}*${quantityFrom('sm', 1)}) AS t
-              FROM parts p ${l.setQuantityJoin('p', 'sm', '= ANY($1)')} ${l.quantityJoin('p', 'part')}
+              FROM parts p ${l.setQuantityJoin('p', 'sm', '= ANY($1)')} ${l.quantityJoin('p', 'part', 'tm', '= ANY($1)')}
              WHERE p.user_id = ANY($1) AND p.source = 'manual'`,
     [uids],
   );
@@ -47,7 +47,7 @@ export function partsSingle(db: DbInterface, l: InventoryReadContract, uids: num
 export function minifigsInInventory(db: DbInterface, l: InventoryReadContract, uids: number[]) {
   return db.get<{ t: string | null }>(
     `SELECT SUM(${subsetFrom('m', 'fig')}*${quantityFrom('sm', 1)}) AS t
-              FROM minifigs m ${l.setQuantityJoin('m', 'sm', '= ANY($1)')} ${l.quantityJoin('m', 'fig')}
+              FROM minifigs m ${l.setQuantityJoin('m', 'sm', '= ANY($1)')} ${l.quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
              WHERE m.user_id = ANY($1)`,
     [uids],
   );

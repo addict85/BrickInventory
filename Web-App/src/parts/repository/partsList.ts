@@ -192,7 +192,7 @@ export async function pageLive(db: DbInterface, uids: number[], f: PartsFilter, 
     ? `SUM(${subsetFrom('p', 'part')})::int`
     : `SUM(${subsetFrom('p', 'part')} * ${quantityFrom('sm', 1)})::int`;
   const joinClause =
-    (f.set_number ? `FROM ${partsTable()} p` : `FROM ${partsTable()} p ${setQuantityJoin('p')}`) +
+    (f.set_number ? `FROM ${partsTable()} p` : `FROM ${partsTable()} p ${setQuantityJoin('p', 'sm', '= ANY($1)')}`) +
     ` ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}` +
     ` ${blJoin('p.part_number', 'part', 'p.user_id')}` +
     ` LEFT JOIN ${storages()} lo ON lo.id = p.storage_id` +
