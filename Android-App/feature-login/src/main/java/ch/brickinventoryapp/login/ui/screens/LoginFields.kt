@@ -31,11 +31,16 @@ import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.FormChecks
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PersonField
+import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.formKeyboard
+import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -65,13 +70,12 @@ internal fun LoginFields(
     guard: StepGuard,
 ) {
     LoginTitle(stringResource(R.string.login_title))
-    // The button stays tappable; a tap with empty fields shows at the field what is missing.
-    // Disabled and pale, it left one guessing why nothing happens.
-    var tried by rememberSaveable { mutableStateOf(false) }
+    // The button stays tappable; a tap with empty fields shows at the field what is missing and moves
+    // the focus there. Disabled and pale, it left one guessing why nothing happens.
+    val checks = rememberFormChecks()
     val logIn = {
-        tried = true
         // The code stays optional: whoever opened the field without having a factor signs in with it empty.
-        if (input.username.isNotBlank() && input.password.isNotBlank()) {
+        if (checks.submit()) {
             actions.login(input.username, input.password, input.code.takeIf { input.codeOpen && it.isNotBlank() })
         }
     }
@@ -89,7 +93,7 @@ internal fun LoginFields(
     // waits behind a button instead of telling accounts without a factor to enter one.
     val offerCode = state.codeNeeded && !input.codeOpen && !state.login.running
     val refused = state.refused.takeIf { state.login is Operation.Failed }
-    CredentialFields(input, typed, offerCode, tried, refused, focusMgr, logIn)
+    CredentialFields(input, typed, offerCode, checks, refused, focusMgr, logIn)
 
     state.login.errorMessage?.sentence()?.let { FormMessage(it, error = true) }
 
@@ -111,23 +115,29 @@ private fun CredentialFields(
     input: LoginInput,
     onInput: (InputChange) -> Unit,
     offerCode: Boolean,
-    tried: Boolean,
+    checks: FormChecks,
     /** The server turned these down: marked as errors, the message below the fields says why. */
     refused: RefusedField?,
     focusMgr: FocusManager,
     logIn: () -> Unit,
 ) {
-    val nameMissing = tried && input.username.isBlank()
-    val passwordMissing = tried && input.password.isBlank()
+    val name = checks.required(input.username.isBlank(), stringResource(R.string.login_username_or_email_missing))
+    val password = checks.required(input.password.isBlank(), stringResource(R.string.login_password_missing))
+    val nameMissing = name.showsError
+    val passwordMissing = password.showsError
     val credentialsRefused = refused == RefusedField.CREDENTIALS
     OutlinedTextField(
         value = input.username, onValueChange = { v -> onInput { it.copy(username = v) } },
         label = { Text(stringResource(R.string.login_username_or_email)) },
         isError = nameMissing || credentialsRefused,
-        supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_or_email_missing)) }) else null,
+        supportingText = if (nameMissing) {
+            { Text(stringResource(R.string.login_username_or_email_missing), Modifier.announce()) }
+        } else {
+            null
+        },
         leadingIcon = { Icon(Icons.Default.Person, null) },
         // For the password manager: it only fills what it recognizes as a sign-in field.
-        modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username }, singleLine = true,
+        modifier = Modifier.fillMaxWidth().checked(name).semantics { contentType = ContentType.Username }, singleLine = true,
         shape = Shapes.field,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { focusMgr.moveFocus(FocusDirection.Down) })
@@ -137,7 +147,7 @@ private fun CredentialFields(
         value = input.password,
         onValue = { v -> onInput { it.copy(password = v) } },
         label = stringResource(R.string.login_password),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().checked(password),
         hint = if (passwordMissing) stringResource(R.string.login_password_missing) else null,
         faulty = passwordMissing || credentialsRefused,
         imeAction = if (input.codeOpen) ImeAction.Next else ImeAction.Done,

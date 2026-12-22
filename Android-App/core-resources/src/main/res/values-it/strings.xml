@@ -815,7 +815,6 @@
     <string name="register_last_name">Cognome (facoltativo)</string>
     <string name="register_password_repeat">Ripeti password</string>
     <string name="register_button">Registrati</string>
-    <string name="register_req_fields">Nome utente, e-mail e password sono obbligatori.</string>
     <string name="register_password_short">La password deve avere almeno 12 caratteri.</string>
     <string name="register_password_mismatch">Le password non coincidono.</string>
     <string name="register_done">Account creato. Conferma il tuo indirizzo e-mail.</string>
@@ -1434,7 +1433,6 @@
     <string name="barcode_already_owned">Già nella tua collezione (×%1$d)</string>
     <string name="alerts_create_title">Crea avviso di prezzo</string>
     <string name="alerts_create">Crea avviso</string>
-    <string name="alerts_create_lock_reason">Inserisci numero del set e prezzo limite, poi crea l’avviso.</string>
     <string name="household_invite_share">Condividi</string>
     <string name="household_invite_valid_until">Valido fino al %1$s</string>
     <string name="household_redeem_lock_reason">Inserisci il codice, poi accetta l’invito.</string>
@@ -1734,4 +1732,10 @@
     <string name="share_removed">Collezione di %1$s rimossa</string>
     <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
     <string name="outbox_sent">Tutte le modifiche inviate</string>
+    <string name="register_username_missing">Inserisci un nome utente</string>
+    <string name="register_email_missing">Inserisci un indirizzo e-mail</string>
+    <string name="register_password_missing">Inserisci una password</string>
+    <string name="alerts_number_missing">Inserisci un numero di set</string>
+    <string name="alerts_threshold_missing">Inserisci un prezzo limite</string>
+    <string name="storage_name_missing">Inserisci un nome</string>
 </resources>

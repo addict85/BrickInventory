@@ -294,8 +294,11 @@ Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
-mit `lockedColors()` (4,5:1). Dateien: `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
-Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
+mit `lockedColors()` (4,5:1). Pflichtfelder laufen über `FormChecks`: geprüft beim Verlassen
+des Felds, beim Absenden Fokus ins erste fehlende, Fehler als `error()`-Semantik und angesagt.
+Dateien: `ui/components/FormChecks.kt`, `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
+Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`, `LoginFormChecksTest`,
+`LocationFormChecksTest`, `PriceAlertsDisplayTest`
 
 **Einfachwahl ist kein Chip.** Zwei bis vier Möglichkeiten: `SegmentChoice` (bei grosser Schrift
 untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTest`

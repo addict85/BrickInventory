@@ -21,7 +21,11 @@ import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.LengthCount
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.errorBelow
 import ch.brickinventoryapp.ui.components.lengthFull
+import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -192,12 +196,14 @@ private fun LocationNameDialog(
     onCancel: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(start) }
+    // Never locked for an empty name: the field says it and takes the focus (INVARIANTEN.md, „Bedienung“).
+    val checks = rememberFormChecks()
+    val nameField = checks.required(name.isBlank(), stringResource(R.string.storage_name_missing))
     AddDialog(
         title = title,
         confirm = confirm,
-        onConfirm = { onDone(name.trim()) },
+        onConfirm = { if (checks.submit()) onDone(name.trim()) },
         onCancel = onCancel,
-        confirmEnabled = name.isNotBlank(),
         changed = name != start,
     ) {
         OutlinedTextField(
@@ -205,10 +211,13 @@ private fun LocationNameDialog(
             value = name,
             onValueChange = { name = it.take(STORAGE_LOCATION_MAX) },
             label = { Text(stringResource(R.string.storage_name)) },
-            supportingText = { LengthCount(name.length, STORAGE_LOCATION_MAX) },
-            isError = lengthFull(name.length, STORAGE_LOCATION_MAX),
+            supportingText = {
+                val missing = errorBelow(nameField)
+                if (missing != null) missing() else LengthCount(name.length, STORAGE_LOCATION_MAX)
+            },
+            isError = nameField.showsError || lengthFull(name.length, STORAGE_LOCATION_MAX),
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().checked(nameField),
         )
     }
 }

@@ -5,8 +5,13 @@ import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -55,6 +60,8 @@ import java.util.Locale
  *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
  *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
  *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)
+ *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *   E  the threshold field without checked() → red “… the focus goes to the threshold”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
  *   price-alarm-state-equal      the badge always says „Aktiv“ → red “a row opens …”
  *   price-alarm-texts-equal        alerts_fired equal to alerts_armed (de) → red “the two states …”
@@ -222,5 +229,21 @@ class PriceAlertsDisplayTest {
         compose.onNodeWithText(ctx.getString(R.string.common_undo)).performClick()
         wait("undo") { compose.onAllNodesWithText("Millennium Falcon").fetchSemanticsNodes().isNotEmpty() }
         assertEquals("undo still deleted", emptyList<String>(), requests("DELETE"))
+    }
+
+    @Test
+    fun `creating with a missing field sends nothing, marks it and puts the focus there`() {
+        show()
+        // The create form stands last; the rows above carry threshold fields of their own.
+        fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label))).let { all ->
+            all[all.fetchSemanticsNodes().size - 1]
+        }
+        field(R.string.gallery_set_number).performTextReplacement("10294")
+        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        field(R.string.alerts_threshold).assertIsFocused()
+        val error = field(R.string.alerts_threshold).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+        assertEquals("the error is in the semantics", ctx.getString(R.string.alerts_threshold_missing), error)
+        assertEquals("nothing created", emptyList<String>(), requests("PUT"))
     }
 }

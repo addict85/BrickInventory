@@ -815,7 +815,6 @@
     <string name="register_last_name">Nom (facultatif)</string>
     <string name="register_password_repeat">Répéter le mot de passe</string>
     <string name="register_button">S’inscrire</string>
-    <string name="register_req_fields">Le nom d’utilisateur, l’e-mail et le mot de passe sont obligatoires.</string>
     <string name="register_password_short">Le mot de passe doit comporter au moins 12 caractères.</string>
     <string name="register_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="register_done">Compte créé. Confirme ton adresse e-mail.</string>
@@ -1434,7 +1433,6 @@
     <string name="barcode_already_owned">Déjà dans ta collection (×%1$d)</string>
     <string name="alerts_create_title">Créer une alerte de prix</string>
     <string name="alerts_create">Créer l’alerte</string>
-    <string name="alerts_create_lock_reason">Saisis le numéro de set et le prix limite, puis crée l’alerte.</string>
     <string name="household_invite_share">Partager</string>
     <string name="household_invite_valid_until">Valable jusqu’au %1$s</string>
     <string name="household_redeem_lock_reason">Saisis le code, puis accepte l’invitation.</string>
@@ -1734,4 +1732,10 @@
     <string name="share_removed">Collection de %1$s retirée</string>
     <string name="crash_report_deleted">Rapport de plantage supprimé</string>
     <string name="outbox_sent">Toutes les modifications envoyées</string>
+    <string name="register_username_missing">Saisis un nom d’utilisateur</string>
+    <string name="register_email_missing">Saisis une adresse e-mail</string>
+    <string name="register_password_missing">Saisis un mot de passe</string>
+    <string name="alerts_number_missing">Saisis un numéro de set</string>
+    <string name="alerts_threshold_missing">Saisis un prix limite</string>
+    <string name="storage_name_missing">Saisis un nom</string>
 </resources>
