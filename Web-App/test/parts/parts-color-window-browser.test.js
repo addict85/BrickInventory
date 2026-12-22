@@ -2,7 +2,8 @@
  * 2,000 parts in about 120 colour groups of mixed size, in Chrome, as two server pages of 1,000 (one group
  * runs across the page boundary): the default order by colour is drawn as a window
  * (components/windowed-rows.js) with full-width colour headers, the headers name the right colour and the
- * whole group's count, the last part is reachable, print gets every part, and the phone layout holds.
+ * whole group's count, the last part is reachable (by scrolling and by End), print gets every part, and the
+ * phone layout holds.
  *
  * Counter-checks (measured 22.12.2026, each alone, bundle rebuilt):
  *   A  WINDOW_FROM = Infinity in windowed-rows.js → red: “few parts drawn” (2,000 cards, 26,475 nodes), “the last
@@ -13,6 +14,8 @@
  *   E  the beforeprint listener removed → red: “print draws every part and header”
  *   F  vertical() in js/core/roving-grid.js steps by index (i ± 1) → red: “ArrowDown walks line by line …”
  *   G  '.parts-list' not in GRID of js/core/roving-grid.js → red: same place (every tile a tab stop)
+ *   H  move() without the 'bim:grid-edge' event → red: “End reaches the last part, …” (stops at the last drawn)
+ *   I  the keydown listener again returns on any Ctrl → red: same place (Ctrl+Home leaves the focus at the end)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -44,7 +47,7 @@ const groupSize = /** @type {Record<string, number>} */ ({});
 for (const p of all) groupSize[p.color_name] = (groupSize[p.color_name] ?? 0) + 1;
 const across = /** @type {string} */ (all[HALF - 1]?.color_name);
 
-const key = (/** @type {string} */ k, code = k, vk = 0) => ({ key: k, code, windowsVirtualKeyCode: vk });
+const key = (/** @type {string} */ k, code = k, vk = 0) => ({ key: k, code, windowsVirtualKeyCode: vk, modifiers: 0 });
 const CARDS = `[...document.querySelectorAll('#parts-main .parts-list .part-card')]`;
 /** Drawn headers and cards in order: each card's colour and the header above it, the header's count. */
 const CHECK = `(() => {
@@ -145,6 +148,19 @@ test('parts grouped by colour with 2,000 entries draw a window', { concurrency: 
       assert.deepEqual(between, [], `step ${i}: ${was.nr} → ${now.nr} skips no line`);
       was = now;
     }
+  });
+
+  await t.test('End reaches the last part, Ctrl+Home the first', async () => {
+    const at = `(() => { const e = document.activeElement.closest('.part-card'); const r = e?.getBoundingClientRect();
+      return { nr: e?.dataset.arg2, inView: !!r && r.top < innerHeight && r.bottom > 0 }; })()`;
+    await b.evaluate(`document.querySelector('#parts-main .parts-list .tile-open').focus(); true`);
+    await press(key('End', 'End', 35));
+    await settle();
+    assert.deepEqual(await settled(at), { nr: `p${N - 1}`, inView: true });
+    assert.ok((await settled(`${CARDS}.length`)) < 300, 'the window stays bounded');
+    await press({ ...key('Home', 'Home', 36), modifiers: 2 });
+    await settle();
+    assert.deepEqual(await settled(at), { nr: 'p0', inView: true });
   });
 
   await t.test('the last part is reachable, the headers name colour and the whole group', async () => {

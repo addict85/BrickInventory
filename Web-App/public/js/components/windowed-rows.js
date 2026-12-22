@@ -374,12 +374,26 @@ export function windowRows(spec) {
   windowsState.live.add(w);
   // Also when a hidden section (filter, other tab) is shown again: no scroll event announces that.
   w.observer?.observe(w.container);
+  w.container.addEventListener('bim:grid-edge', ev => edge(w, ev instanceof CustomEvent ? ev.detail : null));
   schedule();
   return {
     grow: n => grow(w, n),
     showAll: () => showAll(w),
     connected: () => w.container.isConnected,
   };
+}
+
+/** Home or End in a tile grid (js/core/roving-grid.js): the end the focus goes to is drawn first, or the
+ * key would stop at the last drawn tile. @param {Win} w @param {unknown} side */
+function edge(w, side) {
+  if (!active(w) || windowsState.printing) return;
+  const rows = rowCount(w);
+  const start = (/** @type {number} */ u) => /** @type {number} */ (w.rowStart[u]);
+  let u0 = side === 'first' ? 0 : rows;
+  let u1 = u0;
+  while (u1 < rows && start(u1) - start(u0) < FIRST) u1++;
+  while (u0 > 0 && start(u1) - start(u0) < FIRST) u0--;
+  apply(w, start(u0), start(u1));
 }
 
 /** More entries arrived (a further server page); they are drawn once they come near. @param {Win} w @param {number} n */

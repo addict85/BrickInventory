@@ -88,18 +88,23 @@ function vertical(opens, i, dir) {
 
 const KEYS = new Set(['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
 
-/** Moves the tab stop; a step past the edge stays put. @param {string} key @param {HTMLElement} open @param {Element} grid */
+/** Where the key leads from tile i. @param {string} key @param {HTMLElement[]} opens @param {number} i */
+function target(key, opens, i) {
+  if (key === 'Home') return 0;
+  if (key === 'End') return opens.length - 1;
+  if (key === 'ArrowDown' || key === 'ArrowUp') return vertical(opens, i, key === 'ArrowDown' ? 1 : -1);
+  return i + (key === 'ArrowRight' ? 1 : -1);
+}
+
+/** Moves the tab stop; a step past the edge stays put. Home and End reach the list's true ends: a windowed
+ * list (components/windowed-rows.js) draws them first when the event asks.
+ * @param {string} key @param {HTMLElement} open @param {Element} grid */
 function move(key, open, grid) {
+  if (key === 'Home' || key === 'End')
+    grid.dispatchEvent(new CustomEvent('bim:grid-edge', { detail: key === 'Home' ? 'first' : 'last' }));
   const opens = opensOf(grid);
   const i = opens.indexOf(open);
-  const to =
-    key === 'Home'
-      ? 0
-      : key === 'End'
-        ? opens.length - 1
-        : key === 'ArrowDown' || key === 'ArrowUp'
-          ? vertical(opens, i, key === 'ArrowDown' ? 1 : -1)
-          : i + (key === 'ArrowRight' ? 1 : -1);
+  const to = target(key, opens, i);
   const next = opens[to];
   if (!next || to === i) return;
   activate(grid, next);
@@ -110,7 +115,9 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', ev => {
     const open = ev.target instanceof HTMLElement ? ev.target.closest(OPEN) : null;
     const grid = open?.closest(GRID);
-    if (!(open instanceof HTMLElement) || !grid || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    // Ctrl+Home and Ctrl+End mean the same here: a tile grid has no row of its own to stay in.
+    const edge = (ev.key === 'Home' || ev.key === 'End') && !ev.metaKey;
+    if (!(open instanceof HTMLElement) || !grid || ev.altKey || ((ev.ctrlKey || ev.metaKey) && !edge)) return;
     // The key named in aria-keyshortcuts runs the corner button; the undo message names it (js/components/deletion.js).
     if ((ev.key === 'Delete' || ev.key === '+') && open.matches(`[aria-keyshortcuts~="${ev.key}"]`)) {
       const corner = cornerOf(open.closest(TILE));
