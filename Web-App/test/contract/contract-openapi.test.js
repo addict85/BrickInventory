@@ -186,14 +186,19 @@ test('response fields are required where the server always delivers them: option
     // +1 free: Health.release, missing from servers before 1.0.0; the login page and the app read it.
     settings: { free: 15, nullable: 10 },
     // +4 nullable: the figure's part rows (MinifigPartRow), z.unknown() before.
-    minifigs: { free: 21, nullable: 31 },
+    // +3 free, +13 nullable: GET /minifigs/changes repeats the list's Minifig rows inline, counted a second time;
+    // +3 each: the next_cursor of both lists and changes_cursor, sent only when asked for; +1 free: the CSV
+    // import's import_id (undo), missing from servers before the journal.
+    minifigs: { free: 28, nullable: 47 },
     // +6 nullable: the price history's `current` (PriceNow per condition), z.unknown() before.
     // +1 free: PriceHistoryResponse.bricklink_access, sent for a set only (like set_number).
     // +23 free, +56 nullable: FinanceOverviewResponse.pieces (only with `pieces=1`) repeats the valuation rows
     // inline; the fields are the list routes' own, counted a second time.
-    finances: { free: 84, nullable: 194 },
+    // +4 each: next_cursor of the four valuation and P&L lists, sent only for a keyset page.
+    finances: { free: 88, nullable: 198 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
-    shared: { free: 36, nullable: 51 },
+    // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
+    shared: { free: 40, nullable: 62 },
     device: { free: 0, nullable: 0 },
     // +1 free: `error` of a batch result row, typed now instead of z.unknown().
     vouchers: { free: 11, nullable: 17 },
@@ -208,12 +213,14 @@ test('response fields are required where the server always delivers them: option
     // at sign-in; the app reads them from older servers too.
     account: { free: 56, nullable: 55 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
-    wanted: { free: 37, nullable: 37 },
+    // +1 each: WantedListResponse.next_cursor, sent only for a keyset page.
+    wanted: { free: 38, nullable: 38 },
     // +1 nullable: PdfState.missingImages, typed Int? instead of z.unknown().
     // +2 free, +1 nullable: the CSV import's preview and skipped_rows, sent only for `check`; a preview
     // error without a line number has row null.
     // +1 each: SetsResponse.next_cursor, sent only for a keyset page and null on the last one.
-    sets: { free: 42, nullable: 66 },
+    // +1 each: SetsResponse.changes_cursor (only with `changes=1`), +1 nullable the changes feed's cursor.
+    sets: { free: 43, nullable: 68 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
@@ -236,7 +243,8 @@ test('response fields are required where the server always delivers them: option
     // +1 each: the guest set detail's pnl_amount, null without the owner's purchase prices.
     // +1 free: Share.unbound_devices, added() for the released app.
     // +23 free, +56 nullable: the guest overview extends the owner's and inherits its optional `pieces`.
-    shares: { free: 85, nullable: 249 },
+    // +1 each: the guest parts row's category_label.
+    shares: { free: 86, nullable: 250 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

@@ -275,6 +275,8 @@ export const routes = {
   'GET /api/v2/sets/changes': {
     access: 'login',
     clients: CALLERS.appOfflineSync,
+    // Bounded without pages: above the cap in changes.ts the answer is a reset and the app fetches the list.
+    small: true,
     response: SetsChangesResponse,
     query: query({ accounts: queryField.accounts, since: queryField.text(200) }),
   },

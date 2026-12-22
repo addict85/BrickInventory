@@ -27,6 +27,7 @@ const _req = sources.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { holdsSet, holdsMinifig, record, catalogSet } = require('../helpers/inventory');
+const { contractTo } = require('../helpers/contract');
 
 test('set and minifigure list changes since a cursor', { concurrency: 1 }, async t => {
   const db = await dataOrSkip(t, _req);
@@ -58,10 +59,14 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: U, username: NAME }, t });
+  // contract-read-db.test.js has no cursor for the feeds: their answers are checked against the contract here.
   const get = async (/** @type {string} */ path) => {
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
-    return /** @type {any} */ (await r.json());
+    const body = await r.json();
+    const checked = contractTo(_req, 'GET', path.split('?')[0])?.response?.safeParse(body);
+    assert.ok(checked?.success, `${path}: ${JSON.stringify(checked?.error?.issues ?? 'no contract')}`);
+    return /** @type {any} */ (body);
   };
   const setChanges = (/** @type {string} */ since) => get(`/api/v2/sets/changes?since=${encodeURIComponent(since)}`);
   const figChanges = (/** @type {string} */ since) =>
