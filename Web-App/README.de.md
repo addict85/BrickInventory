@@ -387,7 +387,7 @@ Empfänger stehen in `./backup-recipients.txt` (einer je Zeile); der private
 Schlüssel liegt auf einem anderen Rechner und wird nur zum Wiederherstellen
 gebraucht (`BACKUP_AGE_IDENTITY=… ./scripts/ops/restore.sh …`). Ohne Empfänger
 sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_PLAINTEXT=yes`.
-Einrichten: UPGRADE.md#ca-einrichten.
+Einrichten: UPGRADE.md#backup-empfaenger.
 Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
 
 **Regelmässig sichern** — der Server tut es nicht von selbst. Ein Eintrag in
