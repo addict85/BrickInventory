@@ -42,6 +42,22 @@ must(tagInput.length === 1 && /\/env\/\w+$/.test(tagInput[0]), `docker-publish: 
 for (const [id, j] of Object.entries(docker.jobs))
   must(!json(j).includes('secrets.DOCKERHUB_') || j.environment === 'docker-hub', `${id} reads DOCKERHUB_* outside docker-hub`);
 
+// A release tag builds nothing: the tag push only starts the run on main, which tags the digest main
+// signed after checking that signature; only a job without secrets writes the release record.
+must(json(docker.on.push) === json({ tags: ['v[0-9]+.[0-9]+.[0-9]+'] }), 'docker-publish reacts to a push other than a release tag');
+const dispatch = docker.jobs['release-dispatch'];
+must(json(dispatch.permissions) === json({ actions: 'write' }) && !dispatch.environment && !json(dispatch).includes('secrets.'), 'release-dispatch holds more than actions: write');
+must(/--ref main -f release=/.test(read('.github/scripts/docker/release-dispatch.sh')), 'release-dispatch.sh does not start the run on main');
+must(/WORKFLOW_REF" != refs\/heads\/main/.test(read('.github/scripts/docker/release-gate.sh')), 'release-gate.sh releases from a run outside main');
+const promote = docker.jobs.promote;
+must(!json(promote).includes('build-push-action'), 'docker-publish promote builds an image');
+must(index(promote, 'verify') >= 0 && index(promote, 'verify') < index(promote, 'tags'), 'promote tags before checking the signature');
+const promoteScript = read('.github/scripts/docker/promote.sh');
+must(promoteScript.includes('--certificate-identity "$IDENTITY"') && promoteScript.includes('docker-publish.yml@refs/heads/main'), 'promote.sh does not check the signature from main');
+const record = docker.jobs['github-release'];
+must(json(record.needs) === json(['check', 'promote']), 'the release record does not wait for promote');
+must(json(record.permissions) === json({ contents: 'write' }) && !json(record).includes('secrets.'), 'github-release holds more than contents: write');
+
 // The images start from bases pinned by digest; the app image carries its start scripts.
 const froms = file => [...read(file).matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
 for (const [file, base, n] of [
@@ -99,10 +115,17 @@ for (const c of [...FROM_MAIN_HERE, "github.event.workflow_run.conclusion == 'su
 // Only `inherit`, no explicit secrets: the environment secrets reach the called jobs only that way,
 // and the caller itself has no environment, so it cannot hold any key to pass on.
 must(release.jobs.signing.secrets === 'inherit', 'android-release passes anything but inherit to the signer');
-// Play gets only an attested bundle, and the release record follows only a delivered one.
+// Play gets only an attested bundle; the release record follows only a delivered bundle and an attested free build.
 must(json(release.jobs.play.needs) === json(['tag', 'signing', 'attest']), 'play does not wait for tag, signing, attest');
-must(json(release.jobs.release.needs) === json(['tag', 'signing', 'play']), 'release does not wait for tag, signing, play');
-for (const id of ['play', 'release']) must(release.jobs[id].environment === 'release', `${id} runs without the release environment`);
+must(
+  json(release.jobs.release.needs) === json(['tag', 'signing', 'play', 'foss-sign', 'foss-attest']),
+  'release does not wait for tag, signing, play, foss-sign, foss-attest',
+);
+for (const id of ['play', 'release', 'foss-sign']) must(release.jobs[id].environment === 'release', `${id} runs without the release environment`);
+// The free build: built without secrets, signed with its own key by the script at main only, attested by a file without project code.
+must(!/secrets\.|environment/.test(json(release.jobs['foss-build'])), 'foss-build sees a secret');
+must(release.jobs['foss-attest'].uses === './.github/workflows/android-foss-attestation.yml', 'the free build is not attested');
+must(json(release.jobs['foss-attest'].needs) === json('foss-sign'), 'the free build is attested before it is signed');
 // Each secret in exactly one step: the upload key where the bundle is signed, the Play account where it is delivered.
 const secretSteps = name =>
   ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml'].flatMap(file =>
@@ -113,6 +136,8 @@ const secretSteps = name =>
 must(json(secretSteps('PLAY_SERVICE_ACCOUNT_JSON')) === json(['android-release.yml:play:play_key']), `PLAY_SERVICE_ACCOUNT_JSON in ${secretSteps('PLAY_SERVICE_ACCOUNT_JSON')}`);
 for (const key of ['UPLOAD_KEYSTORE_BASE64', 'UPLOAD_KEYSTORE_PASSWORT', 'UPLOAD_KEY_ALIAS', 'UPLOAD_KEY_PASSWORT'])
   must(json(secretSteps(key)) === json(['android-signing.yml:sign:keys']), `${key} in ${secretSteps(key)}`);
+for (const key of ['FOSS_KEYSTORE_BASE64', 'FOSS_KEYSTORE_PASSWORD', 'FOSS_KEY_ALIAS', 'FOSS_KEY_PASSWORD'])
+  must(json(secretSteps(key)) === json(['android-release.yml:foss-sign:foss_sign']), `${key} in ${secretSteps(key)}`);
 const filter = android.jobs.changes.steps.find(s => s.id === 'filter')?.with?.filters ?? '';
 for (const p of ['.github/workflows/android*.yml', '.github/scripts/release/**', '.github/scripts/android/**'])
   must(filter.includes(`'${p}'`), `android.yml path filter misses ${p}`);
@@ -121,24 +146,33 @@ for (const p of ['.github/workflows/android*.yml', '.github/scripts/release/**',
 const signing = wf('android-signing.yml');
 must(json(Object.keys(signing.on)) === json(['workflow_call']), 'android-signing.yml has its own trigger');
 must(signing.jobs.sign.environment === "${{ inputs.real && 'release' || '' }}", 'sign: keys outside the real run');
-for (const [id, j] of [['sign', signing.jobs.sign], ['play', release.jobs.play]]) {
+for (const [id, j, scripts] of [
+  ['sign', signing.jobs.sign, '.github/scripts/release'],
+  ['play', release.jobs.play, '.github/scripts/release'],
+  ['foss-sign', release.jobs['foss-sign'], '.github/scripts/foss'],
+]) {
   const checkout = j.steps.find(s => /^actions\/checkout@/.test(s.uses ?? '')).with;
   must(checkout.ref === '${{ github.workflow_sha }}', `${id} checks out another commit`);
-  must(checkout['sparse-checkout'] === '.github/scripts/release', `${id} checks out more than the signing scripts`);
+  must(checkout['sparse-checkout'] === scripts, `${id} checks out more than the signing scripts`);
   for (const s of j.steps) must(!/gradlew|python|tools\//.test(s.run ?? ''), `${id} runs project code: ${s.name}`);
 }
-for (const file of ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml'])
+for (const file of ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml', 'android-foss-attestation.yml'])
   for (const [id, j] of Object.entries(wf(file).jobs))
     must(!j['runs-on'] || j['runs-on'] === 'ubuntu-24.04', `${file}:${id} runs on a changing image`);
 
-// The app comes only from Google Play: no release script signs an APK or attaches a file to a release,
-// and the bundle is checked against the app certificate before it leaves.
+// The bundle goes only to Google Play: no release script signs an APK or uploads to a release, and the bundle is
+// checked against the app certificate before it leaves. The one APK is the free build, signed by
+// .github/scripts/foss with its own key and checked against ANDROID_FOSS_CERT_SHA256; publish.sh attaches only it.
 const releaseScripts = fs.readdirSync(path.join(ROOT, '.github/scripts/release')).map(f => [f, read(`.github/scripts/release/${f}`)]);
 for (const [f, text] of releaseScripts) {
   must(!/apksigner[^\n]*\bsign\b|zipalign -f/.test(text), `${f} signs an APK`);
   must(!/gh release upload|gh release create "\$\w+" "?\$/.test(text), `${f} attaches a file to a release`);
 }
 must(/jarsigner -keystore "\$S\/upload\.jks"/.test(read('.github/scripts/release/sign.sh')), 'sign.sh does not sign with the upload key');
+const fossSign = read('.github/scripts/foss/sign-apk.sh');
+must(/apksigner" sign --ks "\$S\/foss\.jks"/.test(fossSign) && !/upload/i.test(fossSign.replace(/^#.*$/gm, '')), 'sign-apk.sh signs with another key than its own');
+must(/\[ "\$CERT" != "\$EXPECTED" \]/.test(fossSign), 'sign-apk.sh does not compare the certificate');
+must(/set -- "\$FOSS_DIR"\/BrickInventory-foss-\*\.apk/.test(read('.github/scripts/release/publish.sh')), 'publish.sh attaches more than the free build');
 must(/release-check\.py bundle .* tools\/release-certificate\.sha256/.test(read('.github/scripts/release/release-verify.sh')), 'release-verify.sh does not compare the bundle with the app certificate');
 must(index(signing.jobs.check, 'verify') >= 0 && json(signing.jobs.check.needs) === json('sign'), 'the bundle is not checked after signing');
 const cert = read('Android-App/tools/release-certificate.sha256')

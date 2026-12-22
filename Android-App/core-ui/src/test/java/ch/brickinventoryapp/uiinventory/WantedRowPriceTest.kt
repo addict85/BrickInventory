@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.wanted.WantedItemRow
 import org.junit.Assert.assertTrue

@@ -1,0 +1,19 @@
+Counter-check A of Web-App/test/security/secret-tag-length.test.js
+Breaks: open() without authTagLength and without the minimum length
+Red: a 4-byte tag is not accepted, a full one is
+
+diff --git a/Web-App/src/infra/secret.ts b/Web-App/src/infra/secret.ts
+index ef29232a..5021c7a1 100644
+--- a/Web-App/src/infra/secret.ts
++++ b/Web-App/src/infra/secret.ts
+@@ -239,9 +239,8 @@ function seal(key: Buffer, data: Buffer, aad: Context | null): Buffer {
+ 
+ /** null if key, content or context do not match. */
+ function open(key: Buffer, raw: Buffer, aad: Context | null): Buffer | null {
+-  if (raw.length < IV + TAG) return null;
+   try {
+-    const d = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV), { authTagLength: TAG });
++    const d = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, IV));
+     if (aad !== null) d.setAAD(Buffer.from(aad, 'utf8'));
+     d.setAuthTag(raw.subarray(IV, IV + TAG));
+     return Buffer.concat([d.update(raw.subarray(IV + TAG)), d.final()]);

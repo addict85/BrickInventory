@@ -113,9 +113,13 @@ Angemeldete Geräte verwaltet die Web-App unter Konto & Einstellungen → Gerät
 
 ## Release
 
-Ausgeliefert wird die App **nur über Google Play**: Ein Etikett `android-v…` auf `main` baut das
-App-Bundle, die CI signiert es mit dem Upload-Schlüssel und liefert es in Play ein; Play signiert
-mit dem App-Signaturschlüssel. Ein APK wird nicht veröffentlicht. Lokal signiert
+Ausgeliefert wird die App **über Google Play** und als **freie Fassung** ohne Google-Dienste: Ein
+Etikett `android-v…` auf `main` baut das App-Bundle, die CI signiert es mit dem Upload-Schlüssel und
+liefert es in Play ein; Play signiert mit dem App-Signaturschlüssel. Aus demselben Commit entsteht
+mit `-Pdistribution=foss` (build-logic, `Distribution.kt`: ZXing statt ML Kit, kein Passkey-Anbieter
+von Play, eigene `gradle-foss.lockfile`) das APK an der GitHub-Release, mit eigenem Schlüssel
+signiert ([../docs/RELEASING.md](../docs/RELEASING.de.md),
+[../docs/REPRODUCIBLE-BUILDS.md](../docs/REPRODUCIBLE-BUILDS.de.md)). Lokal signiert
 `assembleRelease` mit eigenen Werten (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`,
 `BRICK_KEY_ALIAS`, `BRICK_KEY_PASSWORD`) — nur für eigene Geräte, nicht als zweiter Vertriebsweg.
 Alles Weitere: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.de.md).

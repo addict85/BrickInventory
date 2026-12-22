@@ -195,6 +195,11 @@ brickinventory:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  EagerSharing:
+    # A screen's flow shared Eagerly keeps fetching and recomputing for a screen nobody sees; WHILE_SHOWN stops it.
+    # The session-wide holders in core-state and core-data live as long as the account and are not screens.
+    active: true
+    includes: ['**/feature-*/src/main/**']
   RawLog:
     # Logcat reaches adb, bug reports and OEM collectors; only AppLog writes there. Tests and the baseline
     # profile generator run on a developer's device, never in the release.
@@ -209,6 +214,14 @@ brickinventory:
       - 'StockGate.open'
       # Session sets it on a fresh sign-in, in the same module; everyone else reads isDue.
       - 'KeyBindingDue.due'
+  ClickSemantics:
+    # Every Compose clickable names role and action for TalkBack (INVARIANTS.md, “Interaction”).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  ComposeRuleWithChecks:
+    # Screen tests run with the Accessibility Test Framework; the rules come from core-ui's test fixtures.
+    active: true
+    includes: ['**/src/test/**']
   OwnMessageHost:
     # The app's one host lives in AppNavigation; rememberMessages gives previews and tests one of their own.
     # The guest screens (feature-share) still keep theirs: their ViewModels report nothing to the app's host.
@@ -245,6 +258,8 @@ brickinventory:
       # The app's one message host: every screen shows ViewModel messages there, also outside the tab scaffold.
       - 'LocalMessages'
       - 'LocalShownMessages'
+      # Navigation out of an error: sign-in and settings are app routes, and ErrorHint sits deep in every area.
+      - 'LocalErrorWayOut'
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
@@ -253,6 +268,10 @@ brickinventory:
       - 'LocalAppLock'
       # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
       - 'LocalStrictMode'
+      # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
+      # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
+      - 'LocalFrameReaders'
+      - 'LocalPasskeysOnDevice'
   OneJson:
     # One Json configuration (INVARIANTS.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true
@@ -298,6 +317,15 @@ brickinventory:
     allowed:
       # Holds the session's ViewModelStore for the activity; no screen and no state of its own.
       - 'SessionScope'
+  LongComment:
+    # A comment says why in two to five lines; the history belongs in the commit message (CLAUDE.md).
+    # Generated files take their comments from the generators in Web-App/scripts/generate.
+    active: true
+    maxLines: 5
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/contract/Contract*.kt',
+      '**/dataremote/api/*Api.kt', '**/model/api/ApiAddresses.kt', '**/model/util/PasswordRule.kt',
+      '**/uistate/ColorWords.kt', '**/uistate/CategoryWords.kt', '**/uistate/PartWords.kt',
+      '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
 
 formatting:
   NoMultipleSpaces:

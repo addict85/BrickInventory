@@ -1,12 +1,12 @@
-// The import bar in the page header is a closed subject: to the outside importBarCheckOnLoad() and
-// resetImportBar() count, the rest is internals.
+// The import bar in the page header is a closed subject: to the outside importBarCheckOnLoad() and the
+// 'loggedOut' event count, the rest is internals.
 import { html } from '../core/escaping.js';
 import { registerActions } from '../core/registry.js';
 import { apiRaw, api, apiData, stream } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtPct } from '../generic/format.js';
 import { toast } from '../generic/messages.js';
-import { emit } from '../core/events.js';
+import { emit, subscribe } from '../core/events.js';
 import { LANG, tRaw } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
 import { abortStream } from '../generic/import-stream.js';
@@ -335,7 +335,10 @@ export function showImportCompletion(s) {
  * Sets the bar to "nothing running". A function instead of lines at logout: whoever resets from outside
  * would otherwise have to know the internals of this file and keep every new variable in mind.
  */
-export function resetImportBar() {
+// The login mask is back: no bar of the previous session stays, and no poll for it keeps running.
+subscribe('loggedOut', () => resetImportBar());
+
+function resetImportBar() {
   const bar = G('global-import-bar');
   if (bar) bar.hidden = true;
   importBarStop();

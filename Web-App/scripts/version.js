@@ -42,12 +42,19 @@ function release() {
   return String(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version);
 }
 
+/** The commit time from SOURCE_DATE_EPOCH (docker-publish.yml) instead of the clock: two builds of one
+ * commit then write the same file (docs/REPRODUCIBLE-BUILDS.md). @param {Record<string, string | undefined>} env */
+function buildTime(env = process.env) {
+  const epoch = Number(env.SOURCE_DATE_EPOCH);
+  return new Date(Number.isInteger(epoch) && epoch > 0 ? epoch * 1000 : Date.now()).toISOString();
+}
+
 /** @param {string} outdir @param {string} version */
 function writeVersion(outdir, version) {
   fs.mkdirSync(outdir, { recursive: true });
   fs.writeFileSync(
     path.join(outdir, 'version.json'),
-    JSON.stringify({ version, release: release(), built: new Date().toISOString() }, null, 2) + '\n',
+    JSON.stringify({ version, release: release(), built: buildTime() }, null, 2) + '\n',
   );
 }
 

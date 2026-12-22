@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.login
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
@@ -9,6 +8,7 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Rule

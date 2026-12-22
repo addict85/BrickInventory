@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ForeignPinTest.kt
+Breaks: foreignPinCounts() ignores the typed fingerprint
+Red: a foreign root counts only once typed in
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
+index d84dfb5c..d5aed54a 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ForeignPin.kt
+@@ -8,5 +8,4 @@ import ch.brickinventoryapp.model.trust.Transcript
+  * other one only once [typed] from a second source matches it: otherwise a planted code or link names its own CA.
+  */
+ public fun foreignPinCounts(fingerprint: String, confirmed: String?, systemRoots: SystemRoots, typed: String? = null): Boolean =
+-    Transcript.confirmed(typed, fingerprint) ||
+-        if (confirmed != null) confirmed == fingerprint else systemRoots.contains(fingerprint)
++    if (confirmed != null) confirmed == fingerprint else systemRoots.contains(fingerprint)

@@ -65,6 +65,7 @@ async function startServer(t, env) {
       ROLE: 'web',
       NODE_ENV: 'production',
       DB_SUPERUSER_ALLOWED: '1',
+      PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED,COOKIE_SECURE',
       APP_BASE_URL_MISSING_OK: '1',
       ...env,
     },

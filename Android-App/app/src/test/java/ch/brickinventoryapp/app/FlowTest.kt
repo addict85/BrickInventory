@@ -14,8 +14,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -38,12 +36,12 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,13 +55,13 @@ import org.robolectric.annotation.GraphicsMode
  * target or too little contrast makes the test fail.
  *
  * Counter-checks; (a), (c) and (k) were measured red as patches, (b) and (d) not yet:
- *   (a) in the sign-in button `onLogin(password, username, …)` swapped → red
+ *   (a) in LoginFields `actions.login(input.password, input.username, …)` swapped → red
  *       “sign-in passes on name and password” (patch flow-login-swapped)
  *   (b) the plus button without description → ATF red in “changing the quantity …”
  *   (c) AddSetDialog passes the quantity as a fixed 1 → red “adding a set …”
  *       (patch flow-count-fixed)
  *   (d) voucher PIN always visible → red “a voucher shows the PIN …”
- *   (e) in VouchersCard revealing without step guard (`switchOnPin(g.id)`
+ *   (e) in VouchersCard revealing without step guard (`actions.switchPin(g.id)`
  *       directly) → red “without confirming the device lock the PIN stays hidden”
  *
  *   (f) the number copied without step guard → red “without device lock the
@@ -90,8 +88,6 @@ class FlowTest {
 
     private val ctx get() = compose.activity
 
-    @Before
-    fun setUp() = compose.enableAccessibilityChecks()
 
     private var world: Examples.World? = null
 

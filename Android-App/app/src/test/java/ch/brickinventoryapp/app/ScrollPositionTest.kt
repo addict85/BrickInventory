@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -16,6 +15,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uistate.ScrollMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame

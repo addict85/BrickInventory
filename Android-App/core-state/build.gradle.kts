@@ -1,5 +1,3 @@
-import java.time.LocalDate
-
 // What the areas share without knowing each other: the session (state.session), the scope (Scope.kt),
 // texts, the foundation of the area ViewModels, the AppViewModel and the purchases of an entry
 // (state.purchases) — without Compose; the surroundings of destinations live in core-ui-shell.
@@ -8,6 +6,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -53,17 +52,12 @@ dependencies {
     testImplementation(testFixtures(project(":core-offline")))
 }
 
-// Share links with the plaintext token (`t=`) open until LEGACY_TOKEN_LINKS_UNTIL (ShareLink.kt); the app refuses them
-// afterwards on its own. Once the day has passed a release build stops, so the dead branch goes instead of lingering.
-val legacyShareLinksGate = tasks.register("legacyShareLinksGate") {
-    val source = layout.projectDirectory.file("src/main/java/ch/brickinventoryapp/state/ui/ShareLink.kt")
-    inputs.file(source)
-    doLast {
-        val found = Regex("LEGACY_TOKEN_LINKS_UNTIL: String = \"(\\d{4}-\\d{2}-\\d{2})\"").find(source.asFile.readText())
-            ?: throw GradleException("LEGACY_TOKEN_LINKS_UNTIL not found in ShareLink.kt")
-        val until = LocalDate.parse(found.groupValues[1])
-        if (!LocalDate.now().isAfter(until)) return@doLast
-        throw GradleException("Share links with t= stopped opening after $until: remove the t= branch (ShareLink.kt, docs/APP-LINKS.md).")
-    }
+// pitest (build-logic, Mutation.kt): the session, scope and error rules every area builds on.
+// Tests on the test server stay out: pitest's minions do not run it (docs/CI.md).
+mutation {
+    targetClasses.add("ch.brickinventoryapp.state.*")
+    excludedTests.addAll(
+        listOf("RepoCacheFallbackTest", "ScopeTest", "ServerGuardTest", "BrickRepositoryErrorMappingTest").map { "ch.brickinventoryapp.state.$it" },
+    )
+    threshold.set(80)
 }
-tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(legacyShareLinksGate) }

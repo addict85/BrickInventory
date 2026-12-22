@@ -14,6 +14,7 @@ BrickLink, fetch building instructions automatically from Brickset.
 
 [![Android-App](https://github.com/addict85/BrickInventory/actions/workflows/android.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/android.yml)
 [![Web-App](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/addict85/BrickInventory/badge)](https://scorecard.dev/viewer/?uri=github.com/addict85/BrickInventory)
 
 </div>
 
@@ -90,10 +91,33 @@ collection.</td>
 
 ---
 
+## Try it
+
+A demo with sample data, only on your own computer, with one command. No own
+certificate authority, no cosign, no secrets:
+
+```bash
+git clone https://github.com/addict85/BrickInventory.git
+cd BrickInventory/Web-App
+docker compose -f compose.demo.yaml up
+```
+
+After the first build (a few minutes) it is available at <http://localhost:3000>; accounts and
+passwords (`demo`, `leer`, `admin` with TOTP) are at the end of the log. `Ctrl+C` ends
+it, and the data is gone afterwards.
+
+> **For viewing only.** The demo runs without TLS and in development mode (session cookie without
+> `Secure`, fixed database password, known demo passwords) and listens only on `127.0.0.1`.
+> For real operation, follow the quick start below with `compose.yaml`.
+
+---
+
 ## Quick start
 
 The easiest way is Docker with Compose. PostgreSQL and Caddy (HTTPS) come
-along; the app itself publishes no port. Everything happens in the folder `Web-App/`:
+along; the app itself publishes no port. System requirements (RAM, disk, CPU,
+platforms): [`Web-App/docs/ops/REQUIREMENTS.md`](Web-App/docs/ops/REQUIREMENTS.md).
+Everything happens in the folder `Web-App/`:
 
 ```bash
 git clone https://github.com/addict85/BrickInventory.git
@@ -200,27 +224,43 @@ home network.
 The images are produced in the Robolectric tests (`PlayStorePhotoTest`); more are under
 [`Android-App/playstore/`](Android-App/playstore/).
 
-Build:
+### Installing
+
+Two ways, with the same app and the same server:
+
+| | Google Play | Free version (without Google services) |
+| --- | --- | --- |
+| Source | <https://play.google.com/store/apps/details?id=ch.brickinventoryapp> | APK attached to every [Android release](https://github.com/addict85/BrickInventory/releases) (`BrickInventory-foss-<version>.apk`); F-Droid has been requested ([`docs/RELEASING.md`](docs/RELEASING.md)) |
+| Updates | via Play | via the releases or F-Droid |
+| Barcode scan | ML Kit (Google Play services) | ZXing |
+| Reading the set number as text | yes | no |
+| Passkeys | from Android 11 | from Android 14 (system provider) |
+
+The two carry different keys: Android does not accept one as an update of the other. Whoever
+switches uninstalls, installs the other and signs in again; the collection lives on the
+server and stays. Verify the APK:
+`gh attestation verify BrickInventory-foss-<version>.apk --repo addict85/BrickInventory`
+(fingerprint of the key in the release text). How it is built and how to rebuild it:
+[`docs/REPRODUCIBLE-BUILDS.md`](docs/REPRODUCIBLE-BUILDS.md).
+
+Build it yourself:
 
 ```bash
 cd Android-App
-./gradlew assembleRelease      # → app/build/outputs/apk/release/
+./gradlew assembleRelease                          # Play version → app/build/outputs/apk/release/
+./gradlew -Pdistribution=foss assembleRelease      # free version, without Google libraries
 ```
 
-The app is distributed **only through Google Play** and updates itself there:
-<https://play.google.com/store/apps/details?id=ch.brickinventoryapp>.
-
 Every tag `android-v…` on `main` signs the app bundle with the upload key and
-delivers it to Play
-([Android release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
-the GitHub release of the tag is only an entry without an APK. See
-[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
+delivers it to Play, builds the free version from the same commit and attaches it signed and
+attested to the release
+([Android release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml),
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md)).
 
-Until 17 Dec 2026 every release also carried an APK; the links
-`…/releases/latest/download/BrickInventory.apk` and `…/apk-neuste/…` no longer deliver a new
-version. An app installed that way receives updates through Google Play (same signature,
-the data stays): open the Play listing once and update
-(`docs/ANDROID-RELEASE.md`, “Switch-over of 17 Dec 2026”).
+Until 17 Dec 2026 every release carried an APK with the former own key; the links
+`…/releases/latest/download/BrickInventory.apk` and `…/apk-neuste/…` no longer deliver a version.
+An app installed that way switches to Play or to the free version as above (uninstall, reinstall,
+sign in again; `docs/ANDROID-RELEASE.md`, “Switch-over of 17 Dec 2026”).
 
 ---
 
@@ -228,7 +268,7 @@ the data stays): open the Play listing once and update
 
 ```
 Web-App/       Node.js + TypeScript + Express, PostgreSQL, Docker
-Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
+Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit (play) or ZXing (foss)
 ```
 
 | | Web-App | Android-App |
@@ -290,3 +330,12 @@ their own licenses (next to them in each case, e.g. `Web-App/public/vendor/*/LIC
 Contributions with a sign-off according to the Developer Certificate of Origin:
 [`CONTRIBUTING.md`](CONTRIBUTING.md). Please report security vulnerabilities confidentially:
 [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Trademarks and data sources
+
+LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
+Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
+API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
+what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).

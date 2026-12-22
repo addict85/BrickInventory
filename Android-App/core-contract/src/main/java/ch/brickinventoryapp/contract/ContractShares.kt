@@ -411,6 +411,7 @@ public data class GuestPart(
     @SerialName("image_url") val imageUrl: String? = null,
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("in_sets") val inSets: String? = null,
+    @SerialName("category_label") val categoryLabel: String? = null,
 )
 
 @Serializable

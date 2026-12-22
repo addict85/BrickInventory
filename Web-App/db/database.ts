@@ -8,7 +8,7 @@ import type { DbInterface } from './types';
 import { errorCode, logAndContinue, reportError } from '../src/infra/error';
 import { type AppConfig, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
 import { queryWithRetry, isReading } from './retry';
-import { inTransactionPath, rowsContext } from '../src/infra/accountContext';
+import { inTransactionPath, noteQuery, rowsContext } from '../src/infra/accountContext';
 import {
   runningTx,
   contextProof,
@@ -223,6 +223,7 @@ function watch(r: Frame): void {
  * connection only goes back into the pool when idle, i.e. without proof. */
 async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryResult> {
   watch(r);
+  noteQuery();
   const proof = contextProof();
   const p = poolOfFrame(r);
   if (!proof) return p.query(sql, params);

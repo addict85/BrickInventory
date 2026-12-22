@@ -1,6 +1,5 @@
 // The collection: metrics, gallery, set CSV import and deletion; reloads on 'setsChanged' or 'stockChanged'.
 import { subscribe } from '../../core/events.js';
-import { skeletonTiles, listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { LANG, tRaw } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
@@ -20,6 +19,12 @@ import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
 import { isGuest } from '../../core/share-mode.js';
+import { registerView } from '../../core/view-hooks.js';
+import { mountView } from '../../generic/templates.js';
+import galleryTemplate from '../../../../views/gallery/gallery.html';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+
+mountView(galleryTemplate);
 
 /** @typedef {import('../../core/state.js').Tile} Tile */
 const collectionState = viewState(() => ({
@@ -212,7 +217,7 @@ async function loadGallery(opts = {}) {
   // Placeholders only without tiles, or an empty wall flashed up.
   const gal = G('gallery');
   if (!gallerySets.length || !gal.querySelector('.sgrid, .tw, .empty')) {
-    setHtml(gal, skeletonTiles(8, tRaw('gallery.loading')));
+    frameLoading(gal, { kind: 'tiles', count: 8, label: tRaw('gallery.loading') });
   }
   galleryGuard.start();
   collectionState.page = 1;
@@ -226,7 +231,7 @@ async function loadGallery(opts = {}) {
     api('GET', `/v2/sets?${galleryParams(1, fetchSize, keyset ? '' : null)}`, null, { signal: galleryGuard.signal() }),
   );
   if (d === undefined) return;
-  if (listLoadError(gal, d, { again: 'loadGallery', keep: hadList })) {
+  if (frameFailed(gal, d, { again: 'loadGallery', keep: hadList })) {
     if (hadList) renderGallery();
     return;
   }
@@ -273,7 +278,7 @@ function renderGallery() {
     reportHits(list.length ? tRaw('match.sets', { n: collectionState.total || list.length }) : galleryNoHits(q));
   showCount();
   if (!list.length) {
-    setHtml(c, galleryEmpty(filtered, q));
+    frameEmpty(c, galleryEmpty(filtered, q));
     if (!filtered) background(showFirstSteps(), 'collection:firstSteps');
     return;
   }
@@ -355,6 +360,8 @@ G('btn-set-csv-template').onclick = e => {
 subscribe('setsChanged', () => loadGallery());
 subscribe('stockChanged', () => loadGallery());
 subscribe('collectionLoad', o => loadGallery(o));
+// The first opening arrives before this module subscribed to 'collectionLoad' (on-demand.js).
+registerView('gallery', { open: () => loadGallery() });
 subscribe('metricsLoad', () => loadStats());
 subscribe('collectionDraw', () => renderGallery());
 subscribe('setAggregate', agg => applySetAggregate(/** @type {Partial<Tile> | null | undefined} */ (agg)));

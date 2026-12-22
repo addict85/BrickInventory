@@ -6,9 +6,11 @@ import { reportError } from '../infra/error';
 import * as repo from './repository/sets';
 import { asIds, type Viewer, type ScopeInput as Scope } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
+import { changeHorizon } from '../inventory/readPort';
 import { readTogether } from '../infra/area';
 import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
 import { failDomain } from '../infra/errorTexts';
+import { changesCursorOf } from '../infra/changeCursor';
 
 // Read queries; condition from the acquisitions.
 
@@ -170,29 +172,20 @@ function keysetOf(query: Query<'GET /api/v2/sets'>): KeysetRequest | null {
   return keyset;
 }
 
-/** Filtering and sorting on the server, so that they work together with page-wise
- * loading. Without page_size up to SET_UNPAGED_LIMIT — that is how older Android apps call. */
-export function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
-  return readTogether(sk, t => readSetsIn(t, userIdChoice, query));
+/** Whose currency the tiles take: the viewer, else the scope's first account. */
+export function viewerOf(userIdChoice: Viewer | Scope, uids: number[]): number {
+  return typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
 }
 
-async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'>) {
-  const userId = await sk.household.scopeFrom(userIdChoice);
-  // asIds(), so that older callers with a bare ID keep working.
-  const uids = asIds(userId);
-  // The column list is in the repository; the response only carries what the
-  // clients read.
-  const { page = 1, page_size = null } = query;
-  const size = page_size ? clampPageSize(page_size, 60) : null;
-  const pageCut = size
-    ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size }
-    : { size: SET_UNPAGED_LIMIT, offset: 0 };
-  // The tile's amounts come computed from finances, so that no client multiplies money.
-  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
-  const keyset = keysetOf(query);
-  const listedPage = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
-  const { sets, countRow, themeRows, tiles: valued } = listedPage;
-
+/** The listed rows as the response carries them: tiles, condition, instructions and owners. The list and its
+ * changes (changes/) both answer through here, so a changed row equals the row of the list. */
+export async function setResponses(
+  sk: SetsContext,
+  uids: number[],
+  viewer: number,
+  sets: ListedRow[],
+  valued: Map<string, TileValue> | null,
+) {
   // Instructions only for the sets of THIS page; without sets both queries are dropped.
   const pageSetNumbers = sets.map(r => r.set_number);
   const [sharedInstrs, userInstrs] = pageSetNumbers.length
@@ -230,15 +223,44 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
   }));
 
   // One query for the whole page instead of one per row.
-  const withOwners = await sk.household.attachOwners(uids, mapped);
+  return sk.household.attachOwners(uids, mapped);
+}
+
+/** Filtering and sorting on the server, so that they work together with page-wise
+ * loading. Without page_size up to SET_UNPAGED_LIMIT — that is how older Android apps call. */
+export function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
+  return readTogether(sk, t => readSetsIn(t, userIdChoice, query));
+}
+
+async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'>) {
+  const userId = await sk.household.scopeFrom(userIdChoice);
+  // asIds(), so that older callers with a bare ID keep working.
+  const uids = asIds(userId);
+  // The column list is in the repository; the response only carries what the
+  // clients read.
+  const { page = 1, page_size = null } = query;
+  const size = page_size ? clampPageSize(page_size, 60) : null;
+  const pageCut = size
+    ? { size: size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size }
+    : { size: SET_UNPAGED_LIMIT, offset: 0 };
+  // The tile's amounts come computed from finances, so that no client multiplies money.
+  const viewer = viewerOf(userIdChoice, uids);
+  const keyset = keysetOf(query);
+  // Before the rows: what commits while they are read comes again with the first call for changes.
+  const changes = query.changes ? { changes_cursor: changesCursorOf(await changeHorizon(sk.db), uids) } : {};
+  const listedPage = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
+  const { sets, countRow, themeRows, tiles: valued } = listedPage;
+
+  const withOwners = await setResponses(sk, uids, viewer, sets, valued);
 
   // With a total count for infinite scroll; without pagination total is the length unless the limit cut it.
-  const total = countRow ? countRow.c : (keyset?.knownTotal ?? mapped.length);
+  const total = countRow ? countRow.c : (keyset?.knownTotal ?? withOwners.length);
   return {
     sets: withOwners,
     total,
     ...(themeRows ? { themes: themeRows.map(r => r.theme) } : {}),
     ...(keyset ? { next_cursor: nextCursor(sets, pageCut.size, total, listedPage.keyOf) } : {}),
+    ...changes,
   };
 }
 

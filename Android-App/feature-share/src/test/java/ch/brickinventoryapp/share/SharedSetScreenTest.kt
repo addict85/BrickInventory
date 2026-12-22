@@ -10,7 +10,6 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +28,7 @@ import ch.brickinventoryapp.share.ui.screens.SharedSetRoute
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetViewModel
 import ch.brickinventoryapp.share.ui.viewmodel.address
 import ch.brickinventoryapp.ui.components.ZOOM_DIALOG_TAG
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtTag
 import org.junit.Assert.assertEquals

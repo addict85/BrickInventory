@@ -5,7 +5,7 @@ package ch.brickinventoryapp.network.util
  * response, plus the lowest one it still works with (X-Api-Min-App). The number only goes up on a change that
  * breaks older counterparts.
  */
-public const val APP_API_VERSION: Int = 3
+public const val APP_API_VERSION: Int = 4
 
 /**
  * The oldest server contract this app still works with. Apart from [APP_API_VERSION]: from 3 on the app reads the

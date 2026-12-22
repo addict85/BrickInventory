@@ -1,5 +1,4 @@
-<div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span data-i18n="alerts.group">Preisalarme</span></h1>
-  <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis den Grenzpreis über- oder unterschreitet.</p></div></div>
+<div class="ph" data-page-head data-title="alerts.group" data-sub="page.sub.alerts" data-icon="alert"></div>
 
 <!-- All price alerts in one place; the set detail only shows the one of its set. -->
 <div class="ssec space-bottom-125" id="alerts-card">
@@ -16,13 +15,13 @@
     <h2 class="stit" data-ico="plus" data-i18n="alerts.new_title">Preisalarm anlegen</h2>
     <div class="profile-grid">
       <div class="fg"><label for="alert-new-set" data-i18n="alerts.new_set">Setnummer</label>
-        <input type="text" id="alert-new-set" list="alert-new-sets" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 75192-1" data-i18n="alerts.set_ph" data-i18n-attr="placeholder" /></div>
+        <input type="text" id="alert-new-set" aria-required="true" data-required-message="alerts.new_set_missing" list="alert-new-sets" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 75192-1" data-i18n="alerts.set_ph" data-i18n-attr="placeholder" /></div>
       <div class="fg"><label for="alert-new-state" data-i18n="common.condition">Zustand</label>
         <select id="alert-new-state"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="alert-new-direction" data-i18n="alerts.new_dir">Melden, wenn der Preis</label>
         <select id="alert-new-direction"><option value="below" data-i18n="detail.alert_below">fällt unter</option><option value="above" data-i18n="detail.alert_above">steigt über</option></select></div>
       <div class="fg"><label for="alert-new-price" data-i18n="alerts.new_price">Grenzpreis</label>
-        <input type="text" id="alert-new-price" inputmode="decimal" autocomplete="off" /></div>
+        <input type="text" id="alert-new-price" inputmode="decimal" autocomplete="off" aria-required="true" data-required-message="alerts.new_price_missing" /></div>
     </div>
     <datalist id="alert-new-sets"></datalist>
     <div class="account-footer"><button type="submit" class="btn bp" id="alert-new-button" data-click="createAlert" data-i18n="alerts.new_add" data-ico="alert">Alarm anlegen</button></div>

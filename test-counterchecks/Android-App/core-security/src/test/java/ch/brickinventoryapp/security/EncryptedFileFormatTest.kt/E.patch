@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/EncryptedFileFormatTest.kt
+Breaks: jittered() hashes a name that already carries JITTERED
+Red: a listed name is not hashed again
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+index b8aab24f..c198d11b 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+@@ -38,7 +38,7 @@ public class EncryptedFileSystem(
+ 
+     private fun jittered(path: Path): Path {
+         val s = jitter ?: return path
+-        if (path.parent != s.folder || path.name.startsWith(JITTERED)) return path
++        if (path.parent != s.folder) return path
+         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(s.key(), "HmacSHA256")) }
+         val name = mac.doFinal(path.name.toByteArray(Charsets.UTF_8)).take(NAME_LENGTH).joinToString("") { "%02x".format(it) }
+         return s.folder / (JITTERED + name)

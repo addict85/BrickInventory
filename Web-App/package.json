@@ -23,6 +23,7 @@
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",
     "test:unit": "node scripts/test-run.js --unit",
+    "mutation": "stryker run",
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate/generate-design-tokens.js",
     "schema:snapshot": "node scripts/generate/schema-snapshot.js",
@@ -53,6 +54,8 @@
   "devDependencies": {
     "@bcoe/v8-coverage": "^1.0.2",
     "@biomejs/biome": "2.6.11",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/tap-runner": "^10.2.0",
     "@swc/core": "1.16.32",
     "@types/archiver": "^8.0.0",
     "@types/compression": "^1.8.1",

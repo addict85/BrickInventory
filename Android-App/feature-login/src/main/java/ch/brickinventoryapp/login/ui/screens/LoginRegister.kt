@@ -26,7 +26,11 @@ import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PasswordKind
 import ch.brickinventoryapp.ui.components.PersonField
 import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.errorBelow
 import ch.brickinventoryapp.ui.components.formKeyboard
+import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 
@@ -51,7 +55,7 @@ internal fun RegisterFields(
     // server error, otherwise one would overwrite the other.
     var ownError by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val reqFields  = stringResource(R.string.register_req_fields)
+    val checks = rememberFormChecks()
     val toShort     = stringResource(R.string.register_password_short)
     val unequal   = stringResource(R.string.register_password_mismatch)
 
@@ -64,7 +68,9 @@ internal fun RegisterFields(
     if (message != null) {
         FormMessage(message, error = false)
     } else {
-        val complete = user.isNotBlank() && email.isNotBlank() && pw1.isNotBlank()
+        val userField = checks.required(user.isBlank(), stringResource(R.string.register_username_missing))
+        val emailField = checks.required(email.isBlank(), stringResource(R.string.register_email_missing))
+        val pwField = checks.required(pw1.isBlank(), stringResource(R.string.register_password_missing))
         val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
         val moveOn = {
             focusMgr.moveFocus(FocusDirection.Down)
@@ -73,7 +79,9 @@ internal fun RegisterFields(
         val next = KeyboardActions(onNext = { moveOn() })
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
         // the server's (`src/infra/passwordRule.ts`), anticipated here to save a round trip.
-        val send = {
+        val send = send@{
+            // Never locked for what is missing: the fields say it and the focus goes to the first (INVARIANTS.md).
+            if (!checks.submit()) return@send
             ownError = when {
                 passwordToShort(pw1) -> toShort
                 pw1 != pw2     -> unequal
@@ -85,7 +93,10 @@ internal fun RegisterFields(
             value = user, onValueChange = { user = it },
             label = { Text(stringResource(R.string.login_username)) },
             leadingIcon = { Icon(Icons.Default.Person, null) },
-            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewUsername }, singleLine = true, shape = Shapes.field,
+            isError = userField.showsError,
+            supportingText = errorBelow(userField),
+            modifier = Modifier.fillMaxWidth().checked(userField).semantics { contentType = ContentType.NewUsername },
+            singleLine = true, shape = Shapes.field,
             keyboardOptions = nextOptions, keyboardActions = next
         )
         val (emailKeys, emailNext) = formKeyboard(PersonField.EMAIL, onNext = moveOn)
@@ -93,7 +104,9 @@ internal fun RegisterFields(
             value = email, onValueChange = { email = it },
             label = { Text(stringResource(R.string.register_email)) },
             leadingIcon = { Icon(Icons.Default.Email, null) },
-            modifier = Modifier.fillMaxWidth().autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
+            isError = emailField.showsError,
+            supportingText = errorBelow(emailField),
+            modifier = Modifier.fillMaxWidth().checked(emailField).autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
             keyboardOptions = emailKeys, keyboardActions = emailNext
         )
         NamedFields(firstName, { firstName = it }, lastName, { lastName = it }, namesSideBySide, moveOn)
@@ -102,9 +115,14 @@ internal fun RegisterFields(
             pw1,
             { pw1 = it },
             stringResource(R.string.login_password),
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().checked(pwField),
             kind = PasswordKind.NEW,
-            hint = pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS),
+            hint = if (pwField.showsError) {
+                stringResource(R.string.register_password_missing)
+            } else {
+                pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS)
+            },
+            faulty = pwField.showsError,
             imeAction = ImeAction.Next,
             keyboardActions = next
         )
@@ -117,14 +135,14 @@ internal fun RegisterFields(
             }, stringResource(R.string.register_password_repeat),
             Modifier.fillMaxWidth(), kind = PasswordKind.RETRY, hint = if (mismatch) unequal else null, faulty = mismatch,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { if (complete && !running) send() else if (!complete) ownError = reqFields })
+            keyboardActions = KeyboardActions(onDone = { if (!running) send() })
         )
 
         val showTo = ownError ?: error
         if (showTo != null) FormMessage(showTo, error = true)
 
-        // The same rule as for sign-in: disabled when empty, what is missing stands above it.
-        LoadButton(stringResource(R.string.register_button), running = running, active = complete, missing = reqFields, onClick = send)
+        // The same rule as for sign-in: tappable when something is missing, the fields say what.
+        LoadButton(stringResource(R.string.register_button), running = running, active = true, onClick = send)
     }
 
     TextButton(

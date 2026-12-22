@@ -80,11 +80,12 @@ das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
 Mit einem öffentlichen Zertifikat merkt sich die Android-App neben der Wurzel auch
 den Schlüssel des Serverzertifikats (Android-App/docs/SECURITY.md, „Neuer
 Serverschlüssel unter öffentlicher CA“). Jede Erneuerung mit neuem Schlüssel fragt
-deshalb einmal nach dem neuen Fingerabdruck. Caddy erzeugt bei `BRICK_TLS=acme` mit
-jeder Erneuerung (etwa alle 60 Tage) einen neuen Schlüssel. Wer das Zertifikat vor
-einem eigenen Proxy selbst holt, erneuert besser mit demselben Schlüssel (certbot
-`--reuse-key`), damit die Rückfrage selten bleibt und nicht zur Gewohnheit wird. Mit
-der eigenen CA wird die Wurzel gepinnt; dort fragt keine Erneuerung.
+deshalb einmal nach dem neuen Fingerabdruck. Caddy behält seinen Schlüssel beim
+Erneuern (`reuse_private_keys`). Wer das Zertifikat vor einem eigenen Proxy selbst
+holt, erneuert mit demselben Schlüssel (certbot `--reuse-key`) oder kündigt den
+neuen vorher mit `TLS_NEXT_SPKI` an (UPGRADE.md#schluessel-ankuendigen); dann wechselt
+die App ohne Frage. Mit der eigenen CA wird die Wurzel gepinnt; dort fragt keine
+Erneuerung.
 
 <a id="alte-namen"></a>
 <a id="alte-dienstnamen"></a>

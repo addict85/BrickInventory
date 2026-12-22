@@ -17,6 +17,8 @@ const DB_NAME = 'brickinventory_demo';
 const PASSWORD = 'Demo-Passwort-2026';
 const DAY = 86_400_000;
 const SET_COUNT = 300;
+/** Parts per set: 300 × 70 = 21,000 set parts, so the parts list and its paging are measured at a real size. */
+const PARTS_PER_SET = 70;
 
 /** The twelve sets of the screenshot account: [number, name, theme, year, pieces, minifigs, price, condition, market]. */
 /** @type {[string, string, string, number, number, number, number, string, number][]} */
@@ -127,6 +129,81 @@ async function fillCollection(db, uid) {
   return sets.length;
 }
 
+/** Parts and minifigures of the demo collection in a few statements: 21,000 set parts in 150 colours, 400
+ * loose parts with purchases, minifigures from the sets and a short wishlist. BrickLink numbers count as
+ * looked up, otherwise the first parts list would start a reload over the network.
+ * @param {any} db @param {number} uid */
+async function fillPieces(db, uid) {
+  await db.run(
+    `INSERT INTO rb_colors (id, name, rgb, is_trans)
+     SELECT c, 'Farbe ' || c, lpad(to_hex((c * 2654435) % 16777216), 6, '0'), c % 11 = 0 FROM generate_series(0, 149) c
+     ON CONFLICT (id) DO NOTHING`,
+  );
+  await db.run(
+    `INSERT INTO part_catalog (part_number, part_name)
+     SELECT (3000 + p)::text, 'Stein ' || (3000 + p) FROM generate_series(0, 1199) p ON CONFLICT DO NOTHING`,
+  );
+  await db.run(
+    `INSERT INTO set_parts (set_number, part_number, color_id, quantity)
+     SELECT s.set_number, (3000 + (h.n * 7 + p * 13) % 1200)::text, (h.n + p * 3) % 150, 1 + (p % 4)
+       FROM sets s, LATERAL (SELECT ('x' || substr(md5(s.set_number), 1, 6))::bit(24)::int AS n) h,
+            generate_series(1, $2) p
+      WHERE s.user_id = $1
+     ON CONFLICT DO NOTHING`,
+    [uid, PARTS_PER_SET],
+  );
+  await db.run(
+    `INSERT INTO part_color_catalog (part_number, color_id, color_name)
+     SELECT DISTINCT sp.part_number, sp.color_id, 'Farbe ' || sp.color_id FROM set_parts sp
+       JOIN sets s ON s.set_number = sp.set_number AND s.user_id = $1
+     ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO parts (user_id, set_number, part_number, color_id, source)
+     SELECT $1, sp.set_number, sp.part_number, sp.color_id, 'set' FROM set_parts sp
+       JOIN sets s ON s.set_number = sp.set_number AND s.user_id = $1
+     ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO parts (user_id, part_number, color_id, source)
+     SELECT $1, (3000 + p)::text, p % 150, 'manual' FROM generate_series(0, 399) p ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price, created_at)
+     SELECT $1, part_number, color_id, 1 + (color_id % 6), 0.04 + (color_id % 30) / 100.0, NOW() - (color_id || ' days')::interval
+       FROM parts WHERE user_id = $1 AND source = 'manual'`,
+    [uid],
+  );
+  await db.run(`INSERT INTO bl_mapping (type, rb_id, bl_id) SELECT 'part', part_number, part_number FROM part_catalog
+                ON CONFLICT DO NOTHING`);
+  await db.run(
+    `INSERT INTO minifigs_catalog (fig_number, fig_name)
+     SELECT 'fig-' || lpad(f::text, 6, '0'), 'Figur ' || f FROM generate_series(1, 600) f ON CONFLICT DO NOTHING`,
+  );
+  await db.run(
+    `INSERT INTO set_minifigs (set_number, fig_number, quantity)
+     SELECT s.set_number, 'fig-' || lpad((1 + (s.id * 7 + m) % 600)::text, 6, '0'), 1
+       FROM sets s, generate_series(1, 3) m WHERE s.user_id = $1 ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO minifigs (user_id, set_number, fig_number, source)
+     SELECT $1, sm.set_number, sm.fig_number, 'set' FROM set_minifigs sm
+       JOIN sets s ON s.set_number = sm.set_number AND s.user_id = $1 ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  await db.run(
+    `INSERT INTO wanted (user_id, set_number, condition)
+     SELECT $1, (93000 + w) || '-1', 'N' FROM generate_series(1, 30) w ON CONFLICT DO NOTHING`,
+    [uid],
+  );
+  const parts = await db.get(`SELECT count(*)::int AS n FROM parts WHERE user_id = $1`, [uid]);
+  return parts.n;
+}
+
 /** Sets up TOTP the way the account page does and returns the secret for an authenticator app. */
 async function withSecondFactor(/** @type {any} */ _req, /** @type {number} */ uid) {
   const factor = _req('src/factors/secondFactor.js');
@@ -161,13 +238,13 @@ async function freshDatabase(basis) {
   return { admin, url: target.toString() };
 }
 
-/** @param {{ port: number, secret: string, codes: string[], count: number, keep: boolean }} o */
+/** @param {{ port: number, secret: string, codes: string[], count: number, parts: number, keep: boolean }} o */
 function printAccess(o) {
   const lines = [
     '',
     `BrickInventory-Demo: http://localhost:${o.port}`,
     '',
-    `  demo        ${PASSWORD}   ${o.count} erfundene Sets mit Preisverlauf`,
+    `  demo        ${PASSWORD}   ${o.count} erfundene Sets mit Preisverlauf, ${o.parts} Teile`,
     `  leer        ${PASSWORD}   leeres Konto`,
     `  admin       ${PASSWORD}   Verwalter mit zweitem Faktor (TOTP)`,
     `              TOTP-Geheimnis: ${o.secret}`,
@@ -244,7 +321,9 @@ async function main() {
   } finally {
     client.release();
   }
-  const count = await fillCollection(db, await createAccount(db, 'demo'));
+  const demo = await createAccount(db, 'demo');
+  const count = await fillCollection(db, demo);
+  const parts = await fillPieces(db, demo);
   await createAccount(db, 'leer');
   await markCatalogSynced(db);
   // The first access may already have created `admin` from ADMIN_PASSWORD; administrators must have a second factor.
@@ -273,7 +352,7 @@ async function main() {
     stop();
   });
   await listening(server);
-  printAccess({ port, secret, codes, count, keep });
+  printAccess({ port, secret, codes, count, parts, keep });
 }
 
 if (require.main === module)

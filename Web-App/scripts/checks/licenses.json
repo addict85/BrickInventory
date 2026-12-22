@@ -1,0 +1,65 @@
+{
+  "$comment": "Positive list for check-licenses.js: licenses whose code may be shipped with an AGPL-3.0-or-later app. OFL-1.1 covers the fonts only. A new entry needs a reason in the commit message.",
+  "allowed": [
+    "0BSD",
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "BlueOak-1.0.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "GPL-3.0-or-later",
+    "ISC",
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-or-later",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "OFL-1.1",
+    "Unlicense",
+    "Zlib"
+  ],
+  "overrides": {
+    "busboy@1.6.0": { "license": "MIT", "why": "package.json has no license field; LICENSE is the MIT text" },
+    "streamsearch@1.1.0": { "license": "MIT", "why": "package.json has no license field; LICENSE is the MIT text" }
+  },
+  "vendored": [
+    {
+      "name": "pdfjs-dist",
+      "package": "pdfjs-dist",
+      "folder": "public/vendor/pdfjs",
+      "licenseFile": "LICENSE",
+      "license": "Apache-2.0",
+      "homepage": "https://mozilla.github.io/pdf.js/"
+    },
+    {
+      "name": "qrcodejs",
+      "package": "qrcodejs",
+      "folder": "public/vendor/qrcode",
+      "licenseFile": "LICENSE",
+      "license": "MIT",
+      "homepage": "https://github.com/davidshimjs/qrcodejs"
+    },
+    {
+      "name": "JetBrains Mono",
+      "folder": "public/vendor/fonts",
+      "licenseFile": "LICENSE-jetbrains-mono.txt",
+      "license": "OFL-1.1",
+      "homepage": "https://github.com/JetBrains/JetBrainsMono"
+    },
+    {
+      "name": "Nunito",
+      "folder": "public/vendor/fonts",
+      "licenseFile": "LICENSE-nunito.txt",
+      "license": "OFL-1.1",
+      "homepage": "https://github.com/googlefonts/nunito"
+    },
+    {
+      "name": "Plus Jakarta Sans",
+      "folder": "public/vendor/fonts",
+      "licenseFile": "LICENSE-plus-jakarta-sans.txt",
+      "license": "OFL-1.1",
+      "homepage": "https://github.com/tokotype/PlusJakartaSans"
+    }
+  ]
+}

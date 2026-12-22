@@ -1,6 +1,6 @@
 #!/bin/bash
 # Signs exactly the built app bundle with the upload key and hands on only the result, never a key.
-# No APK is signed: the app comes only from Google Play, which re-signs the bundle with the app key.
+# No APK is signed here: Google Play re-signs the bundle; the free build has its own key (.github/scripts/foss).
 # Env: REAL, UPLOAD_EXPECTED; writes sum_bundle.
 set -euo pipefail
 IN_DIR="$RUNNER_TEMP/input"

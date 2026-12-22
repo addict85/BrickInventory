@@ -752,6 +752,10 @@
         {
           "name": "search",
           "required": false
+        },
+        {
+          "name": "changes",
+          "required": false
         }
       ],
       "body": null,
@@ -872,6 +876,27 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/v2/minifigs/changes",
+      "type": "MinifigsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
+        {
+          "name": "source",
+          "required": false
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
       "method": "POST",
       "path": "/api/v2/minifigs/import/csv",
       "type": "CsvImportResult",
@@ -966,6 +991,10 @@
         },
         {
           "name": "storage",
+          "required": false
+        },
+        {
+          "name": "changes",
           "required": false
         }
       ],
@@ -1129,6 +1158,23 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/parts/changes",
+      "type": "PartsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/parts/colors",
       "type": "PartsFilterColorsResponse",
       "query": [
@@ -1228,6 +1274,10 @@
         },
         {
           "name": "storage",
+          "required": false
+        },
+        {
+          "name": "changes",
           "required": false
         }
       ],
@@ -1421,6 +1471,23 @@
       "path": "/api/v2/sets/barcode/{barcode}",
       "type": "BarcodeResponse",
       "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/sets/changes",
+      "type": "SetsChangesResponse",
+      "query": [
+        {
+          "name": "since",
+          "required": true
+        },
+        {
+          "name": "accounts",
+          "required": false
+        }
+      ],
       "body": null,
       "body_fields": []
     },
@@ -2207,8 +2274,12 @@
       "path": "/api/v2/trash/{id}",
       "type": "Done",
       "query": [],
-      "body": null,
-      "body_fields": []
+      "body": "SecondFactorRequest",
+      "body_fields": [
+        "code",
+        "passkey",
+        "password"
+      ]
     },
     {
       "method": "POST",

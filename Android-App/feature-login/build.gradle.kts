@@ -17,11 +17,10 @@ dependencies {
     implementation(project(":core-ui-shell"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
+    // The QR engine comes from the app per distribution (core-ui, FrameReaders).
     implementation(libs.bundles.camera)
-    implementation(libs.mlkit.barcode)
-    // Passkeys via the Credential Manager (ui/CredentialManagerQuery.kt).
+    // Passkeys via the Credential Manager (ui/CredentialManagerQuery.kt); its Play provider is the app's (play only).
     implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services)
 
     // The tests build the repositories themselves (core-data testFixtures, with those of core-data-remote).
     testImplementation(project(":core-data"))

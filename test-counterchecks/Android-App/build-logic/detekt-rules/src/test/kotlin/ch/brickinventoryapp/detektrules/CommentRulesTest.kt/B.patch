@@ -1,0 +1,17 @@
+Counter-check B of Android-App/build-logic/detekt-rules/src/test/kotlin/ch/brickinventoryapp/detektrules/CommentRulesTest.kt
+Breaks: lineRun() never extends: every // line counts as a comment of its own
+Red: six line comments in a row
+
+diff --git a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+index 3bced0e4..61b153ed 100644
+--- a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
++++ b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+@@ -51,7 +51,7 @@ public class LongComment(config: Config = Config.empty) : Rule(config) {
+ 
+     private fun lineRun(first: PsiComment): List<PsiComment> {
+         val run = mutableListOf(first)
+-        while (true) {
++        while (run.size < 1) {
+             val space = run.last().nextSibling as? PsiWhiteSpace ?: break
+             if (space.text.count { it == '\n' } != 1) break
+             val next = (space.nextSibling as? PsiComment)?.takeIf { it.tokenType == KtTokens.EOL_COMMENT } ?: break

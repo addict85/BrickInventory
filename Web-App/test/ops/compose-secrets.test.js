@@ -13,6 +13,11 @@
  *   D  (06.12.2026) the service keys dropped from compose.data-key-secret.yaml → red:
  *      “the data key as a Docker secret …” (keys: DATA_KEY_FILE undefined); without it the
  *      key service would stop for a missing ./keys/data-key while ./data holds data
+ * Counter-checks (planned, verify in test phase; the secret is the default of compose.yaml now):
+ *   E  in compose.yaml app back to DATA_KEY_FILE: /app/keys/data-key → red: “the data key as a Docker
+ *      secret …” (app: DATA_KEY_FILE, without the override file)
+ *   F  the secret's file without ${DATA_KEY_SECRET_FILE:-…} → red: the same test (an existing ./keys/data-key
+ *      named in .env is not the source)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,8 +26,8 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-/** @param {string[]} [extra] */
-function config(extra = []) {
+/** @param {string[]} [extra] @param {Record<string, string>} [more] variables as from .env */
+function config(extra = [], more = {}) {
   const files = ['compose.yaml', ...extra].flatMap(f => ['-f', path.join(ROOT, f)]);
   const r = spawnSync('docker', ['compose', ...files, '--profile', 'tools', 'config', '--format', 'json'], {
     encoding: 'utf8',
@@ -34,6 +39,7 @@ function config(extra = []) {
       BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
       CADDY_IMAGE: 'brickinventory-caddy:probe',
       POSTGRES_IMAGE: 'brickinventory-postgres:probe',
+      ...more,
     },
   });
   if (r.error || r.status !== 0) return { error: r.error?.message || r.stderr };
@@ -79,21 +85,25 @@ test('secrets only as files under /run/secrets', t => {
   for (const s of Object.values(j.secrets)) assert.match(s.file, /[\\/]secrets[\\/][a-z_]+$/);
 });
 
-test('the data key as a Docker secret: keys, app and jobs see the mounted file', t => {
-  const { j, error } = config(['compose.data-key-secret.yaml']);
-  if (!j) {
-    if (process.env.CI) assert.fail(`docker compose config in the CI run: ${error}`);
-    t.skip(`no docker compose: ${error}`);
-    return;
+test('the data key as a Docker secret: keys, app and jobs see the mounted file, with and without the old override', t => {
+  for (const extra of [[], ['compose.data-key-secret.yaml']]) {
+    const { j, error } = config(extra);
+    if (!j) {
+      if (process.env.CI) assert.fail(`docker compose config in the CI run: ${error}`);
+      t.skip(`no docker compose: ${error}`);
+      return;
+    }
+    for (const name of ['keys', 'app', 'jobs']) {
+      const d = j.services[name];
+      const mounted = (d.secrets || []).map(
+        (/** @type {{ source: unknown, target: unknown }} */ s) => s.target || `/run/secrets/${s.source}`,
+      );
+      assert.equal(d.environment.DATA_KEY_FILE, '/run/secrets/data_key', `${name}: DATA_KEY_FILE (${extra})`);
+      assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted (${extra})`);
+      if (name !== 'keys') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
+    }
+    assert.match(j.secrets.data_key.file, /[\\/]secrets[\\/]data_key$/);
   }
-  for (const name of ['keys', 'app', 'jobs']) {
-    const d = j.services[name];
-    const mounted = (d.secrets || []).map(
-      (/** @type {{ source: unknown, target: unknown }} */ s) => s.target || `/run/secrets/${s.source}`,
-    );
-    assert.equal(d.environment.DATA_KEY_FILE, '/run/secrets/data_key', `${name}: DATA_KEY_FILE`);
-    assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted`);
-    if (name !== 'keys') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
-  }
-  assert.match(j.secrets.data_key.file, /[\\/]secrets[\\/]data_key$/);
+  const kept = config([], { DATA_KEY_SECRET_FILE: './keys/data-key' });
+  if (kept.j) assert.match(kept.j.secrets.data_key.file, /[\\/]keys[\\/]data-key$/, 'an existing key stays the source');
 });

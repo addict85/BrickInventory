@@ -170,6 +170,8 @@ export const DE = {
   field_too_high: '{field} ist unplausibel hoch',
   field_not_boolean: '{field} muss true oder false sein',
   no_import_running: 'Kein Import läuft',
+  csv_import_undo_unavailable:
+    'Dieser Import lässt sich nicht mehr rückgängig machen: Er ist älter als 30 Minuten, ein neuerer Import hat ihn abgelöst oder er wurde schon zurückgenommen.',
   import_undo_unavailable:
     'Dieser Import lässt sich nicht mehr rückgängig machen: Er ist älter als 24 Stunden, läuft noch oder wurde schon zurückgenommen.',
   pdf_not_ready: 'PDF noch nicht fertig',
@@ -211,6 +213,7 @@ export const DE = {
   balance_interval:
     'Es wird höchstens eine Karte alle {seconds} Sekunden abgefragt. Bitte noch {wait} Sekunden warten.',
   balance_bot_protection: 'LEGO hat die Abfrage abgewiesen (Bot-Schutz). Die Abfrage ruht noch {min} Minuten.',
+  balance_lookup_off: 'Die Guthabenabfrage bei LEGO ist auf diesem Server abgeschaltet.',
   balance_failed: 'Das Guthaben liess sich nicht abfragen: {reason}',
   balance_country_invalid: 'Das eingestellte Ausgabeland ist unbekannt. Bitte unter Menü → Gutscheine wählen.',
   wanted_number_unknown: 'Zu dieser BrickLink-Nummer ist keine Rebrickable-Nummer bekannt',

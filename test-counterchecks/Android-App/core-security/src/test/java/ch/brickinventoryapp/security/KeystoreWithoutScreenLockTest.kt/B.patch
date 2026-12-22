@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/KeystoreWithoutScreenLockTest.kt
+Breaks: create() falls back without the condition even with a screen lock
+Red: with a screen lock the refusal stays an error
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+index aa0ce771..ea657ace 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+@@ -75,7 +75,7 @@ internal class KeystoreTokenVault(
+         try {
+             keychain.generate(alias, onlyUnlocked)
+         } catch (e: ProviderException) {
+-            if (!onlyUnlocked || deviceSecure()) throw e
++            if (!onlyUnlocked) throw e
+             keychain.generate(alias, onlyUnlocked = false)
+         }
+ 

@@ -21,7 +21,8 @@ collection and can change nothing. Code: `src/shares/`, migration `0156-shares.s
    receives a notice mail with “That was not me – lock account”. Both names appear in the
    invitation mail and follow the rule of device names (no addresses, domains, quotation marks).
 2. The server mails the link. It stores only the SHA-256 of the token; “Send again” therefore
-   creates a new token, and the old link is then no longer valid. Devices already confirmed stay.
+   creates a new token, and the old link is then no longer valid. As with revocation, the
+   guest sessions and an open code end too: confirmed devices open the new link once more.
 3. The guest opens the link. The page reads the token from the fragment, removes it from the
    address bar and sends it by POST. `GET /share` consumes nothing (mail scanners).
 4. `POST /api/v2/share/open` mails an eight-digit code (15 minutes, five attempts) to the

@@ -9,6 +9,10 @@ import { ico, G, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { drawTable, xmlState } from '../../components/wanted-xml-table.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import wantedXmlTemplate from '../../../../views/wanted/wanted-xml.html';
+
+mountView(wantedXmlTemplate);
 /** @typedef {import('../../components/wanted-xml-table.js').Item} Item */
 /** @typedef {import('../../components/wanted-xml-table.js').Report} Report */
 

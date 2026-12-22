@@ -413,6 +413,13 @@ export type CsvImportStatus = {
   finished_at?: string;
   [field: string]: unknown;
 };
+export type CsvImportUndone = {
+  success: true;
+  removed: number;
+  reduced: number;
+  restored: number;
+  [field: string]: unknown;
+};
 export type CurrentByCondition = {
   N?: CurrentPrice | null;
   U?: CurrentPrice | null;
@@ -629,6 +636,7 @@ export type ErrorCode =
   | 'field_too_high'
   | 'field_not_boolean'
   | 'no_import_running'
+  | 'csv_import_undo_unavailable'
   | 'import_undo_unavailable'
   | 'pdf_not_ready'
   | 'pdf_not_available'
@@ -666,6 +674,7 @@ export type ErrorCode =
   | 'balance_pin_missing'
   | 'balance_interval'
   | 'balance_bot_protection'
+  | 'balance_lookup_off'
   | 'balance_failed'
   | 'balance_country_invalid'
   | 'wanted_number_unknown'
@@ -742,6 +751,7 @@ export type FigsValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   figs: Array<{
     id: number | null;
@@ -984,6 +994,8 @@ export type GET_api_v2_minifigs = {
     set_added_at: string | null;
     [field: string]: unknown;
   }>;
+  next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GET_api_v2_minifigs_figNumber_sets = {
@@ -1020,25 +1032,10 @@ export type GET_api_v2_parts = {
   total: number;
   page: number;
   page_size: number;
-  parts: Array<{
-    part_number: string;
-    bl_part_number: string | null;
-    part_name: string | null;
-    color_id: number;
-    color_name: string | null;
-    color_hex: string | null;
-    image_url: string | null;
-    total_quantity: number;
-    is_spare: boolean;
-    condition?: string | null;
-    storage?: string | null;
-    category_name: string | null;
-    image_local: string | null;
-    in_sets?: string | null;
-    [field: string]: unknown;
-  }>;
+  parts: Part[];
   degraded?: string[];
   next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GuestAcquisition = {
@@ -1388,6 +1385,7 @@ export type GuestPart = {
   image_url?: string | null;
   image_local?: string | null;
   in_sets?: string | null;
+  category_label?: string | null;
   [field: string]: unknown;
 };
 export type GuestPartCategoriesResponse = {
@@ -2105,6 +2103,7 @@ export type ManualFigsResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   figs: ManualMinifig[];
   degraded?: string[];
   [field: string]: unknown;
@@ -2218,6 +2217,38 @@ export type MinifigParts = {
   success: true;
   source: string;
   parts: MinifigPartRow[];
+  [field: string]: unknown;
+};
+export type MinifigsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  figs: Array<{
+    id: number | null;
+    in_sets: string | null;
+    set_number: string | null;
+    storage: string | null;
+    unit_price: number | null;
+    fig_number: string;
+    condition: string | null;
+    conditions: string[];
+    owners?: {
+      id: number;
+      username: string;
+      [field: string]: unknown;
+    }[];
+    owner_ids?: number[];
+    avg_purchase_price?: number | null;
+    fig_name: string | null;
+    quantity: number;
+    total_quantity: number | null;
+    image_url: string | null;
+    image_local: string | null;
+    source: string;
+    set_added_at: string | null;
+    [field: string]: unknown;
+  }>;
+  removed: RemovedFig[];
   [field: string]: unknown;
 };
 export type MinifigStats = {
@@ -2370,6 +2401,24 @@ export type ParsedVoucher = {
   currency: string | null;
   [field: string]: unknown;
 };
+export type Part = {
+  part_number: string;
+  bl_part_number: string | null;
+  part_name: string | null;
+  color_id: number;
+  color_name: string | null;
+  color_hex: string | null;
+  image_url: string | null;
+  total_quantity: number;
+  is_spare: boolean;
+  condition?: string | null;
+  storage?: string | null;
+  category_name: string | null;
+  category_label?: string | null;
+  image_local: string | null;
+  in_sets?: string | null;
+  [field: string]: unknown;
+};
 export type PartColorResponse = {
   image: 'present' | 'rebrickable' | null;
   success: boolean;
@@ -2395,6 +2444,14 @@ export type PartsCategory = {
   label: string | null;
   unique_parts: number;
   total_quantity: number;
+  [field: string]: unknown;
+};
+export type PartsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  parts: Part[];
+  removed: RemovedPart[];
   [field: string]: unknown;
 };
 export type PartsFilterColor = {
@@ -2433,6 +2490,7 @@ export type PartsValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   parts: Array<{
     id: number | null;
@@ -2609,6 +2667,7 @@ export type PnlResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   totals: PnlTotals;
   sets: PnlSetRow[];
@@ -2680,6 +2739,7 @@ export type POST_api_v2_minifigs_import_csv = {
   skipped?: number;
   skipped_hint?: string;
   currency_note?: string | null;
+  import_id?: string;
   [field: string]: unknown;
 };
 export type POST_api_v2_sets_import_csv_cancel = {
@@ -2922,6 +2982,16 @@ export type RegistrationStatusResponse = {
   languages?: string[];
   [field: string]: unknown;
 };
+export type RemovedFig = {
+  fig_key: string;
+  source: string;
+  [field: string]: unknown;
+};
+export type RemovedPart = {
+  bl_part_number: string;
+  color_id: number;
+  [field: string]: unknown;
+};
 export type RequestBindingResponse = {
   success: true;
   unbound_families: number;
@@ -3126,6 +3196,14 @@ export type SetResponse = {
   set: SetItem | null;
   [field: string]: unknown;
 };
+export type SetsChangesResponse = {
+  success: boolean;
+  reset: boolean;
+  cursor: string | null;
+  sets: SetItem[];
+  removed: string[];
+  [field: string]: unknown;
+};
 export type SetsResponse = {
   success: boolean;
   /** @deprecated Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead */
@@ -3134,6 +3212,7 @@ export type SetsResponse = {
   total: number;
   themes?: string[];
   next_cursor?: string | null;
+  changes_cursor?: string | null;
   [field: string]: unknown;
 };
 export type SettingsResponse = {
@@ -3432,6 +3511,7 @@ export type ValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
@@ -3625,6 +3705,7 @@ export type WantedListResponse = {
   page: number;
   page_size: number;
   item: WantedItem[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type WantedXmlResult = {
@@ -3794,6 +3875,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/health'; a: Health }
   | { m: 'GET'; p: '/v2/health/live'; a: Heartbeat }
   | { m: 'GET'; p: '/v2/health/ready'; a: Heartbeat }
+  | { m: 'POST'; p: '/v2/imports/undo'; a: CsvImportUndone }
   | { m: 'DELETE'; p: '/v2/inventory'; a: HoldingCleared }
   | { m: 'GET'; p: '/v2/minifigs'; a: GET_api_v2_minifigs }
   | { m: 'POST'; p: '/v2/minifigs'; a: AddMinifigResponse }
@@ -3806,6 +3888,7 @@ export type Route =
   | { m: 'GET'; p: `/v2/minifigs/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'GET'; p: `/v2/minifigs/${string}/sets`; a: GET_api_v2_minifigs_figNumber_sets }
   | { m: 'PUT'; p: `/v2/minifigs/${string}/storage`; a: StorageResponse }
+  | { m: 'GET'; p: '/v2/minifigs/changes'; a: MinifigsChangesResponse }
   | { m: 'POST'; p: '/v2/minifigs/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/minifigs/manual'; a: ManualFigsResponse }
   | { m: 'GET'; p: '/v2/minifigs/stats'; a: MinifigStatsResponse }
@@ -3824,6 +3907,7 @@ export type Route =
   | { m: 'GET'; p: '/v2/parts/bl-color-map'; a: BlColorTable }
   | { m: 'GET'; p: '/v2/parts/brick-colors'; a: BrickColorsResponse }
   | { m: 'GET'; p: '/v2/parts/categories'; a: PartsCategoriesResponse }
+  | { m: 'GET'; p: '/v2/parts/changes'; a: PartsChangesResponse }
   | { m: 'GET'; p: '/v2/parts/colors'; a: PartsFilterColorsResponse }
   | { m: 'POST'; p: '/v2/parts/import/csv'; a: POST_api_v2_minifigs_import_csv }
   | { m: 'GET'; p: '/v2/parts/manual'; a: ManualPartsResponse }
@@ -3852,6 +3936,7 @@ export type Route =
   | { m: 'GET'; p: `/v2/sets/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'PUT'; p: `/v2/sets/${string}/storage`; a: StorageResponse }
   | { m: 'GET'; p: `/v2/sets/barcode/${string}`; a: BarcodeResponse }
+  | { m: 'GET'; p: '/v2/sets/changes'; a: SetsChangesResponse }
   | { m: 'GET'; p: `/v2/sets/exists/${string}`; a: SetExistsResponse }
   | { m: 'GET'; p: '/v2/sets/household-members'; a: HouseholdMembersResponse }
   | { m: 'POST'; p: '/v2/sets/import/csv'; a: SetCsvImportStarted }

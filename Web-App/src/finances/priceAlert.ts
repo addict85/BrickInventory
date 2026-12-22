@@ -6,7 +6,8 @@ import type { MailServices } from '../mail';
 import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
-import { attempts } from '../infra/result';
+import type { ImportJournal } from '../infra/importJournal';
+import { z } from 'zod';
 import type { FinancesContext } from './context';
 
 /** Which sets the account's household holds: an alert row says whether it is owned. */
@@ -90,6 +91,42 @@ export async function alarmTransfer(
   await repo.transferAlarm(k.db, toId, ofId, setNumber, condition);
 }
 
+/** What an import overwrites and its undo writes back: the alert as the account had set it, flags included. */
+const AlarmState = z.object({
+  direction: z.enum(['below', 'above']),
+  threshold: z.number().positive(),
+  currency_code: z.string().regex(/^[A-Z]{3}$/),
+  triggered: z.boolean(),
+  last_triggered_at: z.string().nullable(),
+  last_price: z.number().nullable(),
+});
+export type AlarmState = z.infer<typeof AlarmState>;
+
+function alarmState(a: PriceAlert): AlarmState {
+  return {
+    direction: a.direction,
+    threshold: Number(a.threshold),
+    currency_code: a.currency_code,
+    triggered: a.triggered,
+    last_triggered_at: a.last_triggered_at,
+    last_price: a.last_price === null ? null : Number(a.last_price),
+  };
+}
+
+/** Undo of an import that overwrote the alert. A state that does not parse is not written back. */
+export async function restoreAlert(
+  k: FinancesContext,
+  userId: number,
+  setNumber: string,
+  condition: string,
+  state: unknown,
+): Promise<boolean> {
+  const p = AlarmState.safeParse(state);
+  if (!p.success) return false;
+  await repo.restoreAlarm(k.db, userId, setNumber, condition, p.data);
+  return true;
+}
+
 /** No error if there was none — the wish is fulfilled. */
 export async function deleteAlert(k: FinancesContext, userId: number, setNumber: string, condition: string) {
   const c = String(condition ?? 'N').toUpperCase();
@@ -155,16 +192,19 @@ export function crosses(direction: Direction, price: number, threshold: number):
  * without patching the module. */
 export type AlarmPost = Pick<MailServices, 'buildAlertMail' | 'sendMail'>;
 
-export async function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost): Promise<number> {
-  const alerts = await repo.allActiveAlerts(k.db, setNumber);
-  if (!alerts?.length) return 0;
+export function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost): Promise<number> {
+  return checkSets(k, [setNumber], post);
+}
+
+/** All sets of a price run at once: one query reads alerts, prices and names, one statement clears the
+ * flags of prices that went back. Only setting a flag stays per alert, after its mail went out. */
+export async function checkSets(k: FinancesContext, setNumbers: string[], post: AlarmPost): Promise<number> {
+  if (!setNumbers.length) return 0;
+  const alerts = await repo.allActiveAlerts(k.db, setNumbers);
   let sent = 0;
+  const back: ActiveAlarm[] = [];
   for (const a of alerts) {
-    const priceRow = await repo.cachePriceForAlarm(k.db, a.set_number, a.condition, a.currency_code).catch(e => {
-      reportError('price-alert:read-price', e);
-      return null;
-    });
-    const price = priceRow?.market_price ?? null;
+    const price = a.market_price;
     // No price in THIS currency: the alert stays, and so does the flag.
     if (price == null || !(price > 0)) continue;
 
@@ -172,18 +212,14 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
 
     if (!now) {
       // Back to the other side — the next transition reports again.
-      if (a.triggered) {
-        await repo
-          .setAlarmBack(k.db, a.user_id, a.set_number, a.condition)
-          .catch(e => reportError('price-alert:clear-flag', e));
-      }
+      if (a.triggered) back.push(a);
       continue;
     }
     if (a.triggered) continue; // already reported, nothing new
 
     if (a.email) {
       try {
-        await send(k, post, a, price, a.threshold);
+        await send(post, a, price, a.threshold);
         sent++;
       } catch (e) {
         // Do NOT set the flag — try again on the next run.
@@ -197,20 +233,19 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
       // but better than silent.
       .catch(e => reportError('price-alert:set-flag', e));
   }
+  await repo.setAlarmsBack(k.db, back).catch(e => reportError('price-alert:clear-flag', e));
   return sent;
 }
 
 /** Separate, so that checkSet() decides on the WHEN, not on the HOW. */
 type ActiveAlarm = Awaited<ReturnType<typeof repo.allActiveAlerts>>[number];
-async function send(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
+async function send(post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
   // The alert goes out even without a name; the mail then only names the set number.
-  const read = await attempts('price-alert:name', repo.setNameFromMaster(k.db, a.set_number));
-  const name = read.ok ? read.value : null;
   const mail = await post.buildAlertMail({
     username: a.username,
     lang: a.language,
     setNumber: a.set_number,
-    setName: name?.name ?? null,
+    setName: a.set_name ?? null,
     condition: a.condition,
     direction: a.direction as Direction,
     threshold,
@@ -232,7 +267,13 @@ export function priceAlertsCsvChunks(k: FinancesContext, uid: number) {
 
 /** Thresholds apply in the account currency; another one in the file is
  * named instead of silently converted — there are no rates. */
-export async function alertsFromCsv(k: FinancesContext, uid: number, currency: string, text: string) {
+export async function alertsFromCsv(
+  k: FinancesContext,
+  uid: number,
+  currency: string,
+  text: string,
+  journal?: ImportJournal,
+) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   let added = 0,
     updated = 0,
@@ -243,24 +284,35 @@ export async function alertsFromCsv(k: FinancesContext, uid: number, currency: s
     const raw = String(csvFirst(row, 'set_number', 'Setnummer', 'set_num') || Object.values(row)[0] || '').trim();
     if (!raw) continue;
     const sn = normalizeSetNumber(raw);
-    // Ask before writing: setAlert() creates or changes without saying so.
+    // Ask before writing: writeAlarm() creates or changes without saying so.
     const already = await alertsFor(k, uid, sn);
     const fileCurrency = String(row.currency_code || row.currency || '')
       .trim()
       .toUpperCase();
     const divergent = fileCurrency !== '' && fileCurrency !== currency.toUpperCase();
     try {
-      const alarm = await setAlert(k, uid, sn, currency, {
-        // Both the new English header and an older export's German one are accepted on import.
-        direction: csvDirection(csvFirst(row, 'direction', 'richtung', 'Richtung')),
-        threshold: String(csvFirst(row, 'threshold', 'schwelle', 'Schwelle') || '')
+      // Both the new English header and an older export's German one are accepted on import.
+      const alarm = checkInput(
+        csvDirection(csvFirst(row, 'direction', 'richtung', 'Richtung')),
+        String(csvFirst(row, 'threshold', 'schwelle', 'Schwelle') || '')
           .trim()
           .replace(',', '.'),
-        condition: String(csvFirst(row, 'condition', 'zustand', 'Zustand') || 'N')
+        String(csvFirst(row, 'condition', 'zustand', 'Zustand') || 'N')
           .trim()
           .toUpperCase(),
+      );
+      const before = already.find(a => a.condition === alarm.condition);
+      await k.transact(async t => {
+        await repo.writeAlarm(t.db, uid, sn, alarm.condition, alarm.direction, alarm.threshold, currency);
+        if (journal)
+          await journal(t.db, {
+            owner: uid,
+            item: { set_number: sn, condition: alarm.condition },
+            created: !before,
+            previous: before ? alarmState(before) : null,
+          });
       });
-      const had = already.some(a => a.condition === alarm.condition);
+      const had = !!before;
       if (had) updated++;
       else added++;
       if (divergent) foreignCurrency++;

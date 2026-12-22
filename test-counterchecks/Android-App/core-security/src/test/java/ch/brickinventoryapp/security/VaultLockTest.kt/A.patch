@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultLockTest.kt
+Breaks: vaultErrorPermanent() takes every error as permanent
+Red: only a permanent error means token gone
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+index 8b0ec036..fbbeccb1 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+@@ -111,7 +111,7 @@ internal fun vaultErrorPermanent(e: Throwable): Boolean = when (e) {
+     is android.security.keystore.KeyPermanentlyInvalidatedException -> true
+     is java.security.UnrecoverableKeyException -> true
+     is IllegalArgumentException -> true
+-    else -> false
++    else -> true
+ }
+ 
+ /** One attempt and, on a temporary error, exactly one second one. */

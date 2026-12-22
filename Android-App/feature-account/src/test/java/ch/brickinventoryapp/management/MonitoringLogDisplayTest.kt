@@ -6,7 +6,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -22,6 +21,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.LogRowView
 import ch.brickinventoryapp.model.util.fmtClockTime
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import org.junit.Assert.assertEquals

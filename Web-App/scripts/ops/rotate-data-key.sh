@@ -5,20 +5,22 @@
 #   sudo sh scripts/ops/rotate-data-key.sh           start
 #   sudo sh scripts/ops/rotate-data-key.sh finish    delete the previous key
 #
-# Start: the current key becomes data-key.old, the `keys` service creates a
-# new one, and app and jobs rewrite at start whatever only the old one opens
-# (DATA_KEY_ALT_FILE in compose.yaml). The old subcommands beginnen/abschliessen stay
-# accepted, the docs and the owner's notes name them.
+# Start: the current key is copied to data-key.old in the key folder, a new one is written where
+# compose.yaml takes the Docker secret data_key from, and app and jobs rewrite at start whatever
+# only the old one opens (DATA_KEY_ALT_FILE in compose.yaml). The old subcommands
+# beginnen/abschliessen stay accepted, the docs and the owner's notes name them.
 set -eu
 
 # An own compose file from before the English rename still names the old files; the key
 # service then creates the new key under the old name too.
 . "$(dirname "$0")/data-key-location.sh"
 FOLDER=$(data_key_dir)
-CURRENT=$(data_key_file "$FOLDER")
-case "$CURRENT" in
-  */datenschluessel) PREVIOUS="$CURRENT.alt" ;;
-  *) PREVIOUS="$CURRENT.old" ;;
+CURRENT=$(data_key_source)
+# An own compose file without the secret still names the file in the key folder.
+[ -s "$CURRENT" ] || CURRENT=$(data_key_file "$FOLDER")
+case "$(data_key_file "$FOLDER")" in
+  */datenschluessel) PREVIOUS="$FOLDER/datenschluessel.alt" ;;
+  *) PREVIOUS="$FOLDER/data-key.old" ;;
 esac
 
 case "${1:-start}" in
@@ -29,7 +31,11 @@ case "${1:-start}" in
       exit 1
     fi
     docker compose stop app jobs
-    mv "$CURRENT" "$PREVIOUS"
+    (umask 077 && cp "$CURRENT" "$PREVIOUS")
+    # In place: owner and mode of the secret's file stay, and a stopped container mounts it anew.
+    head -c 32 /dev/urandom | base64 > "$CURRENT.new"
+    cat "$CURRENT.new" > "$CURRENT"
+    rm -f "$CURRENT.new"
     docker compose up -d
     echo "[key] New key created. Next:"
     echo "  1. docker compose logs app | grep Schlüsselwechsel   (how many values were rewritten)"

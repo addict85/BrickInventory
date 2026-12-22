@@ -61,6 +61,7 @@ import ch.brickinventoryapp.uiinventory.ui.FilterSheetFrame
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
@@ -251,12 +252,9 @@ private fun MinifigsGrid(
                 setsFollow = figs.isNotEmpty()
             )
         }
-        // As with the parts: in the table view every row takes the whole width,
-        // the grid container stays the same. The manual figures stay tiles in both
-        // views — like #manual-figs-list in the web app, which is not tied to
-        // figs-view.
-        // The server groups by the trimmed, lower-case number and the source: that pair is unique, an
-        // index would hand a row's state to another one after sorting or filtering.
+        // As with the parts: a table row spans the grid, the manual figures stay tiles (as in the web app).
+        // Keyed by the server's grouping (trimmed lower-case number and source), which is unique: an index
+        // would hand a row's state to another one after sorting or filtering.
         items(
             figs,
             key = { fig -> "${fig.figNumber.trim().lowercase()}_${fig.source}" },
@@ -296,7 +294,9 @@ private fun MinifigsContent(
     when (display) {
         LoadingIndicator.LOADS ->
             SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
-        LoadingIndicator.ERROR -> StateHint { ErrorHint(error?.message?.sentence(), onRefresh, error?.kind) }
+        LoadingIndicator.ERROR -> StateHint {
+            ErrorHint(error?.message?.sentence(), onRefresh, error?.kind, error?.action ?: ErrorAction.RETRY)
+        }
         // Like the empty parts tab: sentence and action, no key figures next to "empty".
         LoadingIndicator.EMPTY -> StateHint {
             HintText(

@@ -1,9 +1,9 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { ico, G, setHtml, emptyState } from '../../generic/dom.js';
+import { ico, G, setHtml } from '../../generic/dom.js';
 import { fmtDate, fmtMoney, amountForField, counted } from '../../generic/format.js';
-import { responseError, amountFromField, fieldError, toggleSecret } from '../../generic/form.js';
+import { responseError, amountFromField, requiredFilled, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { accountCurrency, settingsSnapshot } from '../../core/state.js';
 import { COUNTRY_TO_CURRENCY } from '../../generic/currencies.js';
@@ -22,6 +22,7 @@ import {
 } from '../../components/voucher-list.js';
 import { subscribe } from '../../core/events.js';
 import { viewState } from '../../core/view-state.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 
 const vouchersState = viewState(() => ({
   // Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
@@ -107,11 +108,9 @@ function row(g) {
 async function loadVouchers() {
   const list = el('vouchers-list');
   if (!list) return;
+  if (!list.childElementCount) frameLoading(list, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/vouchers');
-  if (!d?.success) {
-    setHtml(list, html`<div class="voucher-empty">${tRaw('vouchers.load_error')}</div>`);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadVouchers', title: tRaw('vouchers.load_error') })) return;
   setVouchers(d.vouchers || []);
   showIssuingCountry(settingsSnapshot);
   const removeEmpty = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
@@ -119,17 +118,14 @@ async function loadVouchers() {
   const cur = G('v-currency');
   if (cur && !vouchersState.edited && !G('v-amount')?.value) cur.value = countryCurrency();
   checkCurrency();
-  setHtml(
-    list,
-    vouchers().length
-      ? joinHtml(vouchers().map(row))
-      : emptyState({
-          ico: 'voucher',
-          title: tRaw('vouchers.empty'),
-          text: tRaw('vouchers.empty_hint'),
-          button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
-        }),
-  );
+  if (vouchers().length) setHtml(list, joinHtml(vouchers().map(row)));
+  else
+    frameEmpty(list, {
+      ico: 'voucher',
+      title: tRaw('vouchers.empty'),
+      text: tRaw('vouchers.empty_hint'),
+      button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
+    });
   // Sum, "query all" and export have nothing to do without vouchers.
   document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {
     /** @type {HTMLElement} */ (e).hidden = !vouchers().length;
@@ -305,14 +301,8 @@ async function saveVoucher() {
   const pin = el('v-pin').value.trim();
   const voucherAmount = amountFromField('v-amount', 'common.value_negative');
   const file = el('v-pdf')?.files?.[0] || null;
-  // All gaps at once: the server reported them one after the other. A PDF can deliver number and amount.
-  const empty = file ? [] : [!number && 'v-number', voucherAmount.ok && voucherAmount.value === null && 'v-amount'];
-  const missing = /** @type {string[]} */ (empty.filter(Boolean));
-  for (const id of missing) fieldError(id, tRaw('vouchers.required_missing'));
-  if (!voucherAmount.ok || missing.length) {
-    el(missing[0] ?? 'v-amount')?.focus();
-    return;
-  }
+  // All gaps at once (the server reported them one after the other); a chosen PDF waives both in the markup.
+  if (!requiredFilled(el('voucher-form-card')) || !voucherAmount.ok) return;
   const v = { number, pin, amount: voucherAmount.value ?? '', currency: el('v-currency')?.value || 'CHF' };
   if (vouchersState.edited) await updateVoucher(v);
   else if (file) await uploadVoucherPdf(file, v);

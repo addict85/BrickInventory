@@ -231,6 +231,8 @@ export const GuestPart = z.looseObject({
     /** Only with `with_sets`: the sets the part comes from. */
     in_sets: z.string().nullable(),
   }),
+  /** Only with `order=category`: the category's name the list is sorted by. */
+  category_label: z.string().nullable().optional(),
 });
 export const GuestMinifig = z.looseObject({
   fig_number: z.string(),
@@ -431,7 +433,7 @@ const GUEST_PARTS_LIST = query({
   color: Q.text(64),
   category: Q.text(),
   spare: z.enum(['0', '1', '']),
-  order: z.enum(['color', 'name', 'quantity']),
+  order: z.enum(['color', 'name', 'quantity', 'category']),
   exclude_manual: Q.toggle,
   with_sets: Q.toggle,
   ...PAGE,

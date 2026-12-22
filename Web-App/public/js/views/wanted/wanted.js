@@ -1,6 +1,6 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
-import { html, joinHtml } from '../../core/escaping.js';
+import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
 import {
@@ -17,7 +17,8 @@ import {
 import { fmtN, readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
-import { tileName, listLoadError, skeletonRows, uploadCsv } from '../../components/components.js';
+import { tileName } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { addScopeParam } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
 import { selectedOwner } from '../../components/account-locations.js';
@@ -33,6 +34,15 @@ import {
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
 import { isGuest } from '../../core/share-mode.js';
+import { loadGuard } from '../../core/load-guard.js';
+import { viewState } from '../../core/view-state.js';
+import { windowRows } from '../../components/windowed-rows.js';
+import { showListPosition } from '../../components/list-position.js';
+import { mountView } from '../../generic/templates.js';
+import wantedTemplate from '../../../../views/wanted/wanted.html';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+
+mountView(wantedTemplate);
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 
 /** A list, not tiles: a wanted list is worked through, and the note matters as much as the image. */
@@ -117,36 +127,128 @@ function resetWantedFilter() {
   loadWanted();
 }
 
-/** Load and draw the list. */
-async function loadWanted() {
+// Page by page after the server's cursor (a share's guest by number), drawn through a window: a long
+// wishlist no longer arrives in one answer and one wall of rows.
+const WANTED_PAGE_SIZE = 100;
+const wantedPages = viewState(() => ({
+  /** The next page's cursor: '' before the first, null after the last. @type {string | null} */
+  cursor: /** @type {string | null} */ (''),
+  page: 0,
+  total: 0,
+  done: false,
+  loading: false,
+  /** @type {import('../../components/windowed-rows.js').Windowed | null} */
+  window: null,
+  /** @type {IntersectionObserver | null} */
+  observer: null,
+}));
+const wantedGuard = loadGuard();
+
+/** Filters plus the page to fetch. */
+function wantedPageParams() {
+  const p = new URLSearchParams(wantedParams());
+  if (isGuest()) p.set('page', String(wantedPages.page + 1));
+  else p.set('cursor', wantedPages.cursor ?? '');
+  p.set('page_size', String(WANTED_PAGE_SIZE));
+  return p.toString();
+}
+
+/** One page more; the first one draws the list, later ones join its window.
+ * @param {boolean} first */
+async function loadWantedPage(first) {
+  if (wantedPages.loading || wantedPages.done) return;
+  wantedPages.loading = true;
   const target = G('mk-list');
-  if (!target) return;
   // The question mark lives here, not in wantedParams(): frontend-api-paths reads the path from this line.
-  // An error state also carries .empty-state; it steps aside for the skeleton, otherwise a retry looked like the old error.
-  if (!wantedList.items.length && !target.querySelector('.mk-row, .empty-state:not(.error-state)'))
-    setHtml(target, skeletonRows(4, tRaw('common.loading')));
-  const d = await api('GET', `/v2/wanted?${wantedParams()}`);
+  const d = await wantedGuard.whenCurrent(
+    api('GET', `/v2/wanted?${wantedPageParams()}`, null, { signal: wantedGuard.signal() }),
+  );
+  if (d === undefined || !target) return;
+  wantedPages.loading = false;
   const box = /** @type {HTMLDetailsElement | null} */ (document.getElementById('mk-box'));
-  if (listLoadError(target, d, { again: 'loadWanted', keep: wantedList.items.length > 0 })) {
+  if (frameFailed(target, d, { again: 'loadWanted', keep: !first || wantedList.items.length > 0 })) {
     // The open form pushed the error message below the fold.
     if (box && !box.dataset.decided) box.open = false;
     return;
   }
-  wantedList.items = d.item || [];
+  const batch = d.item || [];
+  wantedPages.page++;
+  wantedPages.total = d.total ?? wantedPages.total;
+  wantedList.items = first ? batch : wantedList.items.concat(batch);
+  const next = /** @type {{ next_cursor?: string | null }} */ (d).next_cursor;
+  if (isGuest()) wantedPages.done = batch.length < WANTED_PAGE_SIZE;
+  else wantedPages.cursor = next ?? null;
+  if (!isGuest() && wantedPages.cursor === null) wantedPages.done = true;
+  if (first) drawWanted(box);
+  else if (wantedPages.window?.connected()) wantedPages.window.grow(wantedList.items.length);
+  else drawWanted(box);
+  watchWantedEnd();
+}
+
+/** @param {HTMLDetailsElement | null} box */
+function drawWanted(box) {
+  const target = G('mk-list');
+  if (!target) return;
+  const items = wantedList.items;
   // Once per page load: collapsed on a phone with entries, so the list fits the first screen; after that
   // whatever the user chose stays.
   if (box && !box.dataset.decided) {
     box.dataset.decided = '1';
-    box.open = !(wantedList.items.length && window.matchMedia?.('(max-width: 640px)').matches);
+    box.open = !(items.length && window.matchMedia?.('(max-width: 640px)').matches);
   }
   // Two empty-state messages: "No wanted items yet" says something about the list, "Nothing found" about
   // the filter — otherwise an unsuccessful search would look like a cleared list. Sorting doesn't count as a filter.
   const filter = new URLSearchParams(wantedParams());
   filter.delete('sort');
   const filtered = !!filter.toString();
-  if (filtered)
-    reportHits(wantedList.items.length ? tRaw('match.wanted', { n: wantedList.items.length }) : noHitsText());
-  setHtml(target, wantedList.items.length ? joinHtml(wantedList.items.map(row)) : wantedEmpty(filtered));
+  const total = Math.max(wantedPages.total, items.length);
+  if (filtered) reportHits(items.length ? tRaw('match.wanted', { n: total }) : noHitsText());
+  wantedPages.window = null;
+  if (!items.length) {
+    frameEmpty(target, wantedEmpty(filtered));
+    showListPosition('mk-position', 0, -1, 0);
+    return;
+  }
+  target.replaceChildren();
+  wantedPages.window = windowRows({
+    container: target,
+    count: items.length,
+    render: (a, b) => wantedList.items.slice(a, b).map(row),
+    estimate: 96,
+    onRange: (a, b) => {
+      if (G('tab-wanted')?.classList.contains('active'))
+        showListPosition('mk-position', a, b, Math.max(wantedPages.total, wantedList.items.length));
+    },
+  });
+}
+
+/** The next page loads before the end comes into view. */
+function watchWantedEnd() {
+  const end = G('mk-sentinel');
+  if (!end || wantedPages.observer || typeof IntersectionObserver !== 'function') return;
+  wantedPages.observer = new IntersectionObserver(
+    es => {
+      if (es.some(e => e.isIntersecting) && G('tab-wanted')?.classList.contains('active')) loadWantedPage(false);
+    },
+    { rootMargin: '600px' },
+  );
+  wantedPages.observer.observe(end);
+}
+
+/** Load and draw the list. */
+async function loadWanted() {
+  const target = G('mk-list');
+  if (!target) return;
+  wantedGuard.start();
+  wantedPages.cursor = '';
+  wantedPages.page = 0;
+  wantedPages.total = 0;
+  wantedPages.done = false;
+  wantedPages.loading = false;
+  // An error state also carries .empty-state; it steps aside for the skeleton, otherwise a retry looked like the old error.
+  if (!wantedList.items.length && !target.querySelector('.mk-row, .empty-state:not(.error-state)'))
+    frameLoading(target, { kind: 'rows', count: 4 });
+  await loadWantedPage(true);
 }
 
 /** "Nothing found", with the search text when there is one. */
@@ -264,6 +366,7 @@ async function importWantedCsv() {
     field: 'mk-csv-file',
     path: '/v2/wanted/import/csv',
     fields: owner ? { owner_user_id: String(owner) } : {},
+    after: loadWanted,
     show: l => {
       if (status) status.textContent = l ? tRaw('import.running') : '';
     },

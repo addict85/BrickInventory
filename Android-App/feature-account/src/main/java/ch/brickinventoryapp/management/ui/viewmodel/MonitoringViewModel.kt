@@ -21,14 +21,17 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.PageState
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.dataOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -95,11 +98,15 @@ public class MonitoringViewModel @Inject constructor(
     /** The state as it is, without loading on showing: for the polling helpers and the tests. */
     internal val current: StateFlow<MonitoringUiState> = _state.asStateFlow()
 
+    /** A queue entry removed in the list; the server forgets it only when the snackbar ends without „undo“. */
+    public val queueRemoval: DeletionMark<String> = DeletionMark(viewModelScope) { queue.remove(it) }
+
     /** Whoever opens monitoring gets cache, limits and the design default fresh. */
-    public val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) {
-        settings.load()
-        defaults.loadDesignDefault()
-    }
+    public val state: StateFlow<MonitoringUiState> = combine(_state, queueRemoval.value) { s, gone -> withoutQueueEntry(s, gone) }
+        .refreshingOn(flowOf(Unit)) {
+            settings.load()
+            defaults.loadDesignDefault()
+        }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** The server log — its own flow, it only loads on request. */
@@ -177,7 +184,7 @@ public class MonitoringViewModel @Inject constructor(
     }
 
     override fun retry(setNumber: String): Unit = queue.retry(setNumber)
-    override fun remove(setNumber: String): Unit = queue.remove(setNumber)
+    override fun remove(setNumber: String): Unit = queueRemoval.reserve(setNumber)
 
     /**
      * A start button shows "starting…", then for four seconds after success what happened, then
@@ -246,3 +253,9 @@ private const val TICK_MS = 5_000L
 
 /** For this long, a start button shows that it has started. */
 private const val STARTED_MS = 4_000L
+
+/** The queue without the entry that waits for „undo“. */
+private fun withoutQueueEntry(state: MonitoringUiState, gone: String?): MonitoringUiState {
+    val entries = state.queue.dataOrNull() ?: return state
+    return if (gone == null) state else state.copy(queue = Load.Data(entries.filter { it.setNumber != gone }))
+}

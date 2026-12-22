@@ -35,7 +35,9 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import ch.brickinventoryapp.ui.components.ErrorMessage
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.sentence
@@ -88,6 +90,14 @@ internal fun MonitoringRoute(
     val storeBytes by device.storeBytes.collectAsStateWithLifecycle()
     val settingsNew by mon.defaults.settingsNew.collectAsStateWithLifecycle()
     PollWhileVisible { mon.holdCurrent() }
+    val queueGone by mon.queueRemoval.value.collectAsStateWithLifecycle()
+    UndoMessage(
+        queueGone,
+        stringResource(R.string.monitoring_entry_removed, queueGone.orEmpty()),
+        rememberMessages(),
+        mon.queueRemoval::undo,
+        mon.queueRemoval::execute,
+    )
     LaunchedEffect(settingsNew) {
         if (settingsNew) {
             onSettingsNew()

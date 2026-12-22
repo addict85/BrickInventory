@@ -127,10 +127,22 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
   return { rekeyed: n, prints: previous };
 }
 
+/** Every start of the jobs service, not once behind a marker: a restored older backup brings plaintext
+ * addresses and names back, and the check finds nothing to do in a sealed database. */
+export async function sealPersonalData(d: Pick<Services, 'account' | 'shares'>): Promise<number> {
+  const n = (await d.account.sealPersonalData()) + (await d.shares.sealPersonalData());
+  if (n) log.info(`[personal data] ${n} rows with addresses or names sealed`);
+  return n;
+}
+
 /** With the previous key (DATA_KEY_ALT_FILE) every start re-encrypts; a row is replaced only if unchanged. */
 export async function keySwitch(d: Services): Promise<number | null> {
   if (!oldKey()) return null;
-  const n = (await d.factors.encryptLegacySecrets({ all: true })) + (await d.vouchers.reencrypt({ all: true }));
+  const n =
+    (await d.factors.encryptLegacySecrets({ all: true })) +
+    (await d.vouchers.reencrypt({ all: true })) +
+    (await d.account.sealPersonalData({ all: true })) +
+    (await d.shares.sealPersonalData({ all: true }));
   // Responses and fingerprints expire anyway and depend on the key; recomputing is not worth it.
   await d.idempotency.forgetAll();
   log.info(
@@ -163,7 +175,7 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
       if (inUse && !config().dataKeyCreate)
         throw new StartRefused(
           `❌ [secret] No data key at ${keyFile()}, but this database already holds values encrypted with one ` +
-            '(second factor, vouchers, idempotency, mail password) — start refused instead of creating a new key ' +
+            '(second factor, vouchers, idempotency, mail password, addresses and names) — start refused instead of creating a new key ' +
             'that could never open them. Put the key back from the backup (UPGRADE.md#schluessel-ordner); only ' +
             'if it is lost for good, start once with DATA_KEY_CREATE=1.',
         );
@@ -209,6 +221,7 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);
+    await sealPersonalData(d);
     await keySwitch(d);
   }
   await d.imageMisses.startImageGapScan();

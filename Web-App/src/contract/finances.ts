@@ -10,6 +10,8 @@ import {
   PERCENT_TEXT,
   PAGE,
   PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
   CALLERS,
 } from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
@@ -39,6 +41,7 @@ export const FigsValuationResponse = z.looseObject({
   converted_purchase_prices: z.number().int(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   figs: z.array(FigValuationItem),
   // compat: contract-outdated-fields
@@ -52,6 +55,7 @@ export const PartsValuationResponse = z.looseObject({
   converted_purchase_prices: z.number().int(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   parts: z.array(PartValuationItem),
   // compat: contract-outdated-fields
@@ -110,6 +114,7 @@ export const PnlSetRow = z.looseObject({
 export const PnlResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   totals: PnlTotals,
   sets: z.array(PnlSetRow),
@@ -353,6 +358,7 @@ export const ValuationResponse = z.looseObject({
   ttl_hours: z.string(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number(),
@@ -399,23 +405,23 @@ export const routes = {
   'GET /api/v2/finance/parts-valuation': {
     access: 'login',
     response: PartsValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: Q.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/minifigs-valuation': {
     access: 'login',
     response: FigsValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: Q.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/pnl': {
     access: 'login',
     clients: CALLERS.appOwnRead,
     response: PnlResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: Q.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/valuation': {
     access: 'login',
     response: ValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: Q.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/overview': {
     access: 'login',

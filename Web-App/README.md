@@ -176,8 +176,11 @@ no own CA and no `/ca.crt`; the certificate comes from the proxy.
 
 Whoever wants to run without TLS (for instance to try it out on `localhost`) uncomments in
 `compose.yaml` the lines `ports:` of the service `app` and sets in `.env`
-`COOKIE_SECURE=0` and `APP_BASE_URL=http://…`. Password, session and app token
-then go readable through the network; passkeys are then
+`COOKIE_SECURE=0`, `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE` and
+`APP_BASE_URL=http://…`. Without the confirmation production refuses to start;
+with it every start names the exception in the log (UPGRADE.md#schutz-aus).
+Whoever also switches off HSTS (`HSTS_MAX_AGE=0`) names `HSTS_MAX_AGE` as well.
+Password, session and app token then go readable through the network; passkeys are then
 not available. Browsers then reach the server only under the name from
 `APP_BASE_URL` (or `localhost`); another name or the bare IP address
 gets 421 (UPGRADE.md#startpruefungen).
@@ -427,9 +430,9 @@ Whoever backs up the whole installation folder (rsync, NAS snapshot, cloud folde
 excludes both folders there — for example `rsync -a --exclude keys/ --exclude secrets/ …` —
 and keeps the data key once separately (USB stick, password manager, printout
 in a safe). Otherwise a stolen backup contains, next to the encrypted values,
-also the key for them. With the data key as a Docker secret
-(`DATA_KEY_SECRET=yes sh scripts/ops/setup-secrets.sh`, UPGRADE.md#datenschluessel-secret)
-it lies in `secrets/` instead of `keys/`; the rule then applies to `secrets/`.
+also the key for them. The data key is the Docker secret `data_key`
+(UPGRADE.md#datenschluessel-secret): on new installations `secrets/data_key`,
+on older ones `keys/data-key` (`DATA_KEY_SECRET_FILE` in `.env`).
 
 ### Automatic copy before an update
 
@@ -517,7 +520,7 @@ the session or token of the account), to the schema only as `brickinventory_migr
 |---|---|
 | `APP_BASE_URL` | The address under which the server is reachable from **outside** (e.g. `https://lego.example.org`). It is part of the links in the emails and of the **QR code for linking the app**. Without it **no links go out by mail** (the address is never derived from the host header — a forged one would otherwise receive the reset link), “Forgot password” answers 503; the QR code is **not even generated** — it would otherwise carry the address from the browser bar, and the app would never find the server again outside the home network. If it is set, the app answers only under this name (otherwise 421; exempt are `localhost`, app tokens, `/ca.crt` and the health paths). |
 | `ROLE_COMBINED_CONFIRMED` | Only `1`: allows in production a process with `ROLE=both` (also without `ROLE`) that takes over requests and background work at the same time; without it the start refuses with `[start] ROLE=both`. `compose.yaml` separates `web` and `jobs` and does not need it. |
-| `SERVICE_WORKER` | Default `1`: the installed web app starts without a network from a copy of the start page (service worker `/sw.js`, only the start page and stamped files, never API, shares or images). `0` is the emergency switch: `/sw.js` then delivers a worker that clears its storage and unregisters, and the page unregisters an installed one. |
+| `SERVICE_WORKER` | Default `1`: the installed web app starts without a network from a copy of the start page (service worker `/sw.js`: start page and stamped files; plus the collection lists network-first as a copy, so that an open app keeps showing them offline — never tokens, vouchers, settings, accounts, shares or images; the copy disappears at every sign-in and sign-out). `0` is the emergency switch: `/sw.js` then delivers a worker that clears its storage and unregisters, and the page unregisters an installed one. |
 | `APP_BASE_URL_MISSING_OK` | Only `1`: in production (`NODE_ENV=production`) the web process otherwise does not start without `APP_BASE_URL`, because the host filter would be missing. `compose.yaml` always sets `APP_BASE_URL`. |
 | `TRUST_PROXY` | Whom the server believes `X-Forwarded-For`/`-Proto` — only **explicitly named** addresses. `compose.yaml` sets the fixed address of Caddy (`172.28.73.10`). Without a value (outside Compose) **only loopback** (`127.0.0.0/8`, `::1`). If a proxy is in front, enter its **fixed** address: in the Compose network `brickinventory-net` (`172.28.73.0/24`) e.g. `172.28.73.10` via `ipv4_address`, on another computer e.g. `192.168.1.5`. Several separated by commas; networks only up to 8 addresses (IPv4 from `/29`, IPv6 from `/120`), wider ones up to `/16` or `/64` only with `PROXY_NETWORK_CONFIRMED=1` (also applies to `UPSTREAM_PROXY`). `false` switches it off completely. `docker`, `true` and hop counts refuse the start: with them every container or client in the network could state its own sender address and bypass the sign-in lock. |
 | `UPSTREAM_PROXY` | Mandatory with `compose.yaml`, only for Caddy: `none` (Caddy directly reachable, believes no `X-Forwarded-For`) or the address(es) of a proxy **in front of** Caddy (e.g. Nginx Proxy Manager), separated by spaces. See “Proxy in front of Caddy”. |
@@ -535,11 +538,11 @@ the session or token of the account), to the schema only as `brickinventory_migr
 | `BRICK_HOST` | Name or IP address of the server for Caddy (mandatory with `compose.yaml`). Without `APP_BASE_URL`, `https://BRICK_HOST` applies. Passkeys need a name, not an IP address. |
 | `CA_CERTIFICATE` | Path to the root certificate of the internal CA (set by `compose.yaml`). `/ca.crt` and the fingerprint `fp` in the QR code come from it. |
 | `TOKEN_IDLE_DAYS` | Days without use after which a device access (token) expires (default `90`, at least `1`). Every use pushes the deadline back; it is written at most once per day. In addition every access ends at the latest after `TOKEN_MAX_DAYS`. |
-| `REQUIRE_SECOND_FACTOR` | `all` (default) or `admins`: who must first set up a code generator after sign-in before the application opens. With `all` this applies to every account; an account with “Passkey only” and at least one passkey is exempt. With `admins` only for administrators; then every start warns. |
+| `REQUIRE_SECOND_FACTOR` | `all` (default) or `admins`: who must first set up a code generator after sign-in before the application opens. With `all` this applies to every account; an account with “Passkey only” and at least one passkey is exempt. With `admins` only for administrators; in production that starts only with `REQUIRE_SECOND_FACTOR` in `PROTECTION_OFF_CONFIRMED`. |
 | `TOKEN_MAX_DAYS` | Maximum lifetime of a device access from sign-in, in days (default `90`, `1` to `365`). The exchange (rotation) does not extend it; afterwards the app signs in again. There is no access without expiry. |
 | `WEB_TOKEN_MAX_DAYS` | Maximum lifetime of a device access created in the browser (settings, `token-create`), in days (default `30`, `1` to `365`, never above `TOKEN_MAX_DAYS`): such a token carries no request key. |
-| `REQUEST_PROOF_REQUIRED_FROM` | From this day (`YYYY-MM-DD`, UTC) every app access must sign its requests with the device key. An access without a request key (app before request signing, device without key attestation, token created via the API) receives, ten minutes after its sign-in — at the exchange as at every request — `401 request_proof_required` and must sign in again with a current app. Empty: `2027-02-01`. `off`: such accesses keep working unsigned, and every start reports a warning about it. Whether an access is bound is shown in the device list in the account. |
-| `APP_DELETION_STEP_UP_FROM` | From this day (`YYYY-MM-DD`, UTC) the app too must confirm “Empty trash” and “Delete all data” with password, code or passkey; the browser always asks. Default `2027-03-01`; apps up to android-v2026.12.10.3 cannot answer the question. `off`: for the app, being signed in is enough, and every start reports a warning about it. |
+| `REQUEST_PROOF_REQUIRED_FROM` | From this day (`YYYY-MM-DD`, UTC) every app access must sign its requests with the device key. An access without a request key (app before request signing, device without key attestation, token created via the API) receives, ten minutes after its sign-in — at the exchange as at every request — `401 request_proof_required` and must sign in again with a current app. Empty: `2027-02-01`. `off`: such accesses keep working unsigned; in production that starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`. Whether an access is bound is shown in the device list in the account. |
+| `PROTECTION_OFF_CONFIRMED` | Names of the settings that deliberately switch off a protective layer (`COOKIE_SECURE`, `HSTS_MAX_AGE`, `REQUEST_PROOF_REQUIRED_FROM`, `REQUIRE_SECOND_FACTOR`, `DB_SUPERUSER_ALLOWED`, `PGSSLMODE`, `DATA_KEY_FILE`), separated by commas. Without naming them production refuses to start (UPGRADE.md#schutz-aus). Final deletion (trash, all data) always requires password, code or passkey, also from the app; `APP_DELETION_STEP_UP_FROM` no longer exists. |
 | `SESSION_IDLE_MINUTES` | Minutes without activity after which a **web app session** is signed out (default `240`, i.e. four hours). Only affects the browser — the Android app comes with a bearer token and without a cookie; `TOKEN_IDLE_DAYS` applies to it. The deadline SLIDES: as long as someone works, it does not expire; it counts from the last request. It cannot be switched off: `0` is invalid and, like every invalid value, refuses the start. |
 | `SESSION_MAX_HOURS` | Hours from sign-in after which a **web app session** ends, even if it is being used (default `168`, one week). Unlike `SESSION_IDLE_MINUTES` this deadline does not slide. An invalid value refuses the start with a message that names the variable. |
 | `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Shorter deadlines for **administrator sessions** in the browser: idle time in minutes (default `30`) and maximum lifetime from sign-in in hours (default `12`). At most as long as `SESSION_IDLE_MINUTES` or `SESSION_MAX_HOURS`. Every request of the open page counts as activity. |

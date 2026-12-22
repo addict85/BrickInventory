@@ -48,7 +48,12 @@ async function vouchers(answers, list = []) {
     ...answers,
   });
   await view(o.w, 'vouchers');
-  assert.ok(await o.waitFor(() => o.d.getElementById('vouchers-list')?.childElementCount > 0), 'the list arrived');
+  // The placeholder rows (components/view-frame.js) stand there before the list.
+  const shown = () => o.d.getElementById('vouchers-list');
+  assert.ok(
+    await o.waitFor(() => shown()?.childElementCount > 0 && !shown()?.querySelector('.skeleton-list')),
+    'the list arrived',
+  );
   return o;
 }
 

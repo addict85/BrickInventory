@@ -4,6 +4,7 @@ import { G } from '../../generic/dom.js';
 import { loadPart } from '../../core/on-demand.js';
 import { jumpTo } from '../../core/targets.js';
 import { reportTo } from '../../generic/error-capture.js';
+import { subscribe } from '../../core/events.js';
 
 // Codes printed on set boxes: EAN-13 in Europe, UPC-A in North America; EAN-8 on a few small polybags.
 const BOX_FORMATS = ['ean_13', 'upc_a', 'ean_8'];
@@ -30,4 +31,7 @@ async function initBarcodeScan() {
   button.onclick = () => loadPart('barcode').then(() => jumpTo('barcodeScan', formats), reportTo('barcode-scan'));
 }
 
-initBarcodeScan();
+// The button sits in the add-set dialog, which joins the page with its first opening.
+subscribe('templateMounted', id => {
+  if (id === 'add-set-modal') initBarcodeScan();
+});

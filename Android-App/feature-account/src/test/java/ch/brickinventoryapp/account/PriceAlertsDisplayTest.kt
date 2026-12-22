@@ -5,13 +5,13 @@ import android.content.res.Configuration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.remember
-import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +27,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
@@ -48,13 +49,19 @@ import java.util.Locale
 
 /**
  * The price alert overview under “More”, drawn against the test server: it fetches its
- * alerts itself, changes and deletes via the set's route and deletes only after the
- * confirmation. A row opens its set only if it is in the collection, and the
+ * alerts itself, changes and deletes via the set's route and deletes only once its undo
+ * message ends without „Rückgängig“. A row opens its set only if it is in the collection, and the
  * state stands as a word, not only as a color — in both languages.
  *
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
+ * Counter-checks (planned, verify in test phase):
+ *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
+ *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
+ *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)
+ *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *   E  the threshold field without checked() → red “… the focus goes to the threshold”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
  *   price-alarm-state-equal      the badge always says „Aktiv“ → red “a row opens …”
  *   price-alarm-texts-equal        alerts_fired equal to alerts_armed (de) → red “the two states …”
@@ -102,6 +109,7 @@ class PriceAlertsDisplayTest {
         opened: MutableList<String> = mutableListOf(),
         images: ImageLoader = ImageLoader.Builder(ctx).build(),
         server: String = "",
+        host: SnackbarHostState = SnackbarHostState(),
     ): SettingsViewModel {
         world.paths.responses["/api/v2/alerts"] = alerts
         world.paths.responses["/api/v2/sets/75192-1/alert"] = """{"success":true}"""
@@ -113,7 +121,7 @@ class PriceAlertsDisplayTest {
                         vm = vm,
                         imageLoader = images,
                         serverUrl = server,
-                        snackbarHostState = remember { SnackbarHostState() },
+                        snackbarHostState = host,
                         onSetClick = { opened += it },
                         onBack = {},
                         reportToggle = {}
@@ -133,8 +141,9 @@ class PriceAlertsDisplayTest {
     private fun requests(method: String) = world.paths.requests.toList().filter { it.startsWith("$method ") }
 
     @Test
-    fun `the overview fetches its alerts, changes and deletes via the set, deletes only after confirmation`() {
-        show()
+    fun `the overview fetches its alerts, changes and deletes via the set, deletes only when the undo message ends`() {
+        val host = SnackbarHostState()
+        show(host = host)
         assertEquals(listOf("GET /api/v2/alerts"), requests("GET").filter { "alerts" in it })
 
         compose.onAllNodesWithText(ctx.getString(R.string.detail_alert_chip_above))[0].performClick()
@@ -144,8 +153,8 @@ class PriceAlertsDisplayTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.alerts_delete_for, "Millennium Falcon")).performClick()
         compose.waitForIdle()
         assertEquals("a tap on the bin already deletes", emptyList<String>(), requests("DELETE"))
-        compose.onNode(hasText(ctx.getString(R.string.common_delete)) and hasClickAction() and hasAnyAncestor(isDialog()))
-            .performClick()
+        compose.onNodeWithText(ctx.getString(R.string.alerts_deleted, "Millennium Falcon")).fetchSemanticsNode()
+        host.currentSnackbarData?.dismiss()
         wait("delete") { requests("DELETE").isNotEmpty() }
         assertTrue(requests("DELETE").single().startsWith("DELETE /api/v2/sets/75192-1/alert"))
     }
@@ -209,5 +218,32 @@ class PriceAlertsDisplayTest {
         field.performTextReplacement("700")
         field.performImeAction()
         wait("saved") { requests("PUT").isNotEmpty() }
+    }
+
+    @Test
+    fun `undo brings the deleted alert back and sends nothing`() {
+        show()
+        compose.onNodeWithContentDescription(ctx.getString(R.string.alerts_delete_for, "Millennium Falcon")).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Millennium Falcon").assertCountEquals(0)
+        compose.onNodeWithText(ctx.getString(R.string.common_undo)).performClick()
+        wait("undo") { compose.onAllNodesWithText("Millennium Falcon").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("undo still deleted", emptyList<String>(), requests("DELETE"))
+    }
+
+    @Test
+    fun `creating with a missing field sends nothing, marks it and puts the focus there`() {
+        show()
+        // The create form stands last; the rows above carry threshold fields of their own.
+        fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label))).let { all ->
+            all[all.fetchSemanticsNodes().size - 1]
+        }
+        field(R.string.gallery_set_number).performTextReplacement("10294")
+        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        field(R.string.alerts_threshold).assertIsFocused()
+        val error = field(R.string.alerts_threshold).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+        assertEquals("the error is in the semantics", ctx.getString(R.string.alerts_threshold_missing), error)
+        assertEquals("nothing created", emptyList<String>(), requests("PUT"))
     }
 }

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.ui.components
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,7 +11,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -21,7 +21,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.LoadingIndicator
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +46,10 @@ import org.robolectric.annotation.Config
  *   SwitchRow's toggleable without `enabled` → red “a disabled row does not toggle”;
  *   SearchField's clear button calling onValue(value) → red “the clear button empties the query”;
  *   OutboxBar without `if (count <= 0) return` → red “nothing waits, no bar”.
+ * Counter-checks (planned, verify in test phase):
+ *   A  ErrorHint's button always labelled common_retry → red “an error offers its own way out …” (no „Anmelden“)
+ *   B  the button calling onAgain for every action → red “an error offers its own way out …” (way out not taken)
+ *   C  the fallback to onAgain without a provided way out dropped → red “without a way out the button tries again”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -62,7 +68,14 @@ class StateBlocksTest {
         var again = 0
         compose.setContent {
             BrickInventoryManagerTheme {
-                LoadState(shown, error = "Kaputt", onAgain = { again++ }, empty = { Text("Leer") }, errorClass = null) {
+                LoadState(
+                    shown,
+                    error = "Kaputt",
+                    onAgain = { again++ },
+                    empty = { Text("Leer") },
+                    errorClass = null,
+                    errorAction = ErrorAction.RETRY,
+                ) {
                     Text("Inhalt")
                 }
             }
@@ -92,7 +105,7 @@ class StateBlocksTest {
         val generic = text(R.string.err_server, 503)
         var error by mutableStateOf(generic)
         var kind by mutableStateOf<ErrorClass?>(ErrorClass.SERVER)
-        compose.setContent { BrickInventoryManagerTheme { ErrorHint(error, onAgain = {}, kind = kind) } }
+        compose.setContent { BrickInventoryManagerTheme { ErrorHint(error, onAgain = {}, kind = kind, action = ErrorAction.RETRY) } }
 
         compose.onNodeWithText(text(R.string.error_server_title)).assertExists()
         compose.onAllNodesWithText(generic).assertCountEquals(0)
@@ -157,5 +170,39 @@ class StateBlocksTest {
         compose.onAllNodesWithText(waiting).assertCountEquals(0)
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.offline_held, 2, 2)).performClick()
         assertEquals("the held bar opens the list", 1, opened)
+    }
+
+    @Test
+    fun `an error offers its own way out and leaves the retry alone`() {
+        var action by mutableStateOf(ErrorAction.LOGIN)
+        val taken = mutableListOf<ErrorAction>()
+        var again = 0
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                CompositionLocalProvider(LocalErrorWayOut provides { taken += it }) {
+                    ErrorHint(null, onAgain = { again++ }, kind = ErrorClass.LOGIN, action = action)
+                }
+            }
+        }
+        compose.onNodeWithText(text(R.string.login_button)).performClick()
+        compose.onAllNodesWithText(text(R.string.common_retry)).assertCountEquals(0)
+
+        compose.runOnIdle { action = ErrorAction.SETTINGS }
+        compose.onNodeWithText(text(R.string.error_action_settings)).performClick()
+
+        compose.runOnIdle { action = ErrorAction.RETRY }
+        compose.onNodeWithText(text(R.string.common_retry)).performClick()
+        assertEquals(listOf(ErrorAction.LOGIN, ErrorAction.SETTINGS), taken)
+        assertEquals("only the retry tries again", 1, again)
+    }
+
+    @Test
+    fun `without a way out the button tries again`() {
+        var again = 0
+        compose.setContent {
+            BrickInventoryManagerTheme { ErrorHint(null, onAgain = { again++ }, kind = ErrorClass.LOGIN, action = ErrorAction.LOGIN) }
+        }
+        compose.onNodeWithText(text(R.string.login_button)).performClick()
+        assertEquals(1, again)
     }
 }

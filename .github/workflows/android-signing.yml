@@ -4,7 +4,7 @@ name: Android-Signieren
 # release APK of the same build. Only as a reusable workflow: android.yml calls it with a probe key,
 # android-release.yml (from main) for the release. The signing job checks out nothing but
 # .github/scripts at the workflow's own commit: no Gradle, no project code next to a key. No APK is
-# signed: the app comes only from Google Play, which re-signs the bundle with the app key.
+# signed here: Google Play re-signs the bundle with the app key; the free APK has its own key (foss-sign).
 on:
   workflow_call:
     inputs:

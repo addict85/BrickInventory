@@ -58,9 +58,8 @@ function measured(t) {
     _result = null;
     return null;
   }
-  const html = require('../helpers/sources').withoutHtmlComments(
-    fs.readFileSync(path.join(PUBLIC, '..', 'dist', 'public', 'index.html'), 'utf8'),
-  );
+  // Every tab as a session ends up with it: the views mount on demand (helpers/page.js).
+  const html = require('../helpers/sources').withoutHtmlComments(require('../helpers/page').pageWithViews());
   const payload = html
     .slice(html.indexOf('<body'), html.lastIndexOf('</body>'))
     .replace(/<script[\s\S]*?<\/script>/g, '')

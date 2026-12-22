@@ -2,6 +2,12 @@
 
 *[Deutsch](CHANGELOG.de.md) · English*
 
+All notable changes of the web app are listed here, in the format of
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the versions follow
+[Semantic Versioning](https://semver.org/). A tag `vX.Y.Z` on `main`
+publishes the images with this section as the release text
+([`docs/RELEASING.md`](../docs/RELEASING.md)).
+
 What changes for operators is in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
 (“Breaking steps per version”). Why the code changed is in the
 commit message of the change (written in German): `git log -p -- <file>` and `git blame` find it.
@@ -15,18 +21,33 @@ git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # the parts
 git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 ```
 
-## Next version
+## [Unreleased]
 
-- Security: the web process reaches sessions and the second factor only via
-  database functions (0171), row security with `FORCE` (0172), separate start bans
-  (`DB_ALLOW_*`), request signing from 2027-02-01, tokens created in the browser at most 30 days, device key in the sign-in
-  request, `REQUIRE_SECOND_FACTOR=all` as the default, `HSTS_PRELOAD`, rate limiting per IP in front of the
-  sign-in paths, own CSP for the image proxy, ZAP run with sign-in, jobs system role without
-  `BYPASSRLS`, guest page of shares only via functions (0220), web system role without any policy
-  `USING (true)`: accounts, access, devices, household and jobs only via database functions, lists
-  for administrators with proof in the database (0221–0225), no silent new data key,
-  account gate and token lock across all web processes, only JSON bodies, CSP on Caddy's own
-  responses (UPGRADE.md, “Breaking steps per version”).
+### Added
+
+- Releases by SemVer: a tag `vX.Y.Z` releases the image built and signed on `main`
+  under `X.Y.Z`, `X.Y` and `latest` and creates a GitHub release with this section
+  (`docs/RELEASING.md`).
+- Licences: `npm run lint` checks the licence of every delivered package against an allow list
+  (`scripts/checks/check-licenses.js`); the account menu shows them under “Open-source licences”.
+  PDF.js ships with its Apache-2.0 text.
+- Demo with one command: `docker compose -f compose.demo.yaml up` (local only, without TLS).
+- Undo for the CSV imports of parts, minifigures, wanted list and price alerts: the
+  message after the import offers “Undo” (30 minutes, until the next import); the server
+  keeps an import journal for this (migration 0270, `POST /api/v2/imports/undo`). The question before
+  the import is dropped.
+- Parts list by category: `GET /api/v2/parts?order=category` (also for guests of a share)
+  sorts by cursor by the category name and names it in `category_label`; the view
+  then offers, next to the colour jump, a jump to the category (names via the category words).
+
+### Changed
+
+- Performance: cursor paging (`cursor`, `next_cursor`) also for minifigures, wanted list and
+  finance lists; the catalogue sync reads by stream via csv-parse, writes blocks of 5000 rows
+  and swaps the table by renaming (migration 0262); pure API reads answer
+  `private, no-cache` with ETag and 304; price alert run in one query; `QUERY_BUDGET=1` names
+  the statements per response in `X-Query-Count`. CI: load with 50 users, Lighthouse desktop and
+  phone for all main views, run-time limit of the suite (15 min), nightly mutation tests.
 - Interface: the menu under the name now only shows “Account & settings”, source code and
   “Sign out”; household, shares and Android app are under “More → Account”, where “Sign out” closes the
   group. Without `APP_BASE_URL` “Generate QR code” is disabled and says why
@@ -45,7 +66,26 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
   are in a list in `compat.json`, and `compose.yaml` no longer passes on the dead `PG_*` variables
   (UPGRADE.md, “Breaking steps per version”).
 
-## 1.0.0 (December 2026)
+- Images: `latest` points to the newest release, no longer to the last build of `main`;
+  that one is now called `edge` (UPGRADE.md, “Breaking steps per version”). The images are built
+  with `SOURCE_DATE_EPOCH` from the commit (`docs/REPRODUCIBLE-BUILDS.md`).
+
+### Security
+
+- The web process reaches sessions and the second factor only via
+  database functions (0171), row security with `FORCE` (0172), separate start bans
+  (`DB_ALLOW_*`), request signing from 2027-02-01, tokens created in the browser at most 30 days, device key in the sign-in
+  request, `REQUIRE_SECOND_FACTOR=all` as the default, `HSTS_PRELOAD`, rate limiting per IP in front of the
+  sign-in paths, own CSP for the image proxy, ZAP run with sign-in, jobs system role without
+  `BYPASSRLS`, guest page of shares only via functions (0220), web system role without any policy
+  `USING (true)`: accounts, access, devices, household and jobs only via database functions, lists
+  for administrators with proof in the database (0221–0225), no silent new data key,
+  account gate and token lock across all web processes, only JSON bodies, CSP on Caddy's own
+  responses, switched-off protective layers only with `PROTECTION_OFF_CONFIRMED`, final deletion
+  always with step-up, data key as a Docker secret, CSP without `blob:`, a new share link
+  ends the guest sessions of the old one (UPGRADE.md, “Breaking steps per version”).
+
+## [1.0.0] - 2026-12-17
 
 First version with a semantic number. From here on `package.json`, `compat.json` and
 UPGRADE.md count in versions; the start page still names the build (commit), `GET /api/v2/health`
@@ -159,3 +199,6 @@ also the version (`release`).
 - A start ban (superuser, row security bypassed) appears as a message of its own,
   without the hint about the connection data.
 - The web CI checks the suite in four parallel parts.
+
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

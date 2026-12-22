@@ -1,0 +1,19 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: StrictLock.open() answers null (gone) instead of IOException without an authentication
+Red: without an authentication the store key is not right now, never gone
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index 55543bd4..f3bd428e 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -149,8 +149,8 @@ public class StrictLock(
+             key.cipher(Cipher.DECRYPT_MODE, raw.copyOfRange(0, IV_LENGTH))
+         } catch (_: KeyPermanentlyInvalidatedException) {
+             return null
+-        } catch (e: UserNotAuthenticatedException) {
+-            throw IOException(VAULT_NOT_READY, e)
++        } catch (_: UserNotAuthenticatedException) {
++            return null
+         }
+         c.updateAAD(AAD)
+         return try {

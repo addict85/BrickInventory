@@ -31,6 +31,7 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.MessageHost
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -94,6 +95,8 @@ internal fun AcquisitionManagementScreen(
     onBack: () -> Unit,
     message: SnackbarHostState = rememberMessages(),
 ) {
+    // Every purchase with its price: no screenshot or recording, like the finances tab.
+    PrivacyShield()
     val manDetailState = uiState.manDetailState
     val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.routePurchaseId }
     // Feedback after an owner change — the server says whether and what

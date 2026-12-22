@@ -146,7 +146,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
   const externalSources = createForeignSources(
-    { db, clock, settings, jobQueue, jobState, spare: sources },
+    { db, clock, settings, jobQueue, jobState, spare: sources, legoComRequests: () => config.legoComRequests },
     show('externalSources'),
   );
   const { images, imageMisses } = createImages(
@@ -289,7 +289,7 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
   const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
   const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
   const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
-  const { sets, setCsvImport, setPrices } = createSets(
+  const { sets, setCsvImport, setPrices, setChanges } = createSets(
     {
       db,
       clock,
@@ -352,7 +352,7 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
     },
     show('minifigs'),
   );
-  return { sets, setCsvImport, setPrices, parts, minifigs };
+  return { sets, setCsvImport, setPrices, setChanges, parts, minifigs };
 }
 
 /** The wanted list, vouchers, the collection, administration and shares on top. */

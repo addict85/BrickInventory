@@ -40,6 +40,7 @@ public data class ManualFigsResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("figs") val figs: List<FigValuationItem>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
 )
@@ -84,4 +85,19 @@ public data class MinifigStats(
 public data class MinifigStatsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("stats") val stats: MinifigStats,
+)
+
+@Serializable
+public data class MinifigsChangesResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("reset") val reset: Boolean,
+    @SerialName("cursor") val cursor: String?,
+    @SerialName("figs") val figs: List<Minifig>,
+    @SerialName("removed") val removed: List<RemovedFig>,
+)
+
+@Serializable
+public data class RemovedFig(
+    @SerialName("fig_key") val figKey: String,
+    @SerialName("source") val source: String,
 )

@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.app
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -14,6 +13,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.parts.ui.PartsTarget
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
  * Counter-check (patch route-field-transient, measurable only in CI):
  *   ManualItemDetail.title as @Transient → red “titles with special characters arrive unchanged“
  * Counter-check (patch item-kind-fixed-off, measurable only in CI):
- *   Postenart.from() always returns SET → red “every item kind arrives as the same one“
+ *   ItemKind.from() always returns SET → red “every item kind arrives as the same one“
  * Counter-check (measurable only in CI, not performed): StateSerializer with
  *   PrimitiveKind.STRING instead of SerialKind.ENUM → red “set numbers and wishlist items
  *   arrive unchanged” (navigation finds no NavType for the field)

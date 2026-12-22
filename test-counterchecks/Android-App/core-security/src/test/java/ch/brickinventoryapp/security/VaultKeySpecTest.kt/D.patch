@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultKeySpecTest.kt
+Breaks: writeKey() ignores deviceSecure()
+Red: without a lock the vault writes under its own alias
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+index aa0ce771..e660bbbf 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+@@ -62,7 +62,7 @@ internal class KeystoreTokenVault(
+ 
+     /** With a screen lock an [onlyUnlocked] vault writes only under [lockedAlias]; otherwise as before. */
+     private fun writeKey(): Pair<String, SecretKey> =
+-        if (onlyUnlocked && deviceSecure()) {
++        if (onlyUnlocked) {
+             PREFIX_LOCKED to (keychain.fetch(lockedAlias) ?: keychain.generate(lockedAlias, onlyUnlocked = true))
+         } else {
+             PREFIX_AAD to checkNotNull(key())

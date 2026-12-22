@@ -14,6 +14,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
+const { pageWithViews } = require('../helpers/page');
 
 const ROOT = path.join(__dirname, '..', '..');
 /** Templates the parts mount into the page's placeholders (views/<part>/markup.js). */
@@ -25,9 +26,9 @@ const PART_TEMPLATES = {
   'setup-modal': 'setup/setup.html',
   'tab-vouchers': 'vouchers/vouchers.html',
 };
-/** The page as an administrator ends up with it: index.html with every part's template in place. */
+/** The page as an administrator ends up with it: index.html with every view's and part's template in place. */
 const HTML = (() => {
-  const d = new JSDOM(fs.readFileSync(path.join(ROOT, 'dist', 'public', 'index.html'), 'utf8')).window.document;
+  const d = new JSDOM(pageWithViews()).window.document;
   for (const [id, file] of Object.entries(PART_TEMPLATES)) {
     const slot = d.getElementById(id);
     assert.ok(slot, `placeholder #${id} is on the page`);

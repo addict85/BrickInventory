@@ -29,9 +29,11 @@ import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.MessageHost
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
@@ -68,6 +70,14 @@ public fun SetDetailRoute(
     val state by vm.state.collectAsStateWithLifecycle()
     val detailState by vm.setDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
+    val instructionGone by vm.instructionDelete.value.collectAsStateWithLifecycle()
+    UndoMessage(
+        instructionGone,
+        stringResource(R.string.instr_deleted, instructionGone?.title ?: stringResource(R.string.detail_instruction_default)),
+        rememberMessages(),
+        vm.instructionDelete::undo,
+        vm.instructionDelete::execute,
+    )
     SetDetailScreen(
         setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,
@@ -107,6 +117,8 @@ internal fun SetDetailScreen(
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
     addresses: AddressRules,
 ) {
+    // Purchase price and value: no screenshot or recording, like the finances tab.
+    PrivacyShield()
     val state       = uiState.state
     val detailState = uiState.detailState
     // The gallery list only serves as a fallback here, while the detail is still
@@ -208,7 +220,7 @@ private fun SetDetailMissing(fetch: Load<*>, modifier: Modifier, onRetry: () -> 
     val error = fetch as? Load.Failure
     if (error != null) {
         StateHint(modifier) {
-            ErrorHint(error.message.sentence(), onRetry, error.kind)
+            ErrorHint(error.message.sentence(), onRetry, error.kind, error.action)
         }
     } else {
         LoadCircle(modifier)

@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: StrictVault.layer() never seals, whatever enabled() says
+Red: turning on wraps the store key under the strict key
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index 55543bd4..db4e9b43 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -210,7 +210,7 @@ public class StrictVault(
+ 
+     override fun encryptBytes(plaintext: ByteArray): String = layer(inner.encryptBytes(plaintext))
+ 
+-    private fun layer(wrapped: String): String = if (strict.enabled()) strict.seal(wrapped) else wrapped
++    private fun layer(wrapped: String): String = wrapped
+ 
+     override fun decrypt(saved: String): String? = (open(saved) as? VaultFinding.Readable)?.plaintext
+ 

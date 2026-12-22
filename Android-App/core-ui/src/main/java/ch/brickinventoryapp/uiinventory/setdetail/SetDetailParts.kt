@@ -89,7 +89,7 @@ private fun PriceCardContent(
     if (fetch.price.loading && price == null) {
         PriceLoadsRow()
     } else if (price == null && priceError != null) {
-        ErrorHint(priceError.message.sentence(), onAgain, priceError.kind)
+        ErrorHint(priceError.message.sentence(), onAgain, priceError.kind, priceError.action)
     } else if (price != null && !price.noPrice) {
         // One row per condition, but only with more than one: with a single
         // condition, price and P&L would stand there again, same as the value tiles above.
@@ -107,7 +107,7 @@ private fun PriceCardContent(
             PriceLoadsRow()
         } else if (fetch.history is Load.Failure) {
             Spacer(Modifier.height(Spacing.small))
-            ErrorHint(fetch.history.message.sentence(), onAgain, fetch.history.kind)
+            ErrorHint(fetch.history.message.sentence(), onAgain, fetch.history.kind, fetch.history.action)
         }
     }
 }

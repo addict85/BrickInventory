@@ -30,7 +30,7 @@ import org.junit.Test
  * The swap of a token: save before using, only one at a time, on a
  * lost response a second attempt with the OLD token — and save nothing
  * if signed out meanwhile or the server was switched. The
- * store here uses the same [TokenLimit] as the PreferencesManager.
+ * store here uses the same [TokenLimit] as TokenWriter.
  *
  * Counter-checks:
  *   A  in TokenSwap `persist(newValue)` moved behind the `return` (not
@@ -95,7 +95,7 @@ class TokenSwapTest {
 
         fun state() = TokenStatus(saved, origin, limit.generation)
 
-        /** Like PreferencesManager.clearSession() and saveServerUrl() with another server. */
+        /** Like TokenWriter.clearSession() and TokenStore.saveServerUrl() with another server. */
         suspend fun logout() = limit.write {
             saved = ""
             origin = null

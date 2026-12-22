@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/EncryptedFileFormatTest.kt
+Breaks: Outbox.write() seals at most one section per write
+Red: a file of several sections reads back whole and lies encrypted
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+index b8aab24f..7a89c0f9 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EncryptedFileSystem.kt
+@@ -78,7 +78,7 @@ public class EncryptedFileSystem(
+ 
+         override fun write(source: Buffer, byteCount: Long) {
+             buffer.write(source, byteCount)
+-            while (buffer.size >= SECTION) write(buffer.readByteArray(SECTION), "$binding@$situation")
++            if (buffer.size >= SECTION) write(buffer.readByteArray(SECTION), "$binding@$situation")
+         }
+ 
+         private fun write(clear: ByteArray, aad: String) {

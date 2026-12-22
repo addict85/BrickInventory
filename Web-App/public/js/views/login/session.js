@@ -8,7 +8,7 @@ import { resetScopeModes } from '../../components/account-filter.js';
 import { LANG, applyLang, tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
 import { G, buttonBusy, setHtml } from '../../generic/dom.js';
-import { fieldError, formError, passwordRuleText } from '../../generic/form.js';
+import { fieldError, formError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
 import { acceptMailLink, openMailLink } from '../../components/mail-link.js';
@@ -24,6 +24,7 @@ import {
 } from '../../components/start-box.js';
 import { initScrollbar } from '../../generic/scrollbar.js';
 import {
+  loginScreen,
   checkRegistrationEnabled,
   showCodeRow,
   showLogin,
@@ -31,8 +32,9 @@ import {
   showRequiredSwitch,
   showSecondRequired,
 } from '../../components/login-panels.js';
-import { showApp } from '../../components/app-shell.js';
+import { jumpTo } from '../../core/targets.js';
 import { viewState } from '../../core/view-state.js';
+import { clearOfflineData } from '../../generic/offline-data.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -72,6 +74,7 @@ subscribe('sessionEnded', path => {
   sessionState.previousAccount = loggedInAccount.id;
   const wasAdmin = loggedInAccount.isAdmin;
   setAccount(null);
+  background(clearOfflineData(), 'session:clearOfflineData');
   // No session right after login without HTTPS means the Secure cookie is missing, not an expiry.
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
   showLogin({ expired: true, ...(withoutCookie ? cookieMissingHint(wasAdmin) : {}) });
@@ -91,10 +94,16 @@ if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
 function requiredLogout() {
   G('btn-logout')?.click();
 }
+/** The app's code follows only now (main.js registers it as a part): the login page stays small. */
 function openApp() {
   if (loggedInAccount?.mustChangePassword) showRequiredSwitch();
   else if (loggedInAccount?.secondFactorRequired) showSecondRequired();
-  else showApp();
+  else Promise.resolve(jumpTo('showApp')).catch(appNotLoaded);
+}
+/** Without its code the app cannot open; the login page says so instead of standing still. @param {unknown} e */
+function appNotLoaded(e) {
+  console.warn('[session] app not loaded:', e);
+  showOffline(true);
 }
 G('btn-required')?.addEventListener('click', async () => {
   const newValue = G('required-new').value,
@@ -225,7 +234,7 @@ async function checkAuth() {
     );
     openApp();
   } else {
-    G('login-screen').hidden = false;
+    loginScreen().hidden = false;
     removeStartupScaffold();
     G('app').hidden = true;
     // Don't override reset/verified panels that were already set from URL params
@@ -349,6 +358,8 @@ function enterAfterLogin(d) {
     location.reload();
     return;
   }
+  // A new session starts with an empty copy, whoever held the device before.
+  background(clearOfflineData(), 'session:clearOfflineData');
   setAccount(
     /** @type {import('../../core/state.js').Account} */ ({
       ...d,
@@ -409,6 +420,8 @@ G('btn-logout').onclick = async () => {
   // Logged out first, so requests ending with 401 do not report "session expired".
   sessionState.previousAccount = loggedInAccount?.id ?? null;
   setAccount(null);
+  // The kept lists go before anything else: the next person at this device must not read them offline.
+  await background(clearOfflineData(), 'session:clearOfflineData');
   await background(
     apiRaw('POST', '/v2/auth/logout', {
       headers: _wt ? { Authorization: 'Bearer ' + _wt } : {},
@@ -451,4 +464,5 @@ registerActions({
   resendConfirmation,
   focusField,
   requiredLogout,
+  toggleSecret,
 });

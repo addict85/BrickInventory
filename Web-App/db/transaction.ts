@@ -8,6 +8,7 @@ import {
   withCompanion,
   transactionOfPath,
   accountProof,
+  noteQuery,
   type PathTransaction,
 } from '../src/infra/accountContext';
 import { DomainError } from '../src/infra/errorTexts';
@@ -112,6 +113,7 @@ export function txQueries(state: TxState, check: () => void): DbInterface {
     openStill(state);
     check();
     await contextSync(state);
+    noteQuery();
     return state.client.query(sql, p);
   };
   return {

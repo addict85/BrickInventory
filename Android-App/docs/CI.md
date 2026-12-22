@@ -14,10 +14,16 @@ every push that touches `Android-App/`. The job `build` does one after the other
    without checked-in references `recordRoborazziDebug`)
 3. Test coverage across all modules (Kover: `koverXmlReportApp koverVerifyApp`, lower limit
    `COVERAGE_MIN` in `build.gradle.kts`; it may rise, never fall), then: Room schema checked in?
-4. `assembleRelease bundleRelease`
-5. `:app:lintRelease` (warnings are errors) and `detekt` (baseline empty)
+4. `assembleRelease bundleRelease`, then the download size for arm64 from the bundle
+   (`.github/scripts/android/bundle-size.py`: everything except the libraries of the other ABIs, which Play
+   splits off per device). More than 3 % above the reference of `main` (Actions cache) is red; a push to
+   `main` stores the new reference.
+5. `:app:lintRelease` (warnings are errors) and `detekt` (baseline empty), then
+   `-PcomposeCompilerReports=true composeStabilityCheck`: in the feature modules no unstable parameter
+   and no non-skippable composable, except what `config/compose-stability-exceptions.txt` names with
+   a reason
 6. Report how far the dependencies lag behind (`tools/versions-check.py`)
-7. Mutation tests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest`
+7. Mutation tests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest`
    (`build-logic/…/Mutation.kt`); red below the threshold in the module's build
    script; the score is in the summary of the run
    (written by the pitest task itself). In core-offline only the JVM tests run (Room
@@ -32,6 +38,16 @@ every push that touches `Android-App/`. The job `build` does one after the other
    Robolectric tests; their counter-checks are in the header. In core-data-remote pitest mutates only `safeCall`
    (part of `data.repository` until it was split off) and runs only `SafeCallTest`; the other tests
    of the module need Robolectric or the test server.
+   In core-state, core-data-collection, core-data-share and core-ui-state pitest mutates the whole
+   module with the threshold 80 %; tests with Robolectric or the test server are listed there under `excludedTests`.
+
+The job `incremental-build` additionally measures an incremental debug build after a change in
+`core-ui` that does not touch its ABI (`.github/scripts/android/incremental-build-time.sh`): the second
+run must reuse the configuration cache and stay below the limit in the workflow (90 s,
+a first value, to be set to the measured value with headroom after the first runs). Locally
+`gradle-profiler --benchmark --scenario-file tools/performance/incremental-core-ui.scenarios` measures the same.
+Configuration and build cache are on in `gradle.properties`; a configuration cache problem
+breaks the build (`problems=fail`); only `resolveLockedClasspaths` is explicitly exempt.
 
 The steps themselves are scripts under `.github/scripts/android/` and
 `.github/scripts/release/`; Web-App/test/ops/ci-scripts.test.js and
@@ -91,7 +107,10 @@ Common test helpers: the testFixtures of `core-ui` (`PhotoStudio`, `SampleImages
 `ImageRequests`, `driveUntil`) and of `core-state` (`SampleWorld`, `ContextTexts`,
 `noActions`). Robolectric and Roborazzi run on the JVM. Device tests lie in
 `src/androidTest` of `app` (start, setup, sign-in, adding a set, offline hint, tab bar), `core-offline` (SQLCipher, migrations) and
-`core-security` (keystore) and run in the CI job `device-tests` on an emulator.
+`core-security` (keystore) and run in the CI job `device-tests` on an emulator with API 34.
+The job `device-matrix` additionally runs the device tests of `core-security`, `core-offline` and
+`core-data-sync` (keystore, encrypted stock, stock lock, outbox) on
+API 30 (minSdk) and API 36; locally `./gradlew :core-security:pixel6Api30DebugAndroidTest`.
 
 Every area has `@Preview`s of its screens (content, empty, loading, error) in
 `src/debug`; Roborazzi photographs every preview (build-logic,
@@ -125,14 +144,17 @@ The same module holds the macrobenchmarks: cold and warm start (`StartupBenchmar
 `StartupTimingMetric`) and frame times when scrolling through the gallery
 (`GalleryScrollBenchmark`, `FrameTimingMetric`), plus cold start (first frame and fully
 drawn, `ReportDrawnWhen` in gallery and parts), scrolling and changing the sort order with a large
-stock (`LargeStockBenchmark`: 20,000 manual parts). The stock is created by `profile-account.js` with
+stock, a single change (`changeOnePart`) and the memory of the loaded list
+(`partsListMemory`) (`LargeStockBenchmark`: 20,000 manual parts). The stock is created by `profile-account.js` with
 `PROFILE_PARTS=20000` only on the throwaway server; no build of the app carries a template for it,
 and `profile-server.sh` aborts if the account sees fewer parts. They share sign-in and device with the
 generator (`AppSession.kt`) and run against the build type `benchmarkRelease`, i.e. the
-release with profile. The workflow `android-benchmark.yml` measures them weekly and on demand with
-the same test server and compares the medians with
-`baselineprofile/benchmark-thresholds.json` (thresholds for the CI emulator, not for a
-phone). Locally: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
+release with profile. The workflow `android-benchmark.yml` measures them weekly, on demand and on
+every pull request that changes `core-offline`, `core-ui`, `feature-*` or `app`, with the same
+test server. `baselineprofile/benchmark-gate.json` defines what is red: a metric more than 15 %
+above the median of the last three green runs on `main` (history in the Actions cache, a pull request
+only reads it), plus a fixed memory limit for the parts list and the ratio of cold start with a
+large stock to cold start without stock (at most 1.5). Locally: `./gradlew :baselineprofile:pixel6Api34ProfileBenchmarkReleaseAndroidTest
 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
 
 **Why parts and minifigures load without Paging 3.** Both lists come entirely from the store,
@@ -147,15 +169,15 @@ content type). Paging 3 from Room was examined and rejected:
 - The sort computes a collation key once per part instead of one comparison per pair.
 
 Whether this is enough with 20,000 rows is measured by `LargeStockBenchmark` (cold start with the stock in Room and
-scrolling through the parts list) against the thresholds in `baselineprofile/benchmark-thresholds.json`.
-If a threshold breaks, paging for the parts list is the next step.
+scrolling through the parts list, a change, memory) against `baselineprofile/benchmark-gate.json`.
+A change decodes and sorts only its row (`IncrementalList`). If the memory limit breaks,
+paging for the parts list is the next step.
 
 - Every counter-check is in the header of its test: what was broken and which
   test was red. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
-  `core-auth`, `core-data` (`data.repository`, `data.session`) and `core-data-remote` (`safeCall`) are additionally checked by pitest
-  with a threshold. The repositories of the areas (`core-data-collection`) have
-  no pitest task of their own: their rules for fetch, conflict and
-  order lie in `data.repository` and are mutated there.
+  `core-auth`, `core-data` (`data.repository`, `data.session`), `core-data-remote` (`safeCall`),
+  `core-data-collection`, `core-data-share`, `core-state` and `core-ui-state` are additionally checked by pitest
+  with a threshold (80 % in the last four named).
 - ViewModel and interface tests run in ticks: `PathServer.onTick()` answers
   without a network in the calling thread and reads every response against the DTO of the method.
 

@@ -29,7 +29,9 @@ Rules
 - “Sets” counts numbers, “copies” counts boxes; both apps show both numbers side by side.
 - A figure without content (0 instructions, 0 minifigures) is not shown if it triggers no action.
 - Deleting: what can be brought back (trash or “Undo”, e.g. set, part, minifigure,
-  storage location) both apps delete without asking; afterwards a message with “Undo” appears. A confirmation
+  storage location) both apps delete without asking; afterwards a message with “Undo” appears. The Android app
+  also deletes this way price alerts, own instructions, vouchers, purchases, received shares, crash reports and
+  entries of the Brickset queue: the server only learns of it when the message ends without “Undo”. A confirmation
   question exists only for deletions without a way back (account, devices, passkeys, emptying the collection,
   permanently from the trash).
 - Offline: the web app blocks changes as long as the server cannot be reached; the Android app

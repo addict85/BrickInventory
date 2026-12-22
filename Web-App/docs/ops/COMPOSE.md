@@ -80,11 +80,12 @@ which `app` sees only read-only. `CADDY_ENABLED=0` leaves out `caddy` and
 With a public certificate the Android app remembers, besides the root, also
 the key of the server certificate (Android-App/docs/SECURITY.md, “New
 server key under a public CA”). Every renewal with a new key therefore asks
-once for the new fingerprint. With `BRICK_TLS=acme` Caddy creates a new key at
-every renewal (about every 60 days). Whoever fetches the certificate themselves in front of
-an own proxy should renew with the same key (certbot
-`--reuse-key`), so that the question stays rare and does not become a habit. With
-the own CA the root is pinned; there no renewal asks.
+once for the new fingerprint. Caddy keeps its key when
+renewing (`reuse_private_keys`). Whoever fetches the certificate themselves in front of an own proxy
+renews with the same key (certbot `--reuse-key`) or announces the
+new one beforehand with `TLS_NEXT_SPKI` (UPGRADE.md#schluessel-ankuendigen); then the app switches
+without asking. With the own CA the root is pinned; there no
+renewal asks.
 
 <a id="alte-namen"></a>
 <a id="alte-dienstnamen"></a>

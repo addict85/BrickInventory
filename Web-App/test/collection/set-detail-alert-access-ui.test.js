@@ -1,12 +1,14 @@
 /**
  * Without BrickLink access no market price arrives, so a price alert could never fire. The set detail then
  * shows a sentence with the way out (administrator: enter the access; everyone else: ask one) instead of
- * the alert fields, and the folded summary says „nicht verfügbar“. With access the fields stay.
+ * the alert fields, and the folded summary says „nicht verfügbar“ with reason and next step. With access the fields stay.
  *
  * Counter-checks:
  *   A  alertWithoutAccess() not called in loadSetFollowups() → red “without BrickLink access …” (fields stay)
  *   B  the early return in ownersFields() removed → red at the summary (loadAlert() empties it again)
  *   C  the admin branch for everyone → red “a standard account …” (a button it cannot use)
+ *   D  (planned, verify in test phase) the summary back to the bare „nicht verfügbar“ → red: both tests
+ *      without access (the summary names neither reason nor next step)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -58,7 +60,10 @@ test('without BrickLink access the alert shows why instead of its fields', async
     assert.equal(o.d.getElementById('m-alert-val'), null, 'the fields are gone');
     assert.match(o.d.getElementById('m-alert').textContent ?? '', /kann ein Preisalarm nie auslösen/);
     assert.equal(o.d.querySelector('#m-alert [data-click="openBricklinkSettings"]')?.tagName, 'BUTTON');
-    assert.equal(o.d.getElementById('m-alert-summary').textContent, '· nicht verfügbar');
+    assert.equal(
+      o.d.getElementById('m-alert-summary').textContent,
+      '· nicht verfügbar – BrickLink-Zugang fehlt, aufklappen zum Eintragen',
+    );
   } finally {
     o.w.close();
   }
@@ -70,6 +75,10 @@ test('a standard account is told to ask the administrator', async () => {
     assert.ok(await waitFor(() => o.d.getElementById('m-alert-no-access')));
     assert.equal(o.d.querySelector('#m-alert [data-click="openBricklinkSettings"]'), null);
     assert.match(o.d.getElementById('m-alert').textContent ?? '', /Bitte den Administrator fragen/);
+    assert.equal(
+      o.d.getElementById('m-alert-summary').textContent,
+      '· nicht verfügbar – BrickLink-Zugang fehlt, Administrator fragen',
+    );
   } finally {
     o.w.close();
   }

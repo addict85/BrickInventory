@@ -96,8 +96,11 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   26 SQL statements for gallery page 1, 27 for the set valuation (previously 78). On 20 Dec 2026 locally:
   profit and loss p95 around 500 ms (previously 2900), finance overview around 500 ms (previously 2900)
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
-- **Browser:** Lighthouse against the demo, signed in: LCP < 2.0 s, CLS < 0.05, TBT < 200 ms for
-  gallery, finances, set detail ([`lighthouserc.json`](../Web-App/lighthouserc.json)).
+- **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: desktop
+  LCP < 1.2 s; phone with throttling LCP < 2.0 s; both CLS < 0.02, TBT < 100 ms, accessibility 100
+  ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
+- **Load:** 50 concurrent users, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
+  during the catalogue import (CI job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
 - **Server:** conditional lists with a strong ETag and `304`
   ([`listTag`](../Web-App/src/http/conditionalList.ts#L6), `list-conditional-db`); stored
   set valuation (migration 0212); at most 15 connections per process
@@ -105,8 +108,8 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 - **App:** outbox batched, at most 50 items per request, order per entry
   ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts#L10), `outbox-batch-db`,
   [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
-  macrobenchmarks with 20,000 parts against thresholds
-  ([`benchmark-thresholds.json`](../Android-App/baselineprofile/benchmark-thresholds.json));
+  macrobenchmarks with 20,000 parts against the last runs, at most 15 % worse
+  ([`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json));
   why without Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
 
 ## Residual risks carried on purpose

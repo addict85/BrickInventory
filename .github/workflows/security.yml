@@ -180,6 +180,8 @@ jobs:
           DB_ALLOW_SUPERUSER: '1'
           # The scan speaks http; a Secure cookie would never come back (rule 10011 is IGNORE).
           COOKIE_SECURE: '0'
+          # Operation refuses a switched-off protection unless it is named here.
+          PROTECTION_OFF_CONFIRMED: COOKIE_SECURE
           PORT: '3000'
           WEB_WORKERS: '1'
           DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap

@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest an improvement or a new feature.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check ROADMAP.md first: it lists what is planned and what is deliberately out of scope.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Web app / server
+        - Android app
+        - Both apps
+        - Operation (Docker, Caddy, backup, scripts)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What do you want to achieve, and what stands in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How could it work? Both apps share one API contract; say if the change affects both.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself (see docs/CONTRIBUTOR-QUICKSTART.md).

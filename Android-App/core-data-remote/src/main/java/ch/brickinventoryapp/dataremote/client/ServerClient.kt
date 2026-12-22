@@ -17,6 +17,7 @@ import ch.brickinventoryapp.network.util.VersionsHint
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.NextLeafAnnouncement
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinTrust
 import ch.brickinventoryapp.security.RequestKeyStore
@@ -64,11 +65,14 @@ private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): Pi
             userAllowed = { prefs.trust.userCaAllowed() },
         ),
         pins = prefs.trust,
-        ownServer = { pinKey(prefs.token.pairingTargetState.value ?: prefs.token.serverUrlState.value.orEmpty()) },
+        ownServer = { ownServerKey(prefs) },
         question = question,
         foreignHosts = system,
     )
 }
+
+private fun ownServerKey(prefs: NetworkStores): String? =
+    pinKey(prefs.token.pairingTargetState.value ?: prefs.token.serverUrlState.value.orEmpty())
 
 /**
  * Only AEAD suites with forward secrecy: MODERN_TLS would still allow CBC and static RSA
@@ -160,6 +164,8 @@ public fun buildBaseClient(prefs: NetworkStores, question: CertificateQuestion):
         // follows only within the same origin (ServerGuard's send).
         .followRedirects(false)
         .followSslRedirects(false)
+        // A network interceptor: only it sees the handshake the announcement came over.
+        .addNetworkInterceptor(NextLeafAnnouncement(prefs.trust) { ownServerKey(prefs) })
         .sslSocketFactory(serverTls(prefs.trust, tm), tm)
         .connectionSpecs(serverConnectionSpecs())
         .connectTimeout(15, TimeUnit.SECONDS)

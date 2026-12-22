@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustDecisionMatrixTest.kt
+Breaks: carries() switches to a family root also for a pin from a code
+Red: public pin from code, family root
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+index 126cec9c..910c90d5 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+@@ -99,7 +99,7 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
+ /** A family's roots switch silently under a public pin; a code demands exactly its root, a user CA its anchor. */
+ private fun carries(f: TrustFacts, chain: ChainState, pin: String): Boolean =
+     if (f.publicPin) {
+-        chain.public && (chain.fingerprint == pin || !f.fromCode && f.sameOperator(pin, chain.fingerprint))
++        chain.public && (chain.fingerprint == pin || f.sameOperator(pin, chain.fingerprint))
+     } else {
+         chain.viaUserCa && chain.anchored && chain.fingerprint == pin
+     }

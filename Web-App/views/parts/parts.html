@@ -1,8 +1,5 @@
     <div class="tab" id="tab-parts">
-      <div class="ph">
-        <div><div class="breadcrumb" role="navigation" aria-label="Pfad" data-i18n="common.path" data-i18n-attr="aria-label"><a href="#/sammlung" data-i18n="nav.collection">Sammlung</a> <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="nav.parts">Teile</span></div>
-        <h1 class="ptitle" data-tab-title="parts"><span class="ptitle-icon"></span><span data-i18n="nav.parts">Teile</span></h1>
-        <p class="ptitle-sub" id="parts-sub" data-i18n="parts.subtitle">Alle Teile deiner Sammlung — aus Sets und einzeln erfasst.</p></div>
+      <div class="ph" data-page-head data-title="nav.parts" data-sub="parts.subtitle" data-sub-id="parts-sub" data-tab="parts" data-crumb="collection">
         <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" data-click="openTab" data-arg="gallery" data-share-view="sets"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" aria-current="page" data-click="openTab" data-arg="parts" data-share-view="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" data-click="openTab" data-arg="minifigs" data-share-view="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
       </div>
       <div class="brick-stats" id="parts-stats-bar">
@@ -44,6 +41,7 @@
             <option value="color" data-i18n="parts.order.color">Nach Farbe gruppiert</option>
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
             <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
+            <option value="category" data-i18n="parts.order.category">Nach Kategorie</option>
           </select>
           <select id="scope-parts" class="scope-select" data-owner-only aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" hidden></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
@@ -63,6 +61,8 @@
           <div class="fg filter-field"><label for="storage-parts" data-i18n="detail.storage">Lagerort</label><select id="storage-parts" class="scope-select" data-owner-only data-change="onStorageChange" data-arg="parts" hidden></select></div>
       </div>
       <div class="filter-chips" id="parts-filter-chips" role="group" aria-label="Aktive Filter" data-i18n="parts.filter.active" data-i18n-attr="aria-label" hidden></div>
+      <!-- A jump to a colour or a category of the list ordered by it (views/parts/parts-jump.js). -->
+      <div class="fg list-jump" id="parts-jump-box" hidden><label for="parts-jump" data-i18n="parts.jump_label">Springen zu Farbe</label><select class="max-240" id="parts-jump" data-change="jumpInParts"></select></div>
 
       <!-- The manually captured parts stand BELOW the filter bar … -->
       <section class="parts-group group-manual" id="manual-parts-box" aria-labelledby="manual-parts-title" hidden>
@@ -74,6 +74,8 @@
       <div id="parts-main">
         <div class="load-skeleton" role="status" aria-busy="true"><span class="vh" data-i18n="parts.loading_label">Teile laden…</span><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>
       </div>
+      <!-- Where the screen stands in the whole list; sticks to the bottom while the list scrolls past. -->
+      <p class="list-position" id="parts-position" hidden></p>
       <!-- Loading point for the parts list's endless scroll, like cat-sentinel. … -->
       <div class="load-dot" id="parts-sentinel"></div>
 

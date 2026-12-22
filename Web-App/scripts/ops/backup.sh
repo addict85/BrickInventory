@@ -156,7 +156,9 @@ if [ -s "$WORK/tar" ]; then
 fi
 finish "$DATA_FILE"
 
-KEY=$(data_key_file "$(data_key_dir)")
+# The Docker secret data_key (compose.yaml); an own compose file may still name the key folder.
+KEY=$(data_key_source)
+[ -f "$KEY" ] || KEY=$(data_key_file "$(data_key_dir)")
 if [ ! -f "$KEY" ] && [ -f "$DATA/.datenschluessel" ]; then
   KEY="$DATA/.datenschluessel"
   echo "[backup] Note: the key still lies in the data folder; moving it to keys/ is described in UPGRADE.md." >&2

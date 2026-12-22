@@ -79,9 +79,10 @@ internal class BricksetQueue(private val page: MonitoringPage) {
         setNumber
     )
 
+    /** The undo message already said „removed“; only a failure has something to add. */
     fun remove(setNumber: String) = reportAfter(
         { removeEntry(setNumber) },
-        Message.Resource(R.string.monitoring_entry_removed, listOf(setNumber)),
+        null,
         R.string.monitoring_delete_error,
         setNumber
     )
@@ -108,7 +109,7 @@ internal class BricksetQueue(private val page: MonitoringPage) {
     }
 
     /** [failure] takes the set number and the cause; „Fehler beim Löschen“ alone said neither. */
-    private fun reportAfter(action: suspend () -> Outcome<Unit>, success: Message, failure: Int, setNumber: String) {
+    private fun reportAfter(action: suspend () -> Outcome<Unit>, success: Message?, failure: Int, setNumber: String) {
         page.scope.launch {
             page.messages.show(
                 when (val r = action()) {

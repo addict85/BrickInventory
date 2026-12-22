@@ -50,8 +50,10 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-test-strictness.js` | `npm run typecheck:tests` | tests with `strictNullChecks` and `noImplicitAny`, except the old files in `test/strictness-exceptions.json`; the list only gets shorter | a new test with an untyped parameter |
 | `scripts/checks/check-compat.js` | `npm run lint` | every fallback for an earlier version is listed with `removeAfter` in `compat.json` and is not yet due | `package.json` at 2.0.0 while `compat: role-beides` is in the code |
 | `scripts/checks/check-renamed-variables.js` | `npm run lint` | the old variable names in `compose.yaml` (`${NEU:-${ALT}}`) and `scripts/ops` (`setting NEU ALT`) are exactly those from `variables` of `env-renamed-variables` in `compat.json`, which the server also reads | a new `${X_DIR:-${X_ORDNER}}` in `compose.yaml` without an entry → lint red |
+| `scripts/checks/check-licenses.js` | `npm run lint` | every delivered npm package (production dependencies, `license` from `node_modules`) and every file under `public/vendor` is under a licence of the allow list in `licenses.json`, compatible with AGPL-3.0-or-later; the build writes the same list for the dialog “Open-source licences” | a production package under GPL-2.0-only → lint red (`test/ops/check-licenses.test.js`) |
 | `scripts/checks/check-system-frames.js` | `npm run lint` | every call of `asSystem`, `inSystemContext` and `inSystemFrame` (row security lifted) is listed with a reason in `scripts/checks/system-frames.json` | a new `asSystem(db, '…', accounts.foo)` without an entry → lint red |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | every counter-check in a test header names an existing test | `→ red: “a test that does not exist”` |
+| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | counter-checks as patches under `test-counterchecks/`: new and changed tests have one, every patch applies and turns its test red (procedure in `CONTRIBUTING.md`) | a changed test without `test-counterchecks/<path>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | the interface reads no deprecated contract field | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | a facade (`area.ts`) has at most 30 services, without an exception list; a wider area splits into sub-areas | five more services in `src/account/login/area.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | user-facing texts: menu paths, old names, no dead keys | a key that no code reads |
@@ -65,7 +67,13 @@ German enum values, because they are wire values of published clients.
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | release properties that zizmor does not check | a release workflow without a mandatory property |
 | **Performance** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, job `perf-budget`) | p95 of gallery (also by value), profit and loss, finance overview (also with parts and figures), value curve and data export with 5000 sets and 100,000 parts | a value sort that again revalues every page |
-| `lighthouserc.json`, `../.github/scripts/lighthouse.sh` | CI (`lighthouse.yml`) | signed in against the demo: LCP < 2.0 s, CLS < 0.05, TBT < 200 ms for gallery, finances and set detail | a gallery image without a fixed size (CLS) |
+| `scripts/ops/loadtest.js --concurrent`, `loadtest-budget.json` (`concurrent`) | CI (`web-ci.yml`, job `load-concurrent`, mandatory via `test`) | 50 concurrent users: lists p95 < 150 ms, no errors, event loop delay p99 < 50 ms, also during the catalogue import | a list that takes one connection per row under load |
+| `test/db/query-budget-db.test.js` (`X-Query-Count`, `QUERY_BUDGET`) | `npm test` | statements per read endpoint do not grow with the collection, at most 40 | one query per row (N+1) |
+| `test/db/explain-gate-db.test.js` | `npm test` | no seq scan on per-account tables in the plans of the main read accesses (200 accounts, after `ANALYZE`) | a missing index on `user_id` |
+| `test/collection/csv-import-budget-db.test.js` | `npm test` | catalogue import: duration proportionally under 60 s, peak RSS under 300 MB | `INSERT` of 50 rows instead of blocks |
+| `lighthouserc.json`, `lighthouserc.mobile.json`, `../.github/scripts/lighthouse.sh` | CI (`web-ci.yml`, job `lighthouse`, mandatory via `test`) | signed in against the demo (21,000 parts), all main views: desktop LCP < 1.2 s; phone with throttling LCP < 2.0 s; both CLS < 0.02, TBT < 100 ms, accessibility 100 | a gallery image without a fixed size (CLS) |
+| `stryker.config.json` (`npm run mutation`) | CI (`web-mutation.yml`, nightly) | mutation score ≥ 80 % in `src/finances`, `src/parts`, `src/sets` | a comparison `<` whose `<=` no test notices |
+| `web-ci.yml`, step “Laufzeit der Suite” (suite run time) | CI (job `test`) | the full suite (slowest part) under 15 minutes | a test file that pushes a part over the limit |
 | **Types** | | | |
 | `tsconfig.json` | `npm run typecheck` | server strict | an unused parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | interface via JSDoc (`checkJs`), strict | a wrong field name from `contract.d.ts` |
@@ -92,6 +100,7 @@ dependency-cruiser. None could be replaced without loss:
 | `check-counter-checks.js` | checks that test names in the test header exist as tests (across files) |
 | `check-deprecated.js` | knows the contract fields marked as deprecated; tsc does not report `@deprecated` as an error |
 | `check-facade-width.js` | counts services per `area.ts` (also in sub-areas) against the fixed limit; Grit does not count |
+| `check-licenses.js` | reads the licence fields of all delivered packages; Biome and knip know no licences |
 | `check-locale-texts.js` | checks user-facing texts and dead keys against the code |
 | `check-rules.js` | keeps `rules.json`, this page and the files in step |
 | `check-security-doc.js` | compares numbers in `docs/SECURITY-DESIGN.md` and `docs/SICHERHEIT.md` with the code |

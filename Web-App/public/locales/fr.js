@@ -169,7 +169,7 @@ window.I18N_FR = {
   'auth.cookie_missing':
     'Connecté, mais le navigateur n’a pas conservé la connexion parce que la liaison n’est pas chiffrée. Adresse-toi à la personne qui exploite BrickInventory.',
   'auth.cookie_missing_admin':
-    'Le serveur ne pose le cookie de session qu’en HTTPS. Configure HTTPS ou, seulement sur ton propre réseau, définis COOKIE_SECURE=0 (README, « Ohne HTTPS »).',
+    'Le serveur ne pose le cookie de session qu’en HTTPS. Configure HTTPS ou, seulement sur ton propre réseau, définis COOKIE_SECURE=0 (README, « Without HTTPS »).',
   'auth.without_https':
     'Connexion non chiffrée : le mot de passe et la session circulent sans protection sur le réseau.',
   'auth.session_expired': 'Session expirée — reconnecte-toi.',
@@ -545,6 +545,7 @@ window.I18N_FR = {
   'adding.progress': 'Ajout…',
   'adding.button': 'Ajouter',
   'import.summary': '{added} ajoutés, {updated} mis à jour, {errors}',
+  'import.undone': 'Import annulé',
   'import.running': 'Import en cours… patiente',
   'csv.cancel': 'Annuler',
   'csv.close': 'Fermer',
@@ -600,7 +601,8 @@ window.I18N_FR = {
   'detail.alert_fired': 'envoyée — à nouveau active dès que le prix repasse de l’autre côté',
   'detail.alert_no_access':
     'Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher.',
-  'detail.alert_unavailable': 'non disponible',
+  'detail.alert_unavailable': 'non disponible – accès BrickLink manquant, déplier pour le saisir',
+  'detail.alert_unavailable_ask': 'non disponible – accès BrickLink manquant, demande à l’administrateur',
   'detail.storage_ph': 'p. ex. boîte 3',
   'detail.storage_none': 'Aucun emplacement',
   'detail.storage_new': '＋ nouvel emplacement …',
@@ -673,6 +675,12 @@ window.I18N_FR = {
   'gallery.loading': 'Chargement des sets…',
   'gallery.count_partial': '{shown} sur {total} sets – la suite se charge en défilant',
   'gallery.count_all': '{n} sets',
+  'list.position': '{from}–{to} sur {total}',
+  'parts.jump_label': 'Aller à la couleur',
+  'parts.jump_choose': 'Choisir une couleur…',
+  'parts.jump_label_category': 'Aller à la catégorie',
+  'parts.jump_choose_category': 'Choisir une catégorie…',
+  'parts.jump_missing': 'Aucune pièce en {name} dans cette liste',
   'gallery.count_all_one': '{n} set',
   'log.reload': '↻ Recharger',
   'csv.timeout_retry': 'Trop long – importe à nouveau',
@@ -753,7 +761,7 @@ window.I18N_FR = {
   'monitor.proxy.docker_network':
     'Un reverse proxy joint le serveur depuis le réseau Docker à {ip} ; son X-Forwarded-For est ignoré, donc tous les clients partagent une seule adresse (verrouillage de connexion, limitations). Si c’est ton propre proxy : définis TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy (p. ex. Nginx Proxy Manager) se trouve devant Caddy, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Saisis son adresse dans UPSTREAM_PROXY (.env) (README.md, « Proxy vor Caddy »).',
+    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy (p. ex. Nginx Proxy Manager) se trouve devant Caddy, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Saisis son adresse dans UPSTREAM_PROXY (.env) (README.md, « Proxy in front of Caddy »).',
   'monitor.kind.image_follow_up': 'Téléchargement d’images (CDN)',
   'monitor.kind.cleanup': 'Nettoyage (horaire)',
   'monitor.kind.cleanup_daily': 'Nettoyage (quotidien)',
@@ -858,6 +866,7 @@ window.I18N_FR = {
   'parts.color_unknown': 'Couleur inconnue',
   'parts.order.name': 'Par nom',
   'parts.order.qty': 'Par quantité',
+  'parts.order.category': 'Par catégorie',
   'parts.view_label': 'Affichage',
   'parts.filter.all_colors': 'Toutes les couleurs',
   'parts.filter.all_categories': 'Toutes les catégories',
@@ -993,6 +1002,7 @@ window.I18N_FR = {
   'pl.condition.new': 'Neuf',
   'pl.condition.used': 'Occasion',
   'form.required_note': '* Champ obligatoire',
+  'form.required': 'Merci de remplir – champ obligatoire.',
   'settings.danger_zone': 'Zone de danger',
   'settings.default_condition': 'Valeur marchande avec les prix pour',
   'settings.sections': 'Sections',
@@ -1094,7 +1104,7 @@ window.I18N_FR = {
   'col.part_nr': 'N° de pièce',
   'col.sets': 'Sets',
   'common.cancel': 'Annuler',
-  'chart.offline': 'Non disponible – hors ligne',
+  'chart.offline': 'Non disponible – hors ligne. Rouvre la fenêtre une fois de nouveau en ligne.',
   'chart.unavailable': 'Graphique non disponible',
   'finance.chart.loading': 'Chargement…',
   'monitor.sub.imgs_cached': 'Les {n} images en cache',
@@ -1186,6 +1196,10 @@ window.I18N_FR = {
   'login.code': 'Code de ton application d’authentification (facultatif)',
   'login.code_hint': 'Ou l’un de tes codes de récupération',
   'footer.source': 'Code source (AGPL-3.0)',
+  'footer.trademark': 'LEGO® est une marque du Groupe LEGO, qui ne parraine, n’autorise ni n’approuve ce projet.',
+  'footer.data_sources':
+    'Données des sets, pièces et prix : Rebrickable, Brickset et BrickLink. BrickInventory utilise leurs interfaces, sans être soutenu ni certifié par ces fournisseurs.',
+  'licenses.menu': 'Licences open source',
   'stepup.title': 'Confirme',
   'stepup.password_wrong': 'Le mot de passe ne correspond pas. Saisis-le à nouveau.',
   'stepup.confirm': 'Confirmer',
@@ -1251,7 +1265,7 @@ window.I18N_FR = {
   'trash.clear_confirm': 'Toutes les entrées de la corbeille seront supprimées définitivement.',
   'trash.restored': 'Restauré',
   'trash.undo': 'Annuler',
-  'trash.by_key': '{message} (touche Suppr)',
+  'trash.by_key': '{message} (touche Suppr) – Ctrl+Z pour annuler',
   'trash.quantity': 'Quantité {n}',
   'trash.restore_was': 'Restaurer : {was}',
   'trash.delete_final_was': 'Supprimer définitivement : {was}',
@@ -1314,7 +1328,8 @@ window.I18N_FR = {
   'gallery.add.scan_stop': 'Arrêter le scan',
   'gallery.add.scan_unknown': 'Aucun set n’est connu pour le code-barres {code}. Saisis le numéro de set.',
   'gallery.add.scan_uncertain': 'Le set {num} n’est qu’une supposition pour le code-barres — vérifie.',
-  'gallery.add.scan_no_camera': 'La caméra n’est pas disponible ou l’accès a été refusé.',
+  'gallery.add.scan_no_camera':
+    'La caméra n’est pas disponible ou l’accès a été refusé. Saisis le numéro du set à la main ou autorise la caméra dans les réglages du navigateur.',
   'gallery.add.unreachable':
     'Le set {num} ne peut pas être vérifié en ce moment car Rebrickable est injoignable. Tu peux quand même l’ajouter — le nom et l’image suivront.',
   'gallery.add.throttled':
@@ -1448,7 +1463,7 @@ window.I18N_FR = {
   'startup.offline_button': 'Réessayer',
   'startup.device_offline_title': 'Cet appareil est hors ligne',
   'startup.device_offline_text':
-    'Pour protéger tes données, ta collection n’est pas enregistrée sur cet appareil. L’app se charge d’elle-même dès que la connexion revient.',
+    'Sans connexion, la connexion au compte ne peut pas être vérifiée : ta collection ne s’ouvre donc pas depuis cet appareil. Une app déjà ouverte continue d’afficher les dernières listes chargées. L’app se charge d’elle-même dès que la connexion revient.',
   'startup.session_open': 'Le serveur a un problème en ce moment',
   'startup.throttled_title': 'Trop de requêtes',
   'startup.throttled_text': 'Le serveur n’accepte pas d’autres requêtes en ce moment. Nouvel essai dans {seconds} s.',
@@ -1605,7 +1620,8 @@ window.I18N_FR = {
   'shares.extend': 'Prolonger (90 jours)',
   'shares.extended': 'Partage prolongé jusqu’au {date}.',
   'shares.resend': 'Renvoyer',
-  'shares.resent': 'Nouveau lien envoyé à {email} ; l’ancien ne fonctionne plus.',
+  'shares.resent':
+    'Nouveau lien envoyé à {email} ; l’ancien ne fonctionne plus et les appareils connectés ouvrent le nouveau.',
   'shares.revoke': 'Révoquer',
   'shares.revoke_title': 'Révoquer le partage pour {name} ?',
   'shares.revoke_text':

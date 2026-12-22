@@ -83,7 +83,8 @@ Before a pull request, run the same checks as the CI:
 
 ## Rules for code
 
-The binding working rules are in [`CLAUDE.md`](CLAUDE.md) (in German); in short:
+The binding working rules are in [`CLAUDE.md`](CLAUDE.md) (in German), in English in
+[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); in short:
 
 - **Language:** identifiers, comments, test names, file and schema names in English;
   commit messages and user-facing texts in German (Swiss spelling, «»). User-facing texts
@@ -91,9 +92,56 @@ The binding working rules are in [`CLAUDE.md`](CLAUDE.md) (in German); in short:
 - **Comments** say in two to five lines *why* the code is the way it is; the history
   of a change belongs in the commit message.
 - **Tests** check behaviour, not source text, and name their **counter-check** in the header: what
-  was broken on purpose and which test then turned red.
+  was broken on purpose and which test then turned red (see below).
 - **Structure** is checked by tools (Biome with `Web-App/biome/*.grit`, dependency-cruiser,
   detekt, Lint, `moduleEdgesCheck`); a new rule belongs there.
 - Security-relevant decisions and residual risks are in
   [`docs/SECURITY-DESIGN.md`](docs/SECURITY-DESIGN.md); a change to them belongs in the same
   pull request.
+
+## Counter-checks as patches
+
+A counter-check is only proven once it exists as a patch and a machine sees it turn red.
+The same location applies to both apps:
+
+```
+test-counterchecks/<path of the test file from the repo root>/<letter>.patch
+```
+
+for example `test-counterchecks/Web-App/test/security/hsts.test.js/A.patch` or
+`test-counterchecks/Android-App/core-security/src/test/java/…/StrictLockTest.kt/C.patch`. The
+letter is the one at the same counter-check in the header of the test file. Two fields precede the diff:
+
+```
+Breaks: what the patch breaks (one line)
+Red: name of the test that must turn red (or a part of it, or the text of its message)
+```
+
+`Red:` may appear several times. The patch changes only code, never the test file. To create one: break the place in the
+code, write `git diff -- <code files>` below the two fields, revert the code.
+
+- `node tools/counterchecks/run.js [path …]` applies every chosen patch, runs the test
+  (web: `scripts/test-run.js`, Android: `./gradlew :<module>:testDebugUnitTest --tests …`), expects
+  the tests named under `Red:` to be red and restores the state. Before that the test runs once
+  without the patch and must be green. A patch that no longer applies, a test that stays green and a
+  compile error (no test ran) count as not proven. `--app web|android` and `--changed <ref>`
+  narrow the selection.
+- `node tools/counterchecks/check.js --base <ref>` is the rule for pull requests: every test file
+  new or changed since `<ref>` has at least one patch (a change only to comment lines
+  does not count), every patch has `Breaks:` and `Red:`, still applies to the tree, and its letter
+  is in the test header; no patch outlives its test file.
+- `node tools/counterchecks/stale-heads.js` finds test headers that name code that no longer exists,
+  or a “change” from `X` to `X`. Names from libraries are listed in
+  `tools/counterchecks/foreign-names.txt`.
+
+The CI (`.github/workflows/counterchecks.yml`) checks the rule on every pull request and runs the
+patches of the touched tests; at night all patches run. The existing stock is not yet
+fully covered: proven first are `core-security`, parts of `core-data-sync` and
+`Web-App/test/security`. Whoever touches a test creates at least one patch for it.
+
+## More
+
+[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md) (rules),
+[`docs/CONTRIBUTOR-QUICKSTART.md`](docs/CONTRIBUTOR-QUICKSTART.md) (first green test),
+[`docs/CODEBASE-MAP.md`](docs/CODEBASE-MAP.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
+[`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md).

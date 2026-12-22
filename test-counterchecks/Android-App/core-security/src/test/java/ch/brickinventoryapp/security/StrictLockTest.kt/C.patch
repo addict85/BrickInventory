@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: turnOn() keeps the flag after a failed rewrap
+Red: without an authentication turning on fails and the mode stays off
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index 55543bd4..1f3fc77c 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -172,7 +172,6 @@ public class StrictLock(
+         try {
+             store.rewrap()
+         } catch (e: IOException) {
+-            flag.delete()
+             key.delete()
+             throw e
+         }

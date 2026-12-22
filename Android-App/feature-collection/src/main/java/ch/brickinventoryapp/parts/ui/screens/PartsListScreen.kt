@@ -47,12 +47,8 @@ import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 import coil3.ImageLoader
 
-// ── Sort order like the web app and PDF ──
-//
-// Both sort with localeCompare: colors by ICU collation (de), part numbers by
-// ICU with numeric segments. The ICU RuleBasedCollator is the counterpart
-// on Android; a custom sort visibly deviated. Frozen: the ViewModel groups on a pool thread, and an ICU
-// collator is only safe across threads once frozen.
+// Sorted like the web app and the PDF (localeCompare, ICU): a custom sort visibly deviated. Frozen, because
+// the ViewModel groups on a pool thread and an ICU collator is only thread-safe once frozen.
 internal val plColorCollator: android.icu.text.Collator =
     android.icu.text.Collator.getInstance(java.util.Locale.GERMAN).freeze()
 

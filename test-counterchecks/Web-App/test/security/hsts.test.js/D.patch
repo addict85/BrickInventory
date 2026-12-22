@@ -1,0 +1,20 @@
+Counter-check D of Web-App/test/security/hsts.test.js
+Breaks: the Strict-Transport-Security header is never set
+Red: over TLS one year, without subdomains
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index cced0c5d..c908826d 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -158,10 +158,7 @@ const securityHeaders =
+ 
+     // req.secure: Express trusts X-Forwarded-Proto only from a trusted proxy.
+     if (req.secure && hstsMaxAge !== 0) {
+-      res.setHeader(
+-        'Strict-Transport-Security',
+-        `max-age=${hstsMaxAge}${subdomains ? '; includeSubDomains' : ''}${preload ? '; preload' : ''}`,
+-      );
++      void [subdomains, preload];
+     }
+ 
+     res.setHeader(

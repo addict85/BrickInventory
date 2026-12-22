@@ -139,7 +139,9 @@ public class GalleryViewModel @Inject constructor(
             .stateIn(
                 viewModelScope,
                 WHILE_SHOWN,
+                // Loading until the listing answers: a default of „loaded“ would report an empty gallery drawn.
                 GalleryUiState(
+                    fetch = Load.Loads,
                     galleryQuery = search.value,
                     galleryTheme = theme.value,
                     gallerySort = SetSort.from(sorting.value)

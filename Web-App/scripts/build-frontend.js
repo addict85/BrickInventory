@@ -32,7 +32,10 @@ const CHUNKS_REL = 'js/chunks';
 /** The chunk list for the service worker's precache, written beside the bundle (writePrecache). */
 const PRECACHE_REL = 'js/precache.json';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
-const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js', 'shares-entry.js'];
+const PART_ENTRIES = fs
+  .readdirSync(path.join(PUBLIC, 'js'))
+  .filter(f => f.endsWith('-entry.js'))
+  .sort();
 /** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
  * chunk of GUEST_ENTRY once the share is open. */
 const SHARE_ENTRY = 'js/share-main.js';
@@ -192,11 +195,20 @@ function allMarkup() {
 
 /**
  * A page: views/<root> with every `<!-- include x.html -->` line replaced by that fragment (relative to
- * views/). Fragments keep their own indentation, so the page reads like one file.
+ * views/), and the stylesheets of the parts in place of their markers (partStyleLinks). Fragments keep
+ * their own indentation, so the page reads like one file.
  * @param {Set<string>} [used] collects the templates taken in
  * @param {string} [root] the page under views/: index.html (the app) or share.html (a share's guest)
  */
 function assemblePage(used = new Set(), root = 'index.html') {
+  return assembleMarkup(used, root).replace(
+    /^([ \t]*)<!-- (mobile )?styles of the parts -->\n/gm,
+    (_, indent, mobile) => partStyleLinks(root, !!mobile, indent),
+  );
+}
+
+/** The page's markup alone, its includes resolved. @param {Set<string>} used @param {string} root */
+function assembleMarkup(used, root) {
   /** @param {string} rel @param {string[]} chain @returns {string} */
   const take = (rel, chain) => {
     if (chain.includes(rel)) throw new Error(`[build-frontend] include cycle: ${[...chain, rel].join(' → ')}`);
@@ -210,6 +222,115 @@ function assemblePage(used = new Set(), root = 'index.html') {
   return take(root, []);
 }
 
+/** The media query of mobile.css, the same for every part's share of it. */
+const MOBILE_MEDIA = '(max-width: 900px), (max-height: 500px)';
+
+/**
+ * The links to the parts' stylesheets: on the app's page in a template, from which core/part-styles.js
+ * takes a part's link when the part loads; on the share page as links, because the guest's viewer shows
+ * every view at once.
+ * @param {string} root @param {boolean} mobile @param {string} indent
+ */
+function partStyleLinks(root, mobile, indent) {
+  const buckets = [...styleSplit()[mobile ? 'mobile' : 'desktop'].keys()].filter(b => b !== 'boot');
+  const link = (/** @type {string} */ b) =>
+    `<link rel="stylesheet" href="/${styleFile(b, mobile)}?v=1"${root === 'index.html' ? ` data-part="${b}"` : ''}${
+      mobile ? ` media="${MOBILE_MEDIA}"` : ''
+    }>`;
+  if (root !== 'index.html') return buckets.map(b => `${indent}${link(b)}\n`).join('');
+  return `${indent}<template class="part-styles">${buckets.map(link).join('')}</template>\n`;
+}
+
+/** Where a bucket's stylesheet lies in the web root. @param {string} bucket @param {boolean} mobile */
+const styleFile = (bucket, mobile) =>
+  bucket === 'boot' ? (mobile ? 'mobile.css' : 'styles.css') : `css/${bucket}${mobile ? '.mobile' : ''}.css`;
+
+/**
+ * The parts main.js registers and the modules each imports, relative to public/js.
+ * @returns {[string, string[]][]}
+ */
+function partImports() {
+  return fs
+    .readFileSync(path.join(PUBLIC, ENTRY), 'utf8')
+    .split('registerPart(')
+    .slice(1)
+    .map(
+      chunk =>
+        /** @type {[string, string[]]} */ ([
+          /^\s*'([\w-]+)'/.exec(chunk)?.[1] ?? '',
+          [...chunk.matchAll(/import\('\.\/([^']+\.js)'\)/g)].map(m => m[1] ?? ''),
+        ]),
+    )
+    .filter(([name, imports]) => name && imports.length);
+}
+
+/** @type {{ desktop: Map<string, string>, mobile: Map<string, string> } | null} */
+let _styleSplit = null;
+/**
+ * styles.css and mobile.css split by who uses a rule (scripts/split-styles.js): the login page, the app,
+ * or one part; once per run.
+ */
+function styleSplit() {
+  if (_styleSplit) return _styleSplit;
+  const { splitStyles } = require('./split-styles');
+  const read = (/** @type {string} */ f) => fs.readFileSync(f, 'utf8');
+  /** @param {string[]} files */
+  const templatesOf = files =>
+    files.flatMap(f =>
+      [...read(f).matchAll(/from\s+'(\.{1,2}\/[^']+\.html)'/g)].map(m =>
+        read(path.resolve(path.dirname(f), m[1] ?? '')),
+      ),
+    );
+  /** @param {string[]} files */
+  const texts = files => [...files.map(read), ...templatesOf(files)];
+  const bootFiles = new Set(staticGraph(path.basename(ENTRY)));
+  const appFiles = staticGraph('app-entry.js').filter(f => !bootFiles.has(f));
+  const shared = new Set([...bootFiles, ...appFiles]);
+  /** @type {import('./split-styles').Sources} */
+  const sources = {
+    boot: [...texts([...bootFiles, path.join(PUBLIC, 'js', 'theme-boot.js')]), assembleMarkup(new Set(), 'index.html')],
+    app: texts(appFiles),
+    parts: Object.fromEntries(
+      partImports()
+        .filter(([name]) => name !== 'app')
+        .map(([name, imports]) => [
+          name,
+          texts([...new Set(imports.flatMap(staticGraph))].filter(f => !shared.has(f))),
+        ]),
+    ),
+  };
+  _styleSplit = {
+    desktop: splitStyles(read(path.join(PUBLIC, 'styles.css')), sources),
+    mobile: splitStyles(read(path.join(PUBLIC, 'mobile.css')), sources),
+  };
+  return _styleSplit;
+}
+
+/**
+ * Writes every bucket of styleSplit(), minified: the login page's share as styles.css and mobile.css,
+ * the rest under css/.
+ * @param {string} [root] the web root
+ */
+function writeStyles(root = WEB) {
+  const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
+  const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
+  const written = new Set();
+  for (const [kind, buckets] of Object.entries(styleSplit()))
+    for (const [bucket, css] of buckets) {
+      const rel = styleFile(bucket, kind === 'mobile');
+      const out = execFileSync(cmd, [...prefix, '--loader=css', '--minify', '--log-level=warning'], {
+        input: css,
+        stdio: ['pipe', 'pipe', 'inherit'],
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      writeAtomic(path.join(root, rel), out.toString('utf8'));
+      written.add(rel);
+    }
+  for (const rel of filesUnder(path.join(root, 'css')).map(f => `css/${f}`))
+    if (!written.has(rel) && rel.endsWith('.css')) fs.rmSync(path.join(root, rel));
+}
+
 /**
  * Build products, relative to the web root (posix separators): never copied from public/, where an
  * older checkout may still hold them, and never removed from dist/public as orphans.
@@ -221,6 +342,10 @@ function isProduct(rel) {
     rel === OUT_REL ||
     rel === SHARE_OUT_REL ||
     rel === PRECACHE_REL ||
+    rel === 'styles.css' ||
+    rel === 'mobile.css' ||
+    /^css\/[\w.-]+\.css$/.test(rel) ||
+    /^locales\/[a-z]{2}\.js$/.test(rel) ||
     rel.startsWith(`${CHUNKS_REL}/`) ||
     rel.startsWith('js/.build-') ||
     /\.(br|gz|tmp)$/.test(rel) ||
@@ -262,6 +387,17 @@ function syncStatic(target = WEB) {
   const known = new Set(sources);
   for (const rel of filesUnder(target)) if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel));
   return copied;
+}
+
+/** Through a temporary file, so the server never reads half of one. @param {string} file @param {string} text */
+function writeAtomic(file, text) {
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, text);
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
 }
 
 /** Writes dist/public/index.html and share.html via a temporary file each, so the server never reads
@@ -375,16 +511,18 @@ function checkNoInlineStyle() {
   }
 }
 
-/** @param {string[]} args */
+/** @param {string[]} args @param {string | { contents: string }} [entry] a file under public/, or source text read
+ * from public/js */
 function esbuild(args, entry = ENTRY) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
+  const text = typeof entry === 'string' ? null : entry.contents;
   execFileSync(
     cmd,
     [
       ...prefix,
-      path.join(PUBLIC, entry),
+      ...(text === null ? [path.join(PUBLIC, /** @type {string} */ (entry))] : ['--sourcefile=jsdom-entry.js']),
       '--bundle',
       '--charset=utf8',
       '--loader:.html=text',
@@ -392,9 +530,53 @@ function esbuild(args, entry = ENTRY) {
       ...args,
     ],
     {
-      stdio: ['ignore', 'ignore', 'inherit'],
+      stdio: [text === null ? 'ignore' : 'pipe', 'ignore', 'inherit'],
+      ...(text === null ? {} : { input: text, cwd: path.join(PUBLIC, 'js') }),
     },
   );
+}
+
+/**
+ * The modules the app's page held from the start before they came on demand: in jsdom (TEST_BUNDLE) they
+ * load with main.js, their dialogs mounted, so a test meets the page it always met. The rare parts (admin,
+ * setup, vouchers …) still load through import(); the browser tests drive the delivered, lazy bundle.
+ */
+const JSDOM_EAGER = [
+  'app-entry.js',
+  'gallery-entry.js',
+  'parts-entry.js',
+  'minifigs-entry.js',
+  'wanted-entry.js',
+  'views/gallery/set-detail.js',
+  'views/parts/set-parts.js',
+  'views/parts/manual-detail.js',
+  'views/finances/finances.js',
+  'views/catalog/catalog.js',
+  'views/catalog/catalog-detail.js',
+  'views/partslist/build-list.js',
+  'views/profile/settings.js',
+  'views/more/markup.js',
+];
+/** Dialogs that otherwise mount with their first opening, relative to views/. */
+const JSDOM_DIALOGS = [
+  'gallery/add-set.html',
+  'parts/add-part.html',
+  'minifigs/add-fig.html',
+  'gallery/csv-preview.html',
+  'wanted/wanted-take.html',
+  'shell/pdf-viewer.html',
+];
+
+/** The source of TEST_BUNDLE's entry, read from public/js; `extra` follows it (test/helpers/bundle.js). */
+function jsdomEntry(extra = '') {
+  return [
+    `import './${path.basename(ENTRY)}';`,
+    ...JSDOM_EAGER.map(m => `import './${m}';`),
+    `import { mountView } from './generic/templates.js';`,
+    ...JSDOM_DIALOGS.map((t, i) => `import dialog${i} from '../../views/${t}';`),
+    ...JSDOM_DIALOGS.map((_, i) => `mountView(dialog${i});`),
+    extra,
+  ].join('\n');
 }
 
 /** Stylesheets and the scripts the page loads outside the bundle; minified in the web root for the image only. */
@@ -436,22 +618,90 @@ function minifyStatic(dir = WEB) {
  *   coverage measurement (test-run.js --coverage).
  */
 function buildBundle(outAbs, opt = {}) {
-  esbuild([
-    '--format=iife',
-    ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
-    `--outfile=${outAbs}`,
-  ]);
+  esbuild(
+    [
+      '--format=iife',
+      ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
+      `--outfile=${outAbs}`,
+    ],
+    { contents: jsdomEntry() },
+  );
+}
+
+/**
+ * Source files an entry runs before its first import(): its static imports, transitively.
+ * @param {string} entry relative to public/js
+ * @returns {string[]} absolute paths
+ */
+function staticGraph(entry) {
+  const seen = new Set();
+  const pending = [path.join(PUBLIC, 'js', entry)];
+  while (pending.length) {
+    const file = /** @type {string} */ (pending.pop());
+    if (seen.has(file) || !fs.existsSync(file)) continue;
+    seen.add(file);
+    const s = fs.readFileSync(file, 'utf8');
+    for (const m of s.matchAll(/(?:\bfrom\s*|^import\s+)'(\.{1,2}\/[^']+\.js)'/gm))
+      pending.push(path.resolve(path.dirname(file), m[1] ?? ''));
+  }
+  return [...seen];
+}
+
+/**
+ * The keys the signed-out pages use: every literal key and every key under a `prefix.${…}` in the code
+ * both entries run at start, and every key in the markup of both pages. What is left goes to the
+ * dictionary's rest, which the app and the guest's viewer load first (i18n.js restOfLanguage).
+ * @param {Set<string>} known every key of the German dictionary
+ */
+function signedOutKeys(known) {
+  const texts = [
+    ...[ENTRY, SHARE_ENTRY].flatMap(e => staticGraph(path.relative('js', e))).map(f => fs.readFileSync(f, 'utf8')),
+    ...PAGES.map(page => assemblePage(new Set(), page)),
+  ];
+  const keys = new Set();
+  for (const text of texts) {
+    for (const m of text.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)+)['"`]/g)) if (known.has(m[1] ?? '')) keys.add(m[1]);
+    for (const m of text.matchAll(/`([a-z][\w-]*\.[\w.-]*)\$\{/g))
+      for (const k of known) if (k.startsWith(m[1] ?? '')) keys.add(k);
+  }
+  return keys;
+}
+
+/**
+ * Splits every core dictionary: <lang>.js keeps the signed-out pages' texts and names the module with the
+ * rest, a chunk with its content hash in the name (immutable, in the worker's precache).
+ * @returns {{ lang: string, page: string, rest: string, restName: string }[]}
+ */
+function splitLocales() {
+  const L = require('./generate/locales');
+  const keep = signedOutKeys(new Set(Object.keys(L.core('de'))));
+  return L.languages().map(lang => {
+    const all = L.core(lang);
+    const global = `I18N_${lang.toUpperCase()}`;
+    const pick = (/** @type {boolean} */ signedOut) =>
+      Object.fromEntries(Object.entries(all).filter(([k]) => keep.has(k) === signedOut));
+    const rest = `export default ${JSON.stringify(pick(false))};\n`;
+    const hash = require('node:crypto').createHash('sha256').update(rest).digest('base64url').slice(0, 10);
+    const restName = `locale-${lang}-${hash}.js`;
+    const page =
+      `window.${global}=${JSON.stringify(pick(true))};\n` +
+      `window.${global}_REST=${JSON.stringify(`/${CHUNKS_REL}/${restName}`)};\n`;
+    return { lang, page, rest, restName };
+  });
 }
 
 /**
  * The delivered bundle: an ES module at js/app.bundle.js and its chunks under js/chunks/. Built
  * next to the target and moved in chunks first, entry last, so a reader never sees an entry whose
  * chunks are missing; chunks of earlier builds are removed afterwards.
+ * The core dictionaries go to `localeDir`, their rests beside the chunks (splitLocales).
  * @param {string} [jsDir] directory that receives app.bundle.js and chunks/
+ * @param {string} [localeDir] directory that receives <lang>.js
  */
-function buildDelivery(jsDir = path.join(WEB, 'js')) {
+function buildDelivery(jsDir = path.join(WEB, 'js'), localeDir = path.join(WEB, 'locales')) {
   const temp = path.join(jsDir, `.build-${process.pid}`);
   const chunksDir = path.join(jsDir, path.basename(CHUNKS_REL));
+  const locales = splitLocales();
   try {
     esbuild([
       '--format=esm',
@@ -485,10 +735,21 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
             .map(f => path.join(temp, 'share', path.basename(CHUNKS_REL), f))
         : []),
     ];
+    for (const l of locales) {
+      const file = path.join(temp, path.basename(CHUNKS_REL), l.restName);
+      fs.writeFileSync(file, l.rest);
+      moved.push(file);
+    }
     const fresh = moved.map(f => path.basename(f));
     fs.mkdirSync(chunksDir, { recursive: true });
     for (const f of moved) fs.renameSync(f, path.join(chunksDir, path.basename(f)));
-    writePrecache(path.join(temp, 'meta.json'), jsDir);
+    fs.mkdirSync(localeDir, { recursive: true });
+    for (const l of locales) writeAtomic(path.join(localeDir, `${l.lang}.js`), l.page);
+    writePrecache(
+      path.join(temp, 'meta.json'),
+      jsDir,
+      locales.map(l => l.restName),
+    );
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     fs.renameSync(
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
@@ -506,12 +767,17 @@ function buildDelivery(jsDir = path.join(WEB, 'js')) {
  * carry their content hash, so they need no stamp.
  * @param {string} metaFile esbuild's metafile of the app build
  * @param {string} jsDir
+ * @param {string[]} [extra] further chunk names (the dictionaries' rests)
  */
-function writePrecache(metaFile, jsDir) {
+function writePrecache(metaFile, jsDir, extra = []) {
   const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
-  const chunks = Object.keys(meta.outputs)
-    .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
-    .map(k => `/${CHUNKS_REL}/${path.basename(k)}`)
+  const chunks = [
+    ...Object.keys(meta.outputs)
+      .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
+      .map(k => path.basename(k)),
+    ...extra,
+  ]
+    .map(f => `/${CHUNKS_REL}/${f}`)
     .sort();
   fs.writeFileSync(path.join(jsDir, path.basename(PRECACHE_REL)), JSON.stringify(chunks));
 }
@@ -548,7 +814,10 @@ function newestSource() {
       .readdirSync(path.join(PUBLIC, 'locales'), { recursive: true, encoding: 'utf8' })
       .map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
+    path.join(PUBLIC, 'styles.css'),
+    path.join(PUBLIC, 'mobile.css'),
     ...viewTemplates().map(f => path.join(VIEWS, f)),
+    path.join(__dirname, 'split-styles.js'),
     __filename,
   ];
   return Math.max(...files.map(f => fs.statSync(f).mtimeMs));
@@ -583,18 +852,33 @@ function placePageSafe() {
 /** The web root with the delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
   syncStatic();
+  writeLicenses();
   placePageSafe();
   const entry = path.join(WEB, OUT_REL);
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
-  if (fresh(entry) && fresh(path.join(WEB, SHARE_OUT_REL))) return false;
+  if (fresh(entry) && fresh(path.join(WEB, SHARE_OUT_REL)) && fresh(path.join(WEB, 'locales', 'de.js'))) return false;
+  writeStyles();
   buildDelivery();
   return true;
+}
+
+/**
+ * The third-party licenses for the dialog behind “Quellcode” (licenses.js). Written, not checked: the check
+ * runs in `npm run lint`, and a build without node_modules (npx fallback) keeps the previous list.
+ */
+function writeLicenses(target = WEB) {
+  if (!fs.existsSync(path.join(ROOT, 'node_modules'))) return;
+  const { entries } = require('./checks/check-licenses').collect(ROOT);
+  fs.mkdirSync(target, { recursive: true });
+  fs.writeFileSync(path.join(target, 'third-party-licenses.json'), `${JSON.stringify(entries)}\n`);
 }
 
 /** The whole web root: copies of public/, both pages, the bundles. */
 function buildWebRoot() {
   syncStatic();
+  writeLicenses();
   buildPage();
+  writeStyles();
   buildDelivery();
 }
 
@@ -652,6 +936,10 @@ module.exports = {
   buildBundle,
   buildDelivery,
   startupFiles,
+  splitLocales,
+  jsdomEntry,
+  styleSplit,
+  writeStyles,
   assemblePage,
   buildPage,
   placeBundleSafe,

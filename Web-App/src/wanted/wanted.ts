@@ -11,6 +11,7 @@ import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
 import { csvChunks, csvRowsFromRequest, csvDate, csvFirst } from '../contract/csvFormat';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
+import type { ImportJournal } from '../infra/importJournal';
 import type { WantedContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
@@ -257,8 +258,28 @@ export function wantedListCsvChunks(k: WantedContext, uid: number) {
   return csvChunks(['set_number', 'condition', 'created_at'], k.wanted.wantedCsvBatches(uid));
 }
 
+/** Like addWantedItem(), without reading the item back: only a new entry is journalled, an existing one
+ * stays as it was. */
+async function importWantedItem(
+  k: WantedContext,
+  owner: number,
+  setNumber: string,
+  condition: string,
+  addedAt: string | null,
+  journal?: ImportJournal,
+) {
+  const sn = normalizeSetNumber(setNumber);
+  const c = await conditionOrDefault(k, condition, owner);
+  return k.transact(async t => {
+    const r = await t.wanted.markSetWanted(owner, sn, c, addedAt);
+    const wasNew = !!r?.was_new;
+    if (wasNew && journal) await journal(t.db, { owner, item: { set_number: sn, condition: c }, created: true });
+    return wasNew;
+  });
+}
+
 /** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
-export async function importWantedListCsv(k: WantedContext, owner: number, text: string) {
+export async function importWantedListCsv(k: WantedContext, owner: number, text: string, journal?: ImportJournal) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
 
   let added = 0,
@@ -276,8 +297,7 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
     const addedAt = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
 
     try {
-      const { was_new } = await addWantedItem(k, owner, setNumber, condition, addedAt);
-      if (was_new) {
+      if (await importWantedItem(k, owner, setNumber, condition, addedAt, journal)) {
         added++;
         results.push({ set_number: setNumber, action: 'added' });
       } else {

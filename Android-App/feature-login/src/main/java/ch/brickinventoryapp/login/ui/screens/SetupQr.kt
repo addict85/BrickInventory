@@ -45,6 +45,8 @@ import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.screens.CameraPermissionHint
+import ch.brickinventoryapp.ui.screens.CodeFormat
+import ch.brickinventoryapp.ui.screens.LocalFrameReaders
 import ch.brickinventoryapp.ui.screens.cameraBind
 import ch.brickinventoryapp.ui.screens.cameraPreview
 import ch.brickinventoryapp.ui.screens.imageAnalyse
@@ -54,7 +56,6 @@ import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
-import com.google.mlkit.vision.common.InputImage
 
 /**
  * Confirmation prompt for a scanned code: it can come from anyone, so it names the
@@ -314,34 +315,25 @@ private fun QrScannerScreen(
     }
 }
 
-// ExperimentalGetImage belongs here: the consent for imageProxy.image is
-// this annotation; `@ExperimentalGetImage` on the local variable would be the
-// marker (Lint: UnsafeOptInUsageError).
-@androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 internal fun QrCameraPreview(frozen: Boolean, onQrFound: (String) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val executor       = remember { java.util.concurrent.Executors.newSingleThreadExecutor() }
-
-    val scanner = remember {
-        com.google.mlkit.vision.barcode.BarcodeScanning.getClient(
-            com.google.mlkit.vision.barcode.BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
-                .build()
-        )
-    }
+    // The app's engine (ML Kit or ZXing, LocalFrameReaders), restricted to QR codes.
+    val readers = LocalFrameReaders.current
+    val scanner = remember(readers) { readers.codes(setOf(CodeFormat.QR_CODE)) }
 
     // remember() does not clean up (as in the barcode scanner): without this DisposableEffect
-    // the analysis thread and the ML Kit client would survive every visit to the setup screen. The
+    // the analysis thread and the reader would survive every visit to the setup screen. The
     // continuous autofocus is unaffected by this.
-    DisposableEffect(Unit) {
+    DisposableEffect(scanner) {
         onDispose {
-            try { scanner.close() } catch (_: Exception) { /* already closed on leaving */ }
+            runCatching { scanner.close() }
             executor.shutdown()
         }
     }
 
-    val imageAnalyzer = remember {
+    val imageAnalyzer = remember(scanner) {
         // Setup including AF mode: ui/screens/CameraSetup.kt. 1280x720 instead of 1920x1080 as
         // in the barcode scanner: here a QR code with large modules is read, and
         // less resolution leaves the camera and preview more compute time.
@@ -352,19 +344,10 @@ internal fun QrCameraPreview(frozen: Boolean, onQrFound: (String) -> Unit) {
                         imageProxy.close()
                         return@setAnalyzer
                     }
-                    val mediaImage = imageProxy.image
-                    if (mediaImage == null) {
+                    scanner.read(imageProxy) { code ->
+                        code.getOrNull()?.let(onQrFound)
                         imageProxy.close()
-                        return@setAnalyzer
                     }
-                    val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                    scanner.process(image)
-                        .addOnSuccessListener { codes ->
-                            codes.firstOrNull { it.rawValue != null }?.let {
-                                onQrFound(it.rawValue!!)
-                            }
-                        }
-                        .addOnCompleteListener { imageProxy.close() }
                 }
             }
     }

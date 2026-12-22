@@ -1,4 +1,17 @@
-import { WITHOUT_BODY, TEXT, CONDITION, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route, CALLERS } from './base';
+import {
+  WITHOUT_BODY,
+  TEXT,
+  CONDITION,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
+  editConflict,
+  type Route,
+  CALLERS,
+} from './base';
 import { z } from 'zod';
 import { input } from './input';
 import { NewManualMinifig } from './manualInput';
@@ -7,6 +20,7 @@ import {
   DEGRADED,
   ManualMinifig,
   PieceChanged,
+  Minifig,
   MinifigsResponse,
   UsingSetsResponse,
   MovedToTrash,
@@ -27,6 +41,7 @@ export const AddMinifigResponse = z.looseObject({
 export const ManualFigsResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   /** The list carries no acquisitions; the detail view loads them via /acquisitions. */
   figs: z.array(ManualMinifig),
   degraded: DEGRADED,
@@ -62,6 +77,22 @@ export const MinifigParts = z.looseObject({
   parts: z.array(MinifigPartRow),
 });
 
+/** A group that left the list: groups are keyed by LOWER(TRIM(fig_number)) and source. */
+export const RemovedFig = z.looseObject({
+  fig_key: z.string(),
+  source: z.string(),
+});
+
+export const MinifigsChangesResponse = z.looseObject({
+  success: z.boolean(),
+  /** true: the cursor no longer applies (another scope, too many changes, a catalog run): fetch the list whole. */
+  reset: z.boolean(),
+  /** Where the next call continues; null together with `reset`. */
+  cursor: z.string().nullable(),
+  figs: z.array(Minifig),
+  removed: z.array(RemovedFig),
+});
+
 export const routes = {
   'GET /api/v2/minifigs': {
     access: 'login',
@@ -74,7 +105,16 @@ export const routes = {
       set_number: Q.text(64),
       page: Q.number(),
       page_size: Q.number(),
+      ...KEYSET,
+      /** Also answer `changes_cursor`, the start for GET /minifigs/changes (the app's offline list). */
+      changes: Q.toggle,
     }),
+  },
+  'GET /api/v2/minifigs/changes': {
+    access: 'login',
+    clients: CALLERS.appOfflineSync,
+    response: MinifigsChangesResponse,
+    query: query({ accounts: Q.accounts, since: Q.text(200), source: Q.text(20) }),
   },
   'GET /api/v2/minifigs/:figNumber/sets': {
     access: 'login',
@@ -86,7 +126,7 @@ export const routes = {
     access: 'login',
     conditional: true,
     response: ManualFigsResponse,
-    query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE }),
+    query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/minifigs/stats': {
     access: 'login',

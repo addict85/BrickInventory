@@ -1,0 +1,18 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StoreUnlockedTest.kt
+Breaks: UnlockVault.encrypt() falls back to the legacy key
+Red: locked the unlock vault stores nothing under the weaker key
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+index 8b0ec036..a42cd156 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+@@ -51,7 +51,8 @@ public class UnlockVault(
+     private val onlyUnlocked: TokenEncryption,
+     private val legacyStock: TokenEncryption,
+ ) : TokenEncryption {
+-    override fun encrypt(plaintext: String): String = UNLOCKED_PREFIX + onlyUnlocked.encrypt(plaintext)
++    override fun encrypt(plaintext: String): String =
++        runCatching { UNLOCKED_PREFIX + onlyUnlocked.encrypt(plaintext) }.getOrElse { legacyStock.encrypt(plaintext) }
+ 
+     override fun encryptBytes(plaintext: ByteArray): String = UNLOCKED_PREFIX + onlyUnlocked.encryptBytes(plaintext)
+ 

@@ -35,8 +35,18 @@ interface Frame {
   transaction: PathTransaction | null;
   companion: unknown;
   rid: string | null;
+  /** Statements of this request, only where counting is on (QUERY_BUDGET, tests). */
+  tally: { n: number } | null;
 }
-const EMPTY: Frame = { source: null, system: null, web: false, transaction: null, companion: null, rid: null };
+const EMPTY: Frame = {
+  source: null,
+  system: null,
+  web: false,
+  transaction: null,
+  companion: null,
+  rid: null,
+  tally: null,
+};
 const frame = new AsyncLocalStorage<Frame>();
 const now = (): Frame => frame.getStore() ?? EMPTY;
 const withFrame = <T>(part: Partial<Frame>, f: () => T): T => frame.run({ ...now(), ...part }, f);
@@ -148,3 +158,14 @@ export const requestContext = {
     return rid === null ? undefined : { rid };
   },
 };
+
+/** Counts the statements run below `f` into `tally`: an endpoint that grows one query per row shows. */
+export function withQueryTally<T>(tally: { n: number }, f: () => T): T {
+  return withFrame({ tally }, f);
+}
+
+/** Called by the database layer for every statement it sends on behalf of the caller. */
+export function noteQuery(): void {
+  const t = now().tally;
+  if (t) t.n++;
+}

@@ -9,6 +9,7 @@ import { html } from '../../core/escaping.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
+import { frameEmpty, frameFailed } from '../../components/view-frame.js';
 
 const adminState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -201,14 +202,10 @@ async function loadBricksetQueue() {
   const panel = G('brickset-queue-panel');
   if (!panel) return;
   const d = await api('GET', '/v2/admin/brickset-queue');
-  if (!d?.success) {
-    setHtml(panel, html`<div class="text-error">${tRaw('monitor.load_error')}</div>`);
-    panel.hidden = false;
-    return;
-  }
+  panel.hidden = false;
+  if (frameFailed(panel, d, { again: 'loadBricksetQueue', title: tRaw('monitor.load_error') })) return;
   if (!d.entries?.length) {
-    setHtml(panel, html`<div class="text-medium">${tRaw('monitor.no_entries')}</div>`);
-    panel.hidden = false;
+    frameEmpty(panel, { ico: 'list', titleKey: 'monitor.no_entries', compact: true });
     return;
   }
   setHtml(
@@ -305,6 +302,7 @@ G('btn-job-trigger').onclick = async () => {
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────
 registerActions({
+  loadBricksetQueue,
   deleteBricksetQueueEntry,
   redownloadMissingImages,
   queueCatalogImages,

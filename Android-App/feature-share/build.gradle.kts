@@ -18,4 +18,6 @@ dependencies {
     implementation(project(":core-resources"))
 
     testImplementation(testFixtures(project(":core-state")))
+    // The compose rules with the accessibility checks (AccessibleCompose.kt).
+    testImplementation(testFixtures(project(":core-ui")))
 }

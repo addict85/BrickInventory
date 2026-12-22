@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultKeySpecTest.kt
+Breaks: generateVaultKey without setIsStrongBoxBacked(true)
+Red: both attempts carry the condition, StrongBox first
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+index aa0ce771..9a294264 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+@@ -157,7 +157,7 @@ internal class KeystoreTokenVault(
+  */
+ internal fun generateVaultKey(alias: String, onlyUnlocked: Boolean, generate: (KeyGenParameterSpec) -> SecretKey): SecretKey {
+     try {
+-        return generate(vaultSpec(alias, onlyUnlocked).setIsStrongBoxBacked(true).build())
++        return generate(vaultSpec(alias, onlyUnlocked).build())
+     } catch (_: ProviderException) {
+         // No chip: carry on without it.
+     }

@@ -1,0 +1,18 @@
+Counter-check A of Web-App/test/security/hsts.test.js
+Breaks: securityHeaders() sends HSTS without asking for TLS
+Red: without TLS no header
+Red: a raw header without a trusted proxy sets nothing
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index cced0c5d..362ffcb6 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -157,7 +157,7 @@ const securityHeaders =
+     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+ 
+     // req.secure: Express trusts X-Forwarded-Proto only from a trusted proxy.
+-    if (req.secure && hstsMaxAge !== 0) {
++    if (hstsMaxAge !== 0) {
+       res.setHeader(
+         'Strict-Transport-Security',
+         `max-age=${hstsMaxAge}${subdomains ? '; includeSubDomains' : ''}${preload ? '; preload' : ''}`,

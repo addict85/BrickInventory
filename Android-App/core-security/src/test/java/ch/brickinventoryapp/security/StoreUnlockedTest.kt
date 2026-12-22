@@ -18,8 +18,8 @@ import java.util.Base64
  * no new key is created, and a store reports „locked“ instead of „unreadable“ (otherwise it would delete it).
  * Re-encryption only ever happens under the unlock condition, never with a fallback.
  *
- * Counter-checks (kotlinc and JUnit locally):
- *   A  in hole() `if (vault.stale(wrapped)) wrapNew(…)` removed → red „ein Altbestand … kommt beim ersten Lesen unter den entsperrten …“
+ * Counter-checks:
+ *   A  in hole() `if (vault.stale(wrapped)) wrapNew(…)` removed → red „a legacy stock without condition goes under the unlocked one on first read …“
  *
  *   C  in StoreCipher.open() the key wrapped in runCatching again → red „gesperrt entsteht kein neuer Schluessel …“ (null instead of IOException)
  *   D  UnlockVault.encrypt() falls back to the legacy key again → red

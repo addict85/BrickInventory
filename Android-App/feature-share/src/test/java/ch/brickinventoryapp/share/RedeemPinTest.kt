@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +22,7 @@ import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.screens.RedeemScreen
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

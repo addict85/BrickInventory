@@ -5,10 +5,14 @@ import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.HoldingPart
 import ch.brickinventoryapp.contract.HoldingRequest
 import ch.brickinventoryapp.contract.PartColorRequest
+import ch.brickinventoryapp.contract.PartsResponse
 import ch.brickinventoryapp.contract.StorageDefaultRequest
 import ch.brickinventoryapp.contract.StorageNameRequest
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.data.repository.ListChanges
+import ch.brickinventoryapp.data.repository.WholeList
+import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.asFeature
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
@@ -18,6 +22,7 @@ import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.promised
+import ch.brickinventoryapp.data.repository.refreshByChanges
 import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.write
@@ -56,10 +61,10 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.serialized
-import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 
 /**
  * Parts, minifigures and colors — via Retrofit; the common fetch logic stands in Fetch.kt.
@@ -92,12 +97,25 @@ internal class PartsRepositoryImpl @Inject constructor(
     override fun observeManualParts(search: String?): Flow<Local<ManualPartView>> =
         store.observe(Slots.MANUAL_PARTS, FilterColumns(searchText = search?.ifBlank { null }))
 
+    /** With a held cursor one call for what changed; the pages of 500 only the first time or after a reset. */
     override suspend fun refreshParts(): Outcome<Unit> {
-        val parts = store.refreshTagged(Slots.PARTS, { r -> r.parts.map { it.asView() } }, { it.total }, retry) { page, tag ->
-            api.getParts(null, null, null, page, pageSize = 500, excludeManual = "1", tag = tag)
-        }
+        val parts = store.refreshByChanges(Slots.PARTS, retry, ::partsChangedSince, ::wholePartsList)
         if (parts is Outcome.Failure) return parts
         return refreshManualParts()
+    }
+
+    private suspend fun partsChangedSince(since: String): Outcome<ListChanges<PartView>> =
+        safeCall { api.getPartsChanges(since) }.mapData { r ->
+            ListChanges(r.reset, r.cursor, r.parts.map { it.asView() }, r.removed.map { Slots.partKey(it.blPartNumber, it.colorId) })
+        }
+
+    private suspend fun wholePartsList(): Outcome<WholeList<PartView>> {
+        var cursor: String? = null
+        val all = allPages({ r: PartsResponse -> r.parts.map { it.asView() } }, Slots.PARTS.key, { it.total }, retry) { page ->
+            safeCall { api.getParts(null, null, null, page, pageSize = 500, excludeManual = "1", changes = "1") }
+                .also { r -> if (page == 1 && r is Outcome.Success) cursor = r.data.changesCursor }
+        }
+        return all.mapData { WholeList(it, cursor) }
     }
 
     /** A list without pages: the total is the length of the response. */

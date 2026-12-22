@@ -89,7 +89,7 @@ public fun StepUpDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             )
         }
-        if (passkey != null) {
+        if (passkey != null && LocalPasskeysOnDevice.current) {
             OutlinedButton(
                 onClick = { passkey(CredentialManagerAsk(ctx)) },
                 enabled = !prompt.running,

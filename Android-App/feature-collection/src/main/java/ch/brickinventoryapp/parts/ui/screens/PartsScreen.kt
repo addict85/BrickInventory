@@ -68,6 +68,8 @@ import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.errorAction
+import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -167,6 +169,11 @@ internal fun PartsScreen(
             }
 
             OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
+            // One instance while its inputs stay: a new one per list change made every tile's click lambda new,
+            // and every visible tile recomposed for a single changed part.
+            val tiles = remember(uiState.state, imageLoader, onOpenDetail, actions) {
+                PartTiles(uiState.state, imageLoader, onOpenDetail, actions)
+            }
             PartsContent(
                 display,
                 partsState,
@@ -180,7 +187,7 @@ internal fun PartsScreen(
                 onAdd = { showAddDialog = true }
             ) {
                 PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
-                    PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
+                    PartsGrid(partsState, gridState, tiles)
                 }
             }
         }
@@ -238,7 +245,9 @@ private fun PartsContent(
     val stats = partsState.partsStats
     when (display) {
         LoadingIndicator.LOADS -> SkeletonRaster(ReadableColumns(PART_COLUMN), tileHeight = 164.dp, spacing = Spacing.small)
-        LoadingIndicator.ERROR -> StateHint { ErrorHint(errorText, onRefresh, (partsState.partsFetch as? Load.Failure)?.kind) }
+        LoadingIndicator.ERROR -> StateHint {
+            ErrorHint(errorText, onRefresh, partsState.partsFetch.errorKind, partsState.partsFetch.errorAction)
+        }
         LoadingIndicator.NO_HITS -> {
             // The key figures mean the whole collection; without a hit, the way back remains.
             if (stats != null) Box(Modifier.padding(Spacing.medium)) { PartsMetrics(stats) }
@@ -305,12 +314,9 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         // Manually entered parts as a grid section instead of in a FlowRow above the grid:
         // this way everything scrolls as one list, not just the set part.
         if (manualParts.isNotEmpty()) manualPartsSection(manualParts, tiles, setsFollow = parts.isNotEmpty())
-        // In the table view every row takes the whole width (span =
-        // maxLineSpan). The same grid container, otherwise scroll position
-        // and the manual section would need maintaining twice. The manual
-        // entries stay tiles in both views, as in the web app
-        // (#manual-parts-list is not tied to parts-view).
-        // contentType: a scrolled-out tile is reused only for a tile, never for a header or a table row.
+        // A table row spans the grid (maxLineSpan) in the same container, so scroll position and the manual
+        // section exist once; the manual entries stay tiles, as in the web app. contentType: a scrolled-out
+        // tile is reused only for a tile, never for a header or a table row.
         items(
             parts,
             key = { "${it.partNumber}-${it.colorId}" },

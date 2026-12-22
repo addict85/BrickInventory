@@ -35,11 +35,16 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Only to see whether an authenticator app exists (second factor, SettingsAccount.kt);
-         otherwise the secret is offered for copying. -->
+         otherwise the secret is offered for copying. And whether a document provider takes the
+         recovery codes as a file; only without one is sharing offered (rememberCodesExport). -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="otpauth" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.CREATE_DOCUMENT" />
+            <data android:mimeType="text/plain" />
         </intent>
     </queries>
 
@@ -62,30 +67,6 @@
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config">
 
-        <!--
-          ML Kit is unbundled: the models live in Play services, so the app ships no
-          libbarhopper_v3.so, the one native library not 16-KB aligned (INVARIANTS.md), and no
-          text model of its own. This entry downloads both modules at install time; otherwise the
-          first scan or text recognition needs a network.
-        -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode,ocr" />
-
-        <!--
-          ML Kit reports usage data through datatransport ("cct" backend); without the backend it
-          drops them and scanning keeps working. Lint cannot see the class (MissingClass);
-          tools/manifest-check.py checks the finished APK for a leftover backend.
-        -->
-        <service
-            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
-            tools:ignore="MissingClass"
-            tools:node="merge">
-            <meta-data
-                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
-                tools:node="remove" />
-        </service>
-
         <!-- Without FOREGROUND_SERVICE this WorkManager service could never start (see above). -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
@@ -106,16 +87,6 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
-
-        <!--
-          Exported library components the app does not need, and each is attack surface
-          (tools/manifest-check.py): Google Sign-in's revocation service (passkeys only). The
-          profile installer's receiver goes in src/release: the benchmark builds need it.
-        -->
-        <service
-            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
-            tools:node="remove"
-            tools:ignore="MissingClass" />
 
         <!--
           taskAffinity="": a foreign activity claiming this package's affinity cannot slip into the

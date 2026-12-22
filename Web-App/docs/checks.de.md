@@ -50,8 +50,10 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-test-strictness.js` | `npm run typecheck:tests` | Tests mit `strictNullChecks` und `noImplicitAny`, ausser den alten Dateien in `test/strictness-exceptions.json`; die Liste wird nur kürzer | ein neuer Test mit untypisiertem Parameter |
 | `scripts/checks/check-compat.js` | `npm run lint` | jeder Ausweichweg für eine frühere Fassung steht mit `removeAfter` in `compat.json` und ist noch nicht fällig | `package.json` auf 2.0.0, solange `compat: role-beides` im Code steht |
 | `scripts/checks/check-renamed-variables.js` | `npm run lint` | die alten Variablennamen in `compose.yaml` (`${NEU:-${ALT}}`) und `scripts/ops` (`setting NEU ALT`) sind genau die aus `variables` von `env-renamed-variables` in `compat.json`, die auch der Server liest | ein neues `${X_DIR:-${X_ORDNER}}` in `compose.yaml` ohne Eintrag → lint rot |
+| `scripts/checks/check-licenses.js` | `npm run lint` | jedes ausgelieferte npm-Paket (Produktionsabhängigkeiten, `license` aus `node_modules`) und jede Datei unter `public/vendor` steht unter einer Lizenz der Positivliste in `licenses.json`, verträglich mit AGPL-3.0-or-later; der Bau schreibt dieselbe Liste für den Dialog „Open-Source-Lizenzen“ | ein Produktionspaket unter GPL-2.0-only → lint rot (`test/ops/check-licenses.test.js`) |
 | `scripts/checks/check-system-frames.js` | `npm run lint` | jeder Aufruf von `asSystem`, `inSystemContext` und `inSystemFrame` (Zeilenschutz aufgehoben) steht mit Begründung in `scripts/checks/system-frames.json` | ein neues `asSystem(db, '…', accounts.foo)` ohne Eintrag → lint rot |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
+| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | Gegenproben als Patches unter `test-counterchecks/`: neue und geänderte Tests haben einen, jeder Patch passt und macht seinen Test rot (Ablauf in `CONTRIBUTING.md`) | ein geänderter Test ohne `test-counterchecks/<Pfad>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
@@ -65,7 +67,13 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
 | **Leistung** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht (auch mit Teilen und Figuren), Wertkurve und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
-| `lighthouserc.json`, `../.github/scripts/lighthouse.sh` | CI (`lighthouse.yml`) | angemeldet gegen die Demo: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für Galerie, Finanzen und Setdetail | ein Galeriebild ohne feste Grösse (CLS) |
+| `scripts/ops/loadtest.js --concurrent`, `loadtest-budget.json` (`concurrent`) | CI (`web-ci.yml`, Job `load-concurrent`, Pflicht über `test`) | 50 gleichzeitige Nutzer: Listen p95 < 150 ms, keine Fehler, Event-Loop-Verzögerung p99 < 50 ms, auch während des Katalog-Imports | eine Liste, die unter Last eine Verbindung pro Zeile nimmt |
+| `test/db/query-budget-db.test.js` (`X-Query-Count`, `QUERY_BUDGET`) | `npm test` | Anweisungen je Lese-Endpunkt wachsen nicht mit der Sammlung, höchstens 40 | eine Abfrage je Zeile (N+1) |
+| `test/db/explain-gate-db.test.js` | `npm test` | kein Seq Scan auf Tabellen pro Konto in den Plänen der Haupt-Lesezugriffe (200 Konten, nach `ANALYZE`) | ein fehlender Index auf `user_id` |
+| `test/collection/csv-import-budget-db.test.js` | `npm test` | Katalog-Import: Dauer anteilig unter 60 s, Spitzen-RSS unter 300 MB | `INSERT` zu 50 Zeilen statt Blöcken |
+| `lighthouserc.json`, `lighthouserc.mobile.json`, `../.github/scripts/lighthouse.sh` | CI (`web-ci.yml`, Job `lighthouse`, Pflicht über `test`) | angemeldet gegen die Demo (21 000 Teile), alle Hauptansichten: Desktop LCP < 1,2 s; Handy mit Drosselung LCP < 2,0 s; beide CLS < 0,02, TBT < 100 ms, Barrierefreiheit 100 | ein Galeriebild ohne feste Grösse (CLS) |
+| `stryker.config.json` (`npm run mutation`) | CI (`web-mutation.yml`, nächtlich) | Mutationsscore ≥ 80 % in `src/finances`, `src/parts`, `src/sets` | ein Vergleich `<`, dessen `<=` kein Test bemerkt |
+| `web-ci.yml`, Schritt „Laufzeit der Suite“ | CI (Job `test`) | die volle Suite (langsamster Teil) unter 15 Minuten | eine Testdatei, die einen Teil über die Grenze schiebt |
 | **Typen** | | | |
 | `tsconfig.json` | `npm run typecheck` | Server streng | ein unbenutzter Parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | Oberfläche über JSDoc (`checkJs`), streng | ein falscher Feldname aus `contract.d.ts` |
@@ -92,6 +100,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-counter-checks.js` | prüft, dass Testnamen im Testkopf als Test existieren (dateiübergreifend) |
 | `check-deprecated.js` | kennt die als veraltet markierten Vertragsfelder; tsc meldet `@deprecated` nicht als Fehler |
 | `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
+| `check-licenses.js` | liest die Lizenzfelder aller ausgelieferten Pakete; Biome und knip kennen keine Lizenzen |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |
 | `check-security-doc.js` | vergleicht Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` mit dem Code |

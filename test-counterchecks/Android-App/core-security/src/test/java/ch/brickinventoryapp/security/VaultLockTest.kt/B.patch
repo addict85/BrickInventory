@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultLockTest.kt
+Breaks: openWithRetry() tries only once
+Red: a temporary error is retried once
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+index 8b0ec036..8783b853 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+@@ -116,7 +116,7 @@ internal fun vaultErrorPermanent(e: Throwable): Boolean = when (e) {
+ 
+ /** One attempt and, on a temporary error, exactly one second one. */
+ internal fun openWithRetry(attempt: () -> String?): VaultFinding {
+-    repeat(2) {
++    repeat(1) {
+         catchUnlessCancelled { attempt() }
+             .onSuccess { return it?.let { VaultFinding.Readable(it) } ?: VaultFinding.Gone }
+             .onFailure { if (vaultErrorPermanent(it)) return VaultFinding.Gone }

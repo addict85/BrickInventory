@@ -1,8 +1,9 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
-import { errorText, type Language } from '../infra/errorTexts';
+import { errorText, failDomain, type Language } from '../infra/errorTexts';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
  * and treats the following field as a formula again. Also after whitespace and in
@@ -198,7 +199,13 @@ export async function csvRowsFromRequest(text: string): Promise<{
   cleaned: CsvRow[];
   skipped: number[];
 }> {
-  const read = await csvReadIn(text);
+  let read: Awaited<ReturnType<typeof csvReadIn>>;
+  try {
+    read = await csvReadIn(text);
+  } catch (e) {
+    // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
+    failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
+  }
   return {
     records: read.records,
     // The apostrophe before formula characters is set by the own export; it is removed here.
@@ -236,3 +243,19 @@ export function csvImportReport(d: {
   };
 }
 export type CsvImportReport = ReturnType<typeof csvImportReport>;
+
+/** The rows of a CSV file as arrays of text, read as a stream: a catalog file of a hundred megabytes never sits
+ * in memory whole, and a quoted field may span lines. `onBytes` counts what was read, for a progress figure. */
+export async function* csvFileRows(file: string, onBytes?: (n: number) => void): AsyncGenerator<string[]> {
+  const input = fs.createReadStream(file, { highWaterMark: 64 * 1024 });
+  const parser = parse({
+    bom: true,
+    relax_column_count: true,
+    skip_empty_lines: true,
+    skip_records_with_empty_values: true,
+  });
+  input.on('error', e => parser.destroy(e));
+  if (onBytes) input.on('data', d => onBytes(Buffer.byteLength(d)));
+  input.pipe(parser);
+  for await (const record of parser) yield record as string[];
+}

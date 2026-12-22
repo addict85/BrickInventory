@@ -25,6 +25,7 @@ import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.auth.StrictMode
@@ -42,12 +43,17 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
 import ch.brickinventoryapp.ui.components.LocalAppVersion
+import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.components.PrivacyShield
+import ch.brickinventoryapp.ui.screens.FrameReaders
+import ch.brickinventoryapp.ui.screens.LocalFrameReaders
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.appearance
 import ch.brickinventoryapp.uiauth.AppLockScreen
 import ch.brickinventoryapp.uiauth.AppOverviewProtection
+import ch.brickinventoryapp.uiauth.AppPinLockScreen
 import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uiauth.LocalAppPin
 import ch.brickinventoryapp.uiauth.LocalStrictMode
 import ch.brickinventoryapp.uiauth.StrictModeOffer
 import ch.brickinventoryapp.uiauth.WithoutLockWarning
@@ -91,6 +97,9 @@ class MainActivity : OnlyLauncherStart() {
     /** Settings' switch for the strict lock (StrictLock): data key behind the fingerprint too. */
     @Inject lateinit var strictMode: StrictMode
 
+    /** The app PIN for devices without a screen lock (AppPin): data key behind a PIN too. */
+    @Inject lateinit var appPin: AppPinMode
+
     /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var linkInbox: LinkInbox
 
@@ -105,6 +114,9 @@ class MainActivity : OnlyLauncherStart() {
 
     /** A share link's token waits here for its code step, not in the route. */
     @Inject lateinit var shareLinks: ShareLinks
+
+    /** The scanners' engine of this distribution (app/src/<distribution>/…/DistributionModule.kt). */
+    @Inject lateinit var frameReaders: FrameReaders
 
     /**
      * A notification, link or shortcut while the app is already running (singleTop). The
@@ -168,11 +180,16 @@ class MainActivity : OnlyLauncherStart() {
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,
                     LocalStrictMode provides strictMode,
+                    LocalAppPin provides appPin,
+                    LocalFrameReaders provides frameReaders,
+                    LocalPasskeysOnDevice provides passkeysOnDevice(BuildConfig.DISTRIBUTION, android.os.Build.VERSION.SDK_INT),
                 ) {
                     KeyboardWithoutLearn {
                         // App-wide: voucher number and PIN, passwords, codes and
                         // invitations; the keyboard therefore does not learn set names either.
-                        val locked by appLock.locked.collectAsStateWithLifecycle()
+                        val appLocked by appLock.locked.collectAsStateWithLifecycle()
+                        val pinLocked by appPin.locked.collectAsStateWithLifecycle()
+                        val locked = appLocked || pinLocked
                         // Once: a new object on every recomposition of the gate would recompose the whole route.
                         val state = remember { activityState() }
                         val session by vm.sessionGeneration.collectAsStateWithLifecycle()
@@ -185,7 +202,9 @@ class MainActivity : OnlyLauncherStart() {
                             AccountForms()
                             TrustDialogs()
                         }
-                        if (locked) {
+                        if (pinLocked) {
+                            AppPinLockScreen(appPin)
+                        } else if (appLocked) {
                             AppLockScreen {
                                 val texts = appLanguage.localizedContext(this@MainActivity)
                                 unlockWithDevicesLock(

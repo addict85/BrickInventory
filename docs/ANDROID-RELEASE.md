@@ -12,12 +12,14 @@ variable `ANDROID_UPLOAD_ZERT_SHA256`, the artefact `bundle-signiert` and job na
 *Bundle signieren* (sign bundle), *Bundle und APK prüfen* (check bundle and APK) and
 *Übergabe an das Signieren* (hand-over to signing).
 
-**Distribution: Google Play only** (owner's decision of 17 Dec 2026). Play signs the
-delivered app with the app signing key (Play App Signing); the CI signs the
-bundle **only** with the upload key (step 6) and delivers it via the Android Publisher
-API (step 7). No APK is signed or published on GitHub; the
-GitHub release of a tag is only an entry (version, commit, checksum of the
-bundle) **without an attachment**. The app signing key never lies with GitHub: the server trusts
+**Distribution: Google Play and the free version.** Play signs the delivered app with the
+app signing key (Play App Signing); the CI signs the bundle **only** with the
+upload key (step 6) and delivers it via the Android Publisher API (step 7). In addition
+`android-release.yml` builds the **free version** without Google services from the same commit
+(`-Pdistribution=foss`), signs it with a **separate** key (`FOSS_*` in `release`, never the
+upload key), attests it (`android-foss-attestation.yml`) and attaches it as the **only
+file** to the GitHub release of the tag. Setup and procedure: `docs/RELEASING.md`;
+rebuilding: `docs/REPRODUCIBLE-BUILDS.md`. The app signing key never lies with GitHub: the server trusts
 this signature via the key attestation of the step-up protection; whoever captured it in GitHub
 could sign updates that servers and devices accept. The app does not install updates itself.
 Reasoning behind the security decisions: `docs/SECURITY-DESIGN.md`, “Android: resilience”.
@@ -145,7 +147,9 @@ them under *Settings → Environments* and configures them like this:
    signing run warns (“Selbstfreigabe”, self-approval) but signs after approval.
 6. *Allow administrators to bypass configured protection rules*: **off**.
 7. Under *Environment secrets* there are exactly `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`,
-   `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (step 6), `REGELN_LESETOKEN` (step 5) and
+   `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (step 6), `FOSS_KEYSTORE_BASE64`,
+   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD` (free version,
+   `docs/RELEASING.md`), `REGELN_LESETOKEN` (step 5) and
    `PLAY_SERVICE_ACCOUNT_JSON` (step 7). **Delete** others (`KEYSTORE_*`, `KEY_*`,
    `BESCHREIBUNG_SCHLUESSEL`); the workflow does not read them.
 8. *Environment variables* (optional): `ANDROID_UPLOAD_ZERT_SHA256` (step 6), `PLAY_TRACK`
@@ -156,7 +160,8 @@ them under *Settings → Environments* and configures them like this:
 *Settings → Rules → Rulesets → New ruleset → New tag ruleset*
 
 1. Name: `Android-Etiketten`, *Enforcement status*: **Active**.
-2. *Target tags → Add target → Include by pattern*: `android-v*` and `apk-neuste`
+2. *Target tags → Add target → Include by pattern*: `android-v*` and `apk-neuste`, plus `v*` for
+   the releases of the web app (`docs/RELEASING.md`)
    (`signiert-*` is no longer needed).
 3. *Bypass list*: only the role **Repository admin** (whoever publishes versions), no
    other actor. Without it nobody could create a tag; every further entry

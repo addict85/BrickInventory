@@ -9,6 +9,7 @@ import { setOpenSet } from '../core/state-store.js';
 import { scopeQuery, LOCATION_VIEWS, locationMode, setLocationMode } from './account-filter.js';
 import { tRaw } from '../../i18n.js';
 import { viewState } from '../core/view-state.js';
+import { subscribe } from '../core/events.js';
 
 /**
  * Save a set's storage location when the field is left, like the quantity next to it: a location is
@@ -45,6 +46,8 @@ const detailFieldsState = viewState(() => ({
   locations: [],
   /** The accounts whose storage locations are up for choice when capturing; set by loading the household. @type {number[]} */
   stockAccounts: [],
+  /** The places in use, for the filter of a view mounted later. @type {import('../../../frontend-types/contract').Storage[] | null} */
+  used: null,
 }));
 
 /**
@@ -181,8 +184,16 @@ export async function loadLocations(accounts) {
       );
     setLocationStock(names);
   }
-  if (used?.success) initStorageSelects(used.locations || []);
+  if (used?.success) {
+    detailFieldsState.used = used.locations || [];
+    initStorageSelects(detailFieldsState.used);
+  }
 }
+
+// A view mounted after the places arrived gets the same filter as the views before it.
+subscribe('templateMounted', () => {
+  if (detailFieldsState.used) initStorageSelects(detailFieldsState.used);
+});
 
 /**
  * For one copy "−" would delete; the button stays reachable and says where that is done.

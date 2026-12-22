@@ -20,10 +20,10 @@ import {
 
 export { secretsFromFiles } from './configEnvironment';
 export {
+  confirmedExceptions,
   databaseConnection,
   sessionSecretRule,
   startBans,
-  startWarnings,
   systemConnection,
   systemWebConnection,
 } from './configChecks';
@@ -103,6 +103,9 @@ export interface AppConfig {
   imageUserAgent: string | null;
   imageCacheMaxMb: number;
   imageFetchesPerMinute: number;
+  /** Off: no request to LEGO's own hosts (gift card balance, instruction PDFs); the operator's choice
+   * when the lookup or the downloads are not wanted (docs/THIRD-PARTY-DATA.md). */
+  legoComRequests: boolean;
   csvRowDeadlineMs: number;
   barcodeBudgetMs: number;
   jobParallel: number;
@@ -114,9 +117,13 @@ export interface AppConfig {
   behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
+  /** Name the statement count of each API response in X-Query-Count (src/http/queryTally.ts); on in tests. */
+  queryBudget: boolean;
   /** Share of responses (0–1) checked against the contract in operation; a deviation is only
    * logged and counted (contract_response_mismatch_total), the response stays as it is. */
   contractSampleRate: number;
+  /** SPKI SHA-256 (Base64) of the next TLS keys; the Android app accepts them silently once announced. */
+  tlsNextSpki: string[];
   /** SHA-256 of the app's signing certificates, 64 hex characters in upper case. */
   androidCertificates: string[];
   androidPackage: string;
@@ -128,9 +135,6 @@ export interface AppConfig {
    * (src/devices/requestProof.ts); null (`off`) keeps unbound families working. Without a value:
    * REQUEST_PROOF_DEFAULT_DAY, except under NODE_ENV=test. */
   requestProofRequiredFrom: Date | null;
-  /** From this day app tokens, too, need the step-up to empty the trash or clear the collection
-   * (routes/api/trash.ts); null (`off`) leaves them with the login. */
-  appDeletionStepUpFrom: Date | null;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
   attestationPatchAtLeast: number | null;
@@ -160,9 +164,18 @@ export class ConfigError extends Error {
 }
 
 /** No longer read: still set in an .env or an own compose file, startup names them instead of ignoring them.
- * The pool timings became constants in db/database.ts (1.0.0); no installation had a reason to tune them. */
+ * The pool timings became constants in db/database.ts (1.0.0); no installation had a reason to tune them.
+ * APP_DELETION_STEP_UP_FROM: final deletions always need the step-up (`off` is a start ban, configChecks.ts). */
 // compat: stale-variables
-const STALE = ['WEB_WORKERS', 'PG_POOL_MIN', 'PG_IDLE_MS', 'PG_CONN_MS', 'PG_IDLE_TX_MS', 'PG_LOCK_MS'] as const;
+const STALE = [
+  'WEB_WORKERS',
+  'PG_POOL_MIN',
+  'PG_IDLE_MS',
+  'PG_CONN_MS',
+  'PG_IDLE_TX_MS',
+  'PG_LOCK_MS',
+  'APP_DELETION_STEP_UP_FROM',
+] as const;
 
 const percent = z
   .string()
@@ -194,6 +207,17 @@ const androidCertificates = z
       c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not a SHA-256 fingerprint (64 hex characters)` });
   })
   .transform(list => [...new Set(list.map(fingerprint))]);
+
+/** At most four keys: the next one and a reserve; the app ignores a longer header as a whole. */
+const spkiList = z
+  .string()
+  .transform(raw => [...new Set(raw.split(/[\s,;]+/).filter(Boolean))])
+  .superRefine((list, c) => {
+    const wrong = list.filter(v => !/^[A-Za-z0-9+/]{43}=$/.test(v) || Buffer.from(v, 'base64').length !== 32);
+    if (wrong.length)
+      c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not an SPKI SHA-256 in Base64 (44 characters)` });
+    if (list.length > 4) c.addIssue({ code: 'custom', message: 'at most 4 keys' });
+  });
 
 const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');
 const patchMonth = z
@@ -228,10 +252,8 @@ const isoDay = z
   .transform(v => new Date(`${v}T00:00:00Z`))
   .refine(d => !Number.isNaN(d.getTime()), 'is not a date YYYY-MM-DD');
 
-/** A day, or `off` for a deliberate "never" that startWarnings() reports. */
+/** A day, or `off` for a deliberate "never" that startBans() refuses unless confirmed. */
 const dayOrOff = z.union([z.literal('off').transform(() => null), isoDay]);
-/** Apps up to android-v2026.12.10.3 cannot answer the step-up of a mass deletion; by then they are updated. */
-const APP_DELETION_STEP_UP_DEFAULT = new Date('2027-03-01T00:00:00Z');
 
 /** Safe enough to be inserted into a connection option. */
 function timeZoneValid(name: string): boolean {
@@ -335,6 +357,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     imageUserAgent: text('IMG_USER_AGENT'),
     imageCacheMaxMb: readVariable(env, 'IMAGE_CACHE_MAX_MB', positive, 2048, f),
     imageFetchesPerMinute: int('IMAGE_FETCHES_PER_MINUTE', 1200, 1, 100_000),
+    legoComRequests: readVariable(env, 'LEGO_COM_REQUESTS', flag, true, f),
     csvRowDeadlineMs: int('CSV_ROW_DEADLINE_MS', 120_000, 1, 86_400_000),
     barcodeBudgetMs: int('BARCODE_BUDGET_MS', 8000, 1, 60_000),
     jobParallel: int('JOB_PARALLEL', DEFAULT.jobParallel, 1, 64),
@@ -343,7 +366,9 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     caCertificate: text('CA_CERTIFICATE'),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
+    queryBudget: env.QUERY_BUDGET?.trim() === '1' || (nodeEnv === 'test' && env.QUERY_BUDGET?.trim() !== '0'),
     contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
+    tlsNextSpki: readVariable(env, 'TLS_NEXT_SPKI', spkiList, [], f),
     androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
@@ -355,7 +380,6 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
       nodeEnv === 'test' ? null : new Date(`${REQUEST_PROOF_DEFAULT_DAY}T00:00:00Z`),
       f,
     ),
-    appDeletionStepUpFrom: readVariable(env, 'APP_DELETION_STEP_UP_FROM', dayOrOff, APP_DELETION_STEP_UP_DEFAULT, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };

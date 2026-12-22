@@ -52,6 +52,7 @@ export function buildApiRouter(
     | 'sets'
     | 'setCsvImport'
     | 'setPrices'
+    | 'setChanges'
     | 'parts'
     | 'minifigs'
     | 'wanted'

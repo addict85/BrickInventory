@@ -172,6 +172,8 @@ export const IT: Record<keyof typeof DE, string> = {
   field_too_high: '{field} è inverosimilmente alto',
   field_not_boolean: '{field} deve essere true o false',
   no_import_running: 'Nessuna importazione in corso',
+  csv_import_undo_unavailable:
+    'Questa importazione non può più essere annullata: è più vecchia di 30 minuti, un’importazione più recente l’ha sostituita o è già stata annullata.',
   import_undo_unavailable:
     'Questa importazione non può più essere annullata: è più vecchia di 24 ore, è ancora in corso o è già stata annullata.',
   pdf_not_ready: 'Il PDF non è ancora pronto',
@@ -213,6 +215,7 @@ export const IT: Record<keyof typeof DE, string> = {
   balance_interval: 'Al massimo una carta viene consultata ogni {seconds} secondi. Attendi ancora {wait} secondi.',
   balance_bot_protection:
     'LEGO ha rifiutato la richiesta (protezione anti-bot). La consultazione è sospesa per altri {min} minuti.',
+  balance_lookup_off: 'La consultazione del saldo presso LEGO è disattivata su questo server.',
   balance_failed: 'Non è stato possibile consultare il saldo: {reason}',
   balance_country_invalid: 'Il paese della carta configurato è sconosciuto. Scegline uno in Menu → Buoni.',
   wanted_number_unknown: 'Per questo numero BrickLink non è noto alcun numero Rebrickable',

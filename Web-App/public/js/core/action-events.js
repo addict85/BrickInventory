@@ -32,6 +32,7 @@ export const ACTION_EVENTS = {
     'saveRegEnabled',
     'setCatFilter',
     'setColorFilter',
+    'jumpInParts',
     'setLangFromEl',
     'setDark',
     'setOwnDesign',

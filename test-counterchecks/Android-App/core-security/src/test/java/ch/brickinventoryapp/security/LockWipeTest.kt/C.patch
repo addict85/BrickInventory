@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/LockWipeTest.kt
+Breaks: LockWipe.wipe() stops at the first failing holder
+Red: one failing holder does not keep the others in memory
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/util/LockWipe.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/util/LockWipe.kt
+index 383785ff..39e44b71 100644
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/util/LockWipe.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/util/LockWipe.kt
+@@ -22,7 +22,7 @@ public class LockWipe @Inject constructor() {
+ 
+     // One failing holder must not keep the others' secrets in memory; the failure itself only
+     // means that holder reloads lazily, so there is nothing to report.
+-    public fun wipe(): Unit = holders.forEach { h -> catchUnlessCancelled { h.wipe() } }
++    public fun wipe(): Unit = holders.forEach { h -> h.wipe() }
+ 
+     public fun restore(): Unit = holders.forEach { h -> catchUnlessCancelled { h.restore() } }
+ }

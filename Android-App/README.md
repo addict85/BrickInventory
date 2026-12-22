@@ -113,9 +113,13 @@ Signed-in devices are managed in the web app under Account & settings → Device
 
 ## Release
 
-The app is distributed **only through Google Play**: a tag `android-v…` on `main` builds the
-app bundle, the CI signs it with the upload key and delivers it to Play; Play signs
-with the app signing key. No APK is published. Locally
+The app is distributed **via Google Play** and as a **free version** without Google services: a
+tag `android-v…` on `main` builds the app bundle, the CI signs it with the upload key and
+delivers it to Play; Play signs with the app signing key. From the same commit,
+`-Pdistribution=foss` (build-logic, `Distribution.kt`: ZXing instead of ML Kit, no passkey provider
+from Play, own `gradle-foss.lockfile`) produces the APK attached to the GitHub release, signed with its own
+key ([../docs/RELEASING.md](../docs/RELEASING.md),
+[../docs/REPRODUCIBLE-BUILDS.md](../docs/REPRODUCIBLE-BUILDS.md)). Locally
 `assembleRelease` signs with your own values (`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`,
 `BRICK_KEY_ALIAS`, `BRICK_KEY_PASSWORD`) — only for your own devices, not as a second distribution channel.
 Everything else: [../docs/ANDROID-RELEASE.md](../docs/ANDROID-RELEASE.md).

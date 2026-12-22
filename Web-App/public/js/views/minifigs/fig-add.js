@@ -1,7 +1,8 @@
 // Capture a minifigure by hand: the form in the minifigs tab and the CSV import with its template.
 // The tab reloads on 'figsChanged'.
 import { registerActions } from '../../core/registry.js';
-import { closeCapture, uploadCsv } from '../../components/components.js';
+import { closeCapture, registerCapture } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { t, tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { G, setTone } from '../../generic/dom.js';
@@ -9,9 +10,17 @@ import { amountFromField, quantityFromField, purchaseDateValid } from '../../gen
 import { toast } from '../../generic/messages.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { csvImportStatus, priceOriginHint } from '../../components/manual-items.js';
-import { emit } from '../../core/events.js';
+import { emit, subscribe } from '../../core/events.js';
+import { mountView } from '../../generic/templates.js';
+import addFigTemplate from '../../../../views/minifigs/add-fig.html';
 
-G('btn-add-fig')?.addEventListener('click', async () => {
+registerCapture('fig', () => mountView(addFigTemplate));
+// The dialog joins the page with its first opening; its controls are bound then.
+subscribe('templateMounted', id => {
+  if (id === 'add-fig-modal') G('btn-add-fig')?.addEventListener('click', addFromDialog);
+});
+
+async function addFromDialog() {
   const num = G('af-num-inline')?.value.trim();
   const res = G('af-inline-result');
   if (!num) {
@@ -68,13 +77,14 @@ G('btn-add-fig')?.addEventListener('click', async () => {
     setTone(res, 'error');
     res.textContent = d.error || tRaw('settings.error');
   }
-});
+}
 
 async function importFigsCsv() {
   const d = await uploadCsv({
     field: 'fig-csv-file',
     path: '/v2/minifigs/import/csv',
     show: l => csvImportStatus('fig-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
+    after: () => emit('figsChanged'),
   });
   if (d) emit('figsChanged');
 }

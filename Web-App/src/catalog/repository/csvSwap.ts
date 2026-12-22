@@ -37,13 +37,22 @@ export async function lockTable(tx: DbInterface, table: string): Promise<void> {
   await tx.run('SELECT pg_advisory_xact_lock($1, $2)', [LOCKS.CSV_IMPORT, lockKey(table)]);
 }
 
-/** With keys (ON CONFLICT needs them), without CHECKs (checked on swap, after the
- * target table's triggers), temporary (the runtime role may not create anything in public). */
-export async function createShadow(tx: DbInterface, table: CsvTable, shadow: string): Promise<void> {
+/** rb_sets is reconciled row by row (syncSets), because accounts and set_catalog point at it: its shadow is
+ * temporary, with keys (ON CONFLICT needs them) and without CHECKs (checked on the upsert, after the target
+ * table's triggers). The runtime role may not create anything in public. */
+export async function createTempShadow(tx: DbInterface, table: CsvTable, shadow: string): Promise<void> {
   await tx.exec(`DROP TABLE IF EXISTS pg_temp.${shadow}`);
   await tx.exec(
     `CREATE TEMP TABLE ${shadow} (LIKE ${onlyCsvTable(table)} INCLUDING ALL EXCLUDING CONSTRAINTS) ON COMMIT DROP`,
   );
+}
+
+/** Every other table is loaded into a full copy in public (owner function, migration 0262) and swapped by
+ * renaming: no second pass over a million rows, and the table keeps rights, policies and index names. */
+export async function createSwapShadow(tx: DbInterface, table: CsvTable): Promise<string> {
+  const row = await tx.get<{ shadow: string }>('SELECT catalog_swap_prepare($1) AS shadow', [onlyCsvTable(table)]);
+  if (!row?.shadow) throw new Error(`catalog_swap_prepare(${table}) returned no table`);
+  return row.shadow;
 }
 
 /** Key columns: a duplicate row in the CSV overwrites the earlier one; 'ignore' keeps it. */
@@ -56,26 +65,30 @@ function onConflict(columns: string[], k: Conflict | undefined): string {
   return `ON CONFLICT (${k.join(',')}) DO UPDATE SET ${rest.join(',')}`;
 }
 
-/** Throws on a rejected chunk, which aborts the whole import. */
-export async function addBlockOne(
+/** The SQL array type of a column's values, for unnest(). */
+export type ColumnType = 'int' | 'text' | 'bool';
+
+/** One statement per block whatever its size: one array parameter per column instead of one parameter per
+ * value, which caps a VALUES list at 65535 values. Throws on a rejected block, which aborts the whole import. */
+export async function addBlock(
   tx: DbInterface,
   shadow: string,
   columns: string[],
+  types: ColumnType[],
   block: unknown[][],
   conflict?: Conflict,
 ): Promise<void> {
-  const n = columns.length;
-  const slot = block.map((_, j) => '(' + columns.map((_, k) => `$${j * n + k + 1}`).join(',') + ')').join(',');
+  const arrays = columns.map((_, i) => block.map(row => row[i]));
+  const unnest = types.map((t, i) => `$${i + 1}::${t}[]`).join(',');
   await tx.run(
-    `INSERT INTO ${shadow} (${columns.join(',')}) VALUES ${slot} ${onConflict(columns, conflict)}`,
-    block.flat(),
+    `INSERT INTO ${shadow} (${columns.join(',')}) SELECT * FROM unnest(${unnest}) ${onConflict(columns, conflict)}`,
+    arrays,
   );
 }
 
-export async function swap(tx: DbInterface, table: CsvTable, shadow: string, columns: string[]): Promise<void> {
-  const target = onlyCsvTable(table);
-  await tx.run(`DELETE FROM ${target}`);
-  await tx.run(`INSERT INTO ${target} (${columns.join(',')}) SELECT ${columns.join(',')} FROM ${shadow}`);
+/** The loaded copy replaces the table; everything else about the table stays (catalog_swap_finish). */
+export async function swap(tx: DbInterface, table: CsvTable): Promise<void> {
+  await tx.run('SELECT catalog_swap_finish($1)', [onlyCsvTable(table)]);
 }
 
 /** rb_sets mirrors the dump: insert, update, remove. Only a set to which

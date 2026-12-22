@@ -137,7 +137,7 @@ class TestApp(
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
             // More asks whether the device holds received shares; the sample device holds none.
-            put { ReceivedViewModel(NoShares) }
+            put { ReceivedViewModel(NoShares, t.deletions) }
             put<TrashViewModel> {
                 t.track(
                     TrashViewModel(

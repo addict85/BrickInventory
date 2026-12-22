@@ -84,5 +84,10 @@ public fun AppLockChoice(lock: AppLock) {
                 enabled = possible || on,
             )
         }
+        // The PIN stands in for the missing screen lock; with one, the strict lock above protects better.
+        LocalAppPin.current?.let { pin ->
+            val pinOn by pin.enabled.collectAsStateWithLifecycle()
+            if (!possible || pinOn) AppPinChoice(pin)
+        }
     }
 }

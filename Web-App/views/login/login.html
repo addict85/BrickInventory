@@ -19,8 +19,8 @@
       <p class="login-hint login-warning" id="login-without-https" data-i18n="auth.without_https" hidden>Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.</p>
       <!-- A FORM so password managers offer saving and filling: … -->
       <form class="sform" data-submit="btn-login" novalidate>
-        <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" /></div>
-        <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+        <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" aria-required="true" data-required-message="login.user_empty" /></div>
+        <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" aria-required="true" data-required-message="login.password_empty" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div class="fg" id="lc-row" hidden><label for="lc" data-i18n="login.code">Code aus der Authenticator-App (optional)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes</div>
           <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="submit" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
@@ -38,6 +38,7 @@
         <button type="button" class="btn bs btn-sm" id="btn-setup-check" hidden aria-describedby="setup-check-hint" data-click="checkSetup" data-i18n="es.link">Was fehlt noch zur Einrichtung?</button>
       </div>
       <p class="start-footer"><a data-source-link href="https://github.com/addict85/BrickInventory" target="_blank" rel="noopener noreferrer" data-i18n="footer.source">Quellcode (AGPL-3.0)</a></p>
+      <p class="start-footer" data-i18n="footer.trademark">LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder unterstützt noch autorisiert oder empfiehlt.</p>
       <div id="verified-msg" role="status" hidden><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
     </div>
 
@@ -53,7 +54,7 @@
           <div class="fg"><label for="reg-last" data-i18n="register.lastname">Nachname (optional)</label><input type="text" id="reg-last" autocomplete="family-name" /></div>
         </div>
         <div class="fg"><label for="reg-user" data-i18n="register.username">Benutzername *</label><input type="text" id="reg-user" autocomplete="username" required aria-required="true" /></div>
-        <div class="fg"><label for="reg-email" data-i18n="register.email_label">E-Mail *</label><input type="email" id="reg-email" autocomplete="email" required aria-required="true" /></div>
+        <div class="fg"><label for="reg-email" data-i18n="register.email_label">E-Mail *</label><input type="email" id="reg-email" autocomplete="email" required aria-required="true" data-required-message="register.email_required" /></div>
         <div class="fg"><label for="reg-pass" data-i18n="register.password">Passwort *</label><div class="secret-field"><input type="password" id="reg-pass" autocomplete="new-password" required aria-required="true" aria-describedby="reg-pass-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reg-pass" aria-pressed="false" aria-controls="reg-pass" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="reg-pass-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
         <div class="fg"><label for="reg-pass2" data-i18n="register.password_repeat">Passwort wiederholen *</label><div class="secret-field"><input type="password" id="reg-pass2" autocomplete="new-password" required aria-required="true" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="reg-pass2" aria-pressed="false" aria-controls="reg-pass2" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>

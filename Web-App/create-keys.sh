@@ -1,8 +1,9 @@
 #!/bin/sh
-# Creates the data key once and hands it to brickinv. Runs as its own service before app
-# and jobs (compose.yaml), so they see the folder read-only: a bug in the server cannot
-# overwrite the key. A replaced key locks away every stored secret, so the script stops
-# rather than create one while an older key may exist (UPGRADE.md#schluessel-ordner).
+# Prepares the key folder and, where the data key is no Docker secret (an own compose file), creates
+# it once there. Runs as its own service before app and jobs (compose.yaml), so they see the folder
+# read-only: a bug in the server cannot overwrite the key. A replaced key locks away every stored
+# secret, so the script stops rather than create one while an older key may exist
+# (UPGRADE.md#schluessel-ordner). A key inside the data folder would ride along in every backup of it.
 set -eu
 
 DIR="${KEY_DIR:-/app/keys}"
@@ -32,6 +33,16 @@ fail() {
   for line in "$@"; do echo "[keys]   $line" >&2; done
   exit 1
 }
+
+case "$FILE" in
+  "$DATA"/*)
+    case ",$(printf '%s' "${PROTECTION_OFF_CONFIRMED:-}" | tr -d ' ' | tr '[:lower:]' '[:upper:]')," in
+      *,DATA_KEY_FILE,*) echo "[keys] WARNUNG: $FILE liegt in $DATA und damit in jeder Sicherung der Daten (bestätigt)." >&2 ;;
+      *) fail "$FILE liegt in $DATA: jede Sicherung der Daten trüge den Schlüssel mit." \
+        "Den Schlüssel als Docker-Secret data_key ablegen (UPGRADE.md#datenschluessel-secret)." ;;
+    esac
+    ;;
+esac
 
 # link() never replaces an existing name, so a key already under the new name stays; an
 # identical leftover under the old name goes, a different one stops the start.
@@ -88,6 +99,8 @@ else
   head -c 32 /dev/urandom | base64 > "$FILE.new"
   mv "$FILE.new" "$FILE"
   echo "[keys] Neuer Datenschlüssel angelegt: $FILE — getrennt von data/ sichern."
+  echo "[keys] WARNUNG: Der Schlüssel liegt als Datei im Schlüsselordner; sicherer ist das Docker-Secret data_key," >&2
+  echo "[keys]   das compose.yaml vorgibt (UPGRADE.md#datenschluessel-secret)." >&2
 fi
 
 # The migration step writes the first admin's start password here, out of every backup of
@@ -96,6 +109,12 @@ if [ -d "$DIR" ]; then
   mkdir -p "$DIR/start-password"
   chown "$OWNER" "$DIR/start-password" 2>/dev/null || true
   chmod 700 "$DIR/start-password" 2>/dev/null || true
+fi
+
+# The previous key of a rotation is written on the host by root (rotate-data-key.sh); the server reads it.
+if [ -e "$PREVIOUS" ]; then
+  chown "$OWNER" "$PREVIOUS" 2>/dev/null || true
+  chmod 400 "$PREVIOUS" 2>/dev/null || true
 fi
 
 # A Docker secret belongs to the host's file; its owner and mode are set there.

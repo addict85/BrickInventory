@@ -39,6 +39,8 @@ src/i18n/       lowest level: error, mail and PDF texts, data only
 - Time comes via `k.clock` (`biome/clock.grit`), configuration via `k.config`; only the start reads
   `config()` (`biome/config-at-start.grit`). Outbound requests only via `src/infra/fetch.ts`.
 
+<a id="vorlage-eines-bereichs"></a>
+
 ## Template of an area
 
 ```

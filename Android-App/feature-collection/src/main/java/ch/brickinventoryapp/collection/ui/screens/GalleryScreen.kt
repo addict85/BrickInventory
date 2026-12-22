@@ -68,7 +68,9 @@ import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uiinventory.ui.storageFilter
+import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.errorAction
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -137,8 +139,9 @@ public fun GalleryRoute(
     // Its own flow for the gallery: paging, searching and refetching only change
     // THIS state (see GalleryUiState).
     val gallery by vm.galleryState.collectAsStateWithLifecycle()
-    // Fully drawn once tiles stand: the start benchmark measures time to full display up to here.
-    ReportDrawnWhen { gallery.sets.isNotEmpty() }
+    // Fully drawn once tiles stand or the loaded list is empty: the start benchmark measures time to full
+    // display up to here, and an empty collection draws its first steps instead of tiles.
+    ReportDrawnWhen { gallery.sets.isNotEmpty() || gallery.fetch is Load.Data }
     val prices by vm.prices.collectAsStateWithLifecycle()
     val barcodeState by entryVm.barcodeState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
@@ -364,7 +367,8 @@ private fun GalleryContent(
             ErrorHint(
                 gallery.fetch.errorMessage?.sentence(),
                 onRefresh,
-                gallery.fetch.errorKind
+                gallery.fetch.errorKind,
+                gallery.fetch.errorAction,
             )
         }
         GalleryDisplay.EMPTY -> empty()

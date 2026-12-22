@@ -1,0 +1,22 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/KeystoreWithoutScreenLockTest.kt
+Breaks: create() without the fallback for a device without a screen lock
+Red: without a screen lock the token is stored under a key without the condition
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+index aa0ce771..d0aac592 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+@@ -72,12 +72,7 @@ internal class KeystoreTokenVault(
+     // Such a device is never locked, so the condition protects nothing there; without the
+     // fallback nobody without a lock could sign in. With a lock a failure stays a failure.
+     private fun create(): SecretKey =
+-        try {
+-            keychain.generate(alias, onlyUnlocked)
+-        } catch (e: ProviderException) {
+-            if (!onlyUnlocked || deviceSecure()) throw e
+-            keychain.generate(alias, onlyUnlocked = false)
+-        }
++        keychain.generate(alias, onlyUnlocked)
+ 
+     override fun encrypt(plaintext: String): String = encryptBytes(plaintext.toByteArray(Charsets.UTF_8))
+ 

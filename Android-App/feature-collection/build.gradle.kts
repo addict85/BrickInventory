@@ -18,9 +18,8 @@ dependencies {
     implementation(project(":core-state"))
     implementation(project(":core-ui-shell"))
     implementation(project(":core-resources"))
+    // The recognition engine comes from the app per distribution (core-ui, FrameReaders).
     implementation(libs.bundles.camera)
-    implementation(libs.mlkit.barcode)
-    implementation(libs.mlkit.textrec)
 
     // The tests build the repositories themselves (core-data testFixtures, with those of core-data-remote).
     testImplementation(project(":core-data"))

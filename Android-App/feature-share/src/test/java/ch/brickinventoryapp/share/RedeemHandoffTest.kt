@@ -2,7 +2,6 @@ package ch.brickinventoryapp.share
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.dataapi.share.ShareRepository
@@ -11,6 +10,7 @@ import ch.brickinventoryapp.share.ui.PendingShareLink
 import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.screens.RedeemScreen
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

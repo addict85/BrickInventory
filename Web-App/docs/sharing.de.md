@@ -21,7 +21,8 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
    bekommt eine Hinweis-Mail mit „Das war ich nicht – Konto sperren“. Beide Namen stehen in der
    Einladungsmail und folgen der Regel der Gerätenamen (keine Adressen, Domains, Anführungszeichen).
 2. Der Server mailt den Link. Er speichert nur den SHA-256 des Tokens; „Erneut senden“ erzeugt
-   deshalb einen neuen Token, der alte Link gilt dann nicht mehr. Schon bestätigte Geräte bleiben.
+   deshalb einen neuen Token, der alte Link gilt dann nicht mehr. Wie beim Widerruf enden auch die
+   Gastsitzungen und ein offener Code: Bestätigte Geräte öffnen den neuen Link noch einmal.
 3. Der Gast öffnet den Link. Die Seite liest den Token aus dem Fragment, nimmt ihn aus der
    Adresszeile und schickt ihn per POST. `GET /share` verbraucht nichts (Mail-Scanner).
 4. `POST /api/v2/share/open` mailt einen achtstelligen Code (15 Minuten, fünf Versuche) an die

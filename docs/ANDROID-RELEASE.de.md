@@ -6,12 +6,14 @@ Die eine Quelle für Signatur und Veröffentlichung der App: Teil 1 sind die
 Einstellungen in GitHub und Google Play, die nur der Inhaber setzen kann; Teil 2 beschreibt
 Schlüssel, Etikett, Zertifikat und Prüfsummen.
 
-**Verteilung: nur Google Play** (Entscheid des Inhabers vom 17.12.2026). Play signiert die
-ausgelieferte App mit dem App-Signaturschlüssel (Play App Signing); die CI signiert das
-Bundle **nur** mit dem Upload-Schlüssel (Schritt 6) und liefert es über die Android Publisher
-API ein (Schritt 7). Ein APK wird weder signiert noch an GitHub veröffentlicht; die
-GitHub-Release eines Etiketts ist nur noch ein Eintrag (Fassung, Commit, Prüfsumme des
-Bundles) **ohne Anhang**. Der App-Signaturschlüssel liegt nie bei GitHub: Der Server vertraut
+**Verteilung: Google Play und die freie Fassung.** Play signiert die ausgelieferte App mit dem
+App-Signaturschlüssel (Play App Signing); die CI signiert das Bundle **nur** mit dem
+Upload-Schlüssel (Schritt 6) und liefert es über die Android Publisher API ein (Schritt 7). Daneben
+baut `android-release.yml` aus demselben Commit die **freie Fassung** ohne Google-Dienste
+(`-Pdistribution=foss`), signiert sie mit einem **eigenen** Schlüssel (`FOSS_*` in `release`, nie dem
+Upload-Schlüssel), bescheinigt sie (`android-foss-attestation.yml`) und hängt sie als **einzige
+Datei** an die GitHub-Release des Etiketts. Einrichten und Ablauf: `docs/RELEASING.md`;
+Nachbau: `docs/REPRODUCIBLE-BUILDS.md`. Der App-Signaturschlüssel liegt nie bei GitHub: Der Server vertraut
 dieser Signatur über die Key Attestation des Schrittschutzes; wer ihn in GitHub erbeutete,
 signierte Updates, die Server und Geräte annehmen. Die App installiert keine Updates selbst.
 Begründung der Sicherheitsentscheide: `docs/SICHERHEIT.md`, „Android: Resilienz“.
@@ -139,7 +141,9 @@ sie unter *Settings → Environments* und stellt sie so ein:
    Signierlauf („Selbstfreigabe“), signiert aber nach der Freigabe.
 6. *Allow administrators to bypass configured protection rules*: **aus**.
 7. Unter *Environment secrets* liegen genau `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`,
-   `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (Schritt 6), `REGELN_LESETOKEN` (Schritt 5) und
+   `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (Schritt 6), `FOSS_KEYSTORE_BASE64`,
+   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD` (freie Fassung,
+   `docs/RELEASING.md`), `REGELN_LESETOKEN` (Schritt 5) und
    `PLAY_SERVICE_ACCOUNT_JSON` (Schritt 7). Andere (`KEYSTORE_*`, `KEY_*`,
    `BESCHREIBUNG_SCHLUESSEL`) **löschen**; der Workflow liest sie nicht.
 8. *Environment variables* (optional): `ANDROID_UPLOAD_ZERT_SHA256` (Schritt 6), `PLAY_TRACK`
@@ -150,7 +154,8 @@ sie unter *Settings → Environments* und stellt sie so ein:
 *Settings → Rules → Rulesets → New ruleset → New tag ruleset*
 
 1. Name: `Android-Etiketten`, *Enforcement status*: **Active**.
-2. *Target tags → Add target → Include by pattern*: `android-v*` und `apk-neuste`
+2. *Target tags → Add target → Include by pattern*: `android-v*` und `apk-neuste`, dazu `v*` für
+   die Releases der Web-App (`docs/RELEASING.md`)
    (`signiert-*` wird nicht mehr gebraucht).
 3. *Bypass list*: nur die Rolle **Repository admin** (wer Fassungen veröffentlicht), kein
    anderer Akteur. Ohne sie könnte niemand ein Etikett anlegen; jeder weitere Eintrag

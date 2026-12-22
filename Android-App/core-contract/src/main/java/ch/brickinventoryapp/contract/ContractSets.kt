@@ -298,6 +298,15 @@ public data class SetResponse(
 )
 
 @Serializable
+public data class SetsChangesResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("reset") val reset: Boolean,
+    @SerialName("cursor") val cursor: String?,
+    @SerialName("sets") val sets: List<SetItem>,
+    @SerialName("removed") val removed: List<String>,
+)
+
+@Serializable
 public data class SetsResponse(
     @SerialName("success") val success: Boolean,
     @Deprecated("Rows in this response (sets.length), not the number of matching sets; deprecated, dropped with API version 3; use total for the matching sets or sets.length for this page instead", level = DeprecationLevel.ERROR)
@@ -306,6 +315,7 @@ public data class SetsResponse(
     @SerialName("total") val total: Int,
     @SerialName("themes") val themes: List<String> = emptyList(),
     @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("changes_cursor") val changesCursor: String? = null,
 )
 
 @Serializable

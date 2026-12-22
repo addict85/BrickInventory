@@ -1,0 +1,17 @@
+Counter-check A of Android-App/build-logic/detekt-rules/src/test/kotlin/ch/brickinventoryapp/detektrules/CommentRulesTest.kt
+Breaks: textLines() counts the delimiter lines too
+Red: a KDoc of five lines between its delimiters
+
+diff --git a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+index 3bced0e4..fe85fbe1 100644
+--- a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
++++ b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+@@ -40,7 +40,7 @@ public class LongComment(config: Config = Config.empty) : Rule(config) {
+         }
+     }
+ 
+-    private fun textLines(text: String): Int = text.lines().count { it.trim() !in DELIMITERS }
++    private fun textLines(text: String): Int = text.lines().count { it.trim() !in DELIMITERS.drop(DELIMITERS.size) }
+ 
+     /** The `//` comment on the line right above, if nothing but one line break lies between. */
+     private fun previousLineComment(comment: PsiElement): PsiComment? {

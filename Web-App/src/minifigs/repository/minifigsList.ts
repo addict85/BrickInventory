@@ -10,11 +10,26 @@ import {
 } from '../../inventory/readPort';
 import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
+import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
 // One search for both minifig lists; it searches the number shown on the tile.
 function minifigSearch(number: string, name: string, pi: number) {
   return `(${number} ILIKE $${pi}${E} OR ${name} ILIKE $${pi}${E})`;
+}
+
+/** Name, number and source make the order of the groups unique, so a keyset can continue after any group. */
+const FIG_KEY_COLUMNS: KeyColumn[] = [
+  { sql: `MAX(${MINIFIG.name})`, descending: false },
+  { sql: 'LOWER(TRIM(m.fig_number))', descending: false },
+  { sql: 'm.source', descending: false },
+];
+export const FIG_KEY_LENGTH = FIG_KEY_COLUMNS.length;
+
+/** The sort key of a returned group; the cursor of the next page carries it. */
+export function figSortKey(r: { fig_name?: unknown; fig_key?: unknown; source?: unknown }): KeyValue[] {
+  const text = (v: unknown) => (v == null ? null : String(v));
+  return [text(r.fig_name), text(r.fig_key), text(r.source)];
 }
 
 /** Groups are counted, or a minifig from five sets would count five times. */
@@ -25,9 +40,13 @@ export async function groupedMinifigs(
     search?: string | null;
     source?: string | null;
     setNumber: string | null;
+    /** Only these groups (LOWER(TRIM(fig_number))), for the list of changes. */
+    keys?: string[] | null;
     page: { size: number; offset: number } | null;
     /** With a page: count the groups beside it (default). */
     count?: boolean;
+    /** Keyset: continue after this sort key instead of skipping `offset` groups. */
+    after?: KeyValue[] | null;
   },
 ) {
   const { search, source } = f;
@@ -37,6 +56,10 @@ export async function groupedMinifigs(
   if (f.setNumber) {
     where += ` AND m.set_number = $${pi++}`;
     params.push(f.setNumber);
+  }
+  if (f.keys) {
+    where += ` AND LOWER(TRIM(m.fig_number)) = ANY($${pi++})`;
+    params.push(f.keys);
   }
   if (source === 'set') where += " AND m.source = 'set'";
   if (source === 'manual') where += " AND m.source = 'manual'";
@@ -48,9 +71,10 @@ export async function groupedMinifigs(
     pi++;
   }
   const figParams = [...params];
+  const having = f.after ? ` HAVING ${afterKey(FIG_KEY_COLUMNS, f.after, figParams)}` : '';
   let figLimit = '';
   if (f.page) {
-    figParams.push(f.page.size, f.page.offset);
+    figParams.push(f.page.size, f.after ? 0 : f.page.offset);
     figLimit = ` LIMIT $${figParams.length - 1} OFFSET $${figParams.length}`;
   }
   // The count needs no join on sets.
@@ -65,9 +89,12 @@ export async function groupedMinifigs(
         )
       : null;
 
-  const figs = await db.all<Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null }>>(
+  const figs = await db.all<
+    Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null; fig_key: string }>
+  >(
     `
     SELECT MIN(m.id) AS id,
+           LOWER(TRIM(m.fig_number)) AS fig_key,
            -- Owners of the GROUP: the row sums the minifig across every account
            -- and no longer has a single user_id.
            array_agg(DISTINCT m.user_id) AS owner_ids,
@@ -113,8 +140,8 @@ export async function groupedMinifigs(
     -- LOWER(TRIM(...)): import paths (Rebrickable API vs. CSV catalog) can
     -- return the same minifig number with whitespace/case variants — those
     -- would otherwise silently defeat the grouping.
-    GROUP BY LOWER(TRIM(m.fig_number)), m.source
-    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC${figLimit}`,
+    GROUP BY LOWER(TRIM(m.fig_number)), m.source${having}
+    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${figLimit}`,
     figParams,
   );
   return { figCount, figs };

@@ -3,7 +3,7 @@ import { toast, discardToasts } from './messages.js';
 import { LANG, tRaw } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
-import { viewReady } from '../core/on-demand.js';
+import { pendingPartOf, viewReady } from '../core/on-demand.js';
 import { loggedInAccount } from '../core/state.js';
 import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
@@ -100,6 +100,8 @@ const routerState = viewState(() => ({
   afterwards: [], // entries that may only be set after this back
   started: false,
   section: '', // open settings section as a path, named by the settings' part
+  /** Filters of the address for a view whose page is still loading: set when it mounts. @type {{ view: string, filter: Record<string, string> } | null} */
+  pendingFilter: null,
 }));
 
 /** Splits `#/path/part?a=b` into view, subpath and filters. */
@@ -325,19 +327,30 @@ function ifOption(sel, value) {
 }
 
 /**
+ * Close the dialogs the target entry does not hold, from the top down. Every way to another entry
+ * (back, forward, a typed or unknown address) goes through here, or a dialog would outlive its page.
+ * @param {string[]} keep ids that stay open
+ */
+function closeDialogsExcept(keep) {
+  for (let d = topDialog(), n = 0; d && n < 10; d = topDialog(), n++) {
+    if (keep.includes(d.id)) break;
+    close(d);
+    if (topDialog() === d) break;
+  }
+}
+
+/**
  * Establish the state of a history entry (back, forward, start).
  * @param {NonNullable<ReturnType<typeof readAddress>>} target @param {string[]} dlg
  * @returns {boolean} true if the view was rejected (admin page) */
 function applyOn(target, dlg) {
-  // Close dialogs that are not open in the target, from the top down.
-  for (let d = topDialog(), n = 0; d && n < 10; d = topDialog(), n++) {
-    if (dlg.includes(d.id)) break;
-    close(d);
-    if (topDialog() === d) break;
-  }
+  closeDialogsExcept(dlg);
   const rejected = showView(target.view, target.sub ?? '');
   if (rejected) return true;
-  setFilter(target.view, target.filter || {});
+  routerState.pendingFilter = null;
+  // A view still loading gets its fields with its page, before its code reads them to load.
+  if (pendingPartOf(target.view)) routerState.pendingFilter = { view: target.view, filter: target.filter || {} };
+  else setFilter(target.view, target.filter || {});
   if (target.set && !showsSet(target.set)) withRouter(() => jumpTo('setDetail', target.set));
   return false;
 }
@@ -367,8 +380,11 @@ window.addEventListener('popstate', ev => {
     // A skip link (#content, href="#") is not a target: restore the address. An unknown path
     // on the other hand shows the collection and says so.
     const unknown = isAppPath();
-    if (unknown) showView('gallery', '');
-    history.replaceState(state(), '', address());
+    if (unknown) {
+      closeDialogsExcept([]);
+      showView('gallery', '');
+    }
+    history.replaceState(state({ dlg: unknown ? [] : openDialogs() }), '', address());
     if (unknown) sayRedirect('unknown');
     return;
   }
@@ -437,5 +453,12 @@ if (typeof document !== 'undefined') {
       if (id && FILTER_FIELD.get(id) === routerState.view) reportFilter();
     });
   onDialogChange(dialogSwitched);
-  subscribe('templateMounted', (/** @type {string} */ id) => localizeLinks(G(id)));
+  subscribe('templateMounted', (/** @type {string} */ id) => {
+    localizeLinks(G(id));
+    const pending = routerState.pendingFilter;
+    if (pending && id === `tab-${pending.view}`) {
+      routerState.pendingFilter = null;
+      withRouter(() => setFilter(pending.view, pending.filter));
+    }
+  });
 }

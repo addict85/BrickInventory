@@ -52,6 +52,7 @@ import { buildWellKnownRouter } from '../routes/wellKnown';
 import { buildHealthRouter } from '../routes/health';
 import { buildPagesRouter } from '../routes/pages';
 import { checkContract } from '../src/http/contractRouter';
+import { queryTally } from '../src/http/queryTally';
 import type { Services } from './wiring';
 
 export interface AppIngredients {
@@ -132,13 +133,16 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   // Before the origin check: browsers send CSP reports without a reliable origin.
   app.use(buildCspReportRouter(clock));
   app.use(onlyOwnOrigin(k));
-  // no-store by default: responses carry accounts, vouchers and tokens; cached routes overwrite it.
+  // no-store by default: responses carry accounts, vouchers and tokens. Pure reads of an account's data
+  // overwrite it with `private, no-cache` and an ETag (src/http/cachePolicy.ts).
   app.use(
     '/api',
     (_req, res, next) => {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Api-Version', String(API_VERSION));
       res.setHeader('X-Api-Min-App', String(API_MIN_APP));
+      // The app trusts this only over a connection with the pinned key (NextLeafAnnouncement.kt).
+      if (k.tlsNextSpki.length) res.setHeader('X-Tls-Next-Spki', k.tlsNextSpki.join(','));
       next();
     },
     checkAppVersion,
@@ -174,9 +178,11 @@ const securityHeaders =
         `style-src 'self'${startPageStyleHash(production) ? ' ' + startPageStyleHash(production) : ''}`,
         "font-src 'self'",
         // No https:: foreign images go through the proxy; an injected <img> would be a channel out.
-        "img-src 'self' data: blob:",
+        // data: only for the SVG icons the stylesheets inline as masks; no code draws from blob:.
+        "img-src 'self' data:",
         "connect-src 'self'",
-        "worker-src 'self' blob:", // PDF.js worker (local /vendor/pdfjs, possibly blob:)
+        // PDF.js loads its worker as a file from /vendor/pdfjs (js/pdfjs-boot.js), never from blob:.
+        "worker-src 'self'",
         "frame-ancestors 'self'", // the own PDF viewer embeds same-origin PDFs via <iframe>
         "form-action 'self'",
         "base-uri 'none'",
@@ -246,6 +252,8 @@ export const ROUTERS = {
 function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
   const check = checkContract(k);
   if (check) app.use('/api/v2', check);
+  const tally = queryTally(k);
+  if (tally) app.use('/api/v2', tally);
   // Express would match `/vouchers/1/plaintext/` while throttle, step guard and Caddy see another path.
   app.use('/api', (req, res, next) =>
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),

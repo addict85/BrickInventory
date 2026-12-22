@@ -39,7 +39,7 @@ import org.junit.Test
  * A process death is a new ViewModel with the same SavedStateHandle in new services.
  *
  * Counter-checks:
- *   A  in PartsViewModel `filterChanged` no longer written to the SavedStateHandle
+ *   A  in PartsViewModel.filter() `wanted[F_FILTER] = newValue` removed (filter no longer in the SavedStateHandle)
  *      → red “filter and view survive …”
  *   parts-account-filter-remembered  (measured red as a patch) the account filter kept in the SavedStateHandle and
  *      restored after a process death → red “… not the account filter”
@@ -53,13 +53,12 @@ import org.junit.Test
  *      the session layer already reports stays silent”
  *   D  in setPartLocation() the debounce removed → red “the storage location is
  *      saved debounced …”
- *   E  getManualParts without a storage location, or getManualMinifigs without a search text →
- *      each red “search text and storage location also reach the manually entered …”
+ *   E  in StoreAccountView the getManualParts call without `a.storageLocation`, or the figures'
+ *      store fetch (MinifigsRepositoryImpl) sends a search text → each red “search text and
+ *      storage location also reach the manually added pieces” (storage resp. “manual figures fetched”)
  *   F  getMinifigStats without the view → red “the figures' account filter …”
- *   G  in BrickApiService for getManualParts or getManualMinifigs
- *      `@Query("search")` changed to `@Query("search")` → each red “search text and
- *      storage location also reach the manually entered …” (timeout
- *      "manual parts" or "manual figures")
+ *   G  in PartsApi.getManualParts `@Query("search")` changed to `@Query("q")` → red “search text and
+ *      storage location also reach the manually added pieces” (“manual parts”)
  *   H  in Parts.loadMetrics the failure branch left empty → red “a failed key-figure fetch keeps
  *      the list and offers a retry” (extrasFetch stays Data)
  *

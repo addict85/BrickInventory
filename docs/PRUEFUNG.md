@@ -96,8 +96,11 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78). Am 20.12.2026 lokal:
   GuV p95 rund 500 ms (vorher 2900), Finanzübersicht rund 500 ms (vorher 2900)
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.de.md)).
-- **Browser:** Lighthouse gegen die Demo, angemeldet: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für
-  Galerie, Finanzen, Setdetail ([`lighthouserc.json`](../Web-App/lighthouserc.json)).
+- **Browser:** Lighthouse gegen die Demo (21 000 Teile), angemeldet, alle Hauptansichten: Desktop
+  LCP < 1,2 s; Handy mit Drosselung LCP < 2,0 s; beide CLS < 0,02, TBT < 100 ms, Barrierefreiheit 100
+  ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
+- **Last:** 50 gleichzeitige Nutzer, Listen p95 < 150 ms, keine Fehler, Event-Loop p99 < 50 ms auch
+  während des Katalog-Imports (CI-Job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
 - **Server:** bedingte Listen mit starkem ETag und `304`
   ([`listTag`](../Web-App/src/http/conditionalList.ts#L6), `list-conditional-db`); gespeicherte
   Setbewertung (Migration 0212); höchstens 15 Verbindungen je Prozess
@@ -105,8 +108,8 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 - **App:** Ausgang gebündelt, höchstens 50 Posten je Anfrage, Reihenfolge je Eintrag
   ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts#L10), `outbox-batch-db`,
   [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
-  Makrobenchmarks mit 20 000 Teilen gegen Schwellen
-  ([`benchmark-thresholds.json`](../Android-App/baselineprofile/benchmark-thresholds.json));
+  Makrobenchmarks mit 20 000 Teilen gegen die letzten Läufe, höchstens 15 % schlechter
+  ([`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json));
   warum ohne Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.de.md).
 
 ## Bewusst getragene Restrisiken

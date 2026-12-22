@@ -20,7 +20,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +34,7 @@ import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -71,6 +71,9 @@ import java.util.Locale
  *   key-copy-before-33     key copyable from API 30 → red "der Schluessel ist erst ab API 33 …"
  *   key-after-link          KeyForTheApp with the link button first again → red "the key stands above the link"
  *   codes-save-as-share       "Save as file" shares again (ACTION_SEND) → red "die Notfallcodes lassen sich als Datei speichern …" (not measured locally)
+ *
+ * Counter-check (planned, verify in test phase):
+ *   rememberCodesExport without saved() after writing → red "the emergency codes can be saved as a file, that ends the step"
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -202,7 +205,7 @@ class SecondFactorMaskTest {
 
     /** Prefers a file at a location of choice: when sharing, the target app would read along. */
     @Test
-    fun `the emergency codes can be saved as a file, that checks saved`() {
+    fun `the emergency codes can be saved as a file, that ends the step`() {
         uiState.value = codes
         show()
         button(R.string.zf_required_next).assertIsNotEnabled()
@@ -219,7 +222,7 @@ class SecondFactorMaskTest {
         Shadows.shadowOf(compose.activity).receiveResult(started!!.intent, Activity.RESULT_OK, Intent().setData(target))
         compose.waitForIdle()
         assertEquals("aaaa-bbbb\ncccc-dddd\n", file.toString(Charsets.UTF_8.name()))
-        button(R.string.zf_required_next).assertIsEnabled()
+        assertEquals("a written file ends the step, so the codes leave the state", 1, nextTapped)
         val store = compose.activity.getSystemService(ClipboardManager::class.java)
         assertTrue("saving puts nothing on the clipboard", !store.hasPrimaryClip())
     }

@@ -5,8 +5,9 @@ import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
-import { confirmDelete, withStepUp } from '../generic/confirm-prompt.js';
+import { withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
+import { frameEmpty, frameFailed } from './view-frame.js';
 
 // Trash: the server keeps a snapshot on deletion (src/inventory/trash/trash.ts); shown, restored or removed here.
 
@@ -55,17 +56,10 @@ export async function loadTrash(focusAfter) {
     : -1;
   const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
   const empty = G('trash-empty');
-  if (!d?.success) {
-    setHtml(list, html`<div class="voucher-empty">${tRaw('trash.load_error')}</div>`);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadTrash', title: tRaw('trash.load_error') })) return;
   const entries = d.entries || [];
-  setHtml(
-    list,
-    entries.length
-      ? joinHtml(entries.map(e => row(e, accounts)))
-      : html`<div class="voucher-empty" tabindex="-1">${tRaw('trash.empty')}</div>`,
-  );
+  if (entries.length) setHtml(list, joinHtml(entries.map(e => row(e, accounts))));
+  else frameEmpty(list, { ico: 'delete', titleKey: 'trash.empty', compact: true });
   if (empty) empty.hidden = !entries.length;
   if (before < 0) return;
   const rows = list.querySelectorAll('.pk-row');
@@ -103,16 +97,16 @@ async function restoreFromTrash(id) {
   await loadTrash(String(id));
 }
 
-// Permanently means irreversibly: hence the question before.
-/** @param {string} id */
+/** Irreversible, so the server wants a fresh proof as for emptying; its dialog is the only question.
+ * @param {string} id */
 async function deleteFromTrashPermanently(id) {
-  const yes = await confirmDelete(tRaw('trash.delete_final'), tRaw('common.delete_text'), 'delete', {
-    button: 'confirm.btn.permanently_delete',
-    kind: 'bd',
+  const d = await withStepUp(proof => api('DELETE', `/v2/trash/${id}`, proof), 'password', 'code', {
+    title: tRaw('trash.delete_final'),
+    text: tRaw('common.delete_text'),
+    confirm: tRaw('confirm.btn.permanently_delete'),
   });
-  if (!yes) return;
-  const d = await api('DELETE', `/v2/trash/${id}`);
-  if (!d?.success) {
+  if (!d) return;
+  if (!d.success) {
     showError(d);
     return;
   }
@@ -166,6 +160,7 @@ export function deletedWithUndo(message, response, after, focus) {
     ids.length
       ? {
           text: tRaw('trash.undo'),
+          undo: true,
           stays: true,
           fn: async () => {
             if (!(await restore(ids))) return;
@@ -180,4 +175,4 @@ export function deletedWithUndo(message, response, after, focus) {
   if (el && ids.length) el.dataset.trash = ids.join(',');
 }
 
-registerActions({ restoreFromTrash, deleteFromTrashPermanently, emptyTrash });
+registerActions({ loadTrash: () => loadTrash(), restoreFromTrash, deleteFromTrashPermanently, emptyTrash });

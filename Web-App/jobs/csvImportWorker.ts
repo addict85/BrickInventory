@@ -2,7 +2,7 @@
  * does not hit the job process. The work is done by src/catalogSync/csvImport.ts. */
 import { errorMessage, logAndContinue } from '../src/infra/error';
 import * as wantedRead from '../src/wanted/readPort';
-import { createImportAccess, createCatalogImports, csvRow } from '../src/catalogSync';
+import { createImportAccess, createCatalogImports } from '../src/catalogSync';
 import { log } from '../src/infra/log';
 import { config } from '../src/infra/config';
 
@@ -47,4 +47,4 @@ process.on('message', async (msg: { task?: string } | null) => {
 });
 
 // For test/collection/csv-import-db.test.js; in operation it runs exclusively via fork().
-export { TASKS, csvRow };
+export { TASKS };

@@ -25,6 +25,10 @@ import { loadBrickColors } from '../../components/brick-colors.js';
 import { registerTarget } from '../../core/targets.js';
 import { renderManAcqBody } from '../../components/manual-acquisitions.js';
 import { background, reportTo } from '../../generic/error-capture.js';
+import { mountView } from '../../generic/templates.js';
+import manualDetailTemplate from '../../../../views/parts/manual-detail.html';
+
+mountView(manualDetailTemplate);
 /** @typedef {import('../../../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../../../frontend-types/contract').Acquisition} Acquisition */
 

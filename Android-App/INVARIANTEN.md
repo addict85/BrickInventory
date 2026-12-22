@@ -104,6 +104,11 @@ Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
 kein `running: Boolean`; alte Formen sind Review-Sache.
 Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
+**Jede Fehlerart hat Text und Ausweg.** `errorTextId()` und `errorAction()` (`state/ui/ErrorTexts.kt`) bilden
+jede Art von `Outcome.Failure` ohne `else` ab: Wiederholen, Anmelden (`Rejected`) oder Einstellungen
+(`Plaintext`); `loadError()` gibt den Ausweg im `Load.Failure` mit.
+Test: `FailureActionsTest`
+
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
 (per DI als `Json`); keine zweite `Json { }`, und `BrickJson` nennt nur das DI-Modul.
 Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Prüfung: detekt `brickinventory: OneJson`
@@ -135,8 +140,16 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 Liste beobachtet darum Revision und Stand dieser Liste (`observeMark`) und liest die Zeilen erst,
 wenn sich diese bewegen. Jeder Schreibweg, der Zeilen ändert, erhöht die Revision; eine
 unveränderte Liste vom Server schreibt keine Zeile. Dekodiert werden nur Zeilen, deren Text sich
-geändert hat (`RowDecoder`). Dateien: `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`,
-`offline/AreaLists.kt` · Tests: `TargetedObservationTest`, `StoreObservationTest`
+geändert hat, und nur sie werden in die vorige Reihenfolge eingesetzt (`IncrementalList`). Dateien:
+`offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`, `offline/IncrementalList.kt` · Tests:
+`TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
+
+**Teile, Sets und Minifiguren gleichen per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung
+nur `/parts/changes`, `/sets/changes` bzw. `/minifigs/changes` und schreibt die geänderten Zeilen einzeln; der
+Cursor liegt am Platz der Seiten-Tags und geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Der
+Schlüssel der Zeile ist der des Servers (Minifiguren: Nummer getrimmt und klein), sonst trifft `removed` nichts.
+Dateien: `data/repository/ChangesFetch.kt`, `offline/OfflineStore.kt` (`adoptChanges`) · Tests:
+`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
@@ -296,14 +309,23 @@ Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
-mit `lockedColors()` (4,5:1). Dateien: `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
-Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
+mit `lockedColors()` (4,5:1). Pflichtfelder laufen über `FormChecks`: geprüft beim Verlassen
+des Felds, beim Absenden Fokus ins erste fehlende, Fehler als `error()`-Semantik und angesagt.
+Dateien: `ui/components/FormChecks.kt`, `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
+Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`, `LoginFormChecksTest`,
+`LocationFormChecksTest`, `PriceAlertsDisplayTest`
 
 **Einfachwahl ist kein Chip.** Zwei bis vier Möglichkeiten: `SegmentChoice` (bei grosser Schrift
 untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTest`
 
 **Tippziel und Name.** Jedes antippbare Element der Hauptbildschirme hat 48 dp und einen Namen.
-Test: `TipTargetAndNameTest`
+Jedes `clickable`/`combinedClickable` nennt `role` und `onClickLabel`, damit TalkBack sagt, was
+passiert. Test: `TipTargetAndNameTest` · Prüfung: detekt `brickinventory: ClickSemantics`
+
+**Jeder Bildschirmtest prüft die Bedienbarkeit.** Die Compose-Regeln der Tests kommen aus
+`core-ui` (`ui/testing/AccessibleCompose.kt`) und schalten das Accessibility Test Framework
+ein; jede Aktion prüft das ganze Fenster. Befunde werden behoben, nicht stummgeschaltet.
+Prüfung: detekt `brickinventory: ComposeRuleWithChecks`
 
 ## Darstellung von Zahlen
 
@@ -328,6 +350,10 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 Erlaubnisliste in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
 kein `screenOrientation` oder `resizeableActivity`. Prüfung: detekt, sonst Review
 
+**Zurück mit Vorschau.** Jede Seite des NavHost nutzt `AppTransitions`: Die Rückgeste spult
+`popExit` mit dem Finger ab, die Seite darunter scheint durch, ein abgebrochener Wisch federt
+zurück. Sheets sind `ModalBottomSheet` (Vorschau von Material). Test: `BackGestureOnTheDeviceTest`
+
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
 Belegt wird es nur am fertigen APK (CI). Prüfung: Review
@@ -344,6 +370,11 @@ Prüfung: detekt `brickinventory: StableModelValues`
 (Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
 neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
 Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
+
+**Kurze Kommentare.** Ein Kommentar im Produktivcode hat höchstens fünf Zeilen (ohne die Zeilen, die nur `/**`,
+`/*` oder `*/` tragen; eine Folge von `//`-Zeilen zählt als ein Kommentar). Er sagt das Warum, die Geschichte
+steht in der Commit-Nachricht. Erzeugte Dateien sind ausgenommen.
+Prüfung: detekt `brickinventory: LongComment`
 
 ## Daten auf dem Gerät
 

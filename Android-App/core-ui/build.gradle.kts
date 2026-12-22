@@ -33,6 +33,8 @@ dependencies {
     implementation(libs.androidx.material3.adaptive.navigation.suite)
     implementation(libs.androidx.material3.adaptive.layout)
     implementation(libs.bundles.camera)
+    // The scanners' engine without Google Play services (ZxingFrameReaders, distribution foss).
+    implementation(libs.zxing.core)
     implementation(libs.androidx.appcompat)
     implementation(libs.coil.network.core)
     // The step-up dialog asks the system's passkey picker itself (StepUpDialog).
@@ -53,6 +55,8 @@ dependencies {
     testFixturesImplementation(platform(libs.androidx.compose.bom))
     testFixturesImplementation(libs.bundles.compose)
     testFixturesImplementation(libs.androidx.ui.test.junit4)
+    // Every screen test runs with the Accessibility Test Framework (AccessibleCompose.kt); api, so the tests see it.
+    testFixturesApi(libs.androidx.ui.test.junit4.accessibility)
     testFixturesImplementation(libs.robolectric)
     testFixturesImplementation(libs.androidx.test.ext.junit)
     testFixturesImplementation(libs.roborazzi)

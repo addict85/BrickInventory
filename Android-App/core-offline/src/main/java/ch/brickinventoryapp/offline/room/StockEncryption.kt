@@ -37,7 +37,7 @@ internal class EncryptedInventoryFactory(
     private val lockWipe: LockWipe,
     private val gate: StockGate = StockGate(),
     private val deviceLocked: (() -> Boolean)? = null,
-    /** Strict mode (StrictLock): the store key waits for an authentication like for unlocking. */
+    /** Strict mode (StrictLock) or the app PIN: the store key waits for an authentication like for unlocking. */
     private val strictLocked: () -> Boolean = { false },
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {

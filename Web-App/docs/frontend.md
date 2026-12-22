@@ -16,9 +16,28 @@ its chunks. The server serves only `dist/public/` (`WEB_DIR`). Outside the bundl
 only `theme-boot.js`, the core dictionaries `locales/<language>.js`, `pdfjs-boot.js` and
 `logviewer.js`.
 
+<a id="anmeldeseite"></a>
+**Sign-in page and app.** `main.js` is now only the entry point of the sign-in (sign-in, passkey,
+mandatory second factor, dispatcher). The app itself (shell, navigation, router, shared building blocks) is
+the part `app` (`app-entry.js`); after sign-in `session.js` jumps to the target `showApp`, and
+`targets.js` loads the part of a target itself. Every view is a part of its own with markup and
+code (`gallery-entry.js`, `parts-entry.js` …, or its module directly): its module puts its template
+with `mountView()` (`generic/templates.js`) in place of the empty placeholder in `index.html` before
+binding to it; capture dialogs, preview, PDF viewer and takeover only at the first
+opening (`registerCapture` in `components/components.js`). Whoever must fill something after mounting
+(account and storage location choice, filters from the address, account section) listens to `templateMounted`. After
+sign-in the sign-in form leaves the page (`parkLoginScreen`) and comes back at the end of the
+session. The guest page includes the same templates via `guest-app.js`. With
+`TEST_BUNDLE` jsdom gets the formerly static views right away (`jsdomEntry` in `scripts/build-frontend.js`);
+the lazy loading itself is checked by the browser tests on the delivered bundle.
+
 <a id="woerterbuecher"></a>
 **Dictionaries.** The page loads `public/locales/<language>.js` (classic script, `window.I18N_XX`)
-blocking, only in the active language. Texts of rarely opened parts lie per area and
+blocking, only in the active language. Of it, only what the signed-out
+pages need is delivered: `splitLocales()` in the build takes the keys from code and markup of the entry points
+`main.js` and `share-main.js` (also `prefix.${…}`) and stores the rest as a chunk with a content hash
+(`js/chunks/locale-<language>-<hash>.js`); `window.I18N_XX_REST` names it, and app as well as guest view
+load it as the area `app` (`restOfLanguage` in `i18n.js`). The source stays one file per language. Texts of rarely opened parts lie per area and
 language in `public/locales/<area>/<language>.js` (module, `export default { … }`; today `admin`,
 `setup`, `vouchers`): esbuild turns every file into a chunk of its own, and `main.js` loads the
 texts of a part before its modules (`withTexts`, `loadAreaTexts` in `i18n.js`); a
@@ -38,8 +57,8 @@ per file, in the folder of the view that shows it (`views/gallery/set-detail.htm
 `views/shell/`. A template that nothing includes aborts the build.
 
 The layer of a module is its directory under `public/js/` (`TIERS` in
-`scripts/build-frontend.js`); directly in `public/js/` there are only the entry points (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`, `guest-app.js`) and the classic scripts.
+`scripts/build-frontend.js`); directly in `public/js/` there are only the entry points (`main.js`, the parts
+`*-entry.js` such as `app-entry.js` and `admin-entry.js`, `share-main.js`, `guest-app.js`) and the classic scripts.
 
 | Layer | Directory | Rule |
 |---|---|---|
@@ -83,9 +102,23 @@ owner only with `guest-app.js`, which no other module loads (`ui-app-no-guest-ap
   included this way counts as own markup like that of the page (`core/static-markup.js`,
   `ui-static-markup-importers`); `templateHtml()` takes only the type `ViewTemplate` of an
   `.html` import.
+- **Stylesheets:** `styles.css` and `mobile.css` each stay one source file. `scripts/split-styles.js`
+  splits them in the build by selectors: whatever the sign-in page may need stays in `styles.css` and
+  `mobile.css`; whatever only one part names goes to `css/<part>.css`, the rest to `css/app.css`
+  (all minified). The links are in `<template class="part-styles">`; `core/part-styles.js`
+  puts that of a part in front of the template when it loads, i.e. before the themes, and while it loads
+  the view stays hidden. The guest page includes all of them directly.
+- **Frame of a view:** the header (path, title with icon, subtitle) is described by the template with
+  `data-page-head data-title=… data-sub=…`; `generic/page-head.js` draws it when mounting, and
+  `pageTitle()` gives the title for header, window title and phone bar. Every view shows loading, empty and error
+  via `components/view-frame.js` (`frameLoading`, `frameEmpty`, `frameFailed`).
+- **Lists:** pages by the server's cursor (`cursor`, `next_cursor`; the guest by number),
+  drawn via `components/windowed-rows.js` with at most 300 entries; `list-position.js`
+  shows «120–180 of 20'000».
 - **Size budget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) builds into a
-  temporary directory and compares the gzip sizes of page, start JavaScript,
-  largest chunk, guest page, stylesheets and largest dictionary with
+  temporary directory and compares the gzip sizes of page, start JavaScript, all
+  JavaScript of the sign-in page (at most 50 KB), largest chunk, dictionary remainder, guest page,
+  stylesheets of the sign-in page (at most 25 KB) and largest dictionary with
   `scripts/checks/bundle-budget.json`.
 - **Markup:** the tag `html` (escapes every value), only via `setHtml()`/`insertHtml()`
   into the page (`biome/ui-markup.grit`). Visibility via the `hidden` attribute,

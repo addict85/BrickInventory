@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: settleDefault() starts strict only for an install that is not fresh
+Red: a fresh install with a screen lock starts strict
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index 55543bd4..5292fc33 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -96,7 +96,7 @@ public class StrictLock(
+     public fun settleDefault(freshInstall: Boolean, deviceSecure: Boolean, storeExists: Boolean) {
+         if (choice.isFile || !deviceSecure && !enabled()) return
+         // The Keystore throws provider errors of several kinds while creating; any of them means: offer instead.
+-        val started = enabled() || freshInstall && !storeExists && catchUnlessCancelled {
++        val started = enabled() || !freshInstall && !storeExists && catchUnlessCancelled {
+             key.create()
+             flag.parentFile?.mkdirs()
+             flag.writeText("1")

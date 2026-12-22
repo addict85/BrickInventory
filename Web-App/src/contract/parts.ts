@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { input } from './input';
 import { NewManualPart } from './manualInput';
 import {
+  Part,
   CsvImportResult,
   DEGRADED,
   PieceChanged,
@@ -23,7 +24,7 @@ import {
   MovedToTrash,
 } from './shared';
 
-export { ManualPart, PieceChanged };
+export { ManualPart, PieceChanged, Part };
 
 export const PartEditConflict = editConflict(ManualPart);
 
@@ -108,6 +109,22 @@ export const PartColorResponse = z.looseObject({
   united: z.number().int(),
 });
 
+/** A group of the list that is gone: the list's rows are keyed by BrickLink number and color. */
+export const RemovedPart = z.looseObject({
+  bl_part_number: z.string(),
+  color_id: z.number().int(),
+});
+
+export const PartsChangesResponse = z.looseObject({
+  success: z.boolean(),
+  /** true: the cursor no longer applies (another scope, no summary, too many changes): fetch the list whole. */
+  reset: z.boolean(),
+  /** Where the next call continues; null together with `reset`. */
+  cursor: z.string().nullable(),
+  parts: z.array(Part),
+  removed: z.array(RemovedPart),
+});
+
 /** BrickLink color → Rebrickable color; `source` says where the table comes from. */
 export const BlColorTable = z.looseObject({
   success: z.literal(true),
@@ -134,12 +151,20 @@ export const routes = {
       spare: z.enum(['0', '1', '']),
       with_sets: Q.toggle,
       storage: Q.text(),
-      order: z.enum(['color', 'name', 'quantity']),
+      order: z.enum(['color', 'name', 'quantity', 'category']),
       /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
       cursor: Q.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
       with_total: Q.toggle,
+      /** Also answer `changes_cursor`, the start for GET /parts/changes (the app's offline list). */
+      changes: Q.toggle,
     }),
+  },
+  'GET /api/v2/parts/changes': {
+    access: 'login',
+    clients: CALLERS.appOfflineSync,
+    response: PartsChangesResponse,
+    query: query({ accounts: Q.accounts, since: Q.text(200) }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/sets': {
     access: 'login',

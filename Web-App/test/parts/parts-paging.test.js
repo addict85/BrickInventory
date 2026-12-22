@@ -14,6 +14,8 @@
  *      red: “loading more only happens in the visible parts tab”
  *   F  (17.12.2026) afterKey() compares the first sort column only (ties of the same colour skipped)
  *      → red: “parts list against the database” (db/color: keyset order)
+ *   G  (planned, verify in test phase) partsSortKey() for 'category' without category_label (the name in
+ *      its place) → red: “parts list against the database” (db/category: keyset order)
  *   E  manQtyChange without parseInt(delta) → red: “arguments from data-arg …”
  *      (quantity "21" instead of 3); toggleAdmin with `const cur = !!isAdmin` → red: there
  *      (is_admin false instead of true)
@@ -95,7 +97,7 @@ test('parts list against the database: pages, color filter and upper bound on bo
     );
     assert.equal((await H.partsQuery(U, { ...query, page_size: 100000 })).page_size, 500, `${route}: upper limit`);
     // Keyset pages walk the same order as OFFSET, ties included, and carry the first page's total.
-    for (const order of ['color', 'name', 'quantity']) {
+    for (const order of ['color', 'name', 'quantity', 'category']) {
       /** @param {{ part_number: unknown, color_id: unknown }} p */
       const key = p => `${p.part_number}|${p.color_id}`;
       const whole = (await H.partsQuery(U, { ...query, order, page_size: 50 })).parts.map(key);

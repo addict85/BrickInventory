@@ -1,0 +1,17 @@
+Counter-check C of Android-App/build-logic/detekt-rules/src/test/kotlin/ch/brickinventoryapp/detektrules/CommentRulesTest.kt
+Breaks: a run of // lines continues across a blank line
+Red: two runs split by a blank line
+
+diff --git a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+index 3bced0e4..5260ee03 100644
+--- a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
++++ b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+@@ -53,7 +53,7 @@ public class LongComment(config: Config = Config.empty) : Rule(config) {
+         val run = mutableListOf(first)
+         while (true) {
+             val space = run.last().nextSibling as? PsiWhiteSpace ?: break
+-            if (space.text.count { it == '\n' } != 1) break
++            if (space.text.count { it == '\n' } > 2) break
+             val next = (space.nextSibling as? PsiComment)?.takeIf { it.tokenType == KtTokens.EOL_COMMENT } ?: break
+             run += next
+         }

@@ -13,6 +13,9 @@
  * Counter-checks (measured 02.12.2026, each alone):
  *   A  #mk-owner-box back to max-150 → red: „account names fit“
  *   B  @media (hover:hover){.mk-row .ca{opacity:.6} …} removed → red: „delete button visible“
+ * Counter-check (planned, verify in test phase):
+ *   C  a question before the upload back in uploadCsv (components.js) → red: “wishlist: CSV import into the
+ *      selected account” (nothing sent; the import is taken back by „Rückgängig“ instead)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -93,6 +96,12 @@ test('wishlist: CSV import into the selected account', { timeout: 120_000 }, asy
     feld.files = dt.files;
     feld.dispatchEvent(new Event('change', { bubbles: true }));
     return true; })()`);
+  // The server journals the import, so it starts without a question.
   await until(`window.__upload !== null`, 'Upload gesendet');
+  assert.equal(
+    await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`),
+    false,
+    'asked before the import',
+  );
   assert.deepEqual(await b.evaluate(`window.__upload`), { owner_user_id: String(kid) }, 'target account in the upload');
 });

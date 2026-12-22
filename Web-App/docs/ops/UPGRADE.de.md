@@ -78,7 +78,10 @@ Protokoll, wenn:
   ([Zurück auf eine ältere Fassung](#zurueck-auf-eine-aeltere-fassung));
 - der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
   Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
-  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort)).
+  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort));
+- eine Einstellung eine Schutzschicht abschaltet und `PROTECTION_OFF_CONFIRMED`
+  sie nicht nennt ([Schutz abschalten](#schutz-aus)), oder
+  `APP_DELETION_STEP_UP_FROM=off` noch gesetzt ist.
 
 Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
 Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
@@ -86,8 +89,37 @@ und `jobs` nicht.
 
 Laut, aber erlaubt (Warnung bei jedem Start): `DB_ALLOW_SUPERUSER=1`,
 `DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
-`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel noch in `data/` oder unter
-seinem alten Namen `datenschluessel`.
+`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel unter seinem alten Namen
+`datenschluessel`, und jede in `PROTECTION_OFF_CONFIRMED` bestätigte Ausnahme.
+
+<a id="schutz-aus"></a>
+### Schutz abschalten nur mit Bestätigung
+
+Bis zu dieser Fassung meldete der Start eine abgeschaltete Schutzschicht nur als
+Warnung. Jetzt verweigert der Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED`
+in `.env` genau diese Einstellung nennt (mehrere durch Komma getrennt):
+
+| Einstellung | Name in `PROTECTION_OFF_CONFIRMED` |
+|---|---|
+| `COOKIE_SECURE=0` (Betrieb ohne TLS, README „Ohne HTTPS“) | `COOKIE_SECURE` |
+| `HSTS_MAX_AGE=0` | `HSTS_MAX_AGE` |
+| `REQUEST_PROOF_REQUIRED_FROM=off` | `REQUEST_PROOF_REQUIRED_FROM` |
+| `REQUIRE_SECOND_FACTOR=admins` | `REQUIRE_SECOND_FACTOR` |
+| `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
+| entfernte Datenbank ohne `PGSSLMODE=verify-full` | `PGSSLMODE` |
+| Datenschlüssel (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
+
+Beispiel für einen Versuchsbetrieb ohne HTTPS:
+`COOKIE_SECURE=0` und `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Jeder Start nennt
+die bestätigten Ausnahmen im Protokoll. `APP_BASE_URL_MISSING_OK=1`,
+`ROLE_COMBINED_CONFIRMED=1` und `PROXY_NETWORK_CONFIRMED=1` bleiben eigene
+Bestätigungen.
+
+`APP_DELETION_STEP_UP_FROM` gibt es nicht mehr: Endgültiges Löschen (ein Eintrag
+im Papierkorb, Papierkorb leeren, alle Daten löschen) verlangt immer Passwort,
+Code oder Passkey, auch von der App. Steht noch `APP_DELETION_STEP_UP_FROM=off`
+in `.env`, startet der Betrieb nicht; die Zeile löschen. Jeder andere Wert wird
+nur als veraltet gemeldet.
 
 ## Einrichten und Umstellen
 
@@ -100,6 +132,8 @@ seinem alten Namen `datenschluessel`.
 prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
 trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
 Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
+`BRICK_TAG` wählt, welchem Tag es folgt: `latest` (Vorgabe, neuestes Release), eine Fassung
+wie `1.1` oder `1.1.0`, oder `edge` (jeder Bau von `main`).
 Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`,
 `CADDY_IMAGE=brickinventory-caddy:lokal` bzw.
 `POSTGRES_IMAGE=brickinventory-postgres:lokal`, dann `docker compose up -d --build`.
@@ -136,7 +170,7 @@ ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
 ### Datenschlüssel
 
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
-Gutscheine, zweiter Faktor) liegt in `./keys/data-key`; der Ordner ist
+Gutscheine, zweiter Faktor, E-Mail-Adressen und Namen) liegt in `./keys/data-key`; der Ordner ist
 `DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
 beim ersten Start an, solange `./data` leer ist.
 
@@ -155,7 +189,7 @@ mv data/.datenschluessel keys/data-key
 docker compose up -d
 ```
 
-Mit Docker-Secret (`compose.data-key-secret.yaml`) die Datei als
+Mit dem Docker-Secret (Vorgabe, [unten](#datenschluessel-secret)) die Datei als
 `./secrets/data_key` ablegen und `data/.datenschluessel` löschen.
 
 `scripts/ops/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_KEY_TARGET` (früher
@@ -224,23 +258,38 @@ also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret** (empfohlen, docs/SICHERHEIT.md „Bekannte Restrisiken“): Eine neue
-Installation fragt `sh scripts/ops/setup-secrets.sh` danach, Enter heisst ja; ohne Terminal setzt
-man `DATA_KEY_SECRET=yes`. Das Skript legt `./secrets/data_key` an (neu, solange
-`./data` leer ist; sonst übernimmt es `keys/data-key` Byte für Byte, dafür mit
-`sudo`) und schreibt `COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in
-`.env`, sodass `docker compose up -d` die Ergänzung von selbst lädt. Eine
-bestehende Installation stellt so um: `docker compose down`,
-`sudo DATA_KEY_SECRET=yes sh scripts/ops/setup-secrets.sh`, `docker compose up -d`,
-danach `keys/data-key` an einen sicheren Ort ausserhalb des Rechners verschieben.
-Fehlt die Datei, verweigert der Server den Start, statt einen neuen Schlüssel
-anzulegen. Ohne die Umstellung ändert sich nichts.
+**Als Docker-Secret (Vorgabe):** `compose.yaml` hängt den Datenschlüssel als
+Docker-Secret `data_key` ein, nicht mehr aus einem Volume. Die Quelle auf dem
+Rechner ist `DATA_KEY_SECRET_FILE` in `.env`, sonst `./secrets/data_key`.
+`sh scripts/ops/setup-secrets.sh` (auch über `scripts/ops/check-image.sh`):
+
+- **Neue Installation** (leeres `./data`): legt `./secrets/data_key` an.
+- **Bestehende Installation mit `./keys/data-key`:** Der Schlüssel bleibt Byte für
+  Byte, wo er ist; das Skript schreibt einmal
+  `DATA_KEY_SECRET_FILE=./keys/data-key` in `.env`. Nichts zu kopieren, kein `sudo`.
+- **Schlüssel noch in `data/.datenschluessel`:** Das Skript bricht ab und nennt
+  den Befehl: `sudo install -m 0444 data/.datenschluessel secrets/data_key` und
+  danach `sudo rm data/.datenschluessel`.
+
+**Upgrade-Reihenfolge:** `docker compose down`, `sh scripts/ops/check-image.sh`
+(ruft `setup-secrets.sh`), `docker compose up -d`. Wer direkt `docker compose up -d`
+aufruft, ohne dass die Quelle existiert, bekommt von Compose einen Fehler über die
+fehlende Secret-Datei; dann das Skript nachholen. Wer schon
+`COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in `.env` hat, kann die
+Zeile löschen; die Datei wiederholt nur noch, was `compose.yaml` sagt.
+
+Liegt die Quelle (oder `DATA_KEY_FILE` ohne Compose) innerhalb von `data/`,
+verweigern Skript, Dienst `keys` und Server den Start, ausser
+`PROTECTION_OFF_CONFIRMED` nennt `DATA_KEY_FILE` ([Schutz abschalten](#schutz-aus)).
+Fehlt die Datei, startet der Server nicht, statt einen neuen Schlüssel anzulegen.
+Die Kopie für den Notfall (`BACKUP_KEY_TARGET`) bleibt nötig: Sie gehört getrennt
+von `data/` und von `secrets/` aufbewahrt.
 
 <a id="datenschluessel-wechseln"></a>
 **Wechseln** (Verdacht auf Abfluss):
 
 ```bash
-sudo sh scripts/ops/rotate-data-key.sh            # alter Schlüssel → data-key.old, neuer entsteht
+sudo sh scripts/ops/rotate-data-key.sh            # alter Schlüssel → keys/data-key.old, neuer in der Secret-Datei
 docker compose logs jobs | grep "key rotation"
 sudo sh scripts/ops/rotate-data-key.sh finish
 ```
@@ -290,7 +339,8 @@ der Start warnt dann bei jedem Lauf:
 | `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | die Systemrolle des Jobs-Prozesses hat `BYPASSRLS` oder besitzt die Tabellen ([Jobs-Systemrolle](#jobs-systemrolle)) |
 
 Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
-alle drei, mit eigener Warnung beim Start; ersetzen durch den Schalter, der
+alle drei; im Betrieb nur noch mit `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
+([Schutz abschalten](#schutz-aus)). Besser durch den Schalter ersetzen, der
 wirklich gebraucht wird.
 
 <a id="migrationsrolle"></a>
@@ -387,7 +437,27 @@ System.
 **Schlüssel behalten:** Das Caddyfile setzt `reuse_private_keys`, weil die
 Android-App unter einer öffentlichen CA den Schlüssel pinnt. Bewusst wechseln:
 Caddy anhalten, unter `caddy/data/caddy/certificates/<aussteller>/<BRICK_HOST>/`
-`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach.
+`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach,
+ausser der neue Schlüssel wurde vorher angekündigt (unten).
+
+<a id="schluessel-ankuendigen"></a>
+**Schlüssel ankündigen:** Wer den Schlüssel wechseln muss (certbot ohne
+`--reuse-key`, ein eigener Proxy, ein bewusster Wechsel), erzeugt den neuen
+Schlüssel vorher und trägt seinen SPKI-Fingerabdruck in `.env` ein:
+
+```sh
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out next.key
+openssl pkey -in next.key -pubout -outform der | openssl dgst -sha256 -binary | base64
+# TLS_NEXT_SPKI=<Ausgabe>
+```
+
+Die App liest den Wert bei jedem API-Aufruf aus dem Kopf `X-Tls-Next-Spki`, aber
+nur über eine Verbindung mit dem alten, gepinnten Schlüssel; wer kurz das DNS
+kontrolliert, kann so nichts ankündigen. Nach ein paar Tagen, wenn alle Geräte
+einmal synchronisiert haben, das Zertifikat mit `next.key` erneuern (certbot:
+`--csr` oder `--key-path`). Die App wechselt dann ohne Frage. Was angekündigt
+ist, zeigt `/.well-known/brickinventory-next-key.json`. Ein nicht angekündigter
+Wechsel fragt weiter nach dem QR-Code.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy vor Caddy
@@ -537,7 +607,8 @@ Routen und Antworten, die nur noch für veröffentlichte Clients bleiben, nennen
 Vertrag (`legacy`). Ihre Antworten tragen `Deprecation` (RFC 9745, Tag der Markierung aus `since`)
 und `Sunset` (RFC 8594, aus `sunset`); eine Antwort, die nur eine ältere App bekommt (`appBelow`),
 trägt sie nur für diese. Heute: `GET /api/v2/catalog/bricklink` (alle Aufrufer) und
-`GET /api/v2/trash` (Apps unter `X-App-Api` 3). Die übrigen Einträge sind Felder oder Lesewege
+`GET /api/v2/trash` (Apps unter `X-App-Api` 3) und `DELETE /api/v2/trash/:id` (Apps unter `X-App-Api` 4,
+die den Eintrag bis 2027-02-01 ohne Step-up löschen dürfen). Die übrigen Einträge sind Felder oder Lesewege
 ohne eigene Route; ihr Ende steht nur in `compat.json` und im OpenAPI-Vertrag (`deprecated`).
 
 ## Ausweichnamen und ihr Ende
@@ -570,6 +641,33 @@ Ausweichnamen und bleiben.
 
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+
+<a id="personenbezogene-daten"></a>
+- **Adressen und Namen verschlüsselt (Dezember 2026, Migrationen 0260–0261):** E-Mail-Adressen,
+  Vor- und Nachnamen und die Angaben zum Gast einer Freigabe stehen nur noch verschlüsselt in der
+  Datenbank ([SECURITY.md](../../../SECURITY.de.md#personenbezogene-daten)). Der Dienst `jobs`
+  verschlüsselt den Bestand bei seinem nächsten Start, auch in den Kopien vor Migrationen; bis dahin
+  findet die Anmeldung ältere Zeilen weiter über den Klartext. Ohne Datenschlüssel ist die
+  Datenbank damit nicht mehr lesbar: Schlüssel und Backup gehören beide gesichert, getrennt
+  voneinander. Eigene Werkzeuge, die `users.email` oder `first_name` direkt lesen, sehen Chiffrat;
+  `sys_account_*`-Funktionen, die nach einer Adresse suchen, nehmen zusätzlich die Suchwerte.
+- **Abgeschaltete Schutzschichten nur bestätigt (Dezember 2026):** `COOKIE_SECURE=0`,
+  `HSTS_MAX_AGE=0`, `REQUEST_PROOF_REQUIRED_FROM=off`, `REQUIRE_SECOND_FACTOR=admins`,
+  `DB_SUPERUSER_ALLOWED=1`, eine entfernte Datenbank ohne `verify-full` und ein Datenschlüssel in
+  `data/` verweigern im Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED` sie nennt
+  ([Schutz abschalten](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` entfällt; `off` verweigert den Start.
+  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App;
+  nur veröffentlichte Apps unter `X-App-Api` 4 löschen den Einzeleintrag bis 2027-02-01 noch ohne.
+- **Datenschlüssel als Docker-Secret (Dezember 2026):** `compose.yaml` hängt ihn als Secret
+  `data_key` ein. Vor `docker compose up -d` einmal `sh scripts/ops/check-image.sh` (oder
+  `sh scripts/ops/setup-secrets.sh`): Es trägt für ein bestehendes `./keys/data-key`
+  `DATA_KEY_SECRET_FILE` in `.env` ein ([Docker-Secret](#datenschluessel-secret)).
+<a id="latest-ist-release"></a>
+- **`latest` ist das neueste Release (Dezember 2026):** Ein Bau von `main` heisst `edge` und
+  `sha-…`; `latest`, `X.Y` und `X.Y.Z` setzt erst ein Release-Etikett `vX.Y.Z` auf dasselbe,
+  schon signierte Digest (`docs/RELEASING.md`). Wer weiter jedem Bau von `main` folgen will,
+  setzt `BRICK_TAG=edge` in `.env`; wer bei einer Fassung bleiben will, `BRICK_TAG=1.1`. Die
+  Signaturprüfung von `check-image.sh` bleibt dieselbe (`docker-publish.yml` auf `main`).
 
 <a id="startpasswort-ort"></a>
 - **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
@@ -604,7 +702,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   gilt `2027-02-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
   Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
   Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
-  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Start warnt), mit einem eigenen
+  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Betrieb startet nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Schutz abschalten](#schutz-aus)), mit einem eigenen
   Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
   zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender
   Token behält sein Ende.
@@ -637,7 +735,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 - **Zweiter Faktor für alle (Dezember 2026, Vorgabe):** Ohne `REQUIRE_SECOND_FACTOR` gilt jetzt
   `all`, auch für eine bestehende `.env` ohne die Zeile: Jedes Konto ohne Code-Generator richtet
   nach der nächsten Anmeldung zuerst einen ein. Wer es bei Verwaltern belassen will, setzt
-  `REQUIRE_SECOND_FACTOR=admins`; dann warnt jeder Start. Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
+  `REQUIRE_SECOND_FACTOR=admins` und `PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR` ([Schutz abschalten](#schutz-aus)). Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
   lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
   Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
   nichts. Migration 0164 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker

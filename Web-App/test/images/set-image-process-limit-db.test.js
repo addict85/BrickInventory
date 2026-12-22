@@ -13,8 +13,8 @@
  * Counter-check (measured 09.11.2026): fromCdn() called without `ersatz` → red:
  * “if the CDN rejects the new request, the preview comes from the cache” (403).
  *
- * Counter-check (measured 15.11.2026): in passThroughImage() `ablegen` without the question about
- * the scope (only `!!setNummer`) → red: “fresh from the CDN …” (60000-1.jpg lies in
+ * Counter-check (measured 15.11.2026): in setImagePlan() `store` without the question about
+ * the scope (only `!!setNumber`) → red: “fresh from the CDN …” (60000-1.jpg lies in
  * images/sets although the account does not carry the set).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -143,6 +143,7 @@ test('set image via web and job process', { concurrency: 1, timeout: 180_000 }, 
           ROLE: role,
           NODE_ENV: 'production',
           DB_SUPERUSER_ALLOWED: '1',
+          PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED,REQUIRE_SECOND_FACTOR',
           APP_BASE_URL_MISSING_OK: '1',
           DATA_KEY: dataKey,
           // Production asks every account for a second factor by default; this case is about images.

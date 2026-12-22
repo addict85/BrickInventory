@@ -104,6 +104,11 @@ sentence; the sentence is formed by `AppTexts.message()`, and the server's messa
 no `running: Boolean`; old forms are a review matter.
 Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
+**Every kind of error has a text and a way out.** `errorTextId()` and `errorAction()` (`state/ui/ErrorTexts.kt`) map
+every kind of `Outcome.Failure` without `else`: retry, sign in (`Rejected`) or settings
+(`Plaintext`); `loadError()` passes the way out along in the `Load.Failure`.
+Test: `FailureActionsTest`
+
 **One Json configuration.** Server, store and cache read and write with `BrickJson`
 (via DI as `Json`); no second `Json { }`, and `BrickJson` is named only by the DI module.
 File: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Check: detekt `brickinventory: OneJson`
@@ -135,8 +140,16 @@ checks the schema in under `core-offline/schemas`. Test: `StockMigrationTest`
 list therefore observes revision and state of this list (`observeMark`) and only reads the rows
 when these move. Every write path that changes rows increments the revision; an
 unchanged list from the server writes no row. Only rows whose text has
-changed are decoded (`RowDecoder`). Files: `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`,
-`offline/AreaLists.kt` · Tests: `TargetedObservationTest`, `StoreObservationTest`
+changed are decoded, and only they are put into the previous order (`IncrementalList`). Files:
+`offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`, `offline/IncrementalList.kt` · Tests:
+`TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
+
+**Parts, sets and minifigures reconcile through a change feed.** With a held cursor a refresh fetches
+only `/parts/changes`, `/sets/changes` or `/minifigs/changes` and writes the changed rows one by one; the
+cursor lies in the place of the page tags and goes with them. Without a cursor or on `reset` the whole list comes. The
+key of the row is the server's (minifigures: number trimmed and lower case), otherwise `removed` hits nothing.
+Files: `data/repository/ChangesFetch.kt`, `offline/OfflineStore.kt` (`adoptChanges`) · Tests:
+`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`
 
 **“Unchanged” only for the server's state.** The stored page tags (`stock_tag`)
 apply only as long as the list is the server state plus waiting items. If an item leaves
@@ -296,14 +309,23 @@ cancel and main button is a `ButtonRow`. Every AlertDialog lies on
 
 **Submitting is never disabled because something is missing.** The main button stays tappable, marks
 the wrong fields and puts the cursor into the first; disabled only while sending, then
-with `lockedColors()` (4.5:1). Files: `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
-Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
+with `lockedColors()` (4.5:1). Required fields go through `FormChecks`: checked when leaving
+the field, on submit the focus goes to the first missing one, errors as `error()` semantics and announced.
+Files: `ui/components/FormChecks.kt`, `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
+Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`, `LoginFormChecksTest`,
+`LocationFormChecksTest`, `PriceAlertsDisplayTest`
 
 **A single choice is not a chip.** Two to four options: `SegmentChoice` (with large font
 one below the other); more: `SelectionField`. Chips only for filters. Test: `UisRulesTest`
 
 **Touch target and name.** Every tappable element of the main screens has 48 dp and a name.
-Test: `TipTargetAndNameTest`
+Every `clickable`/`combinedClickable` names `role` and `onClickLabel`, so that TalkBack says what
+happens. Test: `TipTargetAndNameTest` · Check: detekt `brickinventory: ClickSemantics`
+
+**Every screen test checks accessibility.** The Compose rules of the tests come from
+`core-ui` (`ui/testing/AccessibleCompose.kt`) and switch on the Accessibility Test Framework;
+every action checks the whole window. Findings are fixed, not muted.
+Check: detekt `brickinventory: ComposeRuleWithChecks`
 
 ## Display of numbers
 
@@ -328,6 +350,10 @@ Files: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest`
 allow list in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
 no `screenOrientation` or `resizeableActivity`. Check: detekt, otherwise review
 
+**Predictive back.** Every page of the NavHost uses `AppTransitions`: the back gesture scrubs
+`popExit` with the finger, the page underneath shows through, a cancelled swipe springs
+back. Sheets are `ModalBottomSheet` (preview from Material). Test: `BackGestureOnTheDeviceTest`
+
 **16 KB memory pages.** ML Kit stays unbundled, DataStore via `force` on the
 aligned version, `useLegacyPackaging = false`, `graphics-path` declared directly.
 It is proven only on the finished APK (CI). Check: review
@@ -344,6 +370,11 @@ Check: detekt `brickinventory: StableModelValues`
 (files, keys, aliases, purposes, WorkManager names) is listed per module in a `LegacyNames` and stays so; a
 new stored name is English. Renaming would lose the data of existing installations.
 Files: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Check: review
+
+**Short comments.** A comment in production code has at most five lines (without the lines that only carry `/**`,
+`/*` or `*/`; a run of `//` lines counts as one comment). It says the why, the history
+lives in the commit message. Generated files are exempt.
+Check: detekt `brickinventory: LongComment`
 
 ## Data on the device
 

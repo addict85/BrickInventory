@@ -20,6 +20,18 @@ android {
         apiLevel = 34
         systemImageSource = "aosp-atd"
     }
+    // minSdk and the newest level beside it (android.yml, job device-matrix): Keystore, SQLCipher and
+    // storage rules changed between them, and a test green on 34 says nothing about either end.
+    testOptions.managedDevices.allDevices.create("pixel6Api30", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 30
+        systemImageSource = "aosp-atd"
+    }
+    testOptions.managedDevices.allDevices.create("pixel6Api36", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 36
+        systemImageSource = "aosp"
+    }
 }
 
 dependencies {
@@ -45,6 +57,8 @@ mutation {
     // Only the device has an AndroidKeyStore (GuestKeysOnTheDeviceTest); NONE is exercised by core-data's share tests.
     excludedClasses.addAll("ch.brickinventoryapp.security.KeystoreGuestKeys*", "ch.brickinventoryapp.security.GuestKeys*")
     threshold.set(85)
+    // The trust decision is a pure table (TrustDecisionTableTest): every mutant there must die.
+    fullyKilled.add("TrustDecision.kt")
 }
 
 // CA_FAMILIES (PinTrust.kt) is a reviewed list with a date: 60 days ahead every build warns, once it is due a

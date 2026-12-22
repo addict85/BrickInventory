@@ -154,6 +154,19 @@ export interface Tables {
     set_number: string | null;
     requested_at: Date;
   };
+  import_journal: {
+    id: string;
+    user_id: number;
+    owner_id: number;
+    run_id: string;
+    source: string;
+    item: unknown;
+    acquisition_id: number | null;
+    quantity: number | null;
+    created: boolean;
+    previous: unknown | null;
+    created_at: Date;
+  };
   import_status: {
     user_id: number;
     status: string;
@@ -213,6 +226,17 @@ export interface Tables {
     device_hash: string | null;
     first_seen: Date;
     last_seen: Date;
+  };
+  list_changes: {
+    user_id: number;
+    area: string;
+    key: string;
+    changed_xid: string;
+  };
+  list_changes_global: {
+    area: string;
+    key: string;
+    changed_xid: string;
   };
   minifig_acquisitions: {
     id: number;
@@ -371,6 +395,13 @@ export interface Tables {
     total_quantity: string | null;
     in_sets: string | null;
     storage: string | null;
+    changed_xid: string;
+  };
+  parts_summary_removed: {
+    user_id: number;
+    part_key: string;
+    color_id: number;
+    changed_xid: string;
   };
   parts_summary_state: {
     user_id: number;
@@ -750,6 +781,9 @@ export interface Tables {
     email_revert_until: Date | null;
     email_revert_to: string | null;
     passkey_only: boolean;
+    email_search: string | null;
+    new_email_search: string | null;
+    email_revert_to_search: string | null;
   };
   valuation_price_state: {
     shard: number;

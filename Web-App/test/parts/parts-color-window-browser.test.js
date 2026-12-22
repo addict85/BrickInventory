@@ -70,13 +70,13 @@ test('parts grouped by colour with 2,000 entries draw a window', { concurrency: 
     intercept: [
       {
         pattern: '*v2/parts?*',
-        contains: 'page=2&page_size=100',
-        response: { success: true, parts: all.slice(HALF), total: N },
+        contains: 'cursor=p2&page_size=100',
+        response: { success: true, parts: all.slice(HALF), total: N, next_cursor: null },
       },
       {
         pattern: '*v2/parts?*',
-        contains: 'page=1&page_size=100',
-        response: { success: true, parts: all.slice(0, HALF), total: N },
+        contains: 'cursor=&page_size=100',
+        response: { success: true, parts: all.slice(0, HALF), total: N, next_cursor: 'p2' },
       },
     ],
   });

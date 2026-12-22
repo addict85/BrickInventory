@@ -3,7 +3,6 @@ package ch.brickinventoryapp.uiinventory
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.model.domain.Condition
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uiinventory.outbox.ChangeKind
 import ch.brickinventoryapp.uiinventory.outbox.HeldChange
 import ch.brickinventoryapp.uiinventory.outbox.WaitingChange

@@ -37,6 +37,23 @@ update see [UPGRADE.md](UPGRADE.md), for a change of the PostgreSQL major versio
   run on large installations: `db/migrate.ts` does apply every missing file, but a migration
   inserted later changes a schema that newer ones have already built on.
 
+<a id="je-fassung"></a>
+## Bundled per version
+
+Every image of `main` is published (`latest`); a migration on `main` therefore counts as
+applied and is no longer merged. Bundling happens before and after:
+
+- **In the branch:** a pull request brings at most one migration per topic (plus at most one
+  file for [indexes without locking](#indizes-ohne-sperre)). Whatever turns the same object several times in the branch
+  (create, rename, delete again) becomes one file before the merge.
+- **Per version:** the migrations between two versions form one block. The version's entry
+  in [UPGRADE.md](UPGRADE.md#brechende-schritte-je-fassung) and in the CHANGELOG names the
+  numbers (for example “migrations 0250–0256”), the slow ones among them (large tables, indexes) and whether
+  one of them requires something by hand.
+- **No removal between versions:** a column that a version removes is already unused in the
+  previous one; the removal itself comes at the earliest with the next version, so that a
+  web process of the old version keeps running during the update.
+
 <a id="indizes-ohne-sperre"></a>
 ## Indexes without locking
 

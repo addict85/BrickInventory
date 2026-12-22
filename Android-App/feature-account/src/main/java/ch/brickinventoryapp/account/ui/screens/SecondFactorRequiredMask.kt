@@ -130,7 +130,7 @@ public fun SecondFactorRequiredMask(
     }
 }
 
-/** Step 3: the recovery codes, saved or shared before "Next". */
+/** Step 3: the recovery codes, saved (or shared without a file provider) before "Next". */
 @Composable
 private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
     val context = LocalContext.current
@@ -144,21 +144,24 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
         fontFamily = FontFamily.Monospace,
         modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) })
     )
-    val secure = rememberCodesSecure(codes) { secured = true }
+    // Written to a file, the codes are secured: the step ends and its state drops them at once.
+    val export = rememberCodesExport(codes, onSaved = onNext)
     OutlinedButton(
-        onClick = secure,
+        onClick = export.save,
         modifier = Modifier.fillMaxWidth(),
         colors = secondaryButtonColors(),
         border = secondaryButtonRand()
     ) {
         Text(stringResource(R.string.zf_codes_save))
     }
-    OutlinedButton(
-        onClick = { partsCodes(context, shareTitle, codes) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = secondaryButtonColors(),
-        border = secondaryButtonRand(),
-    ) { Text(stringResource(R.string.zf_share)) }
+    if (export.shareOffered) {
+        OutlinedButton(
+            onClick = { partsCodes(context, shareTitle, codes) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand(),
+        ) { Text(stringResource(R.string.zf_share)) }
+    }
     CodesSecured(secured) { secured = it }
     Button(onClick = onNext, enabled = secured, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.zf_required_next))

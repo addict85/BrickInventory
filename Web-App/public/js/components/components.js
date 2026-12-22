@@ -1,8 +1,7 @@
 // Building blocks for views, so what should look the same is built in one place.
-import { api } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
-import { counted, fmtBig, fmtPct, isGift, todayIso } from '../generic/format.js';
-import { toast, showError } from '../generic/messages.js';
+import { fmtBig, fmtPct, isGift, todayIso } from '../generic/format.js';
+import { toast } from '../generic/messages.js';
 import { echoDate } from '../generic/form.js';
 import { tRaw } from '../../i18n.js';
 import { registerActions, resolveAction } from '../core/registry.js';
@@ -249,12 +248,25 @@ export function condBadges(item, always = false) {
 
 /** Capture dialogs of the collection: set, part, fig — built the same way (initial focus: data-first-focus). */
 // Without data-arg the dispatcher passes the event as the first argument.
-const addDialog = (/** @type {unknown} */ kind) => G(`add-${typeof kind === 'string' ? kind : 'set'}-modal`);
+const kindOf = (/** @type {unknown} */ kind) => (typeof kind === 'string' ? kind : 'set');
+const addDialog = (/** @type {unknown} */ kind) => G(`add-${kindOf(kind)}-modal`);
+
+/** @type {Record<string, () => unknown>} */
+const _captureMounts = {};
+/**
+ * The view that owns a capture dialog says how it mounts (generic/templates.js mountView): the dialog then
+ * joins the page with its first opening, not with the view.
+ * @param {string} kind @param {() => unknown} mount
+ */
+export function registerCapture(kind, mount) {
+  _captureMounts[kind] = mount;
+}
 
 /**
  * @param {string} [kind]
  */
 export function openCapture(kind) {
+  _captureMounts[kindOf(kind)]?.();
   const dialog = addDialog(kind);
   // The purchase date is today and the currency that of the account, as long as nobody chooses otherwise.
   dialog?.querySelectorAll('input[data-today]').forEach(f => {
@@ -280,42 +292,6 @@ export function closeCapture(kind) {
   dialog?.classList.remove('open');
   // Closed means discarded: a price from before would otherwise silently stick to the next set someone types in.
   dialog?.querySelector('form')?.reset();
-}
-
-/**
- * Skipped rows and hints go into the message, otherwise a patchy import looks complete.
- * @typedef {{ success: boolean, error?: string, added?: number, updated?: number, errors?: number,
- *   skipped?: number, skipped_hint?: string, [field: string]: unknown }} CsvResult
- * @param {{ field: string, path: string, fields?: Record<string, string>,
- *           show?: (running: boolean) => void, hints?: (d: CsvResult) => unknown[] }} o
- * @returns {Promise<CsvResult | null>} the response on success, otherwise null
- */
-export async function uploadCsv(o) {
-  const fi = G(o.field);
-  if (!fi?.files?.[0]) return null;
-  const fd = new FormData();
-  fd.append('file', fi.files[0]);
-  for (const [k, v] of Object.entries(o.fields ?? {})) fd.append(k, v);
-  o.show?.(true);
-  /** @type {CsvResult} */
-  const d = await api('POST', o.path, fd);
-  fi.value = '';
-  o.show?.(false);
-  if (!d.success) {
-    showError(d);
-    return null;
-  }
-  const extra = (o.hints?.(d) ?? []).filter(Boolean);
-  const extraText = [d.skipped_hint, ...extra].filter(Boolean).join(' — ');
-  toast(
-    tRaw('import.summary', {
-      added: d.added,
-      updated: d.updated,
-      errors: counted('common.n_errors', Number(d.errors) || 0),
-    }) + (extraText ? ` — ${extraText}` : ''),
-    d.errors || d.skipped || extra.length ? 'info' : 'success',
-  );
-  return d;
 }
 
 registerActions({

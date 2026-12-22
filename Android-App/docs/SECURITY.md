@@ -60,9 +60,13 @@ Because under an own CA the root is pinned and not the leaf, the pin
 survives Caddy's regular renewal of the server certificate (every few
 hours). Under a public CA Caddy keeps its key when renewing
 (`reuse_private_keys` in the Caddyfile, `Web-App/docs/ops/UPGRADE.md#schluessel-behalten`);
-the regular renewal therefore does not ask. A new key always asks, even under
+the regular renewal therefore does not ask. A new key asks, even under
 an intermediate certificate seen before: an attacker with brief control over DNS
-would otherwise silently get their own key pinned. The question is answered most easily by
+would otherwise silently get their own key pinned. The exception is an announced
+key: the server names it with `TLS_NEXT_SPKI` in the header `X-Tls-Next-Spki`, the app
+remembers it only via a connection with the pinned leaf (`NextLeafAnnouncement.kt`)
+and later accepts it under the same public chain without asking
+(`TrustDecisionTableTest`, `NextLeafAnnouncementTest`). The question is answered most easily by
 the QR code under Settings → Server certificate of the web app (scan in the dialog). Operators
 with their own proxy also renew with the same key (certbot `--reuse-key`,
 `Web-App/docs/ops/COMPOSE.md`). If the root changes within a family (ISRG Root X1 → X2, GTS R1 → R4

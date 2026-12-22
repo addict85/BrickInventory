@@ -73,6 +73,8 @@ const OWNERS = {
     'set_valuation',
   ],
   'src/inventory': [
+    'list_changes',
+    'list_changes_global',
     'minifig_acquisitions',
     'minifigs',
     'trash',
@@ -83,8 +85,15 @@ const OWNERS = {
     'storage_locations',
   ],
   'src/sets': ['instructions', 'set_aliases', 'barcode_sets', 'set_import_journal'],
-  'src/parts': ['parts_catalog_pending', 'parts_summary', 'parts_summary_state', 'parts_version_user'],
+  'src/parts': [
+    'parts_catalog_pending',
+    'parts_summary',
+    'parts_summary_removed',
+    'parts_summary_state',
+    'parts_version_user',
+  ],
   'src/wanted': ['wanted'],
+  'src/collection': ['import_journal'],
   'src/vouchers': ['voucher_balance_throttle', 'vouchers', 'pdf_tickets'],
   'src/shares': ['shares', 'share_codes', 'share_sessions', 'share_access_log', 'share_image_grants'],
 };

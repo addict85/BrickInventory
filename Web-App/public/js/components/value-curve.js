@@ -11,6 +11,7 @@ import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
 import { viewState } from '../core/view-state.js';
 import { stored } from '../core/storage.js';
 import { isGuest } from '../core/share-mode.js';
+import { subscribe } from '../core/events.js';
 
 /** @typedef {import('./finance-metrics.js').Overview} Overview */
 // The chosen period is a preference of the device, like the parts order: kept per browser, so the
@@ -46,7 +47,10 @@ function markPeriod() {
     b.setAttribute('aria-pressed', String(on));
   });
 }
-markPeriod();
+// The period buttons come with the finances page, which mounts after this module loads.
+subscribe('templateMounted', id => {
+  if (id === 'tab-finance') markPeriod();
+});
 
 /** Period and account filter of the snapshot on show, as the query of /v2/finance/overview. */
 export const overviewQuery = () =>

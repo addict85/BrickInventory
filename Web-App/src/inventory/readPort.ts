@@ -213,3 +213,42 @@ export const setAcquisitionsTable = () => 'set_acquisitions';
 
 /** sets (src/inventory). */
 export const setsTable = () => 'sets';
+
+// The keys of the set and minifigure lists that a write touched (migration 0263), for the app's lists of changes.
+
+/** Which list: `sets` keyed by set number, `figs` by LOWER(TRIM(fig_number)) like the list's groups. */
+export type ChangeList = 'sets' | 'figs';
+
+/** The key of a list that stands for "everything": the client fetches the list whole. */
+export const WHOLE_LIST = '*';
+
+/** Every transaction below this id has ended; later ones may still commit. Read before the rows, so a write
+ * that commits meanwhile comes again with the next call instead of never. */
+export async function changeHorizon(db: Pick<DbInterface, 'get'>): Promise<string> {
+  const r = await db.get<{ x: string }>('SELECT pg_snapshot_xmin(pg_current_snapshot())::text AS x');
+  return r?.x ?? '0';
+}
+
+const HELD_KEYS: Record<ChangeList, string> = {
+  sets: 'SELECT set_number FROM sets WHERE user_id = ANY($1)',
+  figs: 'SELECT LOWER(TRIM(fig_number)) FROM minifigs WHERE user_id = ANY($1)',
+};
+
+/** The keys written from [since] on, in the scope's accounts and in the shared tables; of the shared ones only
+ * keys the scope holds, as a price run touches every set of the catalog. */
+export function changedListKeys(
+  db: Pick<DbInterface, 'all'>,
+  uids: number[],
+  list: ChangeList,
+  since: string,
+  limit: number,
+) {
+  return db.all<{ key: string }>(
+    `SELECT key FROM list_changes WHERE user_id = ANY($1) AND area = $2 AND changed_xid >= $3::bigint
+     UNION
+     SELECT key FROM list_changes_global
+      WHERE area = $2 AND changed_xid >= $3::bigint AND (key = '${WHOLE_LIST}' OR key IN (${HELD_KEYS[list]}))
+     LIMIT $4`,
+    [uids, list, since, limit],
+  );
+}

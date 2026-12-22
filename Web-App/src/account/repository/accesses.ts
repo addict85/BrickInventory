@@ -1,5 +1,7 @@
 import { log } from '../../infra/log';
 import type { Row, DbInterface } from '../../../db/database';
+import { addressSearches } from '../../infra/personalData';
+import { opened } from './accounts';
 /** Tokens are only stored as SHA-256 in the table; every function takes the hash, never the plaintext. */
 
 export type TokenScope = 'app' | 'voll';
@@ -245,9 +247,9 @@ export async function accountToLogin(db: DbInterface, name: string) {
       email: string | null;
       registration_pending: boolean;
     }>
-  >('SELECT * FROM sys_account_for_login($1)', [name]);
+  >('SELECT * FROM sys_account_for_login($1, $2)', [name, addressSearches(name)]);
   if (hits.length > 1) log.warn('[login] name matches two accounts (username and address) — login refused');
-  return hits.length === 1 ? hits[0] : undefined;
+  return hits.length === 1 ? opened(hits[0]) : undefined;
 }
 
 /** Only if the old hash still applies: a password changed concurrently stays. */

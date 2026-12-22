@@ -61,7 +61,9 @@ als `strings.xml`.
 - Abdeckung: Grenzen in `Web-App/scripts/coverage-limits.json`, Kover im
   Android-Build, pitest auf `core-security`, `core-network`, `core-offline`,
   `core-data-sync`, `core-auth`, `core-data` (Pakete `data.repository`,
-  `data.session`) und `core-data-remote` (nur `safeCall`). Kein Test für
+  `data.session`), `core-data-remote` (nur `safeCall`), `core-data-collection`,
+  `core-data-share`, `core-state` und `core-ui-state` (Mindestscore je 80 %,
+  festgelegt im `mutation`-Block des Moduls). Kein Test für
   einen Fall, den ein grösserer Verhaltenstest schon abdeckt.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.

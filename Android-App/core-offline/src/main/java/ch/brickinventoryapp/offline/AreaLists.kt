@@ -60,35 +60,8 @@ internal class AreaLists(
     fun <T : Any> decodeOne(domain: Domain<T>, z: LocalRow): T? =
         runCatching { domain.form.decode(json, z.content, z.shape) }.getOrNull()
 
-    fun <T : Any> decoder(domain: Domain<T>): () -> RowDecoder<T> = { RowDecoder(domain, this) }
-}
-
-/**
- * Decodes a list again after a change, but parses only rows whose text changed: an edit of one part in a list
- * of 20,000 decodes one row, the others come from the previous emission. The cache keeps a fingerprint of each
- * row's text, not the text: holding both the JSON and the decoded object doubled the list in memory.
- */
-internal class RowDecoder<T : Any>(private val domain: Domain<T>, private val lists: AreaLists) {
-    private class Known<T>(val fingerprint: RowFingerprint, val value: T?)
-
-    private var known: Map<String, Known<T>> = emptyMap()
-
-    fun decode(l: Local<LocalRow>): Local<T> {
-        val next = HashMap<String, Known<T>>(l.list.size * 2)
-        val read = ArrayList<T>(l.list.size)
-        for (z in l.list) {
-            val fingerprint = RowFingerprint.of(z)
-            val before = known[z.key]
-            val value = if (before != null && before.fingerprint == fingerprint) before.value else lists.decodeOne(domain, z)
-            next[z.key] = Known(fingerprint, value)
-            value?.let(read::add)
-        }
-        known = next
-        val discarded = l.list.size - read.size
-        return Local(read, l.state, discarded).also {
-            if (discarded > 0) lists.reportUnreadable(domain, discarded, l.list.size)
-        }
-    }
+    fun <T : Any> incremental(domain: Domain<T>, order: Comparator<in T>?): () -> IncrementalList<T> =
+        { IncrementalList(domain, this, order) }
 }
 
 /**

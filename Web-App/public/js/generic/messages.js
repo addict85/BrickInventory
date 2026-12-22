@@ -41,7 +41,7 @@ function announce(text, error) {
 
 /** A message without the counting and the deadline. textContent instead of innerHTML: msg regularly contains
  * server error messages and set/part numbers from user input. @param {unknown} msg @param {string} type
- * @param {{ text: string, fn: () => unknown, stays?: boolean } | undefined} action @param {string | undefined} details */
+ * @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean } | undefined} action @param {string | undefined} details */
 function toastElement(msg, type, action, details) {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -81,12 +81,16 @@ function toastDetails(details) {
   return more;
 }
 
-/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean }} action */
+/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean }} action */
 function appendAction(el, action) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'toast-action';
   button.textContent = action.text;
+  if (action.undo) {
+    button.dataset.undo = '';
+    button.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
+  }
   button.onclick = () => {
     el.remove();
     action.fn();
@@ -106,8 +110,8 @@ function closeButton(el) {
   return close;
 }
 
-/** @param {{text: string, fn: () => unknown, stays?: boolean}} [action] button in the message, e.g. "undo";
- *  `stays` keeps it across a view switch (discardToasts).
+/** @param {{text: string, fn: () => unknown, stays?: boolean, undo?: boolean}} [action] button in the message, e.g.
+ *  "undo"; `stays` keeps it across a view switch (discardToasts), `undo` puts it on Ctrl+Z.
  * @param {string} [details] expandable cause below the message
  * @param {unknown} msg
  * @param {'info' | 'success' | 'error'} [type]

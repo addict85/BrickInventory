@@ -1,0 +1,58 @@
+# ════════════════════════════════════════════════════════════════════════════════
+# BrickInventory — DEMO, only on this computer
+#
+#   docker compose -f compose.demo.yaml up
+#   then open http://localhost:3000 (accounts and passwords stand in the log)
+#
+# NOT FOR OPERATION: no TLS, session cookie without Secure, fixed database password,
+# development mode, sample data that is dropped on stop. Port 3000 listens on
+# 127.0.0.1 only. For a real installation: README.md, “Docker”, and compose.yaml.
+# ════════════════════════════════════════════════════════════════════════════════
+name: brickinventory-demo
+
+services:
+  demo-db:
+    # The same stock PostgreSQL as Dockerfile.postgres, without the role script: the demo
+    # seeds as superuser into its own database (scripts/ops/demo.js).
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    environment:
+      POSTGRES_USER: demo
+      # Fixed and public on purpose: this database exists only for the demo and only on db-net.
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: demo
+    # No volume: every `up` starts empty.
+    tmpfs:
+      - /var/lib/postgresql:rw,size=512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [db-net]
+
+  demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    image: brickinventory-demo:local
+    # Always from this folder, never pulled: the name exists nowhere else.
+    pull_policy: build
+    depends_on:
+      demo-db:
+        condition: service_healthy
+    environment:
+      # Development mode on purpose: development session secret, cookie without Secure and no
+      # start refusal for missing TLS. The demo script refuses NODE_ENV=production itself.
+      NODE_ENV: development
+      DEMO_DATABASE_URL: postgres://demo:demo@demo-db:5432/demo
+    ports:
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    networks: [db-net, web-net]
+
+networks:
+  db-net:
+    internal: true
+  web-net: {}

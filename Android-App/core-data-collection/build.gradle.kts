@@ -8,6 +8,7 @@ plugins {
     // The vouchers' refusal body (BalanceRefusal) is read with kotlinx.serialization.
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -51,4 +52,16 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the area repositories. Tests on Robolectric or the test server stay out:
+// pitest's minions run neither (docs/CI.md).
+mutation {
+    targetClasses.addAll("ch.brickinventoryapp.datacollection.*", "ch.brickinventoryapp.dataparts.*", "ch.brickinventoryapp.dataaccount.*")
+    excludedTests.addAll(
+        listOf("ErrorCodeTest", "LogoutJobTest", "LogoutAtServerTest", "SignInRequestKeyTest").map { "ch.brickinventoryapp.dataaccount.$it" } +
+            listOf("SetCreateStreamTest", "DirectWriteOrderTest", "WithoutNetworkFilterTest", "PdfAndCsvFetchTest", "NewSetTileTest",
+                "CacheAreaTest", "SetCreateUnreadableTest", "finances.VoucherRefusalsTest").map { "ch.brickinventoryapp.datacollection.$it" },
+    )
+    threshold.set(80)
 }

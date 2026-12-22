@@ -179,6 +179,14 @@ export const WRITING_ACTIONS = new Set([
 // setupNext only reports "done" in the last step; before that it only pages.
 /** @internal the offline test checks every registered handler against both lists */
 export const READING_ACTIONS = new Set([
+  'jumpInParts',
+  // «Erneut versuchen» of a list's error state (components/view-frame.js frameFailed)
+  'loadAlertOverview',
+  'loadLocationManagement',
+  'loadTrash',
+  'loadShares',
+  'loadUsers',
+  'loadBricksetQueue',
   'chooseView',
   'userMenu',
   'blurOnEnter',
@@ -196,6 +204,8 @@ export const READING_ACTIONS = new Set([
   'setupLater',
   'setupStatusNew',
   'closeSetupStatus',
+  'openLicenses',
+  'closeLicenses',
   'setupNext',
   'setupTarget',
   'setupBack',

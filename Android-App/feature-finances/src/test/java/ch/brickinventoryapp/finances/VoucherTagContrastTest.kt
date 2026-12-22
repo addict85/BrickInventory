@@ -2,9 +2,9 @@ package ch.brickinventoryapp.finances
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import ch.brickinventoryapp.finances.ui.screens.voucherTagColors
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.contrast
 import org.junit.Assert.assertEquals

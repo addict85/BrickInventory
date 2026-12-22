@@ -136,6 +136,7 @@
     <string name="setup_url_label">Adresse</string>
     <string name="setup_url_placeholder">https://brick.fritz.box</string>
     <string name="setup_url_supporting">L’adresse de la web app BrickInventory Manager, p. ex. brick.fritz.box ou brick.example.com – https:// peut être omis</string>
+    <string name="setup_url_missing">Saisis l’adresse du serveur</string>
     <string name="api_app_too_old">Cette app est trop ancienne pour le serveur. Mets-la à jour dans Google Play.</string>
     <string name="api_server_too_old">Le serveur est plus ancien que cette app. Certaines fonctions peuvent manquer — mets le serveur à jour.</string>
     <string name="setup_continue">Continuer</string>
@@ -815,7 +816,6 @@
     <string name="register_last_name">Nom (facultatif)</string>
     <string name="register_password_repeat">Répéter le mot de passe</string>
     <string name="register_button">S’inscrire</string>
-    <string name="register_req_fields">Le nom d’utilisateur, l’e-mail et le mot de passe sont obligatoires.</string>
     <string name="register_password_short">Le mot de passe doit comporter au moins 12 caractères.</string>
     <string name="register_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="register_done">Compte créé. Confirme ton adresse e-mail.</string>
@@ -952,8 +952,6 @@
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
-    <string name="alerts_delete">Supprimer l’alerte de prix ?</string>
-    <string name="alerts_confirm_delete">L’alerte de prix pour %1$s sera supprimée. Tu devrais redéfinir le prix limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Bons</string>
@@ -989,6 +987,28 @@
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_lock_strict">Verrouiller aussi les données</string>
     <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
+    <string name="app_pin_title">Code PIN de l’app</string>
+    <string name="app_pin_hint">Pour les téléphones sans verrouillage d’écran : l’app et ses données sur ce téléphone ne s’ouvrent qu’avec ce code PIN. Après 10 essais erronés, les données du téléphone sont effacées et tu es déconnecté·e.</string>
+    <string name="app_pin_new">Nouveau PIN (6 à 12 chiffres)</string>
+    <string name="app_pin_repeat">Répéter le PIN</string>
+    <string name="app_pin_current">PIN actuel</string>
+    <string name="app_pin_set">Définir le PIN</string>
+    <string name="app_pin_remove">Supprimer le PIN</string>
+    <string name="app_pin_unlock">Déverrouiller</string>
+    <string name="app_pin_locked">Saisis le code PIN de l’app</string>
+    <string name="app_pin_invalid">Le PIN doit compter 6 à 12 chiffres, et les deux saisies doivent être identiques.</string>
+    <string name="app_pin_exhausted">Trop de PIN erronés : les données de ce téléphone ont été effacées et tu as été déconnecté·e.</string>
+    <string name="app_pin_failed">Le PIN n’a pas pu être modifié pour le moment. Réessaie.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">PIN erroné. Encore %d essai.</item>
+        <item quantity="many">PIN erroné. Encore %d essais.</item>
+        <item quantity="other">PIN erroné. Encore %d essais.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Trop d’essais erronés. Prochain essai dans %d seconde.</item>
+        <item quantity="many">Trop d’essais erronés. Prochain essai dans %d secondes.</item>
+        <item quantity="other">Trop d’essais erronés. Prochain essai dans %d secondes.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Verrouiller aussi les données ?</string>
     <string name="app_lock_strict_offer_text">Jusqu’ici, le verrouillage de l’app masque seulement l’affichage. En mode strict, les données sur ce téléphone ne s’ouvrent aussi qu’après ton empreinte ou le verrouillage de l’écran. L’envoi des modifications et le widget attendent alors le déverrouillage. Tu peux changer cela plus tard dans les réglages.</string>
     <string name="app_lock_strict_offer_yes">Activer</string>
@@ -1092,7 +1112,7 @@
     <string name="cert_trust">Faire confiance à ce certificat</string>
     <string name="cert_trust_new">Accepter le nouveau certificat</string>
     <string name="cert_title_key_new">Le serveur a un nouveau certificat</string>
-    <string name="cert_text_key_new">%1$s présente un nouveau certificat ; rien n’a été envoyé. C’est normal après un renouvellement – confirme-le avec un nouveau code QR.</string>
+    <string name="cert_text_key_new">%1$s présente une nouvelle clé de serveur que le serveur n’a pas annoncée au préalable ; rien n’a été envoyé. Un changement annoncé passe sans question. Sans annonce, il peut s’agir d’un renouvellement – ou quelqu’un d’autre répond. Confirme-la donc avec un nouveau code QR de l’interface web.</string>
     <string name="cert_user_ca">Utiliser plutôt une autorité installée sur cet appareil</string>
     <string name="cert_changed_input">Dans la web app, menu sous ton nom → App Android → Certificat du serveur affiche le « Code de contrôle pour l’app » (32 caractères en blocs de quatre, p. ex. 3FA2 81C0 …). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_key_new_input">Sans caméra : dans les détails du certificat de cette page, le navigateur de ton ordinateur affiche la « Clé publique (SHA-256) » du certificat le plus bas (celui du serveur). Tape ici ses 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>
@@ -1132,6 +1152,7 @@
     <string name="setup_qr_type_instead">Saisir plutôt le code de contrôle (32 caractères)</string>
     <string name="common_load_failed">Impossible de charger</string>
     <string name="common_retry">Réessayer</string>
+    <string name="error_action_settings">Ouvrir les réglages</string>
     <string name="common_no_results">Rien trouvé</string>
     <string name="common_no_results_hint">Élargis la recherche ou le filtre.</string>
     <string name="cd_set_delete">Supprimer %1$s</string>
@@ -1411,6 +1432,8 @@
         <item quantity="other">Dans la collection, %1$s exemplaires</item>
     </plurals>
     <string name="source_code">Code source (AGPL-3.0)</string>
+    <string name="about_data_sources">Données des sets, pièces et prix : Rebrickable, Brickset et BrickLink, via ton serveur. BrickInventory utilise leurs interfaces, sans être soutenu ni certifié par ces fournisseurs.</string>
+    <string name="about_trademark">LEGO® est une marque du Groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.</string>
     <string name="privacy_title">Confidentialité</string>
     <string name="privacy_text">L’app communique avec :\n• ton propre serveur, qui enregistre tout ce que tu saisis ;\n• les services Google Play pour le scan des codes-barres et les clés d’accès ; la reconnaissance de texte (ML Kit) fonctionne sur l’appareil, et l’app a désactivé son canal de statistiques d’utilisation vers Google ;\n• le serveur d’une collection partagée, quand tu ouvres un partage : uniquement avec ton accès invité, et l’app garde les données partagées seulement en mémoire ;\n• d’autres sites web (BrickLink, notices) uniquement quand tu touches un lien, dans le navigateur.\nPas de suivi, pas de publicité, pas d’analyse.</string>
     <plurals name="csv_progress">
@@ -1436,7 +1459,6 @@
     <string name="barcode_already_owned">Déjà dans ta collection (×%1$d)</string>
     <string name="alerts_create_title">Créer une alerte de prix</string>
     <string name="alerts_create">Créer l’alerte</string>
-    <string name="alerts_create_lock_reason">Saisis le numéro de set et le prix limite, puis crée l’alerte.</string>
     <string name="household_invite_share">Partager</string>
     <string name="household_invite_valid_until">Valable jusqu’au %1$s</string>
     <string name="household_redeem_lock_reason">Saisis le code, puis accepte l’invitation.</string>
@@ -1514,6 +1536,13 @@
     <string name="passkeys_added">Clé d’accès « %1$s » ajoutée</string>
     <string name="passkeys_add">Ajouter une clé d’accès</string>
     <string name="passkeys_without_domain">Les clés d’accès ne sont pas encore configurées sur ce serveur – adresse-toi à l’administrateur.</string>
+    <string name="passkeys_device_needs_android14">Dans cette version de l’app (sans les services Google Play), les clés d’accès nécessitent Android 14 ou plus récent. La connexion avec mot de passe et second facteur reste possible, tout comme les clés d’accès dans la web app.</string>
+    <string name="licenses_open">Licences open source</string>
+    <string name="licenses_title">Licences open source</string>
+    <string name="licenses_intro">BrickInventory est sous licence AGPL-3.0. L’app contient ces bibliothèques d’autres projets, chacune sous sa propre licence.</string>
+    <string name="licenses_missing">Cette compilation ne contient pas de liste des licences. Chaque version publiée en a une.</string>
+    <string name="licenses_project_page">Page du projet %1$s</string>
+    <string name="licenses_close">Fermer</string>
     <string name="data_delete_title">Vider la collection</string>
     <string name="data_delete_text">Tous tes sets, pièces et minifigurines saisies manuellement vont dans la corbeille. Tu peux les y restaurer pendant 30 jours.</string>
     <string name="data_delete_button">Supprimer toutes mes données…</string>
@@ -1627,8 +1656,6 @@
     <string name="crash_report_copy">Copier</string>
     <string name="crash_report_share">Partager</string>
     <string name="crash_report_delete">Supprimer</string>
-    <string name="crash_report_delete_title">Supprimer les rapports de plantage ?</string>
-    <string name="crash_report_delete_text">Les rapports de plantage conservés sont supprimés de cet appareil.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scanner</string>
     <string name="shortcut_add">Ajouter</string>
@@ -1665,8 +1692,6 @@
     <string name="share_remove">Retirer</string>
     <string name="share_end_here">Terminer sur cet appareil</string>
     <string name="share_end_short">Terminer</string>
-    <string name="share_remove_title">Retirer la collection partagée ?</string>
-    <string name="share_remove_text">La collection de %1$s quitte cet appareil. Pour l’ouvrir à nouveau, il te faut le lien d’invitation et un nouveau code.</string>
     <string name="share_ended_title">Ce partage a pris fin</string>
     <string name="share_revoked_text">%1$s ne partage plus cette collection avec toi.</string>
     <string name="share_expired_text">Le partage a expiré. Demande à %1$s de le prolonger.</string>
@@ -1729,4 +1754,19 @@
         <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
+    <string name="cd_page_open">Ouvrir la page</string>
+    <string name="cd_csv_choose_file">Choisir un fichier</string>
+    <string name="cd_suggestion_take">Reprendre ce set</string>
+    <string name="cd_instruction_open">Ouvrir la notice</string>
+    <string name="instr_deleted">« %1$s » retirée</string>
+    <string name="alerts_deleted">Alerte de prix pour « %1$s » supprimée</string>
+    <string name="share_removed">Collection de %1$s retirée</string>
+    <string name="crash_report_deleted">Rapport de plantage supprimé</string>
+    <string name="outbox_sent">Toutes les modifications envoyées</string>
+    <string name="register_username_missing">Saisis un nom d’utilisateur</string>
+    <string name="register_email_missing">Saisis une adresse e-mail</string>
+    <string name="register_password_missing">Saisis un mot de passe</string>
+    <string name="alerts_number_missing">Saisis un numéro de set</string>
+    <string name="alerts_threshold_missing">Saisis un prix limite</string>
+    <string name="storage_name_missing">Saisis un nom</string>
 </resources>

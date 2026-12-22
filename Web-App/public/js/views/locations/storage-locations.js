@@ -13,6 +13,7 @@ import { loadLocationDefault } from '../../components/account-locations.js';
 import { loadLocations } from '../../components/detail-fields.js';
 import { registerView } from '../../core/view-hooks.js';
 import { background } from '../../generic/error-capture.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Settings, storage locations section: the pool of locations the detail fields pick from; create, rename,
 // set as default, delete.
 
@@ -42,14 +43,15 @@ export async function loadLocationManagement() {
   const el = G('storage-list');
   if (!el) return;
   // `locations` says what can be chosen, `storage` what is in there; without it a refused delete came from nowhere.
+  if (!el.childElementCount) frameLoading(el, { kind: 'rows', count: 3 });
   const [v, b] = await Promise.all([api('GET', '/v2/storage/locations'), api('GET', '/v2/storage?accounts=own')]);
-  if (!v?.success) return;
+  if (frameFailed(el, v, { again: 'loadLocationManagement', keep: !el.querySelector('.skeleton-list') })) return;
   // A new or renamed location shows up right away in the collection form's selects.
   background(loadLocations(), 'storage-locations:loadLocations');
   const occupancy = new Map((b?.locations || []).map(o => [o.location, o]));
   const locations = v.locations || [];
   if (!locations.length) {
-    setHtml(el, html`<div class="text-mut">${tRaw('storage.empty')}</div>`);
+    frameEmpty(el, { ico: 'location', titleKey: 'storage.empty', compact: true });
     return;
   }
   // Feature request: being able to set a storage location as the default in settings, with a star icon.
@@ -174,6 +176,7 @@ async function deleteLocation(id, name) {
 
 // Names below are registry-exposed (index.html/connection.js/tests) — kept unchanged.
 registerActions({
+  loadLocationManagement,
   createLocation,
   locationKeydown,
   renameLocation,

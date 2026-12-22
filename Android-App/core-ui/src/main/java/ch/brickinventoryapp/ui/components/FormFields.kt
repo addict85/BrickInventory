@@ -142,7 +142,8 @@ public fun PasswordField(
         },
         textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         isError = faulty,
-        supportingText = hint?.let { { Text(it) } },
+        // An error appearing below the field is read out; a plain hint is not news.
+        supportingText = hint?.let { { Text(it, if (faulty) Modifier.announce() else Modifier) } },
         shape = Shapes.field,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         onKeyboardAction = keyboardActions.handler(imeAction),

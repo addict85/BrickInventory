@@ -3,7 +3,10 @@
  * Load profile — how does the server behave under CONCURRENT requests?
  */
 
+const fs = require('node:fs');
 const path = require('node:path');
+const { fork } = require('node:child_process');
+const { monitorEventLoopDelay } = require('node:perf_hooks');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DB_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
@@ -31,7 +34,8 @@ function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i !== -1 && process.argv[i + 1] ? Number(process.argv[i + 1]) : fallback;
 }
-const USERS = arg('users', 20); // concurrent virtual users
+const CONCURRENT_ARG = process.argv.includes('--concurrent');
+const USERS = arg('users', CONCURRENT_ARG ? 50 : 20); // concurrent virtual users
 const DURATION_S = arg('dauer', 10); // measurement duration per pass
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
 const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the CI budget run takes 20 × 5,000
@@ -46,6 +50,15 @@ const LATENCY = process.argv.includes('--latency')
 const BUDGET = process.argv.includes('--budget')
   ? /** @type {Record<string, { statements: number; connections: number }>} */ (
       require(path.join(__dirname, 'loadtest-budget.json')).endpoints
+    )
+  : null;
+
+// With --concurrent the concurrent pass is checked against the `concurrent` block of loadtest-budget.json:
+// p95 of the lists, error rate and event-loop delay (p99), the latter also while a catalog import runs.
+const CONCURRENT = process.argv.includes('--concurrent')
+  ? /** @type {{ duration_s: number, import_duration_s: number, import_rows: number,
+     *   lists: string[], lists_p95_ms: number, max_error_rate: number, event_loop_p99_ms: number }} */ (
+      require(path.join(__dirname, 'loadtest-budget.json')).concurrent
     )
   : null;
 
@@ -252,6 +265,15 @@ async function seed() {
   );
 }
 
+// The throttle allows one account 1,200 units per five minutes; 50 real users are 50 accounts, here they
+// share one. The concurrent check measures the server, not that budget, so the throttle lets everything pass.
+if (CONCURRENT) {
+  /** @type {any} */ (services).throttle = {
+    ...services.throttle,
+    claimApiBudget: async () => ({ units: 0, jobs: 0, allowed: true, rest_s: 1 }),
+  };
+}
+
 // ── The real stack, as in the parity test ───────────────────────────────────
 // The app from startup/app.ts (buildApp); only the session store is provided,
 // so that the run gets by without login.
@@ -432,59 +454,12 @@ async function main() {
   await measureCost(base);
 
   // ── Pass 2: USERS concurrently, for DURATION_S ──────────────────────────────
-  console.log(`\n${USERS} concurrent users, ${DURATION_S} s …`);
-  /** @type {Record<string, number[]>} */
-  const measurement = Object.fromEntries(PATHS.map(([, n]) => [n, []]));
-  /** @type {Record<string, number>} */
-  const error = {};
-  const end = Date.now() + DURATION_S * 1000;
-  let total = 0;
+  console.log(`\n${USERS} concurrent users, ${CONCURRENT?.duration_s ?? DURATION_S} s …`);
+  const pass = await concurrentPass(base, CONCURRENT?.duration_s ?? DURATION_S);
+  printPass(pass, alone);
 
-  /** @param {number} id */
-  const userRow = async id => {
-    // Staggered start, so that not all run in lockstep.
-    await new Promise(r => setTimeout(r, (id * 37) % 250));
-    while (Date.now() < end) {
-      // The fallback to the first entry makes visible that the list
-      // is never empty — an index into an array may still be off even with tuple elements
-      // as far as the type is concerned.
-      const entry = PATHS[Math.floor(Math.random() * PATHS.length)];
-      if (!entry) continue; // PATHS is never empty; this tells the checker
-      const [, name, p] = entry;
-      try {
-        const { ms, ok, status } = await miss(base, p);
-        measurement[name] ??= [];
-        measurement[name].push(ms);
-        total++;
-        if (!ok) error[`${name} → HTTP ${status}`] = (error[`${name} → HTTP ${status}`] || 0) + 1;
-      } catch (e) {
-        error[`${name} → ${errorText(e)}`] = (error[`${name} → ${errorText(e)}`] || 0) + 1;
-      }
-    }
-  };
-  const t0 = Date.now();
-  await Promise.all(Array.from({ length: USERS }, (_, i) => userRow(i)));
-  const sec = (Date.now() - t0) / 1000;
-
-  // ── Output ──────────────────────────────────────────────────────────────────
-  console.log(`\n${total} requests in ${sec.toFixed(1)} s = ${(total / sec).toFixed(0)}/s\n`);
-  console.log('Endpoint                    alone     p50     p95     max   factor   n');
-  console.log('─'.repeat(76));
-  for (const [, name] of PATHS) {
-    // An endpoint no user hit during the runtime has no
-    // measurements — `?? []` is not a sedative here, but the case.
-    const w = measurement[name] ?? [];
-    const reference = alone[name] ?? 0;
-    const p50 = percentile(w, 0.5),
-      p95 = percentile(w, 0.95),
-      max = Math.max(0, ...w);
-    const factor = reference > 0 ? p50 / reference : 0;
-    console.log(
-      `${name.padEnd(24)} ${reference.toFixed(0).padStart(6)}  ${p50.toFixed(0).padStart(6)}  ` +
-        `${p95.toFixed(0).padStart(6)}  ${max.toFixed(0).padStart(6)}  ${factor.toFixed(1).padStart(6)}x  ${String(w.length).padStart(4)}`,
-    );
-  }
-  const errorList = Object.entries(error);
+  if (CONCURRENT) await concurrentBudget(base, pass, alone, CONCURRENT);
+  const errorList = Object.entries(pass.error);
   if (errorList.length) {
     // A run with errors does not measure what it claims to: red, also for the test that starts the script.
     process.exitCode = 1;
@@ -498,6 +473,154 @@ async function main() {
 
   srv.close();
   await db.pool.end();
+}
+
+/**
+ * The concurrent pass against its budget, then the same load while the catalog import runs in its own process.
+ * @param {string} base
+ * @param {Awaited<ReturnType<typeof concurrentPass>>} pass
+ * @param {Record<string, number>} alone
+ * @param {NonNullable<typeof CONCURRENT>} budget
+ */
+async function concurrentBudget(base, pass, alone, budget) {
+  /** @type {string[]} */
+  const over = [];
+  checkPass('without import', pass, budget, over, true);
+  console.log(`\n${USERS} concurrent users while the catalog import loads ${budget.import_rows} rows …`);
+  const imported = catalogImport(budget.import_rows);
+  const during = await concurrentPass(base, budget.import_duration_s);
+  const result = await imported;
+  console.log(`  import: ${result.ok ? `${result.seconds.toFixed(1)} s` : `failed (${result.error})`}`);
+  if (!result.ok) over.push(`catalog import failed: ${result.error}`);
+  printPass(during, alone);
+  checkPass('during import', during, budget, over, false);
+  if (over.length) {
+    process.exitCode = 1;
+    console.log('\n⚠️  Over the concurrent budget (scripts/ops/loadtest-budget.json, `concurrent`):');
+    for (const line of over) console.log(`  ${line}`);
+  } else console.log('\n✅ Lists, error rate and event loop within the concurrent budget.');
+}
+
+/**
+ * USERS virtual users call random endpoints for `seconds`; the event-loop delay is sampled meanwhile.
+ * @param {string} base
+ * @param {number} seconds
+ */
+async function concurrentPass(base, seconds) {
+  /** @type {Record<string, number[]>} */
+  const measurement = Object.fromEntries(PATHS.map(([, n]) => [n, []]));
+  /** @type {Record<string, number>} */
+  const error = {};
+  const end = Date.now() + seconds * 1000;
+  let total = 0;
+  const loop = monitorEventLoopDelay({ resolution: 10 });
+  loop.enable();
+
+  /** @param {number} id */
+  const userRow = async id => {
+    // Staggered start, so that not all run in lockstep.
+    await new Promise(r => setTimeout(r, (id * 37) % 250));
+    while (Date.now() < end) {
+      const entry = PATHS[Math.floor(Math.random() * PATHS.length)];
+      if (!entry) continue; // PATHS is never empty; this tells the checker
+      const [, name, p] = entry;
+      try {
+        const { ms, ok, status } = await miss(base, p);
+        measurement[name] ??= [];
+        measurement[name].push(ms);
+        total++;
+        if (!ok) error[`${name} → HTTP ${status}`] = (error[`${name} → HTTP ${status}`] || 0) + 1;
+      } catch (e) {
+        total++;
+        error[`${name} → ${errorText(e)}`] = (error[`${name} → ${errorText(e)}`] || 0) + 1;
+      }
+    }
+  };
+  const t0 = Date.now();
+  await Promise.all(Array.from({ length: USERS }, (_, i) => userRow(i)));
+  loop.disable();
+  const sec = (Date.now() - t0) / 1000;
+  const errors = Object.values(error).reduce((a, b) => a + b, 0);
+  return { measurement, error, total, sec, errors, loopP99Ms: loop.percentile(99) / 1e6 };
+}
+
+/**
+ * @param {Awaited<ReturnType<typeof concurrentPass>>} pass
+ * @param {Record<string, number>} alone
+ */
+function printPass(pass, alone) {
+  console.log(`\n${pass.total} requests in ${pass.sec.toFixed(1)} s = ${(pass.total / pass.sec).toFixed(0)}/s`);
+  console.log(`event loop delay p99 ${pass.loopP99Ms.toFixed(1)} ms\n`);
+  console.log('Endpoint                    alone     p50     p95     max   factor   n');
+  console.log('─'.repeat(76));
+  for (const [, name] of PATHS) {
+    // An endpoint no user hit during the runtime has no measurements.
+    const w = pass.measurement[name] ?? [];
+    const reference = alone[name] ?? 0;
+    const p50 = percentile(w, 0.5),
+      p95 = percentile(w, 0.95),
+      max = Math.max(0, ...w);
+    const factor = reference > 0 ? p50 / reference : 0;
+    console.log(
+      `${name.padEnd(24)} ${reference.toFixed(0).padStart(6)}  ${p50.toFixed(0).padStart(6)}  ` +
+        `${p95.toFixed(0).padStart(6)}  ${max.toFixed(0).padStart(6)}  ${factor.toFixed(1).padStart(6)}x  ${String(w.length).padStart(4)}`,
+    );
+  }
+}
+
+/**
+ * @param {string} label
+ * @param {Awaited<ReturnType<typeof concurrentPass>>} pass
+ * @param {NonNullable<typeof CONCURRENT>} budget
+ * @param {string[]} over
+ * @param {boolean} latency  whether the lists' p95 counts in this pass (not beside an import)
+ */
+function checkPass(label, pass, budget, over, latency) {
+  const rate = pass.total ? pass.errors / pass.total : 1;
+  if (rate > budget.max_error_rate) over.push(`${label}: error rate ${(rate * 100).toFixed(2)} %`);
+  if (pass.loopP99Ms > budget.event_loop_p99_ms)
+    over.push(`${label}: event loop delay p99 ${pass.loopP99Ms.toFixed(1)} ms, budget ${budget.event_loop_p99_ms} ms`);
+  if (!latency) return;
+  for (const [id, name] of PATHS) {
+    if (!budget.lists.includes(id)) continue;
+    const p95 = percentile(pass.measurement[name] ?? [], 0.95);
+    if (p95 > budget.lists_p95_ms)
+      over.push(`${label}: ${name} p95 ${p95.toFixed(0)} ms, budget ${budget.lists_p95_ms} ms`);
+  }
+}
+
+/**
+ * The catalog import of inventory_parts in its own process, as the jobs service forks it.
+ * @param {number} rows
+ * @returns {Promise<{ ok: boolean, seconds: number, error?: string }>}
+ */
+async function catalogImport(rows) {
+  const { DATA_DIR } = require(path.join(ROOT, 'dist/src/infra/appPaths.js'));
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const file = path.join(DATA_DIR, 'inventory_parts.csv.tmp');
+  const out = fs.createWriteStream(file);
+  out.write('inventory_id,part_num,color_id,quantity,is_spare,img_url\n');
+  for (let i = 0; i < rows; i++)
+    if (!out.write(`${1 + Math.floor(i / 40)},${3000 + (i % 900)},${i % 60},${1 + (i % 4)},f,\n`))
+      await new Promise(r => out.once('drain', r));
+  await new Promise(r => out.end(r));
+  const t0 = Date.now();
+  return new Promise(resolve => {
+    const worker = fork(path.join(ROOT, 'dist/jobs/csvImportWorker.js'), [], { env: process.env });
+    /** @type {string | undefined} */
+    let failure;
+    worker.on('message', (/** @type {any} */ m) => {
+      if (m?.type === 'error') failure = String(m.error);
+    });
+    worker.on('exit', code => {
+      fs.rmSync(file, { force: true });
+      const seconds = (Date.now() - t0) / 1000;
+      resolve(
+        code === 0 && !failure ? { ok: true, seconds } : { ok: false, seconds, error: failure ?? `exit ${code}` },
+      );
+    });
+    worker.send({ task: 'inventory_parts' });
+  });
 }
 
 main().catch(e => {
