@@ -20,6 +20,10 @@
  * Counter-check (measured on 15.11.2026):
  *   G  in onlyOwnHost() again `if (!adresse) return next()` → red: “without
  *      APP_BASE_URL the host filter accepts no name” (200 instead of 421)
+ * Counter-checks (planned, verify in test phase):
+ *   H  in originFits() `origin === 'none'` again without `!withSession` → red: “Sec-Fetch-Site none
+ *      with the session cookie only reads” (200 instead of 403 for POST/PUT/PATCH/DELETE)
+ *   I  `none` refused for every method (READING check after it) → red: the same test (GET 403)
  */
 const test = require('node:test');
 const { environment, liveConfig } = require('../helpers/sources');
@@ -60,6 +64,12 @@ test('origin of writing requests', async t => {
   });
   const own = () => `http://127.0.0.1:${srv.address().port}`;
   const SESSION = { cookie: '__Host-bim.sid=s%3Aabc' };
+  await t.test('Sec-Fetch-Site none with the session cookie only reads', async () => {
+    const none = { ...SESSION, 'sec-fetch-site': 'none' };
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.equal(await callFn(method, none), 403, method);
+    for (const method of ['GET', 'HEAD', 'OPTIONS']) assert.equal(await callFn(method, none), 200, method);
+    assert.equal(await callFn('POST', { ...SESSION, 'sec-fetch-site': 'same-origin' }), 200, 'the own page writes');
+  });
   await t.test('a cookie session without any origin information', async () => {
     assert.equal(await callFn('POST', SESSION), 403);
     assert.equal(await callFn('DELETE', SESSION), 403);

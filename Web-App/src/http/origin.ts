@@ -37,8 +37,10 @@ function originFits(req: Request, address: string | null): boolean {
   const withSession = carriesSessionCookie(String(req.headers.cookie || ''));
   if (!withSession && String(req.headers.authorization || '').startsWith('Bearer ')) return true;
 
+  // `none` is a user-initiated request (address bar, bookmark), never a form or fetch of the own page:
+  // a writing request with the session cookie needs the own page as its origin.
   const origin = String(req.headers['sec-fetch-site'] || '');
-  if (origin) return origin === 'same-origin' || origin === 'none';
+  if (origin) return origin === 'same-origin' || (origin === 'none' && !withSession);
 
   const source = req.headers.origin ?? req.headers.referer;
   if (source !== undefined) {
