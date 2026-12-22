@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,6 +30,10 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAppVersion
+import ch.brickinventoryapp.ui.components.RequiredField
+import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
@@ -72,7 +75,8 @@ public fun SetupScreen(
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
     // A stored address is not being typed, so its error shows at once.
-    var touched      by rememberSaveable { mutableStateOf(currentUrl.isNotBlank()) }
+    val atOnce       = rememberSaveable { currentUrl.isNotBlank() }
+    val checks       = rememberFormChecks()
     var showScanner  by rememberSaveable { mutableStateOf(false) }
     // Saveable: after a rotation the scan would otherwise silently be back at null.
     var scanInvalid by rememberSaveable { mutableStateOf(false) }
@@ -83,11 +87,12 @@ public fun SetupScreen(
     var qrSuggestion  by remember { mutableStateOf<QrLoginPayload?>(null) }
     val keyboard     = LocalSoftwareKeyboardController.current
     val error       = if (url.isBlank()) null else addresses.addressError(url, development)
+    val addressField = checks.required(url.isBlank() || error != null, stringResource(addressHint(error, missing = url.isBlank())))
 
     // Reads the state, not [error]: the keyboard's Done may hold a closure from before the last keystroke.
     fun save() {
-        touched = true
-        if (url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
+        val complete = checks.submit()
+        if (!complete || url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
         keyboard?.hide()
         onSave(addresses.normalize(url))
     }
@@ -125,7 +130,7 @@ public fun SetupScreen(
     // Header (brand, hint about an old entry) and action (QR, address, next) as two
     // parts: in landscape they sit side by side, otherwise „Weiter“ was below the fold.
     val focus = remember { FocusRequester() }
-    val input = AddressInput(url, error, touched, check, focus)
+    val input = AddressInput(url, error, addressField, atOnce, check, focus)
     TwoPartLayout(
         partPadding = Spacing.huge,
         singlePadding = PaddingValues(Spacing.huge),
@@ -145,7 +150,6 @@ public fun SetupScreen(
                 url = it
                 if (check != SetupCheck.Running) onEdit()
             },
-            onLeft = { if (url.isNotBlank()) touched = true },
             save = ::save
         ) {
             CheckResult(check, onChange = {
@@ -213,11 +217,13 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
     }
 }
 
-/** The address field's value, its rule finding, whether to show it, and what „Weiter“ found. */
+/** The address field's value, its rule finding, its check, and what „Weiter“ found. */
 private class AddressInput(
     val url: String,
     val error: AddressError?,
-    val touched: Boolean,
+    val field: RequiredField,
+    /** A stored address is not being typed: its error shows without leaving the field first. */
+    val atOnce: Boolean,
     val check: SetupCheck,
     val focus: FocusRequester,
 )
@@ -232,12 +238,11 @@ private fun AddressCard(
     /** False beside the brand: there „Weiter“ stays pinned at the bottom of the column (TwoPartLayout). */
     buttonInCard: Boolean,
     onUrl: (String) -> Unit,
-    onLeft: () -> Unit,
     save: () -> Unit,
     result: @Composable () -> Unit
 ) {
-    val shown = input.error.takeIf { input.touched }
-    var focused by remember { mutableStateOf(false) }
+    val shown = input.error.takeIf { input.field.showsError || input.atOnce }
+    val missing = input.url.isBlank() && input.field.showsError
     AppCard {
         Column(Modifier.padding(Spacing.large)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,15 +257,12 @@ private fun AddressCard(
                 onValueChange = onUrl,
                 label = { Text(stringResource(R.string.setup_url_label)) },
                 placeholder = { Text(stringResource(R.string.setup_url_placeholder)) },
-                modifier = Modifier.fillMaxWidth().focusRequester(input.focus).onFocusChanged {
-                    if (focused && !it.isFocused) onLeft()
-                    focused = it.isFocused
-                },
+                modifier = Modifier.fillMaxWidth().focusRequester(input.focus).checked(input.field),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
-                supportingText = { AddressHint(shown) },
-                isError = shown != null,
+                supportingText = { AddressHint(shown, missing) },
+                isError = shown != null || missing,
             )
             if (buttonInCard) {
                 Spacer(Modifier.height(Spacing.large))
@@ -272,8 +274,8 @@ private fun AddressCard(
 }
 
 /**
- * „Weiter“. Filled: tonal, it sat almost invisible on the card (1.02:1) and looked active when it was
- * actually disabled. Disabled, it stays pale until the address is valid.
+ * „Weiter“. Filled: tonal, it sat almost invisible on the card (1.02:1). It stays tappable without a valid
+ * address and then says at the field what is wrong; only a running check locks it.
  */
 @Composable
 private fun ContinueButton(input: AddressInput, save: () -> Unit) {
@@ -281,7 +283,7 @@ private fun ContinueButton(input: AddressInput, save: () -> Unit) {
     Button(
         onClick = save,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        enabled = input.url.isNotBlank() && input.error == null && !running,
+        enabled = !running,
     ) {
         if (running) {
             CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
@@ -317,20 +319,23 @@ private fun CheckResult(check: SetupCheck, onChange: () -> Unit, onAnyway: () ->
     }
 }
 
-/** The line below the address field: what is wrong with it, or how it should look. */
+/** The sentence for the address field: what is wrong with it, or how it should look. */
+private fun addressHint(error: AddressError?, missing: Boolean): Int = when (error) {
+    AddressError.PLAINTEXT -> R.string.setup_plaintext_declined
+    AddressError.UNREADABLE -> R.string.setup_url_unreadable
+    AddressError.USER_INPUT -> R.string.setup_url_user_input
+    AddressError.EXTRA -> R.string.setup_url_extra
+    null -> if (missing) R.string.setup_url_missing else R.string.setup_url_supporting
+}
+
+/** The line below the address field; an error is announced, it appears while the focus is elsewhere. */
 @Composable
-private fun AddressHint(error: AddressError?) {
-    val text = when (error) {
-        AddressError.PLAINTEXT -> R.string.setup_plaintext_declined
-        AddressError.UNREADABLE -> R.string.setup_url_unreadable
-        AddressError.USER_INPUT -> R.string.setup_url_user_input
-        AddressError.EXTRA -> R.string.setup_url_extra
-        null -> R.string.setup_url_supporting
-    }
-    if (error != null) {
-        Text(stringResource(text), color = MaterialTheme.colorScheme.error)
+private fun AddressHint(error: AddressError?, missing: Boolean) {
+    val text = stringResource(addressHint(error, missing))
+    if (error != null || missing) {
+        Text(text, color = MaterialTheme.colorScheme.error, modifier = Modifier.announce())
     } else {
-        Text(stringResource(text))
+        Text(text)
     }
 }
 

@@ -136,6 +136,7 @@
     <string name="setup_url_label">Indirizzo</string>
     <string name="setup_url_placeholder">https://brick.fritz.box</string>
     <string name="setup_url_supporting">L’indirizzo della web app BrickInventory Manager, ad es. brick.fritz.box o brick.example.com – https:// si può omettere</string>
+    <string name="setup_url_missing">Inserisci l’indirizzo del server</string>
     <string name="api_app_too_old">Questa app è troppo vecchia per il server. Aggiornala su Google Play.</string>
     <string name="api_server_too_old">Il server è più vecchio di questa app. Alcune funzioni potrebbero mancare — aggiorna il server.</string>
     <string name="setup_continue">Continua</string>

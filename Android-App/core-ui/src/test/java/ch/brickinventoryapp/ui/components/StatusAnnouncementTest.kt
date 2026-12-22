@@ -86,7 +86,9 @@ class StatusAnnouncementTest {
     @Test
     fun `an error is announced`() {
         compose.setContent {
-            BrickInventoryManagerTheme { ErrorHint("Server antwortet nicht", onAgain = {}, kind = ErrorClass.UNKNOWN, action = ErrorAction.RETRY) }
+            BrickInventoryManagerTheme {
+                ErrorHint("Server antwortet nicht", onAgain = {}, kind = ErrorClass.UNKNOWN, action = ErrorAction.RETRY)
+            }
         }
         assertEquals("an error is announced", LiveRegionMode.Polite, liveRegion("Server antwortet nicht", substring = true))
     }
