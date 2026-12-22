@@ -306,8 +306,8 @@ async function phone(_t, a) {
 
     // Parts and figures in as many columns as the sets.
     await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
-    const columns = await b.evaluate(`new Set([...document.querySelectorAll('#tab-parts .parts-grid')].at(-1)
-      .querySelectorAll('.part-card').values().map(k => Math.round(k.getBoundingClientRect().left))).size`);
+    const columns = await b.evaluate(`new Set([...document.querySelectorAll('#tab-parts .parts-list > .part-card')]
+      .map(k => Math.round(k.getBoundingClientRect().left))).size`);
     assert.equal(columns, 2, 'parts not in two columns');
 
     // Background jobs: if the heading only sticks out a few pixels below the header, the

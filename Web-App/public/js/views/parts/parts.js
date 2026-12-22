@@ -17,7 +17,7 @@ import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { imageTag, imgUrl, placeholderContent, thumbUrl } from '../../generic/images.js';
-import { G, reportHits, TRASH_ICON_SVG, setHtml, insertHtml, atPhoneSwitch } from '../../generic/dom.js';
+import { G, reportHits, TRASH_ICON_SVG, setHtml, atPhoneSwitch } from '../../generic/dom.js';
 import { fmtN } from '../../generic/format.js';
 import { addScopeParam, addLocationParam, scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
@@ -33,18 +33,13 @@ import {
   partsEmpty,
   reconcilePartsEmpty,
 } from '../../components/parts-filter.js';
-import {
-  bumpGroupCount,
-  colorGroups,
-  loadPartsStats,
-  observeImages,
-  partsCard,
-  partsTableRow,
-} from '../../components/parts-cards.js';
+import { colorGroups, loadPartsStats, observeImages, partsCard, partsTableRow } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { isGuest } from '../../core/share-mode.js';
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
+/** @typedef {{ color: string, hex: string | null | undefined, n: number, id: number }} GroupHead */
+/** @typedef {{ part: PartRow, head?: undefined } | { head: GroupHead, part?: undefined }} PartsEntry */
 async function loadParts() {
   // Run stats + filters in parallel, then load data (needs filters first for UI)
   await Promise.all([loadPartsStats(), loadPartsFilters()]);
@@ -75,7 +70,7 @@ function resetPartsFilter() {
 }
 
 // Paged instead of the whole wall (20 MB of nodes per tab switch); a color across a page boundary
-// continues its group (_partsLastColor).
+// continues its group instead of starting a second one.
 
 const PARTS_PAGE_SIZE = 100;
 const partsState = viewState(() => ({
@@ -84,14 +79,15 @@ const partsState = viewState(() => ({
   shown: 0, // groups already rendered
   loading: false,
   done: false,
-  /** @type {string | null} */
-  lastColor: null, // color of the most recently rendered group
   /** Without IntersectionObserver the listener hangs on the window, once per page. */
   scrollBound: false,
   /** @type {IntersectionObserver | null} */
   observer: null,
-  /** A flat list's entries so far, and its drawn part (components/windowed-rows.js). @type {PartRow[]} */
-  rows: [],
+  /** The list's entries so far (colour headers and parts), and its drawn part (components/windowed-rows.js).
+   * @type {PartsEntry[]} */
+  entries: [],
+  /** The header of the newest colour group: the next page may continue it. @type {GroupHead | null} */
+  lastHead: null,
   /** @type {import('../../components/windowed-rows.js').Windowed | null} */
   window: null,
 }));
@@ -132,8 +128,8 @@ async function loadPartsData() {
   partsState.total = 0;
   partsState.done = false;
   partsState.loading = false;
-  partsState.lastColor = null;
-  partsState.rows = [];
+  partsState.entries = [];
+  partsState.lastHead = null;
   partsState.window = null;
   partsEmpty.sets = null;
 
@@ -211,61 +207,52 @@ function preparePartsShell() {
   bindPartsSentinel();
 }
 
-/** Does the group continue the last one of the previous page? Then it hooks into its grid instead of
- * creating a second heading of the same color. @param {Element} list
- * @param {{ color: string, parts: PartRow[] }} g @returns {boolean} whether it was appended */
-function continueLastGroup(list, g) {
-  if (g.color !== partsState.lastColor) return false;
-  const lastGrid = list.querySelector('.parts-group:last-child .parts-grid');
-  if (!lastGrid) return false;
-  insertHtml(lastGrid, 'beforeend', g.parts.map(partsCard));
-  bumpGroupCount(lastGrid.closest('.parts-group'), g.parts.length);
-  observeImages(lastGrid);
-  return true;
+/** A colour header: a row of its own in the one grid of all parts (a grid per colour made twelve parts in
+ * twelve colours twelve almost empty grids). @param {GroupHead} g */
+function groupHead(g) {
+  return html`<div class="group-hd" data-group="${g.id}">
+    <div class="color-dot large" data-color-hex="${escHex(g.hex, 'var(--s300)')}"></div>
+    <span class="group-title">${g.color ? colorName(g.color) : tRaw('parts.color_unknown')}</span>
+    <span class="group-sub">${tRaw('parts.group_types', { n: g.n })}</span>
+  </div>`;
 }
 
 /**
- * Append a page to the existing display.
+ * Append a page to the existing display. Grouped by colour, a header joins the entries before its parts;
+ * a colour that continues from the last page raises that header's count instead.
  * @param {PartRow[]} parts
  */
 function appendParts(parts) {
   const table = tablesView('parts-view');
   const list = G('parts-main').querySelector(table ? 'tbody.parts-body' : '.parts-list');
   if (!(list instanceof HTMLElement)) return;
-  // A flat list (table, or tiles without color groups) is windowed; the server's order stays.
-  if (table || G('parts-order').value !== 'color') {
-    partsState.rows.push(...parts);
-    if (partsState.window?.connected()) partsState.window.grow(partsState.rows.length);
-    else
-      partsState.window = windowRows({
-        container: list,
-        count: partsState.rows.length,
-        render: (a, b) => partsState.rows.slice(a, b).map(table ? partsTableRow : partsCard),
-        estimate: table ? 70 : 230,
-        inserted: () => observeImages(list),
-      });
-    return;
-  }
-
-  const groups = colorGroups(parts);
-  let markup = html``;
-  for (const g of groups) {
-    if (continueLastGroup(list, g)) continue;
-    markup = html`${markup}${html`<div class="parts-group" data-count="${g.parts.length}">
-      <div class="group-hd">
-        <div class="color-dot large" data-color-hex="${escHex(g.hex, 'var(--s300)')}"></div>
-        <span class="group-title">${g.color ? colorName(g.color) : tRaw('parts.color_unknown')}</span>
-        <span class="group-sub">${tRaw('parts.group_types', { n: g.parts.length })}</span>
-      </div>
-      <div class="parts-grid">${g.parts.map(partsCard)}</div>
-    </div>`}`;
-    partsState.lastColor = g.color;
-  }
-  if (markup) {
-    insertHtml(list, 'beforeend', markup);
-    observeImages(list);
-  }
-  if (groups.length) partsState.lastColor = groups[groups.length - 1].color;
+  const entries = partsState.entries;
+  if (table || G('parts-order').value !== 'color') entries.push(...parts.map(part => ({ part })));
+  else
+    for (const g of colorGroups(parts)) {
+      const last = partsState.lastHead;
+      if (last && last.color === g.color) {
+        last.n += g.parts.length;
+        const drawn = list.querySelector(`.group-hd[data-group="${last.id}"] .group-sub`);
+        if (drawn) drawn.textContent = tRaw('parts.group_types', { n: last.n });
+      } else {
+        partsState.lastHead = { color: g.color, hex: g.hex, n: g.parts.length, id: entries.length };
+        entries.push({ head: partsState.lastHead });
+      }
+      entries.push(...g.parts.map(part => ({ part })));
+    }
+  if (partsState.window?.connected()) partsState.window.grow(entries.length);
+  else
+    partsState.window = windowRows({
+      container: list,
+      count: entries.length,
+      render: (a, b) =>
+        entries.slice(a, b).map(e => (e.head ? groupHead(e.head) : table ? partsTableRow(e.part) : partsCard(e.part))),
+      fullWidth: i => !!entries[i]?.head,
+      estimate: table ? 70 : 230,
+      estimateFull: 60,
+      inserted: () => observeImages(list),
+    });
 }
 
 /** Loading hint or final row below the list. */

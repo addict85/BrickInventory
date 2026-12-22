@@ -6,8 +6,8 @@
  * Counter-checks (measured 11.12.2026, each alone, bundle rebuilt):
  *   A  roveGrids() no longer called in setHtml() (js/generic/dom.js) → red: “Tab: title, delete button, then out of
  *      the grid” (no tile is a tab stop) and “the link before the grid skips it”
- *   B  columns() always 1 in js/core/roving-grid.js → red: “arrow keys follow the columns, Home and End the ends”
- *      (ArrowDown lands on the next tile)
+ *   B  vertical() in js/core/roving-grid.js returns i ± 1 → red: “arrow keys follow the columns, Home and End the
+ *      ends” (ArrowDown lands on the next tile; re-measured 22.12.2026 after columns() gave way to vertical())
  *   C  skipLink() not called → red: “the link before the grid skips it” and “Tab: title, delete button, then
  *      out of the grid” (no link to start from)
  *   D  the 'bim:delete-key' event dropped from js/core/roving-grid.js → red in delete-key-hint-browser.test.js

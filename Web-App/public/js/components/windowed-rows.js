@@ -20,19 +20,25 @@ const KEEP_FOCUS = 200;
  *   count: number,
  *   render: (from: number, to: number) => import('../core/escaping.js').Markup,
  *   rowsOf?: (i: number) => number,
+ *   fullWidth?: (i: number) => boolean,
  *   estimate?: number,
+ *   estimateFull?: number,
  *   inserted?: () => void,
  * }} WindowSpec
  * container: a tbody (rows) or a grid (tiles); `rowsOf` says how many elements entry i draws (default 1),
- * `estimate` the px per visual row before the first measurement, `inserted` runs after new markup went in.
+ * `fullWidth` marks a grid entry that spans a row of its own (a group header), `estimate` and
+ * `estimateFull` the px per tile row and per full-width row before the first measurement, `inserted` runs
+ * after new markup went in.
  */
 /**
  * @typedef {{
  *   spec: WindowSpec, container: HTMLElement, table: HTMLTableElement | null, asRows: boolean,
  *   rowsOf: (i: number) => number, count: number, from: number, to: number, all: boolean, unit: number,
- *   cols: number, top: HTMLElement | null, bottom: HTMLElement | null, before: number[],
- *   observer: ResizeObserver | null,
+ *   unitFull: number, cols: number, top: HTMLElement | null, bottom: HTMLElement | null, before: number[],
+ *   rowOf: number[], rowStart: number[], fullBefore: number[], observer: ResizeObserver | null,
  * }} Win
+ * rowOf: the visual row of each entry; rowStart: the first entry of each row (and `count` at the end);
+ * fullBefore: full-width rows before each row, so a row's offset is a sum of two products.
  */
 /** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean }} Windowed */
 
@@ -176,10 +182,54 @@ function height(w, el, px) {
   el.hidden = v === '0px';
 }
 
+/** Visual rows as the grid lays them out: a full-width entry takes a row of its own and the tiles after it
+ * start a new one (sparse auto-placement never fills the gap before it). @param {Win} w */
+function layout(w) {
+  const full = w.asRows ? null : w.spec.fullWidth;
+  w.rowOf = [];
+  w.rowStart = [];
+  w.fullBefore = [0];
+  let col = w.cols;
+  for (let i = 0; i < w.count; i++) {
+    const wide = !!full?.(i);
+    if (wide || col >= w.cols) {
+      w.rowStart.push(i);
+      w.fullBefore.push(/** @type {number} */ (w.fullBefore.at(-1)) + (wide ? 1 : 0));
+      col = wide ? w.cols : 0;
+    }
+    if (!wide) col++;
+    w.rowOf.push(w.rowStart.length - 1);
+  }
+  w.rowStart.push(w.count);
+}
+
+/** @param {Win} w */
+const rowCount = w => w.rowStart.length - 1;
+/** The row entry i starts or lies in; `count` maps past the last row. @param {Win} w @param {number} i */
+const rowFrom = (w, i) => (i >= w.count ? rowCount(w) : /** @type {number} */ (w.rowOf[i]));
+/** The row after the last of entries [.., i). @param {Win} w @param {number} i */
+const rowAfter = (w, i) => (i <= 0 ? 0 : /** @type {number} */ (w.rowOf[i - 1]) + 1);
+/** px from the first row to the top of row u. @param {Win} w @param {number} u */
+function offset(w, u) {
+  const full = /** @type {number} */ (w.fullBefore[u]);
+  return full * w.unitFull + (u - full) * w.unit;
+}
+/** The row lying at px from the first row's top. @param {Win} w @param {number} px */
+function rowAt(w, px) {
+  let lo = 0;
+  let hi = rowCount(w);
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (offset(w, mid) <= px) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
 /** @param {Win} w */
 function heights(w) {
-  height(w, w.top, (w.from / w.cols) * w.unit);
-  height(w, w.bottom, (Math.ceil(w.count / w.cols) - Math.ceil(w.to / w.cols)) * w.unit);
+  height(w, w.top, offset(w, rowFrom(w, w.from)));
+  height(w, w.bottom, offset(w, rowCount(w)) - offset(w, rowAfter(w, w.to)));
 }
 
 /** Tiles per visual row as laid out now; a table has one entry per row. @param {Win} w */
@@ -205,17 +255,35 @@ function apply(w, nf, nt) {
   heights(w);
 }
 
-/** Average height of a visual row, from what is drawn. @param {Win} w */
+/** @param {Element} el @param {'marginTop' | 'marginBottom' | 'rowGap'} prop */
+const cssPx = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
+
+/** Average heights of a tile row and of a full-width row, from what is drawn. @param {Win} w */
 function measure(w) {
   const d = drawn(w);
   const first = d[0];
   const last = d.at(-1);
   if (!first || !last) return;
   // The gap after the last drawn row belongs to it as well (grid gap, or the cards' margin on a phone).
-  const style = w.asRows ? getComputedStyle(first).marginBottom : getComputedStyle(w.container).rowGap;
-  const h = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top + (parseFloat(style) || 0);
-  const rows = Math.ceil(w.to / w.cols) - Math.floor(w.from / w.cols);
-  if (h > 0 && rows > 0) w.unit = h / rows;
+  const gap = w.asRows ? cssPx(first, 'marginBottom') : cssPx(w.container, 'rowGap');
+  const margins = (/** @type {Element} */ el) => (w.asRows ? 0 : cssPx(el, 'marginTop') + cssPx(el, 'marginBottom'));
+  const r0 = rowFrom(w, w.from);
+  const r1 = rowAfter(w, w.to);
+  const fullRows = /** @type {number} */ (w.fullBefore[r1]) - /** @type {number} */ (w.fullBefore[r0]);
+  let fullPx = 0;
+  if (fullRows) {
+    const wide = d.filter(el => w.spec.fullWidth?.(Number(el.dataset.win)));
+    for (const el of wide) fullPx += el.getBoundingClientRect().height + margins(el) + gap;
+    if (wide.length) w.unitFull = fullPx / wide.length;
+    fullPx = fullRows * w.unitFull;
+  }
+  const h =
+    last.getBoundingClientRect().bottom +
+    (w.asRows ? 0 : cssPx(last, 'marginBottom')) -
+    (first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop'))) +
+    gap;
+  const rows = r1 - r0 - fullRows;
+  if (h - fullPx > 0 && rows > 0) w.unit = (h - fullPx) / rows;
 }
 
 /** Visual rows [u0, u1) the band needs, at least FIRST entries; out of view, the nearest end.
@@ -223,20 +291,16 @@ function measure(w) {
 function wanted(w) {
   const first = drawn(w)[0];
   const origin = first
-    ? first.getBoundingClientRect().top - (w.from / w.cols) * w.unit
+    ? first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop')) - offset(w, rowFrom(w, w.from))
     : w.container.getBoundingClientRect().top;
   const { lo, hi } = visibleBand(w.container);
-  const rows = Math.ceil(w.count / w.cols);
-  const least = Math.ceil(FIRST / w.cols);
+  const rows = rowCount(w);
   const clamp = (/** @type {number} */ u) => Math.min(rows, Math.max(0, u));
-  let u0 = clamp(Math.floor((lo - BUFFER - origin) / w.unit));
-  let u1 = clamp(Math.ceil((hi + BUFFER - origin) / w.unit));
-  if (u1 - u0 < least) {
-    if (u0 >= rows - least) {
-      u0 = Math.max(0, rows - least);
-      u1 = rows;
-    } else u1 = Math.min(rows, u0 + least);
-  }
+  let u0 = clamp(rowAt(w, lo - BUFFER - origin));
+  let u1 = clamp(rowAt(w, hi + BUFFER - origin) + 1);
+  if (hi + BUFFER - origin < 0) u1 = u0;
+  while (u1 < rows && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u1++;
+  while (u0 > 0 && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u0--;
   return keepFocus(w, u0, u1);
 }
 
@@ -244,7 +308,7 @@ function wanted(w) {
 function keepFocus(w, u0, u1) {
   const focused = document.activeElement?.closest('[data-win]');
   if (!(focused instanceof HTMLElement) || focused.parentElement !== w.container) return { u0, u1 };
-  const fu = Math.floor(Number(focused.dataset.win) / w.cols);
+  const fu = rowFrom(w, Number(focused.dataset.win));
   if (fu < u0 && u0 - fu < KEEP_FOCUS) u0 = fu;
   if (fu >= u1 && fu - u1 < KEEP_FOCUS) u1 = fu + 1;
   return { u0, u1 };
@@ -260,14 +324,15 @@ function update(w) {
   if (!active(w) || windowsState.printing || !w.container.getClientRects().length) return;
   const c = columns(w);
   if (c !== w.cols) {
-    // Another column count moves every tile: start over from the entry at the top.
+    // Another column count moves every tile: start over from the row holding the entry at the top.
     w.cols = c;
-    const keep = Math.floor(w.from / c) * c;
+    layout(w);
+    const keep = /** @type {number} */ (w.rowStart[rowFrom(w, w.from)]);
     apply(w, keep, Math.min(w.count, keep + FIRST));
   }
   measure(w);
   const { u0, u1 } = wanted(w);
-  apply(w, u0 * w.cols, Math.min(w.count, u1 * w.cols));
+  apply(w, /** @type {number} */ (w.rowStart[u0]), /** @type {number} */ (w.rowStart[u1]));
 }
 
 /**
@@ -288,13 +353,18 @@ export function windowRows(spec) {
     to: 0,
     all: false,
     unit: spec.estimate ?? 48,
+    unitFull: spec.estimateFull ?? 48,
     cols: 1,
     top: null,
     bottom: null,
     before: [],
+    rowOf: [],
+    rowStart: [],
+    fullBefore: [],
     observer: typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null,
   };
   countRows(w);
+  layout(w);
   if (active(w)) spacers(w);
   const first = active(w) ? Math.min(w.count, FIRST) : w.count;
   insert(w, 0, first, false);
@@ -316,6 +386,7 @@ export function windowRows(spec) {
 function grow(w, n) {
   w.count = n;
   countRows(w);
+  layout(w);
   if (!active(w)) {
     insert(w, w.to, n, false);
     w.to = n;

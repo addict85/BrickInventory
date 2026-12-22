@@ -617,10 +617,9 @@
     .part-qty{font-variant-numeric:tabular-nums;font-weight:700;font-size:var(--fs-3);color:var(--b700);margin-top:5px}
     .spare-tag{font-size:var(--fs-0);background:var(--a100);color:var(--a-text);padding:1px 5px;border-radius:4px;margin-top:3px;display:inline-block}
     .parts-group{margin-bottom:1.75rem}
-    /* Parts from sets: ONE grid across all colours. The colour stands as a tile before its parts instead of
-       starting a row per colour — twelve parts in twelve colours made twelve almost empty rows. */
+    /* Parts from sets: ONE grid across all colours, headers and tiles side by side, so the list can be
+       windowed as one sequence (components/windowed-rows.js). */
     .parts-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.125rem),1fr));gap:.85rem}
-    .parts-list > .parts-group,.parts-list .parts-grid{display:contents}
     /* Manually captured parts/minifigs — uniform editable tiles */
     .man-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.125rem),1fr));gap:.85rem}
     .man-tile{background:var(--sur);border:1.5px solid var(--bdr);border-radius:10px;padding:.9rem;box-shadow:var(--sh0);position:relative}
@@ -1121,7 +1120,7 @@ input.search-field{width:220px}
 /* Spacers of a windowed list hold the height of rows not drawn; scroll anchoring must pick a real row. */
 .win-spacer{overflow-anchor:none}
 tr.win-spacer > td{padding:0;border:0}
-.sgrid > .win-spacer,.parts-grid > .win-spacer{grid-column:1 / -1}
+.sgrid > .win-spacer,.parts-grid > .win-spacer,.parts-list > .win-spacer{grid-column:1 / -1}
 .hint-paragraph{font-size:var(--fs-2);color:var(--mut);margin:0 0 .5rem 0}
 .divider-top{border-top:1px solid var(--bdr);padding-top:1.1rem}
 /* Cards below each other do not touch. */
@@ -1247,8 +1246,8 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 
 /* ── Parts: the colour as a sub-heading across the full width ──
    As a tile in the grid it read like a part; as a row it visibly starts a group. The colour name never breaks. */
-.parts-list .group-hd{grid-column:1/-1;flex-direction:row;justify-content:flex-start;margin:.5rem 0 0}
-.parts-list .parts-group:first-child .group-hd{margin-top:0}
+.parts-list > .group-hd{grid-column:1/-1;flex-direction:row;justify-content:flex-start;margin:.5rem 0 0}
+.parts-list > .group-hd[data-win="0"]{margin-top:0}
 .group-manual{margin-bottom:1.75rem}
 .color-dot.large{width:18px;height:18px}
 

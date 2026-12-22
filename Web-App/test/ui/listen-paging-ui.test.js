@@ -5,8 +5,8 @@
  * UI only draws what it delivers.
  *
  * Counter-checks (05.11.2026, each on its own, bundle rebuilt):
- *   A  parts.js appendParts without the branch `g.color === _partsLastColor`
- *      → “parts list: a color group runs across the page boundary” red (two headings)
+ *   A  parts.js appendParts without the branch `last.color === g.color`
+ *      → “parts list: a color group runs across the page boundary” red (two headings; re-measured 22.12.2026)
  *   B  collection.js gsort listener removed → “gallery: search, sorting …” red
  *   C  parts.js `with_sets` always set → “parts list: in_sets only in the table” red
  *   D  collection.js renderGallery with `list.filter(s => s.name.includes(q))`
@@ -253,11 +253,12 @@ test('parts list: a color group runs across the page boundary', async () => {
   try {
     await switchTab(w, 'parts');
     assert.ok(await waitFor(() => /Grün 1/.test(d.getElementById('parts-main').textContent)));
-    const groups = [...d.querySelectorAll('#parts-main .parts-group')];
-    assert.equal(groups.length, 3, 'Blue, red, green — red only once');
-    const rot = groups[1];
-    assert.equal(rot.querySelectorAll('.part-card').length, 2);
-    assert.equal(rot.dataset.count, '2');
+    const heads = [...d.querySelectorAll('#parts-main .group-hd')];
+    assert.equal(heads.length, 3, 'Blue, red, green — red only once');
+    const red = [];
+    for (let el = heads[1]?.nextElementSibling; el && el !== heads[2]; el = el.nextElementSibling) red.push(el);
+    assert.equal(red.filter(el => el.matches('.part-card')).length, 2);
+    assert.equal(heads[1]?.querySelector('.group-sub')?.textContent, '2 Sorten');
   } finally {
     w.close();
   }
