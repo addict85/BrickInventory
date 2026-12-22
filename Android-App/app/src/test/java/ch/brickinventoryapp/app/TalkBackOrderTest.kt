@@ -80,7 +80,7 @@ class TalkBackOrderTest {
         val reference = File("src/test/talkback/$name.txt")
         val actual = stops.joinToString("\n", postfix = "\n")
         if (!reference.isFile) {
-            reference.parentFile.mkdirs()
+            reference.parentFile?.mkdirs()
             reference.writeText(actual)
             throw AssertionError("$name: reference recorded in ${reference.path}; review it and run again")
         }
