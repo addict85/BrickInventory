@@ -8,7 +8,7 @@ import { LOCKS } from '../infra/lockNamespaces';
 import { attempts } from '../infra/result';
 import { conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
-import { checkSet } from './priceAlert';
+import { checkSets } from './priceAlert';
 import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
@@ -186,8 +186,7 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
   if (state.ok) report(k, `Daily snapshot: ${state.value} price history entries inserted`);
   const alerts = await attempts('price-job:price-alerts', async () => {
     const waiting = await k.priceRun.setsWithAlarm();
-    let reported = 0;
-    for (const sn of waiting) reported += await checkSet(k, sn, k.mail);
+    const reported = await checkSets(k, waiting, k.mail);
     if (waiting?.length) report(k, `price alert: ${waiting.length} sets checked, ${reported} reported`);
   });
   const without = [state.ok ? null : 'tagesstand', alerts.ok ? null : 'preisalarme'].filter(x => x !== null);

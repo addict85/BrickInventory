@@ -114,6 +114,8 @@ export interface AppConfig {
   behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
+  /** Name the statement count of each API response in X-Query-Count (src/http/queryTally.ts); on in tests. */
+  queryBudget: boolean;
   /** Share of responses (0–1) checked against the contract in operation; a deviation is only
    * logged and counted (contract_response_mismatch_total), the response stays as it is. */
   contractSampleRate: number;
@@ -356,6 +358,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     caCertificate: text('CA_CERTIFICATE'),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
+    queryBudget: env.QUERY_BUDGET?.trim() === '1' || (nodeEnv === 'test' && env.QUERY_BUDGET?.trim() !== '0'),
     contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
     tlsNextSpki: readVariable(env, 'TLS_NEXT_SPKI', spkiList, [], f),
     androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),

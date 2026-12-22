@@ -125,6 +125,7 @@ public data class WantedListResponse(
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
     @SerialName("item") val item: List<WantedItem>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
 )
 
 @Serializable

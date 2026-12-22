@@ -6,7 +6,6 @@ import type { MailServices } from '../mail';
 import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
-import { attempts } from '../infra/result';
 import type { FinancesContext } from './context';
 
 /** Which sets the account's household holds: an alert row says whether it is owned. */
@@ -155,16 +154,19 @@ export function crosses(direction: Direction, price: number, threshold: number):
  * without patching the module. */
 export type AlarmPost = Pick<MailServices, 'buildAlertMail' | 'sendMail'>;
 
-export async function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost): Promise<number> {
-  const alerts = await repo.allActiveAlerts(k.db, setNumber);
-  if (!alerts?.length) return 0;
+export function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost): Promise<number> {
+  return checkSets(k, [setNumber], post);
+}
+
+/** All sets of a price run at once: one query reads alerts, prices and names, one statement clears the
+ * flags of prices that went back. Only setting a flag stays per alert, after its mail went out. */
+export async function checkSets(k: FinancesContext, setNumbers: string[], post: AlarmPost): Promise<number> {
+  if (!setNumbers.length) return 0;
+  const alerts = await repo.allActiveAlerts(k.db, setNumbers);
   let sent = 0;
+  const back: ActiveAlarm[] = [];
   for (const a of alerts) {
-    const priceRow = await repo.cachePriceForAlarm(k.db, a.set_number, a.condition, a.currency_code).catch(e => {
-      reportError('price-alert:read-price', e);
-      return null;
-    });
-    const price = priceRow?.market_price ?? null;
+    const price = a.market_price;
     // No price in THIS currency: the alert stays, and so does the flag.
     if (price == null || !(price > 0)) continue;
 
@@ -172,18 +174,14 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
 
     if (!now) {
       // Back to the other side — the next transition reports again.
-      if (a.triggered) {
-        await repo
-          .setAlarmBack(k.db, a.user_id, a.set_number, a.condition)
-          .catch(e => reportError('price-alert:clear-flag', e));
-      }
+      if (a.triggered) back.push(a);
       continue;
     }
     if (a.triggered) continue; // already reported, nothing new
 
     if (a.email) {
       try {
-        await send(k, post, a, price, a.threshold);
+        await send(post, a, price, a.threshold);
         sent++;
       } catch (e) {
         // Do NOT set the flag — try again on the next run.
@@ -197,20 +195,19 @@ export async function checkSet(k: FinancesContext, setNumber: string, post: Alar
       // but better than silent.
       .catch(e => reportError('price-alert:set-flag', e));
   }
+  await repo.setAlarmsBack(k.db, back).catch(e => reportError('price-alert:clear-flag', e));
   return sent;
 }
 
 /** Separate, so that checkSet() decides on the WHEN, not on the HOW. */
 type ActiveAlarm = Awaited<ReturnType<typeof repo.allActiveAlerts>>[number];
-async function send(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
+async function send(post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
   // The alert goes out even without a name; the mail then only names the set number.
-  const read = await attempts('price-alert:name', repo.setNameFromMaster(k.db, a.set_number));
-  const name = read.ok ? read.value : null;
   const mail = await post.buildAlertMail({
     username: a.username,
     lang: a.language,
     setNumber: a.set_number,
-    setName: name?.name ?? null,
+    setName: a.set_name ?? null,
     condition: a.condition,
     direction: a.direction as Direction,
     threshold,

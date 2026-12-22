@@ -64,7 +64,13 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
 | **Leistung** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht (auch mit Teilen und Figuren), Wertkurve und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
-| `lighthouserc.json`, `../.github/scripts/lighthouse.sh` | CI (`lighthouse.yml`) | angemeldet gegen die Demo: LCP < 2,0 s, CLS < 0,05, TBT < 200 ms für Galerie, Finanzen und Setdetail | ein Galeriebild ohne feste Grösse (CLS) |
+| `scripts/ops/loadtest.js --concurrent`, `loadtest-budget.json` (`concurrent`) | CI (`web-ci.yml`, Job `load-concurrent`, Pflicht über `test`) | 50 gleichzeitige Nutzer: Listen p95 < 150 ms, keine Fehler, Event-Loop-Verzögerung p99 < 50 ms, auch während des Katalog-Imports | eine Liste, die unter Last eine Verbindung pro Zeile nimmt |
+| `test/db/query-budget-db.test.js` (`X-Query-Count`, `QUERY_BUDGET`) | `npm test` | Anweisungen je Lese-Endpunkt wachsen nicht mit der Sammlung, höchstens 40 | eine Abfrage je Zeile (N+1) |
+| `test/db/explain-gate-db.test.js` | `npm test` | kein Seq Scan auf Tabellen pro Konto in den Plänen der Haupt-Lesezugriffe (200 Konten, nach `ANALYZE`) | ein fehlender Index auf `user_id` |
+| `test/collection/csv-import-budget-db.test.js` | `npm test` | Katalog-Import: Dauer anteilig unter 60 s, Spitzen-RSS unter 300 MB | `INSERT` zu 50 Zeilen statt Blöcken |
+| `lighthouserc.json`, `lighthouserc.mobile.json`, `../.github/scripts/lighthouse.sh` | CI (`web-ci.yml`, Job `lighthouse`, Pflicht über `test`) | angemeldet gegen die Demo (21 000 Teile), alle Hauptansichten: Desktop LCP < 1,2 s; Handy mit Drosselung LCP < 2,0 s; beide CLS < 0,02, TBT < 100 ms, Barrierefreiheit 100 | ein Galeriebild ohne feste Grösse (CLS) |
+| `stryker.config.json` (`npm run mutation`) | CI (`web-mutation.yml`, nächtlich) | Mutationsscore ≥ 80 % in `src/finances`, `src/parts`, `src/sets` | ein Vergleich `<`, dessen `<=` kein Test bemerkt |
+| `web-ci.yml`, Schritt „Laufzeit der Suite“ | CI (Job `test`) | die volle Suite (langsamster Teil) unter 15 Minuten | eine Testdatei, die einen Teil über die Grenze schiebt |
 | **Typen** | | | |
 | `tsconfig.json` | `npm run typecheck` | Server streng | ein unbenutzter Parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | Oberfläche über JSDoc (`checkJs`), streng | ein falscher Feldname aus `contract.d.ts` |

@@ -40,6 +40,7 @@ public data class ManualFigsResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("figs") val figs: List<FigValuationItem>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
 )

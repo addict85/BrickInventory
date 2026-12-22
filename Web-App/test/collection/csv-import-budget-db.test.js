@@ -1,0 +1,80 @@
+/**
+ * @serial: writes data/inventory_parts.csv.tmp, which the other CSV import files also use.
+ *
+ * The catalog import within its budget: the full sync (about 1.3 million rows of inventory_parts, the
+ * largest table) must take under 60 s and stay under 300 MB resident memory. The test loads a fixture of a
+ * tenth of that in the import's own process, as in operation (fork), and prints duration and peak RSS.
+ * Time is held to the same share of 60 s. Memory is held to the full 300 MB: the file is read as a stream
+ * and written in blocks, so the peak must not grow with the file — a reduced limit would only measure Node.
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   A  BLOCK_ROWS = 50 (the former INSERT of 50 rows) → red: “the import of … rows stays within …” (time)
+ *   B  csvFileRows() reads the whole file with fs.readFileSync and parses it at once → red: the same test
+ *      (peak RSS over the limit with FULL_ROWS in the fixture; with the tenth only when RSS_LIMIT is lowered)
+ *   C  catalog_swap_finish() drops the rows instead of swapping (the table stays empty) → red: row count
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
+const { buildAndRequire } = require('../helpers/sources');
+const _req = buildAndRequire();
+const { dataOrSkip } = require('../helpers/db');
+
+const FULL_ROWS = 1_300_000;
+const FULL_SECONDS = 60;
+const RSS_LIMIT_MB = 300;
+const ROWS = Number(process.env.CSV_BUDGET_ROWS) || 130_000;
+const ROOT = path.join(__dirname, '..', '..');
+
+test('the catalog import of inventory_parts stays within its time and memory budget', async t => {
+  const db = await dataOrSkip(t, _req);
+  if (!db) return;
+  t.after(() => db.pool.end().catch(() => {}));
+  const DATA_DIR = _req('src/infra/appPaths.js').DATA_DIR;
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const file = path.join(DATA_DIR, 'inventory_parts.csv.tmp');
+  const out = fs.createWriteStream(file);
+  out.write('inventory_id,part_num,color_id,quantity,is_spare,img_url\n');
+  for (let i = 0; i < ROWS; i++) {
+    // Every tenth name quoted with a comma, as Rebrickable writes them.
+    const part = i % 10 === 0 ? `"30${i % 997}pr, ${i}"` : `30${i % 997}pr${i}`;
+    const line = `${1 + Math.floor(i / 40)},${part},${i % 200},${1 + (i % 7)},${i % 13 === 0 ? 't' : 'f'},https://cdn.rebrickable.com/media/parts/elements/${4000000 + i}.jpg\n`;
+    if (!out.write(line)) await new Promise(r => out.once('drain', r));
+  }
+  await new Promise(r => out.end(r));
+  t.after(() => fs.rmSync(file, { force: true }));
+
+  const script = `
+    const { TASKS } = require(${JSON.stringify(path.join(ROOT, 'dist', 'jobs', 'csvImportWorker.js'))});
+    const started = process.hrtime.bigint();
+    TASKS.inventory_parts().then(total => {
+      const seconds = Number(process.hrtime.bigint() - started) / 1e9;
+      process.stdout.write(JSON.stringify({ total, seconds, maxRssMb: process.resourceUsage().maxRSS / 1024 }) + '\\n');
+      process.exit(0);
+    }, e => { console.error(e); process.exit(1); });`;
+  const run = spawnSync(process.execPath, ['-e', script], { cwd: ROOT, encoding: 'utf8', env: process.env });
+  assert.equal(run.status, 0, run.stderr);
+  const measured = JSON.parse(run.stdout.trim().split('\n').at(-1) ?? '{}');
+  const share = ROWS / FULL_ROWS;
+  const secondsLimit = FULL_SECONDS * share;
+  // Printed on every run: the trend matters before the limit does.
+  t.diagnostic(
+    `catalog import: ${measured.total} rows in ${measured.seconds.toFixed(2)} s (limit ${secondsLimit.toFixed(1)} s), ` +
+      `peak RSS ${measured.maxRssMb.toFixed(0)} MB (limit ${RSS_LIMIT_MB} MB)`,
+  );
+  assert.equal(measured.total, ROWS);
+  assert.equal((await db.get('SELECT count(*)::int AS n FROM rb_inventory_parts')).n, ROWS);
+  assert.ok(
+    measured.seconds < secondsLimit,
+    `the import of ${ROWS} rows stays within ${secondsLimit.toFixed(1)} s: ${measured.seconds.toFixed(2)} s`,
+  );
+  assert.ok(
+    measured.maxRssMb < RSS_LIMIT_MB,
+    `the import of ${ROWS} rows stays within ${RSS_LIMIT_MB} MB: ${measured.maxRssMb.toFixed(0)} MB`,
+  );
+  await db.run('DELETE FROM rb_inventory_parts');
+});
