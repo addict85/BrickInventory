@@ -10,6 +10,9 @@ import ch.brickinventoryapp.contract.StorageDefaultRequest
 import ch.brickinventoryapp.contract.StorageNameRequest
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.data.repository.ListChanges
+import ch.brickinventoryapp.data.repository.WholeList
+import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.asFeature
 import ch.brickinventoryapp.data.repository.asRequest
 import ch.brickinventoryapp.data.repository.caughtUp
@@ -19,12 +22,9 @@ import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.promised
+import ch.brickinventoryapp.data.repository.refreshByChanges
 import ch.brickinventoryapp.data.repository.refreshPaged
 import ch.brickinventoryapp.data.repository.refreshTagged
-import ch.brickinventoryapp.data.repository.refreshByChanges
-import ch.brickinventoryapp.data.repository.ListChanges
-import ch.brickinventoryapp.data.repository.WholeList
-import ch.brickinventoryapp.data.repository.allPages
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataremote.api.PartsApi
@@ -61,10 +61,10 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.offline.serialized
-import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 
 /**
  * Parts, minifigures and colors — via Retrofit; the common fetch logic stands in Fetch.kt.
