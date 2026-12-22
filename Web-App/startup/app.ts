@@ -174,9 +174,11 @@ const securityHeaders =
         `style-src 'self'${startPageStyleHash(production) ? ' ' + startPageStyleHash(production) : ''}`,
         "font-src 'self'",
         // No https:: foreign images go through the proxy; an injected <img> would be a channel out.
-        "img-src 'self' data: blob:",
+        // data: only for the SVG icons the stylesheets inline as masks; no code draws from blob:.
+        "img-src 'self' data:",
         "connect-src 'self'",
-        "worker-src 'self' blob:", // PDF.js worker (local /vendor/pdfjs, possibly blob:)
+        // PDF.js loads its worker as a file from /vendor/pdfjs (js/pdfjs-boot.js), never from blob:.
+        "worker-src 'self'",
         "frame-ancestors 'self'", // the own PDF viewer embeds same-origin PDFs via <iframe>
         "form-action 'self'",
         "base-uri 'none'",
