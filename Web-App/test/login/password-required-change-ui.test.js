@@ -1,6 +1,6 @@
 /**
  * The mandatory change of the start password asks neither for the old password
- * nor for a code: the login just happened (docs/SICHERHEIT.md). One request with
+ * nor for a code: the login just happened (docs/SECURITY-DESIGN.md). One request with
  * only the new password. Real bundle in jsdom.
  *
  * Counter-checks (measured 26.11.2026, each on its own, bundle rebuilt):

@@ -51,7 +51,7 @@ docker compose -f compose.test-db.yaml down       # throw the test database away
 ```
 
 Try the app with sample data: `DEMO_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/postgres npm run demo`
-(accounts and passwords are printed on the console, see `docs/PRUEFUNG.md`).
+(accounts and passwords are printed on the console, see `docs/REVIEW-GUIDE.md`).
 
 Troubleshooting:
 

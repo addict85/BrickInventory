@@ -1,156 +1,158 @@
-# Migrationen und Sicherung
+# Migrations and backup
 
-Wie das Schema sich ändert und was vorher gesichert wird. Für den Ablauf eines
-Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptversion
+*[Deutsch](MIGRATIONS.de.md) · English*
+
+How the schema changes and what is backed up beforehand. For the course of an
+update see [UPGRADE.md](UPGRADE.md), for a change of the PostgreSQL major version
 [POSTGRES-18.md](POSTGRES-18.md).
 
-## Nur vorwärts
+## Forward only
 
-- Eine Migration ist eine Datei `NNNN-name.sql` in `db/migrations/`; sie läuft genau
-  einmal, in Namensreihenfolge, in einer Transaktion (`db/migrate.ts`). Ausnahme:
-  [Indizes ohne Sperre](#indizes-ohne-sperre).
-- Es gibt **keine Rückwärts-Migrationen**. Ein Fehler wird mit einer neuen,
-  höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die
-  inzwischen geschrieben wurden; ungetestet ist es gefährlicher als kein Weg zurück.
-- Eine eingespielte Migration wird nie mehr geändert. `schema_migrations` hält
-  je Datei eine Prüfsumme (Spalte `checksum`, in älteren Installationen `pruefsumme`: `db/migrate.ts` benennt sie beim ersten Lauf um); weicht die Datei ab, bricht der Start ab.
-- Nur die Migrationsrolle darf das Schema ändern: Der Dienst `migration`
-  (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
-  warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
+- A migration is a file `NNNN-name.sql` in `db/migrations/`; it runs exactly
+  once, in name order, in one transaction (`db/migrate.ts`). Exception:
+  [indexes without locking](#indizes-ohne-sperre).
+- There are **no backward migrations**. An error is fixed with a new,
+  higher migration. Reason: a `down` would have to reshape data that has
+  been written in the meantime; untested, it is more dangerous than no way back.
+- An applied migration is never changed again. `schema_migrations` holds
+  a checksum per file (column `checksum`, in older installations `pruefsumme`: `db/migrate.ts` renames it on the first run); if the file deviates, the start aborts.
+- Only the migration role may change the schema: the service `migration`
+  (`startup/migrate.ts`) applies the migrations and ends; `app` and `jobs`
+  wait for it and run with a role without schema privileges.
 
 <a id="nummern"></a>
-## Nummern
+## Numbers
 
-- Die Nummer ist vierstellig und bestimmt die Reihenfolge; der Name dahinter ist englisch
-  (ältere Dateien behalten ihren deutschen Namen, er steht in `schema_migrations`).
-- **Lücken sind erlaubt und bleiben.** Eine Nummer wird nie zweimal vergeben, auch nicht
-  die einer verworfenen oder umbenannten Migration: Eine Datenbank, die sie schon eingespielt
-  hat, würde eine neue Datei gleicher Nummer sonst für dieselbe halten oder als verändert
-  ablehnen. Bestehende Lücken (etwa 0128–0134) sind solche Fälle
-  oder Platz für parallele Zweige.
-- **Parallele Zweige** nehmen eine Nummer mit Abstand über der höchsten auf `main`. Wer zuletzt
-  zusammenführt, prüft, dass seine Nummer über der höchsten eingespielten liegt, und nummeriert
-  sonst *vor* dem Merge um — nie nach einer Veröffentlichung.
-- Eine Nummer unter der höchsten bereits veröffentlichten wäre auf grossen Installationen nie
-  gelaufen: `db/migrate.ts` spielt zwar jede fehlende Datei ein, aber eine nachträglich
-  eingeschobene Migration ändert ein Schema, auf das jüngere schon gebaut haben.
+- The number has four digits and determines the order; the name after it is English
+  (older files keep their German name, it is stored in `schema_migrations`).
+- **Gaps are allowed and stay.** A number is never assigned twice, not even
+  that of a discarded or renamed migration: a database that has already applied it
+  would otherwise take a new file with the same number for the same one or reject it as
+  changed. Existing gaps (such as 0128–0134) are such cases
+  or room for parallel branches.
+- **Parallel branches** take a number with some distance above the highest on `main`. Whoever merges
+  last checks that their number lies above the highest applied one, and renumbers
+  otherwise *before* the merge — never after a release.
+- A number below the highest already published one would never have
+  run on large installations: `db/migrate.ts` does apply every missing file, but a migration
+  inserted later changes a schema that newer ones have already built on.
 
 <a id="je-fassung"></a>
-## Je Fassung gebündelt
+## Bundled per version
 
-Jedes Image von `main` ist veröffentlicht (`latest`); eine Migration auf `main` gilt deshalb als
-eingespielt und wird nicht mehr zusammengelegt. Gebündelt wird vorher und danach:
+Every image of `main` is published (`latest`); a migration on `main` therefore counts as
+applied and is no longer merged. Bundling happens before and after:
 
-- **Im Zweig:** Ein Pull-Request bringt je Thema höchstens eine Migration (dazu höchstens eine
-  Datei für [Indizes ohne Sperre](#indizes-ohne-sperre)). Was im Zweig mehrmals am selben Objekt
-  dreht (anlegen, umbenennen, wieder löschen), wird vor dem Merge zu einer Datei.
-- **Je Fassung:** Die Migrationen zwischen zwei Fassungen bilden einen Block. Der Eintrag der
-  Fassung in [UPGRADE.md](UPGRADE.md#brechende-schritte-je-fassung) und im CHANGELOG nennt die
-  Nummern (etwa „Migrationen 0250–0256“), die langsamen darunter (grosse Tabellen, Indizes) und ob
-  eine davon von Hand etwas verlangt.
-- **Kein Rückbau zwischen Fassungen:** Eine Spalte, die eine Fassung entfernt, ist schon in der
-  vorigen ungenutzt; das Entfernen selbst kommt frühestens mit der nächsten Fassung, damit ein
-  Web-Prozess der alten Fassung während des Updates weiterläuft.
+- **In the branch:** a pull request brings at most one migration per topic (plus at most one
+  file for [indexes without locking](#indizes-ohne-sperre)). Whatever turns the same object several times in the branch
+  (create, rename, delete again) becomes one file before the merge.
+- **Per version:** the migrations between two versions form one block. The version's entry
+  in [UPGRADE.md](UPGRADE.md#brechende-schritte-je-fassung) and in the CHANGELOG names the
+  numbers (for example “migrations 0250–0256”), the slow ones among them (large tables, indexes) and whether
+  one of them requires something by hand.
+- **No removal between versions:** a column that a version removes is already unused in the
+  previous one; the removal itself comes at the earliest with the next version, so that a
+  web process of the old version keeps running during the update.
 
 <a id="indizes-ohne-sperre"></a>
-## Indizes ohne Sperre
+## Indexes without locking
 
-`CREATE INDEX` sperrt Schreibzugriffe auf die Tabelle, bis der Index steht; auf einer grossen
-Tabelle (Teile, Preisverlauf, Protokoll) sind das Minuten, in denen Anfragen hängen. Ein neuer
-Index auf eine bestehende Tabelle mit Daten entsteht deshalb in einer **eigenen Datei**, deren
-erste Zeile lautet:
+`CREATE INDEX` locks writes to the table until the index is built; on a large
+table (parts, price history, log) that means minutes during which requests hang. A new
+index on an existing table with data is therefore created in a **separate file** whose
+first line reads:
 
 ```sql
 -- migrate: without-transaction
 CREATE INDEX CONCURRENTLY IF NOT EXISTS parts_by_storage ON parts (user_id, storage_id);
 ```
 
-- `db/migrate.ts` führt eine solche Datei ohne Transaktion aus, Anweisung für Anweisung, mit
-  denselben Fristen wie sonst, und verbucht sie erst danach.
-- Sie enthält **nur** `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS`, `DROP INDEX
-  CONCURRENTLY IF EXISTS` und `REINDEX … CONCURRENTLY`; alles andere lehnt der Start ab. So
-  lässt sich jede Anweisung wiederholen, wenn der Lauf zwischen zweien abbricht.
-- Ein abgebrochener Bau hinterlässt einen ungültigen Index, den `IF NOT EXISTS` sonst für immer
-  behielte: Der Läufer entfernt ihn vor dem nächsten Versuch und baut neu.
-- `CONCURRENTLY` in einer gewöhnlichen Datei bricht mit dem Hinweis auf diese Zeile ab.
-- Ein Index auf eine **neue** Tabelle (im selben Zug angelegt) braucht das nicht und bleibt in
-  der gewöhnlichen Datei.
+- `db/migrate.ts` runs such a file without a transaction, statement by statement, with
+  the same deadlines as otherwise, and records it only afterwards.
+- It contains **only** `CREATE [UNIQUE] INDEX CONCURRENTLY IF NOT EXISTS`, `DROP INDEX
+  CONCURRENTLY IF EXISTS` and `REINDEX … CONCURRENTLY`; the start rejects everything else. This way
+  every statement can be repeated if the run aborts between two.
+- An aborted build leaves an invalid index that `IF NOT EXISTS` would otherwise keep
+  forever: the runner removes it before the next attempt and builds again.
+- `CONCURRENTLY` in an ordinary file aborts with a hint about this line.
+- An index on a **new** table (created in the same step) does not need this and stays in
+  the ordinary file.
 
-Geprüft: `test/db/migration-without-transaction-db.test.js`.
+Checked: `test/db/migration-without-transaction-db.test.js`.
 
-## Alte Migrationen abschneiden (einmal im Jahr)
+## Cutting off old migrations (once a year)
 
-Neue Installationen laden `db/base.sql` (ein Abbild der ersten N Migrationen) und
-spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stand.
-Ältere Dateien liegen also nur noch für sehr alte Datenbanken im Baum. Regel:
+New installations load `db/base.sql` (an image of the first N migrations) and
+apply only the newer ones; existing ones only need the files from their state on.
+Older files therefore only remain in the tree for very old databases. Rule:
 
-1. **Stichtag:** Mit der ersten Fassung im Januar rückt `MINIMUM_VERSION` in
-   `db/schemaStart.ts` auf die jüngste Migration einer Fassung, die mindestens
-   zwölf Monate alt ist. Eine ältere Datenbank startet dann nicht und nennt den
-   Zwischenschritt (`checkMinimumVersion`).
-2. **Abbild:** `db/base.sql` muss den Stichtag enthalten. Neu erzeugen mit
-   `npm run build && npm run schema:snapshot` (mit dem `pg_dump` der Version, die
-   im Kopf steht; `schema-base-db` vergleicht nur mit derselben). `pg_dump`
-   nimmt keine Rechte mit (`--no-privileges`): Alle Rechte an die Rollen aus
-   `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
-   deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
-   (Dienste `db-roles` und `db-grants`). Das gilt seit dem Abbild bis 0147.
-   **Neue Rechte an diese Rollen gehören nach `postgres/app-role.sql`, nicht in eine
-   Migration** (das Shell-Skript liest nur die Passwörter und ruft es auf) — etwa eine
-   neue Tabelle für die Web-Systemrolle als Zeile in `web_tables`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
-   `users` nicht liest. Eine Migration, die solche Rechte vergibt, hält das
-   Skript beim nächsten Lauf nicht fest. `base-grants-db` vergleicht eine
-   Datenbank aus dem Abbild mit einer, die die Migrationen einzeln
-   durchlaufen hat, ab `test/fixtures/base-until-0112.sql`. Rückt der Stichtag
-   über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
-   neue erzeugt wird.
-3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen und ihre
-   Prüfsummen in `db/foldedMigrations.ts` eintragen. `db/migrate.ts` vergleicht
-   eingetragene Migrationen ohne Datei mit dieser Liste statt mit der Datei; eine
-   jüngere unbekannte stoppt den Start (älteres Image auf neuerem Schema). Zuletzt
-   abgeschnitten: 0001–0049 (Stichtag 0050, Fassung 1.0.0).
-4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
-   der Fassung für den Zwischenschritt.
-5. **Ausweichnamen:** Ist der Tag aus `LEGACY_NAMES_END`
-   (`src/infra/configEnvironment.ts`) erreicht, fallen im selben Zug die
-   Ausweichwege der Liste in [UPGRADE.md](UPGRADE.md#ausweichnamen); `db/migrate.ts`
-   lehnt eine Datenbank, die jünger als der Code ist, weiterhin ab
-   (`refuseNewerSchema`), eine abgeschnittene ältere nicht.
+1. **Cut-off:** with the first version in January, `MINIMUM_VERSION` in
+   `db/schemaStart.ts` moves to the newest migration of a version that is at least
+   twelve months old. An older database then does not start and names the
+   intermediate step (`checkMinimumVersion`).
+2. **Image:** `db/base.sql` must contain the cut-off. Regenerate it with
+   `npm run build && npm run schema:snapshot` (with the `pg_dump` of the version named
+   in the header; `schema-base-db` only compares with the same one). `pg_dump`
+   takes no privileges along (`--no-privileges`): all privileges for the roles from
+   `postgres/app-role.sh` (runtime, system, web system and read role) are therefore granted
+   by the script itself, on every run before and after the migrations
+   (services `db-roles` and `db-grants`). This has applied since the image up to 0147.
+   **New privileges for these roles belong in `postgres/app-role.sql`, not in a
+   migration** (the shell script only reads the passwords and calls it) — for example a
+   new table for the web system role as a row in `web_tables`, a new secret column in the list that the runtime role does not read in
+   `users`. A migration that grants such privileges is not kept by the
+   script on the next run. `base-grants-db` compares a
+   database from the image with one that went through the migrations one by one,
+   from `test/fixtures/base-until-0112.sql`. If the cut-off moves
+   beyond 0112, the previous `db/base.sql` replaces this file before the
+   new one is generated.
+3. **Cutting off:** remove files before `MINIMUM_VERSION` with `git rm` and enter their
+   checksums in `db/foldedMigrations.ts`. `db/migrate.ts` compares
+   recorded migrations without a file with this list instead of with the file; a
+   newer unknown one stops the start (older image on a newer schema). Last
+   cut off: 0001–0049 (cut-off 0050, version 1.0.0).
+4. **UPGRADE.md:** an entry under “Breaking steps” with the cut-off and
+   the version for the intermediate step.
+5. **Fallback names:** once the day from `LEGACY_NAMES_END`
+   (`src/infra/configEnvironment.ts`) is reached, the fallbacks in the list in
+   [UPGRADE.md](UPGRADE.md#ausweichnamen) are dropped in the same step; `db/migrate.ts`
+   still rejects a database that is newer than the code
+   (`refuseNewerSchema`), but not a cut-off older one.
 
-`test/db/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
-Stichtag, und das Abbild muss ihn enthalten.
+`test/db/schema-base-db.test.js` keeps the rule: only files before the
+cut-off may be missing, and the image must contain it.
 
-## Zwei Schema-Abbilder
+## Two schema images
 
-Die beiden Abbilder entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
-(`npm run build && npm run schema:snapshot`, `scripts/generate/schema-snapshot.js`) und
-werden nie von Hand bearbeitet:
+The two images are created with one command from a freshly built database
+(`npm run build && npm run schema:snapshot`, `scripts/generate/schema-snapshot.js`) and
+are never edited by hand:
 
-| Datei | Wozu | Woraus | Geprüft durch |
+| File | Purpose | From | Checked by |
 |---|---|---|---|
-| `db/base.sql` | wird geladen: eine leere Datenbank bekommt daraus ihr Schema bis zum Stichtag, danach laufen nur jüngere Migrationen | `pg_dump` (Schema und Startzeilen, ohne Rechte) | `schema-base-db` (Text gleich der Ausgabe, lückenlose Folge, Stichtag enthalten), `base-grants-db` (gleiche Rechte, Policies und Startzeilen wie eine Datenbank, die die Migrationen einzeln durchlief) |
-| `db/schema-snapshot.sql` | wird nur gelesen: das ganze Schema nach allen Migrationen an einer Stelle, für Durchsicht und Diff | Katalogabfragen (`schemaText`), unabhängig von der `pg_dump`-Version | `schema-fresh-db` („shows the schema that results“) |
-| `db/foldedMigrations.ts` | wird nur geprüft: Prüfsummen der vor dem Stichtag entfernten Migrationen, damit `checkApplied` eine veränderte Geschichte weiter erkennt | beim Abschneiden von Hand eingetragen | `migration-checksum-db` |
+| `db/base.sql` | is loaded: an empty database gets its schema up to the cut-off from it, afterwards only newer migrations run | `pg_dump` (schema and initial rows, without privileges) | `schema-base-db` (text equal to the output, gap-free sequence, cut-off contained), `base-grants-db` (same privileges, policies and initial rows as a database that went through the migrations one by one) |
+| `db/schema-snapshot.sql` | is only read: the whole schema after all migrations in one place, for review and diff | catalogue queries (`schemaText`), independent of the `pg_dump` version | `schema-fresh-db` (“shows the schema that results”) |
+| `db/foldedMigrations.ts` | is only checked: checksums of the migrations removed before the cut-off, so that `checkApplied` still recognises a changed history | entered by hand at the cut-off | `migration-checksum-db` |
 
-Eine neue Migration ändert also `schema-snapshot.sql` (sonst ist `schema-fresh-db`
-rot), aber nicht `base.sql`: das rückt nur beim jährlichen Abschneiden nach.
+A new migration thus changes `schema-snapshot.sql` (otherwise `schema-fresh-db` is
+red), but not `base.sql`: that one only moves on at the yearly cut-off.
 
-Der Textvergleich von `base.sql` läuft nur mit dem `pg_dump` derselben
-Hauptversion, die im Kopf der Datei steht, weil `pg_dump` je Hauptversion anders
-schreibt; sonst überspringt `schema-base-db` ihn mit Grund. `base.sql` wird mit
-`pg_dump` 18 geschrieben, der Version der CI (`.github/scripts/pg-client.sh`).
-Dort ist `REQUIRE_BASE_TEXT=1` gesetzt: Hebt die CI die Hauptversion, ist der
-Vergleich rot, bis `base.sql` mit der neuen Version erzeugt ist. Lokal mit
-Version 16 wird er übersprungen; geladen wird `base.sql` dort trotzdem
-(`schema-snapshot.js` lässt das `SET transaction_timeout` aus `pg_dump` 17+ weg).
+The text comparison of `base.sql` only runs with the `pg_dump` of the same
+major version named in the header of the file, because `pg_dump` writes differently per major version;
+otherwise `schema-base-db` skips it with a reason. `base.sql` is written with
+`pg_dump` 18, the version of the CI (`.github/scripts/pg-client.sh`).
+`REQUIRE_BASE_TEXT=1` is set there: if the CI raises the major version, the
+comparison is red until `base.sql` has been generated with the new version. Locally with
+version 16 it is skipped; `base.sql` is still loaded there
+(`schema-snapshot.js` leaves out the `SET transaction_timeout` from `pg_dump` 17+).
 
-Ohne lokales `pg_dump` 18 geht das Erzeugen mit dem Image der CI, ohne
-etwas am Host zu installieren:
+Without a local `pg_dump` 18, generating works with the CI's image, without
+installing anything on the host:
 
 ```sh
 docker run -d --name pg18 --network host -e POSTGRES_USER=tester \
   -e POSTGRES_PASSWORD=tester -e POSTGRES_DB=cattest -e PGPORT=5433 \
-  postgres:18-alpine@sha256:<Digest aus .github/workflows/web-ci.yml>
+  postgres:18-alpine@sha256:<digest from .github/workflows/web-ci.yml>
 mkdir -p /tmp/pg18bin && printf '#!/bin/sh\nexec docker exec -i pg18 pg_dump "$@"\n' \
   > /tmp/pg18bin/pg_dump && chmod +x /tmp/pg18bin/pg_dump
 npm run build && PATH=/tmp/pg18bin:$PATH \
@@ -158,33 +160,33 @@ npm run build && PATH=/tmp/pg18bin:$PATH \
 docker rm -f pg18
 ```
 
-## Sicherung vor jeder Migration (automatisch)
+## Backup before every migration (automatic)
 
-Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle
-Tabellen mit Nutzerdaten in ein Schema `pre_migration_<Zeitstempel>` (ältere: `vor_migration_…`) derselben
-Datenbank — im selben Lauf, ohne Zutun. Die drei jüngsten Kopien bleiben, ältere
-entfernt der Dienst `migration`. Scheitert die Kopie, läuft keine Migration.
+Before open migrations run, `db/migrate.ts` (`secureUserData`) copies all
+tables with user data into a schema `pre_migration_<timestamp>` (older ones: `vor_migration_…`) of the same
+database — in the same run, without intervention. The three most recent copies stay; older ones
+are removed by the service `migration`. If the copy fails, no migration runs.
 
-Die Kopien sind ein Rückweg für **Daten** (eine Migration hat Zeilen falsch
-umgeformt), keine Sicherung der Installation: Sie liegen in derselben Datenbank
-und gehen mit ihr verloren. Sie haben Zeilenschutz ohne Policy, nur die
-Systemrolle und die Eigentümerin lesen sie.
+The copies are a way back for **data** (a migration reshaped rows
+wrongly), not a backup of the installation: they lie in the same database
+and are lost with it. They have row security without a policy; only the
+system role and the owner read them.
 
-## Sicherung der Installation (`scripts/ops/backup.sh`)
+## Backup of the installation (`scripts/ops/backup.sh`)
 
-`scripts/ops/backup.sh` schreibt einen `pg_dump` und `data/` verschlüsselt nach
-`./backups/`. Vor einem Update von Hand oder per Cron (Beispiel im Kopf des
-Skripts); `scripts/ops/restore.sh` spielt ihn zurück. Das Skript läuft auf dem
-Host gegen den Dienst `postgres` (`docker compose exec`): Das App-Image enthält
-kein `pg_dump`, und ein Schlüssel für die Verschlüsselung gehört nicht in den
-Container. Deshalb ruft der Einstiegspunkt es nicht selbst auf; die automatische
-Sicherung vor Migrationen ist die Kopie oben.
+`scripts/ops/backup.sh` writes a `pg_dump` and `data/` encrypted to
+`./backups/`. Before an update by hand or via cron (example in the header of the
+script); `scripts/ops/restore.sh` restores it. The script runs on the
+host against the service `postgres` (`docker compose exec`): the app image contains
+no `pg_dump`, and a key for the encryption does not belong in the
+container. The entrypoint therefore does not call it itself; the automatic
+backup before migrations is the copy above.
 
-## Geprüft
+## Checked
 
-- `test/db/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
-  gehaltenen Sperren, nur drei Kopien bleiben.
-- `test/ops/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
-  geleerte Datenbank zurückgespielt; jede Tabelle hat danach dieselbe Zeilenzahl
-  (ausser Sitzungen, Zählern und Protokoll, die bewusst leer zurückkommen). Die
-  Web-CI führt diesen Test als eigenen Schritt „Sicherung und Wiederherstellung“ aus.
+- `test/db/migration-backup-db.test.js`: copy before open migrations, deadline with
+  held locks, only three copies stay.
+- `test/ops/backup-restore-db.test.js`: dump with the options of `backup.sh`, restored into an
+  emptied database; afterwards every table has the same row count
+  (except sessions, counters and log, which deliberately come back empty). The
+  web CI runs this test as a step of its own “Sicherung und Wiederherstellung” (backup and restore).

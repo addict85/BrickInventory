@@ -70,4 +70,4 @@ so size the disk to what the users will upload, and watch `df` and the admin mon
 
 - No GPU, no separate cache server, no message broker: the job queue lives in PostgreSQL.
 - No public address, unless shares are opened from outside or Let's Encrypt is used
-  ([`docs/SICHERHEIT.md`](../../../docs/SICHERHEIT.md), "Freigabe: Server im Internet").
+  ([`docs/SECURITY-DESIGN.md`](../../../docs/SECURITY-DESIGN.md), "Share: server on the internet").

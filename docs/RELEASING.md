@@ -1,122 +1,124 @@
 # Releases
 
-Wie der Maintainer eine Fassung veröffentlicht: die Web-App als Docker-Images nach
-[Semantic Versioning](https://semver.org/lang/de/), die Android-App über Google Play und als freies
-APK ohne Google-Dienste, und wie F-Droid dazukommt. Nichts davon geschieht von selbst: Ein Etikett
-setzt nur der Maintainer.
+*[Deutsch](RELEASING.de.md) · English*
 
-| Was | Etikett | Ergebnis |
+How the maintainer publishes a version: the web app as Docker images following
+[Semantic Versioning](https://semver.org/), the Android app through Google Play and as a free
+APK without Google services, and how F-Droid joins in. None of this happens by itself: only the
+maintainer sets a tag.
+
+| What | Tag | Result |
 | --- | --- | --- |
-| Web-App | `vX.Y.Z` | Images `X.Y.Z`, `X.Y`, `latest`; GitHub-Release mit dem CHANGELOG-Abschnitt |
-| Android-App | `android-v…` | Bundle in Google Play; GitHub-Release mit `BrickInventory-foss-<fassung>.apk` |
+| Web app | `vX.Y.Z` | Images `X.Y.Z`, `X.Y`, `latest`; GitHub release with the CHANGELOG section |
+| Android app | `android-v…` | Bundle in Google Play; GitHub release with `BrickInventory-foss-<version>.apk` |
 
-Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest` heisst ab jetzt
-«neuestes Release» (`Web-App/docs/ops/UPGRADE.md`, „`latest` ist das neueste Release“).
+A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest` means
+“newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”).
 
-## Einmalig einrichten
+## One-time setup
 
-1. **Tag-Ruleset auch für `v*`.** *Settings → Rules → Rulesets* → das Ruleset der Etiketten
-   (`docs/ANDROID-RELEASE.md`, Schritt 2) bekommt zusätzlich das Muster `v*`, mit *Restrict
-   creations*, *Restrict updates* und *Restrict deletions*. Ohne das bricht die Freigabe ab
-   („No active tag ruleset … matches vX.Y.Z“): Ein Etikett darf nur der Inhaber setzen, und es wird
-   nie verschoben.
-2. **Environment `docker-hub` bleibt auf `main`.** Keine Regel für Etiketten eintragen: Der
-   Etikett-Push stösst nur einen Lauf auf `main` an (`release-dispatch`), und erst der kommt an die
-   Docker-Hub-Zugänge.
-3. **Schlüssel der freien Android-Fassung** (einmal, lokal, nie im Repository):
+1. **Tag ruleset also for `v*`.** *Settings → Rules → Rulesets* → the ruleset of the tags
+   (`docs/ANDROID-RELEASE.md`, step 2) additionally gets the pattern `v*`, with *Restrict
+   creations*, *Restrict updates* and *Restrict deletions*. Without it the release aborts
+   (“No active tag ruleset … matches vX.Y.Z”): only the owner may set a tag, and it is
+   never moved.
+2. **The environment `docker-hub` stays on `main`.** Do not add a rule for tags: the
+   tag push only triggers a run on `main` (`release-dispatch`), and only that run gets the
+   Docker Hub credentials.
+3. **Key of the free Android version** (once, locally, never in the repository):
 
    ```sh
    keytool -genkeypair -keystore foss.jks -alias foss -keyalg RSA -keysize 4096 -validity 10000 \
      -dname "CN=BrickInventory foss"
-   keytool -list -v -keystore foss.jks -alias foss | grep SHA256   # Fingerabdruck notieren
-   base64 -w0 foss.jks                                             # für das Secret
+   keytool -list -v -keystore foss.jks -alias foss | grep SHA256   # note the fingerprint
+   base64 -w0 foss.jks                                             # for the secret
    ```
 
-   Im Environment `release` als *Environment secrets*: `FOSS_KEYSTORE_BASE64`,
-   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD`. Als *Variable*
-   `ANDROID_FOSS_CERT_SHA256`: der SHA-256-Fingerabdruck (mit oder ohne Doppelpunkte). Ohne Variable
-   signiert der Lauf nichts. Den Keystore sicher verwahren: Wer ihn verliert, kann der freien Fassung
-   keine Updates mehr liefern (Android nimmt nur denselben Schlüssel an).
-4. **Server für Passkeys der freien Fassung:** Betreiber, deren Nutzer die freie Fassung verwenden,
-   tragen deren Fingerabdruck zusätzlich in `PASSKEY_ANDROID_CERTIFICATES` ein
-   (`Web-App/.env.example`); dieselbe Liste bindet auch den Geräteschlüssel der Schrittprüfung.
+   In the environment `release` as *Environment secrets*: `FOSS_KEYSTORE_BASE64`,
+   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD`. As a *variable*
+   `ANDROID_FOSS_CERT_SHA256`: the SHA-256 fingerprint (with or without colons). Without the variable
+   the run signs nothing. Keep the keystore safe: whoever loses it can no longer deliver
+   updates to the free version (Android only accepts the same key).
+4. **Server for passkeys of the free version:** operators whose users use the free version
+   also add its fingerprint to `PASSKEY_ANDROID_CERTIFICATES`
+   (`Web-App/.env.example`); the same list also binds the device key of the step check.
 
-## Web-App: eine Fassung veröffentlichen
+## Web app: publishing a version
 
-1. **Abschnitt schreiben.** In `Web-App/CHANGELOG.md` wird `## [Unreleased]` zu
-   `## [X.Y.Z] - JJJJ-MM-TT`; darüber ein neues, leeres `## [Unreleased]`. Unten die Links ergänzen:
-   `[Unreleased]: …/compare/vX.Y.Z...HEAD` und `[X.Y.Z]: …/compare/vVORHER...vX.Y.Z`.
-   - **MAJOR**: ein Schritt unter „Brechende Schritte je Fassung“ (UPGRADE.md) oder ein entfernter
-     Ausweichweg aus `compat.json`. **MINOR**: neue Funktion, neue Einstellung. **PATCH**: nur Fehler.
-2. **Fassung setzen:** `cd Web-App && npm version X.Y.Z --no-git-tag-version` (ändert
-   `package.json` und `package-lock.json`). `npm run lint` meldet, wenn `compat.json` einen
-   Ausweichweg mit dieser Fassung beenden will.
-3. **Pull Request** mit beidem, auf `main` mergen. Warten, bis `CI` und danach `Web-App`
-   (`docker-publish.yml`) für diesen Commit grün sind: Ein Release baut nichts, es gibt das schon
-   gebaute, geprüfte und signierte Image frei.
-4. **Etikett setzen** (signiert, auf den Merge-Commit):
+1. **Write the section.** In `Web-App/CHANGELOG.md`, `## [Unreleased]` becomes
+   `## [X.Y.Z] - YYYY-MM-DD`; above it a new, empty `## [Unreleased]`. Add the links at the bottom:
+   `[Unreleased]: …/compare/vX.Y.Z...HEAD` and `[X.Y.Z]: …/compare/vPREVIOUS...vX.Y.Z`.
+   - **MAJOR**: a step under “Breaking steps per version” (UPGRADE.md) or a removed
+     fallback from `compat.json`. **MINOR**: new feature, new setting. **PATCH**: fixes only.
+2. **Set the version:** `cd Web-App && npm version X.Y.Z --no-git-tag-version` (changes
+   `package.json` and `package-lock.json`). `npm run lint` reports when `compat.json` wants to end a
+   fallback with this version.
+3. **Pull request** with both, merge into `main`. Wait until `CI` and then `Web-App`
+   (`docker-publish.yml`) are green for this commit: a release builds nothing, it releases the already
+   built, checked and signed image.
+4. **Set the tag** (signed, on the merge commit):
 
    ```sh
    git fetch origin && git tag -s vX.Y.Z -m "BrickInventory X.Y.Z" origin/main
    git push origin vX.Y.Z
    ```
 
-5. **Was dann geschieht** (*Actions → Web-App*): Der Lauf des Etiketts startet nur einen Lauf auf
-   `main` mit `release=vX.Y.Z`. Der prüft (`release-gate.sh`): Form `vX.Y.Z`, Etikett (kein Zweig) auf
-   einem Commit von `main` mit grüner CI, `package.json` und CHANGELOG nennen die Fassung, Etiketten
-   sind geschützt. Dann sucht `promote` das signierte Image des letzten Commits unter `Web-App/`,
-   prüft dessen Signatur (Identität `docker-publish.yml@refs/heads/main`) und setzt `X.Y.Z`, `X.Y`
-   und `latest` auf genau diesen Digest. Ein älteres Patch-Release (z. B. `1.1.5` nach `1.2.0`)
-   setzt nur `1.1.5` und `1.1`, nie `latest`. Zuletzt legt `github-release` das Release mit dem
-   CHANGELOG-Abschnitt und den Digests an.
-6. **Prüfen:** `BRICK_TAG=X.Y.Z sh scripts/ops/check-image.sh` auf einem Testrechner; das Release
-   unter *Releases* nennt dieselben Digests.
+5. **What happens then** (*Actions → Web-App*): the tag's run only starts a run on
+   `main` with `release=vX.Y.Z`. That run checks (`release-gate.sh`): form `vX.Y.Z`, tag (not a branch) on
+   a commit of `main` with green CI, `package.json` and CHANGELOG name the version, tags
+   are protected. Then `promote` looks for the signed image of the last commit under `Web-App/`,
+   checks its signature (identity `docker-publish.yml@refs/heads/main`) and sets `X.Y.Z`, `X.Y`
+   and `latest` on exactly this digest. An older patch release (e.g. `1.1.5` after `1.2.0`)
+   sets only `1.1.5` and `1.1`, never `latest`. Finally `github-release` creates the release with the
+   CHANGELOG section and the digests.
+6. **Check:** `BRICK_TAG=X.Y.Z sh scripts/ops/check-image.sh` on a test machine; the release
+   under *Releases* names the same digests.
 
-Schlägt Schritt 5 fehl, steht der Grund im Lauf. Das Etikett bleibt; nach der Korrektur auf `main`
-startet *Actions → Web-App → Run workflow* (Zweig `main`, `release` = `vX.Y.Z`) die Freigabe erneut,
-solange die Korrektur das Etikett nicht verschieben muss. Muss sie das, gilt die nächste Patch-Fassung.
+If step 5 fails, the reason is in the run. The tag stays; after the fix on `main`,
+*Actions → Web-App → Run workflow* (branch `main`, `release` = `vX.Y.Z`) starts the release again,
+as long as the fix does not have to move the tag. If it does, the next patch version applies.
 
-**Zu 1.0.0:** Die Fassung 1.0.0 (17.12.2026) hat kein Etikett. Wer sie nachträglich markieren will,
-setzt `v1.0.0` auf den Commit von `main`, auf dem `package.json` 1.0.0 nennt (`git log -S'"version":
-"1.0.0"' -- Web-App/package.json`); das Image dazu muss es dann noch geben. Sonst ist die erste
-markierte Fassung die nächste.
+**About 1.0.0:** version 1.0.0 (17 Dec 2026) has no tag. Whoever wants to mark it afterwards
+sets `v1.0.0` on the commit of `main` on which `package.json` names 1.0.0 (`git log -S'"version":
+"1.0.0"' -- Web-App/package.json`); the image for it must then still exist. Otherwise the first
+marked version is the next one.
 
-## Android: Google Play und freie Fassung
+## Android: Google Play and free version
 
-Der Ablauf über `android-v…` bleibt wie in `docs/ANDROID-RELEASE.md`. Neu baut `android-release.yml`
-aus demselben Commit die freie Fassung (`-Pdistribution=foss`, Job `foss-build`, ohne Secrets und
-ohne Cache), signiert sie mit dem eigenen Schlüssel (`foss-sign`, nur `.github/scripts/foss`),
-bescheinigt sie (`android-foss-attestation.yml`) und hängt sie als einzige Datei an das Release.
-Prüfen:
+The flow via `android-v…` stays as in `docs/ANDROID-RELEASE.md`. New: `android-release.yml` builds
+the free version from the same commit (`-Pdistribution=foss`, job `foss-build`, without secrets and
+without a cache), signs it with its own key (`foss-sign`, only `.github/scripts/foss`),
+attests it (`android-foss-attestation.yml`) and attaches it as the only file to the release.
+Check:
 
 ```sh
-gh attestation verify BrickInventory-foss-<fassung>.apk --repo addict85/BrickInventory \
+gh attestation verify BrickInventory-foss-<version>.apk --repo addict85/BrickInventory \
   --signer-workflow addict85/BrickInventory/.github/workflows/android-foss-attestation.yml
-apksigner verify --print-certs BrickInventory-foss-<fassung>.apk   # = ANDROID_FOSS_CERT_SHA256
+apksigner verify --print-certs BrickInventory-foss-<version>.apk   # = ANDROID_FOSS_CERT_SHA256
 ```
 
-Nach einer Änderung an Abhängigkeiten: *Actions → Android-App → Run workflow* mit `checksums`. Der
-Lauf schreibt `verification-metadata.xml`, die Lockfiles beider Fassungen (`gradle.lockfile`,
-`app/gradle-foss.lockfile`) und die Lizenzberichte
-(`app/src/{play,foss}/assets/third_party_licenses.json`) und schlägt sie als Pull Request vor. Von
-Hand: `./gradlew :app:licenseReport` und `./gradlew -Pdistribution=foss :app:licenseReport`.
+After a change to dependencies: *Actions → Android-App → Run workflow* with `checksums`. The
+run writes `verification-metadata.xml`, the lock files of both versions (`gradle.lockfile`,
+`app/gradle-foss.lockfile`) and the license reports
+(`app/src/{play,foss}/assets/third_party_licenses.json`) and proposes them as a pull request. By
+hand: `./gradlew :app:licenseReport` and `./gradlew -Pdistribution=foss :app:licenseReport`.
 
 ## F-Droid
 
-F-Droid baut selbst aus den Quellen und veröffentlicht unser signiertes APK, wenn sein Bau dieselben
-Bytes ergibt (`docs/REPRODUCIBLE-BUILDS.md`). Aufnahme, einmal:
+F-Droid builds from the sources itself and publishes our signed APK if its build yields the same
+bytes (`docs/REPRODUCIBLE-BUILDS.md`). Inclusion, once:
 
-1. Eine Fassung mit freier Fassung veröffentlichen (oben) und *Actions → Reproduzierbarkeit → Run
-   workflow* mit dem Etikett starten: Der Lauf muss grün sein.
-2. Fork von <https://gitlab.com/fdroid/fdroiddata>; `Android-App/fdroid/ch.brickinventoryapp.yml`
-   nach `metadata/` kopieren und ausfüllen: `VERSION` und `versionCode` aus
-   `output-metadata.json` des Releases, `AllowedAPKSigningKeys` = `ANDROID_FOSS_CERT_SHA256` klein
-   geschrieben ohne Doppelpunkte.
-3. Lokal prüfen: `fdroid lint ch.brickinventoryapp && fdroid build -v -l ch.brickinventoryapp`.
-4. Merge Request bei fdroiddata, mit Verweis auf dieses Dokument.
+1. Publish a version with a free version (above) and start *Actions → Reproduzierbarkeit → Run
+   workflow* with the tag: the run must be green.
+2. Fork <https://gitlab.com/fdroid/fdroiddata>; copy `Android-App/fdroid/ch.brickinventoryapp.yml`
+   to `metadata/` and fill it in: `VERSION` and `versionCode` from
+   `output-metadata.json` of the release, `AllowedAPKSigningKeys` = `ANDROID_FOSS_CERT_SHA256` in lower
+   case without colons.
+3. Check locally: `fdroid lint ch.brickinventoryapp && fdroid build -v -l ch.brickinventoryapp`.
+4. Merge request at fdroiddata, with a reference to this document.
 
-Offen bleibt: F-Droid kann `versionName` und `versionCode` nicht selbst lesen (sie kommen aus Git,
-`AppRelease.kt`), darum `UpdateCheckMode: None`; jede neue Fassung braucht einen Eintrag unter
-`Builds` (oder später eine Datei mit beiden Werten im Repository). Bildschirmfotos liegen nur unter
-`Android-App/playstore/`; für F-Droid gehören sie nach
-`Android-App/fastlane/metadata/android/<sprache>/images/phoneScreenshots/`.
+Still open: F-Droid cannot read `versionName` and `versionCode` itself (they come from Git,
+`AppRelease.kt`), hence `UpdateCheckMode: None`; every new version needs an entry under
+`Builds` (or later a file with both values in the repository). Screenshots are only under
+`Android-App/playstore/`; for F-Droid they belong in
+`Android-App/fastlane/metadata/android/<language>/images/phoneScreenshots/`.

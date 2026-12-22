@@ -24,7 +24,7 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
-/** The rules that turn INVARIANTEN.md's review checks into findings; BrickInventoryRules adds them to its set. */
+/** The rules that turn INVARIANTS.md's review checks into findings; BrickInventoryRules adds them to its set. */
 internal fun invariantRules(config: Config): List<Rule> = listOf(StableModelValues(config), CameraFocus(config),
     CameraBinding(config), KeyedLazyItems(config), ViewModelInRoute(config))
 
@@ -84,7 +84,7 @@ public class StableModelValues(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Autofocus (INVARIANTEN.md, „Kamera“): the tap focuses only from the one touch listener, set in the AndroidView's
+ * Autofocus (INVARIANTS.md, “Camera”): the tap focuses only from the one touch listener, set in the AndroidView's
  * factory, and the action keeps its point (disableAutoCancel). A second listener replaces the first; a timed
  * startFocusAndMetering fights continuous autofocus. [setter] is the shared helper that sets the listener.
  */
@@ -127,7 +127,7 @@ public class CameraFocus(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * CameraX 1.6 (INVARIANTEN.md, „Kamera“): the provider's `get()` and the whole binding stand in a `try`, since
+ * CameraX 1.6 (INVARIANTS.md, “Camera”): the provider's `get()` and the whole binding stand in a `try`, since
  * CameraX throws when the camera is busy; the analysis stays YUV (RGBA loads an unaligned native library), and
  * preview and analysis bind as one session that carries the continuous autofocus.
  */
@@ -187,7 +187,7 @@ public class CameraBinding(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Keys (INVARIANTEN.md, „Listen“): where `items(…, key = …)` and an `item { }` stand in one lazy list, the item
+ * Keys (INVARIANTS.md, “Lists and roles”): where `items(…, key = …)` and an `item { }` stand in one lazy list, the item
  * needs a key too. Without one it takes its index as key and shifts with every keyed row above it, so the list
  * loses its scroll position and animations jump.
  */
@@ -243,7 +243,7 @@ public class KeyedLazyItems(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Screens are stateless (INVARIANTEN.md, „Bildschirme sind zustandslos“): only a …Route or a navigation
+ * Screens are stateless (INVARIANTS.md, “Screens are stateless”): only a …Route or a navigation
  * destination (an extension of NavGraphBuilder, or a function handed its NavBackStackEntry) fetches a ViewModel. A screen that fetches its own cannot be shown
  * in a test or preview without Hilt. [allowed] names exceptions by function, each with its reason in detekt.yml.
  */

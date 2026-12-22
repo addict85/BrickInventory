@@ -184,7 +184,7 @@ window.I18N_EN = {
   'auth.cookie_missing':
     'Signed in, but the browser did not keep the sign-in because the connection is not encrypted. Please contact the person who runs BrickInventory.',
   'auth.cookie_missing_admin':
-    'The server sets the session cookie over HTTPS only. Set up HTTPS or, on your own network only, set COOKIE_SECURE=0 (README, “Ohne HTTPS”).',
+    'The server sets the session cookie over HTTPS only. Set up HTTPS or, on your own network only, set COOKIE_SECURE=0 (README, “Without HTTPS”).',
   'auth.without_https': 'Connection not encrypted: password and session travel unprotected over the network.',
   'auth.session_expired': 'Session expired — please sign in again.',
   'api.server_error': 'The server has a problem right now. Your data is safe; please try again shortly.',
@@ -779,7 +779,7 @@ window.I18N_EN = {
   'monitor.proxy.docker_network':
     'A reverse proxy reaches the server from the Docker network at {ip}; its X-Forwarded-For is discarded, so all clients share one address (sign-in lock, throttles). If this is your own proxy: set TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy (e.g. Nginx Proxy Manager) sits in front of Caddy, all clients share this address: failed attempts by a stranger lock everyone out. Enter its address in UPSTREAM_PROXY (.env) (README.md, “Proxy vor Caddy”).',
+    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy (e.g. Nginx Proxy Manager) sits in front of Caddy, all clients share this address: failed attempts by a stranger lock everyone out. Enter its address in UPSTREAM_PROXY (.env) (README.md, “Proxy in front of Caddy”).',
   'monitor.kind.image_follow_up': 'Image download (CDN)',
   'monitor.kind.cleanup': 'Clean-up (hourly)',
   'monitor.kind.cleanup_daily': 'Clean-up (daily)',

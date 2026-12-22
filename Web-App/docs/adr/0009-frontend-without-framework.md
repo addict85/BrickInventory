@@ -1,23 +1,25 @@
-# ADR 0009: Oberfläche ohne Framework
+# ADR 0009: Interface without a framework
 
-**Stand:** angenommen. **Bereich:** `public/js`, `scripts/build-frontend.js`. Ergänzt
-[ADR 0001](0001-frontend-stays-javascript.md) (JavaScript mit JSDoc-Typen).
+*[Deutsch](0009-frontend-without-framework.de.md) · English*
 
-## Entscheid
+**Status:** accepted. **Scope:** `public/js`, `scripts/build-frontend.js`. Complements
+[ADR 0001](0001-frontend-stays-javascript.md) (JavaScript with JSDoc types).
 
-Die Weboberfläche ist JavaScript ohne Framework (kein React, Vue, Svelte): Ansichten sind Module mit
-einem Zustandsobjekt (`viewState()`), Markup entsteht über die getaggte Vorlage `html` und
-`setHtml()`, Daten über `api()`. esbuild bündelt, `check-bundle-size.js` hält Budgets.
+## Decision
 
-## Gründe
+The web interface is JavaScript without a framework (no React, Vue, Svelte): views are modules with
+a state object (`viewState()`), markup is created via the tagged template `html` and
+`setHtml()`, data via `api()`. esbuild bundles, `check-bundle-size.js` keeps budgets.
 
-- Die Seiten sind Listen, Formulare und Diagramme; ein virtuelles DOM bringt dafür keinen Vorteil, kostet
-  aber Laufzeit und Bündelgrösse (Startbudget unter 112 KB gzip).
-- Weniger Abhängigkeiten heisst weniger Lieferkette und weniger erzwungene Umbauten bei Major-Versionen.
-- Escaping und sichere Adressen sind an einer Stelle erzwungen (`biome/ui-markup.grit`,
-  `ui-raw-html.grit`, `ui-url-attributes.grit`); ein Framework hätte eigene Ausnahmen.
+## Reasons
 
-## Folgen
+- The pages are lists, forms and charts; a virtual DOM brings no advantage for this, but costs
+  run time and bundle size (start budget below 112 KB gzip).
+- Fewer dependencies mean less supply chain and fewer forced rewrites with major versions.
+- Escaping and safe addresses are enforced in one place (`biome/ui-markup.grit`,
+  `ui-raw-html.grit`, `ui-url-attributes.grit`); a framework would have its own exceptions.
 
-Muster, die ein Framework mitbrächte (Zustand, Routen, Ereignisse), sind eigene kleine Module unter
-`public/js/core`; die Grit-Regeln und dependency-cruiser halten ihre Grenzen.
+## Consequences
+
+Patterns a framework would bring (state, routes, events) are own small modules under
+`public/js/core`; the Grit rules and dependency-cruiser keep their boundaries.

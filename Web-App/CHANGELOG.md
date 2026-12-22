@@ -1,201 +1,204 @@
-# Änderungen
+# Changes
 
-Alle nennenswerten Änderungen der Web-App stehen hier, im Format von
-[Keep a Changelog](https://keepachangelog.com/de/1.1.0/); die Fassungen folgen
-[Semantic Versioning](https://semver.org/lang/de/). Ein Etikett `vX.Y.Z` auf `main`
-veröffentlicht die Images mit diesem Abschnitt als Release-Text
+*[Deutsch](CHANGELOG.de.md) · English*
+
+All notable changes of the web app are listed here, in the format of
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the versions follow
+[Semantic Versioning](https://semver.org/). A tag `vX.Y.Z` on `main`
+publishes the images with this section as the release text
 ([`docs/RELEASING.md`](../docs/RELEASING.md)).
 
-Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
-(„Brechende Schritte je Fassung“). Warum sich der Code geändert hat, steht in der
-Commit-Nachricht der Änderung: `git log -p -- <datei>` und `git blame` finden sie.
+What changes for operators is in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
+(“Breaking steps per version”). Why the code changed is in the
+commit message of the change (written in German): `git log -p -- <file>` and `git blame` find it.
 
-Die frühere Änderungsgeschichte (Ordner `CHANGELOG/`, 13 Teile, Nachträge bis 154,
-rund 14 600 Zeilen) liegt vollständig in git:
+The former change history (folder `CHANGELOG/`, 13 parts, addenda up to 154,
+around 14,600 lines, in German) is completely in git:
 
 ```sh
-git show 83d65e5d:Web-App/CHANGELOG/README.md          # Inhaltsverzeichnis
-git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
-git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
+git show 83d65e5d:Web-App/CHANGELOG/README.md          # table of contents
+git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # the parts
+git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 ```
 
 ## [Unreleased]
 
-### Hinzugefügt
+### Added
 
-- Releases nach SemVer: Ein Etikett `vX.Y.Z` gibt das auf `main` gebaute und signierte Image
-  unter `X.Y.Z`, `X.Y` und `latest` frei und legt ein GitHub-Release mit diesem Abschnitt an
+- Releases by SemVer: a tag `vX.Y.Z` releases the image built and signed on `main`
+  under `X.Y.Z`, `X.Y` and `latest` and creates a GitHub release with this section
   (`docs/RELEASING.md`).
-- Lizenzen: `npm run lint` prüft die Lizenz jedes ausgelieferten Pakets gegen eine Positivliste
-  (`scripts/checks/check-licenses.js`); das Kontomenü zeigt sie unter „Open-Source-Lizenzen“.
-  PDF.js liegt mit seinem Apache-2.0-Text aus.
-- Demo mit einem Befehl: `docker compose -f compose.demo.yaml up` (nur lokal, ohne TLS).
-- Rückgängig für die CSV-Importe von Teilen, Minifiguren, Merkliste und Preisalarmen: Die
-  Meldung nach dem Import bietet „Rückgängig“ (30 Minuten, bis zum nächsten Import); der Server
-  führt dazu ein Import-Journal (Migration 0270, `POST /api/v2/imports/undo`). Die Rückfrage vor
-  dem Import entfällt.
-- Teileliste nach Kategorie: `GET /api/v2/parts?order=category` (auch für Gäste einer Freigabe)
-  sortiert per Cursor nach dem Kategorienamen und nennt ihn in `category_label`; die Ansicht
-  bietet dann neben dem Farbsprung einen Sprung zur Kategorie (Namen über die Kategoriewörter).
+- Licences: `npm run lint` checks the licence of every delivered package against an allow list
+  (`scripts/checks/check-licenses.js`); the account menu shows them under “Open-source licences”.
+  PDF.js ships with its Apache-2.0 text.
+- Demo with one command: `docker compose -f compose.demo.yaml up` (local only, without TLS).
+- Undo for the CSV imports of parts, minifigures, wanted list and price alerts: the
+  message after the import offers “Undo” (30 minutes, until the next import); the server
+  keeps an import journal for this (migration 0270, `POST /api/v2/imports/undo`). The question before
+  the import is dropped.
+- Parts list by category: `GET /api/v2/parts?order=category` (also for guests of a share)
+  sorts by cursor by the category name and names it in `category_label`; the view
+  then offers, next to the colour jump, a jump to the category (names via the category words).
 
-### Geändert
+### Changed
 
-- Leistung: Cursor-Blättern (`cursor`, `next_cursor`) auch für Minifiguren, Merkliste und
-  Finanzlisten; Katalog-Abgleich liest per Stream über csv-parse, schreibt Blöcke zu 5000 Zeilen
-  und tauscht die Tabelle per Umbenennen (Migration 0262); reine API-Lesezugriffe antworten
-  `private, no-cache` mit ETag und 304; Preisalarm-Lauf in einer Abfrage; `QUERY_BUDGET=1` nennt
-  die Anweisungen je Antwort in `X-Query-Count`. CI: Last mit 50 Nutzern, Lighthouse Desktop und
-  Handy für alle Hauptansichten, Laufzeitgrenze der Suite (15 Min.), nächtliche Mutationstests.
-- Oberfläche: Das Menü unter dem Namen zeigt nur noch „Konto & Einstellungen“, Quellcode und
-  „Abmelden“; Haushalt, Freigaben und Android-App stehen unter „Mehr → Konto“, wo „Abmelden“ die
-  Gruppe abschliesst. Ohne `APP_BASE_URL` ist „QR-Code generieren“ gesperrt und sagt warum
-  (`GET /settings/tls` meldet `pairing_available`); die ersten Schritte haben für das erste Set einen
-  eigenen Knopf. Die Kachel „Minifiguren“ erscheint wie „Anleitungen“ erst ab einer, eine
-  Geschenk-Karte sagt „Erhalten“ statt „Gekauft“, der Preisalarm erklärt sich ohne BrickLink-Zugang
-  (`bricklink_access` in der Preisgeschichte eines Sets), und ein leeres Konto bekommt unter
-  „Import und Export“ einen Satz statt leerer Exporte. Die Android-App löscht Wiederherstellbares
-  überall ohne Rückfrage, mit „Rückgängig“.
-- Server: Der Datenexport läuft je Konto einmal und auf der Instanz höchstens zweimal gleichzeitig
-  und hält beim Senden keine Datenbankverbindung mehr; das Upload-Kontingent steht an den Zeilen der
-  Dateien (Migration 0252) statt aus Ordner-Scans; das Startpasswort des ersten Verwalters liegt in
-  `keys/start-password/` statt in `data/`; der Brickset-Schlüssel geht per POST statt in der
-  Adresse; die Anmeldebremse speichert Adressen nur als HMAC; Wunschlisten-XML liest numerische
-  Entitäten und CDATA; Rollen und Rechte stehen in `postgres/app-role.sql`; alte Variablennamen
-  stehen in einer Liste in `compat.json`, und `compose.yaml` reicht die toten `PG_*`-Variablen nicht
-  mehr durch (UPGRADE.md, „Brechende Schritte je Fassung“).
-- Images: `latest` zeigt auf das neueste Release, nicht mehr auf den letzten Bau von `main`;
-  der heisst jetzt `edge` (UPGRADE.md, „Brechende Schritte je Fassung“). Die Images entstehen
-  mit `SOURCE_DATE_EPOCH` aus dem Commit (`docs/REPRODUCIBLE-BUILDS.md`).
+- Performance: cursor paging (`cursor`, `next_cursor`) also for minifigures, wanted list and
+  finance lists; the catalogue sync reads by stream via csv-parse, writes blocks of 5000 rows
+  and swaps the table by renaming (migration 0262); pure API reads answer
+  `private, no-cache` with ETag and 304; price alert run in one query; `QUERY_BUDGET=1` names
+  the statements per response in `X-Query-Count`. CI: load with 50 users, Lighthouse desktop and
+  phone for all main views, run-time limit of the suite (15 min), nightly mutation tests.
+- Interface: the menu under the name now only shows “Account & settings”, source code and
+  “Sign out”; household, shares and Android app are under “More → Account”, where “Sign out” closes the
+  group. Without `APP_BASE_URL` “Generate QR code” is disabled and says why
+  (`GET /settings/tls` reports `pairing_available`); the first steps have their own button for the first set.
+  The tile “Minifigures” appears like “Instructions” only from one upwards, a
+  gift card says “Received” instead of “Bought”, the price alert explains itself without BrickLink access
+  (`bricklink_access` in a set's price history), and an empty account gets a sentence under
+  “Import and export” instead of empty exports. The Android app deletes restorable items
+  everywhere without asking, with “Undo”.
+- Server: the data export runs once per account and at most twice at the same time on the instance
+  and no longer holds a database connection while sending; the upload quota lives on the rows of the
+  files (migration 0252) instead of folder scans; the start password of the first administrator lies in
+  `keys/start-password/` instead of `data/`; the Brickset key goes by POST instead of in the
+  address; the sign-in brake stores addresses only as an HMAC; wanted-list XML reads numeric
+  entities and CDATA; roles and privileges are in `postgres/app-role.sql`; old variable names
+  are in a list in `compat.json`, and `compose.yaml` no longer passes on the dead `PG_*` variables
+  (UPGRADE.md, “Breaking steps per version”).
 
-### Sicherheit
+- Images: `latest` points to the newest release, no longer to the last build of `main`;
+  that one is now called `edge` (UPGRADE.md, “Breaking steps per version”). The images are built
+  with `SOURCE_DATE_EPOCH` from the commit (`docs/REPRODUCIBLE-BUILDS.md`).
 
-- Sitzungen und zweiter Faktor erreicht der Web-Prozess nur noch über
-  Datenbankfunktionen (0171), Zeilenschutz mit `FORCE` (0172), getrennte Startsperren
-  (`DB_ALLOW_*`), Anfragesignatur ab 2027-02-01, im Browser angelegte Tokens höchstens 30 Tage, Geräteschlüssel im Anmelde-
-  Request, `REQUIRE_SECOND_FACTOR=all` als Vorgabe, `HSTS_PRELOAD`, Ratenbegrenzung je IP vor den
-  Anmeldepfaden, eigene CSP für den Bild-Proxy, ZAP-Lauf mit Anmeldung, Jobs-Systemrolle ohne
-  `BYPASSRLS`, Gastseite der Freigaben nur über Funktionen (0220), Web-Systemrolle ohne jede Policy
-  `USING (true)`: Konten, Zugänge, Geräte, Haushalt und Aufträge nur über Datenbankfunktionen, Listen
-  für Verwalter mit Nachweis in der Datenbank (0221–0225), kein stiller neuer Datenschlüssel,
-  Kontoschranke und Token-Sperre über alle Web-Prozesse, nur JSON-Rümpfe, CSP auf Caddys eigenen
-  Antworten, abgeschaltete Schutzschichten nur mit `PROTECTION_OFF_CONFIRMED`, endgültiges Löschen
-  immer mit Step-up, Datenschlüssel als Docker-Secret, CSP ohne `blob:`, ein neuer Freigabe-Link
-  beendet die Gastsitzungen des alten (UPGRADE.md, „Brechende Schritte je Fassung“).
+### Security
+
+- The web process reaches sessions and the second factor only via
+  database functions (0171), row security with `FORCE` (0172), separate start bans
+  (`DB_ALLOW_*`), request signing from 2027-02-01, tokens created in the browser at most 30 days, device key in the sign-in
+  request, `REQUIRE_SECOND_FACTOR=all` as the default, `HSTS_PRELOAD`, rate limiting per IP in front of the
+  sign-in paths, own CSP for the image proxy, ZAP run with sign-in, jobs system role without
+  `BYPASSRLS`, guest page of shares only via functions (0220), web system role without any policy
+  `USING (true)`: accounts, access, devices, household and jobs only via database functions, lists
+  for administrators with proof in the database (0221–0225), no silent new data key,
+  account gate and token lock across all web processes, only JSON bodies, CSP on Caddy's own
+  responses, switched-off protective layers only with `PROTECTION_OFF_CONFIRMED`, final deletion
+  always with step-up, data key as a Docker secret, CSP without `blob:`, a new share link
+  ends the guest sessions of the old one (UPGRADE.md, “Breaking steps per version”).
 
 ## [1.0.0] - 2026-12-17
 
-Erste Fassung mit semantischer Nummer. Ab hier zählen `package.json`, `compat.json` und
-UPGRADE.md in Fassungen; die Startseite nennt weiter den Bau (Commit), `GET /api/v2/health`
-dazu die Fassung (`release`).
+First version with a semantic number. From here on `package.json`, `compat.json` and
+UPGRADE.md count in versions; the start page still names the build (commit), `GET /api/v2/health`
+also the version (`release`).
 
-- Stand: Web-App (Sammlung, Teile, Minifiguren, Wunschliste, Preise und Gutscheine, Haushalt,
-  Freigaben, Anleitungen) und Android-App gegen `/api/v2`; Betrieb mit Docker Compose,
-  signierten Images, eigener CA oder Let's Encrypt, getrennten Datenbankrollen und
-  verschlüsselter Sicherung.
-- Jeder Ausweichweg für eine frühere Fassung (deutsche Variablennamen, `ROLE=beides`,
-  alte Sitzungsfelder, bcrypt-Hashes, v1-Geheimnisse, doppelte Vertragsfelder …) steht in
-  `compat.json` und entfällt spätestens mit 2.0.0.
-- Die Migrationen 0001–0049 sind in `db/base.sql` gefaltet; unterstützt wird ein Update ab
-  Migration 0050 (UPGRADE.md, „Stichtag Migration 0050“).
-- `scripts/` ist geordnet (`checks/`, `generate/`, `ops/`); die Betriebsskripte laufen unter
-  `scripts/ops/…`, der alte Pfad leitet bis 2.0.0 weiter.
-- `.env.example` beginnt mit dem Pflichtteil (Host, Proxy davor, Images; Geheimnisse und CA über
-  die Skripte); alles andere steht unter „Feineinstellungen“. `PG_POOL_MIN`, `PG_IDLE_MS`,
-  `PG_CONN_MS`, `PG_IDLE_TX_MS` und `PG_LOCK_MS` sind feste Werte im Code; noch gesetzt nennt der
-  Start sie, statt abzubrechen.
-- Neu: `CONTRACT_SAMPLE_PERCENT` (Vorgabe 1): so viele Antworten prüft der Server nach dem Senden
-  gegen den Vertrag und zählt Abweichungen (`contract_response_mismatch_total`). Logzeilen, die
-  `app_logs` unter Last nicht mehr aufnimmt, zählt `app_logs_dropped_total`.
+- State: web app (collection, parts, minifigures, wanted list, prices and vouchers, household,
+  shares, instructions) and Android app against `/api/v2`; operation with Docker Compose,
+  signed images, own CA or Let's Encrypt, separate database roles and
+  encrypted backup.
+- Every fallback for an earlier version (German variable names, `ROLE=beides`,
+  old session fields, bcrypt hashes, v1 secrets, duplicate contract fields …) is listed in
+  `compat.json` and goes away with 2.0.0 at the latest.
+- Migrations 0001–0049 are folded into `db/base.sql`; an update is supported from
+  migration 0050 (UPGRADE.md, “Cut-off: migration 0050”).
+- `scripts/` is ordered (`checks/`, `generate/`, `ops/`); the operating scripts run under
+  `scripts/ops/…`, the old path forwards until 2.0.0.
+- `.env.example` starts with the mandatory part (host, proxy in front, images; secrets and CA via
+  the scripts); everything else is under “Fine-tuning”. `PG_POOL_MIN`, `PG_IDLE_MS`,
+  `PG_CONN_MS`, `PG_IDLE_TX_MS` and `PG_LOCK_MS` are fixed values in the code; if still set, the
+  start names them instead of aborting.
+- New: `CONTRACT_SAMPLE_PERCENT` (default 1): this share of responses is checked by the server after sending
+  against the contract, counting deviations (`contract_response_mismatch_total`). Log lines that
+  `app_logs` no longer takes under load are counted by `app_logs_dropped_total`.
 
-## Jüngste Fassung
+## Most recent version
 
-- Konto → Passkeys: „Nur Passkey“ schaltet das Passwort für Anmeldung und Bestätigung ab, solange
-  ein Passkey eingerichtet ist (Migration 0164). Die Android-App zeigt dann bei der Anmeldung mit
-  Passwort die Codeabfrage und die Meldung des Servers; anmelden geht dort mit Passkey.
-- **Betreiber:** `REQUIRE_SECOND_FACTOR=all` in `.env` verlangt von jedem Konto einen
-  Code-Generator (oder „Nur Passkey“), bevor die Anwendung öffnet; Vorgabe bleibt `admins`.
-- `scripts/ops/setup-secrets.sh` fragt bei einer neuen Installation, ob der Datenschlüssel als
-  Docker-Secret entstehen soll (`DATA_KEY_SECRET=yes`), übernimmt einen vorhandenen Byte für Byte und
-  trägt `COMPOSE_FILE` in `.env` ein. README und UPGRADE.md sagen ausdrücklich, `keys/` und
-  `secrets/` aus Ordnersicherungen auszunehmen. Bestehende Installationen ändern sich nicht.
-- Katalog und Set-Infos: Ein Set, das nur durch die Erfassung eines anderen Kontos in den Katalog kam
-  (nicht in der Rebrickable-CSV), erscheint für andere Konten nicht mehr in `/sets/info`, Katalogliste,
-  Jahresverteilung und Katalogdetail.
-- Anmeldung: Als „bekannt“ (Ausnahme von Konto- und Adressbremse, Vorrang unter Last) gilt jetzt der
-  Browser, der sich schon angemeldet hat (Geräte-Cookie), nicht mehr die Adresse. Ein Fremder hinter
-  demselben Router oder Proxy trifft so auf die Bremse des Kontos. Jeder Browser verliert den Vorrang
-  einmal bis zur nächsten Anmeldung.
-- Registrierung: Die Mail „Benutzername schon vergeben“ geht serverweit höchstens zehnmal je Stunde
-  hinaus; darüber bleibt sie still aus. Die Bremse je Zieladresse zählt `name+tag@` wie `name@`.
-- **Betreiber:** Ein Prozess mit `ROLE=both` oder ohne `ROLE` startet im Betrieb nicht mehr; das Image
-  gibt keine Rolle mehr vor. `compose.yaml` setzt `ROLE` je Dienst und braucht nichts. Eigene
-  Compose-Dateien setzen `ROLE: web`/`ROLE: jobs`, ein bewusster Einzelprozess
-  `ROLE_COMBINED_CONFIRMED=1`. `STRICT_ROLE` entfällt (UPGRADE.md, „Kombinierter Prozess“).
-- Server-Verwaltung heisst in der Adresse jetzt `#/verwaltung`; alte Lesezeichen auf `#/einstellungen`
-  führen weiter dorthin.
-- „Mehr“ zeigt Preise und Gutscheine sowie Bestand und Werkzeuge, Preisalarme und Papierkorb zuerst;
-  Konto, Haushalt und Android-App stehen im Menü unter dem Namen.
-- Set-Detail: „Preise“ (Preisalarm, Preisverlauf) und „Anleitungen“ lassen sich zuklappen; der
-  Preisalarm sagt beim Speichern, was gilt.
-- Set erfassen: Kann der Server eine Nummer nicht prüfen, nennt der Hinweis den Grund (Rebrickable-
-  Schlüssel fehlt, Abruflimit, keine Verbindung); Administratoren können den Schlüssel direkt eintragen.
-- Die Web-App hat ein Manifest mit App-Icons und lässt sich auf den Startbildschirm legen; fehlende
-  Dateien antworten mit 404 statt der Startseite.
-- Import und Export liest auch BrickLink-Wanted-Listen (XML); das Importprotokoll zeigt Erfolg und
-  Fehler mit Icon statt nur mit Farbe; Mehrzahl statt „Set(s)“; auf dem Telefon zoomt iOS nicht mehr
-  in Eingabefelder; unter dem Kaufdatum steht das Datum in der App-Sprache.
-- Neue Basis-Images (PostgreSQL, Caddy, Node) prüft Dependabot jetzt täglich. Ein solcher PR wird
-  automatisch gemergt, sobald alle Prüfungen grün sind; danach starten CI und der Image-Bau von selbst.
-  Die Freigabe `docker-hub` bleibt von Hand.
-- Caddy: `klauspost/compress` auf 1.20.5 (CVE-2026-116591, HIGH).
-- Ein Teil, das von Hand oder per CSV mit seiner BrickLink-Nummer erfasst wird, landet unter der
-  Rebrickable-Nummer und bekommt Namen und Bild aus dem Katalog. Bestehende manuelle Teile stellt die
-  Migration 0152 einmalig um, wenn die Zuordnung eindeutig ist.
-- Der Balken „Keine Verbindung …“ steht ganz oben im Fenster; Kopfzeile und Leiste rücken darunter.
-  Vorher blieb er beim Scrollen mitten auf der Seite stehen, sobald die Kopfzeile wegfuhr (grosser Zoom).
-- Der Start (`daten-rechte`) berichtigt fremde Eigentümer jetzt auch unter `vouchers/` und `uploads/`,
-  nicht nur bei Bildern und Anleitungen. Vorher scheiterte etwa „Nachholen nach dem Start“ mit
+- Account → Passkeys: “Passkey only” switches off the password for sign-in and confirmation as long as
+  a passkey is set up (migration 0164). The Android app then shows, at sign-in with a
+  password, the code prompt and the server's message; signing in works there with a passkey.
+- **Operators:** `REQUIRE_SECOND_FACTOR=all` in `.env` requires a code generator (or “Passkey only”)
+  from every account before the application opens; the default stays `admins`.
+- `scripts/ops/setup-secrets.sh` asks on a new installation whether the data key should be created as a
+  Docker secret (`DATA_KEY_SECRET=yes`), takes over an existing one byte for byte and
+  enters `COMPOSE_FILE` into `.env`. README and UPGRADE.md explicitly say to exclude `keys/` and
+  `secrets/` from folder backups. Existing installations do not change.
+- Catalogue and set info: a set that came into the catalogue only through another account's recording
+  (not in the Rebrickable CSV) no longer appears for other accounts in `/sets/info`, catalogue list,
+  year distribution and catalogue detail.
+- Sign-in: “known” (exemption from the account and address brake, priority under load) now means the
+  browser that has already signed in (device cookie), no longer the address. A stranger behind
+  the same router or proxy thus hits the account's brake. Every browser loses the priority
+  once until the next sign-in.
+- Registration: the mail “User name already taken” goes out at most ten times per hour server-wide;
+  above that it silently stays out. The brake per target address counts `name+tag@` like `name@`.
+- **Operators:** a process with `ROLE=both` or without `ROLE` no longer starts in production; the image
+  no longer sets a role. `compose.yaml` sets `ROLE` per service and needs nothing. Own
+  Compose files set `ROLE: web`/`ROLE: jobs`, a deliberate single process
+  `ROLE_COMBINED_CONFIRMED=1`. `STRICT_ROLE` is dropped (UPGRADE.md, “Combined process”).
+- Server administration is now called `#/verwaltung` in the address; old bookmarks to `#/einstellungen`
+  still lead there.
+- “More” shows prices and vouchers as well as stock and tools, price alerts and trash first;
+  account, household and Android app are in the menu under the name.
+- Set detail: “Prices” (price alert, price history) and “Instructions” can be collapsed; the
+  price alert says on saving what applies.
+- Recording a set: if the server cannot check a number, the hint names the reason (Rebrickable
+  key missing, request limit, no connection); administrators can enter the key directly.
+- The web app has a manifest with app icons and can be put on the home screen; missing
+  files answer with 404 instead of the start page.
+- Import and export also reads BrickLink wanted lists (XML); the import log shows success and
+  errors with an icon instead of only with colour; plurals instead of “set(s)”; on the phone iOS no longer zooms
+  into input fields; the date under the purchase date is in the app language.
+- New base images (PostgreSQL, Caddy, Node) are now checked daily by Dependabot. Such a PR is
+  merged automatically as soon as all checks are green; afterwards CI and the image build start by themselves.
+  The approval `docker-hub` stays manual.
+- Caddy: `klauspost/compress` to 1.20.5 (CVE-2026-116591, HIGH).
+- A part recorded by hand or via CSV with its BrickLink number ends up under the
+  Rebrickable number and gets name and image from the catalogue. Migration 0152 converts existing manual parts
+  once if the mapping is unambiguous.
+- The bar “No connection …” is at the very top of the window; header and bar move below it.
+  Previously it stayed in the middle of the page while scrolling as soon as the header moved away (large zoom).
+- The start (`daten-rechte`) now also corrects foreign owners under `vouchers/` and `uploads/`,
+  not only for images and instructions. Previously, for example, “Catch up after the start” failed with
   `EACCES … vouchers/…pdf`.
-- Die Sprungleisten in Konto, Hintergrundarbeiten und Einstellungen scrollen mit der Seite, statt
-  oben festzukleben und beim Scrollen über dem Text zu liegen.
-- Eine leere Bilddatei (abgebrochener Download) gilt als fehlend: Das Set-Bild kommt über den
-  Bild-Proxy und wird vom Bildauftrag neu geholt, statt bei jedem Aufruf `[image-guard] 0 bytes read`
-  zu melden.
-- `BRICK_HOST` braucht es nur noch mit Caddy; mit `CADDY_ENABLED=0` startet Compose ohne den Wert.
-- Alle Einstellungen gehen über `.env`; `compose.yaml` bleibt wie ausgeliefert. Neu weitergereicht
-  werden unter anderem `IMG_USER_AGENT`, `TZ`, `ACQUISITION_TIME_ZONE`, Sitzungs- und
-  Token-Fristen, HSTS, `PG_*` und die Ordner `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
-  `CADDY_DIR`. Die Namen in `.env.example` sind englisch (`UPSTREAM_PROXY`,
-  `CA_WITHOUT_NAME_CONSTRAINTS`, `BACKUP_AGE_RECIPIENTS` …); die deutschen gelten weiter
-  (UPGRADE.md, „Alle Einstellungen in `.env`“).
-- Betrieb hinter einem eigenen Proxy ohne Caddy: `CADDY_ENABLED=0`, dazu `BRICK_NETWORK_NAME`,
-  `BRICK_SUBNET` und `PROXY_IP` in `.env` (README.md, „Eigener Proxy statt Caddy“).
-- App-Anmeldungen schicken nur noch die Mail „Neue Anmeldung“ des neuen Geräts, nicht zusätzlich
-  „Neuer App-Zugang“. Der Versand der Gerätemeldungen alle 2 Minuten hinterlässt bei Erfolg keine
-  Zeile mehr im Auftragsprotokoll; Fehler bleiben sichtbar.
-- Mail „Neue Anmeldung“, wenn sich ein neues Gerät anmeldet (Browser ohne bekanntes
-  Geräte-Cookie `__Host-device`, jedes neue App-Token ausser einer Erneuerung), mit „Das war ich
-  nicht – Konto sperren“. Die Datenbank legt die Meldung an (Migration 0151), der Dienst `jobs`
-  schickt höchstens eine Mail je Konto und Stunde; der Web-Prozess kann sie nicht unterdrücken.
-  Ohne Mailserver steht sie im Verwaltungsprotokoll (UPGRADE.md, „Diese Fassung“).
-- Gutscheine aufdecken (PIN, PDF, Export) verlangt einmal einen Nachweis (Passkey, Passwort oder
-  zweiter Faktor) und bleibt dann 5 Minuten ohne Gutscheinschritt offen, höchstens 30 Minuten. Das
-  erste Aufdecken je Zugang meldet eine Hinweis-Mail. App-Zugänge ohne Geräteschlüssel bekommen
-  denselben Dialog statt nur der Displaysperre.
-- Bild-Proxy: CDN-Abrufe warten je Konto in einer Schlange (sechs gleichzeitig, neueste zuerst)
-  statt nach 240 je Minute mit 429 abzubrechen; Vorgabe `IMAGE_FETCHES_PER_MINUTE` jetzt 1200,
-  `Retry-After` in Sekunden. Wer aus der vollen Schlange fällt, bekommt 503 mit `Retry-After: 2`.
-- Datenschlüssel in `./keys/data-key` (Ordner einstellbar mit `DATA_KEY_DIR`) statt
-  `./schluessel/datenschluessel`; der Dienst `schluessel` übernimmt die alten Namen und legt
-  keinen neuen Schlüssel an, solange `./data` Daten enthält (UPGRADE.md#schluessel-ordner).
-- PostgreSQL kommt als eigenes, signiertes Image mit dem Rollenskript
-  (`POSTGRES_IMAGE`); nach den Migrationen richtet der Dienst `db-grants` die Rechte ein.
-- `db/base.sql` reicht bis Migration 0151.
-- Protokollzeile mit englischen Schlüsseln (`time`, `level`, `context`).
-- `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
-- Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
-  ohne den Hinweis auf die Verbindungsdaten.
-- Die Web-CI prüft die Suite in vier Teilen parallel.
+- The jump bars in account, background work and settings scroll with the page instead of
+  sticking to the top and lying over the text while scrolling.
+- An empty image file (aborted download) counts as missing: the set image comes via the
+  image proxy and is fetched again by the image job, instead of reporting `[image-guard] 0 bytes read`
+  on every call.
+- `BRICK_HOST` is only needed with Caddy; with `CADDY_ENABLED=0` Compose starts without the value.
+- All settings go through `.env`; `compose.yaml` stays as delivered. Newly passed on
+  are among others `IMG_USER_AGENT`, `TZ`, `ACQUISITION_TIME_ZONE`, session and
+  token deadlines, HSTS, `PG_*` and the folders `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
+  `CADDY_DIR`. The names in `.env.example` are English (`UPSTREAM_PROXY`,
+  `CA_WITHOUT_NAME_CONSTRAINTS`, `BACKUP_AGE_RECIPIENTS` …); the German ones remain valid
+  (UPGRADE.md, “All settings in `.env`”).
+- Operation behind an own proxy without Caddy: `CADDY_ENABLED=0`, plus `BRICK_NETWORK_NAME`,
+  `BRICK_SUBNET` and `PROXY_IP` in `.env` (README.md, “Own proxy instead of Caddy”).
+- App sign-ins now only send the new device's mail “New sign-in”, not additionally
+  “New app access”. Sending the device notices every 2 minutes no longer leaves a
+  row in the job log on success; errors stay visible.
+- Mail “New sign-in” when a new device signs in (browser without a known
+  device cookie `__Host-device`, every new app token except a renewal), with “That was not
+  me – lock account”. The database creates the notice (migration 0151), the service `jobs`
+  sends at most one mail per account and hour; the web process cannot suppress it.
+  Without a mail server it is in the administration log (UPGRADE.md, “This version”).
+- Revealing vouchers (PIN, PDF, export) requires a proof once (passkey, password or
+  second factor) and then stays open for 5 minutes without a voucher step, at most 30 minutes. The
+  first reveal per access sends a notice mail. App access without a device key gets
+  the same dialog instead of only the screen lock.
+- Image proxy: CDN fetches wait per account in a queue (six at a time, newest first)
+  instead of aborting with 429 after 240 per minute; default `IMAGE_FETCHES_PER_MINUTE` now 1200,
+  `Retry-After` in seconds. Whoever drops out of the full queue gets 503 with `Retry-After: 2`.
+- Data key in `./keys/data-key` (folder configurable with `DATA_KEY_DIR`) instead of
+  `./schluessel/datenschluessel`; the service `schluessel` takes over the old names and creates
+  no new key as long as `./data` contains data (UPGRADE.md#schluessel-ordner).
+- PostgreSQL comes as a separate, signed image with the role script
+  (`POSTGRES_IMAGE`); after the migrations the service `db-grants` sets up the privileges.
+- `db/base.sql` reaches up to migration 0151.
+- Log line with English keys (`time`, `level`, `context`).
+- `Idempotency-Key` is valid for 72 hours, longer than the app retries.
+- A start ban (superuser, row security bypassed) appears as a message of its own,
+  without the hint about the connection data.
+- The web CI checks the suite in four parallel parts.
 
 [Unreleased]: https://github.com/addict85/BrickInventory/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

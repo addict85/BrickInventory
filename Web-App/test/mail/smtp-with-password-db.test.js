@@ -1,6 +1,6 @@
 /**
  * Mail server, registration and API keys change with the administrator login alone,
- * no password (docs/SICHERHEIT.md); the administrators learn of a changed
+ * no password (docs/SECURITY-DESIGN.md); the administrators learn of a changed
  * registration or key by mail. The import still never switches the mail server.
  *
  * Counter-checks:

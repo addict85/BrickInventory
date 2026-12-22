@@ -151,7 +151,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       name: 'COOKIE_SECURE',
       risk:
         '[start] COOKIE_SECURE=0: the session cookie also travels over http, password and session readable on ' +
-        'the network. Meant only for operation without TLS (README.md, “Ohne HTTPS”).',
+        'the network. Meant only for operation without TLS (README.md, “Without HTTPS”).',
     });
   if (env.HSTS_MAX_AGE?.trim() === '0')
     off.push({
@@ -167,7 +167,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       risk:
         '[start] REQUEST_PROOF_REQUIRED_FROM=off: a copied app token without a request key keeps working until ' +
         `its fixed maximum age (TOKEN_MAX_DAYS). Remove \`off\` for the default day (${REQUEST_PROOF_DEFAULT_DAY}) ` +
-        'or set a day (YYYY-MM-DD) (docs/SICHERHEIT.md, .env.example).',
+        'or set a day (YYYY-MM-DD) (docs/SECURITY-DESIGN.md, .env.example).',
     });
   if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')
     off.push({

@@ -1,142 +1,149 @@
-# Usability-Test: Protokoll
+# Usability test: protocol
 
-Ein moderierter Test mit 3–5 Personen, je 45–60 Minuten. Er prüft, ob Erstnutzende die Kernaufgaben
-der Web-App und der Android-App ohne Hilfe lösen, und liefert einen SUS-Wert als Vergleichszahl für
-spätere Runden. Barrierefreiheit der App prüft getrennt
+*[Deutsch](USABILITY-TEST.de.md) · English*
+
+A moderated test with 3–5 people, 45–60 minutes each. It checks whether first-time users solve the core tasks
+of the web app and the Android app without help, and yields a SUS score as a reference number for
+later rounds. The accessibility of the app is checked separately in
 [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.md).
 
-## Ziele
+The cards, questionnaire and observation sheet are written for German-speaking participants; the
+German version of this page holds the wording to read out. For participants in another language, switch
+the interface language and translate the cards with the same meaning.
 
-1. **Erfolg:** Jede Aufgabe lösen mindestens 4 von 5 Personen (bei 3 Personen: alle) ohne Hilfe.
-2. **Zufriedenheit:** SUS im Mittel ≥ 75 (gut), keine Person unter 60.
-3. **Befunde:** jedes Problem mit Schweregrad (1 kosmetisch – 4 verhindert die Aufgabe) und Stelle
-   in der Oberfläche, damit es sich als Issue erfassen lässt.
+## Goals
 
-## Teilnehmende
+1. **Success:** at least 4 out of 5 people (with 3 people: all of them) solve every task without help.
+2. **Satisfaction:** mean SUS ≥ 75 (good), no person below 60.
+3. **Findings:** every problem with a severity (1 cosmetic – 4 prevents the task) and the place
+   in the interface, so that it can be filed as an issue.
 
-- 3–5 Personen, die Klemmbausteine sammeln oder sammeln wollen; mindestens eine ohne Erfahrung mit
-  Sammlungs-Apps, mindestens eine über 50 Jahre.
-- Keine Mitwirkenden am Projekt, niemand, der die App schon benutzt hat.
-- Für Aufgabe 6 ein eigenes Android-Telefon (Android 11 oder neuer) mit der App aus Google Play.
-- Einverständnis zur Aufzeichnung (Bildschirm und Ton) schriftlich vor Beginn; Aufnahmen werden
-  nach der Auswertung gelöscht.
+## Participants
 
-## Aufbau
+- 3–5 people who collect bricks or want to; at least one without experience with
+  collection apps, at least one over 50 years old.
+- No contributors to the project, nobody who has used the app before.
+- For task 6, their own Android phone (Android 11 or newer) with the app from Google Play.
+- Written consent to recording (screen and sound) before the start; recordings are deleted
+  after the evaluation.
 
-**Web-App:** die Demo auf dem Rechner der Moderation ([`docs/PRUEFUNG.md`](PRUEFUNG.md#demo-starten)):
+## Setup
+
+**Web app:** the demo on the moderator's computer ([`docs/REVIEW-GUIDE.md`](REVIEW-GUIDE.md#starting-the-demo)):
 
 ```bash
 cd Web-App && npm run build
 DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo -- --keep
 ```
 
-- Konto `demo` (300 Sets) für Aufgaben 3, 4, 5 und 7, Konto `leer` für Aufgaben 1 und 2; Passwort
-  jeweils `Demo-Passwort-2026`. Der Browser ist vorher angemeldet, die Startseite offen.
-- **Vor jeder Person** die Demo neu starten (Ctrl+C, erneut `npm run demo`), damit alle mit
-  demselben Stand beginnen.
-- **CSV für Aufgabe 2:** einmal vorab im Konto `demo` unter *Mehr → Import und Export* exportieren,
-  aus dem ZIP die Set-Datei nehmen und auf 10 Zeilen kürzen; auf den Desktop legen
-  (`meine-sets.csv`). Vorab im Konto `leer` ausprobieren, ob der Import ohne Internet durchläuft.
-- **Freigabe (Aufgabe 5)** braucht einen Mailserver. Lokal z. B. Mailpit
-  (`docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit`), als `admin` unter
-  *Mehr → Server-Verwaltung → E-Mail / SMTP* Host `127.0.0.1`, Port `1025` eintragen.
-- **Kopplung (Aufgabe 6)** braucht HTTPS, die App spricht kein http. Dafür die Installation mit
-  Compose und Caddy ([`Web-App/README.md`](../Web-App/README.md)) im selben WLAN; ohne sie die
-  Aufgabe auslassen und im Ergebnis vermerken.
-- Bildschirmaufnahme mit Ton, Beobachtungsbogen auf Papier, Stoppuhr.
+- Account `demo` (300 sets) for tasks 3, 4, 5 and 7, account `leer` for tasks 1 and 2; password
+  `Demo-Passwort-2026` for both. The browser is signed in beforehand, the start page open.
+- **Before each person** restart the demo (Ctrl+C, `npm run demo` again), so that everyone starts with
+  the same state.
+- **CSV for task 2:** export once beforehand in the account `demo` under *More → Import and export*,
+  take the set file from the ZIP and cut it to 10 lines; put it on the desktop
+  (`meine-sets.csv`). Try beforehand in the account `leer` whether the import runs without internet.
+- **Sharing (task 5)** needs a mail server. Locally, e.g. Mailpit
+  (`docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit`); as `admin` under
+  *More → Server administration → Email / SMTP* enter host `127.0.0.1`, port `1025`.
+- **Pairing (task 6)** needs HTTPS; the app does not speak http. Use the installation with
+  Compose and Caddy ([`Web-App/README.md`](../Web-App/README.md)) in the same Wi-Fi; without it, skip the
+  task and note this in the result.
+- Screen recording with sound, observation sheet on paper, stopwatch.
 
-## Ablauf je Person
+## Procedure per person
 
-| Min. | Schritt |
+| Min. | Step |
 |---|---|
-| 0–5 | Begrüssung, Einverständnis, „Wir testen die App, nicht Sie“, lautes Denken erklären |
-| 5–10 | Vorgespräch: Sammelt die Person? Wie verwaltet sie heute ihre Sammlung? |
-| 10–45 | Aufgaben 1–7 vorlesen, Karte hinlegen; nicht helfen, nur „Was würden Sie jetzt tun?“ |
-| 45–50 | SUS-Fragebogen allein ausfüllen |
-| 50–60 | Nachgespräch: Was war am schwierigsten? Was fehlt? |
+| 0–5 | Welcome, consent, “We are testing the app, not you”, explain thinking aloud |
+| 5–10 | Pre-interview: does the person collect? How do they manage their collection today? |
+| 10–45 | Read out tasks 1–7, put down the card; do not help, only “What would you do now?” |
+| 45–50 | Fill in the SUS questionnaire alone |
+| 50–60 | Debriefing: what was the hardest? What is missing? |
 
-**Hilfe:** Erst nach 2 Minuten ohne Fortschritt oder auf ausdrückliche Bitte. Jede Hilfe macht die
-Aufgabe zu „mit Hilfe gelöst“. Abbruch nach 5 Minuten.
+**Help:** only after 2 minutes without progress or on explicit request. Any help turns the
+task into “solved with help”. Abort after 5 minutes.
 
-## Aufgaben
+## Tasks
 
-Jede Aufgabe steht auf einer eigenen Karte, ohne Begriffe aus der Oberfläche vorwegzunehmen.
+Every task is on its own card, without anticipating terms from the interface.
 
-| # | Karte (vorlesen) | Erfolg, wenn … | Zielzeit |
+| # | Card (read out) | Success if … | Target time |
 |---|---|---|---|
-| 1 | **Set erfassen:** „Sie haben gestern das Set 75192-1 für 799 Franken neu gekauft. Tragen Sie es in Ihre Sammlung ein.“ | Set steht in der Sammlung mit Kaufpreis 799 und Zustand neu | 3 min |
-| 2 | **CSV importieren:** „Ihre bisherige Liste liegt als Datei *meine-sets.csv* auf dem Desktop. Übernehmen Sie sie.“ | die 10 Sets stehen in der Sammlung; die Person kann sagen, ob alles übernommen wurde | 4 min |
-| 3 | **Teile ansehen:** „Wie viele schwarze Teile haben Sie insgesamt, aus Sets und einzeln?“ | Teile-Seite geöffnet, nach Farbe gefiltert oder gruppiert, Zahl genannt | 3 min |
-| 4 | **Finanzen lesen:** „Ist Ihre Sammlung heute mehr wert, als Sie bezahlt haben? Um wie viel?“ | Marktwert und Gewinn/Verlust gefunden und richtig gedeutet (Betrag und Prozent) | 2 min |
-| 5 | **Freigabe erstellen:** „Zeigen Sie Ihrer Schwester (*schwester@example.ch*) Ihre Sets, aber nicht, was Sie bezahlt haben. Sie soll nichts ändern können.“ | Freigabe mit Ansicht Sets, ohne Kaufpreise, Einladung versandt (in Mailpit sichtbar) | 4 min |
-| 6 | **App koppeln:** „Richten Sie die Android-App auf Ihrem Telefon für dieses Konto ein.“ | App zeigt die Sammlung, gekoppelt über den QR-Code (*Mehr → Android-App*) | 5 min |
-| 7 | **Set löschen und wiederherstellen:** „Löschen Sie das Set *Bauernhaus*. … Das war ein Versehen – holen Sie es zurück.“ | Set gelöscht, über *Mehr → Papierkorb* wiederhergestellt, wieder in der Sammlung | 3 min |
+| 1 | **Record a set:** “Yesterday you bought the set 75192-1 new for 799 francs. Add it to your collection.” | the set is in the collection with purchase price 799 and condition new | 3 min |
+| 2 | **Import a CSV:** “Your previous list is the file *meine-sets.csv* on the desktop. Take it over.” | the 10 sets are in the collection; the person can say whether everything was taken over | 4 min |
+| 3 | **Look at parts:** “How many black parts do you have in total, from sets and single?” | parts page opened, filtered or grouped by colour, number given | 3 min |
+| 4 | **Read the finances:** “Is your collection worth more today than you paid? By how much?” | market value and profit/loss found and interpreted correctly (amount and percent) | 2 min |
+| 5 | **Create a share:** “Show your sister (*schwester@example.ch*) your sets, but not what you paid. She must not be able to change anything.” | share with the sets view, without purchase prices, invitation sent (visible in Mailpit) | 4 min |
+| 6 | **Pair the app:** “Set up the Android app on your phone for this account.” | the app shows the collection, paired via the QR code (*More → Android app*) | 5 min |
+| 7 | **Delete and restore a set:** “Delete the set *Farmhouse*. … That was a mistake – get it back.” | set deleted, restored via *More → Trash*, back in the collection | 3 min |
 
-## Beobachtungsbogen (je Person und Aufgabe)
+## Observation sheet (per person and task)
 
 ```
-Person: P__   Datum: ________   Moderation: ________   Gerät/Browser: ________
+Person: P__   Date: ________   Moderator: ________   Device/browser: ________
 
-Aufgabe __   Start __:__   Ende __:__   Dauer ___ s
-Ergebnis:   [ ] ohne Hilfe   [ ] mit Hilfe   [ ] nicht gelöst   [ ] ausgelassen (Grund: ______)
-Fehlklicks / Umwege: ___
-Erster Klick: ____________________   richtig? [ ] ja [ ] nein
-Zitate (lautes Denken):
-  „…“
-Probleme (Stelle in der Oberfläche · Beschreibung · Schweregrad 1–4):
+Task __   Start __:__   End __:__   Duration ___ s
+Result:   [ ] without help   [ ] with help   [ ] not solved   [ ] skipped (reason: ______)
+Misclicks / detours: ___
+First click: ____________________   correct? [ ] yes [ ] no
+Quotes (thinking aloud):
+  “…”
+Problems (place in the interface · description · severity 1–4):
   1. ________________________________________ · __
   2. ________________________________________ · __
-Einfachheit (Person, 1 sehr schwer – 7 sehr leicht): ___
+Ease (person, 1 very hard – 7 very easy): ___
 ```
 
-## SUS-Fragebogen
+## SUS questionnaire
 
-Zustimmung je Aussage von 1 (stimme überhaupt nicht zu) bis 5 (stimme voll zu).
+Agreement per statement from 1 (strongly disagree) to 5 (strongly agree). This is the standard
+System Usability Scale; the German version of this page holds the German wording.
 
-| # | Aussage | 1 | 2 | 3 | 4 | 5 |
+| # | Statement | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|---|
-| 1 | Ich denke, dass ich diese App gerne häufig benutzen würde. | | | | | |
-| 2 | Ich fand die App unnötig kompliziert. | | | | | |
-| 3 | Ich fand die App einfach zu benutzen. | | | | | |
-| 4 | Ich glaube, ich würde die Hilfe einer technisch versierten Person brauchen, um die App benutzen zu können. | | | | | |
-| 5 | Ich fand, die verschiedenen Funktionen der App waren gut eingebunden. | | | | | |
-| 6 | Ich denke, die App enthielt zu viele Ungereimtheiten. | | | | | |
-| 7 | Ich kann mir vorstellen, dass die meisten Menschen den Umgang mit der App sehr schnell lernen. | | | | | |
-| 8 | Ich fand die App sehr umständlich zu benutzen. | | | | | |
-| 9 | Ich fühlte mich bei der Benutzung der App sehr sicher. | | | | | |
-| 10 | Ich musste eine Menge lernen, bevor ich anfangen konnte, mit der App zu arbeiten. | | | | | |
+| 1 | I think that I would like to use this app frequently. | | | | | |
+| 2 | I found the app unnecessarily complex. | | | | | |
+| 3 | I thought the app was easy to use. | | | | | |
+| 4 | I think that I would need the support of a technical person to be able to use this app. | | | | | |
+| 5 | I found the various functions in this app were well integrated. | | | | | |
+| 6 | I thought there was too much inconsistency in this app. | | | | | |
+| 7 | I would imagine that most people would learn to use this app very quickly. | | | | | |
+| 8 | I found the app very cumbersome to use. | | | | | |
+| 9 | I felt very confident using the app. | | | | | |
+| 10 | I needed to learn a lot of things before I could get going with this app. | | | | | |
 
-**Auswertung:** ungerade Aussagen: Wert − 1; gerade Aussagen: 5 − Wert; Summe × 2,5 = SUS (0–100).
-Richtwerte: ≥ 68 durchschnittlich, ≥ 75 gut, ≥ 85 ausgezeichnet.
+**Scoring:** odd statements: value − 1; even statements: 5 − value; sum × 2.5 = SUS (0–100).
+Reference values: ≥ 68 average, ≥ 75 good, ≥ 85 excellent.
 
-## Ergebnisse (Vorlage)
+## Results (template)
 
-**Durchführung:** Datum ______, Fassung (Commit) ______, Moderation ______, Protokoll ______.
+**Session:** date ______, version (commit) ______, moderator ______, minutes ______.
 
-| Aufgabe | P1 | P2 | P3 | P4 | P5 | Erfolg ohne Hilfe | Mittlere Dauer | Ziel erreicht |
+| Task | P1 | P2 | P3 | P4 | P5 | Success without help | Mean duration | Target reached |
 |---|---|---|---|---|---|---|---|---|
-| 1 Set erfassen | | | | | | _/5 | _ s | |
-| 2 CSV importieren | | | | | | _/5 | _ s | |
-| 3 Teile ansehen | | | | | | _/5 | _ s | |
-| 4 Finanzen lesen | | | | | | _/5 | _ s | |
-| 5 Freigabe erstellen | | | | | | _/5 | _ s | |
-| 6 App koppeln | | | | | | _/5 | _ s | |
-| 7 Löschen/Wiederherstellen | | | | | | _/5 | _ s | |
+| 1 Record a set | | | | | | _/5 | _ s | |
+| 2 Import a CSV | | | | | | _/5 | _ s | |
+| 3 Look at parts | | | | | | _/5 | _ s | |
+| 4 Read the finances | | | | | | _/5 | _ s | |
+| 5 Create a share | | | | | | _/5 | _ s | |
+| 6 Pair the app | | | | | | _/5 | _ s | |
+| 7 Delete/restore | | | | | | _/5 | _ s | |
 
-Eintrag je Zelle: ✓ ohne Hilfe · H mit Hilfe · ✗ nicht gelöst · – ausgelassen.
+Entry per cell: ✓ without help · H with help · ✗ not solved · – skipped.
 
-| Person | SUS | Profil (kurz) |
+| Person | SUS | Profile (short) |
 |---|---|---|
 | P1 | | |
 | P2 | | |
 | P3 | | |
 | P4 | | |
 | P5 | | |
-| **Mittel** | | |
+| **Mean** | | |
 
-| # | Befund | Aufgabe | Personen | Schweregrad | Vorschlag | Issue |
+| # | Finding | Task | People | Severity | Proposal | Issue |
 |---|---|---|---|---|---|---|
 | 1 | | | _/5 | | | |
 
-Befunde mit Schweregrad 3–4 oder bei mindestens zwei Personen werden vor der nächsten Fassung
-behoben; die nächste Runde wiederholt dieselben Aufgaben, damit die Zahlen vergleichbar bleiben.
+Findings with severity 3–4 or seen with at least two people are fixed before the next version;
+the next round repeats the same tasks so that the numbers stay comparable.

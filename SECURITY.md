@@ -1,94 +1,76 @@
-# Sicherheitslücken melden
+# Reporting security vulnerabilities
 
-*English below.*
+*[Deutsch](SECURITY.de.md) · English*
 
-Bitte melde eine vermutete Sicherheitslücke **nicht** als öffentliches Issue, sondern
-vertraulich über GitHub: im Repository unter **Security → Report a vulnerability**
-(„Private vulnerability reporting“).
+Please do **not** report a suspected vulnerability as a public issue; report it
+confidentially via GitHub instead: in the repository under **Security → Report a vulnerability**
+("Private vulnerability reporting").
 
-Hilfreich sind:
+Helpful details:
 
-- betroffene Komponente (Web-App/Server, Android-App, Betrieb mit Docker/Caddy) und Fassung
-  bzw. Commit,
-- Schritte zum Nachstellen oder ein Proof of Concept,
-- die Auswirkung, wie du sie einschätzt.
+- the affected component (web app/server, Android app, operation with Docker/Caddy) and version
+  or commit,
+- steps to reproduce or a proof of concept,
+- the impact as you assess it.
 
-**Ablauf:** Eingang bestätigt innerhalb von 7 Tagen; Einschätzung und Plan innerhalb von
-30 Tagen. Behoben wird in der nächsten Fassung; danach veröffentlichen wir einen
-GitHub-Sicherheitshinweis und nennen dich auf Wunsch. Bitte gib uns bis zur Behebung, höchstens
-aber 90 Tage, Zeit, bevor du Details veröffentlichst.
+**Process:** receipt acknowledged within 7 days; assessment and plan within
+30 days. The fix ships in the next release; afterwards we publish a
+GitHub security advisory and credit you if you wish. Please give us time until the fix, but at most
+90 days, before you publish details.
 
-**Unterstützt** wird jeweils die neueste Fassung (Web-App: aktueller Stand von `main` bzw. das
-neueste Image; Android-App: die neueste Fassung im Play Store; APKs an älteren GitHub-Releases werden nicht
-mehr aktualisiert).
+**Supported** are the current minor version and, for three months after its successor
+appears, the previous minor version with security fixes (details in
+[`SUPPORT.md`](SUPPORT.md)). Android app: the latest version in the Play Store; APKs attached to older
+GitHub releases are no longer updated.
 
-**Im Rahmen:** alles in diesem Repository. **Nicht im Rahmen:** Lücken in Diensten Dritter
-(Rebrickable, BrickLink, Brickset, LEGO), Angriffe, die vollen Zugriff auf den Server oder ein
-entsperrtes Gerät voraussetzen, und Funde automatischer Scanner ohne nachgewiesene Auswirkung.
+**In scope:** everything in this repository. **Out of scope:** vulnerabilities in third-party services
+(Rebrickable, BrickLink, Brickset, LEGO), attacks that require full access to the server or an
+unlocked device, and findings of automated scanners without a demonstrated impact.
 
-Das Bedrohungsmodell, die Schutzmassnahmen und die bewusst getragenen Restrisiken stehen in
-[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); was dort als Restrisiko steht, ist bekannt. Dazu gehören
-die Ausnahme bekannter Adressen von der Sperre je Adresse (Sperre je Name und Tagesgrenze gelten
-weiter), die fehlende Sperrlistenprüfung der Android-App unter einem privaten Zertifikats-Pin und
-dass die App-Sperre ohne „strenge Sperre“ nur die Oberfläche verdeckt (die Datenschlüssel hängen
-dann an der Gerätesperre; neu installiert mit Displaysperre ist die strenge Sperre an).
-Die Abläufe von Anmeldung, Kopplung, signierten Anfragen und Freigaben zeigt
+The threat model, the protective measures and the residual risks carried on purpose are in
+[`docs/SECURITY-DESIGN.md`](docs/SECURITY-DESIGN.md); whatever is listed there as a residual risk is known. This includes
+the exemption of known addresses from the per-address lock (the per-name lock and the daily limit still
+apply), the missing revocation check of the Android app under a private certificate pin, and
+that without the "strict lock" the app lock only covers the interface (the data keys then depend
+on the device lock; on a fresh install with a screen lock the strict lock is on).
+The flows of sign-in, pairing, signed requests and shares are shown in
 [`docs/security-flows.md`](docs/security-flows.md).
 
-
 <a id="personenbezogene-daten"></a>
-## Personenbezogene Daten in der Datenbank
+## Personal data in the database
 
-Die Web-App verschlüsselt diese Felder selbst, bevor sie in PostgreSQL landen (AES-256-GCM mit
-dem Datenschlüssel `DATA_KEY`/`DATA_KEY_FILE`; Kontext aus Zweck, Konto und Zeile, ein Wert lässt
-sich also nicht in eine andere Zeile kopieren):
+The web app encrypts these fields itself before they reach PostgreSQL (AES-256-GCM with
+the data key `DATA_KEY`/`DATA_KEY_FILE`; context from purpose, account and row, so a value cannot
+be copied into another row):
 
-| Tabelle | Feld | Suche/Eindeutigkeit |
+| Table | Field | Search/uniqueness |
 |---|---|---|
-| `users` | `email`, `new_email`, `email_revert_to` | HMAC der normalisierten Adresse (klein, ohne Leerraum) in `*_search`; eindeutig über `users_email_search` |
+| `users` | `email`, `new_email`, `email_revert_to` | HMAC of the normalised address (lower case, without whitespace) in `*_search`; unique via `users_email_search` |
 | `users` | `first_name`, `last_name` | – |
-| `shares` | `email`, `invitee_name`, `owner_name` (Gast einer Freigabe) | – |
-| `second_factor`, `vouchers`, `global_settings`, `idempotency` | TOTP-Geheimnis, Gutscheinnummer und PIN, Mail-Passwort, gespeicherte Antworten | wie bisher |
+| `shares` | `email`, `invitee_name`, `owner_name` (guest of a share) | – |
+| `second_factor`, `vouchers`, `global_settings`, `idempotency` | TOTP secret, voucher number and PIN, mail password, stored responses | as before |
 
-Anmeldung, Registrierung, Passwort-Reset und Adresswechsel suchen das Konto über den HMAC, nie
-über den Klartext. Die Kopien vor Migrationen (`pre_migration_*`) werden ebenso verschlüsselt.
-Werte aus der Zeit davor verschlüsselt der Jobs-Dienst bei jedem Start; ein zurückgespieltes
-älteres Backup wird so beim nächsten Start nachgezogen.
+Sign-in, registration, password reset and change of address look up the account via the HMAC, never
+via the plain text. The copies taken before migrations (`pre_migration_*`) are encrypted as well.
+Values from before this are encrypted by the jobs service at every start; a restored
+older backup is thus brought up to date at the next start.
 
-**Bewusst im Klartext:**
+**Deliberately in plain text:**
 
-- `users.username` und `admin_log.target_name`: der Anmeldename. Er wird in SQL gesucht, sortiert
-  und auf Eindeutigkeit geprüft (Haushalt, Verwaltung, Protokoll), ist frei gewählt und darf weder
-  `@` noch Leerzeichen enthalten, ist also keine Adresse. Wer keinen Klarnamen zeigen will, wählt
-  ein Pseudonym.
-- Namen von Lagerorten, Geräten, Passkeys und API-Zugängen (`storage_locations.name`,
-  `passkeys.name`, `api_tokens.label`, `sign_in_notices.label`): Sie beschreiben Dinge, nicht
-  Personen, und werden in SQL sortiert bzw. eindeutig gehalten (`lower(name)`).
-- Freitext-Notizen, Lieferanten- oder Preisnotizen gibt es im Schema nicht; Haushaltseinladungen
-  speichern nur den Hash des Links, keine Adresse.
+- `users.username` and `admin_log.target_name`: the sign-in name. It is searched, sorted
+  and checked for uniqueness in SQL (household, administration, log), is freely chosen and may contain neither
+  `@` nor spaces, so it is not an address. Whoever does not want to show a real name chooses
+  a pseudonym.
+- Names of storage locations, devices, passkeys and API accesses (`storage_locations.name`,
+  `passkeys.name`, `api_tokens.label`, `sign_in_notices.label`): they describe things, not
+  people, and are sorted or kept unique in SQL (`lower(name)`).
+- Free-text notes, supplier or price notes do not exist in the schema; household invitations
+  store only the hash of the link, no address.
 
-**Grenzen:** Der Server hält den Schlüssel; wer den laufenden Server oder Schlüssel und Datenbank
-zusammen hat, liest alles. Der HMAC verrät, ob zwei Konten dieselbe Adresse hätten, nicht aber
-die Adresse selbst. Während einer Schlüsselrotation sucht die App unter beiden Schlüsseln.
+**Limits:** the server holds the key; whoever has the running server, or key and database
+together, reads everything. The HMAC reveals whether two accounts would have the same address, but not
+the address itself. During a key rotation the app searches under both keys.
 
-**Empfehlung für den Betrieb:** Datenträger von Datenbank, `data/` und Backups zusätzlich
-verschlüsseln (LUKS, verschlüsseltes Volume des Hosters), den Datenschlüssel ausserhalb von `data/`
-und getrennt von den Backups aufbewahren ([UPGRADE.md](Web-App/docs/ops/UPGRADE.md#schluessel-ordner)).
-
----
-
-## Reporting a vulnerability (English)
-
-Please do **not** open a public issue. Report privately via GitHub: **Security → Report a
-vulnerability** in this repository. Include the affected component and version, steps to
-reproduce and the impact. We acknowledge within 7 days, assess within 30 days, fix in the next
-release and publish a GitHub security advisory (crediting you if you wish). Please allow up to
-90 days before public disclosure. Supported: the latest release only. The threat model and
-accepted residual risks are documented (in German) in `docs/SICHERHEIT.md`, the login, pairing,
-request-signing and sharing flows in `docs/security-flows.md`. Known trade-offs include: addresses
-the owner signed in from are exempt from the per-address login lock (the per-name lock and the
-daily limit still apply); the Android app does not check revocation under a private certificate
-pin; without the strict lock (on by default for a fresh install with a screen lock) the app lock only
-covers the UI and the data keys depend on the device lock. Addresses and names are encrypted by the
-server before they reach the database (users, guests of shares), looked up by an HMAC; usernames and
-labels of places and devices stay plaintext. Encrypt the disks of database, data and backups as well.
+**Recommendation for operation:** additionally encrypt the volumes of database, `data/` and backups
+(LUKS, encrypted volume of the hoster), and keep the data key outside `data/`
+and separate from the backups ([UPGRADE.md](Web-App/docs/ops/UPGRADE.md#schluessel-ordner)).

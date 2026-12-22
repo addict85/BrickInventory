@@ -1,23 +1,25 @@
-# ADR 0002: `src/inventory` besitzt die Bestandstabellen
+# ADR 0002: `src/inventory` owns the stock tables
 
-**Stand:** angenommen. **Bereich:** `src/inventory`, `src/sets`, `src/parts`, `src/minifigs`.
+*[Deutsch](0002-inventory-owns-stock-tables.de.md) · English*
 
-## Entscheid
+**Status:** accepted. **Scope:** `src/inventory`, `src/sets`, `src/parts`, `src/minifigs`.
 
-Die Tabellen `sets`, `parts`, `minifigs`, die Käufe (`*_acquisitions`), die Lagerorte und der
-Papierkorb gehören `src/inventory`, nicht `src/sets`. `src/sets` besitzt nur, was allein das Set
-betrifft: eigene Anleitungen, Nummern-Aliase und gemerkte Barcodes.
+## Decision
 
-## Gründe
+The tables `sets`, `parts`, `minifigs`, the purchases (`*_acquisitions`), the storage locations and the
+trash belong to `src/inventory`, not to `src/sets`. `src/sets` owns only what concerns the set
+alone: own instructions, number aliases and remembered barcodes.
 
-Diese Tabellen sind ein Modell: Die Menge leitet sich aus den Käufen ab, Teile und Figuren eines
-Sets hängen mit Fremdschlüssel und Kaskade an seiner Zeile, und Lagerort, Papierkorb,
-Versionsprüfung und Haushaltsblick gelten für alle drei gleich. `inventory` steht deshalb unter
-`sets`, `parts` und `minifigs` (`LEVELS` in `scripts/checks/layers.js`) und über `finances`, das
-den Bestand über sein Lesemodell bekommt.
+## Reasons
 
-## Folgen
+These tables are one model: the quantity is derived from the purchases, parts and figures of a
+set hang on its row with a foreign key and cascade, and storage location, trash,
+version check and household view apply equally to all three. `inventory` therefore sits below
+`sets`, `parts` and `minifigs` (`LEVELS` in `scripts/checks/layers.js`) and above `finances`, which
+receives the stock via its read model.
 
-Wer die Tabelle `sets` in `src/sets` sucht, findet sie in `scripts/checks/table-owners.js`.
-Beim Umnummerieren eines Sets (`src/sets/renumber.ts`) verschiebt jeder Besitzer seine Zeilen
-selbst; die Wunschliste meldet sich dafür mit `atAccountRenumbered` an (`startup/wiring.ts`).
+## Consequences
+
+Whoever looks for the table `sets` in `src/sets` finds it in `scripts/checks/table-owners.js`.
+When a set is renumbered (`src/sets/renumber.ts`), every owner moves its rows
+itself; the wanted list registers for this with `atAccountRenumbered` (`startup/wiring.ts`).

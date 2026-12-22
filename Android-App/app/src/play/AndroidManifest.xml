@@ -6,7 +6,7 @@
     <application>
         <!--
           ML Kit is unbundled: the models live in Play services, so the app ships no
-          libbarhopper_v3.so, the one native library not 16-KB aligned (INVARIANTEN.md), and no
+          libbarhopper_v3.so, the one native library not 16-KB aligned (INVARIANTS.md), and no
           text model of its own. This entry downloads both modules at install time; otherwise the
           first scan or text recognition needs a network.
         -->

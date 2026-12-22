@@ -1,6 +1,6 @@
 /**
  * A new e-mail address needs the step-up proof (here the password; refusals in
- * step-up-db, docs/SICHERHEIT.md), and the old
+ * step-up-db, docs/SECURITY-DESIGN.md), and the old
  * address learns of it; the new one applies only after its link.
  *
  * Counter-checks (measured on 27.10.):

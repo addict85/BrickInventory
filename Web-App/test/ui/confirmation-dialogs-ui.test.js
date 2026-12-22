@@ -1,6 +1,6 @@
 /**
  * The former re-confirmation routes ask for no password or code in the UI: a login
- * is enough (owner's decision, docs/SICHERHEIT.md). Destructive steps keep a plain
+ * is enough (owner's decision, docs/SECURITY-DESIGN.md). Destructive steps keep a plain
  * "are you sure?" without a password field; showing a voucher runs right away.
  * The two mass deletions (empty the trash, delete everything) are the exception: the
  * server wants the step-up, and its dialog is then the only question.

@@ -3,7 +3,7 @@ name: Web-App
 # Builds docker.io/addict85/brickinventory (Dockerfile), …/brickinventory-caddy (Dockerfile.caddy) and
 # …/brickinventory-postgres (Dockerfile.postgres), one job per architecture on a native runner; `merge` joins the digests per image, checks, signs,
 # attests and only then tags them. Only after green CI on exactly this commit on main; upload and
-# signing run in the environment `docker-hub` (docs/SICHERHEIT.md). Steps: .github/scripts/docker/.
+# signing run in the environment `docker-hub` (docs/SECURITY-DESIGN.md). Steps: .github/scripts/docker/.
 # A tag vX.Y.Z builds nothing: `release-dispatch` starts this workflow on main with that tag (the
 # environment docker-hub admits main only), `promote` gives the signed image of the tagged commit the tags
 # X.Y.Z, X.Y and latest, `github-release` records it with its CHANGELOG section (docs/RELEASING.md).

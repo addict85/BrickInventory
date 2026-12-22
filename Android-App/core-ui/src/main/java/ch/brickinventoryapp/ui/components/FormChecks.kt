@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.semantics
 /**
  * The required fields of one form. A field says what is missing as soon as the person leaves it, and all of them
  * on sending; sending moves the focus into the first missing one, where TalkBack reads its error (error()
- * semantics). Sending is never locked because something is missing (INVARIANTEN.md, „Bedienung“).
+ * semantics). Sending is never locked because something is missing (INVARIANTS.md, “Interaction”).
  */
 @Stable
 public class FormChecks internal constructor(tried: Boolean) {

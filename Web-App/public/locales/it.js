@@ -170,7 +170,7 @@ window.I18N_IT = {
   'auth.cookie_missing':
     'Accesso effettuato, ma il browser non l’ha mantenuto perché la connessione non è cifrata. Rivolgiti alla persona che gestisce BrickInventory.',
   'auth.cookie_missing_admin':
-    'Il server imposta il cookie di sessione solo tramite HTTPS. Configura HTTPS oppure, solo nella tua rete, imposta COOKIE_SECURE=0 (README, «Ohne HTTPS»).',
+    'Il server imposta il cookie di sessione solo tramite HTTPS. Configura HTTPS oppure, solo nella tua rete, imposta COOKIE_SECURE=0 (README, «Without HTTPS»).',
   'auth.without_https': 'Connessione non cifrata: password e sessione viaggiano senza protezione sulla rete.',
   'auth.session_expired': 'Sessione scaduta — accedi di nuovo.',
   'api.server_error': 'Il server ha un problema al momento. I tuoi dati sono al sicuro; riprova tra poco.',
@@ -758,7 +758,7 @@ window.I18N_IT = {
   'monitor.proxy.docker_network':
     'Un reverse proxy raggiunge il server dalla rete Docker a {ip}; il suo X-Forwarded-For viene scartato, quindi tutti i client condividono un solo indirizzo (blocco accessi, limitazioni). Se è il tuo proxy: imposta TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'Da {minutes} minuti tutte le {count} richieste arrivano con lo stesso indirizzo client {ip}. Se davanti a Caddy c’è un altro proxy (ad es. Nginx Proxy Manager), tutti i client condividono questo indirizzo: i tentativi falliti di uno sconosciuto bloccano tutti. Inserisci il suo indirizzo in UPSTREAM_PROXY (.env) (README.md, «Proxy vor Caddy»).',
+    'Da {minutes} minuti tutte le {count} richieste arrivano con lo stesso indirizzo client {ip}. Se davanti a Caddy c’è un altro proxy (ad es. Nginx Proxy Manager), tutti i client condividono questo indirizzo: i tentativi falliti di uno sconosciuto bloccano tutti. Inserisci il suo indirizzo in UPSTREAM_PROXY (.env) (README.md, «Proxy in front of Caddy»).',
   'monitor.kind.image_follow_up': 'Download immagini (CDN)',
   'monitor.kind.cleanup': 'Pulizia (oraria)',
   'monitor.kind.cleanup_daily': 'Pulizia (giornaliera)',

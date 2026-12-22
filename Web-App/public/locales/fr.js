@@ -169,7 +169,7 @@ window.I18N_FR = {
   'auth.cookie_missing':
     'Connecté, mais le navigateur n’a pas conservé la connexion parce que la liaison n’est pas chiffrée. Adresse-toi à la personne qui exploite BrickInventory.',
   'auth.cookie_missing_admin':
-    'Le serveur ne pose le cookie de session qu’en HTTPS. Configure HTTPS ou, seulement sur ton propre réseau, définis COOKIE_SECURE=0 (README, « Ohne HTTPS »).',
+    'Le serveur ne pose le cookie de session qu’en HTTPS. Configure HTTPS ou, seulement sur ton propre réseau, définis COOKIE_SECURE=0 (README, « Without HTTPS »).',
   'auth.without_https':
     'Connexion non chiffrée : le mot de passe et la session circulent sans protection sur le réseau.',
   'auth.session_expired': 'Session expirée — reconnecte-toi.',
@@ -761,7 +761,7 @@ window.I18N_FR = {
   'monitor.proxy.docker_network':
     'Un reverse proxy joint le serveur depuis le réseau Docker à {ip} ; son X-Forwarded-For est ignoré, donc tous les clients partagent une seule adresse (verrouillage de connexion, limitations). Si c’est ton propre proxy : définis TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy (p. ex. Nginx Proxy Manager) se trouve devant Caddy, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Saisis son adresse dans UPSTREAM_PROXY (.env) (README.md, « Proxy vor Caddy »).',
+    'Depuis {minutes} minutes, les {count} requêtes arrivent toutes avec la même adresse client {ip}. Si un autre proxy (p. ex. Nginx Proxy Manager) se trouve devant Caddy, tous les clients partagent cette adresse : les tentatives échouées d’un inconnu bloquent tout le monde. Saisis son adresse dans UPSTREAM_PROXY (.env) (README.md, « Proxy in front of Caddy »).',
   'monitor.kind.image_follow_up': 'Téléchargement d’images (CDN)',
   'monitor.kind.cleanup': 'Nettoyage (horaire)',
   'monitor.kind.cleanup_daily': 'Nettoyage (quotidien)',

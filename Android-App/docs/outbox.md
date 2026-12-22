@@ -1,174 +1,176 @@
-# Offline-Ausgang (Outbox)
+# Offline outbox
 
-Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code:
-`core-offline` (`OutboxQueue`, `Outbox`, Room-Tabelle `outbox`), `core-data-sync`
-(`Reconcile`, `ServerSender`, `OutboxWorker`; die Anfragen und die Einordnung der Antwort
-`SendOutcome` teilt es mit den Repositories in `core-data`), Hinweise in `core-state`
+*[Deutsch](outbox.de.md) · English*
+
+How the app accepts changes without a network and later brings them to the server. Code:
+`core-offline` (`OutboxQueue`, `Outbox`, Room table `outbox`), `core-data-sync`
+(`Reconcile`, `ServerSender`, `OutboxWorker`; it shares the requests and the classification of the response
+`SendOutcome` with the repositories in `core-data`), hints in `core-state`
 (`OutboxNotifier`).
 
-## Annehmen
+## Accepting
 
-- Eine Änderung (`Editing`: Menge, neues Set/Teil/Figur, Bearbeiten, Löschen,
-  Merkliste) wird mit `OutboxQueue.buffer()` eingereiht und **sofort lokal
-  angewandt**, beides unter der Sperre der betroffenen Liste: Wer die Liste liest,
-  sieht beides oder keins.
-- Der Ausgang gehört einem Bereich (Konto auf einem Server). Ohne Anmeldung gibt es
-  keinen Bereich, dann wird nichts angenommen.
-- Abgelegt wird die eigene Form (`InitialForm`), nie die Server-Anfrage; eine
-  unverträgliche Änderung des Formats bekommt eine neue Fassung daneben
-  (INVARIANTEN.md, „Offline-Ablage“).
+- A change (`Editing`: quantity, new set/part/figure, edit, delete,
+  wanted list) is queued with `OutboxQueue.buffer()` and **applied locally
+  at once**, both under the lock of the affected list: whoever reads the list
+  sees both or neither.
+- The outbox belongs to a scope (account on a server). Without a sign-in there is
+  no scope, and then nothing is accepted.
+- What is stored is the own form (`InitialForm`), never the server request; an
+  incompatible change of the format gets a new version next to it
+  (INVARIANTS.md, “Offline store”).
 
-## Reihenfolge
+## Order
 
-- Gesendet wird in der Reihenfolge des Einreihens (`ORDER BY id`), je Bereich und
-  **je Eintrag** (`orderKey`: Liste und Set-, Teil- oder Figurnummer): Änderungen
-  desselben Eintrags kommen nie in anderer Reihenfolge an.
-- Antwortet der Server für einen Posten „später“ (kein Netz, Zeitüberschreitung,
-  5xx, 401, 408, 429), bleibt er stehen, und die Posten **desselben Eintrags**
-  dahinter warten; Änderungen anderer Einträge gehen weiter. Sonst könnte „Menge −1“
-  vor „Set anlegen“ ankommen, aber ein hängender Posten hielte nicht mehr den ganzen
-  Ausgang bis zu 58 Stunden auf. Zwei „später“ verschiedener Einträge nacheinander
-  (einzeln gesendet) oder ein ganz gescheiterter Stapel beenden den Lauf: Dann ist
-  das Netz oder der Server weg, nicht ein Eintrag.
-- **Stapel:** Der erste wartende Posten jedes Eintrags geht zusammen in einer Anfrage
-  hinaus (`POST /api/v2/outbox/batch`, höchstens 50). Jeder Posten trägt dort die
-  Einzelanfrage, für die er steht (Methode, Pfad samt Query, Rumpf, `If-Match`) und
-  seinen eigenen Idempotency-Key; der Server prüft und führt ihn wie die Einzelanfrage
-  aus und antwortet je Posten mit Status und Rumpf (`routes/api/outbox.ts`,
-  `src/idempotency/http/batch.ts`). Der
-  nächste Posten desselben Eintrags folgt in der nächsten Anfrage, nachdem der
-  vorige seine neue Fassung weitergegeben hat. Ein älterer Server ohne die Route
-  (404) bekommt die Posten einzeln. Geprüft: `OutboxBatchTest`, `BatchItemsTest`,
+- Sending happens in the order of queueing (`ORDER BY id`), per scope and
+  **per entry** (`orderKey`: list and set, part or figure number): changes
+  of the same entry never arrive in a different order.
+- If the server answers “later” for an item (no network, timeout,
+  5xx, 401, 408, 429), it stays, and the items **of the same entry**
+  behind it wait; changes of other entries go on. Otherwise “quantity −1” could
+  arrive before “create set”, but a hanging item no longer holds up the whole
+  outbox for up to 58 hours. Two “later” answers for different entries in a row
+  (sent singly) or a completely failed batch end the run: then
+  the network or the server is gone, not one entry.
+- **Batch:** the first waiting item of every entry goes out together in one request
+  (`POST /api/v2/outbox/batch`, at most 50). Every item there carries the
+  single request it stands for (method, path including query, body, `If-Match`) and
+  its own idempotency key; the server checks and executes it like the single request
+  and answers per item with status and body (`routes/api/outbox.ts`,
+  `src/idempotency/http/batch.ts`). The
+  next item of the same entry follows in the next request, after the
+  previous one has passed on its new version. An older server without the route
+  (404) receives the items one by one. Checked: `OutboxBatchTest`, `BatchItemsTest`,
   `Web-App/test/parts/outbox-batch-db.test.js`.
-- Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
-  „Verwerfen“, „Erneut versuchen“ und das Aufgeben eines gehaltenen Postens nehmen
-  die Sperre der Ausgangsschritte, nie die des Netzaufrufs.
-- Auch der Übergang direkt → gepuffert hält die Reihenfolge: Schreibvorgänge eines
-  Speichers laufen nacheinander (`OfflineStore.serialized`). Die Prüfung „wartet
-  etwas?“, das Lesen der Basiszeile samt Fassung, der Direktversuch und das
-  allfällige Puffern geschehen in einem Zug. Ein zweiter Schreibvorgang wartet, bis
-  der erste angekommen oder eingereiht ist; er überholt ihn nicht und schickt nicht
-  dieselbe Fassung noch einmal (sonst hielte die App einen Konflikt gegen die eigene
-  Änderung). Geprüft: `DirectWriteOrderTest`.
-- Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
-  Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.
-- Geprüft: `ReconcileOnRoomTest` („random edits reach a fake server in order, each
-  once“) spielt je Startwert zufällige Änderungen gegen einen Server, der zufällig
-  „später“, „angenommen“ oder „angenommen, Antwort verloren“ sagt.
+- A run holds a lock: worker and app never send the same item twice.
+  “Discard”, “Retry” and giving up a held item take
+  the lock of the outbox steps, never that of the network call.
+- The transition direct → buffered also keeps the order: write operations of a
+  store run one after the other (`OfflineStore.serialized`). The check “is
+  anything waiting?”, reading the base row including the version, the direct attempt and the
+  eventual buffering happen in one go. A second write waits until
+  the first has arrived or is queued; it does not overtake it and does not send
+  the same version again (otherwise the app would hold a conflict against its own
+  change). Checked: `DirectWriteOrderTest`.
+- Before every send the run checks whether the scope is still the same: after an
+  account change the item would otherwise go out under the foreign token.
+- Checked: `ReconcileOnRoomTest` (“random edits reach a fake server in order, each
+  once”) plays, per seed, random changes against a server that randomly says
+  “later”, “accepted” or “accepted, response lost”.
 
-## Konflikte
+## Conflicts
 
-Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
+The server is the source of truth; the app does not calculate against it.
 
-- **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang. Die lokale
-  Zeile zeigt die Änderung schon; sie übernimmt nur, was der Server dazu weiss
-  (`ServerSender.adoptAccepted`): die neue Fassung bei Bearbeitungen, die Server-Zeile
-  des Sets bei Mengen, nichts bei Löschungen. Nur ein neuer Eintrag (Teil, Figur,
-  Merkliste), dessen Name, Bild und Preise erst der Server kennt, lädt seine Liste
-  neu — bedingt (`If-None-Match`), siehe „Listen abgleichen“.
-  Legt der Server ein neues Set an, merkt sich derselbe Schritt seine Nummer
-  (`CreatedSet`, in `stock` wie die verworfenen Hinweise); danach ersetzt die
-  Server-Zeile die lokale Kachel, und erst dann wird der Eintrag vergessen. Stirbt der
-  Prozess dazwischen, holt der nächste Lauf das zuerst nach. Geprüft:
+- **Accepted** (2xx, also without a body): the item leaves the outbox. The local
+  row already shows the change; it only takes over what the server knows about it
+  (`ServerSender.adoptAccepted`): the new version for edits, the server row
+  of the set for quantities, nothing for deletions. Only a new entry (part, figure,
+  wanted list), whose name, image and prices only the server knows, reloads its list
+  — conditionally (`If-None-Match`), see “Reconciling lists”.
+  If the server creates a new set, the same step remembers its number
+  (`CreatedSet`, in `stock` like the discarded hints); afterwards the
+  server row replaces the local tile, and only then is the entry forgotten. If the
+  process dies in between, the next run does that first. Checked:
   `ReconcileAfterDeathTest`.
-- **Abgelehnt** (4xx ausser 401/408/429, oder `success: false`): Wiederholen ändert
-  nichts. Der Posten wird **verworfen** (`discarded`, siehe unten), die lokale
-  Liste vom Server neu geladen — die lokale Wirkung verschwindet damit.
-- **Löschen** eines Eintrags, den der Server nicht (mehr) kennt (404), gilt als
-  angenommen: Das Ziel „weg“ ist erreicht.
-- Zwei Geräte ändern dasselbe: Mengen sind Deltas (`quantity_delta`), sie addieren
-  sich auf dem Server. Für Felder (Preis, Zustand, BrickLink-Nummer) und das Löschen
-  manueller Teile und Figuren gilt **optimistische Nebenläufigkeit**:
-  - Die Listen tragen je Eintrag `version` (Server: Migration 0147, eine Sequenz,
-    von Triggern bei jeder Änderung des Eintrags und seiner Erwerbe weitergezählt).
-  - Beim Einreihen merkt sich die Änderung die Fassung, auf der sie gemacht wurde
-    (`Editing.base`), und schickt sie als `If-Match`. Geht eine eigene Änderung
-    durch, bekommen die nachfolgenden desselben Eintrags die neue Fassung aus der
-    Antwort (`Outbox.accept`) — die eigene Änderung ist kein Konflikt. Entfernen
-    des angenommenen Postens und Umstellen der Nachfolger sind **ein** Schritt (eine
-    Room-Transaktion): Ein Prozesstod dazwischen liesse die Nachfolger auf der alten
-    Fassung zurück.
-  - Der Server lehnt mit **409 `edit_conflict`** ab, wenn die Fassung veraltet ist
-    **und** die Änderung etwas überschreiben würde, das jetzt anders dasteht; ein
-    positives Delta allein addiert sich weiter. Der Rumpf trägt unter `current` den
-    Eintrag, wie die Liste ihn zeigt.
-  - Die App verwirft einen Konflikt nicht, sondern **hält** ihn (Room-Tabelle
-    `outbox_held`, Fassung 5) und lädt die Liste neu. Die Leiste „Nicht übernommen“
-    öffnet die Liste mit „Server-Stand ansehen“ (Server und eigene Werte der
-    geänderten Felder), „Meine Änderung trotzdem übernehmen“ (neu eingereiht auf der
-    Fassung des Servers, mit neuem Schlüssel) und „Verwerfen“. Das erneute
-    Einreihen (`Outbox.requeue`) entnimmt den gehaltenen Posten und reiht ihn in
-    **einer** Transaktion ein, unter der Sperre der Liste samt lokaler Anwendung:
-    Nach einem Prozesstod steht er entweder noch unter „Nicht übernommen“ oder im
-    Ausgang, nie in keinem von beiden. Geprüft: `OutboxStepsTest`.
-  - Der direkte Versuch (online, nichts wartet) hält einen Konflikt genauso
-    (`directWithPrecondition`) und lädt die Liste neu; die Meldung kommt einmal, vom
-    `OutboxNotifier`, nicht zusätzlich vom Bildschirm. Geht er durch, übernimmt die
-    lokale Zeile die Fassung der Antwort, sonst kollidierte die nächste Änderung
-    mit dieser.
-  - Ohne `If-Match` (ältere Apps) gilt weiter: wer zuletzt ankommt. Die
-    Web-Oberfläche schickt `If-Match` seit sie die Fassung kennt.
-- Eine Ablehnung, die ein späterer Versuch überwinden kann (403, 409, 423, oder nie
-  beurteilt nach `MAX_ATTEMPTS`), wird zusätzlich gehalten und bietet „Erneut versuchen“.
-  Ein Posten, der zu alt für seinen Schlüssel ist, wird ohne Senden gehalten
-  (siehe „Idempotency-Key“).
+- **Rejected** (4xx except 401/408/429, or `success: false`): retrying changes
+  nothing. The item is **discarded** (`discarded`, see below), and the local
+  list is reloaded from the server — the local effect disappears with it.
+- **Deleting** an entry that the server does not know (any more) (404) counts as
+  accepted: the goal “gone” is reached.
+- Two devices change the same thing: quantities are deltas (`quantity_delta`), they add up
+  on the server. For fields (price, condition, BrickLink number) and the deletion of
+  manual parts and figures **optimistic concurrency** applies:
+  - The lists carry `version` per entry (server: migration 0147, a sequence,
+    advanced by triggers at every change of the entry and its acquisitions).
+  - When queued, the change remembers the version it was made on
+    (`Editing.base`) and sends it as `If-Match`. If an own change goes
+    through, the following ones of the same entry get the new version from the
+    response (`Outbox.accept`) — the own change is no conflict. Removing
+    the accepted item and switching the successors are **one** step (one
+    Room transaction): a process death in between would leave the successors on the old
+    version.
+  - The server rejects with **409 `edit_conflict`** if the version is outdated
+    **and** the change would overwrite something that now looks different; a
+    positive delta alone keeps adding up. The body carries under `current` the
+    entry as the list shows it.
+  - The app does not discard a conflict, but **holds** it (Room table
+    `outbox_held`, version 5) and reloads the list. The bar “Not applied”
+    opens the list with “View server state” (server and own values of the
+    changed fields), “Apply my change anyway” (queued anew on the
+    server's version, with a new key) and “Discard”. Queueing again
+    (`Outbox.requeue`) takes out the held item and queues it in
+    **one** transaction, under the lock of the list including local application:
+    after a process death it is either still under “Not applied” or in the
+    outbox, never in neither. Checked: `OutboxStepsTest`.
+  - The direct attempt (online, nothing waiting) holds a conflict in the same way
+    (`directWithPrecondition`) and reloads the list; the message comes once, from the
+    `OutboxNotifier`, not additionally from the screen. If it goes through, the
+    local row takes over the version of the response, otherwise the next change
+    would collide with it.
+  - Without `If-Match` (older apps) the following still applies: whoever arrives last wins. The
+    web interface sends `If-Match` since it knows the version.
+- A rejection that a later attempt can overcome (403, 409, 423, or never
+  judged after `MAX_ATTEMPTS`) is additionally held and offers “Retry”.
+  An item that is too old for its key is held without sending
+  (see “Idempotency key”).
 
-## Listen abgleichen
+## Reconciling lists
 
-- Die sechs Offline-Listen (Sets, Merkliste, Teile, manuelle Teile, Figuren, manuelle
-  Figuren) holt die App bedingt (`refreshTagged`): Jede Seite geht mit dem ETag hinaus,
-  aus dem die gespeicherte Liste entstand (Room-Tabelle `stock_tag`, Fassung 8).
-  Antworten alle Seiten 304, bleibt die Liste unberührt, nur der Stand („Offline – Stand
-  von …“) rückt vor. Jede Seite trägt die Gesamtzahl, ein gewachsener Bestand ändert
-  also jeden Tag.
-- Verlässt ein Posten den Ausgang **ohne** Annahme (Konflikt, Ablehnung, verworfen, zu
-  alt, unlesbar), trägt die lokale Liste noch seine Wirkung, die der Server nie hatte.
-  Dann vergisst die App die Tags dieser Liste (`ListTags.forget`), und der nächste Abgleich
-  holt sie ganz statt „unverändert“ zu hören.
+- The app fetches the six offline lists (sets, wanted list, parts, manual parts, figures, manual
+  figures) conditionally (`refreshTagged`): every page goes out with the ETag
+  from which the stored list was built (Room table `stock_tag`, version 8).
+  If all pages answer 304, the list stays untouched, only the state (“Offline – as
+  of …”) moves forward. Every page carries the total count, so a grown stock
+  changes every day.
+- If an item leaves the outbox **without** acceptance (conflict, rejection, discarded, too
+  old, unreadable), the local list still carries its effect, which the server never had.
+  Then the app forgets the tags of this list (`ListTags.forget`), and the next reconciliation
+  fetches it completely instead of hearing “unchanged”.
 
-## Verworfen (`discarded`)
+## Discarded (`discarded`)
 
-- Erst wird der Hinweis gespeichert (`rememberDiscarded`: Ziel, Meldung des
-  Servers, HTTP-Code), dann der Posten entfernt: Stirbt der Prozess dazwischen,
-  bleibt der Hinweis.
-- Ein Posten, der 20-mal „später“ bekam (`MAX_ATTEMPTS`, mit dem Backoff von
-  WorkManager höchstens etwa 58 Stunden), wird ebenfalls verworfen.
-- Ein unlesbarer Posten (altes oder kaputtes Format) wird beim nächsten Lauf als
-  verworfen gemeldet (`DiscardedItem.unreadable`), nie still gelöscht und nie zum Blocker.
-  Dasselbe gilt für einen unlesbaren gehaltenen Posten, der entnommen wird.
-- Ist die Meldungswarteschlange voll, wartet der Hinweis, bis eine andere Meldung
-  weggeräumt ist, statt verloren zu gehen (`MessageChannel.offer`).
-- Die App zeigt jeden verworfenen Posten einmal an (`OutboxNotifier`); nach dem
-  Quittieren (`acknowledgeDiscarded`) ist er weg.
+- First the hint is stored (`rememberDiscarded`: target, message of the
+  server, HTTP code), then the item is removed: if the process dies in between,
+  the hint stays.
+- An item that got “later” 20 times (`MAX_ATTEMPTS`, with WorkManager's backoff
+  at most about 58 hours) is discarded as well.
+- An unreadable item (old or broken format) is reported as
+  discarded at the next run (`DiscardedItem.unreadable`), never silently deleted and never a blocker.
+  The same applies to an unreadable held item that is taken out.
+- If the message queue is full, the hint waits until another message
+  has been cleared instead of getting lost (`MessageChannel.offer`).
+- The app shows every discarded item once (`OutboxNotifier`); after
+  acknowledging (`acknowledgeDiscarded`) it is gone.
 
-## Idempotency-Key
+## Idempotency key
 
-- Der Schlüssel entsteht **vor** dem ersten Versuch (`OutboxQueue.newKey()`), auch
-  für einen direkten Versuch, der dann im Ausgang landet: Direktversuch und
-  Wiederholung tragen denselben.
-- Jede Wiederholung schickt denselben Schlüssel (Kopf `Idempotency-Key`). Der
-  Server (`Web-App/src/idempotency`) liefert für einen bekannten Schlüssel die
-  gespeicherte Antwort (`Idempotent-Replay: true`) ohne zweite Wirkung; derselbe
-  Schlüssel mit anderem Inhalt ist ein 422. Geprüft end-to-end in
+- The key is created **before** the first attempt (`OutboxQueue.newKey()`), also
+  for a direct attempt that then ends up in the outbox: direct attempt and
+  retry carry the same one.
+- Every retry sends the same key (header `Idempotency-Key`). The
+  server (`Web-App/src/idempotency`) delivers for a known key the
+  stored response (`Idempotent-Replay: true`) without a second effect; the same
+  key with different content is a 422. Checked end to end in
   `Web-App/test/security/idempotency-replay-db.test.js`.
-- Lebensdauer: Der Server hält Schlüssel **72 Stunden** (`EXPIRY_HOURS`), die App
-  versucht höchstens etwa 58 Stunden (`MAX_ATTEMPTS` Läufe, Backoff ab
-  `OutboxWorker.BACKOFF_SECONDS`, verdoppelt bis zur Obergrenze von WorkManager).
-  Jede Wiederholung trifft also noch auf den gespeicherten Schlüssel. Beide Werte
-  hängen an `shared/idempotency.json`: `Web-App/test/security/idempotency-db.test.js` hält
-  `EXPIRY_HOURS` daran, `OutboxRetryWindowTest` rechnet die Versuchsdauer der App
-  nach und verlangt, dass sie kürzer ist. Wer `MAX_ATTEMPTS` oder den Backoff
-  erhöht, sieht dort rot und hebt zuerst den Wert in `shared/`.
-- Versuche allein reichen nicht: Zeit, in der WorkManager gar nicht läuft (kein
-  Netz, Standby-Bucket, gesperrtes Gerät), zählt keinen Versuch. Darum misst
-  `Reconcile` vor jedem Senden auch das **Alter** des Postens (`now - created` auf
-  der Uhr der Ablage, die ihn datiert hat). Ist er älter als `keyExpiryHours` minus
-  `Reconcile.SAFETY_HOURS` (6 Stunden Reserve für Uhrabweichung und langsames
-  Senden), geht er nicht mehr hinaus, sondern wird **gehalten** (`HeldItem.expired`).
-  Die Liste „Nicht übernommen“ zeigt ihn als „zu alt, bitte prüfen“ mit „Als neue
-  Änderung senden“ (neu eingereiht mit neuem Schlüssel und neuem Datum) und
-  „Verwerfen“. Der Wert kommt aus `shared/idempotency.json` als
+- Lifetime: the server keeps keys for **72 hours** (`EXPIRY_HOURS`), the app
+  tries for at most about 58 hours (`MAX_ATTEMPTS` runs, backoff from
+  `OutboxWorker.BACKOFF_SECONDS`, doubled up to WorkManager's upper limit).
+  Every retry therefore still meets the stored key. Both values
+  depend on `shared/idempotency.json`: `Web-App/test/security/idempotency-db.test.js` holds
+  `EXPIRY_HOURS` to it, `OutboxRetryWindowTest` recalculates the app's retry duration
+  and requires it to be shorter. Whoever raises `MAX_ATTEMPTS` or the backoff
+  sees red there and first raises the value in `shared/`.
+- Attempts alone are not enough: time in which WorkManager does not run at all (no
+  network, standby bucket, locked device) counts no attempt. Therefore
+  `Reconcile` also measures the **age** of the item before every send (`now - created` on
+  the clock of the store that dated it). If it is older than `keyExpiryHours` minus
+  `Reconcile.SAFETY_HOURS` (6 hours of reserve for clock deviation and slow
+  sending), it no longer goes out but is **held** (`HeldItem.expired`).
+  The list “Not applied” shows it as “too old, please check” with “Send as a new
+  change” (queued anew with a new key and a new date) and
+  “Discard”. The value comes from `shared/idempotency.json` as
   `BuildConfig.IDEMPOTENCY_KEY_EXPIRY_HOURS` (`core-data-sync/build.gradle.kts`).
-  In Room liegt die Markierung in der Spalte `message` (`EXPIRED_MARK`), ohne neue
-  Schemafassung. Geprüft: `OutboxKeyExpiryTest` (ein 73 Stunden alter Posten wird
-  gehalten, nicht gesendet).
+  In Room the mark lies in the column `message` (`EXPIRED_MARK`), without a new
+  schema version. Checked: `OutboxKeyExpiryTest` (a 73-hour-old item is
+  held, not sent).

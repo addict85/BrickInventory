@@ -1,59 +1,61 @@
-# SSE-Endpoint für den CSV-Import-Fortschritt
+# SSE endpoint for the CSV import progress
 
-**Status: serverseitig implementiert.** Der Endpoint existiert jetzt im
-Backend (`routes/api/setsImport.ts`, Abo in `src/sets/csvImport/csvImport.ts`) und wird von der Android-App sowie der Webapp
-genutzt. Diese Datei dokumentiert das Zusammenspiel.
+*[Deutsch](sse-endpoint.de.md) · English*
+
+**Status: implemented on the server.** The endpoint exists in the
+backend (`routes/api/setsImport.ts`, subscription in `src/sets/csvImport/csvImport.ts`) and is used by the Android app and the web app.
+This file documents how they work together.
 
 ## Endpoint
 
 ```
 GET /api/v2/sets/import/csv/stream
 Authorization: Bearer <token>      # Android (OkHttp)
-# ODER  Sitzungs-Cookie            # Webapp (EventSource mit withCredentials; kein ?token=)
+# OR  session cookie               # web app (EventSource with withCredentials; no ?token=)
 Accept: text/event-stream
-# optional ?language=de|en|fr|it   (EventSource setzt kein Accept-Language)
+# optional ?language=de|en|fr|it   (EventSource sets no Accept-Language)
 ```
 
-Jedes Event ist eine `data:`-Zeile mit demselben JSON-Schema wie der
-bestehende `/status`-Endpoint:
+Every event is a `data:` line with the same JSON schema as the
+existing `/status` endpoint:
 
 ```json
 { "success": true, "status": "running", "total": 1200, "done": 640,
   "current": "10256 Taj Mahal", "ok": 630, "warn": 8, "err": 2, "results": [...] }
 ```
 
-Sobald `status` nicht mehr `running`/`pending` ist (`done`/`cancelled`/`error`),
-sendet der Server ein letztes Event und schliesst den Stream.
+As soon as `status` is no longer `running`/`pending` (`done`/`cancelled`/`error`),
+the server sends a last event and closes the stream.
 
-## Serverseitige Funktionsweise (routes/api/setsImport.ts)
+## How it works on the server (routes/api/setsImport.ts)
 
-- Der Import-Job meldet jeden neuen Stand über PostgreSQL `LISTEN/NOTIFY`
-  (`emitJobStatus` in `src/jobQueue/tracking/importJob.ts`), damit auch ein Stream in
-  einem anderen Webprozess als dem Job-Prozess davon erfährt.
-- Der Stream-Handler abonniert das Signal seines Kontos
-  (`subscribeCsvImportStatus`), liest dann den Stand aus der Datenbank und
-  schickt ihn nur, wenn er sich geändert hat. Ein Nachholtakt alle 120 s fängt
-  ein verlorenes Signal auf.
-- Heartbeat-Kommentarzeilen (`: keep-alive`) alle 20 s halten die Verbindung
-  durch Proxies offen (`src/account/http/stream.ts`); `req.on('close')` räumt
-  Abo und Timer auf. Offene Streams je Konto begrenzt `accountGate('stream')`.
-- Der `/status`-Endpoint bleibt unverändert als Fallback erhalten.
+- The import job reports every new state via PostgreSQL `LISTEN/NOTIFY`
+  (`emitJobStatus` in `src/jobQueue/tracking/importJob.ts`), so that a stream in
+  a web process other than the job process learns of it too.
+- The stream handler subscribes to the signal of its account
+  (`subscribeCsvImportStatus`), then reads the state from the database and
+  sends it only if it has changed. A catch-up tick every 120 s catches
+  a lost signal.
+- Heartbeat comment lines (`: keep-alive`) every 20 s keep the connection
+  open through proxies (`src/account/http/stream.ts`); `req.on('close')` cleans up
+  subscription and timer. Open streams per account are limited by `accountGate('stream')`.
+- The `/status` endpoint stays unchanged as a fallback.
 
-## Client-Verhalten
+## Client behaviour
 
-| Situation                                   | Verhalten                                       |
+| Situation                                   | Behaviour                                       |
 |--------------------------------------------|-------------------------------------------------|
-| Android, App offen, Import läuft           | Live-Updates über SSE (OkHttp `okhttp-sse`)     |
-| Android, SSE-Fehler                        | Automatischer Fallback auf `/status`-Polling    |
-| Android, App im Hintergrund                | `CsvImportWorker` (WorkManager, kein Vordergrunddienst) folgt dem Stream, sonst `/status` |
-| Webapp, moderner Browser                   | Live-Updates über `EventSource`                 |
-| Webapp, SSE-Fehler / kein EventSource      | Automatischer Fallback auf `/status`-Polling    |
+| Android, app open, import running          | Live updates via SSE (OkHttp `okhttp-sse`)      |
+| Android, SSE error                         | Automatic fallback to `/status` polling         |
+| Android, app in the background             | `CsvImportWorker` (WorkManager, no foreground service) follows the stream, otherwise `/status` |
+| Web app, modern browser                    | Live updates via `EventSource`                  |
+| Web app, SSE error / no EventSource        | Automatic fallback to `/status` polling         |
 
-## nginx / Reverse-Proxy
+## nginx / reverse proxy
 
-Für die Stream-Route darf **kein Response-Buffering** aktiv sein, sonst
-kommen die Events gebündelt erst am Ende an. Der Handler setzt dafür bereits
-`X-Accel-Buffering: no`. Falls nötig zusätzlich in der nginx-Location:
+For the stream route **no response buffering** may be active, otherwise
+the events arrive bundled only at the end. The handler already sets
+`X-Accel-Buffering: no` for this. If needed, additionally in the nginx location:
 
 ```
 proxy_buffering off;

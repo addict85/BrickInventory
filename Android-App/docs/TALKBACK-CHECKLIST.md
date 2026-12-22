@@ -1,136 +1,139 @@
-# TalkBack-Prüfung am Gerät
+# TalkBack check on a device
 
-Die automatischen Prüfungen (Accessibility Test Framework in den Robolectric-Tests, Lint) finden fehlende
-Beschriftungen, zu kleine Tippziele und schwachen Kontrast. Ob sich die App mit TalkBack *bedienen* lässt –
-Reihenfolge, Ansagen, Rückmeldungen –, zeigt nur ein Durchgang am Gerät. Diese Liste führt durch die
-Hauptabläufe; die Ergebnisse kommen in die Tabelle am Ende.
+*[Deutsch](TALKBACK-CHECKLIST.de.md) · English*
 
-Die erwarteten Ansagen sind sinngemäss: TalkBack ergänzt je nach Version Rolle («Schaltfläche»,
-«Bearbeitungsfeld»), Zustand («ausgewählt», «aus») und Hinweise («Zum Aktivieren doppelt tippen»).
-Geprüft wird, dass der **Inhalt** stimmt, nicht der genaue Wortlaut.
+The automatic checks (Accessibility Test Framework in the Robolectric tests, Lint) find missing
+labels, too small touch targets and weak contrast. Whether the app can be *operated* with TalkBack –
+order, announcements, feedback – is shown only by a walk-through on a device. This list leads through the
+main flows; the results go into the table at the end.
 
-## Vorbereitung
+The expected announcements are given by meaning: depending on the version TalkBack adds the role (“button”,
+“edit box”), the state (“selected”, “off”) and hints (“double-tap to activate”).
+What is checked is that the **content** is right, not the exact wording. The German version of this page
+lists the German interface texts; with the device in English, the English texts of the app are announced.
 
-1. Gerät mit Android 13 oder neuer, Sprache *Deutsch (Schweiz)*, Schriftgrösse Standard. Ein zweiter Durchgang
-   mit grösster Schrift ist erwünscht (Spalte «Grosse Schrift»).
-2. Testserver mit einem Konto, das mindestens fünf Sets, einige Teile und Minifiguren, einen Gutschein mit PIN
-   und eine aktive Freigabe hat (z. B. das Beispielkonto aus `Web-App/scripts/ops/profile-account.js`).
-3. App frisch installieren (Release- oder `benchmarkRelease`-Build), noch nicht anmelden.
-4. *Einstellungen → Bedienungshilfen → TalkBack* einschalten. Gesten: nach rechts/links wischen = nächstes/voriges
-   Element, doppelt tippen = aktivieren, mit zwei Fingern wischen = rollen, *Wischen nach unten, dann links* = zurück.
-5. Optional: *TalkBack-Einstellungen → Erweitert → Entwicklereinstellungen → Sprachausgabe anzeigen*, dann lässt
-   sich jede Ansage nachlesen und in die Tabelle kopieren.
+## Preparation
 
-## 1. Anmeldung
+1. Device with Android 13 or newer, language *Deutsch (Schweiz)* or *English*, default font size. A second walk-through
+   with the largest font is desirable (column “Large font”).
+2. Test server with an account that has at least five sets, some parts and minifigures, a voucher with a PIN
+   and an active share (e.g. the sample account from `Web-App/scripts/ops/profile-account.js`).
+3. Install the app fresh (release or `benchmarkRelease` build), do not sign in yet.
+4. Switch on *Settings → Accessibility → TalkBack*. Gestures: swipe right/left = next/previous
+   element, double-tap = activate, swipe with two fingers = scroll, *swipe down, then left* = back.
+5. Optional: *TalkBack settings → Advanced → Developer settings → Display speech output*; then
+   every announcement can be read and copied into the table.
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+## 1. Sign-in
+
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 1.1 | App öffnen | Fokus auf dem Titel «Server-Einrichtung» (Überschrift) |
-| 1.2 | Weiterwischen | «QR-Code scannen, Schaltfläche», danach der Hinweis, wo die Web-App den Code zeigt |
-| 1.3 | Zu «Adresse» wischen, doppelt tippen, Adresse diktieren oder tippen | «Adresse, Bearbeitungsfeld», danach der Hilfetext mit Beispieladresse |
-| 1.4 | Falsche Adresse eingeben, «Weiter» | Die Fehlermeldung («Adresse nicht gefunden …» bzw. «Unter dieser Adresse läuft kein BrickInventory Manager.») wird **ohne Fokuswechsel** angesagt |
-| 1.5 | Richtige Adresse, «Weiter» | Fokus auf «Bei deinem Server anmelden» (Überschrift) |
-| 1.6 | Benutzername und Passwort | «Benutzername oder E-Mail, Bearbeitungsfeld»; «Passwort, Bearbeitungsfeld»; das Passwort wird nicht vorgelesen |
-| 1.7 | Auf das Augen-Symbol wischen | «Passwort anzeigen, Schaltfläche»; nach Doppeltippen «Passwort verbergen» |
-| 1.8 | Falsches Passwort, «Anmelden» | «Benutzername, Passwort oder Code falsch.» wird angesagt |
-| 1.9 | Richtiges Passwort, «Anmelden» | Nach dem Laden Fokus in der Sammlung; ein allfälliger Hinweis zur App-Sperre wird vorgelesen und lässt sich schliessen |
+| 1.1 | Open the app | Focus on the title “Server setup” (heading) |
+| 1.2 | Swipe on | “Scan QR code, button”, then the hint where the web app shows the code |
+| 1.3 | Swipe to “Address”, double-tap, dictate or type the address | “Address, edit box”, then the help text with an example address |
+| 1.4 | Enter a wrong address, “Next” | The error message (“Address not found …” or “No BrickInventory Manager is running at this address.”) is announced **without a focus change** |
+| 1.5 | Correct address, “Next” | Focus on “Sign in to your server” (heading) |
+| 1.6 | User name and password | “User name or email, edit box”; “Password, edit box”; the password is not read out |
+| 1.7 | Swipe to the eye icon | “Show password, button”; after a double-tap “Hide password” |
+| 1.8 | Wrong password, “Sign in” | “User name, password or code wrong.” is announced |
+| 1.9 | Correct password, “Sign in” | After loading, focus in the collection; any hint about the app lock is read out and can be closed |
 
-## 2. Galerie (Sammlung)
+## 2. Gallery (collection)
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 2.1 | Untere Leiste abwischen | Jeder Reiter mit Namen und Zustand: «Sammlung, ausgewählt», «Teile», «Minifiguren», «Mehr» |
-| 2.2 | Suchfeld | «Suchen…, Bearbeitungsfeld»; nach Eingabe erscheint «Suche leeren, Schaltfläche» |
-| 2.3 | Eine Set-Kachel | **Ein** Fokus pro Kachel mit Name, «Set 10305», Jahr, Anzahl Teile, Anzahl in der Sammlung und Wert – nicht jedes Feld einzeln |
-| 2.4 | Mit zwei Fingern rollen | Liste rollt, TalkBack sagt die Position an; keine Kachel wird übersprungen |
-| 2.5 | Suche ohne Treffer | «Keine Treffer für «…»» wird angesagt |
-| 2.6 | Ohne Netz (Flugmodus) eine Änderung machen | Die Kachel sagt «Änderung wartet auf die Verbindung» |
+| 2.1 | Swipe through the bottom bar | Every tab with name and state: “Collection, selected”, “Parts”, “Minifigures”, “More” |
+| 2.2 | Search field | “Search…, edit box”; after input “Clear search, button” appears |
+| 2.3 | A set tile | **One** focus per tile with name, “Set 10305”, year, number of parts, number in the collection and value – not every field on its own |
+| 2.4 | Scroll with two fingers | The list scrolls, TalkBack announces the position; no tile is skipped |
+| 2.5 | Search without results | “No results for «…»” is announced |
+| 2.6 | Make a change without a network (flight mode) | The tile says “Change waiting for the connection” |
 
-## 3. Set-Detail
+## 3. Set detail
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 3.1 | Kachel doppelt tippen | Fokus auf dem Set-Namen (Überschrift); «Zurück»-Schaltfläche ist beschriftet |
-| 3.2 | Bild | «Bild vergrössern, Schaltfläche» |
-| 3.3 | Menü oben rechts | «Weitere Aktionen für <Set>, Schaltfläche»; die Einträge des Menüs sind einzeln erreichbar |
-| 3.4 | Anzahl ändern | «Anzahl erhöhen» / «Anzahl verringern»; der neue Wert wird angesagt |
-| 3.5 | Set löschen | «<Set> löschen»; danach Snackbar mit «Rückgängig», die TalkBack vorliest und die lange genug stehen bleibt, um sie zu erreichen |
-| 3.6 | Zurück-Geste | Fokus kehrt auf die Kachel in der Galerie zurück, nicht an den Anfang der Liste |
+| 3.1 | Double-tap a tile | Focus on the set name (heading); the “Back” button is labelled |
+| 3.2 | Image | “Enlarge image, button” |
+| 3.3 | Menu at the top right | “More actions for <set>, button”; the menu entries can be reached one by one |
+| 3.4 | Change quantity | “Increase quantity” / “Decrease quantity”; the new value is announced |
+| 3.5 | Delete the set | “Delete <set>”; afterwards a snackbar with “Undo” that TalkBack reads out and that stays long enough to reach it |
+| 3.6 | Back gesture | Focus returns to the tile in the gallery, not to the start of the list |
 
-## 4. Set hinzufügen
+## 4. Adding a set
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 4.1 | In der Galerie «Set hinzufügen» | Schaltfläche ist beschriftet; Fokus im Dialog auf dem Titel «Set hinzufügen» |
-| 4.2 | Setnummer eingeben | Feld mit Beschriftung; ungültige Nummer: Fehlermeldung wird angesagt |
-| 4.3 | «Barcode scannen» | Beim ersten Mal der Zweck der Kamera, dann «Erlauben»; im Scanner «Licht ein», «Nummer eintippen», «Schliessen» erreichbar |
-| 4.4 | Barcode erkannt | «Erkannt: <Nummer>» wird ohne Fokuswechsel angesagt |
-| 4.5 | Set anlegen | Fortschritt und Ergebnis («… hinzugefügt» bzw. Fehler) werden angesagt; Fokus geht nicht verloren |
+| 4.1 | “Add set” in the gallery | The button is labelled; focus in the dialog on the title “Add set” |
+| 4.2 | Enter a set number | Field with a label; invalid number: the error message is announced |
+| 4.3 | “Scan barcode” | The first time the purpose of the camera, then “Allow”; in the scanner “Light on”, “Type number”, “Close” reachable |
+| 4.4 | Barcode recognised | “Recognised: <number>” is announced without a focus change |
+| 4.5 | Create the set | Progress and result (“… added” or an error) are announced; focus is not lost |
 
-## 5. Teile
+## 5. Parts
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 5.1 | Reiter «Teile» | Kennzahlen oben werden als Gruppe mit Wert und Bezeichnung gelesen |
-| 5.2 | Filter öffnen | Filterblatt: Farbe, Kategorie, Ersatzteile je mit Beschriftung und aktuellem Wert; Schliessen erreichbar |
-| 5.3 | Liste abwischen | Farbüberschriften werden als Überschrift angesagt (mit Überschriften-Navigation von Farbe zu Farbe springen) |
-| 5.4 | Eine Teilezeile | **Ein** Fokus mit Name, «Teil 3001», Farbe und Anzahl |
-| 5.5 | Zeile doppelt tippen | Detaildialog: «Details öffnen», danach die Sets, in denen das Teil steckt |
-| 5.6 | Eigenes Teil löschen | Snackbar mit «Rückgängig» wird vorgelesen |
-| 5.7 | Reiter «Minifiguren» | Kachel mit Name, «Figur sw0001» und Anzahl in einem Fokus |
+| 5.1 | Tab “Parts” | The figures at the top are read as a group with value and label |
+| 5.2 | Open the filter | Filter sheet: colour, category, spare parts each with a label and the current value; close reachable |
+| 5.3 | Swipe through the list | Colour headers are announced as headings (jump from colour to colour with heading navigation) |
+| 5.4 | A parts row | **One** focus with name, “Part 3001”, colour and quantity |
+| 5.5 | Double-tap the row | Detail dialog: “Open details”, then the sets that contain the part |
+| 5.6 | Delete an own part | The snackbar with “Undo” is read out |
+| 5.7 | Tab “Minifigures” | Tile with name, “Figure sw0001” and quantity in one focus |
 
-## 6. Finanzen und Gutscheine
+## 6. Finances and vouchers
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 6.1 | «Mehr» → «Finanzen» | Wertkacheln mit Betrag und Bezeichnung in einem Fokus; Beträge mit Währung |
-| 6.2 | Preisdiagramm | Hat eine Beschreibung (Zeitraum, Wertentwicklung), wird nicht als leeres Bild übersprungen |
-| 6.3 | «Gutscheine» | Fokus auf «Gutscheine» (Überschrift); «Gutschein hinzufügen» erreichbar |
-| 6.4 | Gutschein-Karte | Nummer maskiert, PIN nicht vorgelesen; «PIN anzeigen, Schaltfläche» |
-| 6.5 | «PIN anzeigen» | Erst die Gerätesperre (Fingerabdruck/PIN), danach wird die PIN gelesen |
-| 6.6 | «PIN von Gutschein <Nummer> kopieren» | Bestätigung als Snackbar; die PIN selbst wird **nicht** vorgelesen (Android 13+: Zwischenablage als vertraulich markiert) |
-| 6.7 | Menü einer Karte | «Aktionen für Gutschein <Nummer>»; Guthaben, PDF, Bearbeiten, Löschen einzeln erreichbar |
-| 6.8 | App in den Hintergrund und zurück | Klartext-PIN ist wieder verborgen |
+| 6.1 | “More” → “Finances” | Value tiles with amount and label in one focus; amounts with currency |
+| 6.2 | Price chart | Has a description (period, value development), is not skipped as an empty image |
+| 6.3 | “Vouchers” | Focus on “Vouchers” (heading); “Add voucher” reachable |
+| 6.4 | Voucher card | Number masked, PIN not read out; “Show PIN, button” |
+| 6.5 | “Show PIN” | First the device lock (fingerprint/PIN), then the PIN is read |
+| 6.6 | “Copy PIN of voucher <number>” | Confirmation as a snackbar; the PIN itself is **not** read out (Android 13+: clipboard marked as sensitive) |
+| 6.7 | Menu of a card | “Actions for voucher <number>”; balance, PDF, edit, delete reachable one by one |
+| 6.8 | App into the background and back | The plain-text PIN is hidden again |
 
-## 7. Freigabe
+## 7. Share
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 7.1 | «Mehr» → «Konto & Einstellungen» → «Freigaben» | Fokus auf «Freigaben»; Untertitel wird gelesen |
-| 7.2 | «Person einladen» | Felder «E-Mail-Adresse», «Name der Person», «Dein Name in der Einladung» beschriftet |
-| 7.3 | «Was sie sehen darf» | Jeder Bereich als Schalter/Kontrollkästchen mit Zustand («ein»/«aus») |
-| 7.4 | «Einladen» | «Einladung an <Adresse> verschickt.» wird angesagt |
-| 7.5 | Liste «Deine Freigaben» | Pro Freigabe ein Fokus mit Name, Status («aktiv»), «gültig bis …», «zuletzt geöffnet …» |
-| 7.6 | Gastansicht (Einladungslink auf einem zweiten Gerät öffnen) | Code-Eingabe beschriftet; danach dieselben Ansagen wie in Galerie und Teilen, ohne Bearbeiten-Schaltflächen |
+| 7.1 | “More” → “Account & settings” → “Shares” | Focus on “Shares”; the subtitle is read |
+| 7.2 | “Invite a person” | Fields “Email address”, “Name of the person”, “Your name in the invitation” labelled |
+| 7.3 | “What they may see” | Every area as a switch/checkbox with state (“on”/“off”) |
+| 7.4 | “Invite” | “Invitation sent to <address>.” is announced |
+| 7.5 | List “Your shares” | One focus per share with name, status (“active”), “valid until …”, “last opened …” |
+| 7.6 | Guest view (open the invitation link on a second device) | Code entry labelled; afterwards the same announcements as in gallery and parts, without edit buttons |
 
-## 8. Quer durch die App
+## 8. Across the app
 
-| Schritt | Aktion | Erwartete Ansage / Verhalten |
+| Step | Action | Expected announcement / behaviour |
 | --- | --- | --- |
-| 8.1 | App-Sperre auslösen (Sperrzeit abwarten) | «BrickInventory ist gesperrt»; «Entsperren» erreichbar; nichts aus der App dahinter ist fokussierbar |
-| 8.2 | App-Übersicht (Recents) | Vorschau ist verdeckt; TalkBack liest keinen Inhalt aus der Vorschau |
-| 8.3 | Dialoge allgemein | Fokus springt in den Dialog und nach dem Schliessen zurück auf das auslösende Element |
-| 8.4 | Ladeanzeigen | Ein laufender Abruf wird angesagt («wird geladen …»), nicht stumm |
+| 8.1 | Trigger the app lock (wait for the lock time) | “BrickInventory is locked”; “Unlock” reachable; nothing of the app behind it is focusable |
+| 8.2 | App overview (recents) | Preview is covered; TalkBack reads no content from the preview |
+| 8.3 | Dialogs in general | Focus jumps into the dialog and after closing back to the triggering element |
+| 8.4 | Loading indicators | A running fetch is announced (“loading …”), not silent |
 
-## Ergebnisse
+## Results
 
-Pro Schritt: **OK**, **Mangel** (Kurzbeschreibung, was TalkBack tatsächlich sagt) oder **n. g.** (nicht geprüft,
-mit Grund). Ein Mangel wird als Issue mit Schrittnummer erfasst.
+Per step: **OK**, **Defect** (short description of what TalkBack actually says) or **n/c** (not checked,
+with reason). A defect is filed as an issue with the step number.
 
-| Datum | Gerät / Android | TalkBack-Fassung | App-Fassung | Prüfer/in |
+| Date | Device / Android | TalkBack version | App version | Reviewer |
 | --- | --- | --- | --- | --- |
 | | | | | |
 
-| Schritt | Ergebnis | Grosse Schrift | Tatsächliche Ansage / Bemerkung | Issue |
+| Step | Result | Large font | Actual announcement / remark | Issue |
 | --- | --- | --- | --- | --- |
-| 1.1 – 1.9 Anmeldung | | | | |
-| 2.1 – 2.6 Galerie | | | | |
-| 3.1 – 3.6 Set-Detail | | | | |
-| 4.1 – 4.5 Set hinzufügen | | | | |
-| 5.1 – 5.7 Teile und Minifiguren | | | | |
-| 6.1 – 6.8 Finanzen und Gutscheine | | | | |
-| 7.1 – 7.6 Freigabe | | | | |
-| 8.1 – 8.4 Quer durch die App | | | | |
+| 1.1 – 1.9 Sign-in | | | | |
+| 2.1 – 2.6 Gallery | | | | |
+| 3.1 – 3.6 Set detail | | | | |
+| 4.1 – 4.5 Adding a set | | | | |
+| 5.1 – 5.7 Parts and minifigures | | | | |
+| 6.1 – 6.8 Finances and vouchers | | | | |
+| 7.1 – 7.6 Share | | | | |
+| 8.1 – 8.4 Across the app | | | | |
 
-Abweichungen einzelner Schritte unter der Tabelle mit Schrittnummer festhalten (z. B. «3.5: Snackbar verschwindet,
-bevor TalkBack sie erreicht»).
+Record deviations of individual steps below the table with the step number (e.g. “3.5: snackbar disappears
+before TalkBack reaches it”).

@@ -80,7 +80,7 @@ internal fun RegisterFields(
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
         // the server's (`src/infra/passwordRule.ts`), anticipated here to save a round trip.
         val send = send@{
-            // Never locked for what is missing: the fields say it and the focus goes to the first (INVARIANTEN.md).
+            // Never locked for what is missing: the fields say it and the focus goes to the first (INVARIANTS.md).
             if (!checks.submit()) return@send
             ownError = when {
                 passwordToShort(pw1) -> toShort

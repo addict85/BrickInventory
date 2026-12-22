@@ -16,7 +16,7 @@ legal judgement. Tick them off in a pull request that edits this file.
 - [ ] **Labels:** create `good first issue` and `help wanted` (GitHub suggests both to new
       contributors), plus `bug` and `enhancement` used by the issue templates. Mark three to five
       small, well-described issues as `good first issue` (for example a missing translation, a
-      doc page to translate from German, a small UI polish).
+      wording fix in an English doc page, a small UI polish).
 - [ ] **Discussions** (optional): enable them for questions, and add a link in
       `.github/ISSUE_TEMPLATE/config.yml` and SUPPORT.md.
 - [ ] **Code scanning** shows Scorecard results after the first run of `scorecard.yml` on `main`;
@@ -46,5 +46,6 @@ legal judgement. Tick them off in a pull request that edits this file.
 
 ## Documentation
 
-- [ ] Translate the German documentation into English (README.md, CONTRIBUTING.md, SECURITY.md,
-      Web-App and Android docs); user-facing texts stay multilingual.
+- [x] Translate the German documentation into English (README.md, CONTRIBUTING.md, SECURITY.md,
+      Web-App and Android docs); English is the main version, German stays next to it as
+      `<name>.de.md`. User-facing texts stay multilingual.

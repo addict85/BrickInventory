@@ -1,25 +1,27 @@
-# ADR 0012: Vertrag zuerst – Zod, OpenAPI, Kotlin
+# ADR 0012: Contract first – Zod, OpenAPI, Kotlin
 
-**Stand:** angenommen. **Bereich:** `src/contract`, `scripts/generate/contract.js`, Android
+*[Deutsch](0012-contract-first-api.de.md) · English*
+
+**Status:** accepted. **Scope:** `src/contract`, `scripts/generate/contract.js`, Android
 `core-contract`.
 
-## Entscheid
+## Decision
 
-Jede Route steht zuerst im Vertrag (`src/contract/*.ts`, Zod): Pfad, Zugriff, Eingabe, Antwort,
-Eigenschaften wie `conditional`, `precondition`, `legacy`. Daraus erzeugt `npm run contract`
-`docs/openapi-v2.json`, `frontend-types/contract.d.ts`, die Kotlin-Typen und Retrofit-Schnittstellen
-der App und `shared/app-interface.json`; die CI ist rot, wenn danach etwas abweicht. Der Router prüft
-die Eingabe gegen den Vertrag und registriert nur Routen, die dort stehen.
+Every route is first described in the contract (`src/contract/*.ts`, Zod): path, access, input, response,
+properties such as `conditional`, `precondition`, `legacy`. From it `npm run contract` generates
+`docs/openapi-v2.json`, `frontend-types/contract.d.ts`, the Kotlin types and Retrofit interfaces
+of the app and `shared/app-interface.json`; the CI is red if anything deviates afterwards. The router checks
+the input against the contract and registers only routes listed there.
 
-## Gründe
+## Reasons
 
-- Server, Weboberfläche und App lesen dieselbe Quelle; eine Feldänderung bricht beim Erzeugen, nicht im
-  Betrieb.
-- Zod ist zugleich Laufzeitprüfung und Typ; OpenAPI allein wäre nur Beschreibung.
-- Die erzeugten Kotlin-Typen ersparen handgeschriebene DTOs in der App.
+- Server, web interface and app read the same source; a field change breaks at generation, not in
+  production.
+- Zod is both a runtime check and a type; OpenAPI alone would only be a description.
+- The generated Kotlin types spare hand-written DTOs in the app.
 
-## Folgen
+## Consequences
 
-Eine neue Route beginnt mit dem Vertragseintrag, danach `npm run contract`. Veraltete Felder tragen
-`deprecated` und einen `compat`-Eintrag; ganze Routen für alte Clients `legacy` mit Sunset
-([ADR 0006](0006-wire-names-outside-the-rule.md) für Leitungsnamen).
+A new route starts with the contract entry, then `npm run contract`. Deprecated fields carry
+`deprecated` and a `compat` entry; whole routes for old clients `legacy` with a sunset
+([ADR 0006](0006-wire-names-outside-the-rule.md) for wire names).

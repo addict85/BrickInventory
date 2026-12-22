@@ -34,7 +34,7 @@ function proxyErrorText(wrong: string[], onlyToWide: boolean): string {
     `TRUST_PROXY contains ${list}. Allowed are only the fixed address ` +
     'of your own reverse proxy (e.g. 172.28.73.10) or a small network (IPv4 from /29, IPv6 from /120; ' +
     'up to /16 or /64 only with PROXY_NETWORK_CONFIRMED=1), several separated by commas, or "false" without a proxy. ' +
-    '"docker", "true" and hop counts no longer exist — see README.md and docs/SICHERHEIT.md.'
+    '"docker", "true" and hop counts no longer exist — see README.md and docs/SECURITY-DESIGN.md.'
   );
 }
 

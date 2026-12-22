@@ -1,71 +1,73 @@
-# Reproduzierbare Builds
+# Reproducible builds
 
-Wer den Quellen traut, soll prüfen können, dass ein veröffentlichtes Artefakt aus genau diesen Quellen
-stammt, ohne der CI zu trauen. Dieses Dokument sagt, was dafür eingerichtet ist, wie man es selbst
-prüft und was (noch) nicht reproduzierbar ist. Geprüft wird es von
-`.github/workflows/reproducible.yml` (wöchentlich und von Hand).
+*[Deutsch](REPRODUCIBLE-BUILDS.de.md) · English*
 
-## Android: freie Fassung (`foss`)
+Whoever trusts the sources should be able to check that a published artifact comes from exactly these sources,
+without trusting the CI. This document says what is set up for that, how to check it yourself
+and what is not (yet) reproducible. It is checked by
+`.github/workflows/reproducible.yml` (weekly and by hand).
 
-**Ziel:** Das unsignierte `app-release-unsigned.apk` eines Etiketts `android-v…` ist Byte für Byte
-gleich, wer es auch baut; das veröffentlichte `BrickInventory-foss-<fassung>.apk` unterscheidet sich
-davon nur durch die Signatur. Das ist auch die Bedingung, unter der F-Droid unser APK
-veröffentlicht (`docs/RELEASING.md`, „F-Droid“).
+## Android: free version (`foss`)
 
-**Was es festhält:**
+**Goal:** the unsigned `app-release-unsigned.apk` of a tag `android-v…` is byte for byte
+the same, whoever builds it; the published `BrickInventory-foss-<version>.apk` differs
+from it only by the signature. This is also the condition under which F-Droid publishes our APK
+(`docs/RELEASING.md`, “F-Droid”).
 
-- Gradle per Wrapper mit amtlicher Prüfsumme (`tools/gradle-wrapper-check.py`), jede Abhängigkeit
-  mit Prüfsumme bzw. Signatur (`gradle/verification-metadata.xml`) und fester Fassung je Klassenpfad
-  (`*/gradle.lockfile`, für `foss` zusätzlich `app/gradle-foss.lockfile`).
-- AGP, R8 und Kotlin aus dem Versionskatalog; das Baseline Profile liegt eingecheckt unter
-  `app/src/release/generated/`, wird beim Bau also nicht gemessen.
-- `versionCode` = 200 000 000 + Anzahl Commits, `versionName` aus `git describe --match android-v*`
-  (`AppRelease.kt`): Beides braucht die **volle Git-Geschichte**, sonst andere Werte.
-- Keine Uhrzeit, kein Pfad, kein Benutzername im Ergebnis: Das prüft der zweite Bau in
-  `reproducible.yml` mit anderem Ordner, anderem Gradle-Verzeichnis, anderer Zeitzone, anderem
-  Gebietsschema und anderer umask.
+**What pins it down:**
 
-**Selbst prüfen** (Linux, JDK 21 Temurin, Android SDK mit der `compileSdk` aus `Sdk.kt`):
+- Gradle via the wrapper with the official checksum (`tools/gradle-wrapper-check.py`), every dependency
+  with a checksum or signature (`gradle/verification-metadata.xml`) and a fixed version per classpath
+  (`*/gradle.lockfile`, for `foss` additionally `app/gradle-foss.lockfile`).
+- AGP, R8 and Kotlin from the version catalog; the baseline profile is checked in under
+  `app/src/release/generated/`, so it is not measured during the build.
+- `versionCode` = 200 000 000 + number of commits, `versionName` from `git describe --match android-v*`
+  (`AppRelease.kt`): both need the **full Git history**, otherwise the values differ.
+- No time, no path, no user name in the result: the second build in
+  `reproducible.yml` checks this with another folder, another Gradle directory, another time zone, another
+  locale and another umask.
+
+**Check it yourself** (Linux, JDK 21 Temurin, Android SDK with the `compileSdk` from `Sdk.kt`):
 
 ```sh
 git clone https://github.com/addict85/BrickInventory.git && cd BrickInventory
-git checkout android-v<fassung>
+git checkout android-v<version>
 cd Android-App
 ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease
-gh release download android-v<fassung> --pattern 'BrickInventory-foss-*.apk'
+gh release download android-v<version> --pattern 'BrickInventory-foss-*.apk'
 apksigcopier compare BrickInventory-foss-*.apk --unsigned app/build/outputs/apk/release/app-release-unsigned.apk \
-  && echo "gleich bis auf die Signatur"
+  && echo "equal apart from the signature"
 ```
 
-Bei einem Unterschied zeigt `diffoscope <veröffentlicht> <eigener Bau>`, wo.
+If there is a difference, `diffoscope <published> <own build>` shows where.
 
-**Ehrlich offen:**
+**Honestly open:**
 
-- **Noch ohne Nachweis über die Zeit.** `reproducible.yml` vergleicht zwei Bauten derselben Stunde
-  auf demselben Runner-Image. Ob ein Bau Monate später auf anderem System gleich ausfällt, zeigt erst
-  der Vergleich gegen ein Release (Eingabe `tag`) bzw. F-Droids eigener Bau.
-- **JDK und SDK** gehören zur Umgebung: Ein anderer JDK-Major oder andere Build-Tools können die
-  Bytes ändern. Verwendet werden JDK 21 und die Build-Tools, die AGP vorgibt.
-- **`META-INF/version-control-info.textproto`:** AGP schreibt den Commit ins APK. Gleich bei gleichem
-  Commit; ein Bau aus einem Quell-Archiv ohne `.git` weicht ab (und hat ohnehin andere Fassungsnummern).
+- **No proof over time yet.** `reproducible.yml` compares two builds of the same hour
+  on the same runner image. Whether a build months later on another system turns out the same is shown only by
+  the comparison against a release (input `tag`) or by F-Droid's own build.
+- **JDK and SDK** belong to the environment: another JDK major or other build tools can change the
+  bytes. JDK 21 and the build tools that AGP prescribes are used.
+- **`META-INF/version-control-info.textproto`:** AGP writes the commit into the APK. Equal for the same
+  commit; a build from a source archive without `.git` differs (and has different version numbers anyway).
 
-## Android: Play-Fassung
+## Android: Play version
 
-Nicht reproduzierbar prüfbar und nicht Ziel: Google Play signiert das Bundle neu und baut daraus je
-Gerät eigene APKs. Nachweisbar ist die Herkunft des eingelieferten Bundles
+Not reproducibly checkable and not a goal: Google Play re-signs the bundle and builds its own APKs per
+device from it. What can be proven is the origin of the delivered bundle
 (`android-attestation.yml`, `docs/ANDROID-RELEASE.md`).
 
-## Web-App: Docker-Images
+## Web app: Docker images
 
-**Was es festhält** (`docker-publish.yml`):
+**What pins it down** (`docker-publish.yml`):
 
-- Basis-Images per Digest (`release-guard.js` prüft das), Node-Pakete per `npm ci` aus
-  `package-lock.json` mit Integritätsprüfsummen, ohne Installationsskripte ausser esbuild.
-- `SOURCE_DATE_EPOCH` = Zeit des Commits, `rewrite-timestamp=true`: Datei- und Bildzeiten folgen dem
-  Commit statt der Uhr; `dist/version.json` trägt dieselbe Zeit (`scripts/version.js`).
-- Gebaut ohne Cache (`no-cache: true`).
+- Base images by digest (`release-guard.js` checks this), Node packages via `npm ci` from
+  `package-lock.json` with integrity checksums, without install scripts except esbuild.
+- `SOURCE_DATE_EPOCH` = time of the commit, `rewrite-timestamp=true`: file and image times follow the
+  commit instead of the clock; `dist/version.json` carries the same time (`scripts/version.js`).
+- Built without a cache (`no-cache: true`).
 
-**Selbst prüfen** (das Manifest einer Plattform, ohne Bescheinigungen):
+**Check it yourself** (the manifest of one platform, without attestations):
 
 ```sh
 git checkout <commit> && export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
@@ -76,17 +78,17 @@ jq -r '."containerimage.digest"' meta.json
 docker buildx imagetools inspect addict85/brickinventory:sha-<commit> --raw | jq '.manifests[] | select(.platform.architecture=="amd64") | .digest'
 ```
 
-`reproducible.yml` baut genau so zweimal auf zwei frischen Buildern und vergleicht die Digests.
+`reproducible.yml` builds exactly like this twice on two fresh builders and compares the digests.
 
-**Ehrlich offen:**
+**Honestly open:**
 
-- **Alpine-Pakete:** `apk add` im Laufzeit-Image (su-exec, OpenSSL, BusyBox) ist nur nach unten
-  begrenzt bzw. auf die Fassung der Basis gepinnt; Alpines Paketquelle bewegt sich. Ein Neubau Wochen
-  später kann neuere Pakete und damit einen anderen Digest ergeben. Dasselbe gilt für `libxml2` im
-  PostgreSQL-Image.
-- **Index-Digest:** Das veröffentlichte Multi-Arch-Index enthält Provenance und SBOM, die Lauf-ID
-  und Bauzeit tragen; es ist pro Lauf einzigartig. Vergleichbar ist das Manifest je Plattform.
-- **arm64** wird auf einem eigenen Runner gebaut; der CI-Vergleich deckt nur amd64 ab.
-- **Caddy-Image:** `xcaddy` baut Go-Module aus dem Netz; es ist nicht in den Vergleich einbezogen.
-- **Build-Argument `APP_VERSION`:** Es steht in `dist/version.json`; ein Nachbau muss denselben Wert
-  setzen (`sha-<commit>` für Bauten von `main`).
+- **Alpine packages:** `apk add` in the runtime image (su-exec, OpenSSL, BusyBox) is only bounded from below
+  or pinned to the version of the base; Alpine's package source moves. A rebuild weeks
+  later can yield newer packages and thus another digest. The same applies to `libxml2` in the
+  PostgreSQL image.
+- **Index digest:** the published multi-arch index contains provenance and SBOM, which carry the run ID
+  and build time; it is unique per run. What is comparable is the manifest per platform.
+- **arm64** is built on its own runner; the CI comparison covers only amd64.
+- **Caddy image:** `xcaddy` builds Go modules from the network; it is not included in the comparison.
+- **Build argument `APP_VERSION`:** it is in `dist/version.json`; a rebuild must set the same value
+  (`sha-<commit>` for builds of `main`).

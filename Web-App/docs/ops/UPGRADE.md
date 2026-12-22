@@ -1,184 +1,189 @@
-# Upgrade-Hinweise
+# Upgrade notes
 
-Diese Seite sagt, wie eine Installation heute aussehen muss, was der Server beim
-Start prüft und welche Schritte ein Update von Hand braucht. Wie man neu
-installiert, steht in `README.md` („Docker“).
+*[Deutsch](UPGRADE.de.md) · English*
 
-Die frühere Fassung dieser Seite führte jede Änderung seit Abschnitt 13 mit
-ihrer Herleitung auf (83 Abschnitte, 2 759 Zeilen). Sie steht vollständig in
-git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; ältere Stände mit
+This page says what an installation must look like today, what the server checks at
+start and which steps an update needs by hand. How to install
+from scratch is in `README.md` (“Docker”).
+
+The anchors (`#…`) of this page keep their German IDs: error messages of the server and
+the scripts link to them.
+
+The former version of this page listed every change since section 13 with
+its derivation (83 sections, 2,759 lines, in German). It is completely in
+git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; older states with
 `git log -p -- Web-App/UPGRADE.md Web-App/docs/ops/UPGRADE.md`.
 
 ## Update
 
 ```bash
-sh scripts/ops/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE, CADDY_IMAGE und POSTGRES_IMAGE als Digest ein
-docker compose up -d           # db-roles, migration, db-grants, dann app und jobs
+sh scripts/ops/check-image.sh      # verifies the signature, enters BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE as digests
+docker compose up -d           # db-roles, migration, db-grants, then app and jobs
 ```
 
-**Server und Android-App immer zusammen aktualisieren**: Die App spricht nur
-`/api/v2` in der Fassung desselben Stands. Zuerst den Server, dann gleich die
-App.
+**Always update server and Android app together**: the app only speaks
+`/api/v2` in the version of the same state. First the server, then the
+app right away.
 
-Unterstützt wird ein Update von jeder Datenbank ab Migration 0050. Älteres
-siehe [Stichtag 0050](#stichtag-0050).
+An update is supported from every database from migration 0050 on. For older ones
+see [cut-off 0050](#stichtag-0050).
 
-## Sollzustand einer Docker-Installation
+## Target state of a Docker installation
 
-| Was | Wo | Abschnitt |
+| What | Where | Section |
 | --- | --- | --- |
-| App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
-| Passwörter als Docker-Secrets | `./secrets/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
-| Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
-| Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
-| Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
-| Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
-| `UPSTREAM_PROXY` gesetzt (`none` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
-| `APP_BASE_URL` gesetzt | `.env` | [Startprüfungen](#startpruefungen) |
-| Sicherungen verschlüsselt an einen age-Empfänger | `./backup-recipients.txt` | [Sicherung](#backup-empfaenger) |
+| App, Caddy and PostgreSQL image as a signature-checked digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
+| Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
+| Data key outside `data/` | `./keys/data-key` (folder: `DATA_KEY_DIR`) or secret `data_key` | [Data key](#datenschluessel-ort) |
+| Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sh` in the PostgreSQL image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
+| Migrations only via the service `migration` | `compose.yaml` | [Migration role](#migrationsrolle) |
+| Certificate from an own CA restricted to `BRICK_HOST` or Let's Encrypt | `./caddy/ca/` or `BRICK_TLS=acme` | [CA](#ca-einrichten) |
+| `UPSTREAM_PROXY` set (`none` or an address) | `.env` | [Proxy](#vorgelagerter-proxy) |
+| `APP_BASE_URL` set | `.env` | [Start checks](#startpruefungen) |
+| Backups encrypted to an age recipient | `./backup-recipients.txt` | [Backup](#backup-empfaenger) |
 
-Ohne Docker (`npm start` mit eigener Datenbank) gilt dasselbe sinngemäss:
-`postgres/app-role.sh` als Superuser mit den Passwörtern der Rollen
-ausführen, Migrationen mit `node dist/startup/migrate.js` als Migrationsrolle,
-danach `postgres/app-role.sh` noch einmal ([Rechte nach den Migrationen](#rechte-nach-migration)),
-den Webprozess (`ROLE=web`) als `brickinventory_app`, den Jobs-Prozess
-(`ROLE=jobs`, auch `ROLE=beides`) als `brickinventory_jobs`
-([Jobs-Rolle](#jobsrolle)), jeweils mit `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
-und `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
+Without Docker (`npm start` with your own database) the same applies accordingly:
+run `postgres/app-role.sh` as superuser with the passwords of the roles,
+migrations with `node dist/startup/migrate.js` as the migration role,
+then `postgres/app-role.sh` once more ([Privileges after the migrations](#rechte-nach-migration)),
+the web process (`ROLE=web`) as `brickinventory_app`, the jobs process
+(`ROLE=jobs`, also `ROLE=beides`) as `brickinventory_jobs`
+([Jobs role](#jobsrolle)), each with `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
+and `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
 
 <a id="startpruefungen"></a>
-## Was der Server beim Start prüft
+## What the server checks at start
 
-Im Betrieb (jede Umgebung ausser `NODE_ENV=development` oder `test`, also auch
-ohne `NODE_ENV`) verweigert der Server den Start und nennt den Grund im
-Protokoll, wenn:
+In production (every environment except `NODE_ENV=development` or `test`, so also
+without `NODE_ENV`) the server refuses to start and names the reason in the
+log if:
 
-- `SESSION_SECRET` fehlt, noch den Beispielwert trägt oder kürzer als 32 Zeichen ist;
-- die Datenbank das Beispielpasswort `brickinventory_secret` benutzt;
-- `TRUST_PROXY` ein Netz über 8 Adressen nennt (mit `PROXY_NETWORK_CONFIRMED=1`
-  bis `/16` bzw. `/64`);
-- `APP_BASE_URL` fehlt (bewusst ohne: `APP_BASE_URL_MISSING_OK=1`);
-- ein Prozess Anfragen und Hintergrundarbeit zugleich übernähme (`ROLE=both`,
-  auch ohne `ROLE`) und `ROLE_COMBINED_CONFIRMED=1` fehlt ([Rollen](#rolle-getrennt));
-- `MAIL_CONSOLE_WITH_TOKEN=1` gesetzt ist;
-- die App als Datenbank-Superuser verbindet oder die Laufzeitrolle den
-  Zeilenschutz umgeht (Eigentümerin der Tabellen oder `BYPASSRLS`) — siehe
-  [Superuser-Ausnahme](#superuser-ausnahme);
-- die Systemrolle dem Zeilenschutz unterliegt ([Systemrolle](#systemrolle));
-- `set_config('app.account', …)` der Laufzeitrolle noch ein Konto öffnet
-  (Migration 0150 fehlt), ein Prozess mit Aufträgen (`ROLE=jobs` oder
-  `beides`) nicht als Jobs-Rolle verbindet oder der reine Webprozess
-  (`ROLE=web`) `assert_account` ausführen darf ([Jobs-Rolle](#jobsrolle));
-  die letzte Prüfung lässt `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` mit Warnung durch;
-- die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)),
-  Migrationen offen sind, die nur der Dienst `migration` einspielen darf, oder
-  sie schon eine Migration trägt, die dieses Image nicht kennt
-  ([Zurück auf eine ältere Fassung](#zurueck-auf-eine-aeltere-fassung));
-- der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
-  Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
-  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort));
-- eine Einstellung eine Schutzschicht abschaltet und `PROTECTION_OFF_CONFIRMED`
-  sie nicht nennt ([Schutz abschalten](#schutz-aus)), oder
-  `APP_DELETION_STEP_UP_FROM=off` noch gesetzt ist.
+- `SESSION_SECRET` is missing, still carries the example value or is shorter than 32 characters;
+- the database uses the example password `brickinventory_secret`;
+- `TRUST_PROXY` names a network of more than 8 addresses (with `PROXY_NETWORK_CONFIRMED=1`
+  up to `/16` or `/64`);
+- `APP_BASE_URL` is missing (deliberately without: `APP_BASE_URL_MISSING_OK=1`);
+- one process would take over requests and background work at the same time (`ROLE=both`,
+  also without `ROLE`) and `ROLE_COMBINED_CONFIRMED=1` is missing ([Roles](#rolle-getrennt));
+- `MAIL_CONSOLE_WITH_TOKEN=1` is set;
+- the app connects as a database superuser or the runtime role bypasses
+  row security (owner of the tables or `BYPASSRLS`) — see
+  [Superuser exception](#superuser-ausnahme);
+- the system role is subject to row security ([System role](#systemrolle));
+- `set_config('app.account', …)` of the runtime role still opens an account
+  (migration 0150 is missing), a process with jobs (`ROLE=jobs` or
+  `beides`) does not connect as the jobs role or the pure web process
+  (`ROLE=web`) may execute `assert_account` ([Jobs role](#jobsrolle));
+  the last check lets `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` through with a warning;
+- the database is older than migration 0050 ([Cut-off](#stichtag-0050)),
+  migrations are open that only the service `migration` may apply, or
+  it already carries a migration that this image does not know
+  ([Back to an older version](#zurueck-auf-eine-aeltere-fassung));
+- the data key is missing, is not a valid key, lies under the old and the new
+  name or differently in `data/` and `keys/`, or the given
+  Docker secret is missing ([Data key](#datenschluessel-ort));
+- a setting switches off a protective layer and `PROTECTION_OFF_CONFIRMED`
+  does not name it ([Switching protection off](#schutz-aus)), or
+  `APP_DELETION_STEP_UP_FROM=off` is still set.
 
-Der Dienst `keys` legt keinen neuen Schlüssel an, solange `./data` schon
-Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
-und `jobs` nicht.
+The service `keys` creates no new key as long as `./data` already
+contains data ([Key folder](#schluessel-ordner)); then `app`
+and `jobs` do not start either.
 
-Laut, aber erlaubt (Warnung bei jedem Start): `DB_ALLOW_SUPERUSER=1`,
+Loud but allowed (warning at every start): `DB_ALLOW_SUPERUSER=1`,
 `DB_ALLOW_ROW_SECURITY_BYPASS=1`, `DB_ALLOW_WEB_ACCOUNT_ASSERT=1`,
-`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel unter seinem alten Namen
-`datenschluessel`, und jede in `PROTECTION_OFF_CONFIRMED` bestätigte Ausnahme.
+`CA_WITHOUT_NAME_CONSTRAINTS=yes`, a data key under its old name
+`datenschluessel`, and every exception confirmed in `PROTECTION_OFF_CONFIRMED`.
 
 <a id="schutz-aus"></a>
-### Schutz abschalten nur mit Bestätigung
+### Switching protection off only with confirmation
 
-Bis zu dieser Fassung meldete der Start eine abgeschaltete Schutzschicht nur als
-Warnung. Jetzt verweigert der Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED`
-in `.env` genau diese Einstellung nennt (mehrere durch Komma getrennt):
+Up to this version the start reported a switched-off protective layer only as a
+warning. Now production refuses to start until `PROTECTION_OFF_CONFIRMED`
+in `.env` names exactly this setting (several separated by commas):
 
-| Einstellung | Name in `PROTECTION_OFF_CONFIRMED` |
+| Setting | Name in `PROTECTION_OFF_CONFIRMED` |
 |---|---|
-| `COOKIE_SECURE=0` (Betrieb ohne TLS, README „Ohne HTTPS“) | `COOKIE_SECURE` |
+| `COOKIE_SECURE=0` (operation without TLS, README “Without HTTPS”) | `COOKIE_SECURE` |
 | `HSTS_MAX_AGE=0` | `HSTS_MAX_AGE` |
 | `REQUEST_PROOF_REQUIRED_FROM=off` | `REQUEST_PROOF_REQUIRED_FROM` |
 | `REQUIRE_SECOND_FACTOR=admins` | `REQUIRE_SECOND_FACTOR` |
 | `DB_SUPERUSER_ALLOWED=1` | `DB_SUPERUSER_ALLOWED` |
-| entfernte Datenbank ohne `PGSSLMODE=verify-full` | `PGSSLMODE` |
-| Datenschlüssel (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
+| remote database without `PGSSLMODE=verify-full` | `PGSSLMODE` |
+| data key (`DATA_KEY_FILE`, `DATA_KEY_ALT_FILE`) in `data/` | `DATA_KEY_FILE` |
 
-Beispiel für einen Versuchsbetrieb ohne HTTPS:
-`COOKIE_SECURE=0` und `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Jeder Start nennt
-die bestätigten Ausnahmen im Protokoll. `APP_BASE_URL_MISSING_OK=1`,
-`ROLE_COMBINED_CONFIRMED=1` und `PROXY_NETWORK_CONFIRMED=1` bleiben eigene
-Bestätigungen.
+Example for a trial operation without HTTPS:
+`COOKIE_SECURE=0` and `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE`. Every start names
+the confirmed exceptions in the log. `APP_BASE_URL_MISSING_OK=1`,
+`ROLE_COMBINED_CONFIRMED=1` and `PROXY_NETWORK_CONFIRMED=1` remain confirmations
+of their own.
 
-`APP_DELETION_STEP_UP_FROM` gibt es nicht mehr: Endgültiges Löschen (ein Eintrag
-im Papierkorb, Papierkorb leeren, alle Daten löschen) verlangt immer Passwort,
-Code oder Passkey, auch von der App. Steht noch `APP_DELETION_STEP_UP_FROM=off`
-in `.env`, startet der Betrieb nicht; die Zeile löschen. Jeder andere Wert wird
-nur als veraltet gemeldet.
+`APP_DELETION_STEP_UP_FROM` no longer exists: final deletion (an entry
+in the trash, emptying the trash, deleting all data) always requires password,
+code or passkey, also from the app. If `APP_DELETION_STEP_UP_FROM=off` is still
+in `.env`, production does not start; delete the line. Any other value is
+only reported as obsolete.
 
-## Einrichten und Umstellen
+## Setting up and switching over
 
 <a id="image-digest"></a>
-### Images als geprüfter Digest
+### Images as a checked digest
 
-`compose.yaml` zieht `app`, `jobs`, `keys`, `data-permissions` und `migration` über `BRICK_IMAGE`, `caddy`
-über `CADDY_IMAGE` und `postgres`, `db-roles`, `db-grants` über
-`POSTGRES_IMAGE` aus `.env`, alle als Digest. `sh scripts/ops/check-image.sh`
-prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
-trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
-Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
-`BRICK_TAG` wählt, welchem Tag es folgt: `latest` (Vorgabe, neuestes Release), eine Fassung
-wie `1.1` oder `1.1.0`, oder `edge` (jeder Bau von `main`).
-Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`,
-`CADDY_IMAGE=brickinventory-caddy:lokal` bzw.
-`POSTGRES_IMAGE=brickinventory-postgres:lokal`, dann `docker compose up -d --build`.
+`compose.yaml` pulls `app`, `jobs`, `keys`, `data-permissions` and `migration` via `BRICK_IMAGE`, `caddy`
+via `CADDY_IMAGE` and `postgres`, `db-roles`, `db-grants` via
+`POSTGRES_IMAGE` from `.env`, all as digests. `sh scripts/ops/check-image.sh`
+verifies the signatures with `cosign verify` against `docker-publish.yml` on `main`,
+only then enters all three digests and pulls the images; if a
+check fails, it changes nothing. `cosign` must be on the Docker machine.
+`BRICK_TAG` chooses which tag it follows: `latest` (default, newest release), a version
+such as `1.1` or `1.1.0`, or `edge` (every build of `main`).
+Built yourself: `BRICK_IMAGE=brickinventory:lokal`,
+`CADDY_IMAGE=brickinventory-caddy:lokal` or
+`POSTGRES_IMAGE=brickinventory-postgres:lokal`, then `docker compose up -d --build`.
 
 <a id="postgres-image"></a>
-Das PostgreSQL-Image (`Dockerfile.postgres`) ist das offizielle
-`postgres:18-alpine` per Digest plus `postgres/app-role.sh`. So kommt das
-Rollenskript mit derselben Fassung wie die Migrationen im App-Image; früher
-hängte compose es aus dem Ordner ein, und wer nur die Images erneuerte, behielt
-ein altes Skript. Gebaut, geprüft (Trivy), signiert und bescheinigt wie das
-Caddy-Image.
+The PostgreSQL image (`Dockerfile.postgres`) is the official
+`postgres:18-alpine` by digest plus `postgres/app-role.sh`. This way the
+role script comes in the same version as the migrations in the app image; previously
+compose mounted it from the folder, and whoever only renewed the images kept
+an old script. Built, checked (Trivy), signed and attested like the
+Caddy image.
 
 <a id="caddy-image"></a>
-Das Caddy-Image entsteht im selben Workflow (amd64, arm64, Trivy, cosign,
-SLSA-Herkunft). Von Hand prüfen:
+The Caddy image is created in the same workflow (amd64, arm64, Trivy, cosign,
+SLSA provenance). Verify by hand:
 `cosign verify addict85/brickinventory-caddy:latest --certificate-identity
 https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main
 --certificate-oidc-issuer https://token.actions.githubusercontent.com`.
 
 <a id="geheimnisse"></a>
-### Geheimnisse
+### Secrets
 
-`SESSION_SECRET`, `DB_PASSWORD`, `DB_APP_PASSWORD`, die Passwörter von
-Migrations-, System- und Web-Systemrolle (und von pgweb) liegen als Dateien in
-`./secrets/` und kommen als Docker-Secrets unter `/run/secrets/` in die
-Container, nicht in die Umgebung. `sh scripts/ops/setup-secrets.sh` legt fehlende
-Dateien an (aus einer alten `.env` übernommen, sonst zufällig) und
-überschreibt nie; `check-image.sh` ruft es mit auf. Die alten Zeilen aus
-`.env` danach löschen. `./secrets/` wie `./keys/` behandeln: nicht
-ins Repository, nicht neben die Sicherungen. Ein anderer Ort: `SECRETS_DIR` in `.env`;
-ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
+`SESSION_SECRET`, `DB_PASSWORD`, `DB_APP_PASSWORD`, the passwords of the
+migration, system and web system roles (and of pgweb) lie as files in
+`./secrets/` and reach the containers as Docker secrets under `/run/secrets/`,
+not via the environment. `sh scripts/ops/setup-secrets.sh` creates missing
+files (taken over from an old `.env`, otherwise random) and
+never overwrites; `check-image.sh` calls it as well. Delete the old lines from
+`.env` afterwards. Treat `./secrets/` like `./keys/`: not
+in the repository, not next to the backups. A different location: `SECRETS_DIR` in `.env`;
+for an older `./geheimnisse/` see [Operating names](#secrets-ordner).
 
 <a id="datenschluessel-ort"></a>
-### Datenschlüssel
+### Data key
 
-Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
-Gutscheine, zweiter Faktor, E-Mail-Adressen und Namen) liegt in `./keys/data-key`; der Ordner ist
-`DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
-beim ersten Start an, solange `./data` leer ist.
+The key of the encrypted values (API keys, SMTP password,
+vouchers, second factor, email addresses and names) lies in `./keys/data-key`; the folder is
+`DATA_KEY_DIR` in `.env` (default `./keys`). The service `keys` creates it
+at the first start, as long as `./data` is empty.
 
-Liegt noch einer in `data/.datenschluessel` (in jeder Sicherung von `data/`),
-kopiert ihn der Dienst `keys` nach `./keys/data-key`, und der Start von `app`
-löscht die Kopie in `data/`. Ohne `compose.yaml` verschiebt der Server ihn
-selbst an den Ort aus `DATA_KEY_FILE` (Vorgabe `keys/data-key`, nur für den
-Besitzer lesbar). Gelingt das nicht — Ordner nur lesbar, Docker-Secret statt
-Datei, Kopie in `data/` nicht löschbar —, verweigert der Server im Betrieb den
-Start. Dann von Hand:
+If one still lies in `data/.datenschluessel` (in every backup of `data/`),
+the service `keys` copies it to `./keys/data-key`, and the start of `app`
+deletes the copy in `data/`. Without `compose.yaml` the server moves it
+itself to the location from `DATA_KEY_FILE` (default `keys/data-key`, readable only by the
+owner). If that does not work — folder read-only, Docker secret instead of a
+file, copy in `data/` not deletable — the server refuses to start in production.
+Then by hand:
 
 ```
 docker compose down
@@ -187,167 +192,167 @@ mv data/.datenschluessel keys/data-key
 docker compose up -d
 ```
 
-Mit dem Docker-Secret (Vorgabe, [unten](#datenschluessel-secret)) die Datei als
-`./secrets/data_key` ablegen und `data/.datenschluessel` löschen.
+With the Docker secret (default, [below](#datenschluessel-secret)) store the file as
+`./secrets/data_key` and delete `data/.datenschluessel`.
 
-`scripts/ops/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_KEY_TARGET` (früher
-`BACKUP_SCHLUESSEL_ZIEL`, weiter gültig) legt ihn getrennt als `data-key` ab.
+`scripts/ops/backup.sh` never puts it into the archive; `BACKUP_KEY_TARGET` (formerly
+`BACKUP_SCHLUESSEL_ZIEL`, still valid) stores it separately as `data-key`.
 
 <a id="schluessel-ordner"></a>
-**Von `./schluessel` nach `./keys`.** Bis zu dieser Fassung hiess der Ordner
-`./schluessel`, die Datei `datenschluessel` (im Wechsel `datenschluessel.alt`),
-im Container `/app/schluessel`. Wer das mitgelieferte `compose.yaml` nutzt,
-wählt **eines** von beiden, bevor er `docker compose up -d` aufruft:
+**From `./schluessel` to `./keys`.** Up to this version the folder was called
+`./schluessel`, the file `datenschluessel` (during a change `datenschluessel.alt`),
+in the container `/app/schluessel`. Whoever uses the supplied `compose.yaml`
+chooses **one** of the two before calling `docker compose up -d`:
 
 ```bash
 docker compose down
-mv schluessel keys                                  # a) Ordner umbenennen
-# oder
-echo 'DATA_KEY_DIR=./schluessel' >> .env            # b) Ordner behalten
+mv schluessel keys                                  # a) rename the folder
+# or
+echo 'DATA_KEY_DIR=./schluessel' >> .env            # b) keep the folder
 docker compose up -d
 ```
 
-Beim nächsten Start benennt der Dienst `keys` `datenschluessel` in
-`data-key` und `datenschluessel.alt` in `data-key.old` um (der Inhalt bleibt
-Byte für Byte derselbe). Wer keines von beiden tut und das Update wie vorgesehen mit
-`sh scripts/ops/check-image.sh` beginnt, bekommt Weg b) von selbst: Gibt es nur
-`./schluessel` und kein `./keys` und ist `DATA_KEY_DIR` nicht gesetzt, schreibt das
-Skript einmal `DATA_KEY_DIR=./schluessel` in `.env` (wie `SECRETS_DIR` für
-`./geheimnisse`). Wer ohne das Skript startet, bekommt einen leeren
-Ordner `./keys`: Der Dienst `keys` bricht dann ab, weil `./data` Daten
-enthält, und `app` und `jobs` starten nicht — `docker compose logs
-keys` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
-entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Bis Dezember 2026 hiess
-der Dienst selbst `schluessel` ([Alte Namen](COMPOSE.md#alte-namen)).
+At the next start the service `keys` renames `datenschluessel` to
+`data-key` and `datenschluessel.alt` to `data-key.old` (the content stays
+the same byte for byte). Whoever does neither and starts the update as intended with
+`sh scripts/ops/check-image.sh` gets way b) by itself: if there is only
+`./schluessel` and no `./keys` and `DATA_KEY_DIR` is not set, the
+script writes `DATA_KEY_DIR=./schluessel` into `.env` once (like `SECRETS_DIR` for
+`./geheimnisse`). Whoever starts without the script gets an empty
+folder `./keys`: the service `keys` then aborts because `./data` contains data,
+and `app` and `jobs` do not start — `docker compose logs
+keys` names the two ways. Then first remove the empty folder with `rmdir keys`,
+otherwise `mv` moves `schluessel` into it. Until December 2026 the
+service itself was called `schluessel` ([Old names](COMPOSE.md#alte-namen)).
 
-Ein **eigenes compose-File**, das `./schluessel:/app/schluessel` einhängt und
-`DATA_KEY_FILE=/app/schluessel/datenschluessel` (und
-`DATA_KEY_ALT_FILE=/app/schluessel/datenschluessel.alt`) ausdrücklich setzt,
-läuft mit dem neuen Image unverändert weiter: Der Dienst `keys` sieht
-dort nur `/app/schluessel`, behält die alten Namen und benennt nichts um;
-`scripts/ops/rotate-data-key.sh` und `scripts/ops/backup.sh` finden `./schluessel`
-ebenfalls. Umstellen ist freiwillig: Ordner wie oben umbenennen, dann im eigenen
-File `./keys:/app/keys`, `DATA_KEY_FILE=/app/keys/data-key` und
-`DATA_KEY_ALT_FILE=/app/keys/data-key.old` eintragen.
+An **own compose file** that mounts `./schluessel:/app/schluessel` and
+explicitly sets `DATA_KEY_FILE=/app/schluessel/datenschluessel` (and
+`DATA_KEY_ALT_FILE=/app/schluessel/datenschluessel.alt`)
+keeps running unchanged with the new image: the service `keys` only sees
+`/app/schluessel` there, keeps the old names and renames nothing;
+`scripts/ops/rotate-data-key.sh` and `scripts/ops/backup.sh` find `./schluessel`
+as well. Switching over is voluntary: rename the folder as above, then enter
+`./keys:/app/keys`, `DATA_KEY_FILE=/app/keys/data-key` and
+`DATA_KEY_ALT_FILE=/app/keys/data-key.old` in your own file.
 
-`DATA_KEY_CREATE=1` in `.env` erlaubt einen neuen Schlüssel trotz Daten in
-`./data` — nur wenn der Schlüssel in `DATA_KEY` steht oder wirklich verloren
-ist; was er verschlüsselt hat, ist dann nicht mehr lesbar. Auch der Server
-selbst (Betrieb ohne den Dienst `keys`) legt einen fehlenden Schlüssel nur für
-eine Datenbank an, die noch nie einen hatte: Steht in `run_state` die Marke
-`data_key_in_use` (oder die ältere `altbestand_v2`), verweigert er den Start mit
-„No data key at …“, bis der Schlüssel zurück ist oder der Prozess mit
-`DATA_KEY_CREATE=1` startet.
+`DATA_KEY_CREATE=1` in `.env` allows a new key despite data in
+`./data` — only if the key is in `DATA_KEY` or really lost;
+whatever it encrypted is then no longer readable. The server
+itself (operation without the service `keys`) also creates a missing key only for
+a database that never had one: if `run_state` contains the marker
+`data_key_in_use` (or the older `altbestand_v2`), it refuses to start with
+“No data key at …” until the key is back or the process starts with
+`DATA_KEY_CREATE=1`.
 
 <a id="zurueck-auf-eine-aeltere-fassung"></a>
-**Zurück auf eine ältere Fassung:** Migrationen laufen nur vorwärts. Hat das
-neuere Image schon Migrationen eingespielt, verweigern `migration`, `app` und
-`jobs` des älteren Images den Start („The database is newer than this version
-(migration …)“), statt auf einem Schema zu arbeiten, das sie nicht kennen.
-Zurück geht es dann nur mit der Sicherung von vor dem Update
-([Sicherung](#backup-empfaenger), `scripts/ops/restore.sh`) oder auf eine Fassung,
-die diese Migration schon enthält. Ohne neue Migration startet die ältere
-Fassung normal.
+**Back to an older version:** migrations only run forwards. If the
+newer image has already applied migrations, `migration`, `app` and
+`jobs` of the older image refuse to start (“The database is newer than this version
+(migration …)”), instead of working on a schema they do not know.
+The way back is then only with the backup from before the update
+([Backup](#backup-empfaenger), `scripts/ops/restore.sh`) or to a version
+that already contains this migration. Without a new migration the older
+version starts normally.
 
-Datenschlüssel bei einer älteren Fassung: Das alte Image kennt nur
-`./schluessel/datenschluessel` und legt sonst einen neuen Schlüssel an. Vorher
-also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
-(bzw. innerhalb von `DATA_KEY_DIR=./schluessel`
+Data key with an older version: the old image only knows
+`./schluessel/datenschluessel` and otherwise creates a new key. So beforehand
+`mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
+(or within `DATA_KEY_DIR=./schluessel`
 `mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
-**Als Docker-Secret (Vorgabe):** `compose.yaml` hängt den Datenschlüssel als
-Docker-Secret `data_key` ein, nicht mehr aus einem Volume. Die Quelle auf dem
-Rechner ist `DATA_KEY_SECRET_FILE` in `.env`, sonst `./secrets/data_key`.
-`sh scripts/ops/setup-secrets.sh` (auch über `scripts/ops/check-image.sh`):
+**As a Docker secret (default):** `compose.yaml` mounts the data key as the
+Docker secret `data_key`, no longer from a volume. The source on the
+machine is `DATA_KEY_SECRET_FILE` in `.env`, otherwise `./secrets/data_key`.
+`sh scripts/ops/setup-secrets.sh` (also via `scripts/ops/check-image.sh`):
 
-- **Neue Installation** (leeres `./data`): legt `./secrets/data_key` an.
-- **Bestehende Installation mit `./keys/data-key`:** Der Schlüssel bleibt Byte für
-  Byte, wo er ist; das Skript schreibt einmal
-  `DATA_KEY_SECRET_FILE=./keys/data-key` in `.env`. Nichts zu kopieren, kein `sudo`.
-- **Schlüssel noch in `data/.datenschluessel`:** Das Skript bricht ab und nennt
-  den Befehl: `sudo install -m 0444 data/.datenschluessel secrets/data_key` und
-  danach `sudo rm data/.datenschluessel`.
+- **New installation** (empty `./data`): creates `./secrets/data_key`.
+- **Existing installation with `./keys/data-key`:** the key stays where it is, byte for
+  byte; the script writes
+  `DATA_KEY_SECRET_FILE=./keys/data-key` into `.env` once. Nothing to copy, no `sudo`.
+- **Key still in `data/.datenschluessel`:** the script aborts and names
+  the command: `sudo install -m 0444 data/.datenschluessel secrets/data_key` and
+  then `sudo rm data/.datenschluessel`.
 
-**Upgrade-Reihenfolge:** `docker compose down`, `sh scripts/ops/check-image.sh`
-(ruft `setup-secrets.sh`), `docker compose up -d`. Wer direkt `docker compose up -d`
-aufruft, ohne dass die Quelle existiert, bekommt von Compose einen Fehler über die
-fehlende Secret-Datei; dann das Skript nachholen. Wer schon
-`COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in `.env` hat, kann die
-Zeile löschen; die Datei wiederholt nur noch, was `compose.yaml` sagt.
+**Upgrade order:** `docker compose down`, `sh scripts/ops/check-image.sh`
+(calls `setup-secrets.sh`), `docker compose up -d`. Whoever calls `docker compose up -d` directly
+without the source existing gets an error from Compose about the
+missing secret file; then run the script afterwards. Whoever already has
+`COMPOSE_FILE=compose.yaml:compose.data-key-secret.yaml` in `.env` can delete the
+line; the file only repeats what `compose.yaml` says.
 
-Liegt die Quelle (oder `DATA_KEY_FILE` ohne Compose) innerhalb von `data/`,
-verweigern Skript, Dienst `keys` und Server den Start, ausser
-`PROTECTION_OFF_CONFIRMED` nennt `DATA_KEY_FILE` ([Schutz abschalten](#schutz-aus)).
-Fehlt die Datei, startet der Server nicht, statt einen neuen Schlüssel anzulegen.
-Die Kopie für den Notfall (`BACKUP_KEY_TARGET`) bleibt nötig: Sie gehört getrennt
-von `data/` und von `secrets/` aufbewahrt.
+If the source (or `DATA_KEY_FILE` without Compose) lies inside `data/`,
+script, service `keys` and server refuse to start, unless
+`PROTECTION_OFF_CONFIRMED` names `DATA_KEY_FILE` ([Switching protection off](#schutz-aus)).
+If the file is missing, the server does not start instead of creating a new key.
+The emergency copy (`BACKUP_KEY_TARGET`) is still needed: keep it separate
+from `data/` and from `secrets/`.
 
 <a id="datenschluessel-wechseln"></a>
-**Wechseln** (Verdacht auf Abfluss):
+**Changing it** (suspected leak):
 
 ```bash
-sudo sh scripts/ops/rotate-data-key.sh            # alter Schlüssel → keys/data-key.old, neuer in der Secret-Datei
+sudo sh scripts/ops/rotate-data-key.sh            # old key → keys/data-key.old, a new one in the secret file
 docker compose logs jobs | grep "key rotation"
 sudo sh scripts/ops/rotate-data-key.sh finish
 ```
 
-Der Dienst `jobs` schreibt beim Start alles neu, was nur der alte Schlüssel
-öffnet. Wiederherstellungscodes des zweiten Faktors lassen sich nicht
-umrechnen: Vor `finish` erzeugt jedes Konto mit zweitem Faktor neue Codes.
-Gespeicherte Idempotenz-Antworten werden dabei verworfen.
+At start the service `jobs` rewrites everything that only the old key
+opens. Recovery codes of the second factor cannot be
+converted: before `finish` every account with a second factor creates new codes.
+Stored idempotency responses are discarded in the process.
 
 <a id="eigene-datenbankrolle"></a>
-### Datenbankrollen
+### Database roles
 
-| Rolle | Wer | Darf |
+| Role | Who | May |
 | --- | --- | --- |
-| `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
-| `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
-| `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
-| `brickinventory_system_jobs` | `jobs` (Arbeit über Konten hinweg) | Tabellenrechte wie `brickinventory_system`, aber `NOBYPASSRLS`: Zeilen fremder Konten nur über die Policy `system_jobs` auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor Migrationen |
-| `brickinventory_system_web` | `app` | ohne `BYPASSRLS` und ohne Policy: als Tabellen nur globale Einstellungen, Anmeldebremse, Verwaltungsprotokoll (lesen, anfügen) und kontolose Tabellen; Konten, Zugänge, Geräte, Haushalt, Kontoeinstellungen und Aufträge nur über die `sys_*`-Funktionen der Eigentümerin (0221–0225), Sitzungen über die von 0171, Freigaben über die von 0220 |
-| `brickinventory_system` | kein Dienst mehr; Reparaturen mit `psql`, eigene Werkzeuge | wie app, mit `BYPASSRLS` |
+| `brickinventory_migration` | service `migration` | owns database, schema, tables; applies migrations |
+| `brickinventory_app` | `app` | read and write rows, under row security; an account only with its session or token |
+| `brickinventory_jobs` | `jobs` | like app (member), plus `assert_account`: jobs on behalf of an account |
+| `brickinventory_system_jobs` | `jobs` (work across accounts) | table privileges like `brickinventory_system`, but `NOBYPASSRLS`: rows of other accounts only via the policy `system_jobs` on the tables in `jobs_tables` (`postgres/app-role.sql`) and on the copies taken before migrations |
+| `brickinventory_system_web` | `app` | without `BYPASSRLS` and without a policy: as tables only global settings, sign-in brake, administration log (read, append) and tables without accounts; accounts, access, devices, household, account settings and jobs only via the owner's `sys_*` functions (0221–0225), sessions via those of 0171, shares via those of 0220 |
+| `brickinventory_system` | no service any more; repairs with `psql`, own tools | like app, with `BYPASSRLS` |
 
-Der einmalige Dienst `db-roles` (`postgres/app-role.sh`) legt die Rollen bei
-jedem `docker compose up -d` an, setzt ihre Passwörter aus `./secrets/`
-und richtet die Rechte nach. Sicherungen laufen als Superuser,
-`scripts/ops/restore.sh` richtet danach Migrationen und Rechte erneut ein.
+The one-off service `db-roles` (`postgres/app-role.sh`) creates the roles at
+every `docker compose up -d`, sets their passwords from `./secrets/`
+and adjusts the privileges. Backups run as superuser;
+`scripts/ops/restore.sh` sets up migrations and privileges again afterwards.
 
 <a id="rechte-nach-migration"></a>
-**Rechte nach den Migrationen:** Dasselbe Skript läuft nach dem Dienst
-`migration` noch einmal als Dienst `db-grants`; erst dann starten `app` und
-`jobs`. Eine neue Datenbank entsteht aus `db/base.sql`, und dieses Abbild
-enthält keine Rechte; auch eine neue Tabelle bekommt ihre Rechte erst hier.
-Findet die Laufzeitrolle beim Start noch Lesezugriff auf `users.password_hash`,
-verweigert der Server den Start und nennt diesen Schritt.
+**Privileges after the migrations:** the same script runs once more after the service
+`migration` as the service `db-grants`; only then do `app` and
+`jobs` start. A new database is created from `db/base.sql`, and this image
+contains no privileges; a new table, too, only gets its privileges here.
+If the runtime role still finds read access to `users.password_hash` at start,
+the server refuses to start and names this step.
 
 <a id="superuser-ausnahme"></a>
-**Superuser-Ausnahme:** Als Superuser oder als Rolle, die den Zeilenschutz
-umgeht, startet der Server im Betrieb nicht (`COPY … PROGRAM` hiesse bei einer
-Lücke Codeausführung auf dem Datenbankhost; Zeilenschutz schützte nichts).
-Wer das bewusst so betreibt, hebt genau die eine Sperre auf, die er braucht;
-der Start warnt dann bei jedem Lauf:
+**Superuser exception:** as superuser or as a role that bypasses row security,
+the server does not start in production (`COPY … PROGRAM` would mean, given a
+vulnerability, code execution on the database host; row security would protect nothing).
+Whoever deliberately runs it that way lifts exactly the one ban they need;
+the start then warns on every run:
 
-| Schalter | hebt auf |
+| Switch | lifts |
 |---|---|
-| `DB_ALLOW_SUPERUSER=1` | Verbindung als Superuser |
-| `DB_ALLOW_ROW_SECURITY_BYPASS=1` | Laufzeitrolle ist Eigentümerin der Tabellen oder hat `BYPASSRLS` |
-| `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | der reine Webprozess darf `assert_account` ausführen |
-| `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | die Systemrolle des Jobs-Prozesses hat `BYPASSRLS` oder besitzt die Tabellen ([Jobs-Systemrolle](#jobs-systemrolle)) |
+| `DB_ALLOW_SUPERUSER=1` | connection as superuser |
+| `DB_ALLOW_ROW_SECURITY_BYPASS=1` | runtime role owns the tables or has `BYPASSRLS` |
+| `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | the pure web process may execute `assert_account` |
+| `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | the system role of the jobs process has `BYPASSRLS` or owns the tables ([Jobs system role](#jobs-systemrolle)) |
 
-Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
-alle drei; im Betrieb nur noch mit `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
-([Schutz abschalten](#schutz-aus)). Besser durch den Schalter ersetzen, der
-wirklich gebraucht wird.
+The former collective switch `DB_SUPERUSER_ALLOWED=1` still sets all three until 2.0.0;
+in production only with `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
+([Switching protection off](#schutz-aus)). Better replace it with the switch that is
+really needed.
 
 <a id="migrationsrolle"></a>
-**Migrationsrolle:** Nur der Dienst `migration` kennt ihr Passwort; er spielt
-beim ersten Start das Grundschema samt erstem Verwalter ein (Startpasswort in
-`docker compose logs migration` und `keys/start-password/admin.txt`), danach
-offene Migrationen, und endet. `app` und `jobs` warten auf ihn und starten
-nicht, solange Migrationen offen sind. Eine ältere Installation stellt mit
-`sh scripts/ops/separate-roles.sh` um (wiederholbar). Prüfen:
+**Migration role:** only the service `migration` knows its password; at the
+first start it applies the base schema including the first administrator (start password in
+`docker compose logs migration` and `keys/start-password/admin.txt`), afterwards
+open migrations, and ends. `app` and `jobs` wait for it and do not start
+as long as migrations are open. An older installation switches over with
+`sh scripts/ops/separate-roles.sh` (repeatable). Check:
 
 ```bash
 docker compose exec postgres psql -U brickinventory -d brickinventory -c \
@@ -355,46 +360,46 @@ docker compose exec postgres psql -U brickinventory -d brickinventory -c \
 ```
 
 <a id="systemrolle"></a>
-**Systemrolle:** Den Zeilenschutz der Kontotabellen hebt nur
-`brickinventory_system` auf (Passwort `./secrets/db_system_password`). Seit
-Dezember 2026 nutzt sie kein Dienst mehr (`jobs` nimmt die
-[Jobs-Systemrolle](#jobs-systemrolle)); `db-roles` legt sie weiter an, für
-Reparaturen mit `psql` und eigene Werkzeuge.
+**System role:** only `brickinventory_system` lifts the row security of the account tables
+(password `./secrets/db_system_password`). Since
+December 2026 no service uses it any more (`jobs` takes the
+[jobs system role](#jobs-systemrolle)); `db-roles` still creates it, for
+repairs with `psql` and own tools.
 
 <a id="systemrolle-web"></a>
-**Web-Systemrolle:** Der Dienst `app` verbindet sich für Anmeldung und
-Verwaltung als `brickinventory_system_web` (Passwort
-`./secrets/db_system_web_password`). Gutscheine, Sammlung, Kaufpreise und
-die Kopien vor Migrationen erreicht nur `jobs`; die Umschlüsselung alter Werte
-läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
-`PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD` setzen.
+**Web system role:** for sign-in and administration the service `app` connects
+as `brickinventory_system_web` (password
+`./secrets/db_system_web_password`). Vouchers, collection, purchase prices and
+the copies taken before migrations are reached only by `jobs`; the re-keying of old values
+runs only there, and `app` waits for it at start. Without Docker set
+`PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
 
 <a id="jobs-systemrolle"></a>
-**Jobs-Systemrolle:** Der Dienst `jobs` liest fremde CSV-, PDF- und Bilddateien. Für Arbeit über
-Konten hinweg (Aufräumen, Umschlüsselung, Zeitpläne, fällige Verwalter-Übernahmen) verbindet er sich
-als `brickinventory_system_jobs` (Passwort `./secrets/db_system_jobs_password`): dieselben
-Tabellenrechte wie die Systemrolle, aber ohne `BYPASSRLS`. Fremde Zeilen öffnet je Tabelle die Policy
-`system_jobs`, nur auf den Tabellen in `jobs_tables` (`postgres/app-role.sql`) und auf den Kopien vor
-Migrationen; die Anmelde-Challenges des Webprozesses, `user_sessions` und jede neue Tabelle bleiben
-zu. Ein Jobs-Prozess, dessen Systemrolle den Zeilenschutz aufhebt, startet im Betrieb nicht („The
-system role of the jobs process lifts row security“); `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` hebt das auf.
-Ohne Docker `postgres/app-role.sh` mit `DB_SYSTEM_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit
-`PGSYSTEM_USER=brickinventory_system_jobs` starten; ein Prozess mit `ROLE=both` setzt dazu
-`PGSYSTEM_WEB_USER=brickinventory_system_web`, sonst laufen auch die Systemrahmen seiner Anfragen
-unter der Jobs-Systemrolle, der die Anmelde-Challenges fehlen.
+**Jobs system role:** the service `jobs` reads foreign CSV, PDF and image files. For work across
+accounts (clean-up, re-keying, schedules, due administrator takeovers) it connects
+as `brickinventory_system_jobs` (password `./secrets/db_system_jobs_password`): the same
+table privileges as the system role, but without `BYPASSRLS`. Other accounts' rows are opened per table by the policy
+`system_jobs`, only on the tables in `jobs_tables` (`postgres/app-role.sql`) and on the copies taken before
+migrations; the web process's sign-in challenges, `user_sessions` and every new table stay
+closed. A jobs process whose system role lifts row security does not start in production (“The
+system role of the jobs process lifts row security”); `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` lifts this.
+Without Docker call `postgres/app-role.sh` with `DB_SYSTEM_JOBS_PASSWORD` and start the jobs process with
+`PGSYSTEM_USER=brickinventory_system_jobs`; a process with `ROLE=both` additionally sets
+`PGSYSTEM_WEB_USER=brickinventory_system_web`, otherwise the system frames of its requests also run
+under the jobs system role, which lacks the sign-in challenges.
 
 <a id="jobsrolle"></a>
-**Jobs-Rolle:** Seit Migration 0150 weist die Datenbank das Konto einer Anfrage
-selbst nach: Die Laufzeitrolle sieht Kontozeilen nur, wenn die Transaktion die
-Sitzungs-ID oder das Token des Kontos vorlegt (`prove_account`). Aufträge
-handeln ohne dieses Geheimnis; das darf nur `brickinventory_jobs`
-(`assert_account`, Passwort `./secrets/db_jobs_password`). Nur der Dienst
-`jobs` bekommt dieses Passwort. Ohne Docker `postgres/app-role.sh` mit
-`DB_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit `PGUSER=brickinventory_jobs`
-starten. Mit `ROLE=beides` verbindet der eine Prozess als Jobs-Rolle; damit
-dürfte auch eingeschleuster Code in seinen Anfragen jedes Konto nennen. Wer
-die Trennung will, betreibt `app` und `jobs` getrennt (`docs/SICHERHEIT.md`,
-„Codeausführung im Prozess“). Prüfen:
+**Jobs role:** since migration 0150 the database itself verifies the account of a request:
+the runtime role sees account rows only if the transaction presents the
+session ID or the token of the account (`prove_account`). Jobs
+act without this secret; only `brickinventory_jobs` may do that
+(`assert_account`, password `./secrets/db_jobs_password`). Only the service
+`jobs` gets this password. Without Docker call `postgres/app-role.sh` with
+`DB_JOBS_PASSWORD` and start the jobs process with `PGUSER=brickinventory_jobs`.
+With `ROLE=beides` the one process connects as the jobs role; injected code
+could then also name any account in its requests. Whoever
+wants the separation runs `app` and `jobs` separately (`docs/SECURITY-DESIGN.md`,
+“Code execution in the process”). Check:
 
 ```bash
 docker compose exec postgres psql -U brickinventory -d brickinventory -c \
@@ -402,492 +407,492 @@ docker compose exec postgres psql -U brickinventory -d brickinventory -c \
 ```
 
 <a id="ca-einrichten"></a>
-### Zertifikat
+### Certificate
 
-Caddy startet nur mit einer von drei Angaben:
+Caddy starts only with one of three settings:
 
-- **Eigene, auf `BRICK_HOST` beschränkte CA (empfohlen im Heimnetz):**
-  `sudo sh scripts/ops/setup-ca.sh` schreibt Wurzel und Zwischenstelle nach
-  `./caddy/ca/` und verwirft den Schlüssel der Wurzel (behalten:
-  `ROOT_KEY_TARGET=/media/usb/…`). Danach Caddy anhalten, die alte CA
-  entfernen (`sudo rm -rf caddy/data/caddy/pki/authorities/local
-  caddy/data/caddy/certificates/local`), Caddy starten, auf jedem Gerät die
-  neue Wurzel installieren und die Android-App einmal neu verknüpfen.
-- **Öffentlicher Name:** `BRICK_TLS=acme` (optional `ACME_EMAIL`) — Let's
-  Encrypt, keine Wurzel auf den Geräten.
-- **Übergang, bewusst:** `CA_WITHOUT_NAME_CONSTRAINTS=yes` — Caddys eigene CA,
-  Warnung bei jedem Start.
+- **Own CA restricted to `BRICK_HOST` (recommended in a home network):**
+  `sudo sh scripts/ops/setup-ca.sh` writes root and intermediate to
+  `./caddy/ca/` and discards the root's key (keep it:
+  `ROOT_KEY_TARGET=/media/usb/…`). Then stop Caddy, remove the old CA
+  (`sudo rm -rf caddy/data/caddy/pki/authorities/local
+  caddy/data/caddy/certificates/local`), start Caddy, install the new root on every device
+  and link the Android app once again.
+- **Public name:** `BRICK_TLS=acme` (optionally `ACME_EMAIL`) — Let's
+  Encrypt, no root on the devices.
+- **Transition, deliberate:** `CA_WITHOUT_NAME_CONSTRAINTS=yes` — Caddy's own CA,
+  warning at every start.
 
 <a id="wurzelzertifikat"></a>
-**Wurzel auf Geräte bringen:** von `https://<BRICK_HOST>/ca.crt` laden und vor
-dem Installieren den Fingerabdruck vergleichen:
+**Getting the root onto devices:** load it from `https://<BRICK_HOST>/ca.crt` and compare the fingerprint
+before installing:
 
 ```
 openssl x509 -in caddy/ca/root.crt -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
-Derselbe Wert steht in der Web-App unter Einstellungen → Sicherheit und als
-`fp` im QR-Code. Die Android-App pinnt ihn und braucht keine Installation im
-System.
+The same value is shown in the web app under Settings → Security and as
+`fp` in the QR code. The Android app pins it and needs no installation in the
+system.
 
 <a id="schluessel-behalten"></a>
-**Schlüssel behalten:** Das Caddyfile setzt `reuse_private_keys`, weil die
-Android-App unter einer öffentlichen CA den Schlüssel pinnt. Bewusst wechseln:
-Caddy anhalten, unter `caddy/data/caddy/certificates/<aussteller>/<BRICK_HOST>/`
-`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach,
-ausser der neue Schlüssel wurde vorher angekündigt (unten).
+**Keeping the key:** the Caddyfile sets `reuse_private_keys`, because the
+Android app pins the key under a public CA. To change it deliberately:
+stop Caddy, delete `.key`, `.crt` and `.json` under `caddy/data/caddy/certificates/<issuer>/<BRICK_HOST>/`,
+start Caddy; every app asks once,
+unless the new key was announced beforehand (below).
 
 <a id="schluessel-ankuendigen"></a>
-**Schlüssel ankündigen:** Wer den Schlüssel wechseln muss (certbot ohne
-`--reuse-key`, ein eigener Proxy, ein bewusster Wechsel), erzeugt den neuen
-Schlüssel vorher und trägt seinen SPKI-Fingerabdruck in `.env` ein:
+**Announcing a key:** whoever must change the key (certbot without
+`--reuse-key`, an own proxy, a deliberate change) creates the new
+key beforehand and enters its SPKI fingerprint into `.env`:
 
 ```sh
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out next.key
 openssl pkey -in next.key -pubout -outform der | openssl dgst -sha256 -binary | base64
-# TLS_NEXT_SPKI=<Ausgabe>
+# TLS_NEXT_SPKI=<output>
 ```
 
-Die App liest den Wert bei jedem API-Aufruf aus dem Kopf `X-Tls-Next-Spki`, aber
-nur über eine Verbindung mit dem alten, gepinnten Schlüssel; wer kurz das DNS
-kontrolliert, kann so nichts ankündigen. Nach ein paar Tagen, wenn alle Geräte
-einmal synchronisiert haben, das Zertifikat mit `next.key` erneuern (certbot:
-`--csr` oder `--key-path`). Die App wechselt dann ohne Frage. Was angekündigt
-ist, zeigt `/.well-known/brickinventory-next-key.json`. Ein nicht angekündigter
-Wechsel fragt weiter nach dem QR-Code.
+The app reads the value at every API call from the header `X-Tls-Next-Spki`, but
+only via a connection with the old, pinned key; whoever briefly controls the DNS
+can therefore announce nothing. After a few days, once all devices have
+synchronised once, renew the certificate with `next.key` (certbot:
+`--csr` or `--key-path`). The app then switches without asking. What is announced
+is shown by `/.well-known/brickinventory-next-key.json`. A change that was not announced
+still asks for the QR code.
 
 <a id="vorgelagerter-proxy"></a>
-### Proxy vor Caddy
+### Proxy in front of Caddy
 
-`.env` braucht `UPSTREAM_PROXY=none` (Caddy direkt erreichbar) oder die
-Adresse des Proxys davor, wie Caddy sie sieht (README.md, „Proxy vor Caddy“).
-Sonst bricht `docker compose` ab.
+`.env` needs `UPSTREAM_PROXY=none` (Caddy directly reachable) or the
+address of the proxy in front, as Caddy sees it (README.md, “Proxy in front of Caddy”).
+Otherwise `docker compose` aborts.
 
 <a id="runde-24"></a>
-`TRUST_PROXY` und `UPSTREAM_PROXY` nehmen ohne Weiteres nur einzelne
-Adressen oder Netze bis 8 Adressen (IPv4 `/29`, IPv6 `/120`); ein weiteres Netz
-braucht zusätzlich `PROXY_NETWORK_CONFIRMED=1` in `.env` (gilt für App und
-Caddy), höchstens `/16` bzw. `/64`.
+`TRUST_PROXY` and `UPSTREAM_PROXY` accept without further ado only single
+addresses or networks of up to 8 addresses (IPv4 `/29`, IPv6 `/120`); a wider network
+additionally needs `PROXY_NETWORK_CONFIRMED=1` in `.env` (applies to app and
+Caddy), at most `/16` or `/64`.
 
 <a id="backup-empfaenger"></a>
-### Sicherung
+### Backup
 
-`scripts/ops/backup.sh` sichert nur verschlüsselt an einen age-Empfänger:
+`scripts/ops/backup.sh` only backs up encrypted to an age recipient:
 
-1. Auf einem **anderen** Rechner `age-keygen -o backup-schluessel.txt`, die
-   Datei offline aufbewahren.
-2. Den öffentlichen Schlüssel (`age1…`) in `./backup-recipients.txt`
-   eintragen, einen je Zeile.
-3. `apt install age`, dann `./scripts/ops/backup.sh`.
-4. Probe: `BACKUP_AGE_IDENTITY=backup-schluessel.txt ./scripts/ops/restore.sh
+1. On a **different** computer `age-keygen -o backup-schluessel.txt`; keep the
+   file offline.
+2. Enter the public key (`age1…`) in `./backup-recipients.txt`,
+   one per line.
+3. `apt install age`, then `./scripts/ops/backup.sh`.
+4. Test: `BACKUP_AGE_IDENTITY=backup-schluessel.txt ./scripts/ops/restore.sh
    backups/db_….sql.gz.age backups/data_….tar.gz.age`.
 
-Unverschlüsselt nur mit `BACKUP_PLAINTEXT=yes`.
+Unencrypted only with `BACKUP_PLAINTEXT=yes`.
 
-Den Datenschlüssel nimmt `backup.sh` nie mit. Wer zusätzlich den ganzen
-Installationsordner sichert (rsync, NAS-Schnappschuss), schliesst `keys/` und
-`secrets/` dort aus und bewahrt den Schlüssel einmal getrennt auf (README,
-„Sicherung“); `BACKUP_KEY_TARGET` legt ihn bei jedem Lauf an einen anderen Ort.
+`backup.sh` never takes the data key along. Whoever additionally backs up the whole
+installation folder (rsync, NAS snapshot) excludes `keys/` and
+`secrets/` there and keeps the key once separately (README,
+“Backup”); `BACKUP_KEY_TARGET` puts it in a different place on every run.
 
-Nach einer vollständigen Sicherung schreibt das Skript die Zeit nach
-`data/.last-backup`; die Verwaltung (Hintergrundarbeiten → Zwischenspeicher)
-zeigt daraus „Letzte Sicherung: vor N Tagen“ und mahnt ab einer Woche.
+After a complete backup the script writes the time to
+`data/.last-backup`; the administration (Background work → Cache)
+shows “Last backup: N days ago” from it and warns from one week on.
 
 <a id="backup-vollstaendig"></a>
-Das Skript bricht ab, statt unvollständig zu sichern: Ist unter `data/` etwas
-nicht lesbar oder scheitert `tar`, endet es mit Exit 1 und entfernt das halbe
-Archiv. Es muss als root oder unter der UID von `brickinv` laufen (Cron als
-root, Beispiel im Kopf von `scripts/ops/backup.sh`).
+The script aborts instead of backing up incompletely: if something under `data/` is
+not readable or `tar` fails, it ends with exit 1 and removes the half
+archive. It must run as root or under the UID of `brickinv` (cron as
+root, example in the header of `scripts/ops/backup.sh`).
 
 <a id="heimnetz-sperre"></a>
-### Kein Weg ins Heimnetz (optional)
+### No way into the home network (optional)
 
-`postgres`, `db-roles` und `migration` hängen nur am internen Netz `db-net`;
-`keys`, `data-permissions` und `caddy-permissions` laufen ohne Netz. `app`,
-`jobs` und `caddy` brauchen das Internet; den Ausgang ins LAN sperrt eine
-Regel in `DOCKER-USER`. Das Netz von `app`, `jobs` und `caddy` ist fest
-`172.28.73.0/24`. Als root, mit der Adresse des eigenen Routers:
+`postgres`, `db-roles` and `migration` are attached only to the internal network `db-net`;
+`keys`, `data-permissions` and `caddy-permissions` run without a network. `app`,
+`jobs` and `caddy` need the internet; a rule in `DOCKER-USER` blocks the way out into the LAN.
+The network of `app`, `jobs` and `caddy` is fixed at
+`172.28.73.0/24`. As root, with the address of your own router:
 
 ```bash
 N=172.28.73.0/24 ROUTER=192.168.1.1
 iptables -N BRICK-LAN 2>/dev/null || iptables -F BRICK-LAN
-# Antworten auf Verbindungen von aussen (Caddy), Verkehr im eigenen Netz, DNS über den Router
+# Replies to connections from outside (Caddy), traffic in the own network, DNS via the router
 iptables -A BRICK-LAN -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
 iptables -A BRICK-LAN -d "$N" -j RETURN
 iptables -A BRICK-LAN -d "$ROUTER" -p udp --dport 53 -j RETURN
 iptables -A BRICK-LAN -d "$ROUTER" -p tcp --dport 53 -j RETURN
-# Alles andere in private Netze: abgewiesen
+# Everything else into private networks: rejected
 for z in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10; do
   iptables -A BRICK-LAN -d "$z" -j REJECT
 done
 iptables -C DOCKER-USER -s "$N" -j BRICK-LAN 2>/dev/null || iptables -I DOCKER-USER -s "$N" -j BRICK-LAN
 ```
 
-Ein Mailserver im LAN braucht vor der Schleife eine eigene `RETURN`-Regel.
-Nach einem Neustart sind die Regeln weg (`netfilter-persistent save`).
-Rücknahme: `iptables -D DOCKER-USER -s 172.28.73.0/24 -j BRICK-LAN`.
+A mail server in the LAN needs its own `RETURN` rule before the loop.
+After a reboot the rules are gone (`netfilter-persistent save`).
+Undo: `iptables -D DOCKER-USER -s 172.28.73.0/24 -j BRICK-LAN`.
 
 <a id="ein-web-prozess"></a>
 <a id="mehrere-web-prozesse"></a>
 <a id="eigentuemer-der-daten"></a>
-### Eigentümer der Daten
+### Owner of the data
 
-`app` und `jobs` laufen als `brickinv` mit **UID 101 und GID 102**, fest im
-Image. Frühere Images vergaben die UID beim Bauen; ein neueres Basis-Image hat
-sie von 100 auf 101 verschoben. Was der Server mit `umask 077` geschrieben hat
-(Vorschaubilder `*_thumb.jpg`, Anleitungen, Uploads), gehört dann der alten UID
-mit Modus 0600 und ist für den Server nicht lesbar: In der Finanzansicht und
-anderswo fehlten viele Bilder.
+`app` and `jobs` run as `brickinv` with **UID 101 and GID 102**, fixed in the
+image. Earlier images assigned the UID at build time; a newer base image moved
+it from 100 to 101. What the server wrote with `umask 077`
+(thumbnails `*_thumb.jpg`, instructions, uploads) then belongs to the old UID
+with mode 0600 and is not readable for the server: many images were missing in the finance view and
+elsewhere.
 
-Der Dienst `data-permissions` repariert das beim Start (`BRICKINV_CHOWN=auto`).
-Liegt `./data` auf **NFS mit `root_squash`** oder **SMB/CIFS**, darf root im
-Container den Eigentümer nicht ändern; der Start meldet dann
-`[data-permissions] WARNUNG: … Einträge gehoeren weiterhin nicht brickinv` mit dem
-Befehl für den Host. Einmal auf dem NAS bzw. dem Host ausführen und neu
-starten:
+The service `data-permissions` repairs this at start (`BRICKINV_CHOWN=auto`).
+If `./data` lies on **NFS with `root_squash`** or **SMB/CIFS**, root in the
+container may not change the owner; the start then reports
+`[data-permissions] WARNUNG: … Einträge gehoeren weiterhin nicht brickinv` with the
+command for the host. Run it once on the NAS or the host and restart:
 
 ```sh
-chown -R 101:102 /pfad/zu/brickinventory/data
+chown -R 101:102 /path/to/brickinventory/data
 docker compose up -d
 ```
 
-Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
-`BRICKINV_CHOWN=always docker compose run --rm data-permissions`, danach
-`docker compose up -d`. Bei SMB/CIFS mit fest eingestelltem Besitzer
-(`BRICKINV_CHOWN=never`) gehören in die Einhängeoptionen `uid=101,gid=102`.
+Whoever wants to force the repair (the drive allows chown):
+`BRICKINV_CHOWN=always docker compose run --rm data-permissions`, then
+`docker compose up -d`. For SMB/CIFS with a fixed owner
+(`BRICKINV_CHOWN=never`), `uid=101,gid=102` belong in the mount options.
 
 <a id="nfs-pfad"></a>
-**Netzlaufwerk: jeder Ordner im Pfad muss durchquerbar sein.** Die Dienste lesen ihre Dateien als
-`postgres` (UID 70: `db-roles`, `db-grants`), `brickinv` (UID 101: `migration`, `app`, `jobs`) und
-UID 10443 (`caddy`), nicht als root. Dafür braucht jeder Ordner vom Einhängepunkt bis zur Datei das
-Recht `x` für diese Benutzer, auch wenn die Datei selbst `777` hat. Manche NAS (beobachtet bei UniFi
-Drive im Isolated Mode) setzen die Wurzel der Freigabe auf `770` und melden die Sperre im Container
-als `Stale file handle` statt `Permission denied`; `db-roles` bricht dann mit
-`cat: can't open '/run/secrets/db_password': Stale file handle` ab. Prüfen und beheben:
+**Network drive: every folder in the path must be traversable.** The services read their files as
+`postgres` (UID 70: `db-roles`, `db-grants`), `brickinv` (UID 101: `migration`, `app`, `jobs`) and
+UID 10443 (`caddy`), not as root. For that every folder from the mount point to the file needs the
+`x` permission for these users, even if the file itself has `777`. Some NAS (observed with UniFi
+Drive in Isolated Mode) set the root of the share to `770` and report the block in the container
+as `Stale file handle` instead of `Permission denied`; `db-roles` then aborts with
+`cat: can't open '/run/secrets/db_password': Stale file handle`. Check and fix:
 
 ```sh
 sudo docker run --rm --user 70 -v "$PWD/secrets/db_password:/x:ro" alpine cat /x >/dev/null && echo ok
-ls -ld /pfad/zum/einhaengepunkt /pfad/zum/einhaengepunkt/brickinventory   # x für alle?
-sudo chmod 755 /pfad/zum/einhaengepunkt
+ls -ld /path/to/mountpoint /path/to/mountpoint/brickinventory   # x for everyone?
+sudo chmod 755 /path/to/mountpoint
 ```
 
-### Mehrere Web-Prozesse
+### Several web processes
 
-Was über Anfragen hinweg schützt, liegt in PostgreSQL: Anfragebudget, PDF-Tickets,
-Anmeldebremsen, die Sperre für unbekannte Tokens (Zähler und Sperre), die
-Kontoschranke für gleichzeitige Uploads, Gutschein-PDFs, Ereignisströme und
-Datenexporte samt der Grenze von zwei Exporten auf der ganzen Instanz
-(Advisory Locks auf einer eigenen Verbindung je Prozess, `src/http/accountLimit.ts`;
-ein abgestürzter Prozess gibt seine Plätze mit der Verbindung frei) und die belegten
-Bytes des Upload-Kontingents (an den Zeilen der Dateien, Migration 0252). Je Prozess
-bleibt dort nur die Buchung eines Uploads, der gerade geschrieben wird; was zwei Prozesse
-zusammen durchlassen, fängt die Prüfung nach dem Schreiben ab. Mehrere
-`app`-Prozesse hinter einem Lastverteiler teilen das (`docker compose up --scale
-app=2`). Je Prozess bleiben nur Warteschlangen, die dessen eigene Mittel schützen
-(Katalogseiten vor dem eigenen Verbindungspool, CDN-Abrufe des Bild-Proxys) und die
-Drossel der CSP-Berichte, die dessen Protokoll schützt; jede nennt ihren Grund in
-`REASONS` (`src/infra/processWide.ts`). Eine beendete Sitzung sieht ein anderer
-Prozess bis zu 5 s später (Sitzungsversion im Zwischenspeicher).
+What protects across requests lives in PostgreSQL: request budget, PDF tickets,
+sign-in brakes, the lock for unknown tokens (counter and lock), the
+account gate for concurrent uploads, voucher PDFs, event streams and
+data exports including the limit of two exports on the whole instance
+(advisory locks on a separate connection per process, `src/http/accountLimit.ts`;
+a crashed process releases its slots with the connection) and the occupied
+bytes of the upload quota (on the rows of the files, migration 0252). Per process
+only the booking of an upload currently being written remains there; what two processes
+let through together is caught by the check after writing. Several
+`app` processes behind a load balancer share this (`docker compose up --scale
+app=2`). Per process only queues remain that protect its own resources
+(catalogue pages in front of its own connection pool, CDN fetches of the image proxy) and the
+throttle of the CSP reports, which protects its log; each names its reason in
+`REASONS` (`src/infra/processWide.ts`). Another process sees an ended session
+up to 5 s later (session version in the cache).
 
 <a id="ausweichnamen"></a>
-## Fassungen und Ausweichwege
+## Versions and fallbacks
 
-Der Server trägt eine semantische Fassung (`version` in `package.json`, ab 1.0.0); `GET
-/api/v2/health` nennt sie als `release`, seit Dezember 2026 nur angemeldeten Verwaltern (die Seite
-„Mehr“ zeigt sie dort); die Anmeldeseite nennt keine Fassung mehr. Jeder
-Ausweichweg für eine frühere Fassung steht in `compat.json` mit der Fassung, ab der er
-entfällt (`removeAfter`), und mit dem Tag, an dem er spätestens geht (`sunset`); `npm run lint`
-schlägt fehl, sobald die Fassung oder der Tag erreicht ist. Fällt einer weg, steht er hier unter
-„Brechende Schritte“.
+The server carries a semantic version (`version` in `package.json`, from 1.0.0); `GET
+/api/v2/health` names it as `release`, since December 2026 only to signed-in administrators (the page
+“More” shows it there); the sign-in page no longer names a version. Every
+fallback for an earlier version is listed in `compat.json` with the version from which it is
+dropped (`removeAfter`) and with the day by which it goes at the latest (`sunset`); `npm run lint`
+fails as soon as the version or the day is reached. When one is dropped, it is listed here under
+“Breaking steps”.
 
-Routen und Antworten, die nur noch für veröffentlichte Clients bleiben, nennen ihren Eintrag im
-Vertrag (`legacy`). Ihre Antworten tragen `Deprecation` (RFC 9745, Tag der Markierung aus `since`)
-und `Sunset` (RFC 8594, aus `sunset`); eine Antwort, die nur eine ältere App bekommt (`appBelow`),
-trägt sie nur für diese. Heute: `GET /api/v2/catalog/bricklink` (alle Aufrufer) und
-`GET /api/v2/trash` (Apps unter `X-App-Api` 3) und `DELETE /api/v2/trash/:id` (Apps unter `X-App-Api` 4,
-die den Eintrag bis 2027-02-01 ohne Step-up löschen dürfen). Die übrigen Einträge sind Felder oder Lesewege
-ohne eigene Route; ihr Ende steht nur in `compat.json` und im OpenAPI-Vertrag (`deprecated`).
+Routes and responses that only remain for published clients name their entry in the
+contract (`legacy`). Their responses carry `Deprecation` (RFC 9745, day of marking from `since`)
+and `Sunset` (RFC 8594, from `sunset`); a response that only an older app receives (`appBelow`)
+carries them only for that app. Today: `GET /api/v2/catalog/bricklink` (all callers) and
+`GET /api/v2/trash` (apps below `X-App-Api` 3) and `DELETE /api/v2/trash/:id` (apps below `X-App-Api` 4,
+which may delete the entry without step-up until 2027-02-01). The other entries are fields or read paths
+without a route of their own; their end is only in `compat.json` and in the OpenAPI contract (`deprecated`).
 
-## Ausweichnamen und ihr Ende
+## Fallback names and their end
 
-Jede Umbenennung ins Englische (Dezember 2026) liess einen Ausweichweg für den alten
-Namen. Sie fallen gemeinsam mit der ersten Fassung ab dem **1. Januar 2028**, im
-selben Zug wie das jährliche Abschneiden alter Migrationen
-([MIGRATIONS.md](MIGRATIONS.md)). Bis dahin nennt der Start jeden benutzten alten
-Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
-2028-01-01“; Caddy: Log beim Start mit `zwischen.key`). Das Datum steht als `promisedUntil`
-in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
-sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
+Every renaming into English (December 2026) left a fallback for the old
+name. They are dropped together with the first version from **1 January 2028** on, in the
+same step as the yearly cut-off of old migrations
+([MIGRATIONS.md](MIGRATIONS.md)). Until then the start names every old
+name in use with this date (variables: server log “variable renamed … old name works until
+2028-01-01”; Caddy: log at start with `zwischen.key`). The date is stored as `promisedUntil`
+in `compat.json`; from this day `npm run lint` fails until the fallbacks are removed,
+even if no version 2.0.0 has appeared by then.
 
-| Alter Name | Neuer Name | Ausweichweg |
+| Old name | New name | Fallback |
 | --- | --- | --- |
-| Umgebungsvariablen (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — die eine Liste: `variables` von `env-renamed-variables` in `compat.json`) | englische Namen in `.env.example` | der Server liest den alten Namen, wenn der neue fehlt; `compose.yaml` und `scripts/ops` nennen genau dieselben Paare (`check-renamed-variables.js`) |
+| Environment variables (`ROLLE`, `ERFASSUNG_ZEITZONE`, … — the one list: `variables` of `env-renamed-variables` in `compat.json`) | English names in `.env.example` | the server reads the old name if the new one is missing; `compose.yaml` and `scripts/ops` name exactly the same pairs (`check-renamed-variables.js`) |
 | `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER`, `VORGELAGERTER_PROXY`, `CA_OHNE_NAMENSBESCHRAENKUNG` | `SECRETS_DIR`, `PG_DATA_DIR`, `UPSTREAM_PROXY`, `CA_WITHOUT_NAME_CONSTRAINTS` | `${NEU:-${ALT}}` in `compose.yaml` |
-| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; Volume-Schlüssel `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | Platzhalterdienste im Profil `legacy-names` ([Alte Namen](COMPOSE.md#alte-namen)) |
-| Ordner `./schluessel`, Dateien `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | Dienst `keys` benennt die Dateien um; `check-image.sh` schreibt `DATA_KEY_DIR=./schluessel`, wenn nur der alte Ordner da ist ([Schlüsselordner](#schluessel-ordner)) |
-| `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` nimmt die alten, solange `intermediate.key` fehlt |
-| Spalte `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` benennt sie einmal um |
-| Herzschlagdatei `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | der Jobs-Prozess schreibt beide |
-| CSP-Pfad `/csp-bericht` | `/csp-report` | der Server nimmt Berichte unter beiden an |
+| Services `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle`; volume key `ca-wurzel` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles`; `ca-root` | placeholder services in the profile `legacy-names` ([Old names](COMPOSE.md#alte-namen)) |
+| Folder `./schluessel`, files `datenschluessel`, `datenschluessel.alt` | `./keys`, `data-key`, `data-key.old` | the service `keys` renames the files; `check-image.sh` writes `DATA_KEY_DIR=./schluessel` if only the old folder exists ([Key folder](#schluessel-ordner)) |
+| `caddy/ca/zwischen.key`, `zwischen-kette.crt` | `intermediate.key`, `intermediate-chain.crt` | `caddy-entrypoint.sh` takes the old ones as long as `intermediate.key` is missing |
+| Column `pruefsumme` in `schema_migrations` | `checksum` | `db/migrate.ts` renames it once |
+| Heartbeat file `/tmp/brickinventory-jobs.lebt` | `/tmp/brickinventory-jobs.alive` | the jobs process writes both |
+| CSP path `/csp-bericht` | `/csp-report` | the server accepts reports under both |
 
-Der Name des Docker-Volumes `<Projekt>_ca-wurzel` und gespeicherte Werte
-([ADR 0004](../adr/0004-german-names-that-stay.md)) sind keine
-Ausweichnamen und bleiben.
+The name of the Docker volume `<project>_ca-wurzel` and stored values
+([ADR 0004](../adr/0004-german-names-that-stay.md)) are not
+fallback names and stay.
 
-## Brechende Schritte je Fassung
+<a id="brechende-schritte-je-fassung"></a>
+## Breaking steps per version
 
-Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
-eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+From migration 0050 on; one line per change that requires something by hand or
+breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
 <a id="personenbezogene-daten"></a>
-- **Adressen und Namen verschlüsselt (Dezember 2026, Migrationen 0260–0261):** E-Mail-Adressen,
-  Vor- und Nachnamen und die Angaben zum Gast einer Freigabe stehen nur noch verschlüsselt in der
-  Datenbank ([SECURITY.md](../../../SECURITY.md#personenbezogene-daten)). Der Dienst `jobs`
-  verschlüsselt den Bestand bei seinem nächsten Start, auch in den Kopien vor Migrationen; bis dahin
-  findet die Anmeldung ältere Zeilen weiter über den Klartext. Ohne Datenschlüssel ist die
-  Datenbank damit nicht mehr lesbar: Schlüssel und Backup gehören beide gesichert, getrennt
-  voneinander. Eigene Werkzeuge, die `users.email` oder `first_name` direkt lesen, sehen Chiffrat;
-  `sys_account_*`-Funktionen, die nach einer Adresse suchen, nehmen zusätzlich die Suchwerte.
-- **Abgeschaltete Schutzschichten nur bestätigt (Dezember 2026):** `COOKIE_SECURE=0`,
+- **Addresses and names encrypted (December 2026, migrations 0260–0261):** email addresses,
+  first and last names and the details of the guest of a share are stored only encrypted in the
+  database ([SECURITY.md](../../../SECURITY.md#personenbezogene-daten)). The service `jobs`
+  encrypts the existing stock at its next start, also in the copies taken before migrations; until then
+  the sign-in still finds older rows via the plain text. Without the data key the
+  database is thus no longer readable: key and backup must both be backed up, separately
+  from each other. Own tools that read `users.email` or `first_name` directly see ciphertext;
+  `sys_account_*` functions that search for an address additionally take the search values.
+- **Switched-off protective layers only when confirmed (December 2026):** `COOKIE_SECURE=0`,
   `HSTS_MAX_AGE=0`, `REQUEST_PROOF_REQUIRED_FROM=off`, `REQUIRE_SECOND_FACTOR=admins`,
-  `DB_SUPERUSER_ALLOWED=1`, eine entfernte Datenbank ohne `verify-full` und ein Datenschlüssel in
-  `data/` verweigern im Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED` sie nennt
-  ([Schutz abschalten](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` entfällt; `off` verweigert den Start.
-  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App;
-  nur veröffentlichte Apps unter `X-App-Api` 4 löschen den Einzeleintrag bis 2027-02-01 noch ohne.
-- **Datenschlüssel als Docker-Secret (Dezember 2026):** `compose.yaml` hängt ihn als Secret
-  `data_key` ein. Vor `docker compose up -d` einmal `sh scripts/ops/check-image.sh` (oder
-  `sh scripts/ops/setup-secrets.sh`): Es trägt für ein bestehendes `./keys/data-key`
-  `DATA_KEY_SECRET_FILE` in `.env` ein ([Docker-Secret](#datenschluessel-secret)).
+  `DB_SUPERUSER_ALLOWED=1`, a remote database without `verify-full` and a data key in
+  `data/` refuse to start in production until `PROTECTION_OFF_CONFIRMED` names them
+  ([Switching protection off](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` is dropped; `off` refuses the start.
+  Final deletion always requires the step-up, also the single entry in the trash and the app;
+  only published apps below `X-App-Api` 4 still delete the single entry without it until 2027-02-01.
+- **Data key as a Docker secret (December 2026):** `compose.yaml` mounts it as the secret
+  `data_key`. Before `docker compose up -d` run `sh scripts/ops/check-image.sh` once (or
+  `sh scripts/ops/setup-secrets.sh`): for an existing `./keys/data-key` it enters
+  `DATA_KEY_SECRET_FILE` into `.env` ([Docker secret](#datenschluessel-secret)).
 <a id="latest-ist-release"></a>
-- **`latest` ist das neueste Release (Dezember 2026):** Ein Bau von `main` heisst `edge` und
-  `sha-…`; `latest`, `X.Y` und `X.Y.Z` setzt erst ein Release-Etikett `vX.Y.Z` auf dasselbe,
-  schon signierte Digest (`docs/RELEASING.md`). Wer weiter jedem Bau von `main` folgen will,
-  setzt `BRICK_TAG=edge` in `.env`; wer bei einer Fassung bleiben will, `BRICK_TAG=1.1`. Die
-  Signaturprüfung von `check-image.sh` bleibt dieselbe (`docker-publish.yml` auf `main`).
+- **`latest` is the newest release (December 2026):** a build of `main` is called `edge` and
+  `sha-…`; `latest`, `X.Y` and `X.Y.Z` are only set by a release tag `vX.Y.Z` on the same,
+  already signed digest (`docs/RELEASING.md`). Whoever wants to keep following every build of `main`
+  sets `BRICK_TAG=edge` in `.env`; whoever wants to stay on a version sets `BRICK_TAG=1.1`. The
+  signature check of `check-image.sh` stays the same (`docker-publish.yml` on `main`).
 
 <a id="startpasswort-ort"></a>
-- **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
-  Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,
-  damit keine Sicherung von `data/` ein gültiges Verwalterpasswort trägt. Der Dienst `keys` legt den
-  Ordner an, `migration` hängt nur ihn beschreibbar ein und verschiebt eine alte Datei aus `data/`
-  beim nächsten Start; `backup.sh` lässt den alten Ort aus. Eine **eigene Compose-Datei** ergänzt
-  beim Migrationsdienst `- ${DATA_KEY_DIR:-./keys}/start-password:/app/keys/start-password` und die
-  Abhängigkeit von `keys`; sonst bleibt die alte Datei liegen (der Start warnt). Ohne Docker liegt
-  der Ordner unter `keys/` neben `data/`.
+- **Start password next to the data key (December 2026):** the start password of the first
+  administrator lies in `keys/start-password/admin.txt` instead of `data/admin-startpasswort.txt`,
+  so that no backup of `data/` carries a valid administrator password. The service `keys` creates the
+  folder, `migration` mounts only it writable and moves an old file out of `data/`
+  at the next start; `backup.sh` leaves out the old location. An **own Compose file** adds
+  `- ${DATA_KEY_DIR:-./keys}/start-password:/app/keys/start-password` to the migration service and the
+  dependency on `keys`; otherwise the old file stays (the start warns). Without Docker
+  the folder lies under `keys/` next to `data/`.
 <a id="datenexport-schranke"></a>
-- **Datenexport mit Schranke (Dezember 2026):** `GET /api/v2/settings/export/data` läuft je Konto
-  einmal (sonst 429) und auf der Instanz höchstens zweimal gleichzeitig (sonst 503 mit
-  `Retry-After`). Das Archiv entsteht in `data/export-tmp` und wird nach dem Senden gelöscht;
-  `backup.sh` lässt den Ordner aus.
+- **Data export with a gate (December 2026):** `GET /api/v2/settings/export/data` runs once per account
+  (otherwise 429) and at most twice at the same time on the instance (otherwise 503 with
+  `Retry-After`). The archive is created in `data/export-tmp` and deleted after sending;
+  `backup.sh` leaves out the folder.
 
 <a id="anmeldetabellen-funktionen"></a>
-- **Anmeldetabellen nur über Funktionen (Dezember 2026, Migrationen 0170–0172):** Sitzungen und
-  zweiter Faktor gehen nur noch über Funktionen; `docker compose up -d` spielt die Migrationen ein,
-  danach nimmt `db-grants` (`postgres/app-role.sh`) beiden Systemrollen die Tabellenrechte. Wer
-  ohne Docker betreibt, ruft danach `postgres/app-role.sh` auf; sonst verweigert der reine
-  Webprozess den Start („still reaches user_sessions … directly“). Tabellen mit Policies erzwingen
-  den Zeilenschutz jetzt auch für ihre Eigentümerin (`FORCE`); die Datenbank-Eigentümerin
-  (Migrationsrolle) behält ihren Weg über die Policy `database_owner`. Eigene Werkzeuge, die
-  `user_sessions` mit der Systemrolle lesen, lesen sie nur noch als Eigentümerin oder Superuser.
+- **Sign-in tables only via functions (December 2026, migrations 0170–0172):** sessions and the
+  second factor now only go through functions; `docker compose up -d` applies the migrations,
+  afterwards `db-grants` (`postgres/app-role.sh`) takes the table privileges away from both system roles. Whoever
+  runs without Docker calls `postgres/app-role.sh` afterwards; otherwise the pure
+  web process refuses to start (“still reaches user_sessions … directly”). Tables with policies now enforce
+  row security for their owner too (`FORCE`); the database owner
+  (migration role) keeps its way via the policy `database_owner`. Own tools that
+  read `user_sessions` with the system role can now only read it as the owner or superuser.
 <a id="startsperren-einzeln"></a>
-- **Datenbank-Startsperren einzeln (Dezember 2026):** `DB_SUPERUSER_ALLOWED=1` wirkt bis 2.0.0
-  weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
-  `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
+- **Database start bans one by one (December 2026):** `DB_SUPERUSER_ALLOWED=1` keeps working until 2.0.0
+  but warns; replace it with `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` or
+  `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser exception](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
-- **Anfragesignatur ab 1. Februar 2027 Pflicht (Dezember 2026):** Ohne `REQUEST_PROOF_REQUIRED_FROM`
-  gilt `2027-02-01`, auch ohne `NODE_ENV=production`: Ab dann endet jeder App-Zugang ohne
-  Geräteschlüssel zehn Minuten nach der Anmeldung (Apps seit android-v2026.12.13.1 binden ihn).
-  Die Verwaltung zeigt unter „Hintergrundarbeiten“, wie viele Zugänge noch ungebunden sind. Mit
-  `REQUEST_PROOF_REQUIRED_FROM=off` bleibt alles wie bisher (der Betrieb startet nur mit `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Schutz abschalten](#schutz-aus)), mit einem eigenen
-  Tag gilt dieser. API-Tokens für eigene Skripte (`token-create`) fallen darunter und enden
-  zudem nach `WEB_TOKEN_MAX_DAYS` (Vorgabe 30 Tage, bisher `TOKEN_MAX_DAYS`); ein bestehender
-  Token behält sein Ende.
+- **Request signing mandatory from 1 February 2027 (December 2026):** without `REQUEST_PROOF_REQUIRED_FROM`
+  `2027-02-01` applies, also without `NODE_ENV=production`: from then on every app access without a
+  device key ends ten minutes after sign-in (apps since android-v2026.12.13.1 bind it).
+  The administration shows under “Background work” how many accesses are still unbound. With
+  `REQUEST_PROOF_REQUIRED_FROM=off` everything stays as before (production starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`, [Switching protection off](#schutz-aus)); with your own
+  day, that one applies. API tokens for own scripts (`token-create`) fall under this and additionally
+  end after `WEB_TOKEN_MAX_DAYS` (default 30 days, previously `TOKEN_MAX_DAYS`); an existing
+  token keeps its end.
 <a id="jobs-systemrolle-neu"></a>
-- **Jobs-Systemrolle (Dezember 2026):** `jobs` verbindet sich für Arbeit über Konten hinweg als
-  `brickinventory_system_jobs` statt `brickinventory_system` (`NOBYPASSRLS`, Policies `system_jobs`).
-  `sh scripts/ops/check-image.sh` legt `./secrets/db_system_jobs_password` an, `docker compose up -d`
-  erledigt den Rest. Wer `compose.yaml` nicht aus dem Release nimmt oder ohne Docker betreibt: Datei
-  mit `sh scripts/ops/setup-secrets.sh` anlegen, `postgres/app-role.sh` mit `DB_SYSTEM_JOBS_PASSWORD`
-  laufen lassen und `PGSYSTEM_USER` des Jobs-Prozesses umstellen; sonst verweigert er den Start
-  ([Jobs-Systemrolle](#jobs-systemrolle)).
+- **Jobs system role (December 2026):** for work across accounts `jobs` connects as
+  `brickinventory_system_jobs` instead of `brickinventory_system` (`NOBYPASSRLS`, policies `system_jobs`).
+  `sh scripts/ops/check-image.sh` creates `./secrets/db_system_jobs_password`, `docker compose up -d`
+  does the rest. Whoever does not take `compose.yaml` from the release or runs without Docker: create the file
+  with `sh scripts/ops/setup-secrets.sh`, run `postgres/app-role.sh` with `DB_SYSTEM_JOBS_PASSWORD`
+  and switch the jobs process's `PGSYSTEM_USER`; otherwise it refuses to start
+  ([Jobs system role](#jobs-systemrolle)).
 <a id="web-systemrolle-funktionen"></a>
-- **Web-Systemrolle nur über Funktionen (Dezember 2026, Migrationen 0221–0225):** Die Policy
-  `system_web` (`USING (true)`) entfällt ganz. `docker compose up -d` spielt die Migrationen ein und
-  gibt der Web- und der Jobs-Systemrolle die neuen `sys_*`-Funktionen; danach nimmt `db-grants`
-  (`postgres/app-role.sh`) der Web-Systemrolle `users`, `user_settings`, `api_tokens*`, `passkeys`,
-  die Anmelde-Challenges, Geräte- und Anfrageschlüssel, Haushalt, `admin_takeovers`, `jobs`, die
-  Zähler `parts_version_user`/`valuation_version_user` und die Nummernspalten von `sets`, `parts`,
-  `minifigs`. Wer ohne Docker betreibt, ruft danach `postgres/app-role.sh` auf; sonst verweigert der
-  reine Webprozess den Start („still reaches … users … directly“). Eigene Werkzeuge, die mit der
-  Web-Systemrolle Konten lesen, nehmen die Funktionen oder die Eigentümerin.
+- **Web system role only via functions (December 2026, migrations 0221–0225):** the policy
+  `system_web` (`USING (true)`) is dropped entirely. `docker compose up -d` applies the migrations and
+  gives the web and jobs system roles the new `sys_*` functions; afterwards `db-grants`
+  (`postgres/app-role.sh`) takes away from the web system role `users`, `user_settings`, `api_tokens*`, `passkeys`,
+  the sign-in challenges, device and request keys, household, `admin_takeovers`, `jobs`, the
+  counters `parts_version_user`/`valuation_version_user` and the number columns of `sets`, `parts`,
+  `minifigs`. Whoever runs without Docker calls `postgres/app-role.sh` afterwards; otherwise the
+  pure web process refuses to start (“still reaches … users … directly”). Own tools that read accounts with the
+  web system role use the functions or the owner.
 <a id="web-systemrolle-ohne-bypass"></a>
-- **Web-Systemrolle ohne `BYPASSRLS` (Dezember 2026, Migration 0183):** `db-grants` setzt die Rolle
-  `NOBYPASSRLS` und legte je gewährter Tabelle mit Zeilenschutz die Policy `system_web` an (seit
-  0221–0225 keine mehr, siehe oben). Mit
-  `docker compose up -d` geschieht das von selbst (neues Datenbank-Image). Wer `postgres/app-role.sh`
-  von Hand fährt, ruft es nach den Migrationen erneut auf; sonst verweigert der Webprozess den Start
-  („the role for cross-account work is subject to row security“).
+- **Web system role without `BYPASSRLS` (December 2026, migration 0183):** `db-grants` sets the role
+  `NOBYPASSRLS` and created the policy `system_web` for every granted table with row security (since
+  0221–0225 none any more, see above). With
+  `docker compose up -d` this happens by itself (new database image). Whoever runs `postgres/app-role.sh`
+  by hand calls it again after the migrations; otherwise the web process refuses to start
+  (“the role for cross-account work is subject to row security”).
 <a id="zweiter-faktor-alle"></a>
-- **Zweiter Faktor für alle (Dezember 2026, Vorgabe):** Ohne `REQUIRE_SECOND_FACTOR` gilt jetzt
-  `all`, auch für eine bestehende `.env` ohne die Zeile: Jedes Konto ohne Code-Generator richtet
-  nach der nächsten Anmeldung zuerst einen ein. Wer es bei Verwaltern belassen will, setzt
-  `REQUIRE_SECOND_FACTOR=admins` und `PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR` ([Schutz abschalten](#schutz-aus)). Bisher (wahlweise): `REQUIRE_SECOND_FACTOR=all` in `.env`
-  lässt jedes Konto ohne Code-Generator nach der Anmeldung nur noch diesen einrichten (wie bisher
-  Verwalter); ein Konto mit „Nur Passkey“ und Passkey ist ausgenommen. Ohne die Zeile ändert sich
-  nichts. Migration 0164 (`users.passkey_only`) spielt `docker compose up -d` ein; wer ohne Docker
-  betreibt, ruft danach wie immer `postgres/app-role.sh` auf.
+- **Second factor for everyone (December 2026, default):** without `REQUIRE_SECOND_FACTOR` it is now
+  `all`, also for an existing `.env` without the line: every account without a code generator first sets one up
+  after the next sign-in. Whoever wants to keep it for administrators only sets
+  `REQUIRE_SECOND_FACTOR=admins` and `PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR` ([Switching protection off](#schutz-aus)). Previously (optional): `REQUIRE_SECOND_FACTOR=all` in `.env`
+  let every account without a code generator only set one up after sign-in (as before for
+  administrators); an account with “Passkey only” and a passkey is exempt. Without the line nothing
+  changed. Migration 0164 (`users.passkey_only`) is applied by `docker compose up -d`; whoever runs without Docker
+  calls `postgres/app-role.sh` afterwards as always.
 <a id="rolle-getrennt"></a>
-- **Kombinierter Prozess nur noch bestätigt (Dezember 2026):** Das Image gibt
-  kein `ROLE=both` mehr vor, und ein Prozess mit `ROLE=both` (oder ganz ohne
-  `ROLE`) startet im Betrieb nicht mehr, sondern meldet `[start] ROLE=both …
-  start refused`. Das mitgelieferte `compose.yaml` setzt `ROLE: web` bei `app`
-  und `ROLE: jobs` bei `jobs` und braucht nichts. Eine **eigene Compose-Datei**
-  ergänzt `ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst. Wer
-  bewusst nur einen Prozess betreibt (`npm start`, ein einzelner Container),
-  setzt `ROLE_COMBINED_CONFIRMED=1` in `.env`. `STRICT_ROLE` entfällt: die
-  Verweigerung ist jetzt die Vorgabe. `npm run dev` (`NODE_ENV=development`)
-  startet kombiniert wie bisher.
+- **Combined process only when confirmed (December 2026):** the image no longer
+  sets `ROLE=both`, and a process with `ROLE=both` (or entirely without
+  `ROLE`) no longer starts in production, but reports `[start] ROLE=both …
+  start refused`. The supplied `compose.yaml` sets `ROLE: web` for `app`
+  and `ROLE: jobs` for `jobs` and needs nothing. An **own Compose file**
+  adds `ROLE: web` to the web service and `ROLE: jobs` to the job service. Whoever
+  deliberately runs only one process (`npm start`, a single container)
+  sets `ROLE_COMBINED_CONFIRMED=1` in `.env`. `STRICT_ROLE` is dropped: the
+  refusal is now the default. `npm run dev` (`NODE_ENV=development`)
+  starts combined as before.
 <a id="caddy-startskript"></a>
-- **Caddys Startskript als Datei (Dezember 2026):** `compose.yaml` hängt
-  `caddy-entrypoint.sh` neben dem `Caddyfile` ein; `compose.yaml`,
-  `Caddyfile` und `caddy-entrypoint.sh` nur zusammen ersetzen (`git pull` tut
-  das). Eine eigene Compose-Datei mit dem früheren eingebetteten Skript läuft
-  unverändert weiter. Caddy startet erst, wenn `app` gesund ist (vorher 502).
+- **Caddy's start script as a file (December 2026):** `compose.yaml` mounts
+  `caddy-entrypoint.sh` next to the `Caddyfile`; replace `compose.yaml`,
+  `Caddyfile` and `caddy-entrypoint.sh` only together (`git pull` does
+  that). An own Compose file with the former embedded script keeps running
+  unchanged. Caddy starts only when `app` is healthy (previously 502).
 <a id="secrets-ordner"></a>
-- **Betriebsnamen englisch (Dezember 2026):** Ordner `./geheimnisse` →
-  `./secrets`, Volume-Schlüssel `ca-wurzel` → `ca-root`, Dateien der eigenen CA
-  `caddy/ca/zwischen*` → `intermediate*`. Beim Betreiber wird nichts
-  umbenannt: Gibt es nur `./geheimnisse`, trägt `sh scripts/ops/check-image.sh`
-  (wie bei jedem Update) `SECRETS_DIR=./geheimnisse` in `.env` ein, das Log
-  sagt es. Wer selbst baut und `check-image.sh` nicht aufruft, ruft einmal
-  `sh scripts/ops/setup-secrets.sh` oder setzt die Zeile selbst — sonst bricht
-  `docker compose up` mit „bind source path does not exist: …/secrets/…“ ab.
-  Liegen beide Ordner da, bricht das Skript ab, bis einer weg ist. Das
-  Docker-Volume heisst weiter `<Projekt>_ca-wurzel` (`name:` in
-  `compose.yaml`); eine CA mit `zwischen.key` signiert weiter, und
-  `setup-ca.sh` legt die alten Namen als harte Links an. Eine eigene
-  Compose-Datei mit den alten Namen läuft unverändert weiter
-  ([Alte Namen](COMPOSE.md#alte-namen)).
+- **Operating names in English (December 2026):** folder `./geheimnisse` →
+  `./secrets`, volume key `ca-wurzel` → `ca-root`, files of the own CA
+  `caddy/ca/zwischen*` → `intermediate*`. Nothing is renamed at the
+  operator's site: if there is only `./geheimnisse`, `sh scripts/ops/check-image.sh`
+  (as on every update) enters `SECRETS_DIR=./geheimnisse` into `.env`, and the log
+  says so. Whoever builds themselves and does not call `check-image.sh` calls
+  `sh scripts/ops/setup-secrets.sh` once or sets the line themselves — otherwise
+  `docker compose up` aborts with “bind source path does not exist: …/secrets/…”.
+  If both folders exist, the script aborts until one is gone. The
+  Docker volume is still called `<project>_ca-wurzel` (`name:` in
+  `compose.yaml`); a CA with `zwischen.key` keeps signing, and
+  `setup-ca.sh` creates the old names as hard links. An own
+  Compose file with the old names keeps running unchanged
+  ([Old names](COMPOSE.md#alte-namen)).
 <a id="dienste-englisch"></a>
-- **Dienste englisch benannt (Dezember 2026):** `schluessel` → `keys`,
+- **Services named in English (December 2026):** `schluessel` → `keys`,
   `daten-rechte` → `data-permissions`, `caddy-rechte` → `caddy-permissions`,
-  `db-rolle` → `db-roles`. `docker compose up -d` genügt; Daten, Ordner, Volumes
-  und `.env` bleiben. Die beendeten Container mit den alten Namen laufen nicht
-  und stören nicht; weg mit `docker rm brickinventory-schluessel
-  brickinventory-daten-rechte brickinventory-caddy-rechte brickinventory-db-rolle`. Eigene Override-Dateien und Skripte, die die alten Namen nennen,
-  laden weiter, wirken dort aber nicht mehr: auf die neuen Namen umstellen
-  ([Alte Namen](COMPOSE.md#alte-namen)).
+  `db-rolle` → `db-roles`. `docker compose up -d` is enough; data, folders, volumes
+  and `.env` stay. The stopped containers with the old names do not run
+  and do no harm; remove them with `docker rm brickinventory-schluessel
+  brickinventory-daten-rechte brickinventory-caddy-rechte brickinventory-db-rolle`. Own override files and scripts that name the old names
+  still load, but no longer take effect there: switch them to the new names
+  ([Old names](COMPOSE.md#alte-namen)).
 <a id="stichtag-0050"></a>
-- **Stichtag Migration 0050.** Eine Datenbank älter als
-  `0050-teilezaehler-nur-bestehende-konten.sql` startet nicht. Zuerst auf eine
-  Fassung vor dem Entfernen der Startstufen aktualisieren (etwa `main` bei
-  `a529cb3`), einmal starten, bis „schema up to date“ im Log steht, dann auf
-  diese. Stand: `docker compose exec postgres psql -U brickinventory -c
-  "SELECT max(name) FROM schema_migrations"`. Die Dateien 0001–0049 sind seit 1.0.0
-  in `db/base.sql` gefaltet und nicht mehr im Baum; eine Datenbank, die sie einzeln
-  eingespielt hat, startet weiter (ihre Prüfsummen stehen in `db/foldedMigrations.ts`).
-- **Migration 0105/0106:** Set-Stammdaten nur aus `rb_sets`; Geräteschlüssel nur
-  mit Android Key Attestation — alte App-Geräte koppeln neu.
-- **`./data` und Image ohne root:** ein eigener Dienst `daten-rechte` richtet
-  `./data` ein; `BRICKINV_CHOWN=never` verlangt, dass die Einhängung `brickinv`
-  gehört.
-- **Migrationsrolle getrennt** ([Migrationsrolle](#migrationsrolle)):
+- **Cut-off: migration 0050.** A database older than
+  `0050-teilezaehler-nur-bestehende-konten.sql` does not start. First update to a
+  version before the start stages were removed (for example `main` at
+  `a529cb3`), start it once until “schema up to date” is in the log, then to
+  this one. State: `docker compose exec postgres psql -U brickinventory -c
+  "SELECT max(name) FROM schema_migrations"`. Since 1.0.0 the files 0001–0049 are
+  folded into `db/base.sql` and no longer in the tree; a database that applied them one by one
+  keeps starting (their checksums are in `db/foldedMigrations.ts`).
+- **Migration 0105/0106:** set master data only from `rb_sets`; device keys only
+  with Android key attestation — old app devices pair again.
+- **`./data` and image without root:** a separate service `daten-rechte` sets up
+  `./data`; `BRICKINV_CHOWN=never` requires that the mount belongs to
+  `brickinv`.
+- **Migration role separated** ([Migration role](#migrationsrolle)):
   `sh scripts/ops/separate-roles.sh`.
-- **Caddy als signiertes Image** ([Images](#image-digest)): `CADDY_IMAGE` in `.env`.
-- **Systemrolle (0112)** und **Web-Systemrolle (0119)**: neue Passwortdateien,
-  von `check-image.sh` angelegt; wer selbst baut, ruft `setup-secrets.sh`.
-- **`UPSTREAM_PROXY` Pflicht**; Proxy-Netze nur klein oder bestätigt
+- **Caddy as a signed image** ([Images](#image-digest)): `CADDY_IMAGE` in `.env`.
+- **System role (0112)** and **web system role (0119)**: new password files,
+  created by `check-image.sh`; whoever builds themselves calls `setup-secrets.sh`.
+- **`UPSTREAM_PROXY` mandatory**; proxy networks only small or confirmed
   ([Proxy](#vorgelagerter-proxy)).
 <a id="runde-25"></a>
-- **Rechte der Laufzeitrolle (0114–0118, 0121–0123):** Passwort-Hashes,
-  Sitzungen, Schreiben in `users`, `global_settings` und Verwaltungsprotokoll nur
-  über die Systemrolle. Eigene Werkzeuge mit der Laufzeitrolle stellen um; ohne
-  Docker einmal `postgres/app-role.sh`.
-- **`brickinv` fest UID 101 / GID 102:** gehört `./data` einer anderen UID und
-  kann root im Container sie nicht ändern (NFS, SMB/CIFS), einmal auf dem Host
-  `chown -R 101:102` ([Eigentümer der Daten](#eigentuemer-der-daten)).
-- **Schema, Vertrag, Umgebungsvariablen englisch (0124, 0127):** alte
-  Variablennamen nimmt die Konfiguration noch an und meldet sie als umbenannt.
-- **API v1 entfernt (0143):** nur noch `/api/v2`; eigene Skripte und
-  Caddyfile-Regeln umstellen. Server und App zusammen aktualisieren.
-- **Step-up:** E-Mail, Passwort, zweiter Faktor und Konto löschen verlangen
-  einen frischen Beweis; ältere Apps bekommen 400.
-- **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`, `preload` nur mit
-  `HSTS_PRELOAD=1` (empfohlen für eine öffentliche eigene Domain, verlangt beide).
+- **Privileges of the runtime role (0114–0118, 0121–0123):** password hashes,
+  sessions, writing into `users`, `global_settings` and the administration log only
+  via the system role. Own tools with the runtime role switch over; without
+  Docker run `postgres/app-role.sh` once.
+- **`brickinv` fixed at UID 101 / GID 102:** if `./data` belongs to another UID and
+  root in the container cannot change it (NFS, SMB/CIFS), run
+  `chown -R 101:102` once on the host ([Owner of the data](#eigentuemer-der-daten)).
+- **Schema, contract, environment variables in English (0124, 0127):** the configuration still accepts old
+  variable names and reports them as renamed.
+- **API v1 removed (0143):** only `/api/v2`; switch own scripts and
+  Caddyfile rules over. Update server and app together.
+- **Step-up:** email, password, second factor and account deletion require
+  a fresh proof; older apps receive 400.
+- **HSTS:** `includeSubDomains` only with `HSTS_INCLUDE_SUBDOMAINS=1`, `preload` only with
+  `HSTS_PRELOAD=1` (recommended for a public own domain, requires both).
 <a id="englische-namen"></a>
-- **Alle Einstellungen in `.env`, englische Namen:** `compose.yaml` reicht jede
-  Einstellung aus `.env` an die Dienste weiter (vollständige Liste in
-  `.env.example`), auch die Ordner: `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
-  `DATA_KEY_DIR`, `CADDY_DIR`. Wer `compose.yaml` bisher für Pfade oder
-  Einstellungen angepasst hat, trägt sie jetzt in `.env` ein und nimmt
-  `compose.yaml` unverändert. **`compose.yaml` und `Caddyfile` nur zusammen
-  ersetzen** (`git pull` tut das): Caddy liest jetzt `UPSTREAM_PROXY`,
-  `BRICK_TLS_ISSUER`, `BRICK_TLS_OPTIONS` und `BRICK_OWN_CA`. Neue Namen, die
-  alten gelten weiter: `UPSTREAM_PROXY` (`VORGELAGERTER_PROXY`, Wert `none`
-  statt `keiner`), `CA_WITHOUT_NAME_CONSTRAINTS=yes` (`CA_OHNE_NAMENSBESCHRAENKUNG=ja`),
+- **All settings in `.env`, English names:** `compose.yaml` passes every
+  setting from `.env` on to the services (complete list in
+  `.env.example`), the folders too: `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
+  `DATA_KEY_DIR`, `CADDY_DIR`. Whoever has adjusted `compose.yaml` for paths or
+  settings so far now enters them in `.env` and takes
+  `compose.yaml` unchanged. **Replace `compose.yaml` and `Caddyfile` only together**
+  (`git pull` does that): Caddy now reads `UPSTREAM_PROXY`,
+  `BRICK_TLS_ISSUER`, `BRICK_TLS_OPTIONS` and `BRICK_OWN_CA`. New names, the
+  old ones remain valid: `UPSTREAM_PROXY` (`VORGELAGERTER_PROXY`, value `none`
+  instead of `keiner`), `CA_WITHOUT_NAME_CONSTRAINTS=yes` (`CA_OHNE_NAMENSBESCHRAENKUNG=ja`),
   `BRICK_TLS=internal` (`intern`), `SECRETS_DIR` (`GEHEIMNIS_ORDNER`),
-  `PG_DATA_DIR` (`PGDATEN_ORDNER`), `ENV_FILE` (`ENV_DATEI`), für die Skripte
+  `PG_DATA_DIR` (`PGDATEN_ORDNER`), `ENV_FILE` (`ENV_DATEI`), for the scripts
   `BACKUP_AGE_RECIPIENTS(_FILE)`, `BACKUP_PLAINTEXT=yes`, `BACKUP_AGE_IDENTITY`,
-  `./backup-recipients.txt`, `CA_DIR`, `ROOT_KEY_TARGET`, `RENEW=1`. Die
-  Skripte lesen ihre Einstellungen jetzt auch aus `.env`. Ein `APP_DATA_DIR`,
-  das nicht `data` heisst, braucht für Sicherung und Wiederherstellung GNU tar;
-  das Archiv enthält weiterhin `data/`, alte Sicherungen bleiben einspielbar.
-  Neu für einen eigenen Proxy statt Caddy: `CADDY_ENABLED=0`,
-  `BRICK_NETWORK_NAME`, `BRICK_SUBNET`, `PROXY_IP` (README.md, „Eigener Proxy
-  statt Caddy“). `UPSTREAM_PROXY` prüft jetzt Caddys Startskript statt
-  `docker compose`: Fehlt es, startet Caddy nicht und sagt im Log, was fehlt.
-- **Diese Fassung:**
-  - **Mail bei Anmeldung von einem neuen Gerät (0151):** Die Datenbank legt für
-    jede neue Browser-Sitzung und jedes neue App-Token eine Meldung an; der Dienst
-    `jobs` schickt sie (Auftrag `sign_in_notices`, alle zwei Minuten). Nichts zu
-    tun mit Docker: `db-grants` vergibt die Rechte nach der Migration. Ohne Docker
-    `postgres/app-role.sh` nach der Migration ausführen. Bestehende Konten gelten
-    als schon angemeldet: Die erste Anmeldung jedes Browsers nach dem Update meldet
-    eine Mail (danach kennt die Datenbank sein Geräte-Cookie). Ohne Mailserver steht
-    die Meldung im Verwaltungsprotokoll (`new_device_unmailed`). Eigene Werkzeuge,
-    die als Laufzeit- oder Systemrolle `known_devices` oder `sign_in_notices`
-    schreiben wollen, dürfen das nicht; ein ersetztes Token lässt sich nicht mehr
-    zurückverlängern. Prüfen:
+  `./backup-recipients.txt`, `CA_DIR`, `ROOT_KEY_TARGET`, `RENEW=1`. The
+  scripts now also read their settings from `.env`. An `APP_DATA_DIR`
+  not named `data` needs GNU tar for backup and restore;
+  the archive still contains `data/`, and old backups can still be restored.
+  New for an own proxy instead of Caddy: `CADDY_ENABLED=0`,
+  `BRICK_NETWORK_NAME`, `BRICK_SUBNET`, `PROXY_IP` (README.md, “Own proxy
+  instead of Caddy”). `UPSTREAM_PROXY` is now checked by Caddy's start script instead of
+  `docker compose`: if it is missing, Caddy does not start and says in the log what is missing.
+- **This version:**
+  - **Mail on sign-in from a new device (0151):** the database creates a notice for
+    every new browser session and every new app token; the service
+    `jobs` sends it (job `sign_in_notices`, every two minutes). Nothing to
+    do with Docker: `db-grants` grants the privileges after the migration. Without Docker
+    run `postgres/app-role.sh` after the migration. Existing accounts count
+    as already signed in: the first sign-in of every browser after the update sends
+    a mail (afterwards the database knows its device cookie). Without a mail server
+    the notice is in the administration log (`new_device_unmailed`). Own tools
+    that want to write `known_devices` or `sign_in_notices` as the runtime or system role
+    may not do so; a replaced token can no longer be extended
+    backwards. Check:
 
     ```bash
     docker compose exec postgres psql -U brickinventory -d brickinventory -c \
       "SELECT r, has_table_privilege(r, 'sign_in_notices', 'DELETE') AS loeschen, has_function_privilege(r, 'confirm_known_device(text,text)', 'EXECUTE') AS geraet FROM unnest(ARRAY['brickinventory_app', 'brickinventory_system_web', 'brickinventory_system']) r"
     ```
 
-    Erwartet: `loeschen` überall `f`, `geraet` nur bei den beiden Systemrollen `t`.
-  - **Datenbank weist das Konto nach (0150), neue Jobs-Rolle**
-    ([Jobs-Rolle](#jobsrolle)): Vor dem Update `sh scripts/ops/check-image.sh`
-    (legt `./secrets/db_jobs_password` an; wer selbst baut:
-    `sh scripts/ops/setup-secrets.sh`), dann `docker compose up -d`. Wer
-    `compose.yaml` angepasst hat, übernimmt für `postgres` und `db-rolle`
-    `DB_JOBS_PASSWORD_FILE` samt Secret `db_jobs_password` und für `jobs`
-    `PGUSER: brickinventory_jobs` mit `PGPASSWORD_FILE:
-    /run/secrets/db_jobs_password`; sonst startet `jobs` nicht. Ohne Docker:
-    `postgres/app-role.sh` mit `DB_JOBS_PASSWORD`, Jobs-Prozess als
-    `brickinventory_jobs`. Eigene Werkzeuge, die als Laufzeitrolle
-    `set_config('app.account', …)` setzen, sehen keine Kontozeilen mehr; sie
-    nehmen die Systemrolle oder die Eigentümerin. Die Laufzeitrolle
-    `brickinventory_app` legt keine temporären Tabellen mehr an.
-  - **Eigenes PostgreSQL-Image** ([PostgreSQL-Image](#postgres-image)):
-    `compose.yaml` verlangt `POSTGRES_IMAGE` und startet ohne nicht. Einmal
-    `sh scripts/ops/check-image.sh` ausführen, dann `docker compose up -d`. Der
-    Daten-Ordner `./pgdata18` bleibt; die Einhängung von
-    `./postgres/app-role.sh` entfällt, das Skript kommt aus dem Image. Wer
-    `compose.yaml` angepasst hat, übernimmt `POSTGRES_IMAGE`, `build:` und den
-    neuen Dienst `db-grants`. Selbst gebaut: `POSTGRES_IMAGE=brickinventory-postgres:lokal`.
-  - **Rechte nach den Migrationen** ([db-grants](#rechte-nach-migration)): Ohne
-    Docker `postgres/app-role.sh` nach `node dist/startup/migrate.js` noch einmal
-    ausführen, sonst startet die App nicht. Eigene Werkzeuge mit der
-    Laufzeitrolle lesen `email_revert_*` in `users` nicht mehr (wie seit 0140
-    vorgesehen; das Skript gab die Spalten bisher bei jedem Lauf zurück).
-  - Die JSON-Protokollzeile heisst jetzt `time`, `level`, `message`, `pid`,
-    `rid`, `context` (bisher `zeit`, `stufe`, `kontext`). Log-Werkzeuge und
-    Filter, die die alten Schlüssel lesen, umstellen.
-  - Der Server hält `Idempotency-Key`s 72 statt 24 Stunden, länger als die
-    App wiederholt (`shared/idempotency.json`). Nichts zu tun.
-  - **Datenschlüssel in `./keys/data-key`** statt `./schluessel/datenschluessel`
-    ([Schlüsselordner](#schluessel-ordner)): vor dem Start `mv schluessel keys`
-    oder `DATA_KEY_DIR=./schluessel` in `.env`. Ein eigenes compose-File mit
-    `/app/schluessel` und ausdrücklichem `DATA_KEY_FILE` läuft unverändert.
+    Expected: `loeschen` (delete) `f` everywhere, `geraet` (device) `t` only for the two system roles.
+  - **The database verifies the account (0150), new jobs role**
+    ([Jobs role](#jobsrolle)): before the update run `sh scripts/ops/check-image.sh`
+    (creates `./secrets/db_jobs_password`; whoever builds themselves:
+    `sh scripts/ops/setup-secrets.sh`), then `docker compose up -d`. Whoever has
+    adjusted `compose.yaml` takes over for `postgres` and `db-rolle`
+    `DB_JOBS_PASSWORD_FILE` including the secret `db_jobs_password` and for `jobs`
+    `PGUSER: brickinventory_jobs` with `PGPASSWORD_FILE:
+    /run/secrets/db_jobs_password`; otherwise `jobs` does not start. Without Docker:
+    `postgres/app-role.sh` with `DB_JOBS_PASSWORD`, the jobs process as
+    `brickinventory_jobs`. Own tools that set `set_config('app.account', …)` as the runtime role
+    no longer see account rows; they
+    use the system role or the owner. The runtime role
+    `brickinventory_app` no longer creates temporary tables.
+  - **Own PostgreSQL image** ([PostgreSQL image](#postgres-image)):
+    `compose.yaml` requires `POSTGRES_IMAGE` and does not start without it. Run
+    `sh scripts/ops/check-image.sh` once, then `docker compose up -d`. The
+    data folder `./pgdata18` stays; the mount of
+    `./postgres/app-role.sh` is dropped, the script comes from the image. Whoever has
+    adjusted `compose.yaml` takes over `POSTGRES_IMAGE`, `build:` and the
+    new service `db-grants`. Built yourself: `POSTGRES_IMAGE=brickinventory-postgres:lokal`.
+  - **Privileges after the migrations** ([db-grants](#rechte-nach-migration)): without
+    Docker run `postgres/app-role.sh` once more after `node dist/startup/migrate.js`,
+    otherwise the app does not start. Own tools with the
+    runtime role no longer read `email_revert_*` in `users` (as intended since 0140;
+    the script used to give the columns back on every run).
+  - The JSON log line now uses `time`, `level`, `message`, `pid`,
+    `rid`, `context` (previously `zeit`, `stufe`, `kontext`). Switch log tools and
+    filters that read the old keys.
+  - The server keeps `Idempotency-Key`s for 72 instead of 24 hours, longer than the
+    app retries (`shared/idempotency.json`). Nothing to do.
+  - **Data key in `./keys/data-key`** instead of `./schluessel/datenschluessel`
+    ([Key folder](#schluessel-ordner)): before the start `mv schluessel keys`
+    or `DATA_KEY_DIR=./schluessel` in `.env`. An own compose file with
+    `/app/schluessel` and an explicit `DATA_KEY_FILE` keeps running unchanged.

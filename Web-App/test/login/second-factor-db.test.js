@@ -19,7 +19,7 @@
  *   K  (30.11.2026) requireStepUp() removed from /second-factor/disable → red:
  *      “switching off without the code” (200 instead of 400)
  * Setting up (password), switching off and new recovery codes (code) take the step-up
- * proof (docs/SICHERHEIT.md, step-up-db); the login itself still asks for the code.
+ * proof (docs/SECURITY-DESIGN.md, step-up-db); the login itself still asks for the code.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

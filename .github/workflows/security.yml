@@ -1,7 +1,7 @@
 # Security checks: CodeQL (web and app), Trivy (dependencies, own images, the images from
 # compose.yaml, the app's dependencies), OSV-Scanner over the lock files, a ZAP baseline and a signed-in ZAP API run against a
 # server started here and zizmor on the workflows. Each its own job: a finding in one should not hide the others.
-# Threat model: docs/SICHERHEIT.md. `npm audit --omit=dev` runs in web-ci.yml.
+# Threat model: docs/SECURITY-DESIGN.md. `npm audit --omit=dev` runs in web-ci.yml.
 name: Sicherheit
 
 on:

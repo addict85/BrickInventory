@@ -11,7 +11,7 @@ case "${UPSTREAM_PROXY:-}" in
   none | keiner) export UPSTREAM_PROXY= ;;
   "" | *[!0-9A-Fa-f.:/\ ]*)
     echo "[caddy] ERROR: set UPSTREAM_PROXY in .env: none (Caddy reached directly) or the address(es) of the proxy in front." >&2
-    echo "[caddy]   Without it all clients behind Nginx Proxy Manager or the like share one address (README.md, section 'Proxy vor Caddy')." >&2
+    echo "[caddy]   Without it all clients behind Nginx Proxy Manager or the like share one address (README.md, section 'Proxy in front of Caddy')." >&2
     exit 1 ;;
 esac
 # A wide network would believe every device in it its address, and the per-address throttles would run empty. The same

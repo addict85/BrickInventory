@@ -94,5 +94,5 @@ commit.
 - AI-assisted commits carry a `Co-Authored-By:` trailer and go through a reviewed pull request
   ([GOVERNANCE.md](../GOVERNANCE.md#ai-generated-code)).
 - Security decisions and accepted residual risks are documented in
-  [`docs/SICHERHEIT.md`](SICHERHEIT.md) in the same pull request.
+  [`docs/SECURITY-DESIGN.md`](SECURITY-DESIGN.md) in the same pull request.
 - Merges to `main` are done by a maintainer.

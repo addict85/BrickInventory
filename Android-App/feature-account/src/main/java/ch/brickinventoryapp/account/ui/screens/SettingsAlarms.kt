@@ -266,7 +266,7 @@ private fun AlarmThresholdField(
 
 /**
  * "Create price alert" as in the web app: set number, condition, direction and threshold. Never locked for what
- * is missing (INVARIANTEN.md, „Bedienung“): each field says it when left, and „Create“ moves the focus there.
+ * is missing (INVARIANTS.md, “Interaction”): each field says it when left, and „Create“ moves the focus there.
  */
 @Composable
 private fun AlarmCreate(actions: SettingsActions) {

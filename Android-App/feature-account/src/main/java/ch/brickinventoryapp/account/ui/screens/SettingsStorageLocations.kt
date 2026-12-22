@@ -196,7 +196,7 @@ private fun LocationNameDialog(
     onCancel: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(start) }
-    // Never locked for an empty name: the field says it and takes the focus (INVARIANTEN.md, „Bedienung“).
+    // Never locked for an empty name: the field says it and takes the focus (INVARIANTS.md, “Interaction”).
     val checks = rememberFormChecks()
     val nameField = checks.required(name.isBlank(), stringResource(R.string.storage_name_missing))
     AddDialog(

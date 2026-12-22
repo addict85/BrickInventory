@@ -122,7 +122,7 @@ services:
 
   # ── Database roles ──────────────────────────────────────────────────────────────
   # Creates or adjusts the roles on every `up`, before the migrations, and ends. Which
-  # role may do what: docs/ops/COMPOSE.md, „Datenbankrollen“.
+  # role may do what: docs/ops/COMPOSE.md, “Database roles”.
   db-roles: &db-role
     # The same image as postgres (see there).
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -153,7 +153,7 @@ services:
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
       DB_SYSTEM_JOBS_PASSWORD_FILE: /run/secrets/db_system_jobs_password
       DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
-      # Read role brickinventory_lesen (psql, README “Datenbank ansehen”); an empty file = role without login.
+      # Read role brickinventory_lesen (psql, README “Looking at the database”); an empty file = role without login.
       PGWEB_DB_PASSWORD_FILE: /run/secrets/pgweb_db_password
     secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_system_jobs_password, db_jobs_password, pgweb_db_password]
     networks:
@@ -171,7 +171,7 @@ services:
   # ── Data key and key folder ─────────────────────────────────────────────────────
   # The data key comes as Docker secret data_key (below; scripts/ops/setup-secrets.sh creates it), so
   # it is in no volume. This service prepares ./keys (start password, the previous key of a rotation)
-  # and ends; app and jobs see that folder read-only (docs/ops/COMPOSE.md, „Datenschlüssel“).
+  # and ends; app and jobs see that folder read-only (docs/ops/UPGRADE.md#datenschluessel-secret).
   keys:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -204,7 +204,7 @@ services:
 
   # ── Rights on ./data ────────────────────────────────────────────────────────────
   # Hands ./data to brickinv on every `up` and ends, so app and jobs never run as root.
-  # Root sees only ./data and no network (docs/ops/COMPOSE.md, „Einmal-Dienste“).
+  # Root sees only ./data and no network (docs/ops/COMPOSE.md, “One-off services”).
   data-permissions:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -325,7 +325,7 @@ services:
     # No published port: from outside only through Caddy (HTTPS).
     # A deliberate plain-text exception for trying it out: uncomment the two lines,
     # set COOKIE_SECURE=0 and APP_BASE_URL=http://… in .env
-    # (README.md, “Ohne HTTPS”). Passwords then cross the LAN readable.
+    # (README.md, “Without HTTPS”). Passwords then cross the LAN readable.
     # ports:
     #   - "${APP_BIND:-127.0.0.1}:3000:3000"
     volumes:
@@ -480,7 +480,7 @@ services:
       - db-net
 
   # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
-  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, „Caddy“.
+  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, “Caddy”.
   # caddy-permissions hands Caddy (10443:10443) its folders on every `up` and ends.
   caddy-permissions:
     # The same Caddy image as caddy (see there): the official one would bring a
@@ -593,7 +593,7 @@ services:
   # ── Names from before the English rename ───────────────────────────────────────
   # Only so that an own override file that still names them loads; they never start
   # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
-  # and db-roles now (docs/ops/COMPOSE.md, „Alte Namen“).
+  # and db-roles now (docs/ops/COMPOSE.md, “Old names”).
   schluessel: &legacy-name
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     profiles: [legacy-names]
@@ -613,7 +613,7 @@ volumes:
   # Docker volume that existing installations have under the old key; without it Compose
   # would create a second, empty volume and leave the old one orphaned. The old key, whose
   # default name is that same volume, stays for own override files that still mount it
-  # (docs/ops/COMPOSE.md, „Alte Namen“).
+  # (docs/ops/COMPOSE.md, “Old names”).
   ca-root:
     name: ${COMPOSE_PROJECT_NAME}_ca-wurzel
   ca-wurzel:

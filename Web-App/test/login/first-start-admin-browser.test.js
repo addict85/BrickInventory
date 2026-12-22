@@ -2,7 +2,7 @@
  * An administrator's first start: the profile saves without a dialog; the mandatory change
  * asks in its mask only for the new password, and neither it nor the forced “set up” opens the
  * step-up dialog — the fresh login and then the change are the proof for exactly these steps
- * (docs/SICHERHEIT.md, onboarding-step-up-db). The code field submits with the Enter key, the
+ * (docs/SECURITY-DESIGN.md, onboarding-step-up-db). The code field submits with the Enter key, the
  * QR image has a name and a wrong code stands at the field instead of as a toast.
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):

@@ -1,6 +1,6 @@
 /** Revealing a voucher (PIN, PDF, export) needs a proof once, then stays open for a window: card numbers
  * with PIN are cash, so a stolen cookie or keyless app token alone must not read them, yet asking at
- * every card would train people to type their password into any dialog (docs/SICHERHEIT.md "Gutscheine"). */
+ * every card would train people to type their password into any dialog (docs/SECURITY-DESIGN.md, "Sign-in and session"). */
 import type { Request, Response } from 'express';
 import { familyFrom, RELEASE_AT_MOST_S, RELEASE_IDLE_S } from '../../devices';
 import { DomainError } from '../../infra/errorTexts';

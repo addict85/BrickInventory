@@ -1,5 +1,7 @@
 # Invarianten — bitte vor Änderungen lesen
 
+*Deutsch · [English](INVARIANTS.md)*
+
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
 (`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).

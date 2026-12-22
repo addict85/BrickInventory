@@ -1,6 +1,6 @@
 /**
  * The profile and the own password save without asking for the current password:
- * a login is enough (docs/SICHERHEIT.md). One request, no dialog, no field
+ * a login is enough (docs/SECURITY-DESIGN.md). One request, no dialog, no field
  * „Aktuelles Passwort“.
  *
  * Counter-checks (measured 26.11.2026, each on its own, bundle rebuilt):

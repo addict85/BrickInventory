@@ -1,38 +1,40 @@
-# Metriken und Beobachtbarkeit
+# Metrics and observability
 
-`app` liefert unter `/metrics` das Textformat von Prometheus (`src/infra/metrics.ts`,
-ohne Fremdbibliothek); `jobs` öffnet mit `METRICS_PORT` nur diesen Pfad. Zugriff:
-ohne `METRICS_TOKEN` nur vom selben Rechner ohne Proxy, mit Token nur mit
-`Authorization: Bearer <Token>` (README.md, „Betrieb“).
+*[Deutsch](METRICS.de.md) · English*
 
-| Name | Art | Labels | Bedeutung |
+`app` serves the Prometheus text format under `/metrics` (`src/infra/metrics.ts`,
+without a third-party library); with `METRICS_PORT`, `jobs` opens only this path. Access:
+without `METRICS_TOKEN` only from the same machine without a proxy, with a token only with
+`Authorization: Bearer <token>` (README.md, “Metrics and log”).
+
+| Name | Type | Labels | Meaning |
 |---|---|---|---|
-| `http_requests_total` | counter | `method`, `route`, `status` | HTTP-Antworten je Routenmuster (nie der rohe Pfad) |
-| `http_request_duration_seconds` | histogram | `method`, `route` | Zeit bis zum letzten Byte |
-| `external_requests_total` | counter | `host`, `outcome` | Abrufe bei Rebrickable, BrickLink, Brickset, EZB …; ein fremder Host heisst `other` |
-| `external_request_duration_seconds` | histogram | `host` | Zeit bis zum Antwortkopf |
-| `jobs_runs_total` | counter | `type`, `result` | beendete Auftragsläufe |
-| `job_duration_seconds` | histogram | `type`, `result` | Dauer eines Auftragslaufs |
-| `jobs_queue` | gauge | `type`, `status` | Aufträge in der Tabelle, beim Abruf gelesen |
-| `jobs_heartbeat_age_seconds` | gauge | — | Alter des Lebenszeichens des Auftragsprozesses; fehlt ohne eines |
-| `db_pool_connections` | gauge | `pool`, `state` | Verbindungen je Pool (`total`, `idle`, `waiting`) |
-| `contract_responses_sampled_total` | counter | — | Antworten, die im Betrieb stichprobenweise gegen den API-Vertrag geprüft wurden (`CONTRACT_SAMPLE_PERCENT`, Vorgabe 1 %) |
-| `contract_response_mismatch_total` | counter | `route` | geprüfte Antworten, die vom Vertrag abweichen; die Antwort ging unverändert hinaus, das Log nennt die Abweichung höchstens alle 10 Minuten je Route |
-| `app_logs_dropped_total` | counter | `reason` | Logzeilen, die nicht in `app_logs` kamen: `buffer_full` (Datenbank zu langsam, mehr als 2000 warten), `write_failed` (INSERT gescheitert); auf stdout stehen sie trotzdem |
+| `http_requests_total` | counter | `method`, `route`, `status` | HTTP responses per route pattern (never the raw path) |
+| `http_request_duration_seconds` | histogram | `method`, `route` | time to the last byte |
+| `external_requests_total` | counter | `host`, `outcome` | requests to Rebrickable, BrickLink, Brickset, ECB …; a foreign host is called `other` |
+| `external_request_duration_seconds` | histogram | `host` | time to the response header |
+| `jobs_runs_total` | counter | `type`, `result` | finished job runs |
+| `job_duration_seconds` | histogram | `type`, `result` | duration of a job run |
+| `jobs_queue` | gauge | `type`, `status` | jobs in the table, read at the scrape |
+| `jobs_heartbeat_age_seconds` | gauge | — | age of the job process's sign of life; missing without one |
+| `db_pool_connections` | gauge | `pool`, `state` | connections per pool (`total`, `idle`, `waiting`) |
+| `contract_responses_sampled_total` | counter | — | responses checked by sampling against the API contract in production (`CONTRACT_SAMPLE_PERCENT`, default 1 %) |
+| `contract_response_mismatch_total` | counter | `route` | checked responses that deviate from the contract; the response went out unchanged, the log names the deviation at most every 10 minutes per route |
+| `app_logs_dropped_total` | counter | `reason` | log lines that did not get into `app_logs`: `buffer_full` (database too slow, more than 2000 waiting), `write_failed` (INSERT failed); they are on stdout nevertheless |
 
-`test/ops/metrics-db.test.js` hält die Tabelle mit dem Code zusammen: Jede Familie, die
-ein Lauf erzeugt, muss hier stehen.
+`test/ops/metrics-db.test.js` keeps the table together with the code: every family that
+a run produces must be listed here.
 
-## Protokoll und Anfragekennung
+## Log and request identifier
 
-Eine JSON-Zeile je Meldung (`time`, `level`, `message`, `pid`, `rid`, `context`) auf
-stdout/stderr, daneben in `app_logs`. `rid` ist die Kennung der Anfrage (`X-Request-Id`
-von Caddy oder eine eigene), auch in jeder Fehlerantwort als `request_id`. Damit lassen
-sich Protokollzeile, Antwort und Metrik einer Anfrage zusammenführen.
+One JSON line per message (`time`, `level`, `message`, `pid`, `rid`, `context`) on
+stdout/stderr, in addition in `app_logs`. `rid` is the identifier of the request (`X-Request-Id`
+from Caddy or an own one), also in every error response as `request_id`. This lets you
+join the log line, response and metric of a request.
 
-## Kein OpenTelemetry
+## No OpenTelemetry
 
-Bewusst ohne OpenTelemetry-SDK: Es brächte ein Dutzend Pakete für Spuren über einen
-einzigen Dienst und eine Datenbank. Prometheus liest `/metrics` direkt; wer OTLP braucht,
-lässt den OpenTelemetry Collector mit dem Prometheus-Empfänger `/metrics` abfragen —
-ohne Änderung an der App.
+Deliberately without the OpenTelemetry SDK: it would bring a dozen packages for traces across a
+single service and a database. Prometheus reads `/metrics` directly; whoever needs OTLP
+lets the OpenTelemetry Collector with the Prometheus receiver scrape `/metrics` —
+without a change to the app.

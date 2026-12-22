@@ -1,37 +1,39 @@
-# Glossar der Oberfläche
+# Glossary of the user interface
 
-Welches Wort beide Apps für welchen Begriff zeigen. Wer einen Oberflächentext schreibt
-(`Web-App/public/locales/*.js`, `Android-App/core-resources/src/main/res/values*/strings.xml`),
-nimmt das Wort aus dieser Tabelle; das Glossar des Codes (englische Bezeichner) steht in
+*[Deutsch](ui-glossary.de.md) · English*
+
+Which word both apps show for which term. Whoever writes a user-facing text
+(`Web-App/public/locales/*.js`, `Android-App/core-resources/src/main/res/values*/strings.xml`)
+takes the word from this table; the glossary of the code (English identifiers) is in
 `Web-App/docs/glossary.md`.
 
-| Begriff | Deutsch | English | Français | Italiano | Bedeutung |
+| Term | Deutsch | English | Français | Italiano | Meaning |
 |---|---|---|---|---|---|
-| Marktpreis | Marktpreis | market price | prix du marché | prezzo di mercato | Preis **eines Stücks** auf BrickLink (Neu oder Gebraucht). Steht bei mehr als einem Exemplar mit „je Stück“. |
-| Marktwert | Marktwert | market value | valeur marchande | valore di mercato | **Summe** der Marktpreise über alle Exemplare (Finanzen, Sammlung, Widget). Nie „Wert“ allein. |
-| Kaufpreis | Kaufpreis | purchase price | prix d’achat | prezzo d’acquisto | Was ein Exemplar gekostet hat; je Kauf eine Zeile. |
-| Gewinn / Verlust (G/V) | Gewinn / Verlust, kurz G/V | profit / loss, P/L | gain / perte, G/P | guadagno / perdita, G/P | Marktpreis minus Kaufpreis; die Kurzform nur in engen Spalten, mit Tooltip und Legende. |
-| Set | Set | set | set | set | Eine Setnummer in der Sammlung, gleich wie viele Schachteln. |
-| Exemplar | Exemplar | copy | exemplaire | esemplare | Eine Schachtel eines Sets. „3 Sets · 5 Exemplare“: drei Nummern, fünf Schachteln. |
-| Teil | Teil | part | pièce | pezzo | Ein Element aus Rebrickable; Name auf Deutsch Wort für Wort (`shared/part-words.json`). |
-| Minifigur | Minifigur | minifigure | minifigurine | minifigura | Die Kachel „Minifiguren“ der Sammlung erscheint erst ab einer. |
-| Anleitung | Anleitung | instructions | notice | istruzioni | Bauanleitung als PDF. Die Kachel „Anleitungen“ erscheint erst ab einer. |
-| Lagerort | Lagerort | storage location | emplacement | ubicazione | |
-| Merkliste | Merkliste | wanted list | liste de souhaits | lista dei desideri | |
-| Administrator | Administrator | administrator | administrateur | amministratore | Wer den Server betreibt; Meldungen an Nutzer sagen „Bitte den Administrator …“, Betreiber-Details stehen eingeklappt. |
-| Koppeln | Koppeln | pair | appairer | abbinare | Die App per QR-Code mit dem Konto verbinden; der Kurzvergleich heisst „Vergleichscode“. |
+| Market price | Marktpreis | market price | prix du marché | prezzo di mercato | Price of **one piece** on BrickLink (new or used). With more than one copy it is labelled “per piece”. |
+| Market value | Marktwert | market value | valeur marchande | valore di mercato | **Sum** of the market prices over all copies (finances, collection, widget). Never “value” alone. |
+| Purchase price | Kaufpreis | purchase price | prix d’achat | prezzo d’acquisto | What a copy cost; one line per purchase. |
+| Profit / loss (P/L) | Gewinn / Verlust, kurz G/V | profit / loss, P/L | gain / perte, G/P | guadagno / perdita, G/P | Market price minus purchase price; the short form only in narrow columns, with a tooltip and legend. |
+| Set | Set | set | set | set | One set number in the collection, however many boxes. |
+| Copy | Exemplar | copy | exemplaire | esemplare | One box of a set. “3 sets · 5 copies”: three numbers, five boxes. |
+| Part | Teil | part | pièce | pezzo | An element from Rebrickable; the German name is translated word for word (`shared/part-words.json`). |
+| Minifigure | Minifigur | minifigure | minifigurine | minifigura | The collection's “Minifigures” tile appears only from one upwards. |
+| Instructions | Anleitung | instructions | notice | istruzioni | Building instructions as PDF. The “Instructions” tile appears only from one upwards. |
+| Storage location | Lagerort | storage location | emplacement | ubicazione | |
+| Wanted list | Merkliste | wanted list | liste de souhaits | lista dei desideri | |
+| Administrator | Administrator | administrator | administrateur | amministratore | Whoever runs the server; messages to users say “Please ask the administrator …”, operator details are collapsed. |
+| Pair | Koppeln | pair | appairer | abbinare | Connect the app to the account via QR code; the short comparison is called “comparison code”. |
 
-Regeln
+Rules
 
-- Marktpreis ist immer ein Stückpreis, Marktwert immer eine Summe.
-- „Sets“ zählt Nummern, „Exemplare“ zählt Schachteln; beide Apps zeigen beide Zahlen nebeneinander.
-- Eine Kennzahl ohne Inhalt (0 Anleitungen, 0 Minifiguren) wird nicht gezeigt, wenn sie keine Handlung auslöst.
-- Löschen: Was sich zurückholen lässt (Papierkorb oder „Rückgängig“, etwa Set, Teil, Minifigur,
-  Lagerort), löschen beide Apps ohne Rückfrage; danach steht eine Meldung mit „Rückgängig“. Die Android-App
-  löscht so auch Preisalarm, eigene Anleitung, Gutschein, Kauf, empfangene Freigabe, Absturzbericht und
-  Eintrag der Brickset-Warteschlange: Der Server erfährt es erst, wenn die Meldung ohne „Rückgängig“ endet. Eine Rückfrage gibt
-  es nur für Löschungen ohne Weg zurück (Konto, Geräte, Passkeys, Sammlung leeren, endgültig aus dem
-  Papierkorb).
-- Offline: Die Web-App sperrt Änderungen, solange der Server nicht erreichbar ist; die Android-App
-  merkt sie vor und sendet sie nach. Der Hinweis „Wieso?“ der Web-App sagt das.
-- Fehlermeldungen beginnen nicht mit „Fehler:“; Farbe und Symbol sagen schon, dass es einer ist.
+- Market price is always a price per piece, market value always a sum.
+- “Sets” counts numbers, “copies” counts boxes; both apps show both numbers side by side.
+- A figure without content (0 instructions, 0 minifigures) is not shown if it triggers no action.
+- Deleting: what can be brought back (trash or “Undo”, e.g. set, part, minifigure,
+  storage location) both apps delete without asking; afterwards a message with “Undo” appears. The Android app
+  also deletes this way price alerts, own instructions, vouchers, purchases, received shares, crash reports and
+  entries of the Brickset queue: the server only learns of it when the message ends without “Undo”. A confirmation
+  question exists only for deletions without a way back (account, devices, passkeys, emptying the collection,
+  permanently from the trash).
+- Offline: the web app blocks changes as long as the server cannot be reached; the Android app
+  queues them and sends them later. The web app's “Why?” hint says so.
+- Error messages do not begin with “Error:”; colour and icon already say that it is one.

@@ -1,6 +1,6 @@
 /**
  * An administrator creates an account with session and admin proof (admin-step-up-db,
- * docs/SICHERHEIT.md), the log records it, and “false” as a string yields no administrator.
+ * docs/SECURITY-DESIGN.md), the log records it, and “false” as a string yields no administrator.
  *
  * Counter-checks (measured on 28.10.2026):
  *   A  the session guard removed from POST /users → red: “an account only with a session …”

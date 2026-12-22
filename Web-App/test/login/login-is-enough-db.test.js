@@ -3,7 +3,7 @@
  * (test/login/step-up-db.test.js), the final deletions from the trash (mass-deletion-step-up-db), revealing vouchers
  * (test/vouchers/voucher-release-db.test.js) and the administrator steps (test/account/admin-step-up-db.test.js)
  * no route in the signed-in area asks again for the password or the
- * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
+ * second factor (owner's decision, docs/SECURITY-DESIGN.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
  *

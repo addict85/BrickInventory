@@ -1,6 +1,6 @@
 # Datenschutzerklärung – BrickInventory
 
-*English version below.*
+*[English version below](#privacy-policy--brickinventory).*
 
 Stand: 17. Dezember 2026
 

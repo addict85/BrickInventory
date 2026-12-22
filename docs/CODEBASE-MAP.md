@@ -1,8 +1,9 @@
 # Codebase map
 
 An English map of the repository: what lives where, how a request flows, and where to look for
-what. Reading time well under an hour; follow the links only for the part you work on. Many
-detailed documents are still German; the [glossary](GLOSSARY.md) translates their terms.
+what. Reading time well under an hour; follow the links only for the part you work on. The
+documents are English, with a German version next to each; the [glossary](GLOSSARY.md) translates
+German terms that remain in code and stored values.
 
 ## The big picture
 
@@ -33,7 +34,7 @@ detailed documents are still German; the [glossary](GLOSSARY.md) translates thei
 | `Web-App/` | Server (Node 26, TypeScript strict, Express 5), browser UI (JavaScript with JSDoc types, no framework), Docker and operation scripts |
 | `Android-App/` | Android app (Kotlin, Jetpack Compose, Hilt, Room with SQLCipher), 24 Gradle modules |
 | `shared/` | Truths both apps must share: generated API interface, design tokens, color/category word lists, test corpora ([README](../shared/README.md)) |
-| `docs/` | Cross-cutting docs: security model (`SICHERHEIT.md`), flows, ASVS self-assessment, reviewer guide (`PRUEFUNG.md`), Android release, this map |
+| `docs/` | Cross-cutting docs: security model (`SECURITY-DESIGN.md`), flows, ASVS self-assessment, reviewer guide (`REVIEW-GUIDE.md`), Android release, this map |
 | `.github/` | CI workflows, composite actions, the scripts they run, issue/PR templates |
 
 ## Web app (`Web-App/`)
@@ -117,12 +118,12 @@ share is `views/share.html` with its own small bundle. Details: [frontend.md](..
 Migrations in `db/migrations/NNNN-name.sql`, forward only; new installations load `db/base.sql`
 first. Read-only full schema: `db/schema-snapshot.sql`. Roles: migration (owner), app/jobs runtime
 roles (`NOBYPASSRLS`), system roles for cross-account work through `sys_*` functions
-([MIGRATIONS.md](../Web-App/docs/ops/MIGRATIONS.md), [`docs/SICHERHEIT.md`](SICHERHEIT.md)).
+([MIGRATIONS.md](../Web-App/docs/ops/MIGRATIONS.md), [`docs/SECURITY-DESIGN.md`](SECURITY-DESIGN.md)).
 
 ## Android app (`Android-App/`)
 
 Dependencies point one way: `app → feature-* → core-*`; no feature knows another. The edges are
-checked by `moduleEdgesCheck` ([MODULES.md](../Android-App/docs/MODULES.md), German, full table).
+checked by `moduleEdgesCheck` ([MODULES.md](../Android-App/docs/MODULES.md), full table).
 
 | Module | What |
 | --- | --- |
@@ -148,7 +149,7 @@ A user action flows: screen (feature, Compose) → view model (`core-state` or f
 interface (`core-data-api`) → implementation (`core-data-*`) → offline store and outbox
 (`core-offline`) → `OutboxWorker` sends to the server (`core-data-sync`) through Retrofit
 (`core-data-remote`) with a signed request (`core-network`, key from `core-security`).
-Invariants no tool checks: [`Android-App/INVARIANTEN.md`](../Android-App/INVARIANTEN.md) (German).
+Invariants no tool checks: [`Android-App/INVARIANTS.md`](../Android-App/INVARIANTS.md).
 
 ## Where to find …
 
@@ -160,7 +161,7 @@ Invariants no tool checks: [`Android-App/INVARIANTEN.md`](../Android-App/INVARIA
 | add a migration | `Web-App/db/migrations/`, rules in [MIGRATIONS.md](../Web-App/docs/ops/MIGRATIONS.md) |
 | call an external service | `Web-App/clients/`, host list `src/infra/foreignAddresses.ts`, via `src/externalSources` |
 | add a background job | the area's `jobs.ts` (`JobKindRegistration`) |
-| understand a security decision | [`docs/SICHERHEIT.md`](SICHERHEIT.md), [`security-flows.md`](security-flows.md), [`PRUEFUNG.md`](PRUEFUNG.md) |
+| understand a security decision | [`docs/SECURITY-DESIGN.md`](SECURITY-DESIGN.md), [`security-flows.md`](security-flows.md), [`REVIEW-GUIDE.md`](REVIEW-GUIDE.md) |
 | see why the code is like this | `git log -p -- <file>`; architecture decisions in `Web-App/docs/adr/` |
 | see which lint rules exist | [`Web-App/docs/checks.md`](../Web-App/docs/checks.md), [`Android-App/docs/CI.md`](../Android-App/docs/CI.md) |
 | operate a server | [`Web-App/docs/ops/`](../Web-App/docs/ops/), requirements in [REQUIREMENTS.md](../Web-App/docs/ops/REQUIREMENTS.md) |

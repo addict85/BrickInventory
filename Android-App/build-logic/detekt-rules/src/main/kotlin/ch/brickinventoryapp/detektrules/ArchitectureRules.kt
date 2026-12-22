@@ -19,12 +19,12 @@ import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
-/** The rules that hold INVARIANTEN.md's architecture; BrickInventoryRules adds them to its set. */
+/** The rules that hold INVARIANTS.md's architecture; BrickInventoryRules adds them to its set. */
 internal fun architectureRules(config: Config): List<Rule> = listOf(OneJson(config), InjectDefaults(config),
     OutcomeWhenElse(config), ViewModelParameter(config), BackHandlerWithoutDeviceTest(config))
 
 /**
- * One Json configuration (INVARIANTEN.md, „Eine Json-Konfiguration“): a second `Json { }` reads what the first
+ * One Json configuration (INVARIANTS.md, “One Json configuration”): a second `Json { }` reads what the first
  * wrote with other rules (unknown keys, defaults). Only BrickJson.kt builds it; everyone else takes the injected
  * `Json`, and only the DI module names `BrickJson` (detekt.yml excludes both files).
  */
@@ -69,7 +69,7 @@ public class InjectDefaults(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Outcome has two variants on purpose (INVARIANTEN.md, „Outcome hat zwei Varianten“): a new one shall break
+ * Outcome has two variants on purpose (INVARIANTS.md, “Outcome has two variants”): a new one shall break
  * the build where it must be handled, which an `else` branch prevents. Without type resolution the rule takes a
  * branch `is Outcome.Success` or `is Outcome.Failure` as the sign that the subject is an Outcome.
  */
@@ -95,7 +95,7 @@ public class OutcomeWhenElse(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Screens are stateless (INVARIANTEN.md, „Bildschirme sind zustandslos“): only a composable `…Route` takes a
+ * Screens are stateless (INVARIANTS.md, “Screens are stateless”): only a composable `…Route` takes a
  * ViewModel and hands values and callbacks on, so everything below it can be shown in a test or preview.
  * [allowed] names the exceptions, each with its reason in detekt.yml.
  */
@@ -120,7 +120,7 @@ public class ViewModelParameter(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * An own BackHandler changes the back gesture, which only a device shows (INVARIANTEN.md, „SDK“): each one is
+ * An own BackHandler changes the back gesture, which only a device shows (INVARIANTS.md, “SDK”): each one is
  * named under [allowed] by its file, together with the device test that swipes it.
  */
 public class BackHandlerWithoutDeviceTest(config: Config = Config.empty) : Rule(config) {

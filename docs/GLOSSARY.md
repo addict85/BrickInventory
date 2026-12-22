@@ -100,12 +100,14 @@ in the code.
 | Betreiber, Betrieb | operator, operation | Who runs the server; running it |
 | Gegenprobe | counter-check | Deliberate break that turned a test red; named in the test header |
 | Bildschirmfoto | screenshot | Reference image of a screen |
-| Restrisiko, bewusst getragen | residual risk, accepted | Documented in `docs/SICHERHEIT.md` |
-| Prüfung, Prüfende | review, reviewers | `docs/PRUEFUNG.md` is the reviewer guide |
+| Restrisiko, bewusst getragen | residual risk, accepted | Documented in `docs/SECURITY-DESIGN.md` |
+| Prüfung, Prüfende | review, reviewers | `docs/REVIEW-GUIDE.md` is the reviewer guide |
 
 ## File names that are German
 
-`docs/SICHERHEIT.md` (security model), `docs/PRUEFUNG.md` (reviewer guide),
-`Android-App/INVARIANTEN.md` (invariants), `Web-App/docs/ops/UPGRADE.md` sections such as
+The German versions keep the old names next to the English main version: `docs/SICHERHEIT.md`
+(security model, English `docs/SECURITY-DESIGN.md`), `docs/PRUEFUNG.md` (reviewer guide, English
+`docs/REVIEW-GUIDE.md`), `Android-App/INVARIANTEN.md` (invariants, English `Android-App/INVARIANTS.md`),
+every other German version as `<name>.de.md`. Anchors in `Web-App/docs/ops/UPGRADE.md` such as
 "Ausweichnamen" (fallback names). Stored values and wire values of older clients stay German by
 design ([ADR 0004](../Web-App/docs/adr/0004-german-names-that-stay.md)).

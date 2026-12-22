@@ -9,7 +9,7 @@
  *   B  in /sessions/andere-beenden `AND sid <> $2` removed → red: “the own
  *      session stays” (the own one was ended too)
  *   C  (26.11.2026) a password check back into /sessions/end-others → red:
- *      “the own session stays” (400 instead of 200; a login is enough, docs/SICHERHEIT.md)
+ *      “the own session stays” (400 instead of 200; a login is enough, docs/SECURITY-DESIGN.md)
  *   D  (03.11.2026) in signedInResponses() the session created again also with
  *      a token → red: “the app gets its token and no session” (cookie
  *      next to the token) and “the own session stays” (three instead of two)

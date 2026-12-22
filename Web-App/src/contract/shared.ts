@@ -333,7 +333,7 @@ export const MovedToTrash = GenericResponse.extend({ trash: z.array(z.number().i
 
 /** A sign-in's token wish plus the app's request key with its attestation (Base64 DER, leaf first), challenge from
  * POST /auth/bind-nonce: bound to the new token in the same request, answered as `request_key_bound`
- * (docs/SICHERHEIT.md, “Gerätegebundene App-Tokens”). */
+ * (docs/SECURITY-DESIGN.md, “Device-bound app tokens”). */
 export const withRequestKey = <T extends z.ZodRawShape>(wish: T) => ({
   ...wish,
   request_key: z.strictObject({ chain: z.array(z.string().min(1).max(8192)).min(1).max(8) }).optional(),

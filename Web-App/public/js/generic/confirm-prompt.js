@@ -1,5 +1,5 @@
 // Questions before destructive steps: confirm, choose, and the step-up proof of the four
-// account-takeover steps (docs/SICHERHEIT.md). One level above the core, so every view can use them.
+// account-takeover steps (docs/SECURITY-DESIGN.md). One level above the core, so every view can use them.
 import { G, ico, setHtml } from './dom.js';
 import { html } from '../core/escaping.js';
 import { tRaw } from '../../i18n.js';

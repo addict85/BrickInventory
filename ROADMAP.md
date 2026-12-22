@@ -24,8 +24,8 @@ Listed under "Nächste Fassung" in the changelog and partly merged on `main`:
 | Date | What happens | Source |
 | --- | --- | --- |
 | January 2027 | Yearly cut-off of old migrations (`MINIMUM_VERSION`, new `db/base.sql`) | `Web-App/docs/ops/MIGRATIONS.md` |
-| 2027-02-01 | Every app access must sign its requests (`REQUEST_PROOF_REQUIRED_FROM`); unsigned older apps must pair again | `docs/PRUEFUNG.md`, `.env.example` |
-| 2027-03-01 | Guest links with a plain token (`t=`) of older app versions stop opening; mass deletion from the app needs the step-up (`APP_DELETION_STEP_UP_FROM`) | `docs/PRUEFUNG.md`, `src/infra/config.ts` |
+| 2027-02-01 | Every app access must sign its requests (`REQUEST_PROOF_REQUIRED_FROM`); unsigned older apps must pair again | `docs/REVIEW-GUIDE.md`, `.env.example` |
+| 2027-03-01 | Guest links with a plain token (`t=`) of older app versions stop opening; mass deletion from the app needs the step-up (`APP_DELETION_STEP_UP_FROM`) | `docs/REVIEW-GUIDE.md`, `src/infra/config.ts` |
 | 2027-06-30 | Fallback for the old start password location `data/` ends | `compat.json` (`start-password-in-data`) |
 | 2027-12-31 | Sunset of most compatibility paths in `compat.json` (v1 secrets, bcrypt hashes, old contract fields, old script paths …) | `compat.json` |
 | 2028-01-01 | German environment variable names and other German fallback names stop working | `UPGRADE.md#ausweichnamen`, `compat.json` |
@@ -40,7 +40,7 @@ Listed under "Nächste Fassung" in the changelog and partly merged on `main`:
 ## Open points and accepted residual risks
 
 These are known and documented; changing them is welcome but needs a design discussion first
-(issue, then ADR or an update of `docs/SICHERHEIT.md`):
+(issue, then ADR or an update of `docs/SECURITY-DESIGN.md`):
 
 - A stolen session can read and change the collection while it lives; permanent changes need the
   step-up.
@@ -55,13 +55,11 @@ These are known and documented; changing them is welcome but needs a design disc
 - Instructions from brickinstructions.com (scans of LEGO's instructions) are fetched as a fallback
   and are not covered by `LEGO_COM_REQUESTS`; whether to keep them, or put them behind a switch of
   their own, is open ([THIRD-PARTY-DATA.md](docs/THIRD-PARTY-DATA.md)).
-- Full list with compensating controls: [`docs/SICHERHEIT.md` → Bekannte Restrisiken](docs/SICHERHEIT.md#bekannte-restrisiken)
-  and [`Android-App/INVARIANTEN.md` → Bewusst getragen](Android-App/INVARIANTEN.md#bewusst-getragen).
+- Full list with compensating controls: [`docs/SECURITY-DESIGN.md` → Known residual risks](docs/SECURITY-DESIGN.md#bekannte-restrisiken)
+  and [`Android-App/INVARIANTS.md` → Carried on purpose](Android-App/INVARIANTS.md#bewusst-getragen).
 
 ## Open-source housekeeping
 
-- Translate the remaining German documentation into English (user-facing texts stay
-  multilingual).
 - A second maintainer (see [GOVERNANCE.md](GOVERNANCE.md)), "good first issue" labels and the
   OpenSSF Best Practices badge: [`docs/OPEN-SOURCE-TODO.md`](docs/OPEN-SOURCE-TODO.md).
 

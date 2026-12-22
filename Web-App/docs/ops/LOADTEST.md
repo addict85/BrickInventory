@@ -1,200 +1,201 @@
-# Lasttest (`npm run loadtest`)
+# Load test (`npm run loadtest`)
 
-`scripts/ops/loadtest.js` füllt eine **leere** Test-Datenbank mit einer Sammlung
-realistischer Grösse (800 Sets, 60 000 Teile, 3200 Figuren, 36 000 Preisverlaufs-Zeilen)
-und misst die Endpunkte, die eine Sitzung wirklich berührt:
+*[Deutsch](LOADTEST.de.md) · English*
+
+`scripts/ops/loadtest.js` fills an **empty** test database with a collection of
+realistic size (800 sets, 60,000 parts, 3200 figures, 36,000 price history rows)
+and measures the endpoints that a session really touches:
 
 ```sh
 npm run build
 TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --dauer 10 [--budget]
 ```
 
-Die Ausgabe hat drei Teile:
+The output has three parts:
 
-1. **alone**: Median aus fünf Aufrufen ohne Nebenlast.
-2. **Database cost per request**: SQL-Anweisungen und aus dem Pool genommene
-   Verbindungen je Anfrage (Mittel aus fünf). Diese Zahl hängt nicht von der Maschine ab
-   und ist der verlässliche Vergleich zwischen zwei Ständen. Mit `--budget` vergleicht das
-   Skript sie mit `scripts/ops/loadtest-budget.json` und endet über dem Budget mit Code 1.
-3. **p50/p95/max** unter `--users` gleichzeitigen Nutzern.
+1. **alone**: median of five calls without background load.
+2. **Database cost per request**: SQL statements and connections taken from the pool
+   per request (mean of five). This number does not depend on the machine
+   and is the reliable comparison between two states. With `--budget` the
+   script compares it with `scripts/ops/loadtest-budget.json` and ends with code 1 above the budget.
+3. **p50/p95/max** under `--users` concurrent users (`--dauer` is the duration in seconds).
 
-Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
-`parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
+After filling, the script builds the parts summary the way the job
+`parts_summary` does; parts statistics and parts list then read as in a real household.
 
-## Latenzbudget (`--latency`)
+## Latency budget (`--latency`)
 
 ```sh
 npm run build
 TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --parts-per-set 20 --latency
 ```
 
-füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, 18 000 manuelle Teile mit Käufen,
-Preisverlauf), erhebt danach die Statistik (`ANALYZE`) und misst je Endpunkt das p95 aus `runs`
-aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf: Galerie, Galerie nach Wert (erste und
-tiefe Seite), GuV, Finanzübersicht und Datenexport. Über einem Wert aus
-`scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter gleichzeitigen
-Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`). Die Werte haben
-Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
+fills a large collection (5000 sets, 100,000 set parts, 18,000 manual parts with purchases,
+price history), then collects the statistics (`ANALYZE`) and measures per endpoint the p95 of `runs`
+consecutive calls after a warm-up call: gallery, gallery by value (first and
+deep page), profit and loss, finance overview and data export. Above a value from
+`scripts/ops/latency-budget.json` the script ends with code 1; the run under concurrent
+users is then skipped. The CI starts it in `web-ci.yml` (job `perf-budget`). The values have
+headroom for a shared runner; they are lowered as soon as the runs show it.
 
-- **Statistik:** Ohne `ANALYZE` hing die Wertsortierung der Galerie davon ab, ob autovacuum die
-  frisch befüllten Tabellen schon gesehen hatte (500–850 ms statt 50 ms).
-- **Export:** Ein Endpunkt kann in `latency-budget.json` ein eigenes `runs` haben. Der Export ist
-  ein Jobstart, und ein Konto darf 20 Jobs in fünf Minuten starten (`JOB_BUDGET`,
-  `src/http/apiThrottle.ts`); er misst darum zehn Aufrufe statt zwanzig. Die Bremse bleibt.
+- **Statistics:** without `ANALYZE` the value sort of the gallery depended on whether autovacuum had
+  already seen the freshly filled tables (500–850 ms instead of 50 ms).
+- **Export:** an endpoint can have its own `runs` in `latency-budget.json`. The export is
+  a job start, and an account may start 20 jobs in five minutes (`JOB_BUDGET`,
+  `src/http/apiThrottle.ts`); it therefore measures ten calls instead of twenty. The brake stays.
 
-Ausserhalb des Latenzlaufs legt das Skript 200 manuelle Teile an: genug, dass eine Abfrage je Teil
-im Leistungsbudget auffällt, ohne den gleichzeitigen Lauf gegenüber früheren zu verändern.
+Outside the latency run the script creates 200 manual parts: enough for a query per part
+to stand out in the performance budget, without changing the concurrent run compared to earlier ones.
 
-### Messung 20.12.2026 (perf-budget, PR #204)
+### Measurement of 20 Dec 2026 (perf-budget, PR #204)
 
-Vorher rot: GuV und Finanzübersicht lasen die BrickLink-Farbtabelle (`rb_colors`) einmal je
-manuellem Teil, weil eine leere Tabelle über Anfragen hinweg nicht gemerkt wird (21 600 gleiche
-Abfragen, 1,2 s je Anfrage). Jetzt liest eine Teilebewertung sie einmal (`blColorResolver`,
-`src/finances/calculation/blLookup.ts`). Lokal, vier geteilte Kerne, p95 aus 20 Aufrufen:
+Red before: profit and loss and finance overview read the BrickLink colour table (`rb_colors`) once per
+manual part, because an empty table is not remembered across requests (21,600 identical
+queries, 1.2 s per request). Now a parts valuation reads it once (`blColorResolver`,
+`src/finances/calculation/blLookup.ts`). Locally, four shared cores, p95 of 20 calls:
 
-| Endpunkt | Budget | vorher | nachher |
+| Endpoint | Budget | before | after |
 |---|---:|---:|---:|
-| Galerie (Seite 1) | 500 | 71 | 63–82 |
-| Galerie nach Wert (Seite 1) | 700 | 881 | 50–53 |
-| Galerie nach Wert (Seite 40) | 700 | 72 | 61–72 |
-| GuV | 1500 | 2866 | 454–498 |
-| Finanzübersicht | 2000 | 2919 | 469–521 |
-| Datenexport (ZIP) | 5000 | HTTP 429 | 164–167 |
+| Gallery (page 1) | 500 | 71 | 63–82 |
+| Gallery by value (page 1) | 700 | 881 | 50–53 |
+| Gallery by value (page 40) | 700 | 72 | 61–72 |
+| Profit and loss | 1500 | 2866 | 454–498 |
+| Finance overview | 2000 | 2919 | 469–521 |
+| Data export (ZIP) | 5000 | HTTP 429 | 164–167 |
 
-Eine gespeicherte Bewertung der Teile und Figuren (wie `set_valuation`) ist danach nicht nötig: Die
-übrige Zeit teilen sich SQL (rund 250 ms, davon 120 ms die Liste der manuellen Teile) und das
-Zusammenstellen der 2-MB-Antwort. Sie hinge zudem an der Uhr (Cache-Dauer, fehlende Preise melden).
+A stored valuation of parts and figures (like `set_valuation`) is not needed after this: the
+remaining time is shared by SQL (around 250 ms, of which 120 ms is the list of manual parts) and
+assembling the 2 MB response. It would also depend on the clock (cache duration, reporting missing prices).
 
-## Leistungsbudget (seit 18.12.2026)
+## Performance budget (since 18 Dec 2026)
 
-`test/ops/loadtest-script-db.test.js` startet das Skript mit `--budget` (20 Sets, ein Nutzer,
-eine Sekunde). Rot wird der Test, wenn ein Endpunkt mehr Anweisungen oder Verbindungen je
-Anfrage braucht, als `loadtest-budget.json` erlaubt, oder ein Endpunkt dort fehlt. Die Zahlen
-hängen nicht von der Grösse der Sammlung ab (die Abfragen sind gebündelt), darum genügen 20 Sets.
+`test/ops/loadtest-script-db.test.js` starts the script with `--budget` (20 sets, one user,
+one second). The test turns red if an endpoint needs more statements or connections per
+request than `loadtest-budget.json` allows, or if an endpoint is missing there. The numbers
+do not depend on the size of the collection (the queries are batched), so 20 sets are enough.
 
-Seit dem 20.12.2026 legt der Lauf manuelle Teile an; GuV und Finanzübersicht zählen damit 30
-Anweisungen (Budget 32). Ohne die manuellen Teile fiel nicht auf, dass sie je Teil eine Abfrage
-stellten.
+Since 20 Dec 2026 the run creates manual parts; profit and loss and finance overview thus count 30
+statements (budget 32). Without the manual parts it went unnoticed that they issued one query
+per part.
 
-Die Budgets zählen den Eingang mit: Sitzung, Passwortwechsel, zweiter Faktor und Drossel nehmen
-vor jeder Route vier Verbindungen und rund zwölf Anweisungen. Jede Route liest in **einer**
-Transaktion, also ist das Verbindungsbudget überall 5. Ein Budget wird gesenkt, sobald eine
-Änderung billiger macht; erhöht nur mit Begründung in der Commit-Nachricht.
+The budgets include the entrance: session, password change, second factor and throttle take
+four connections and around twelve statements before every route. Every route reads in **one**
+transaction, so the connection budget is 5 everywhere. A budget is lowered as soon as a
+change makes things cheaper; raised only with a reason in the commit message.
 
-## Runde 18.12.2026: Finanzen und Teile in einer Transaktion
+## Round of 18 Dec 2026: finances and parts in one transaction
 
-Umgestellt auf `readsTogether()`/`readTogether()` (`src/infra/area.ts`):
-Bewertung Sets, Teile- und Figurenbewertung, GuV, Finanzübersicht, Teile-Liste,
-Teile-Statistik, Teilefarben und -kategorien.
+Switched to `readsTogether()`/`readTogether()` (`src/infra/area.ts`):
+set valuation, parts and figure valuation, profit and loss, finance overview, parts list,
+parts statistics, part colours and categories.
 
-Was dafür nötig war:
+What was needed for this:
 
-- **BrickLink-Nummern** (`src/finances/calculation/blLookup.ts`): Die Merktabelle hielt den
-  Lader des ersten Aufrufers fest; der Lader kommt jetzt mit jedem Aufruf.
-- **Fehlende Preise melden** läuft in der Transaktion hinter einem Savepoint; GuV und
-  Übersicht bewerten Teile und Figuren nacheinander.
-- **Teile-Liste**: Die Prüfung auf fehlende BrickLink-Nummern lief nach jeder Seite über eine
-  eigene Verbindung; jetzt in der Transaktion und je Sicht höchstens alle fünf Minuten. Das
-  Nachladen übers Netz und die Rückfallquelle eines Sets laufen nach dem COMMIT.
-- **Teilezusammenfassung**: Der Neuaufbau ist ein Job (`parts_summary`, einer je Konto) und
-  schreibt nur geänderte Gruppen; kein `ANALYZE` mehr, dafür eigene autovacuum-Schwellen
-  (Migration 0197).
+- **BrickLink numbers** (`src/finances/calculation/blLookup.ts`): the memo table held on to the
+  loader of the first caller; the loader now comes with every call.
+- **Reporting missing prices** runs in the transaction behind a savepoint; profit and loss and
+  overview value parts and figures one after the other.
+- **Parts list**: the check for missing BrickLink numbers ran after every page over a
+  separate connection; now in the transaction and per view at most every five minutes.
+  Loading over the network and the fallback source of a set run after the COMMIT.
+- **Parts summary**: the rebuild is a job (`parts_summary`, one per account) and
+  writes only changed groups; no `ANALYZE` any more, instead own autovacuum thresholds
+  (migration 0197).
 
-Weniger Anweisungen in der Transaktion:
+Fewer statements in the transaction:
 
-- Kontowert und globaler Rückfall in einer Abfrage; die Bewertung liest Währung,
-  Preisführer, Sprache und Cache-Dauer zusammen, GuV Währung und Cache-Dauer.
-- Unter- und Hauptkonten des Haushalts in einer Abfrage.
-- GuV: Preis jetzt und erster Preis aus dem Verlauf in einer Abfrage.
+- Account value and global fallback in one query; the valuation reads currency,
+  price guide, language and cache duration together, profit and loss currency and cache duration.
+- Sub-accounts and parent accounts of the household in one query.
+- Profit and loss: current price and first price from the history in one query.
 
-Gemessen am 19.12.2026 mit `--users 20 --dauer 10` (800 Sets, Eingang eingerechnet). Das
-Budget in `loadtest-budget.json` liegt zwei Anweisungen darüber. Die Bewertung ist zwei teurer als
-geschätzt: Die Meldung fehlender Preise kam in der Transaktion vorher nie an (Systemrahmen der
-Warteschlange); jetzt legt sie den Job des Kontos hinter ihrem Savepoint an.
+Measured on 19 Dec 2026 with `--users 20 --dauer 10` (800 sets, entrance included). The
+budget in `loadtest-budget.json` lies two statements above. The valuation is two more expensive than
+estimated: the reporting of missing prices never arrived in the transaction before (system frame of the
+queue); now it creates the account's job behind its savepoint.
 
-| Endpunkt | Anweisungen 17.12. | 19.12. | Budget | Verbindungen 17.12. | 19.12. |
+| Endpoint | Statements 17 Dec | 19 Dec | Budget | Connections 17 Dec | 19 Dec |
 |---|---:|---:|---:|---:|---:|
-| Galerie (Seite 1) | 29 | 26 | 28 | 5 | 5 |
-| Galerie (Seite 5) | 28 | 25 | 27 | 5 | 5 |
-| Minifiguren | 21 | 20 | 22 | 5 | 5 |
-| Teile-Liste | 32 | 20 | 22 | 8 | 5 |
-| Teile-Suche | – | 20 | 22 | – | 5 |
-| Teile-Statistik | 38 | 22 | 24 | 10 | 5 |
-| Bewertung Sets | 78 | 27 | 29 | 18 | 5 |
-| GuV | 82 | 23 | 25 | 18 | 5 |
-| Finanzübersicht | 82 | 23 | 25 | 18 | 5 |
+| Gallery (page 1) | 29 | 26 | 28 | 5 | 5 |
+| Gallery (page 5) | 28 | 25 | 27 | 5 | 5 |
+| Minifigures | 21 | 20 | 22 | 5 | 5 |
+| Parts list | 32 | 20 | 22 | 8 | 5 |
+| Parts search | – | 20 | 22 | – | 5 |
+| Parts statistics | 38 | 22 | 24 | 10 | 5 |
+| Set valuation | 78 | 27 | 29 | 18 | 5 |
+| Profit and loss | 82 | 23 | 25 | 18 | 5 |
+| Finance overview | 82 | 23 | 25 | 18 | 5 |
 
-Antwortzeiten derselben Messung (ms; geteilte Maschine, nur ein Anhalt):
+Response times of the same measurement (ms; shared machine, only an indication):
 
-| Endpunkt | alone | p50 | p95 |
+| Endpoint | alone | p50 | p95 |
 |---|---:|---:|---:|
-| Galerie (Seite 1) | 32 | 370 | 599 |
-| Galerie (Seite 5) | 26 | 387 | 666 |
-| Minifiguren | 54 | 431 | 534 |
-| Teile-Liste | 265 | 888 | 1114 |
-| Teile-Suche | 265 | 853 | 1168 |
-| Teile-Statistik | 77 | 448 | 669 |
-| Bewertung Sets | 58 | 896 | 1459 |
-| GuV | 59 | 708 | 1242 |
-| Finanzübersicht | 42 | 405 | 511 |
+| Gallery (page 1) | 32 | 370 | 599 |
+| Gallery (page 5) | 26 | 387 | 666 |
+| Minifigures | 54 | 431 | 534 |
+| Parts list | 265 | 888 | 1114 |
+| Parts search | 265 | 853 | 1168 |
+| Parts statistics | 77 | 448 | 669 |
+| Set valuation | 58 | 896 | 1459 |
+| Profit and loss | 59 | 708 | 1242 |
+| Finance overview | 42 | 405 | 511 |
 
-Weitere Änderungen derselben Runde, die die Zeiten unter Last betreffen, nicht die Anweisungen:
+Further changes of the same round that affect the times under load, not the statements:
 
-- **Setliste**: Eine Sortierung nach eigenen Spalten (Datum, Name, Nummer, Jahr, Menge) wählt erst
-  die Seite und summiert nur deren Käufe (`LATERAL`); vorher wurden die Käufe aller Sets
-  zusammengefasst und dann geschnitten. Zusätzlich Keyset-Seiten (`cursor`, `next_cursor`) in der
-  Ordnung des Datums: eine tiefe Seite kostet so viel wie die erste.
-- **CSV-Import und Gutschein-PDF** parsen bzw. entpacken, ohne den Event-Loop festzuhalten;
-  die Stichproben-Vertragsprüfung überspringt Antworten über 256 K Zeichen.
-- **Kompression** macht hinter Caddy der Proxy (`encode zstd gzip`), nicht mehr die App;
-  statische Dateien mit Inhalts-Hash in der Adresse sind ein Jahr `immutable`.
+- **Set list**: a sort by own columns (date, name, number, year, quantity) first chooses
+  the page and sums only its purchases (`LATERAL`); previously the purchases of all sets were
+  aggregated and then cut. In addition keyset pages (`cursor`, `next_cursor`) in the
+  order of the date: a deep page costs as much as the first.
+- **CSV import and voucher PDF** parse and unpack without holding the event loop;
+  the sampling contract check skips responses above 256 K characters.
+- **Compression** behind Caddy is done by the proxy (`encode zstd gzip`), no longer by the app;
+  static files with a content hash in the address are `immutable` for one year.
 
-Der Lasttest spricht die App direkt an, ohne Caddy: Er misst also die App ohne Kompression nur,
-wenn er `X-Proxy-Encodes: 1` mitschickt. Das tut er nicht; seine Zeiten bleiben mit den früheren
-vergleichbar.
+The load test talks to the app directly, without Caddy: it would therefore measure the app without compression only
+if it sent `X-Proxy-Encodes: 1`. It does not; its times stay comparable with the earlier ones.
 
-## Messung 17.12.2026 (Runde Performance)
+## Measurement of 17 Dec 2026 (performance round)
 
-Vorher: Stand `14971db0`. Nachher: mit der Prüffunktion `assert_context_unchanged`
-(Migration 0167) statt des DO-Blocks, den Lesepfaden Setliste und Figurenliste in einer
-Transaktion (`readTogether`, `src/infra/area.ts`) und der Wertsortierung, die nur noch
-die Zeilen der Seite liest.
+Before: state `14971db0`. After: with the check function `assert_context_unchanged`
+(migration 0167) instead of the DO block, the read paths set list and figure list in one
+transaction (`readTogether`, `src/infra/area.ts`) and the value sort that only reads
+the rows of the page.
 
-### Datenbankkosten je Anfrage
+### Database cost per request
 
-| Endpunkt | Anweisungen vorher | nachher | Verbindungen vorher | nachher |
+| Endpoint | Statements before | after | Connections before | after |
 |---|---:|---:|---:|---:|
-| Galerie (Seite 1) | 67 | 29 | 15 | 5 |
-| Galerie (Seite 5) | 62 | 28 | 14 | 5 |
-| Minifiguren | 27 | 21 | 7 | 5 |
-| Teile-Liste | 32 | 32 | 8 | 8 |
-| Teile-Statistik | 38 | 38 | 10 | 10 |
-| Bewertung Sets | 78 | 78 | 18 | 18 |
-| GuV | 82 | 82 | 18 | 18 |
-| Finanzübersicht | 82 | 82 | 18 | 18 |
+| Gallery (page 1) | 67 | 29 | 15 | 5 |
+| Gallery (page 5) | 62 | 28 | 14 | 5 |
+| Minifigures | 27 | 21 | 7 | 5 |
+| Parts list | 32 | 32 | 8 | 8 |
+| Parts statistics | 38 | 38 | 10 | 10 |
+| Set valuation | 78 | 78 | 18 | 18 |
+| Profit and loss | 82 | 82 | 18 | 18 |
+| Finance overview | 82 | 82 | 18 | 18 |
 
-Die fünf Verbindungen der Galerie, die bleiben, nehmen die Schritte vor der Route; die
-Liste selbst liest über eine (Test `set-list-value-sort-db`).
+The five connections of the gallery that remain are taken by the steps before the route; the
+list itself reads over one (test `set-list-value-sort-db`).
 
-Finanzen und Teile laufen weiterhin je Abfrage: Die Finanzrechnung ruft Dienste, die nicht
-über die Transaktion neu gebaut werden (BrickLink-Nummern), und die Teileliste stösst im
-Hintergrund den Neuaufbau der Zusammenfassung an. In einer Transaktion bricht beides mit
-`UnboundQuery` bzw. nach dem COMMIT ab.
+Finances and parts still run per query: the finance calculation calls services that are not
+rebuilt via the transaction (BrickLink numbers), and the parts list triggers the rebuild of the summary
+in the background. In a transaction both abort with
+`UnboundQuery` or after the COMMIT.
 
-### Antwortzeiten (ms)
+### Response times (ms)
 
-Gemessen auf einer geteilten Maschine mit Lastmittel 18–25 (parallel liefen andere
-Testläufe). Vorher und nachher wechselten sich zweimal ab; die Tabelle zeigt das zweite
-Paar. Die Streuung zwischen zwei Läufen desselben Stands ist grösser als der Unterschied
-der Stände; die Zeiten sind darum nur ein Anhalt, die Datenbankkosten oben der Beleg.
+Measured on a shared machine with a load average of 18–25 (other test runs ran
+in parallel). Before and after alternated twice; the table shows the second
+pair. The spread between two runs of the same state is larger than the difference
+between the states; the times are therefore only an indication, the database costs above are the evidence.
 
-| Endpunkt | alone vorher | nachher | p50 vorher | nachher | p95 vorher | nachher |
+| Endpoint | alone before | after | p50 before | after | p95 before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| Galerie (Seite 1) | 162 | 126 | 600 | 611 | 948 | 824 |
-| Galerie (Seite 5) | 146 | 138 | 699 | 578 | 912 | 757 |
-| Minifiguren | 48 | 48 | 445 | 503 | 723 | 896 |
-| Teile-Liste | 2227 | 1750 | 907 | 1167 | 1165 | 6019 |
-| Finanzübersicht | 93 | 60 | 549 | 523 | 815 | 1275 |
+| Gallery (page 1) | 162 | 126 | 600 | 611 | 948 | 824 |
+| Gallery (page 5) | 146 | 138 | 699 | 578 | 912 | 757 |
+| Minifigures | 48 | 48 | 445 | 503 | 723 | 896 |
+| Parts list | 2227 | 1750 | 907 | 1167 | 1165 | 6019 |
+| Finance overview | 93 | 60 | 549 | 523 | 815 | 1275 |
 
-Für die Zeiten gibt es keine Schwelle in der CI: Sie streuen auf geteilten Läufern wie oben.
-Die Datenbankkosten je Anfrage dagegen prüft seit dem 18.12.2026 das Leistungsbudget (oben).
+There is no threshold for the times in the CI: they spread on shared runners as above.
+The database costs per request, on the other hand, are checked by the performance budget (above) since 18 Dec 2026.

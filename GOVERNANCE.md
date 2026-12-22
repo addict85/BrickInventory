@@ -20,7 +20,7 @@ In practice:
 2. Larger changes (new feature areas, API contract changes, a new dependency in the server or the
    app, changes to the security model) start as an issue. Architecture decisions are written down
    as an ADR in [`Web-App/docs/adr/`](Web-App/docs/adr/); security decisions and accepted
-   residual risks in [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md), in the same pull request.
+   residual risks in [`docs/SECURITY-DESIGN.md`](docs/SECURITY-DESIGN.md), in the same pull request.
 3. The maintainer explains a rejection in the issue or pull request.
 4. Rules that a tool can check go into the tool (Biome rules, dependency-cruiser, detekt, Lint,
    `moduleEdgesCheck`, zizmor, `release-guard.js`), not into a review checklist.

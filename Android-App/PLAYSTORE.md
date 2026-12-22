@@ -1,181 +1,182 @@
-# Veröffentlichung im Google Play Store
+# Publishing in the Google Play Store
 
-> **Stand: aktiv.** Die Einlieferung läuft über den Job `play` in
-> `.github/workflows/android-release.yml` (nicht über eine eigene,
-> gleichnamige Aktion) — ausführlich dokumentiert in
-> [`docs/ANDROID-RELEASE.md`](../docs/ANDROID-RELEASE.md), Abschnitte 6
-> (Upload-Schlüssel) und 7 (`PLAY_SERVICE_ACCOUNT_JSON`). Google Play ist der
-> einzige Vertriebsweg der App; an GitHub hängt kein APK mehr. Diese Datei
-> beschreibt nur noch, was zusätzlich in der **Play Console selbst** einmalig
-> einzurichten ist — reine Verwaltungsarbeit, die keine Schnittstelle abnimmt.
-> Für alles rund um Secrets, Schlüssel und den Workflow-Ablauf gilt
-> ausschliesslich `docs/ANDROID-RELEASE.md`; bei Widerspruch hat jene Datei
-> Vorrang.
+*[Deutsch](PLAYSTORE.de.md) · English*
+
+> **Status: active.** Delivery runs via the job `play` in
+> `.github/workflows/android-release.yml` (not via a separate action
+> of the same name) — documented in detail in
+> [`docs/ANDROID-RELEASE.md`](../docs/ANDROID-RELEASE.md), sections 6
+> (upload key) and 7 (`PLAY_SERVICE_ACCOUNT_JSON`). Google Play is the
+> only distribution channel of the app; no APK is attached on GitHub any more. This file
+> only describes what has to be set up once in addition in the **Play Console itself**
+> — pure administrative work that no interface takes over.
+> For everything around secrets, keys and the workflow run, only
+> `docs/ANDROID-RELEASE.md` applies; in case of contradiction that file
+> takes precedence.
 
 ---
 
-## Kurzfassung
+## Summary
 
 | | |
 | --- | --- |
-| Was hochgeht | Android App Bundle (`.aab`), nicht APK |
-| Paketname | `ch.brickinventoryapp` — **nach der ersten Veröffentlichung unveränderlich** |
-| Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android-Release* → Run workflow, Eingabe das Etikett) |
-| Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `completed`: die Fassung wird direkt eingereicht; `draft` legt sie nur als Entwurf ab) |
-| App-Signatur | Play App Signing mit dem bisherigen App-Schlüssel (PEPK); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 6) |
+| What is uploaded | Android App Bundle (`.aab`), not APK |
+| Package name | `ch.brickinventoryapp` — **unchangeable after the first publication** |
+| Trigger | automatically after a green build run for a tag `android-v…`, or by hand (Actions → *Android-Release* → Run workflow, input the tag) |
+| Track/status | via the repository variables `PLAY_TRACK` (default `internal`) and `PLAY_STATUS` (default `completed`: the version is submitted directly; `draft` stores it only as a draft) |
+| App signing | Play App Signing with the existing app key (PEPK); you only deliver with your own **upload key** (`docs/ANDROID-RELEASE.md`, section 6) |
 
 ---
 
-## Was du einmalig in der Play Console tun musst (nicht automatisierbar)
+## What you must do once in the Play Console (cannot be automated)
 
-### 1. Entwicklerkonto
+### 1. Developer account
 
-Ein Google-Play-Entwicklerkonto kostet **einmalig 25 USD**. Bei einem
-*persönlichen* Konto (kein Firmenkonto) verlangt Google seit 2023 zusätzlich:
-Vor der ersten Produktionsveröffentlichung müssen **mindestens 12 Testende
-14 Tage lang** in einem geschlossenen Test gewesen sein. Das ist keine
-Formalität, die sich überspringen lässt — plane die Zeit ein.
+A Google Play developer account costs **25 USD once**. For a
+*personal* account (not a company account) Google has additionally required since 2023:
+before the first production release **at least 12 testers must have been in a closed test
+for 14 days**. This is not a formality that can be skipped — plan the time.
 
-### 2. Die App anlegen — und die erste Fassung von Hand hochladen
+### 2. Creating the app — and uploading the first version by hand
 
-**Das ist der Punkt, an dem die meisten hängenbleiben.** Die
-Android-Publisher-API kann eine App **nicht anlegen**. Solange der Paketname
-`ch.brickinventoryapp` in deinem Konto nicht existiert, antwortet jeder
-Automatiklauf mit `Package not found`.
+**This is where most people get stuck.** The
+Android Publisher API **cannot create** an app. As long as the package name
+`ch.brickinventoryapp` does not exist in your account, every
+automatic run answers with `Package not found`.
 
-Also:
+So:
 
-1. Play Console → **App erstellen**, Name *BrickInventory Manager*, Sprache,
-   App/Spiel, kostenlos/kostenpflichtig.
-2. App-Signatur: Play App Signing mit dem von Google erzeugten Schlüssel (so eingerichtet am
-   23.11.2026, SHA-256 `A9:AE:57:70:…:DD:0F`). Der Wert steht in
-   `tools/release-certificate.sha256` und muss auf jedem Server in
-   `PASSKEY_ANDROID_CERTIFICATES` stehen (`docs/ANDROID-RELEASE.md`, Umstellung Punkt 4).
-   Früher aus GitHub installierte APKs tragen einen anderen Schlüssel und lassen sich nicht
-   über Play aktualisieren: einmal deinstallieren und aus Play installieren.
-3. Ein mit deinem Upload-Schlüssel signiertes Bundle **von Hand** hochladen
-   (Artefakt `bundle-signiert` eines Release-Laufs: `docs/ANDROID-RELEASE.md`,
-   Abschnitt 7.5).
-4. Damit einen Release im internen Test anlegen und speichern.
+1. Play Console → **Create app**, name *BrickInventory Manager*, language,
+   app/game, free/paid.
+2. App signing: Play App Signing with the key generated by Google (set up like this on
+   23 Nov 2026, SHA-256 `A9:AE:57:70:…:DD:0F`). The value is in
+   `tools/release-certificate.sha256` and must be in
+   `PASSKEY_ANDROID_CERTIFICATES` on every server (`docs/ANDROID-RELEASE.md`, switch-over point 4).
+   APKs installed earlier from GitHub carry a different key and cannot be
+   updated via Play: uninstall once and install from Play.
+3. Upload a bundle signed with your upload key **by hand**
+   (artefact `bundle-signiert` of a release run: `docs/ANDROID-RELEASE.md`,
+   section 7.5).
+4. Create and save a release in the internal test with it.
 
-Ab diesem Moment — und erst ab dann — funktioniert der Automatiklauf
-(`play`-Job).
+From this moment — and only from then — the automatic run works
+(`play` job).
 
-### 3. Dienstkonto für die Schnittstelle
+### 3. Service account for the interface
 
-Siehe `docs/ANDROID-RELEASE.md`, Abschnitt 7 — dort steht das vollständig,
-inklusive des Secrets `PLAY_SERVICE_ACCOUNT_JSON`.
+See `docs/ANDROID-RELEASE.md`, section 7 — it is described completely there,
+including the secret `PLAY_SERVICE_ACCOUNT_JSON`.
 
-### 4. Pflichtangaben in der Play Console
+### 4. Mandatory information in the Play Console
 
-Ohne diese lässt sich nichts veröffentlichen, und keine davon lässt sich
-automatisieren:
+Without it nothing can be published, and none of it can be
+automated:
 
-- **Datenschutzerklärung** als öffentlich erreichbare URL. Die App verlangt
-  Kamera-Zugriff — ohne Erklärung geht gar nichts.
-- **Datensicherheits-Formular**. Relevant für diese App: Kamera (Barcode- und
-  Texterkennung), Konto-/Anmeldedaten gegenüber deinem eigenen Server.
-  Gegenstellen der App (dieselbe Liste steht in der App unter Einstellungen →
-  Datenschutz):
-  - die von dir betriebene Web-App — alle Daten des Kontos;
-  - **Google Play-Dienste** für Barcode-Scan und Texterkennung (ML Kit, Modelle
-    nachgeladen, Erkennung auf dem Gerät) und Passkeys (Credential Manager); den
-    Kanal von ML Kit für Nutzungsstatistiken an Google nimmt die App heraus;
-  - fremde Websites (BrickLink, Hersteller-Anleitungen) nur auf Tipp, im Browser.
-  Bilder laden nie direkt von einem CDN, sondern über den Proxy deines Servers.
-- **Inhaltsbewertung** (Fragebogen).
-- **Zielgruppe**.
-- **Store-Eintrag**: Kurz- und Vollbeschreibung, App-Symbol (512×512),
-  Grafikbanner (1024×500), mindestens 2 Screenshots je Formfaktor. Die Texte
-  liegen unter `playstore/listing/<Sprache>/` (`title.txt` höchstens 30,
-  `short_description.txt` höchstens 80, `full_description.txt` höchstens
-  4000 Zeichen; `de-CH`, `en-US`, `fr-FR` und `it-IT`) und werden von Hand in die Play Console
-  kopiert — der `play`-Job liefert nur das Bundle ein.
+- **Privacy policy** as a publicly reachable URL. The app requests
+  camera access — without a policy nothing works at all.
+- **Data safety form**. Relevant for this app: camera (barcode and
+  text recognition), account/sign-in data towards your own server.
+  Counterparts of the app (the same list is in the app under Settings →
+  Privacy):
+  - the web app you run — all data of the account;
+  - **Google Play services** for barcode scan and text recognition (ML Kit, models
+    loaded on demand, recognition on the device) and passkeys (Credential Manager); the app
+    removes ML Kit's channel for usage statistics to Google;
+  - foreign websites (BrickLink, manufacturer instructions) only on a tap, in the browser.
+  Images never load directly from a CDN, but via your server's proxy.
+- **Content rating** (questionnaire).
+- **Target audience**.
+- **Store listing**: short and full description, app icon (512×512),
+  feature graphic (1024×500), at least 2 screenshots per form factor. The texts
+  are under `playstore/listing/<language>/` (`title.txt` at most 30,
+  `short_description.txt` at most 80, `full_description.txt` at most
+  4000 characters; `de-CH`, `en-US`, `fr-FR` and `it-IT`) and are copied by hand into the Play Console
+  — the `play` job only delivers the bundle.
 
 ### Screenshots
 
-Die Aufnahmen für den Store-Eintrag entstehen automatisch aus der Beispielwelt der Tests
-(Robolectric und Roborazzi, `app/src/test/.../PlayStorePhotoTest.kt`):
+The images for the store listing are created automatically from the tests' sample world
+(Robolectric and Roborazzi, `app/src/test/.../PlayStorePhotoTest.kt`):
 
 ```
 ./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true
 ```
 
-Sie entstehen je Sprache des Store-Eintrags und liegen danach unter `playstore/<Sprache>/` (`de-CH`,
-`en-US`, `fr-FR`, `it-IT`, dieselben Namen wie unter `playstore/listing/`): je `phone/` (sieben, hell
-und dunkel, 1233 × 2193; das sechste zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf, das
-siebte das Scannen mit einer Beispielschachtel statt des Kamerabilds),
-`tablet7/` (drei, 1200 × 1920) und `tablet10/` (drei, 1600 × 2560), nummeriert in der Reihenfolge für
-die Play Console. In der Play Console gehören sie zur gleichnamigen Sprache des Store-Eintrags. Die App
-zeigt Französisch und Italienisch mit Schweizer Beträgen (1’863.90), Englisch in ihrer englischen Form.
-`playstore/feature-graphic.png` ist das
-Grafikbanner. Ohne `-Pplaystore=true` überspringt der Testlauf (auch die CI) sie, damit die
-Bilder nur auf Wunsch neu entstehen. Die Grössen halten Googles Regel ein (Seitenverhältnis
-höchstens 2:1).
+They are created per language of the store listing and afterwards lie under `playstore/<language>/` (`de-CH`,
+`en-US`, `fr-FR`, `it-IT`, the same names as under `playstore/listing/`): each `phone/` (seven, light
+and dark, 1233 × 2193; the sixth shows the set page with market value, purchase price and price history, the
+seventh scanning with a sample box instead of the camera image),
+`tablet7/` (three, 1200 × 1920) and `tablet10/` (three, 1600 × 2560), numbered in the order for
+the Play Console. In the Play Console they belong to the store listing language of the same name. The app
+shows French and Italian with Swiss amounts (1’863.90), English in its English form.
+`playstore/feature-graphic.png` is the
+feature graphic. Without `-Pplaystore=true` the test run (the CI too) skips them, so that the
+images are only recreated on request. The sizes comply with Google's rule (aspect ratio
+at most 2:1).
 
-Die Aufnahmen sind reine Bildschirmfotos ohne Bildunterschrift; wer Unterschriften will, setzt
-sie in der Play Console oder mit einem Bildwerkzeug darüber. Die Set-Bilder sind die
-gezeichneten Platzhalter aus `core-ui/src/testFixtures/resources/beispielbilder`: Echte
-Set-Fotos (LEGO, Rebrickable) sind fremde Bilder mit Urheberrecht und gehören weder ins
-Repository noch in einen Store-Eintrag ohne Erlaubnis.
+The images are pure screenshots without captions; whoever wants captions adds
+them in the Play Console or with an image tool. The set images are the
+drawn placeholders from `core-ui/src/testFixtures/resources/beispielbilder`: real
+set photos (LEGO, Rebrickable) are third-party images under copyright and belong neither in the
+repository nor in a store listing without permission.
 
-Auch die Namen sind erfunden: `StoreSamples` (neben dem Test) ersetzt in der Beispielwelt Setnamen,
-Themen, Figuren und Setnummern realer Produkte („Aurora Star Cruiser“, „Space“, 90101-1 …) und
-zeigt elf Sets; `StoreSamplesTest` wird rot, sobald ein echter Name oder eine LEGO-Setnummer
-zurückkommt. Die Texte nennen LEGO® nur im Hinweis am Ende der Vollbeschreibung („nicht mit der
-LEGO Gruppe verbunden“), nie am Anfang.
-
----
-
-## Was der `play`-Job automatisch tut
-
-Nach einem grünen Baulauf zu einem Etikett `android-v…` (oder von Hand
-angestossen, siehe oben):
-
-1. prüft `PLAY_SERVICE_ACCOUNT_JSON`; fehlt es, bricht der Lauf ab (Play ist der
-   einzige Vertriebsweg);
-2. liest alle Tracks: liegt der versionCode nicht über dem höchsten in Play, wird
-   nichts eingeliefert; liegt genau dieser Code schon in der Spur, war es eine
-   Wiederholung;
-3. liefert das mit dem Upload-Schlüssel signierte und bescheinigte Bundle ein
-   (Prüfsumme des Signierjobs) über die Android Publisher API — mit den
-   Release-Skripten von `main`, ohne Projektcode, ohne Drittaktion;
-4. legt es in der Spur `PLAY_TRACK` (Vorgabe `internal`) mit Status
-   `PLAY_STATUS` (Vorgabe `completed`, also direkt eingereicht) ab; danach legt
-   `release` die GitHub-Release des Etiketts als Eintrag ohne Anhang an.
-
-### Versionsnummern
-
-Nichts zu tun. `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/AppRelease.kt` erzeugt bei jedem Bau:
-
-```
-versionCode = 200_000_000 + Anzahl Commits auf dem gebauten Stand
-versionName = aus `git describe --tags`
-```
-
-Der `versionCode` steigt damit von allein und ist nie kleiner als ein
-früherer — genau das verlangt Play. Google warnt bei der **ersten**
-Veröffentlichung, der Versionscode sei „deutlich höher als der vorherige"
-(es gibt ja noch keinen) — das ist erwartet, keine Fehlkonfiguration. Ein
-Etikett auf einem älteren Commit von `main` lehnt der Job `play` ab („not above“).
+The names are invented too: `StoreSamples` (next to the test) replaces in the sample world set names,
+themes, figures and set numbers of real products (“Aurora Star Cruiser”, “Space”, 90101-1 …) and
+shows eleven sets; `StoreSamplesTest` turns red as soon as a real name or a LEGO set number
+comes back. The texts name LEGO® only in the note at the end of the full description (“not affiliated with the
+LEGO Group”), never at the beginning.
 
 ---
 
-## Wenn etwas schiefgeht
+## What the `play` job does automatically
 
-| Meldung | Ursache |
+After a green build run for a tag `android-v…` (or triggered
+by hand, see above):
+
+1. checks `PLAY_SERVICE_ACCOUNT_JSON`; if it is missing, the run aborts (Play is the
+   only distribution channel);
+2. reads all tracks: if the versionCode is not above the highest in Play,
+   nothing is delivered; if exactly this code is already in the track, it was a
+   repetition;
+3. delivers the bundle signed with the upload key and attested
+   (checksum of the signing job) via the Android Publisher API — with the
+   release scripts from `main`, without project code, without a third-party action;
+4. puts it into the track `PLAY_TRACK` (default `internal`) with status
+   `PLAY_STATUS` (default `completed`, i.e. submitted directly); afterwards
+   `release` creates the GitHub release of the tag as an entry without an attachment.
+
+### Version numbers
+
+Nothing to do. `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/AppRelease.kt` generates at every build:
+
+```
+versionCode = 200_000_000 + number of commits on the built state
+versionName = from `git describe --tags`
+```
+
+The `versionCode` thus rises by itself and is never smaller than an
+earlier one — exactly what Play requires. At the **first**
+publication Google warns that the version code is “significantly higher than the previous one”
+(there is none yet) — this is expected, not a misconfiguration. The job `play` rejects a
+tag on an older commit of `main` (“not above”).
+
+---
+
+## If something goes wrong
+
+| Message | Cause |
 | --- | --- |
-| `Package not found` | Schritt 2 fehlt — die erste Fassung muss von Hand in die Console. |
-| `The caller does not have permission` | Dienstkonto nicht (oder noch nicht wirksam) in der Play Console berechtigt, siehe `docs/ANDROID-RELEASE.md` Abschnitt 7. |
-| `PLAY_SERVICE_ACCOUNT_JSON is missing` | Secret fehlt in der Environment `release` (Abschnitt 7). |
-| „Versionscode deutlich höher als der vorherige" | Erwartet bei der ersten Veröffentlichung (siehe oben), keine Aktion nötig. |
-| Bundle trägt ein anderes als das hinterlegte Upload-Zertifikat | `UPLOAD_*`-Secrets und `ANDROID_UPLOAD_ZERT_SHA256` prüfen (`docs/ANDROID-RELEASE.md` Abschnitt 6) — der Lauf bricht dafür mit eigener Meldung ab, bevor Play es tut; trägt es das App-Zertifikat, bricht *Bundle und APK prüfen* ab. |
+| `Package not found` | Step 2 is missing — the first version must go into the Console by hand. |
+| `The caller does not have permission` | Service account not (or not yet effectively) authorised in the Play Console, see `docs/ANDROID-RELEASE.md` section 7. |
+| `PLAY_SERVICE_ACCOUNT_JSON is missing` | Secret missing in the environment `release` (section 7). |
+| “Version code significantly higher than the previous one” | Expected at the first publication (see above), no action needed. |
+| Bundle carries an upload certificate other than the stored one | Check the `UPLOAD_*` secrets and `ANDROID_UPLOAD_ZERT_SHA256` (`docs/ANDROID-RELEASE.md` section 6) — the run aborts for this with a message of its own before Play does; if it carries the app certificate, *Bundle und APK prüfen* aborts. |
 
-## Was dieser Aufbau bewusst *nicht* tut
+## What this setup deliberately does *not* do
 
-- **Kein automatisches Anlegen der App** in der Play Console (siehe oben).
-- **Kein automatisches Hochstufen** von `internal` nach `production`.
-- **Kein Einreichen ohne Freigabe.** Die Vorgabe `completed` reicht die Fassung
-  direkt ein; die Schranke davor bleibt die Freigabe der Environment `release`
-  im Release-Lauf. Wer wieder erst in der Console ansehen will, setzt
+- **No automatic creation of the app** in the Play Console (see above).
+- **No automatic promotion** from `internal` to `production`.
+- **No submission without approval.** The default `completed` submits the version
+  directly; the gate before it remains the approval of the environment `release`
+  in the release run. Whoever wants to look at it in the Console first again sets
   `PLAY_STATUS=draft`.

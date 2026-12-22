@@ -1,6 +1,6 @@
 /**
  * The SMTP test is not a mail relay: at most 10 per hour and account. Any address
- * needs only the administrator login, no password (docs/SICHERHEIT.md).
+ * needs only the administrator login, no password (docs/SECURITY-DESIGN.md).
  *
  * Counter-checks (measured on 07.11.2026, each on its own):
  *   A  (26.11.2026) a password check back into /smtp-test → red: “a
