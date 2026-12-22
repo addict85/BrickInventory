@@ -39,7 +39,7 @@ class PreviewGoldensTest {
 
     @Test
     fun `every area has previews`() {
-        assertTrue("Only ${areas.size} areas found under ${project.path}", areas.size >= 7)
+        assertTrue("Only ${areas.size} areas found under ${project.path}", areas.size >= 5)
         val without = areas.map { it.name }.filter { area ->
             previews.none { it.declaringClass.startsWith("ch.brickinventoryapp.${area.removePrefix("feature-")}.") }
         }

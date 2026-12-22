@@ -1,4 +1,5 @@
-// Settings: account, household, storage locations, CSV and alerts.
+// Settings: account, household, storage locations, CSV and alerts; and the admins' monitoring (package
+// management: cache, quotas, log, jobs), which shares the device switches and the step lock with the settings.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }
@@ -15,7 +16,6 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-auth"))
     implementation(project(":core-ui-shell"))
-    implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
     // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).

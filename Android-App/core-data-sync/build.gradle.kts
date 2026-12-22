@@ -1,7 +1,8 @@
-// Sending the outbox: Reconcile keeps the order, ServerSender talks to the server, OutboxWorker and
-// WorkManagerPlanner run it in the background, StoreStockReconciliation reports it to the screens.
-// Above core-data: it sends with the Retrofit interfaces and request builders the repositories use
-// for their direct attempt; core-data never knows it.
+// The data layer's background work. Package datasync sends the outbox: Reconcile keeps the order, ServerSender
+// talks to the server, OutboxWorker and WorkManagerPlanner run it, StoreStockReconciliation reports to the screens.
+// Package services holds the other components with their own entry point: the jobs following CSV import and PDF
+// export, the price alert and the ContentProvider of the parts list. Above core-data, which never knows it: it
+// works with the Retrofit interfaces and request builders the repositories use.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
@@ -45,13 +46,17 @@ dependencies {
     // The requests it sends are wire format.
     implementation(project(":core-contract"))
     implementation(project(":core-offline"))
+    // Texts and icon of the notifications: the R classes are not transitive.
+    implementation(project(":core-resources"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // Retrofit's own OkHttp is older than the one every other module resolves.
     implementation(libs.okhttp)
     implementation(libs.retrofit)
     implementation(libs.androidx.work)
-    // @HiltWorker: the worker gets its dependencies in the constructor.
+    // WorkManager alone would pull in Lifecycle 2.5.1; the checksums only know the order of the other modules.
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    // @HiltWorker: the workers get their dependencies in the constructor.
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
@@ -66,6 +71,8 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+    // The workers of package services under WorkManager's test driver.
+    testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     // The encrypted stock as the app opens it, and server answers in wire format.

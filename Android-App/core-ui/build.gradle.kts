@@ -1,9 +1,16 @@
-// Design system: theme, building blocks without domain knowledge (cards, rows, search field, dialogs,
-// camera) and pure display rules. Domain building blocks live in core-ui-inventory.
+// Design system (package ui: theme, cards, rows, search field, dialogs, camera) and the domain building blocks
+// several areas and the guest view draw (package uiinventory). Both know models, texts and nothing of data or
+// state (moduleEdgesCheck), so no area can reach another one through this module.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.brickinventory.android.compose)
+    // Photos of the shared building blocks: owner and guest views draw the same ones, one golden covers both.
+    alias(libs.plugins.roborazzi)
+}
+
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
 }
 
 android {
@@ -36,6 +43,11 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    // The chart test builds its points from server responses; only the test knows the contract.
+    testImplementation(project(":core-contract"))
+    testImplementation(testFixtures(project(":core-contract")))
     debugImplementation(libs.androidx.ui.test.manifest)
 
     testFixturesImplementation(platform(libs.androidx.compose.bom))

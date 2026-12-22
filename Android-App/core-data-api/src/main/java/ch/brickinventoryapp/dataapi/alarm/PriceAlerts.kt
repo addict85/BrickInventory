@@ -8,6 +8,6 @@ public interface PriceAlertRepository {
 
 /**
  * The set number that a tapped price-alert notification should open. Shared by whoever builds the
- * intent (core-services) and the app's own, non-exported MessageEntryPoint, the only one that reads it.
+ * intent (core-data-sync) and the app's own, non-exported MessageEntryPoint, the only one that reads it.
  */
 public const val PRICE_ALERT_SET_EXTRA: String = "preisalarm_set"
