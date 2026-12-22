@@ -7,7 +7,8 @@
  *     file, still applies to the tree, and its letter stands in the counter-checks of the test's header;
  *   - no patch directory outlives its test file;
  *   - the header of a changed test names no code that is gone (stale-heads.js).
- * A change only to comment lines is no change of the test: it needs no patch.
+ * A change only to comment lines is no change of the test: it needs no patch. Neither does a test moved
+ * or split out of test files that the same diff removes or changes: its code was proven where it came from.
  * The expensive half, running the tests, is run.js.
  *
  *   node tools/counterchecks/check.js [--base <ref>]
@@ -33,6 +34,37 @@ function changesCode(base, file) {
     .some(l => l !== '' && !/^(\/\*|\*|\/\/)/.test(l));
 }
 
+/** Code lines of a test, string contents blanked: a renamed test or a reworded message is still the same code. */
+function codeLines(/** @type {string} */ text) {
+  return text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l !== '' && !/^(\/\*|\*|\/\/)/.test(l))
+    .map(l => l.replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '$1$1'));
+}
+
+/**
+ * Whether a new test file is a move: all but a few wiring lines (the outer test's name, a shortened list
+ * of subtests, a narrower destructuring) stand in test files the diff removes or changes. Such a file
+ * keeps the counter-checks of its origin; a file with code of its own needs its patch.
+ * @param {string} base @param {string} file @param {{ pool?: Set<string> }} cache
+ */
+function isMove(base, file, cache) {
+  if (!cache.pool) {
+    const origins = git('diff', '--name-only', '--no-renames', '--diff-filter=DM', `${base}...HEAD`)
+      .split('\n')
+      .filter(isTestFile);
+    const mergeBase = git('merge-base', base, 'HEAD').trim();
+    cache.pool = new Set(origins.flatMap(f => codeLines(git('show', `${mergeBase}:${f}`))));
+  }
+  const pool = cache.pool;
+  const lines = codeLines(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+  const own = lines.filter(l => !pool.has(l)).length;
+  return lines.length > 0 && own <= MOVE_SLACK && own <= lines.length * 0.1;
+}
+/** Lines a moved test may add: the outer test's name, its list of subtests, a narrower destructuring. */
+const MOVE_SLACK = 5;
+
 function main() {
   const problems = [];
   const patches = allPatches();
@@ -56,8 +88,9 @@ function main() {
   if (base) {
     const changed = git('diff', '--name-only', '--diff-filter=AMR', `${base}...HEAD`).split('\n').filter(isTestFile);
     const covered = new Set(patches.map(p => p.test));
+    const cache = {};
     for (const t of changed.filter(t => changesCode(base, t)))
-      if (!covered.has(t)) problems.push(`${t}: new or changed test without a patch in ${patchDirOf(t)}/<letter>.patch`);
+      if (!covered.has(t) && !isMove(base, t, cache)) problems.push(`${t}: new or changed test without a patch in ${patchDirOf(t)}/<letter>.patch`);
     problems.push(...staleFindings(changed));
   }
   if (problems.length) {
