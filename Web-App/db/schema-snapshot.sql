@@ -1336,10 +1336,7 @@ CREATE TABLE shares (
   last_opened_at timestamp with time zone,
   bound_request_key text,
   CONSTRAINT shares_bound_request_key_check CHECK ((length(bound_request_key) <= 200)),
-  CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
-  CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
   CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text, 'fr'::text, 'it'::text]))),
-  CONSTRAINT shares_owner_name_check CHECK (((length(owner_name) >= 1) AND (length(owner_name) <= 80))),
   CONSTRAINT shares_pkey PRIMARY KEY (id),
   CONSTRAINT shares_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
   CONSTRAINT shares_token_hash_key UNIQUE (token_hash),
@@ -1498,10 +1495,17 @@ CREATE TABLE users (
   email_revert_until timestamp with time zone,
   email_revert_to text,
   passkey_only boolean NOT NULL DEFAULT false,
+  email_search text,
+  new_email_search text,
+  email_revert_to_search text,
+  CONSTRAINT users_email_revert_to_search_hex CHECK ((email_revert_to_search ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT users_email_search_hex CHECK ((email_search ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT users_new_email_search_hex CHECK ((new_email_search ~ '^[0-9a-f]{64}$'::text)),
   CONSTRAINT users_pkey PRIMARY KEY (id),
   CONSTRAINT users_username_key UNIQUE (username)
 );
-CREATE UNIQUE INDEX users_email_lower ON users USING btree (lower(email));
+CREATE UNIQUE INDEX users_email_search ON users USING btree (email_search);
+CREATE INDEX users_new_email_search ON users USING btree (new_email_search) WHERE (new_email_search IS NOT NULL);
 CREATE UNIQUE INDEX users_username_lower ON users USING btree (lower(username));
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users FORCE ROW LEVEL SECURITY;
@@ -2707,7 +2711,7 @@ CREATE OR REPLACE FUNCTION sys_account_active_admins()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT u.id FROM users u WHERE u.is_admin AND u.is_active AND u.email IS NOT NULL ORDER BY u.id $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text, p_searches text[])
  RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -2715,7 +2719,9 @@ CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text)
 AS $function$
   SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_admin, u.is_active, u.email_verified,
          u.must_change_password, u.created_at, u.session_version, u.registration_pending, u.new_email
-    FROM users u WHERE lower(u.email) = lower(p_email) AND u.is_active AND u.email_verified
+    FROM users u
+   WHERE (u.email_search = ANY (p_searches) OR (u.email_search IS NULL AND lower(u.email) = lower(p_email)))
+     AND u.is_active AND u.email_verified
 $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_add(p_proof text, p_username text, p_hash text, p_admin boolean)
@@ -2741,18 +2747,23 @@ CREATE OR REPLACE FUNCTION sys_account_address_adopt(p_id integer, p_hash text)
 AS $function$
 DECLARE
   fresh text;
+  fresh_search text;
 BEGIN
-  SELECT u.new_email INTO fresh FROM users u WHERE u.id = p_id AND u.new_email_token = p_hash FOR UPDATE;
+  SELECT u.new_email, u.new_email_search INTO fresh, fresh_search
+    FROM users u WHERE u.id = p_id AND u.new_email_token = p_hash FOR UPDATE;
   IF NOT FOUND THEN
     RETURN false;
   END IF;
   IF EXISTS (SELECT 1 FROM users o
-              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+              WHERE o.id <> p_id
+                AND (o.email_search = fresh_search
+                     OR (fresh_search IS NULL AND (lower(o.username) = lower(fresh)
+                         OR (o.email_search IS NULL AND lower(o.email) = lower(fresh)))))) THEN
     RETURN false;
   END IF;
-  UPDATE users u SET email = u.new_email, email_verified = true, registration_pending = false,
-         new_email = NULL, new_email_token = NULL, new_email_until = NULL, reset_token = NULL,
-         reset_token_expires = NULL
+  UPDATE users u SET email = u.new_email, email_search = u.new_email_search, email_verified = true,
+         registration_pending = false, new_email = NULL, new_email_search = NULL, new_email_token = NULL,
+         new_email_until = NULL, reset_token = NULL, reset_token_expires = NULL
    WHERE u.id = p_id;
   RETURN true;
 END $function$;
@@ -2763,20 +2774,21 @@ CREATE OR REPLACE FUNCTION sys_account_address_discard(p_id integer)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL
     FROM users prior
    WHERE u.id = p_id AND prior.id = u.id AND prior.new_email IS NOT NULL AND NOT prior.registration_pending
   RETURNING prior.new_email
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_address_remember(p_id integer, p_email text, p_token_hash text, p_until timestamp with time zone, p_revert_hash text, p_revert_until timestamp with time zone)
+CREATE OR REPLACE FUNCTION sys_account_address_remember(p_id integer, p_email text, p_search text, p_token_hash text, p_until timestamp with time zone, p_revert_hash text, p_revert_until timestamp with time zone)
  RETURNS void
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = p_email, new_email_token = p_token_hash, new_email_until = p_until,
-         email_revert_token = p_revert_hash, email_revert_until = p_revert_until, email_revert_to = u.email
+  UPDATE users u SET new_email = p_email, new_email_search = p_search, new_email_token = p_token_hash,
+         new_email_until = p_until, email_revert_token = p_revert_hash, email_revert_until = p_revert_until,
+         email_revert_to = u.email, email_revert_to_search = u.email_search
    WHERE u.id = p_id
 $function$;
 
@@ -2786,11 +2798,19 @@ CREATE OR REPLACE FUNCTION sys_account_address_take_back(p_hash text)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL,
-         email = CASE WHEN u.email_revert_to IS NULL OR EXISTS (SELECT 1 FROM users o WHERE o.id <> u.id
-                        AND lower(o.email) = lower(u.email_revert_to)) THEN u.email ELSE u.email_revert_to END,
-         email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL
-   WHERE u.email_revert_token = p_hash AND u.email_revert_until > now()
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL,
+         email = CASE WHEN c.keep THEN u.email ELSE u.email_revert_to END,
+         email_search = CASE WHEN c.keep THEN u.email_search ELSE u.email_revert_to_search END,
+         email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL, email_revert_to_search = NULL
+    FROM (SELECT x.id,
+                 x.email_revert_to IS NULL
+                 OR EXISTS (SELECT 1 FROM users o
+                             WHERE o.id <> x.id
+                               AND (o.email_search = x.email_revert_to_search
+                                    OR (x.email_revert_to_search IS NULL AND o.email_search IS NULL
+                                        AND lower(o.email) = lower(x.email_revert_to)))) AS keep
+            FROM users x WHERE x.email_revert_token = p_hash AND x.email_revert_until > now()) c
+   WHERE u.id = c.id
   RETURNING u.id
 $function$;
 
@@ -2800,11 +2820,11 @@ CREATE OR REPLACE FUNCTION sys_account_address_token_discard(p_id integer, p_has
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL
    WHERE u.id = p_id AND u.new_email_token = p_hash
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_hash text, p_valid_hours integer, p_pause_min integer)
+CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_searches text[], p_hash text, p_valid_hours integer, p_pause_min integer)
  RETURNS TABLE(id integer, email text)
  LANGUAGE sql
  SECURITY DEFINER
@@ -2812,19 +2832,25 @@ CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_hash 
 AS $function$
   UPDATE users u SET new_email_token = p_hash, new_email_until = now() + make_interval(hours => p_valid_hours)
     FROM (SELECT min(x.id) AS id FROM users x
-           WHERE x.registration_pending AND lower(x.new_email) = lower(p_email) HAVING count(*) = 1) e
+           WHERE x.registration_pending
+             AND (x.new_email_search = ANY (p_searches)
+                  OR (x.new_email_search IS NULL AND lower(x.new_email) = lower(p_email)))
+          HAVING count(*) = 1) e
    WHERE u.id = e.id AND u.is_active
      AND (u.new_email_until IS NULL
           OR u.new_email_until < now() + make_interval(hours => p_valid_hours, mins => -p_pause_min))
   RETURNING u.id, u.new_email
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_by_address(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_by_address(p_email text, p_searches text[])
  RETURNS TABLE(id integer, username text, is_admin boolean, email text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ SELECT u.id, u.username, u.is_admin, u.email FROM users u WHERE lower(u.email) = lower(p_email) $function$;
+AS $function$
+  SELECT u.id, u.username, u.is_admin, u.email FROM users u
+   WHERE u.email_search = ANY (p_searches) OR (u.email_search IS NULL AND lower(u.email) = lower(p_email))
+$function$;
 
 CREATE OR REPLACE FUNCTION sys_account_by_address_token(p_hash text)
  RETURNS integer
@@ -2912,7 +2938,7 @@ CREATE OR REPLACE FUNCTION sys_account_exists(p_id integer)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT EXISTS (SELECT 1 FROM users u WHERE u.id = p_id) $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_for_login(p_name text)
+CREATE OR REPLACE FUNCTION sys_account_for_login(p_name text, p_searches text[])
  RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, password_hash text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text, passkey_only boolean)
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -2921,7 +2947,9 @@ AS $function$
   SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.password_hash, u.is_admin, u.is_active,
          u.email_verified, u.must_change_password, u.created_at, u.session_version, u.registration_pending,
          u.new_email, u.passkey_only
-    FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+    FROM users u
+   WHERE lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+      OR (u.email_search IS NULL AND lower(u.email) = lower(p_name))
    ORDER BY u.id LIMIT 2
 $function$;
 
@@ -2941,13 +2969,7 @@ CREATE OR REPLACE FUNCTION sys_account_invalid_addresses()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$
-  SELECT u.id, u.email FROM users u
-   WHERE COALESCE(u.email, '') <> ''
-     AND (length(u.email) > 254 OR u.email ~ '[[:cntrl:]]'
-          OR u.email !~ '^[^[:space:]@<>",;:()[\]\\]+@[^[:space:]@<>",;:()[\]\\]+\.[^[:space:]@<>",;:()[\]\\]+$')
-   ORDER BY u.id
-$function$;
+AS $function$ SELECT u.id, u.email FROM users u WHERE COALESCE(u.email, '') <> '' ORDER BY u.id $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_language_put(p_uid integer, p_value text)
  RETURNS void
@@ -2972,14 +2994,16 @@ BEGIN
                  FROM users u ORDER BY u.id;
 END $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_login_lookup(p_name text)
+CREATE OR REPLACE FUNCTION sys_account_login_lookup(p_name text, p_searches text[])
  RETURNS TABLE(identifier text, id integer)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT lower(p_name),
-         (SELECT u.id FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+         (SELECT u.id FROM users u
+           WHERE lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+              OR (u.email_search IS NULL AND lower(u.email) = lower(p_name))
            ORDER BY u.id LIMIT 1)
 $function$;
 
@@ -2990,24 +3014,28 @@ CREATE OR REPLACE FUNCTION sys_account_name_for_address_token(p_hash text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT u.username FROM users u WHERE u.new_email_token = p_hash AND u.new_email_until > now() $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_name_taken(p_name text, p_except integer)
+CREATE OR REPLACE FUNCTION sys_account_name_taken(p_name text, p_except integer, p_searches text[])
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT EXISTS (SELECT 1 FROM users u
-                  WHERE (lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)) AND u.id <> p_except)
+                  WHERE (lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+                         OR (u.email_search IS NULL AND lower(u.email) = lower(p_name)))
+                    AND u.id <> p_except)
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_open_registrations(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_open_registrations(p_email text, p_searches text[])
  RETURNS integer
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT count(*)::integer FROM users u
-   WHERE u.registration_pending AND lower(u.new_email) = lower(p_email) AND u.new_email_until > now()
+   WHERE u.registration_pending AND u.new_email_until > now()
+     AND (u.new_email_search = ANY (p_searches)
+          OR (u.new_email_search IS NULL AND lower(u.new_email) = lower(p_email)))
 $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_passkey_only(p_id integer)
@@ -3082,15 +3110,16 @@ AS $function$
     FROM users u WHERE u.id = p_id
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_register(p_username text, p_email text, p_token_hash text, p_until timestamp with time zone, p_first_name text, p_last_name text, p_hash text)
+CREATE OR REPLACE FUNCTION sys_account_register(p_id integer, p_username text, p_email text, p_search text, p_token_hash text, p_until timestamp with time zone, p_first_name text, p_last_name text, p_hash text)
  RETURNS integer
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  INSERT INTO users (username, new_email, new_email_token, new_email_until, first_name, last_name,
-                            password_hash, is_admin, is_active, email_verified, registration_pending)
-  VALUES (p_username, p_email, p_token_hash, p_until, p_first_name, p_last_name, p_hash, false, true, false, true)
+  INSERT INTO users (id, username, new_email, new_email_search, new_email_token, new_email_until, first_name,
+                            last_name, password_hash, is_admin, is_active, email_verified, registration_pending)
+  VALUES (p_id, p_username, p_email, p_search, p_token_hash, p_until, p_first_name, p_last_name, p_hash, false, true,
+          false, true)
   RETURNING id
 $function$;
 
@@ -3102,18 +3131,24 @@ CREATE OR REPLACE FUNCTION sys_account_registration_release(p_id integer)
 AS $function$
 DECLARE
   fresh text;
+  fresh_search text;
 BEGIN
-  SELECT u.new_email INTO fresh FROM users u
+  SELECT u.new_email, u.new_email_search INTO fresh, fresh_search FROM users u
    WHERE u.id = p_id AND u.registration_pending AND NOT u.email_verified FOR UPDATE;
   IF NOT FOUND THEN
     RETURN 'not_pending';
   END IF;
   IF fresh IS NOT NULL AND EXISTS (SELECT 1 FROM users o
-              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+              WHERE o.id <> p_id
+                AND (o.email_search = fresh_search
+                     OR (fresh_search IS NULL AND (lower(o.username) = lower(fresh)
+                         OR (o.email_search IS NULL AND lower(o.email) = lower(fresh)))))) THEN
     RETURN 'taken';
   END IF;
-  UPDATE users u SET email = COALESCE(u.new_email, u.email), email_verified = true,
-         registration_pending = false, new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET email = COALESCE(u.new_email, u.email),
+         email_search = CASE WHEN u.new_email IS NULL THEN u.email_search ELSE u.new_email_search END,
+         email_verified = true, registration_pending = false, new_email = NULL, new_email_search = NULL,
+         new_email_token = NULL, new_email_until = NULL
    WHERE u.id = p_id;
   RETURN 'ok';
 END $function$;
@@ -3124,6 +3159,13 @@ CREATE OR REPLACE FUNCTION sys_account_rename(p_id integer, p_name text)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ UPDATE users u SET username = p_name WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_reserve_id()
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT nextval('users_id_seq'::regclass)::integer $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_reset_password(p_token_hash text, p_hash text)
  RETURNS integer

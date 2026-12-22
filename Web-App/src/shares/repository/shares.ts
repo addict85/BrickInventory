@@ -2,6 +2,7 @@
  * security; the guest's side in the web system frame, through the owner's functions (migration 0220). */
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
+import { seal, shareFieldContext, unseal } from '../../infra/personalData';
 
 export type ShareRow = Columns<
   'shares',
@@ -21,6 +22,16 @@ export type ShareRow = Columns<
 const SHARE_COLUMNS =
   'id, user_id, email, invitee_name, owner_name, views, show_purchase_prices, language, created_at, expires_at, revoked_at, last_opened_at';
 
+/** Address and names are sealed per share (personalData.ts); only the opened row leaves the repository. */
+function opened<T extends ShareRow>(row: T): T;
+function opened<T extends ShareRow>(row: T | undefined): T | undefined;
+function opened<T extends ShareRow>(row: T | undefined): T | undefined {
+  if (!row) return row;
+  const open = (c: 'email' | 'invitee_name' | 'owner_name') =>
+    unseal(row[c], shareFieldContext(row.user_id, row.id, c)) ?? '';
+  return { ...row, email: open('email'), invitee_name: open('invitee_name'), owner_name: open('owner_name') };
+}
+
 export async function sharesOf(
   db: DbInterface,
   uid: number,
@@ -33,7 +44,7 @@ export async function sharesOf(
        FROM shares s WHERE s.user_id = $1 ORDER BY s.created_at DESC, s.id DESC`,
     [uid],
   );
-  return rows.map(r => ({ ...r, devices: Number(r.devices), unbound_devices: Number(r.unbound_devices) }));
+  return rows.map(r => opened({ ...r, devices: Number(r.devices), unbound_devices: Number(r.unbound_devices) }));
 }
 
 export type AccessEntry = Columns<'share_access_log', 'share_id' | 'occurred_at' | 'event' | 'client'>;
@@ -75,36 +86,67 @@ export interface NewShare {
   expiresAt: Date;
 }
 
+/** The id before the INSERT: it is part of the context the address and names are sealed with. */
 export async function insertShare(db: DbInterface, s: NewShare): Promise<ShareRow> {
+  const id = (await db.get<{ id: number }>("SELECT nextval(pg_get_serial_sequence('shares', 'id'))::int AS id"))!.id;
+  const sealed = (v: string, c: 'email' | 'invitee_name' | 'owner_name') => seal(v, shareFieldContext(s.uid, id, c));
   const row = await db.get<ShareRow>(
-    `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, show_purchase_prices, language, token_hash, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${SHARE_COLUMNS}`,
-    [s.uid, s.email, s.inviteeName, s.ownerName, s.views, s.showPurchasePrices, s.language, s.tokenHash, s.expiresAt],
+    `INSERT INTO shares (id, user_id, email, invitee_name, owner_name, views, show_purchase_prices, language, token_hash, expires_at)
+     OVERRIDING SYSTEM VALUE
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${SHARE_COLUMNS}`,
+    [
+      id,
+      s.uid,
+      sealed(s.email, 'email'),
+      sealed(s.inviteeName, 'invitee_name'),
+      sealed(s.ownerName, 'owner_name'),
+      s.views,
+      s.showPurchasePrices,
+      s.language,
+      s.tokenHash,
+      s.expiresAt,
+    ],
   );
   if (!row) throw new Error('INSERT INTO shares returned no row');
-  return row;
+  return opened(row);
 }
 
-export function shareOf(db: DbInterface, uid: number, id: number): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM shares WHERE user_id = $1 AND id = $2`, [uid, id]);
+export async function shareOf(db: DbInterface, uid: number, id: number): Promise<ShareRow | undefined> {
+  return opened(
+    await db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM shares WHERE user_id = $1 AND id = $2`, [uid, id]),
+  );
 }
 
 export async function deleteShare(db: DbInterface, uid: number, id: number): Promise<void> {
   await db.run('DELETE FROM shares WHERE user_id = $1 AND id = $2', [uid, id]);
 }
 
-export function setExpiry(db: DbInterface, uid: number, id: number, expiresAt: Date): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(
-    `UPDATE shares SET expires_at = $3 WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
-    [uid, id, expiresAt],
+export async function setExpiry(
+  db: DbInterface,
+  uid: number,
+  id: number,
+  expiresAt: Date,
+): Promise<ShareRow | undefined> {
+  return opened(
+    await db.get<ShareRow>(
+      `UPDATE shares SET expires_at = $3 WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
+      [uid, id, expiresAt],
+    ),
   );
 }
 
-export function setToken(db: DbInterface, uid: number, id: number, tokenHash: string): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(
-    `UPDATE shares SET token_hash = $3, bound_request_key = NULL
+export async function setToken(
+  db: DbInterface,
+  uid: number,
+  id: number,
+  tokenHash: string,
+): Promise<ShareRow | undefined> {
+  return opened(
+    await db.get<ShareRow>(
+      `UPDATE shares SET token_hash = $3, bound_request_key = NULL
       WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
-    [uid, id, tokenHash],
+      [uid, id, tokenHash],
+    ),
   );
 }
 
@@ -117,7 +159,7 @@ export async function revoke(db: DbInterface, uid: number, id: number): Promise<
   if (!row) return undefined;
   await db.run('DELETE FROM share_sessions WHERE share_id = $1', [id]);
   await db.run('DELETE FROM share_codes WHERE share_id = $1', [id]);
-  return row;
+  return opened(row);
 }
 
 /** Every share of the account ends with its other accesses (src/account endAccesses), sessions and
@@ -129,8 +171,8 @@ export async function endAllShares(db: DbInterface, uid: number): Promise<number
 
 // ── The guest's side (web system frame, the functions of migration 0220) ──────
 
-export function shareByToken(db: DbInterface, tokenHash: string): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM public.share_by_token($1)`, [tokenHash]);
+export async function shareByToken(db: DbInterface, tokenHash: string): Promise<ShareRow | undefined> {
+  return opened(await db.get<ShareRow>(`SELECT ${SHARE_COLUMNS} FROM public.share_by_token($1)`, [tokenHash]));
 }
 
 /** Binds the share to [key] if it is not bound yet; null [key] only reads. @returns the bound key, or null */
@@ -170,10 +212,12 @@ export type SessionRow = ShareRow &
   };
 
 /** With the owner's state: prove_share() refuses a deactivated owner, the guard says so first. */
-export function sessionByHash(db: DbInterface, hash: string): Promise<SessionRow | undefined> {
-  return db.get<SessionRow>(
-    `SELECT ${SHARE_COLUMNS}, client, last_used_at, request_key, owner_active FROM public.share_session_of($1)`,
-    [hash],
+export async function sessionByHash(db: DbInterface, hash: string): Promise<SessionRow | undefined> {
+  return opened(
+    await db.get<SessionRow>(
+      `SELECT ${SHARE_COLUMNS}, client, last_used_at, request_key, owner_active FROM public.share_session_of($1)`,
+      [hash],
+    ),
   );
 }
 

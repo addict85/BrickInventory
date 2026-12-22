@@ -5,6 +5,7 @@ import type { Columns, Tables } from '../../../db/rows';
 import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
 import { usersTable } from '../../account/readPort';
 import { userSettingsTable } from '../../settings/readPort';
+import { accountAddressContext, unseal } from '../../infra/personalData';
 
 /** An alert as overview and detail read it; `owns` from OWNS (is the set in the viewer's scope). */
 export type AlarmRow = Columns<
@@ -102,8 +103,9 @@ export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, own
   );
 }
 
-export function allActiveAlerts(db: DbInterface, setNumber: string) {
-  return db.all<
+/** The address leaves opened: the mail goes to the plaintext, the row holds it sealed (personalData.ts). */
+export async function allActiveAlerts(db: DbInterface, setNumber: string) {
+  const rows = await db.all<
     Columns<
       'price_alerts',
       'user_id' | 'set_number' | 'condition' | 'direction' | 'threshold' | 'currency_code' | 'triggered'
@@ -119,6 +121,7 @@ export function allActiveAlerts(db: DbInterface, setNumber: string) {
       WHERE a.set_number = $1`,
     [setNumber],
   );
+  return rows.map(r => ({ ...r, email: unseal(r.email, accountAddressContext(r.user_id)) }));
 }
 
 export function cachePriceForAlarm(db: DbInterface, set_number: string, condition: string, currency_code: string) {
