@@ -85,6 +85,27 @@ abgeleitet.</td>
 
 ---
 
+## Ausprobieren (Try it)
+
+Eine Demo mit Beispieldaten, nur auf dem eigenen Rechner, mit einem Befehl. Keine eigene
+Zertifizierungsstelle, kein cosign, keine Geheimnisse:
+
+```bash
+git clone https://github.com/addict85/BrickInventory.git
+cd BrickInventory/Web-App
+docker compose -f compose.demo.yaml up
+```
+
+Nach dem ersten Bau (einige Minuten) steht sie unter <http://localhost:3000>; Konten und
+Passwörter (`demo`, `leer`, `admin` mit TOTP) stehen am Ende des Protokolls. `Ctrl+C` beendet
+sie, die Daten sind danach weg.
+
+> **Nur zum Ansehen.** Die Demo läuft ohne TLS und im Entwicklungsmodus (Sitzungscookie ohne
+> `Secure`, festes Datenbankpasswort, bekannte Demo-Passwörter) und hört nur auf `127.0.0.1`.
+> Für einen echten Betrieb gilt der Schnellstart unten mit `compose.yaml`.
+
+---
+
 ## Schnellstart
 
 Der einfachste Weg ist Docker mit Compose. PostgreSQL und Caddy (HTTPS) kommen
