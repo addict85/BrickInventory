@@ -9,6 +9,8 @@
  *   B  securityHeaders() moved below onlyOwnHost() → red: the same test (421 without headers)
  *   C  Cross-Origin-Resource-Policy dropped from securityHeaders() → red: the same test for every row
  *   D  the HSTS condition `req.secure` replaced by true → red: “without https from the proxy no HSTS”
+ *   E  the no-store middleware for /api in startup/app.ts removed → red: “… every kind of response” (API JSON:
+ *      cache-control)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, a built frontend (dist/public).
  */
@@ -99,6 +101,9 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
     '421 foreign host': 421,
   };
 
+  /** Answers that carry an account's data. */
+  const PRIVATE = new Set(['API JSON', '/data file', '404 API']);
+
   await t.test('every kind of response', async () => {
     /** @type {string[]} */
     const missing = [];
@@ -112,6 +117,8 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
         'cross-origin-opener-policy': h['cross-origin-opener-policy'] === 'same-origin',
         'cross-origin-resource-policy': h['cross-origin-resource-policy'] === 'same-origin',
         'referrer-policy': ['same-origin', 'no-referrer'].includes(String(h['referrer-policy'])),
+        // Account data never lands in a shared or disk cache.
+        'cache-control': !PRIVATE.has(kind) || /no-store/.test(String(h['cache-control'] ?? '')),
       };
       for (const [header, ok] of Object.entries(checks)) if (!ok) missing.push(`${kind} (${status}): ${header}`);
     }
