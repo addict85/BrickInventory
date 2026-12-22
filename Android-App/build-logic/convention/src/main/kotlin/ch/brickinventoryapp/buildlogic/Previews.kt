@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.buildlogic
 
+import ch.brickinventoryapp.buildlogic.edges.ModuleEdges
 import io.github.takahirom.roborazzi.RoborazziExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -15,8 +16,8 @@ class PreviewScreenshotConvention : Plugin<Project> {
         roborazzi.outputDir.set(target.file("src/test/screenshots"))
         roborazzi.generateComposePreviewRobolectricTests.let { previews ->
             previews.enable.set(true)
-            // The area's code package: feature-catalog → ch.brickinventoryapp.catalog.
-            previews.packages.set(listOf("ch.brickinventoryapp." + target.name.removePrefix("feature-")))
+            // The area's code packages: its stem and any it took in (feature-collection → collection, catalog, parts).
+            previews.packages.set(ModuleEdges.packageStems(target.name).sorted().map { "ch.brickinventoryapp.$it" })
             // Previews stay private to their file; the scanner reaches them anyway.
             previews.includePrivatePreviews.set(true)
             previews.robolectricConfig.set(mapOf("sdk" to "[35]"))

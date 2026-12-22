@@ -12,7 +12,7 @@ import org.junit.Test
 /**
  * Expired session and ImageLoader lifetime. The 401 is run against a test server; the
  * ImageLoader check reads the DI module and MainActivity. The background poll is
- * PollWhileVisibleTest (feature-management).
+ * PollWhileVisibleTest (feature-account).
  */
 class SessionAndLifecycleTest {
 

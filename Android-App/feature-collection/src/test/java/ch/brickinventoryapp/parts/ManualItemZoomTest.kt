@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
  * preview loses its `_thumb`, a foreign image goes through the proxy), and without an image there
  * is nothing to zoom.
  *
- * Counter-checks (run here, :feature-parts:testDebugUnitTest, each alone):
+ * Counter-checks (run here, :feature-collection:testDebugUnitTest, each alone):
  *   ManualItemDetailScreen never shows the ZoomableImageDialog → red “part …” and “figure …”
  *   PartDetailHeader `enabled = image != null` → `enabled = true` → red “without an image …”
  *   imageUrl via resolveThumbUrl instead of resolveFullUrlViaProxy → red “part …” (`_thumb` requested)

@@ -58,8 +58,8 @@ class ModuleEdgesTest {
     fun `a test that needs a module built on its own belongs in the layer above`() = assertRows(listOf(
         edge("core-state", "core-ui-shell", "testImplementation") to
             "core-state tests with core-ui-shell, which builds on core-state: the test belongs in core-ui-shell",
-        edge("core-model", "feature-parts", "testImplementation") to
-            "core-model tests with feature-parts, which builds on core-model: the test belongs in feature-parts",
+        edge("core-model", "feature-finances", "testImplementation") to
+            "core-model tests with feature-finances, which builds on core-model: the test belongs in feature-finances",
         edge("core-network", "app", "androidTestImplementation") to
             "core-network tests with app, which builds on core-network: the test belongs in app",
     ))
@@ -83,7 +83,7 @@ class ModuleEdgesTest {
         edge("core-data-remote", "core-data", "testImplementation") to
             "core-data-remote tests with core-data, which builds on core-data-remote: the test belongs in core-data",
         edge("core-data", "core-data-remote", "testFixturesApi") to null,
-        edge("feature-parts", "core-data-remote") to "feature-parts depends on core-data-remote, which lies below the state",
+        edge("feature-finances", "core-data-remote") to "feature-finances depends on core-data-remote, which lies below the state",
     ))
 
     @Test
@@ -102,31 +102,31 @@ class ModuleEdgesTest {
     fun `test edges below the module are allowed`() = assertRows(listOf(
         edge("core-state", "core-network", "testImplementation") to null,
         edge("core-state", "core-contract", "testFixturesImplementation") to null,
-        edge("feature-parts", "core-data", "testImplementation") to null,
+        edge("feature-finances", "core-data", "testImplementation") to null,
     ))
 
     @Test
     fun `only core-data knows the wire format`() = assertRows(listOf(
         edge("core-data", "core-contract") to null,
         edge("core-state", "core-contract") to "core-state knows the wire format: only $WIRE map it",
-        edge("feature-parts", "core-contract") to "feature-parts knows the wire format: only $WIRE map it",
+        edge("feature-finances", "core-contract") to "feature-finances knows the wire format: only $WIRE map it",
     ))
 
     @Test
     fun `an area depends only on core modules`() = assertRows(listOf(
-        edge("feature-parts", "core-state") to null,
-        edge("feature-parts", "feature-collection") to "feature-parts depends on feature-collection",
-        edge("feature-parts", "app") to "feature-parts depends on app",
+        edge("feature-finances", "core-state") to null,
+        edge("feature-finances", "feature-collection") to "feature-finances depends on feature-collection",
+        edge("feature-finances", "app") to "feature-finances depends on app",
     ))
 
     @Test
     fun `no area knows network, vault or data layer`() = assertRows(listOf(
         edge("feature-login", "core-security") to "feature-login depends on core-security, which lies below the state",
-        edge("feature-parts", "core-security") to "feature-parts depends on core-security, which lies below the state",
+        edge("feature-finances", "core-security") to "feature-finances depends on core-security, which lies below the state",
         edge("feature-login", "core-network") to "feature-login depends on core-network, which lies below the state",
-        edge("feature-parts", "core-data") to "feature-parts depends on core-data, which lies below the state",
-        edge("feature-parts", "core-data-collection") to "feature-parts depends on core-data-collection, which lies below the state",
-        edge("feature-parts", "core-data-api") to null,
+        edge("feature-finances", "core-data") to "feature-finances depends on core-data, which lies below the state",
+        edge("feature-finances", "core-data-collection") to "feature-finances depends on core-data-collection, which lies below the state",
+        edge("feature-finances", "core-data-api") to null,
     ))
 
     @Test

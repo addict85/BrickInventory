@@ -57,12 +57,9 @@ internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "core-ui-shell" to 93,
     "core-ui-state" to 89,
     "feature-account" to 79,
-    "feature-catalog" to 75,
     "feature-collection" to 76,
     "feature-finances" to 75,
     "feature-login" to 77,
-    "feature-management" to 73,
-    "feature-parts" to 70,
     "feature-share" to 66,
 )
 

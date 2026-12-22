@@ -1,4 +1,6 @@
-// One's own sets: gallery, set detail, watchlist, purchases, comparison and entry by scanner.
+// The stock as one area: one's own sets (gallery, set detail, watchlist, purchases, comparison, scanner), the
+// set catalog (package catalog) and parts, minifigures, manual entries and parts lists (package parts). Catalog
+// and parts open the gallery's destinations at nearly every step and change with it.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }
@@ -34,4 +36,5 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     // The tests build the cache and edits themselves.
     testImplementation(project(":core-offline"))
+    testImplementation(testFixtures(project(":core-offline")))
 }

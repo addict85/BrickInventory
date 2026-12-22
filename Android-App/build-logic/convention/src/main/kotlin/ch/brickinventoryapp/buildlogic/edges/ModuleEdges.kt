@@ -70,6 +70,8 @@ object ModuleEdges {
         "core-ui-shell" to setOf("navigation", "uiauth"),
         "core-data-collection" to setOf("dataparts", "dataaccount"),
         "core-data-sync" to setOf("services"),
+        "feature-collection" to setOf("catalog", "parts"),
+        "feature-account" to setOf("management"),
     )
 
     /**
@@ -114,15 +116,18 @@ object ModuleEdges {
     /**
      * The ViewModels that may lie in core-state, each with a reason. A ViewModel that only one
      * area needs belongs in that area; here only lies what the activity or several
-     * areas share that must not know each other.
+     * areas share that must not know each other. DevicesSettingsViewModel and PurchasesViewModel each serve one
+     * area now; their reasons say what keeps them here until they move.
      */
     val stateViewModels: Map<String, String> = mapOf(
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
-        "DevicesSettingsViewModel" to "device switches in feature-account and feature-management",
-        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts)",
+        "DevicesSettingsViewModel" to "device switches in the settings and the admins' monitoring (both feature-account); " +
+            "moving it renames a class of the baseline profile, a change of its own",
+        "PurchasesViewModel" to "purchases of a set and of a manual part or figure (feature-collection), the app's test " +
+            "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )
 
     /** What does not match between the ViewModels in core-state ([found]) and [stateViewModels]. */

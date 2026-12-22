@@ -37,7 +37,8 @@ import coil3.ImageLoader
 
 /**
  * The environment of all areas: it fulfils every navigation interface and connects the areas that do not know
- * each other (catalog → adding and wishlist item, parts list → scan). The few ViewModels of the activity come
+ * each other, and the packages of one area that keep their routes apart (catalog → adding and wishlist item,
+ * parts list → scan). The few ViewModels of the activity come
  * via [activity], read only when shown — so the graph can be built without Hilt.
  */
 class TargetEnvironment(

@@ -1,4 +1,5 @@
-// Settings: account, household, storage locations, CSV and alerts.
+// Settings: account, household, storage locations, CSV and alerts; and the admins' monitoring (package
+// management: cache, quotas, log, jobs), which shares the device switches and the step lock with the settings.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }

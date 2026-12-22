@@ -11,7 +11,7 @@ import org.junit.Test
 /**
  * The conversion of the inputs of the manual entry dialogs: without a household no owner goes
  * along, otherwise the chosen one. That every adding path asks for the owner and sends it is
- * checked on the rendered dialogs (EntryPathsTest in feature-collection and feature-parts,
+ * checked on the rendered dialogs (EntryPathsTest in collection and parts of feature-collection,
  * CatalogEntryDialogsTest).
  *
  * Counter-check (run here): in entryValues `household.size > 1` → `household.size > 0` →
