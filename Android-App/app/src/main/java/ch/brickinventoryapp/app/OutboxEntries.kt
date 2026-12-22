@@ -5,7 +5,7 @@ import ch.brickinventoryapp.uiinventory.outbox.ChangeKind
 import ch.brickinventoryapp.uiinventory.outbox.HeldChange
 import ch.brickinventoryapp.uiinventory.outbox.WaitingChange
 
-// The list of waiting changes lives in core-ui-inventory, which must not know the data layer
+// The list of waiting changes lives in core-ui (uiinventory), which must not know the data layer
 // (ModuleEdges.cores); the app is the one place that sees both and translates.
 
 internal fun Baseline.WaitingChange.shown(): WaitingChange = WaitingChange(id, what.shown(), target, created, amount)

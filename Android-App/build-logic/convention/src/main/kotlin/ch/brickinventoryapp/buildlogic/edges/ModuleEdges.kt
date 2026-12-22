@@ -48,10 +48,9 @@ object ModuleEdges {
         "core-services" to setOf("core-resources", "core-data-api", "core-data", "core-data-remote"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        // The design system knows no domain, not even the lock: its screens are in core-ui-shell.
+        // Design system and the domain building blocks several areas draw: only presentation. With data or state it
+        // would become the detour on which areas know each other after all; the lock's screens are in core-ui-shell.
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
-        // Only presentation: with data or state it would become the detour on which areas know each other after all.
-        "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
         // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
@@ -68,6 +67,7 @@ object ModuleEdges {
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
         "core-resources" to setOf("log"),
+        "core-ui" to setOf("uiinventory"),
         "core-ui-shell" to setOf("navigation", "uiauth"),
         "core-data-collection" to setOf("dataparts"),
     )
@@ -214,7 +214,7 @@ object ModuleEdges {
     }
 
     /**
-     * The package stem a module's sources live under (`core-ui-inventory` → `uiinventory`): an import
+     * The package stem a module's sources live under (`core-data-remote` → `dataremote`): an import
      * then names its module, and no package spreads over two modules. detekt's
      * InvalidPackageDeclaration ties each file's package to its folder; this ties the folder to the module.
      */

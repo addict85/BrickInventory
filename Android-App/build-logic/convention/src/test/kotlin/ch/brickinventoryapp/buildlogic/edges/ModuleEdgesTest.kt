@@ -194,8 +194,8 @@ class ModuleEdgesTest {
             ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
         )
         assertEquals(
-            listOf("core-ui-inventory: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.uiinventory"),
-            ModuleEdges.packageViolations("core-ui-inventory", listOf("main/java/ch/brickinventoryapp/uiinventory", "main/java/ch/brickinventoryapp/ui")),
+            listOf("core-state: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.state"),
+            ModuleEdges.packageViolations("core-state", listOf("main/java/ch/brickinventoryapp/state", "main/java/ch/brickinventoryapp/ui")),
         )
         // A merged module keeps the stem of the module it took in, and only that one.
         assertEquals(

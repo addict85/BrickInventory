@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The outbox as the list shows it: the data layer's kinds and refusals translated for core-ui-inventory.
+ * The outbox as the list shows it: the data layer's kinds and refusals translated for core-ui (uiinventory).
  *
  * Counter-checks (each made by hand, the named test turned red):
  *   PART_CHANGED → ChangeKind.PART_DELETED in Kind.shown() → "every kind keeps its meaning" (PART_CHANGED)
