@@ -63,14 +63,6 @@ object ModuleEdges {
     )
 
     /**
-     * Stems a module holds besides its own, because it took in a former module whose packages stayed: renaming
-     * them would rewrite every import for no boundary gained. Each stem still lives in exactly one module.
-     */
-    // Declared before every property that reads it: an object initializes in source order.
-    val mergedStems: Map<String, Set<String>> = mapOf(
-    )
-
-    /**
      * Network, vault, offline store and data layer lie below the state; no area knows them. Address rules come as
      * AddressRules (core-model), trust as TrustRepository and LoginTrust, the rest through core-data-api;
      * Hilt in the app brings the implementation.
@@ -191,7 +183,7 @@ object ModuleEdges {
     val appWiring: Map<String, String> = emptyMap()
 
     private val implementationName = Regex(
-        """\bch\.brickinventoryapp\.(${implementations.flatMap { packageStems(it) }.joinToString("|")})\.[\w.]*\w""",
+        """\bch\.brickinventoryapp\.(${implementations.joinToString("|") { packageStem(it) }})\.[\w.]*\w""",
     )
 
     /** Every fully qualified name of an implementation module in [source] (imports and inline names). */
@@ -207,7 +199,7 @@ object ModuleEdges {
             emptyList()
         } else {
             found.map { name ->
-                val module = implementations.first { m -> packageStems(m).any { name.startsWith("ch.brickinventoryapp.$it.") } }
+                val module = implementations.first { m -> name.startsWith("ch.brickinventoryapp.${packageStem(m)}.") }
                 "app/$file names $name from $module: implementation modules only in app/di/ (ModuleEdges.appWiring)"
             }
         }
@@ -220,11 +212,51 @@ object ModuleEdges {
      */
     fun packageStem(module: String): String = module.removePrefix("core-").removePrefix("feature-").replace("-", "")
 
-    /** Every package stem [module]'s sources may live under. */
-    fun packageStems(module: String): Set<String> = setOf(packageStem(module)) + mergedStems[module].orEmpty()
-
     /** [roots]: the entries directly under `src/<set>/<java|kotlin>/ch/brickinventoryapp`, as `<set>/<name>`. */
     fun packageViolations(module: String, roots: Collection<String>): List<String> =
-        roots.filter { it.substringAfterLast('/') !in packageStems(module) }
-            .map { "$module: src/$it lies outside the package stems ${packageStems(module).sorted().joinToString { s -> "ch.brickinventoryapp.$s" }}" }
+        roots.filter { it.substringAfterLast('/') != packageStem(module) }
+            .map { "$module: src/$it lies outside the package stem ch.brickinventoryapp.${packageStem(module)}" }
+
+    /**
+     * Lines of production code a module may hold. Above it a module is several areas or layers in one, and every
+     * change rebuilds all of them; it is split along a package that names its own domain (docs/MODULES.md).
+     */
+    const val MAX_PRODUCTION_LINES: Int = 6000
+
+    /** Modules whose main sources a generator writes (`npm run contract`): their size follows the server's API. */
+    val generatedSources: Set<String> = setOf("core-contract")
+
+    /** The lines of Kotlin [source] that hold code: neither blank nor only comment. */
+    fun codeLines(source: String): Int {
+        var inBlock = false
+        return source.lines().count { raw ->
+            var line = raw.trim()
+            var code = false
+            while (line.isNotEmpty()) {
+                if (inBlock) {
+                    val end = line.indexOf("*/")
+                    if (end < 0) break
+                    inBlock = false
+                    line = line.substring(end + 2).trim()
+                } else if (line.startsWith("//")) {
+                    break
+                } else if (line.startsWith("/*")) {
+                    inBlock = true
+                    line = line.substring(2)
+                } else {
+                    code = true
+                    break
+                }
+            }
+            code
+        }
+    }
+
+    /** The violation if [module] holds more than [MAX_PRODUCTION_LINES] lines of code in its main sources. */
+    fun sizeViolation(module: String, lines: Int): String? =
+        if (module !in generatedSources && lines > MAX_PRODUCTION_LINES) {
+            "$module holds $lines lines of production code (allowed: $MAX_PRODUCTION_LINES): split it along a package of its own"
+        } else {
+            null
+        }
 }

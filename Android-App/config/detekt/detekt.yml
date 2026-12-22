@@ -295,6 +295,10 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
     allowed:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
+  PackageFollowsModule:
+    # Package = module (docs/MODULES.md): every file, tests and fixtures included, lies under its module's stem,
+    # so an import names its module. moduleEdgesCheck holds the folders, this the declared package.
+    active: true
   StableModelValues:
     # What compose-stability.conf declares stable holds only vals of immutable types; Detekt.kt adds the conf's
     # lines as `entries` (build/detekt/stability.yml), so the list has one source.

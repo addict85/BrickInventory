@@ -1,6 +1,6 @@
 // The data layer's background work. Package datasync sends the outbox: Reconcile keeps the order, ServerSender
 // talks to the server, OutboxWorker and WorkManagerPlanner run it, StoreStockReconciliation reports to the screens.
-// Package services holds the other components with their own entry point: the jobs following CSV import and PDF
+// Package datasync.services holds the other components with their own entry point: the jobs following CSV import and PDF
 // export, the price alert and the ContentProvider of the parts list. Above core-data, which never knows it: it
 // works with the Retrofit interfaces and request builders the repositories use.
 plugins {
@@ -83,7 +83,7 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
-    // The workers of package services under WorkManager's test driver.
+    // The workers of package datasync.services under WorkManager's test driver.
     testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -12,7 +12,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
 
 /**
- * Checks the module edges and the package stem of a module against [ModuleEdges]. Gradle only aborts
+ * Checks the module edges, the package stem and the size of a module against [ModuleEdges]. Gradle only aborts
  * on a cycle, not on an edge in the wrong direction; this task hangs on `check`
  * and runs in CI for all modules. The edges themselves are still added by the module script.
  */
@@ -25,6 +25,9 @@ abstract class ModuleEdgesCheck : DefaultTask() {
     /** The package roots of every source set, as `<set>/<name>` (see [ModuleEdges.packageViolations]). */
     @get:Input abstract val packageRoots: ListProperty<String>
 
+    /** Lines of code in the main sources (see [ModuleEdges.codeLines]), against [ModuleEdges.MAX_PRODUCTION_LINES]. */
+    @get:Input abstract val productionLines: Property<Int>
+
     /** The ViewModel classes declared in the main sources (checked for core-state only). */
     @get:Input abstract val viewModels: ListProperty<String>
 
@@ -36,6 +39,7 @@ abstract class ModuleEdgesCheck : DefaultTask() {
         val all = edges.get().map { val (configuration, after) = it.split(" "); ModuleEdge(module.get(), configuration, after) }
         val violations = ModuleEdges.violations(all) + ModuleEdges.packageViolations(module.get(), packageRoots.get()) +
             (if (module.get() == "core-state") ModuleEdges.stateViewModelViolations(viewModels.get()) else emptyList()) +
+            listOfNotNull(ModuleEdges.sizeViolation(module.get(), productionLines.get())) +
             ModuleEdges.appWiringViolations(
                 implementationNames.get().map { it.substringBefore(' ') to it.substringAfter(' ') }
                     .groupBy({ it.first }, { it.second }),
@@ -48,7 +52,7 @@ abstract class ModuleEdgesCheck : DefaultTask() {
 internal fun Project.moduleEdgesCheck() {
     val task = tasks.register("moduleEdgesCheck", ModuleEdgesCheck::class.java) { t ->
         t.group = "verification"
-        t.description = "Checks that the module only depends on allowed modules and keeps its package stem (buildlogic/edges/ModuleEdges.kt)."
+        t.description = "Checks that the module only depends on allowed modules, keeps its package stem and its size (buildlogic/edges/ModuleEdges.kt)."
         t.module.set(name)
         t.edges.set(provider {
             // Kover adds each module to its own kover configuration to merge the report; a
@@ -68,6 +72,11 @@ internal fun Project.moduleEdgesCheck() {
     }
     // Without this the allow-list in ModuleEdges.stateViewModels was only ever checked against itself.
     task.configure { t ->
+        t.productionLines.set(provider {
+            listOf("src/main/java", "src/main/kotlin").map { file(it) }.filter { it.isDirectory }
+                .flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+                .sumOf { ModuleEdges.codeLines(it.readText()) }
+        })
         t.viewModels.set(provider {
             file("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }
                 .flatMap { VIEW_MODEL.findAll(it.readText()).map { m -> m.groupValues[1] } }.toList().sorted()

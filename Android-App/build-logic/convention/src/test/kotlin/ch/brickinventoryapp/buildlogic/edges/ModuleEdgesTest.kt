@@ -32,11 +32,18 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  *      core-data-collection added to cores["core-data-share"] → red there; core-data-collection removed from
  *      `implemented` → red „a test with core-data-api reaches core-data through Hilt“; removed from depthCores →
  *      red „no area knows network, vault or data layer“
- *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
- *      (the merged stem `uiinventory` of core-ui counts as outside)
+ *   n) packageViolations accepting a second stem for core-ui-shell (the former `uiauth`) → red „Compose below the UI
+ *      and packages outside the stem“ (planned, verify in test phase)
  *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
  *      core-data-remote removed from depthCores → red there; removed from `implemented` → red there and in
  *      „a test with core-data-api reaches core-data through Hilt“ (its core-data-remote row)
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   p) codeLines without the block-comment state (each line on its own) → red „code lines leave out …“
+ *   q) codeLines counting a line that starts with a block comment as comment → red „code lines leave out …“
+ *      (the `/* a block */ val b` row)
+ *   r) sizeViolation with `>=` instead of `>` → red „a module above the size limit …“ (exactly 6000 passes);
+ *      without the generatedSources check → red there (core-contract)
  */
 class ModuleEdgesTest {
 
@@ -194,16 +201,43 @@ class ModuleEdgesTest {
             ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
         )
         assertEquals(
-            listOf("core-state: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.state"),
+            listOf("core-state: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.state"),
             ModuleEdges.packageViolations("core-state", listOf("main/java/ch/brickinventoryapp/state", "main/java/ch/brickinventoryapp/ui")),
         )
-        // A merged module keeps the stem of the module it took in, and only that one.
+        // A hyphenated module has one stem without hyphens; the package of a former module counts as outside.
         assertEquals(
-            listOf("core-ui: src/main/java/ch/brickinventoryapp/state lies outside the package stems " +
-                "ch.brickinventoryapp.ui, ch.brickinventoryapp.uiinventory"),
-            ModuleEdges.packageViolations("core-ui", listOf("main/java/ch/brickinventoryapp/ui", "main/java/ch/brickinventoryapp/uiinventory",
-                "main/java/ch/brickinventoryapp/state")),
+            listOf("core-ui-shell: src/test/java/ch/brickinventoryapp/uiauth lies outside the package stem ch.brickinventoryapp.uishell"),
+            ModuleEdges.packageViolations("core-ui-shell", listOf("main/java/ch/brickinventoryapp/uishell", "test/java/ch/brickinventoryapp/uiauth")),
         )
+    }
+
+    @Test
+    fun `code lines leave out blank lines and comments`() {
+        val source = """
+            package ch.brickinventoryapp.parts
+
+            /**
+             * A KDoc of two lines.
+             */
+            class A { // trailing comment, the line holds code
+                // a line comment
+                /* a block */ val b = 1
+                /* a block
+                   over two lines */
+                val c = "/* in a string */"
+            }
+        """.trimIndent()
+        assertEquals(5, ModuleEdges.codeLines(source))
+    }
+
+    @Test
+    fun `a module above the size limit is split, generated sources excepted`() {
+        assertEquals(null, ModuleEdges.sizeViolation("feature-parts", ModuleEdges.MAX_PRODUCTION_LINES))
+        assertEquals(
+            "feature-collection holds 6001 lines of production code (allowed: 6000): split it along a package of its own",
+            ModuleEdges.sizeViolation("feature-collection", ModuleEdges.MAX_PRODUCTION_LINES + 1),
+        )
+        assertEquals(null, ModuleEdges.sizeViolation("core-contract", 20_000))
     }
 
     @Test

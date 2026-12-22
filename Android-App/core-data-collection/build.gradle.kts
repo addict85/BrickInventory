@@ -1,6 +1,6 @@
 // The areas' repositories above the base: the stock (sets, trash, wishlist, price alerts, set files, catalogue,
-// set creation over the event stream, finances; loose parts, storage locations and minifigures in dataparts) and
-// the account (sign-in, devices, settings, household, management, AccountView; package dataaccount). Only the app
+// set creation over the event stream, finances; loose parts, storage locations and minifigures in datacollection.parts) and
+// the account (sign-in, devices, settings, household, management, AccountView; package datacollection.account). Only the app
 // binds them and no area sees them, so one module per area bought lockfile upkeep, not a boundary.
 plugins {
     alias(libs.plugins.brickinventory.android.library)

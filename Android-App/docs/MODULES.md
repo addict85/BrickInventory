@@ -113,16 +113,23 @@ Finanzen und Teilen hatten keine solche Regel und liegen deshalb in `core-data-c
 | `app` | Setzt die Bereiche zusammen und hält den Hilt-Graphen; nur hier treffen Implementierungen und Bereiche aufeinander. |
 | `baselineprofile` | Makrobenchmarks und Baseline-Profil; läuft nur auf einem Gerät und wird nicht ausgeliefert. |
 
-Jedes Modul hat seinen eigenen Paketstamm: Paket = Stamm + bisheriger
-Unterpfad (`ui.screens` in `feature-collection` heisst
-`ch.brickinventoryapp.collection.ui.screens`); `core-ui` und `core-data` beginnen
-schon mit ihrem Stamm (`ch.brickinventoryapp.ui.*`, `ch.brickinventoryapp.data.*`); die übrigen Module der
-Datenschicht haben eigene Stämme (`core-data-collection` → `ch.brickinventoryapp.datacollection`, `core-data-remote` →
-`ch.brickinventoryapp.dataremote`).
-Ein Modul, das ein früheres aufgenommen hat, behält dessen Stamm daneben (`ModuleEdges.mergedStems`, etwa
-`ch.brickinventoryapp.resources.log` in `core-resources`): Umbenennen änderte jeden Import, ohne eine Grenze zu gewinnen.
-Die Tests eines Moduls liegen direkt im Stamm. Aus einem Import ist so das Modul
-ablesbar, und kein Paket verteilt sich auf zwei Module (`moduleEdgesCheck` prüft den Ordner, detekt `InvalidPackageDeclaration` das Paket jeder Datei). Die R-Klassen folgen dem `namespace` des Moduls
+Paket = Modul: Jedes Modul hat genau einen Paketstamm, den Modulnamen ohne `core-`/`feature-` und ohne
+Bindestriche (`ModuleEdges.packageStem`: `core-data-remote` → `ch.brickinventoryapp.dataremote`, `core-ui-shell` →
+`ch.brickinventoryapp.uishell`, `feature-collection` → `ch.brickinventoryapp.collection`); jede Datei, Tests und
+testFixtures eingeschlossen, liegt in diesem Stamm oder darunter. Was ein Modul bei einer Zusammenlegung aufnahm,
+wird ein Unterpaket (`resources.log`, `uishell.auth`, `uishell.navigation`, `datacollection.parts`,
+`datacollection.account`, `datasync.services`): ein eigenes Modul wäre dort mehr Bau als Grenze, etwa für `AppLog`
+mit rund 40 Zeilen. Wo ein Paket eine eigene Domäne trägt und sein Modul sonst zu gross wäre, wird es ein Modul
+(`core-ui-inventory`, `feature-parts`, `feature-catalog`, `feature-management`).
+Aus einem Import ist so das Modul ablesbar, und kein Paket verteilt sich auf zwei Module: `moduleEdgesCheck` prüft die
+Ordner unter `ch/brickinventoryapp`, die detekt-Regel `PackageFollowsModule` das Paket jeder Datei, `InvalidPackageDeclaration`
+Paket gegen Ordner. Ein Klassenname, den WorkManager speichert, bleibt über eine Umbenennung hinweg auflösbar
+(`RenamedWorkerFactory` in `core-data-sync`).
+
+Kein Modul hält mehr als 6000 Zeilen Produktivcode (`ModuleEdges.MAX_PRODUCTION_LINES`, geprüft von `moduleEdgesCheck`):
+gezählt werden die Zeilen in `src/main`, die Code tragen, ohne Leer- und Kommentarzeilen (`ModuleEdges.codeLines`);
+erzeugter Code ist ausgenommen (`ModuleEdges.generatedSources`: `core-contract`). Wächst ein Modul darüber, wird es
+entlang eines Pakets mit eigener Domäne geteilt, nicht entlang einer beliebigen Grenze. Die R-Klassen folgen dem `namespace` des Moduls
 (ch.brickinventoryapp.core.ui.R für `core-ui`, `ch.brickinventoryapp.resources.R`), die der
 App bleibt `ch.brickinventoryapp.R`. Was ein Modul dem anderen zeigt, ist
 öffentlich, der Rest `internal`. Die Bibliothekskonventionen schalten dafür den Explicit-API-Modus ein

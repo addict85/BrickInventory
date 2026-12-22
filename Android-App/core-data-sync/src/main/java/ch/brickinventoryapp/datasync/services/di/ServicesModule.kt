@@ -17,7 +17,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** In the services module, because core-data doesn't know its classes; the AlarmPlanner interface stays there. */
+/** In core-data-sync, because core-data doesn't know its classes; the AlarmPlanner interface stays there. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class ServicesModule {
