@@ -4,10 +4,10 @@ import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.dataremote.testing.RowsServer
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin

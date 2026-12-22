@@ -166,13 +166,17 @@ dependencies {
     implementation(project(":core-network"))
     implementation(project(":core-security"))
     implementation(project(":core-ui"))
+    implementation(project(":core-ui-inventory"))
     implementation(project(":core-auth"))
     implementation(project(":core-ui-shell"))
     implementation(project(":core-state"))
     implementation(project(":feature-login"))
     implementation(project(":feature-collection"))
+    implementation(project(":feature-parts"))
+    implementation(project(":feature-catalog"))
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
+    implementation(project(":feature-management"))
     implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
     // The guest's repository as the app builds it (testShares).
@@ -188,7 +192,7 @@ dependencies {
         testFixturesCompileOnly(lib)
     }
     for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-data-remote", ":core-network", ":core-security", ":core-data-sync", ":core-ui", ":core-auth", ":core-ui-shell", ":core-offline",
-        ":core-state", ":feature-collection", ":feature-finances", ":feature-account", ":feature-share")) {
+        ":core-state", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }
     // The same lower bounds as for the module's other classpaths (build-logic, androidxAtLeast).

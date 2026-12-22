@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.app.di
 
 import ch.brickinventoryapp.auth.AppPinMode
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.PinOutcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import ch.brickinventoryapp.security.AppPin
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.state.session.SessionRepository

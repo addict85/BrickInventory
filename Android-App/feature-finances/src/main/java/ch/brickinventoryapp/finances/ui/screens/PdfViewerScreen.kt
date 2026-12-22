@@ -36,6 +36,8 @@ import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtShare
+import ch.brickinventoryapp.uistate.ErrorAction
+import ch.brickinventoryapp.uistate.ErrorClass
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 

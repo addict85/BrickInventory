@@ -1,6 +1,5 @@
-// The stock as one area: one's own sets (gallery, set detail, watchlist, purchases, comparison, scanner), the
-// set catalog (package catalog) and parts, minifigures, manual entries and parts lists (package parts). Catalog
-// and parts open the gallery's destinations at nearly every step and change with it.
+// One's own sets as one area: gallery, set detail, watchlist, purchases, comparison, scanner. Catalog and parts
+// are areas of their own (feature-catalog, feature-parts) and open these destinations through the app's callbacks.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }
@@ -15,6 +14,7 @@ dependencies {
     // Interfaces only: the implementation reaches the area through Hilt in the app.
     implementation(project(":core-data-api"))
     implementation(project(":core-ui"))
+    implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-ui-shell"))
     implementation(project(":core-resources"))

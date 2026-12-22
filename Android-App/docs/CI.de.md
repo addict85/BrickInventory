@@ -150,7 +150,7 @@ Bestand, eine einzelne Änderung (`changeOnePart`) und der Speicher der geladene
 und `profile-server.sh` bricht ab, wenn das Konto weniger Teile sieht. Sie teilen Anmeldung und Gerät mit dem
 Generator (`AppSession.kt`) und laufen gegen den Build-Typ `benchmarkRelease`, also den
 Release mit Profil. Der Workflow `android-benchmark.yml` misst sie wöchentlich, auf Abruf und bei
-jedem Pull Request, der `core-offline`, `core-ui`, `feature-*` oder `app` ändert, mit demselben
+jedem Pull Request, der `core-offline`, `core-ui`, `core-ui-inventory`, `feature-*` oder `app` ändert, mit demselben
 Testserver. `baselineprofile/benchmark-gate.json` legt fest, was rot ist: eine Kennzahl mehr als 15 %
 über dem Median der letzten drei grünen Läufe auf `main` (Verlauf im Actions-Cache, ein Pull Request
 liest ihn nur), dazu eine feste Speichergrenze für die Teileliste und das Verhältnis Kaltstart mit

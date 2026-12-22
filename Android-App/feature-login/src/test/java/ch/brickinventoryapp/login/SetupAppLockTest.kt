@@ -10,7 +10,7 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.LocalAppLock
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

@@ -214,7 +214,14 @@ Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtu
 Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur die Datenschicht (core-data-remote, core-data,
 core-data-collection, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
-Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+Datei: `uishell/navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+
+**Paket = Modul, höchstens 6000 Zeilen.** Jede Datei liegt im Paketstamm ihres Moduls (`core-data-remote` →
+`ch.brickinventoryapp.dataremote`), auch Tests und testFixtures; ein Modul hält höchstens 6000 Zeilen Code in
+`src/main`, erzeugter Code ausgenommen (docs/MODULES.md). Wer eine Worker-Klasse verschiebt, trägt den alten Namen
+in `RENAMED_WORKERS` ein: WorkManager speichert ihn mit jedem Auftrag.
+Datei: `datasync/services/RenamedWorkerFactory.kt` · Tests: `moduleEdgesCheck`, `detekt PackageFollowsModule`,
+`RenamedWorkerFactoryTest`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
 Zustand und eine `…Aktionen`-Schnittstelle weiter (detekt `brickinventory: ViewModelParameter`); `hiltViewModel()` steht nur in
@@ -259,13 +266,13 @@ solange „läuft nicht“ gilt. Datei: `account/csv/CsvImportViewModel.kt` · T
 
 **Meldungen lokalisiert.** Texte aus den Ressourcen über
 `AppLanguage.localizedContext(…)` (injiziert); `setSmallIcon()` nur mit monochromem Drawable.
-Dateien: `services/service/CsvImportNotifier.kt`, `services/service/PdfExportNotifier.kt`,
-`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
+Dateien: `datasync/services/service/CsvImportNotifier.kt`, `datasync/services/service/PdfExportNotifier.kt`,
+`datasync/services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
 
 **Keine Vordergrunddienste.** CSV-Import und PDF-Export laufen nach dem Verlassen der App als
 gewöhnliche Worker ohne `setForeground()` weiter und melden ihr Ende; `FOREGROUND_SERVICE`
-nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWorker.kt`,
-`services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
+nimmt das Manifest auch WorkManager weg. Dateien: `datasync/services/service/CsvImportWorker.kt`,
+`datasync/services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
 `PdfFollowUpTest`
 
 **Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
@@ -273,7 +280,7 @@ nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im S
 (Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
 aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
 `PartListsProvider.revokeGrants` jedes Leserecht.
-Dateien: `services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
+Dateien: `datasync/services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
@@ -282,7 +289,7 @@ App-Schlüssel, Bundle mit Upload-Schlüssel) und installiert nichts selbst: kei
 Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
-`applyStatus()` samt Anlaufschutz. Dateien: `services/service/CsvImportWorker.kt`,
+`applyStatus()` samt Anlaufschutz. Dateien: `datasync/services/service/CsvImportWorker.kt`,
 `data/stream/CsvImportSseClient.kt` · Test: `CsvImportWatchTest`
 
 **PDF-Cache mit Budget.** `prunePdfCache()` hält `PDF_CACHE_BUDGET_BYTES`, älteste zuerst,

@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.data.cache
 
 import ch.brickinventoryapp.dataremote.token.CacheOwner
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
+import ch.brickinventoryapp.resources.log.AppLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted

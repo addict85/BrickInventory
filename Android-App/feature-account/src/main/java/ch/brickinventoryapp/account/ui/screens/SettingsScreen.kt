@@ -60,8 +60,8 @@ import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.openExtern
-import ch.brickinventoryapp.uiauth.AppLockChoice
-import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLockChoice
+import ch.brickinventoryapp.uishell.auth.LocalAppLock
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */

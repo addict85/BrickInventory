@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin

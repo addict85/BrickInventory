@@ -24,13 +24,13 @@ import ch.brickinventoryapp.dataremote.device.DetailVault
 import ch.brickinventoryapp.dataremote.device.RedemptionLog
 import ch.brickinventoryapp.dataremote.device.onlyUnlocked
 import ch.brickinventoryapp.dataremote.di.Scopes
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.resources.log.AppLog
 import ch.brickinventoryapp.security.TokenEncryption
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject

@@ -34,6 +34,7 @@ import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.formKeyboard
 import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing

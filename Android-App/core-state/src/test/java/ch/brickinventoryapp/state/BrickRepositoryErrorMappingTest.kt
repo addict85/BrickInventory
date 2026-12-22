@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.completingConverter
 import ch.brickinventoryapp.model.outcome.Outcome

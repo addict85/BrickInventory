@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.login
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.testLoginTrust
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin

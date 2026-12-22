@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.InvitationView
 import ch.brickinventoryapp.model.outcome.Outcome

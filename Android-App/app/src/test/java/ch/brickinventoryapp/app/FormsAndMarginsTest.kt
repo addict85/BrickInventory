@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
-import android.graphics.Color as Color
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -64,17 +63,17 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.management.ui.ManagementUiState
 import ch.brickinventoryapp.management.ui.screens.CacheEvents
 import ch.brickinventoryapp.management.ui.screens.MonitoringScreen
@@ -120,6 +119,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import java.util.Locale
+import android.graphics.Color as Color
 
 /**
  * Forms, margins and bars, checked as behavior — phone 411 dp, de-CH: field labels,

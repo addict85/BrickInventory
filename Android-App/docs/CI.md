@@ -150,7 +150,7 @@ stock, a single change (`changeOnePart`) and the memory of the loaded list
 and `profile-server.sh` aborts if the account sees fewer parts. They share sign-in and device with the
 generator (`AppSession.kt`) and run against the build type `benchmarkRelease`, i.e. the
 release with profile. The workflow `android-benchmark.yml` measures them weekly, on demand and on
-every pull request that changes `core-offline`, `core-ui`, `feature-*` or `app`, with the same
+every pull request that changes `core-offline`, `core-ui`, `core-ui-inventory`, `feature-*` or `app`, with the same
 test server. `baselineprofile/benchmark-gate.json` defines what is red: a metric more than 15 %
 above the median of the last three green runs on `main` (history in the Actions cache, a pull request
 only reads it), plus a fixed memory limit for the parts list and the ratio of cold start with a

@@ -17,7 +17,7 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.createComposeRule
-import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After

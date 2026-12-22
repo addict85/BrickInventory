@@ -18,8 +18,8 @@ import androidx.navigation.createGraph
 import ch.brickinventoryapp.app.link.LinkEntryPoint
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
+import ch.brickinventoryapp.datasync.services.service.PartListsProvider
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.service.PartListsProvider
 import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.ui.components.OverlayGuard

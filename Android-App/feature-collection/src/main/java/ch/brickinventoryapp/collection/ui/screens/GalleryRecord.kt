@@ -26,6 +26,7 @@ import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.errorBelow
 import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput

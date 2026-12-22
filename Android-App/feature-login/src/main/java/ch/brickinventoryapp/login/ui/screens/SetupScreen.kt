@@ -34,13 +34,14 @@ import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import ch.brickinventoryapp.uiauth.AppLockChoice
-import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLockChoice
+import ch.brickinventoryapp.uishell.auth.LocalAppLock
 
 /**
  * Set up a server: via QR code or by hand, https only. If an

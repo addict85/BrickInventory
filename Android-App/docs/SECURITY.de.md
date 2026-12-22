@@ -119,7 +119,7 @@ gegen Code mit der UID der App nichts. Dagegen stehen: Der Token-Schlüssel arbe
 exportierbar, ein kopiertes Token nützt ohne ihn nichts; dazu Rotation, 90 Tage Höchstdauer und Entwertung am
 Server. Wer Code mit der UID der App ausführt, kann beide benutzen, aber nicht vom Gerät tragen.
 
-**Logcat.** Die App schreibt nur über `core-resources/src/main/java/ch/brickinventoryapp/log/AppLog.kt`, und das nur im
+**Logcat.** Die App schreibt nur über `core-resources/src/main/java/ch/brickinventoryapp/resources/log/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
 zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).

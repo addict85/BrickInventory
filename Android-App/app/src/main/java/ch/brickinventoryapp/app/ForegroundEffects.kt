@@ -11,9 +11,9 @@ import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject

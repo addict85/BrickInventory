@@ -170,7 +170,7 @@
         <!-- The part list is stored encrypted; the provider serves it from memory only, and only
              to the app the chooser grants read access. -->
         <provider
-            android:name="ch.brickinventoryapp.services.service.PartListsProvider"
+            android:name="ch.brickinventoryapp.datasync.services.service.PartListsProvider"
             android:authorities="${applicationId}.teileliste"
             android:exported="false"
             android:grantUriPermissions="true" />

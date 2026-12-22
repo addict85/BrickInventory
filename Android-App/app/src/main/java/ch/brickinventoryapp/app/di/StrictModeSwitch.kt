@@ -6,12 +6,12 @@ import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.resources.log.AppLog
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.StrictLock
 import dagger.hilt.android.scopes.ActivityScoped
