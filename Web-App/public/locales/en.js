@@ -1013,6 +1013,7 @@ window.I18N_EN = {
   'pl.condition.new': 'New',
   'pl.condition.used': 'Used',
   'form.required_note': '* Required field',
+  'form.required': 'Please fill in – required field.',
   'settings.danger_zone': 'Danger zone',
   'settings.default_condition': 'Market value with prices for',
   'settings.sections': 'Sections',

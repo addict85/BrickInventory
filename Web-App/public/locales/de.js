@@ -1028,6 +1028,7 @@ window.I18N_DE = {
   'pl.condition.new': 'Neuware',
   'pl.condition.used': 'Gebraucht',
   'form.required_note': '* Pflichtfeld',
+  'form.required': 'Bitte ausfüllen – Pflichtfeld.',
   'settings.danger_zone': 'Gefahrenzone',
   'settings.default_condition': 'Marktwert mit Preisen für',
   'settings.sections': 'Abschnitte',

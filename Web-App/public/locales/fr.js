@@ -994,6 +994,7 @@ window.I18N_FR = {
   'pl.condition.new': 'Neuf',
   'pl.condition.used': 'Occasion',
   'form.required_note': '* Champ obligatoire',
+  'form.required': 'Merci de remplir – champ obligatoire.',
   'settings.danger_zone': 'Zone de danger',
   'settings.default_condition': 'Valeur marchande avec les prix pour',
   'settings.sections': 'Sections',

@@ -7,8 +7,8 @@
   <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
   <form data-submit="share-invite" novalidate>
   <fieldset class="sform without-border" id="shares-form">
-    <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" /></div>
-    <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" /></div>
+    <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" aria-required="true" data-required-message="shares.email_missing" /></div>
+    <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" aria-required="true" data-required-message="shares.name_missing" /></div>
     <div class="fg"><label for="share-owner" data-i18n="shares.owner_name">Dein Name in der Einladung</label><input type="text" id="share-owner" autocomplete="off" maxlength="80" /></div>
     <fieldset class="fg without-border">
       <legend data-i18n="shares.views">Was sie sehen darf</legend>

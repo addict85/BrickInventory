@@ -991,6 +991,7 @@ window.I18N_IT = {
   'pl.condition.new': 'Nuovo',
   'pl.condition.used': 'Usato',
   'form.required_note': '* Campo obbligatorio',
+  'form.required': 'Compila questo campo – è obbligatorio.',
   'settings.danger_zone': 'Zona di pericolo',
   'settings.default_condition': 'Valore di mercato con i prezzi per',
   'settings.sections': 'Sezioni',
