@@ -117,6 +117,8 @@ export interface AppConfig {
   /** Share of responses (0–1) checked against the contract in operation; a deviation is only
    * logged and counted (contract_response_mismatch_total), the response stays as it is. */
   contractSampleRate: number;
+  /** SPKI SHA-256 (Base64) of the next TLS keys; the Android app accepts them silently once announced. */
+  tlsNextSpki: string[];
   /** SHA-256 of the app's signing certificates, 64 hex characters in upper case. */
   androidCertificates: string[];
   androidPackage: string;
@@ -194,6 +196,17 @@ const androidCertificates = z
       c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not a SHA-256 fingerprint (64 hex characters)` });
   })
   .transform(list => [...new Set(list.map(fingerprint))]);
+
+/** At most four keys: the next one and a reserve; the app ignores a longer header as a whole. */
+const spkiList = z
+  .string()
+  .transform(raw => [...new Set(raw.split(/[\s,;]+/).filter(Boolean))])
+  .superRefine((list, c) => {
+    const wrong = list.filter(v => !/^[A-Za-z0-9+/]{43}=$/.test(v) || Buffer.from(v, 'base64').length !== 32);
+    if (wrong.length)
+      c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not an SPKI SHA-256 in Base64 (44 characters)` });
+    if (list.length > 4) c.addIssue({ code: 'custom', message: 'at most 4 keys' });
+  });
 
 const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');
 const patchMonth = z
@@ -344,6 +357,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
     contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
+    tlsNextSpki: readVariable(env, 'TLS_NEXT_SPKI', spkiList, [], f),
     androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,

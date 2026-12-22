@@ -296,6 +296,52 @@ jobs:
             ${{ runner.temp }}/device.log
             ${{ runner.temp }}/logcat.txt
 
+  # The security-relevant device tests (Keystore, SQLCipher stock, stock lock, outbox) at both ends of the
+  # supported range: minSdk 30 and the newest level. The usual device-tests job stays on 34.
+  device-matrix:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    defaults:
+      run:
+        working-directory: Android-App
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/android-setup
+      - name: KVM freigeben
+        run: bash ../.github/scripts/android/kvm.sh
+      - name: Gerätetests
+        timeout-minutes: 35
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          ( while true; do "$ANDROID_HOME/platform-tools/adb" wait-for-device \
+              && "$ANDROID_HOME/platform-tools/adb" logcat -v threadtime >> "$RUNNER_TEMP/logcat.txt"; sleep 2; done ) &
+          logcat_loop=$!
+          trap 'kill "$logcat_loop" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" kill-server 2>/dev/null || true' EXIT
+          device="pixel6Api${API}"
+          bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" \
+            ":core-security:${device}DebugAndroidTest" ":core-offline:${device}DebugAndroidTest" \
+            ":core-data-sync:${device}DebugAndroidTest" \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ failure() }}
+        with:
+          name: device-matrix-reports-${{ matrix.api }}
+          path: |
+            Android-App/*/build/outputs/androidTest-results
+            ${{ runner.temp }}/device.log
+            ${{ runner.temp }}/logcat.txt
+
   # verification-metadata.xml pins the SHA-256 of every dependency; generating it needs
   # dl.google.com, so by hand after a version jump, reviewed as a pull request (below).
   checksums:

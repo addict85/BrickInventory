@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.state.ui
 
-import ch.brickinventoryapp.model.time.Clock
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -47,11 +46,11 @@ public sealed interface AppLink {
 
         /**
          * `brickinventory://set/{number}`, `…://scan`, `…://add`, `…://wanted`, `…://share/{host}?h=…[&fp=…]`
-         * (ShareLink.kt; `t=` until LEGACY_TOKEN_LINKS_UNTIL); null for everything else.
+         * (ShareLink.kt); null for everything else.
          * Strict on purpose (no query, fragment, port, user or extra path): a new form is added here, not guessed.
          */
-        public fun parse(raw: String?, clock: Clock = Clock.System): AppLink? {
-            if (raw != null && isShareLink(raw)) return parseShare(raw, clock)
+        public fun parse(raw: String?): AppLink? {
+            if (raw != null && isShareLink(raw)) return parseShare(raw)
             val uri = try {
                 URI(raw ?: return null)
             } catch (_: URISyntaxException) {

@@ -56,13 +56,19 @@ internal object SecurityModule {
     @Singleton
     fun provideGuestKeys(): GuestKeys = KeystoreGuestKeys()
 
-    /** Locked here means: the token's key (UnlockVault) or, in strict mode, the store key releases nothing. */
+    /** Locked here means: the token's key (UnlockVault) or, in strict mode or behind the PIN, the store key releases nothing. */
     @Provides
     @Singleton
-    fun provideDeviceLock(@ApplicationContext context: Context, strict: StrictLock): DeviceLock {
+    fun provideDeviceLock(@ApplicationContext context: Context, strict: StrictLock, pin: AppPin): DeviceLock {
         val guard = context.getSystemService(KeyguardManager::class.java)
-        return DeviceLock { guard?.isDeviceLocked == true || strict.locked() }
+        return DeviceLock { guard?.isDeviceLocked == true || strict.locked() || pin.locked() }
     }
+
+    /** The PIN key leaves memory with the other secrets: the stores wait for the PIN again. */
+    @Provides
+    @Singleton
+    fun provideAppPin(@ApplicationContext context: Context, lockWipe: LockWipe): AppPin =
+        AppPin(File(context.noBackupFilesDir, "app_pin")).also { lockWipe.register(it::lock) }
 
     /** Settled here, before the store key's provider can create a key under the wrong mode. */
     @Provides
@@ -86,15 +92,18 @@ internal object SecurityModule {
      */
     @Provides
     @Singleton
-    fun provideStoreKey(@ApplicationContext context: Context, lockWipe: LockWipe, strict: StrictLock): StoreKey =
+    fun provideStoreKey(@ApplicationContext context: Context, lockWipe: LockWipe, strict: StrictLock, pin: AppPin): StoreKey =
         StoreKey(
             File(context.noBackupFilesDir, STORE_KEY_FILE),
-            StrictVault(
-                UnlockVault(
-                    KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
-                    KeystoreTokenVault(ALIAS_STORE, readOnly = true),
+            PinVault(
+                StrictVault(
+                    UnlockVault(
+                        KeystoreTokenVault(ALIAS_STORE_UNLOCKED, onlyUnlocked = true, deviceSecure = secure(context)),
+                        KeystoreTokenVault(ALIAS_STORE, readOnly = true),
+                    ),
+                    strict,
                 ),
-                strict,
+                pin,
             ),
         ).also { lockWipe.register(it::forgetInMemory) }
 

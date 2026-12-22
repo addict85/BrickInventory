@@ -58,9 +58,13 @@ Weil unter einer eigenen CA die Wurzel gepinnt wird und nicht das Blatt, überst
 der Pin die regelmässige Erneuerung des Serverzertifikats durch Caddy (alle paar
 Stunden). Unter einer öffentlichen CA behält Caddy seinen Schlüssel beim Erneuern
 (`reuse_private_keys` im Caddyfile, `Web-App/docs/ops/UPGRADE.md#schluessel-behalten`);
-die regelmässige Erneuerung fragt darum nicht. Ein neuer Schlüssel fragt immer, auch unter
+die regelmässige Erneuerung fragt darum nicht. Ein neuer Schlüssel fragt, auch unter
 einem schon gesehenen Zwischenzertifikat: Ein Angreifer mit kurzer Kontrolle über DNS
-bekäme sonst still einen eigenen Schlüssel gepinnt. Die Frage beantwortet am einfachsten
+bekäme sonst still einen eigenen Schlüssel gepinnt. Ausnahme ist ein angekündigter
+Schlüssel: Der Server nennt ihn mit `TLS_NEXT_SPKI` im Kopf `X-Tls-Next-Spki`, die App
+merkt ihn sich nur über eine Verbindung mit dem gepinnten Blatt (`NextLeafAnnouncement.kt`)
+und nimmt ihn später unter derselben öffentlichen Kette ohne Frage
+(`TrustDecisionTableTest`, `NextLeafAnnouncementTest`). Die Frage beantwortet am einfachsten
 der QR-Code unter Einstellungen → Server-Zertifikat der Webapp (Scan im Dialog). Betreiber
 mit eigenem Proxy erneuern ebenfalls mit demselben Schlüssel (certbot `--reuse-key`,
 `Web-App/docs/ops/COMPOSE.md`). Wechselt die Wurzel innerhalb einer Familie (ISRG Root X1 → X2, GTS R1 → R4

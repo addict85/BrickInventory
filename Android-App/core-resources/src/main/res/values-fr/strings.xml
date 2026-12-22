@@ -989,6 +989,28 @@
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_lock_strict">Verrouiller aussi les données</string>
     <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
+    <string name="app_pin_title">Code PIN de l’app</string>
+    <string name="app_pin_hint">Pour les téléphones sans verrouillage d’écran : l’app et ses données sur ce téléphone ne s’ouvrent qu’avec ce code PIN. Après 10 essais erronés, les données du téléphone sont effacées et tu es déconnecté·e.</string>
+    <string name="app_pin_new">Nouveau PIN (6 à 12 chiffres)</string>
+    <string name="app_pin_repeat">Répéter le PIN</string>
+    <string name="app_pin_current">PIN actuel</string>
+    <string name="app_pin_set">Définir le PIN</string>
+    <string name="app_pin_remove">Supprimer le PIN</string>
+    <string name="app_pin_unlock">Déverrouiller</string>
+    <string name="app_pin_locked">Saisis le code PIN de l’app</string>
+    <string name="app_pin_invalid">Le PIN doit compter 6 à 12 chiffres, et les deux saisies doivent être identiques.</string>
+    <string name="app_pin_exhausted">Trop de PIN erronés : les données de ce téléphone ont été effacées et tu as été déconnecté·e.</string>
+    <string name="app_pin_failed">Le PIN n’a pas pu être modifié pour le moment. Réessaie.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">PIN erroné. Encore %d essai.</item>
+        <item quantity="many">PIN erroné. Encore %d essais.</item>
+        <item quantity="other">PIN erroné. Encore %d essais.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Trop d’essais erronés. Prochain essai dans %d seconde.</item>
+        <item quantity="many">Trop d’essais erronés. Prochain essai dans %d secondes.</item>
+        <item quantity="other">Trop d’essais erronés. Prochain essai dans %d secondes.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Verrouiller aussi les données ?</string>
     <string name="app_lock_strict_offer_text">Jusqu’ici, le verrouillage de l’app masque seulement l’affichage. En mode strict, les données sur ce téléphone ne s’ouvrent aussi qu’après ton empreinte ou le verrouillage de l’écran. L’envoi des modifications et le widget attendent alors le déverrouillage. Tu peux changer cela plus tard dans les réglages.</string>
     <string name="app_lock_strict_offer_yes">Activer</string>
@@ -1092,7 +1114,7 @@
     <string name="cert_trust">Faire confiance à ce certificat</string>
     <string name="cert_trust_new">Accepter le nouveau certificat</string>
     <string name="cert_title_key_new">Le serveur a un nouveau certificat</string>
-    <string name="cert_text_key_new">%1$s présente un nouveau certificat ; rien n’a été envoyé. C’est normal après un renouvellement – confirme-le avec un nouveau code QR.</string>
+    <string name="cert_text_key_new">%1$s présente une nouvelle clé de serveur que le serveur n’a pas annoncée au préalable ; rien n’a été envoyé. Un changement annoncé passe sans question. Sans annonce, il peut s’agir d’un renouvellement – ou quelqu’un d’autre répond. Confirme-la donc avec un nouveau code QR de l’interface web.</string>
     <string name="cert_user_ca">Utiliser plutôt une autorité installée sur cet appareil</string>
     <string name="cert_changed_input">Dans la web app, menu sous ton nom → App Android → Certificat du serveur affiche le « Code de contrôle pour l’app » (32 caractères en blocs de quatre, p. ex. 3FA2 81C0 …). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_key_new_input">Sans caméra : dans les détails du certificat de cette page, le navigateur de ton ordinateur affiche la « Clé publique (SHA-256) » du certificat le plus bas (celui du serveur). Tape ici ses 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>

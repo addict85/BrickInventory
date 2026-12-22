@@ -31,6 +31,7 @@ import ch.brickinventoryapp.ui.components.EmptySymbol
 import ch.brickinventoryapp.ui.components.HiddenInRecents
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
@@ -91,8 +92,10 @@ internal fun FinanceScreen(
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     listState: LazyListState = rememberLazyListState(),
 ) {
-    // Values and purchase prices stay out of the app overview even with the app lock off.
+    // Values and purchase prices stay out of the app overview even with the app lock off, and out of
+    // screenshots and recordings: they tell a thief what is worth taking.
     HiddenInRecents()
+    PrivacyShield()
     val state = uiState.state
     val financeState = uiState.financeState
 

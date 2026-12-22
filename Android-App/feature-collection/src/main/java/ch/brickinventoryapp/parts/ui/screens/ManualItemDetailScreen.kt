@@ -35,6 +35,7 @@ import ch.brickinventoryapp.state.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -157,6 +158,8 @@ internal fun ManualItemDetailScreen(
     onColorChanged: (newColor: Int) -> Unit = {},
     onDeleteElsewhere: (ManualDeletion) -> Unit = {},
 ) {
+    // Purchase price and value: no screenshot or recording, like the finances tab.
+    PrivacyShield()
     val state = uiState.state
     val currency = state.currency
     // Name and image come from the same list as in the tab (/parts/manual or
