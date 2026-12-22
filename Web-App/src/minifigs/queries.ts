@@ -6,7 +6,7 @@ import { withVersion } from '../contract/setNumber';
 import { Degradations } from '../infra/result';
 import { changesCursorOf } from '../infra/changeCursor';
 import { keysetRequest, nextCursor } from '../infra/keyset';
-import { FIG_KEY_LENGTH, figSortKey } from './repository/minifigsList';
+import { FIG_KEY_LENGTH, figSortKey } from './repository/minifigsShape';
 import type { MinifigsContext } from './context';
 
 // Read queries for minifigs.
