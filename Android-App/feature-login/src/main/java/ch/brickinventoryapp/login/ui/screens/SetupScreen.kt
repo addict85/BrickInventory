@@ -31,6 +31,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.RequiredField
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.rememberFormChecks

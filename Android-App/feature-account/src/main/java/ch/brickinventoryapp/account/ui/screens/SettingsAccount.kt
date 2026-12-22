@@ -24,6 +24,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FormChecks
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
 import ch.brickinventoryapp.ui.components.PersonField
 import ch.brickinventoryapp.ui.components.Prompt

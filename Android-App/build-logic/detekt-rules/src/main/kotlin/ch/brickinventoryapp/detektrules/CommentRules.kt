@@ -19,8 +19,8 @@ internal fun commentRules(config: Config): List<Rule> = listOf(LongComment(confi
 
 /**
  * A comment says why the code is so, in two to five lines (CLAUDE.md); the history of a place belongs in the
- * commit message, where `git log -p` finds it. Lines holding only `/**`, `/*` or `*/` do not count, and a run of
- * `//` lines with nothing between them is one comment.
+ * commit message, where `git log -p` finds it. Lines holding only an opening or closing delimiter do not count
+ * (Kotlin nests block comments, so they cannot be quoted here), and a run of `//` lines is one comment.
  */
 public class LongComment(config: Config = Config.empty) : Rule(config) {
     override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,

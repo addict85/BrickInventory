@@ -73,6 +73,7 @@ class WithoutNetworkFilterTest {
             page: Int?,
             pageSize: Int?,
             storage: String?,
+            changes: String?,
             tag: String?,
         ): Response<SetsResponse> {
             if (offline) throw ConnectException("aus")
@@ -110,6 +111,7 @@ class WithoutNetworkFilterTest {
             spare: String?,
             withSets: String?,
             storage: String?,
+            changes: String?,
             tag: String?,
         ): Response<PartsResponse> {
             if (offline) throw ConnectException("aus")

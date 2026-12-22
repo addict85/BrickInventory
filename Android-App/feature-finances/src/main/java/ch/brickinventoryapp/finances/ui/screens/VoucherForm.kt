@@ -29,6 +29,7 @@ import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
