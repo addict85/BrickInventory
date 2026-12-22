@@ -6,14 +6,14 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { TEST_BUNDLE, placeBundleSafe } = require('../../scripts/build-frontend');
+const { TEST_BUNDLE, jsdomEntry, placeBundleSafe } = require('../../scripts/build-frontend');
 
 const ROOT = path.join(__dirname, '..', '..');
 const BUNDLE_FILE = TEST_BUNDLE;
 
 /**
- * A bundle from main.js plus `extra` (source text with imports relative to
- * public/js), for example to put the registry on window. The shipped
+ * A bundle like TEST_BUNDLE (main.js with the views of the page, build-frontend.js jsdomEntry) plus
+ * `extra` (source text with imports relative to public/js), for example to put the registry on window. The shipped
  * bundle stays unchanged; the file is deleted at process end.
  * Usage: `process.env.TEST_BUENDEL = buildTestbuendel(…)` before helpers/oberflaeche.
  * @param {string} name
@@ -24,7 +24,7 @@ function buildTestBundle(name, extra) {
   const target = path.join(os.tmpdir(), `${name}-${process.pid}.js`);
   esbuild.buildSync({
     stdin: {
-      contents: `import './main.js';\n${extra}`,
+      contents: jsdomEntry(extra),
       resolveDir: path.join(ROOT, 'public', 'js'),
       loader: 'js',
       sourcefile: `${name}-einstieg.js`,

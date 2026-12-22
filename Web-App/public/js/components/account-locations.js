@@ -134,6 +134,14 @@ function drawAccountSelection(members) {
   }
 }
 
+// A page or dialog mounted later (generic/templates.js) gets the same choices as the ones before it.
+subscribe('templateMounted', () => {
+  if (!accountLocationsState.household.length) return;
+  initScopeSelects(accountLocationsState.household);
+  drawAccountSelection(accountLocationsState.household);
+  drawLocationFields();
+});
+
 // Generated selects carry the language they were built in; redraw them on a change, keeping the choice.
 subscribe('languageChanged', () => {
   if (!accountLocationsState.household.length) return;

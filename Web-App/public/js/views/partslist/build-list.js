@@ -4,13 +4,18 @@ import { counted } from '../../generic/format.js';
 import { escHex, esc, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { emptyState, ico, G, buttonBusy, queryAll, setHtml } from '../../generic/dom.js';
+import { ico, G, buttonBusy, queryAll, setHtml } from '../../generic/dom.js';
 import { fieldError, isSetNumber } from '../../generic/form.js';
 import { showError } from '../../generic/messages.js';
 import { subscribe } from '../../core/events.js';
 import { buildList } from '../../components/build-list-state.js';
 import { reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import partslistTemplate from '../../../../views/partslist/partslist.html';
+import { frameEmpty } from '../../components/view-frame.js';
+
+mountView(partslistTemplate);
 
 /** @typedef {import('../../components/build-list-state.js').PlSet} PlSet */
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
@@ -73,7 +78,7 @@ function plRenderSets() {
   // Without a set there is nothing to recompute; what to do is said once by the empty state.
   G('btn-pl-gen').hidden = !buildList.sets.length;
   if (!buildList.sets.length) {
-    setHtml(c, emptyState({ ico: 'list', titleKey: 'pl.no_sets', textKey: 'pl.empty_like' }));
+    frameEmpty(c, { ico: 'list', titleKey: 'pl.no_sets', textKey: 'pl.empty_like' });
     return;
   }
   setHtml(
@@ -331,15 +336,12 @@ function plPartRow(p) {
 function plRenderTable(error = 0) {
   if (!buildList.parts?.length) {
     // Name the cause: missing parts lists come from the Rebrickable catalog, not from the input.
-    setHtml(
-      G('pl-result'),
-      emptyState({
-        ico: 'warning',
-        titleKey: error ? 'pl.empty_error_title' : 'pl.empty_title',
-        textKey: error ? 'pl.empty_error_text' : 'pl.empty_text',
-        button: { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'bs' },
-      }),
-    );
+    frameEmpty(G('pl-result'), {
+      ico: 'warning',
+      titleKey: error ? 'pl.empty_error_title' : 'pl.empty_title',
+      textKey: error ? 'pl.empty_error_text' : 'pl.empty_text',
+      button: { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'bs' },
+    });
     return;
   }
 
@@ -386,26 +388,7 @@ function plReset() {
 }
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ─────────────
-/**
- * View choice cards/table for parts and minifigures: the same buttons as for the sets. The value still lives
- * in the (hidden) select field on which the load and draw logic depends.
- * @param {string} id
- * @param {string} value
- */
-function chooseView(id, value) {
-  const field = G(id);
-  if (!field || field.value === value) return;
-  field.value = value;
-  queryAll(`[data-click="chooseView"][data-arg="${id}"]`).forEach(b => {
-    const on = b.dataset.arg2 === value;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-  field.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
 registerActions({
-  chooseView,
   plAddSet,
   plFillStock,
   plGenerate,
@@ -427,8 +410,8 @@ subscribe('loggedOut', () => {
     if (el) el.hidden = true;
   });
 });
-subscribe('appStart', () => plRenderSets());
-subscribe('appShown', () => plInit());
+// The page arrives with its first opening, long after the app started: draw it now.
+plInit();
 
 function resetPartsList() {
   buildList.parts = null;

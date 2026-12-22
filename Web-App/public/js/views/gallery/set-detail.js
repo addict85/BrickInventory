@@ -19,7 +19,7 @@ import {
 } from '../../components/detail-fields.js';
 import { alertBlock, loadAlert, setAlertField } from '../../components/price-alert-field.js';
 import { delSet, reimportParts } from '../../components/set-commands.js';
-import { detailRow, orStroke, skeletonRows, openCapture } from '../../components/components.js';
+import { detailRow, orStroke, openCapture } from '../../components/components.js';
 import { priceChartSVG, renderMarketRows } from '../../components/charts.js';
 import { chartWidth } from '../../generic/chart-axes.js';
 import { locale, t, tRaw } from '../../../i18n.js';
@@ -31,6 +31,11 @@ import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
 import { guestHides, guestSeesPrices, isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import setDetailTemplate from '../../../../views/gallery/set-detail.html';
+import { frameLoading } from '../../components/view-frame.js';
+
+mountView(setDetailTemplate);
 
 const setDetailState = viewState(() => ({
   // Moving only per acquisition: one set's acquisitions may belong to different accounts.
@@ -185,7 +190,7 @@ function emptyDialog(sn) {
   G('m-subtitle').textContent = '';
   const card = cardImage(gallerySets.find(x => x.set_number === sn));
   setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
-  setHtml(G('m-det'), skeletonRows(4, tRaw('common.loading')));
+  frameLoading(G('m-det'), { kind: 'rows', count: 4 });
   // The previous set's chart would otherwise stay visible until this set's history arrives.
   for (const id of ['m-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
   // .chart-pending holds the curve's height until the history arrives (styles.css).
@@ -335,7 +340,8 @@ async function changeQuantity(body, step, field, set = openSet) {
   if (d.dropped?.length) reportRemovedPurchase(sn, d, body.owner_user_id);
   const ad = await refreshDetail(sn, field);
   if (step > 0 && ad) reportNewCopies(sn, ad.acquisitions, step);
-  emit('collectionLoad');
+  // The detail sits above the list: the list reloads where the reader left it.
+  emit('collectionLoad', { restore: true });
   if (activeTab() === 'finance') emit('financesLoad');
 }
 

@@ -24,6 +24,10 @@ import {
 import { background, reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import wantedDetailTemplate from '../../../../views/wanted/wanted-detail.html';
+
+mountView(wantedDetailTemplate);
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 const wantedDetailState = viewState(() => ({
   /**

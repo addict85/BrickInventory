@@ -15,6 +15,10 @@ import { handleSseEvent } from '../../generic/progress-steps.js';
 import { streamDone, streamRequest } from '../../generic/import-stream.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import catalogDetailTemplate from '../../../../views/catalog/catalog-detail.html';
+
+mountView(catalogDetailTemplate);
 
 const catalogDetailState = viewState(() => ({
   /** The set in the detail dialog. @type {import('../../../../frontend-types/contract').CatalogSetDetail | null} */

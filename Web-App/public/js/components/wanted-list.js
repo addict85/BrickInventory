@@ -8,6 +8,8 @@ import { toast, showError } from '../generic/messages.js';
 import { deleteRestorable } from './deletion.js';
 import { emptyLocationField, selectedStorage } from './account-locations.js';
 import { viewState } from '../core/view-state.js';
+import { mountView } from '../generic/templates.js';
+import takeTemplate from '../../../views/wanted/wanted-take.html';
 
 /** @typedef {import('../../../frontend-types/contract').WantedItem} WantedRow */
 const wantedListState = viewState(() => ({
@@ -61,6 +63,7 @@ export function takeOverWantedItem(arg) {
   const { set_number, condition } = parseKey(arg);
   if (!set_number) return;
   wantedListState.takeover = arg;
+  mountView(takeTemplate);
   const w = wantedList.items.find(x => x.set_number === set_number && x.condition === condition);
   G('mk-take-tit').textContent = w?.name || set_number;
   G('mk-take-qty').value = '1';
@@ -71,7 +74,7 @@ export function takeOverWantedItem(arg) {
 }
 
 export function closeTakeover() {
-  G('mk-take-modal').classList.remove('open');
+  G('mk-take-modal')?.classList.remove('open');
   wantedListState.takeover = null;
 }
 

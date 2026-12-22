@@ -3,6 +3,8 @@
 import { G, ico, setHtml } from '../generic/dom.js';
 import { html } from '../core/escaping.js';
 import { tRaw } from '../../i18n.js';
+import { mountView } from '../generic/templates.js';
+import previewTemplate from '../../../views/gallery/csv-preview.html';
 
 /** @typedef {{ row: number | null, set_number: string, error: string }} PreviewError */
 /** @typedef {{ new_rows: number, increased_rows: number, errors: PreviewError[] }} Preview */
@@ -40,7 +42,7 @@ function fill(p, unreadable) {
  * @returns {Promise<boolean>} true: import
  */
 export function confirmCsvPreview(fileName, total, preview, unreadable) {
-  const modal = G('csv-preview-modal');
+  const modal = mountView(previewTemplate);
   G('csvp-file').textContent = `${fileName} · ${tRaw('csv.rows_read', { n: total })}`;
   fill(preview, unreadable);
   modal.classList.add('open');

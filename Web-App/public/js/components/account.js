@@ -132,7 +132,10 @@ function chooseAccountSection(id) {
   tab.dataset.section = chosen;
   tabStored.set(SECTION_KEY, chosen);
 }
-chooseAccountSection(tabStored.get(SECTION_KEY));
+// The account page comes with its first opening (main.js); the remembered section applies then.
+subscribe('templateMounted', id => {
+  if (id === 'tab-profile') chooseAccountSection(tabStored.get(SECTION_KEY));
+});
 
 /**
  * Focus moves to the heading so keyboard and screen reader continue there; no hash, that is the router's.
@@ -150,7 +153,7 @@ function jumpToAccount(id, ev) {
 /** A section of the account from elsewhere (the devices from the app page). @param {string} id */
 export function openAccountSection(id) {
   jumpTo('view', 'profile');
-  jumpToAccount(id);
+  viewReady('profile').then(() => jumpToAccount(id), reportTo('account'));
 }
 
 /** @this {HTMLSelectElement} */

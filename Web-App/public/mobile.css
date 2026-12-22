@@ -77,6 +77,8 @@
      title. The import status asks for no width of its own (contain), it takes what is left. */
   .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
+  /* The list position rides above the bottom bar, not under it. */
+  .list-position      { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }

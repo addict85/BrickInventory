@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { ico, G, setHtml, emptyState } from '../../generic/dom.js';
+import { ico, G, setHtml } from '../../generic/dom.js';
 import { fmtDate, fmtMoney, amountForField, counted } from '../../generic/format.js';
 import { responseError, amountFromField, requiredFilled, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
@@ -22,6 +22,7 @@ import {
 } from '../../components/voucher-list.js';
 import { subscribe } from '../../core/events.js';
 import { viewState } from '../../core/view-state.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 
 const vouchersState = viewState(() => ({
   // Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
@@ -107,11 +108,9 @@ function row(g) {
 async function loadVouchers() {
   const list = el('vouchers-list');
   if (!list) return;
+  if (!list.childElementCount) frameLoading(list, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/vouchers');
-  if (!d?.success) {
-    setHtml(list, html`<div class="voucher-empty">${tRaw('vouchers.load_error')}</div>`);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadVouchers', title: tRaw('vouchers.load_error') })) return;
   setVouchers(d.vouchers || []);
   showIssuingCountry(settingsSnapshot);
   const removeEmpty = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
@@ -119,17 +118,14 @@ async function loadVouchers() {
   const cur = G('v-currency');
   if (cur && !vouchersState.edited && !G('v-amount')?.value) cur.value = countryCurrency();
   checkCurrency();
-  setHtml(
-    list,
-    vouchers().length
-      ? joinHtml(vouchers().map(row))
-      : emptyState({
-          ico: 'voucher',
-          title: tRaw('vouchers.empty'),
-          text: tRaw('vouchers.empty_hint'),
-          button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
-        }),
-  );
+  if (vouchers().length) setHtml(list, joinHtml(vouchers().map(row)));
+  else
+    frameEmpty(list, {
+      ico: 'voucher',
+      title: tRaw('vouchers.empty'),
+      text: tRaw('vouchers.empty_hint'),
+      button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
+    });
   // Sum, "query all" and export have nothing to do without vouchers.
   document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {
     /** @type {HTMLElement} */ (e).hidden = !vouchers().length;

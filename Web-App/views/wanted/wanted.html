@@ -1,8 +1,6 @@
     <!-- ══ PARTS ══ -->
     <div class="tab" id="tab-wanted">
-      <div class="ph">
-        <div><h1 class="ptitle" data-tab-title="wanted"><span class="ptitle-icon"></span><span data-i18n="wanted.title">Merkliste</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.wanted">Sets, die du kaufen möchtest — mit Marktpreis und Preisalarm.</p></div>
+      <div class="ph" data-page-head data-title="wanted.title" data-sub="page.sub.wanted" data-tab="wanted">
       </div>
 
       <!-- Capturing "like the sets": the same fields in the same order … -->
@@ -43,4 +41,6 @@
       </div>
 
       <div id="mk-list"></div>
+      <p class="list-position" id="mk-position" hidden></p>
+      <div class="load-dot" id="mk-sentinel"></div>
     </div>

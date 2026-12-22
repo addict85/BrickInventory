@@ -1,4 +1,4 @@
-import { closeCapture, uploadCsv } from '../../components/components.js';
+import { closeCapture, registerCapture, uploadCsv } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
 import { colorName, t, tRaw } from '../../../i18n.js';
 import { rawHex, html } from '../../core/escaping.js';
@@ -8,11 +8,21 @@ import { amountFromField, quantityFromField, purchaseDateValid } from '../../gen
 import { toast } from '../../generic/messages.js';
 import { csvImportStatus, priceOriginHint } from '../../components/manual-items.js';
 import { loadBrickColors } from '../../components/brick-colors.js';
-import { emit } from '../../core/events.js';
+import { emit, subscribe } from '../../core/events.js';
 import { applyStyles } from '../../core/styles.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import addPartTemplate from '../../../../views/parts/add-part.html';
+
+registerCapture('part', () => mountView(addPartTemplate));
+// The dialog joins the page with its first opening; its controls and color list are filled then.
+subscribe('templateMounted', id => {
+  if (id !== 'add-part-modal') return;
+  G('btn-add-part')?.addEventListener('click', addFromDialog);
+  if (partAddState.brickColors.length) renderColorDropdown();
+});
 
 /** @typedef {import('../../../../frontend-types/contract').BrickColor} BrickColor */
 const partAddState = viewState(() => ({
@@ -83,7 +93,7 @@ function partAdded(d, res, colorSel) {
   );
 }
 
-G('btn-add-part')?.addEventListener('click', async () => {
+async function addFromDialog() {
   const num = G('ap-num-inline')?.value.trim();
   const res = G('ap-inline-result');
   setTone(res, 'error');
@@ -121,7 +131,7 @@ G('btn-add-part')?.addEventListener('click', async () => {
     setTone(res, 'error');
     res.textContent = d.error || tRaw('settings.error');
   }
-});
+}
 
 // CSV import
 async function importPartsCsv() {

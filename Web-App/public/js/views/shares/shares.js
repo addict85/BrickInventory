@@ -8,6 +8,7 @@ import { html, joinHtml } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { fmtDate } from '../../generic/format.js';
 import { registerView } from '../../core/view-hooks.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Menu → Freigaben: read-only access for people without an account (src/shares, docs/sharing.md). The
 // server mails link and code; this page never sees either.
 
@@ -21,11 +22,10 @@ const FIELDS = {
 };
 
 async function loadShares() {
+  const list = G('shares-list');
+  if (list && !list.childElementCount) frameLoading(list, { kind: 'rows', count: 2 });
   const d = await api('GET', '/v2/shares');
-  if (!d.success) {
-    showError(d);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadShares', keep: !list?.querySelector('.skeleton-list') })) return;
   // Without mail the code cannot reach the guest: the form stays, but disabled and explained.
   G('shares-mail-missing').hidden = d.mail_ready;
   G('shares-form').disabled = !d.mail_ready;
@@ -38,7 +38,7 @@ async function loadShares() {
 function renderShares(shares) {
   const list = G('shares-list');
   if (!shares.length) {
-    setHtml(list, html`<p class="text-mut">${t('shares.none')}</p>`);
+    frameEmpty(list, { ico: 'mail', titleKey: 'shares.none', compact: true });
     return;
   }
   setHtml(
@@ -152,6 +152,6 @@ function sharePricesState() {
   G('share-prices').disabled = !finances?.checked;
 }
 
-registerActions({ createShare, extendShare, resendShare, revokeShare, sharePricesState });
+registerActions({ loadShares, createShare, extendShare, resendShare, revokeShare, sharePricesState });
 
 registerView('shares', { open: loadShares });

@@ -116,3 +116,13 @@ export function partsTableRow(p) {
     <td class="text-small">${(p.in_sets || '').replace(/,/g, ', ')}</td>
   </tr>`;
 }
+
+/** A colour header: a row of its own in the one grid of all parts (a grid per colour made twelve parts in
+ * twelve colours twelve almost empty grids). @param {{ color: string, hex: string | null | undefined, n: number, id: number }} g */
+export function groupHead(g) {
+  return html`<div class="group-hd" data-group="${g.id}">
+    <div class="color-dot large" data-color-hex="${escHex(g.hex, 'var(--s300)')}"></div>
+    <span class="group-title">${g.color ? colorName(g.color) : tRaw('parts.color_unknown')}</span>
+    <span class="group-sub">${tRaw('parts.group_types', { n: g.n })}</span>
+  </div>`;
+}

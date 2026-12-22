@@ -5,7 +5,7 @@ import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { locale, t, tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, buttonBusy, setHtml, emptyState } from '../../generic/dom.js';
+import { ico, G, buttonBusy, setHtml } from '../../generic/dom.js';
 import { applyTheme } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import { reportSection } from '../../generic/router.js';
@@ -17,6 +17,7 @@ import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { loadMonitor, loadSchedules, stopMonitor } from '../../components/monitor.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
+import { frameEmpty } from '../../components/view-frame.js';
 
 /** The global settings are for administrators. Anyone else who gets here (the dispatcher loads every
  * part as its last resort) sees a sentence instead of an empty page; the server refuses them anyway. */
@@ -27,10 +28,8 @@ function applyAccess() {
   for (const id of ['bl-ao', 'rb-ao', 'bs-ao']) G(id).hidden = admin;
   const note = G('settings-no-access');
   note.hidden = admin;
-  setHtml(
-    note,
-    admin ? '' : emptyState({ ico: 'lock', title: tRaw('settings.no_access'), text: tRaw('settings.no_access_text') }),
-  );
+  if (admin) note.replaceChildren();
+  else frameEmpty(note, { ico: 'lock', title: tRaw('settings.no_access'), text: tRaw('settings.no_access_text') });
 }
 subscribe('appShown', applyAccess);
 

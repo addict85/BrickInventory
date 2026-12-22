@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="/vendor/fonts/fonts.css?v=1">
   <link rel="stylesheet" href="/tokens.css?v=1">
   <link rel="stylesheet" href="/styles.css?v=1">
+  <!-- The guest's viewer shows the owner's views at once: every part's stylesheet loads with the page. -->
+  <!-- styles of the parts -->
   <!-- theme-boot.js sets the installation's theme; without its stylesheet the tokens alone left dark text on dark areas. -->
   <template id="theme-styles">
   <link rel="stylesheet" href="/themes/brick.css?v=1" data-themes="brick">
@@ -26,6 +28,7 @@
   </template>
   <!-- The app's layout on a phone (bottom bar, two-column tiles), as in index.html after the themes. -->
   <link rel="stylesheet" href="/mobile.css?v=1" media="(max-width: 900px), (max-height: 500px)">
+  <!-- mobile styles of the parts -->
   <link rel="stylesheet" href="/share.css?v=1">
   <script src="/js/theme-boot.js?v=1"></script>
 </head>
@@ -107,26 +110,27 @@
         <a class="btn bs btn-sm" id="share-viewer-app" href="#" hidden><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg> <span data-i18n="share.app_open">In der App öffnen</span></a>
       </div>
 
-      <!-- include gallery/gallery.html -->
+      <!-- The views mount from views/ with their code once guest-app.js loads (generic/templates.js). -->
+      <div class="tab active" id="tab-gallery"></div>
 
-      <!-- include wanted/wanted.html -->
+      <div class="tab" id="tab-wanted"></div>
 
-      <!-- include parts/parts.html -->
+      <div class="tab" id="tab-parts"></div>
 
-      <!-- include minifigs/minifigs.html -->
+      <div class="tab" id="tab-minifigs"></div>
 
-      <!-- include finances/finances.html -->
+      <div class="tab" id="tab-finance"></div>
     </div>
   </main>
 </div>
 
-<!-- include gallery/set-detail.html -->
+<div class="ovl" id="set-modal" hidden></div>
 
-<!-- include wanted/wanted-detail.html -->
+<div class="ovl" id="mk-detail-modal" hidden></div>
 
-<!-- include gallery/set-item.html -->
+<div class="ovl" id="setitem-modal" hidden></div>
 
-<!-- include shell/pdf-viewer.html -->
+<div class="ovl" id="pdf-viewer-modal" hidden></div>
 
 <!-- include shell/acquisitions.html -->
 

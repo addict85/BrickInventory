@@ -1,7 +1,7 @@
 // The guest page of a share (docs/sharing.md) in a small bundle; the token arrives in the fragment and
 // leaves the address bar at once.
 
-import { LANG, applyLang, tRaw } from '../i18n.js';
+import { LANG, applyLang, loadAreaTexts, registerAreaTexts, restOfLanguage, tRaw } from '../i18n.js';
 import { apiRaw } from './generic/api-raw.js';
 import { tabStored } from './core/storage.js';
 import { subscribe } from './core/events.js';
@@ -181,9 +181,15 @@ async function confirmCode(e) {
   focusPage('viewer');
 }
 
+// The owner's views need the texts the delivered dictionary leaves out (i18n.js restOfLanguage), in
+// every language switched to later as well.
+registerAreaTexts((area, lang) =>
+  area === 'app' ? restOfLanguage(lang) : Promise.reject(new Error(`area ${area} is not on the share page`)),
+);
+
 /** The owner's views as a chunk: the code page needs none of them. */
 function guestView() {
-  state.guest ??= import('./guest-app.js');
+  state.guest ??= loadAreaTexts('app').then(() => import('./guest-app.js'));
   return state.guest;
 }
 

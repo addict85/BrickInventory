@@ -4,6 +4,8 @@ import { registerActions } from '../../core/registry.js';
 import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
 import { lastImportAt, loggedInAccount } from '../../core/state.js';
 import { registerView, runView } from '../../core/view-hooks.js';
+import { pendingPartOf } from '../../core/on-demand.js';
+import { pageTitle } from '../../generic/page-head.js';
 import { reportView } from '../../generic/router.js';
 import { setScrollLabel } from '../../generic/scrollbar.js';
 import { tRaw } from '../../../i18n.js';
@@ -101,7 +103,8 @@ const afterImportAgain = load => {
  * @param {string} tab */
 function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  if (tab === 'gallery') emit('collectionLoad');
+  // A view whose part has not arrived yet loads it and opens through its 'open' hook.
+  if (tab === 'gallery' && !pendingPartOf('gallery')) emit('collectionLoad');
   else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }
@@ -207,7 +210,7 @@ function openView(name, ev) {
  */
 function showPageName(surface, inHeader) {
   // Without soft hyphens: in the page title and in the tab bar they become visible or disturb the search.
-  const title = (surface?.querySelector('.ptitle')?.textContent || '').replace(/\u00AD/g, '').trim();
+  const title = pageTitle(surface);
   const header = G('header-view');
   if (header) {
     header.textContent = inHeader ? title : '';

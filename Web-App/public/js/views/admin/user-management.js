@@ -9,14 +9,17 @@ import { loggedInAccount } from '../../core/state.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { confirmDelete, withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { subscribe } from '../../core/events.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Settings, Administration section: create, lock, unlock accounts, manage rights. Only
 // administrators see it — the server checks every action itself.
 /** @typedef {import('../../../../frontend-types/contract').AccountInList} Account */
 
 // ── USER MGMT ─────────────────────────────────────────
 async function loadUsers() {
+  const target = G('users-tbl');
+  if (target && !target.childElementCount) frameLoading(target, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/auth/users');
-  if (!d.success) return;
+  if (frameFailed(target, d, { again: 'loadUsers', keep: !target?.querySelector('.skeleton-list') })) return;
   // The name comes first: on the phone it's the card title (data-label empty). No ID column: the
   // database number helps no administrator, and every action names the account.
   setHtml(
@@ -94,17 +97,20 @@ const ACTIONS = {
 };
 /** Who changed what on which other account — the most recent entries. */
 async function loadLog() {
+  const target = G('vw-log');
   const d = await api('GET', '/v2/admin/audit-log');
-  if (!d.success) return;
+  if (frameFailed(target, d, { again: 'loadUsers', keep: !!target?.querySelector('table') })) return;
   const entries = d.entries || [];
+  if (!entries.length) {
+    frameEmpty(target, { ico: 'list', titleKey: 'users.log.empty', compact: true });
+    return;
+  }
   setHtml(
-    G('vw-log'),
-    entries.length
-      ? html`<div class="tw"><table class="dt" aria-label="${tRaw('users.log')}"><thead><tr><th>${tRaw('users.log.time')}</th><th>${tRaw('users.log.admin')}</th><th>${tRaw('users.log.action')}</th><th>${tRaw('users.log.account')}</th></tr></thead><tbody>${entries.map(
-          e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.admin_name || '—'}</td>
+    target,
+    html`<div class="tw"><table class="dt" aria-label="${tRaw('users.log')}"><thead><tr><th>${tRaw('users.log.time')}</th><th>${tRaw('users.log.admin')}</th><th>${tRaw('users.log.action')}</th><th>${tRaw('users.log.account')}</th></tr></thead><tbody>${entries.map(
+      e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.admin_name || '—'}</td>
       <td>${(ACTIONS[String(e.action)] || (() => String(e.action)))()}${e.details ? html`: ${e.details}` : ''}</td><td>${e.target_name || '#' + e.target_id}</td></tr>`,
-        )}</tbody></table></div>`
-      : html`<p class="text-medium">${tRaw('users.log.empty')}</p>`,
+    )}</tbody></table></div>`,
   );
 }
 /**
@@ -364,6 +370,7 @@ function closePwModal() {
 }
 
 registerActions({
+  loadUsers,
   closePwModal,
   delUser,
   unlockAccount,
