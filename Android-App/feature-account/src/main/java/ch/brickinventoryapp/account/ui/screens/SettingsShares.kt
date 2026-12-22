@@ -78,7 +78,7 @@ internal fun SharesPage(state: SharesUiState, actions: SharesActions, snackbarHo
         val error = state.fetch as? Load.Failure
         // Offline or refused, the page says why and offers a retry instead of a form that cannot send.
         if (error != null) {
-            ErrorHint(error.message.sentence(), actions::load, error.kind)
+            ErrorHint(error.message.sentence(), actions::load, error.kind, error.action)
             return@Subpage
         }
         if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(min = 4.dp))

@@ -258,6 +258,8 @@ brickinventory:
       # The app's one message host: every screen shows ViewModel messages there, also outside the tab scaffold.
       - 'LocalMessages'
       - 'LocalShownMessages'
+      # Navigation out of an error: sign-in and settings are app routes, and ErrorHint sits deep in every area.
+      - 'LocalErrorWayOut'
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'

@@ -52,6 +52,7 @@ import ch.brickinventoryapp.uiinventory.finances.financeSetRows
 import ch.brickinventoryapp.uiinventory.finances.fmtDateTime
 import ch.brickinventoryapp.uiinventory.finances.rememberNumbersLocale
 import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
@@ -224,6 +225,7 @@ private fun FinanceWithoutValuation(isLoading: Boolean, valuationError: Load.Fai
         error = errorText,
         onAgain = onRefresh,
         errorClass = valuationError?.kind,
+        errorAction = valuationError?.action ?: ErrorAction.RETRY,
         loading = {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {

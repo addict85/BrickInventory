@@ -69,6 +69,7 @@ import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uiinventory.ui.storageFilter
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.errorAction
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -364,7 +365,8 @@ private fun GalleryContent(
             ErrorHint(
                 gallery.fetch.errorMessage?.sentence(),
                 onRefresh,
-                gallery.fetch.errorKind
+                gallery.fetch.errorKind,
+                gallery.fetch.errorAction,
             )
         }
         GalleryDisplay.EMPTY -> empty()

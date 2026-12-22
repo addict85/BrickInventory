@@ -61,6 +61,7 @@ import ch.brickinventoryapp.uiinventory.ui.FilterSheetFrame
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.OutboxNotice
@@ -293,7 +294,9 @@ private fun MinifigsContent(
     when (display) {
         LoadingIndicator.LOADS ->
             SkeletonRaster(ReadableColumns(MINIFIG_COLUMN), tileHeight = 196.dp)
-        LoadingIndicator.ERROR -> StateHint { ErrorHint(error?.message?.sentence(), onRefresh, error?.kind) }
+        LoadingIndicator.ERROR -> StateHint {
+            ErrorHint(error?.message?.sentence(), onRefresh, error?.kind, error?.action ?: ErrorAction.RETRY)
+        }
         // Like the empty parts tab: sentence and action, no key figures next to "empty".
         LoadingIndicator.EMPTY -> StateHint {
             HintText(

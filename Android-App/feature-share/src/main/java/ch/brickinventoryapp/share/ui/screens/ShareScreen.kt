@@ -60,6 +60,7 @@ import ch.brickinventoryapp.ui.components.withBarCollapse
 import ch.brickinventoryapp.ui.currentNavigationMode
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 
 /** The owner's three parts of the collection, switched at the top as in the owner's app. */
@@ -225,7 +226,7 @@ private fun GuestBanner(share: ReceivedShare, onEnd: () -> Unit) {
 @Composable
 private fun WholeProblem(problem: ShareProblem, owner: String, onRetry: () -> Unit, onRemove: () -> Unit) {
     if (problem == ShareProblem.Offline) {
-        StateHint { ErrorHint(null, onRetry, ErrorClass.OFFLINE) }
+        StateHint { ErrorHint(null, onRetry, ErrorClass.OFFLINE, ErrorAction.RETRY) }
         return
     }
     val text = problemText(problem, owner)

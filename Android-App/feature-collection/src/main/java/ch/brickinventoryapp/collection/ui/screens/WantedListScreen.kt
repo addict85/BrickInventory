@@ -61,6 +61,7 @@ import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
 import ch.brickinventoryapp.uiinventory.wanted.WANTED_COLUMN
 import ch.brickinventoryapp.uiinventory.wanted.WantedItemRow
 import ch.brickinventoryapp.uistate.OutboxNotice
+import ch.brickinventoryapp.uistate.errorAction
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -234,6 +235,7 @@ internal fun WantedListScreen(
                     empty = { WantedEmpty(onAdd = { openMask = true }, onScan) },
                     noHits = { NoHitsHint(stringResource(R.string.wanted_no_results)) },
                     errorClass = condition.fetch.errorKind,
+                    errorAction = condition.fetch.errorAction,
                 ) {
                     WantedGrid(condition.wantedItem, appState.serverUrl, imageLoader, chosen, onOpen)
                 }

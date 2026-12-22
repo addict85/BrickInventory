@@ -1151,6 +1151,7 @@
     <string name="setup_qr_type_instead">Digita invece il codice di controllo (32 caratteri)</string>
     <string name="common_load_failed">Impossibile caricare</string>
     <string name="common_retry">Riprova</string>
+    <string name="error_action_settings">Apri le impostazioni</string>
     <string name="common_no_results">Nessun risultato</string>
     <string name="common_no_results_hint">Allarga la ricerca o il filtro.</string>
     <string name="cd_set_delete">Elimina %1$s</string>

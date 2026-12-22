@@ -1120,6 +1120,7 @@
     <string name="setup_qr_type_instead">Stattdessen den Prüfcode (32 Zeichen) abtippen</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
+    <string name="error_action_settings">Einstellungen öffnen</string>
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>

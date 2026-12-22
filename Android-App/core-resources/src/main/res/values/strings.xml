@@ -1144,6 +1144,7 @@
     <string name="setup_qr_type_instead">Type the 32-character check code instead</string>
     <string name="common_load_failed">Could not be loaded</string>
     <string name="common_retry">Try again</string>
+    <string name="error_action_settings">Open settings</string>
     <string name="common_no_results">Nothing found</string>
     <string name="common_no_results_hint">Loosen the search or the filter.</string>
     <string name="cd_set_delete">Delete %1$s</string>
