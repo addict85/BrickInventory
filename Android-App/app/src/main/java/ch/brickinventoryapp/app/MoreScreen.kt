@@ -270,7 +270,8 @@ private fun MoreItem(
             null
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.testTag("more-$id").clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.testTag("more-$id")
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_page_open), onClick = onClick),
     ) { Text(stringResource(title), color = color) }
 }
 

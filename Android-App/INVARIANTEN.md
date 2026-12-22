@@ -301,7 +301,8 @@ Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
 untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTest`
 
 **Tippziel und Name.** Jedes antippbare Element der Hauptbildschirme hat 48 dp und einen Namen.
-Test: `TipTargetAndNameTest`
+Jedes `clickable`/`combinedClickable` nennt `role` und `onClickLabel`, damit TalkBack sagt, was
+passiert. Test: `TipTargetAndNameTest` · Prüfung: detekt `brickinventory: ClickSemantics`
 
 ## Darstellung von Zahlen
 

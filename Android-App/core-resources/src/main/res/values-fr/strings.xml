@@ -1729,4 +1729,8 @@
         <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
+    <string name="cd_page_open">Ouvrir la page</string>
+    <string name="cd_csv_choose_file">Choisir un fichier</string>
+    <string name="cd_suggestion_take">Reprendre ce set</string>
+    <string name="cd_instruction_open">Ouvrir la notice</string>
 </resources>

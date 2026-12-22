@@ -132,7 +132,11 @@ public fun PartCard(
         modifier = Modifier.fillMaxWidth().heightIn(min = if (row) 0.dp else 164.dp)
             .semantics { selected = picked }
             .then(if (picked) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, Shapes.bar) else Modifier)
-            .let { if (onClick != null) it.focusFrame(Shapes.bar).clickable(role = Role.Button, onClick = onClick) else it },
+            .let {
+                if (onClick == null) return@let it
+                it.focusFrame(Shapes.bar)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_details_open), onClick = onClick)
+            },
         shape = Shapes.bar,
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)

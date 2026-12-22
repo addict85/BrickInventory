@@ -41,7 +41,7 @@ public class BrickInventoryRules : RuleSetProvider {
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
             LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
-            RawLog(config), OwnMessageHost(config))
+            RawLog(config), OwnMessageHost(config), ClickSemantics(config))
             + architectureRules(config) + invariantRules(config))
 }
 
@@ -508,5 +508,40 @@ public class RawLog(config: Config = Config.empty) : Rule(config) {
         const val LOG = "android.util.Log"
         val STREAMS = setOf("System.out", "System.err", "java.lang.System.out", "java.lang.System.err")
         val PRINTS = setOf("println", "print")
+    }
+}
+
+/**
+ * A tappable area without role and label reads as "double tap to activate": TalkBack names neither what it is nor
+ * what happens. Compose's clickable and combinedClickable therefore name both, and a long press its own label.
+ * Glance's clickable (widgets) takes an action, not these parameters, so only Compose's import counts.
+ */
+public class ClickSemantics(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "clickable and combinedClickable name role and onClickLabel.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        if (name !in NAMES || !importsCompose(expression, name)) return
+        val named = expression.valueArguments.mapNotNull { it.getArgumentName()?.asName?.asString() }.toSet()
+        val missing = REQUIRED.filter { it !in named } +
+            listOf("onLongClickLabel").filter { "onLongClick" in named && it !in named }
+        if (missing.isNotEmpty()) {
+            report(CodeSmell(issue, Entity.from(expression),
+                "$name() without ${missing.joinToString()}: TalkBack reads only \"double tap to activate\"."))
+        }
+    }
+
+    private fun importsCompose(expression: KtCallExpression, name: String): Boolean =
+        expression.containingKtFile.importDirectives.any {
+            val path = it.importPath?.pathStr
+            path == "$PACKAGE.$name" || path == "$PACKAGE.*"
+        }
+
+    private companion object {
+        const val PACKAGE = "androidx.compose.foundation"
+        val NAMES = setOf("clickable", "combinedClickable")
+        val REQUIRED = listOf("role", "onClickLabel")
     }
 }

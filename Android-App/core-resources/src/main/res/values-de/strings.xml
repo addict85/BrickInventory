@@ -1669,4 +1669,8 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
+    <string name="cd_page_open">Seite öffnen</string>
+    <string name="cd_csv_choose_file">Datei wählen</string>
+    <string name="cd_suggestion_take">Dieses Set übernehmen</string>
+    <string name="cd_instruction_open">Anleitung öffnen</string>
 </resources>

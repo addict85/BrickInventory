@@ -29,6 +29,8 @@ import org.junit.Test
  *   RawLog without visitImportDirective → "an imported Log"; without the receiver check on print → "a printer's
  *   own print" (found where none is); without the kotlin.io branch → "a qualified println"; printStackTrace with
  *   arguments counted → "a stack trace into a writer".
+ *   ClickSemantics without the import check → "Glance's clickable"; without the onLongClick branch →
+ *   "a long press without its label"; counting positional arguments → "role only by position".
  */
 class StructureRulesTest {
 
@@ -230,6 +232,24 @@ class StructureRulesTest {
             "the app's host" to ("@Composable fun S() { val m = rememberMessages() }" to 0),
             "a host passed in" to ("@Composable fun S(m: SnackbarHostState) { MessageHost(m) }" to 0),
             "a host of another name" to ("fun f() = PagerSnackbarHostState()" to 0),
+        )
+    }
+
+    @Test
+    fun `ClickSemantics wants role and label on every Compose clickable`() {
+        val compose = "import androidx.compose.foundation.clickable\nimport androidx.compose.foundation.combinedClickable\n"
+        table(ClickSemantics(config("ClickSemantics" to emptyMap())),
+            "role and label" to ("${compose}val m = Modifier.clickable(role = Role.Button, onClickLabel = \"x\") {}" to 0),
+            "no label" to ("${compose}val m = Modifier.clickable(role = Role.Button) {}" to 1),
+            "no role" to ("${compose}val m = Modifier.clickable(onClickLabel = \"x\", onClick = {})" to 1),
+            "nothing" to ("${compose}val m = Modifier.clickable { }" to 1),
+            "role only by position" to ("${compose}val m = Modifier.clickable(true, \"x\", Role.Button) {}" to 1),
+            "a long press without its label" to
+                ("${compose}val m = Modifier.combinedClickable(role = Role.Button, onClickLabel = \"x\", onLongClick = {}) {}" to 1),
+            "a long press with its label" to ("${compose}val m = Modifier.combinedClickable(role = Role.Button, " +
+                "onClickLabel = \"x\", onLongClick = {}, onLongClickLabel = \"y\") {}" to 0),
+            "a star import" to ("import androidx.compose.foundation.*\nval m = Modifier.clickable { }" to 1),
+            "Glance's clickable" to ("import androidx.glance.action.clickable\nval m = GlanceModifier.clickable(action)" to 0),
         )
     }
 }

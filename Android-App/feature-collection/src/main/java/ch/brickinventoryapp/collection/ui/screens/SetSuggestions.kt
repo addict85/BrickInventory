@@ -66,10 +66,11 @@ internal fun SetSuggestions(
         items.forEach { s ->
             Text(
                 listOfNotNull(s.setNumber, s.name, s.year?.toString()).joinToString(" · "),
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                    onFound(s)
-                    onPick(s.setNumber)
-                }
+                modifier = Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_suggestion_take)) {
+                        onFound(s)
+                        onPick(s.setNumber)
+                    }
                     .padding(vertical = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,
             )
