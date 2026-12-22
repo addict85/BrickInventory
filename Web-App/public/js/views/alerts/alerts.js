@@ -44,6 +44,44 @@ async function createAlert() {
   await loadAlertOverview();
 }
 
+/** @param {NonNullable<import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/alerts'>['alerts']>[number]} a */
+function alertRow(a) {
+  const condition = a.condition === 'U' ? tRaw('common.condition_used') : tRaw('common.condition_new');
+  const direction = a.direction === 'below' ? tRaw('alerts.below') : tRaw('alerts.above');
+  // The key is (set, condition) — both are needed, otherwise changing one hits the wrong one of a
+  // set's two possible alerts.
+  const key = `${a.set_number}|${a.condition}`;
+  const last = a.last_price == null ? '' : t('alerts.last', { price: fmtN(a.last_price, a.currency_code) });
+  // Never by color alone (red-green blindness): word, shape and symbol each carry the state.
+  const badge = a.triggered
+    ? html`<span class="alert-badge alert-badge-off">${tRaw('alerts.fired')}</span>`
+    : html`<span class="alert-badge alert-badge-on">${tRaw('alerts.armed')}</span>`;
+  // The catalog image is all a set one does not own has, which is why it is in the response.
+  const imageSource = a.image_local || a.image_url || a.set_img_url || '';
+  const image = imageSource
+    ? imageTag({ src: imgUrl(thumbUrl(imageSource) || imageSource, true), alt: '', class: 'image-38', ph: 'set' })
+    : html`<span class="image-ph image-38" aria-hidden="true">${placeholderContent('set')}</span>`;
+  // The row opens the detail only for owned sets; field and delete button have their own data-click.
+  const opens = a.owns ? html` class="cursor-pointer" data-click="openModal" data-arg="${a.set_number}"` : '';
+  return html`<div class="alert-item"${opens}>
+  ${image}
+  <div class="alert-item-text">
+    <div><strong>${a.name || a.set_number}</strong></div>
+    <div class="alert-item-sub">${a.name ? html`${a.set_number}${' · '}` : ''}${condition}</div>
+  </div>
+  <div class="alert-item-status">${badge}<span class="alert-item-last">${last}</span></div>
+  <div class="alert-item-threshold">
+    <span class="alert-item-direction">${direction}</span>
+    <span class="alert-item-amount"><input id="${alertFieldId(key)}" inputmode="decimal" type="text" autocomplete="off" value="${amountForField(a.threshold)}" aria-label="${tRaw('detail.alert_price')} ${a.set_number}"
+           data-change="changeAlertThreshold" data-arg="${key}" data-val="1" data-click="stopEvent" class="alert-item-field" />
+    <span class="alert-item-currency">${a.currency_code}</span></span>
+  </div>
+  <button class="btn bs btn-sm alert-item-delete" data-click="deleteAlert"${genuine()} data-arg="${key}"
+          aria-label="${tRaw('common.delete')}: ${a.set_number}" title="${tRaw('common.delete')}"
+          data-arg2="${a.set_number}">${ico('delete')}</button>
+</div>`;
+}
+
 /**
  * All price alerts in one place: in the set detail, an alert is only found once the set itself has been
  * found. Threshold as a field (saves on blur), plus the last price, without which it cannot be judged.
@@ -66,45 +104,7 @@ async function loadAlertOverview() {
     frameEmpty(el, { ico: 'alert', titleKey: 'alerts.empty', compact: true });
     return;
   }
-  setHtml(
-    el,
-    alerts.map(a => {
-      const condition = a.condition === 'U' ? tRaw('common.condition_used') : tRaw('common.condition_new');
-      const direction = a.direction === 'below' ? tRaw('alerts.below') : tRaw('alerts.above');
-      // The key is (set, condition) — both are needed, otherwise changing one hits the wrong one of a
-      // set's two possible alerts.
-      const key = `${a.set_number}|${a.condition}`;
-      const last = a.last_price == null ? '' : t('alerts.last', { price: fmtN(a.last_price, a.currency_code) });
-      // Never by color alone (red-green blindness): word, shape and symbol each carry the state.
-      const badge = a.triggered
-        ? html`<span class="alert-badge alert-badge-off">${tRaw('alerts.fired')}</span>`
-        : html`<span class="alert-badge alert-badge-on">${tRaw('alerts.armed')}</span>`;
-      // The catalog image is all a set one does not own has, which is why it is in the response.
-      const imageSource = a.image_local || a.image_url || a.set_img_url || '';
-      const image = imageSource
-        ? imageTag({ src: imgUrl(thumbUrl(imageSource) || imageSource, true), alt: '', class: 'image-38', ph: 'set' })
-        : html`<span class="image-ph image-38" aria-hidden="true">${placeholderContent('set')}</span>`;
-      // The row opens the detail only for owned sets; field and delete button have their own data-click.
-      const opens = a.owns ? html` class="cursor-pointer" data-click="openModal" data-arg="${a.set_number}"` : '';
-      return html`<div class="alert-item"${opens}>
-      ${image}
-      <div class="alert-item-text">
-        <div><strong>${a.name || a.set_number}</strong></div>
-        <div class="alert-item-sub">${a.name ? html`${a.set_number}${' · '}` : ''}${condition}</div>
-      </div>
-      <div class="alert-item-status">${badge}<span class="alert-item-last">${last}</span></div>
-      <div class="alert-item-threshold">
-        <span class="alert-item-direction">${direction}</span>
-        <span class="alert-item-amount"><input id="${alertFieldId(key)}" inputmode="decimal" type="text" autocomplete="off" value="${amountForField(a.threshold)}" aria-label="${tRaw('detail.alert_price')} ${a.set_number}"
-               data-change="changeAlertThreshold" data-arg="${key}" data-val="1" data-click="stopEvent" class="alert-item-field" />
-        <span class="alert-item-currency">${a.currency_code}</span></span>
-      </div>
-      <button class="btn bs btn-sm alert-item-delete" data-click="deleteAlert"${genuine()} data-arg="${key}"
-              aria-label="${tRaw('common.delete')}: ${a.set_number}" title="${tRaw('common.delete')}"
-              data-arg2="${a.set_number}">${ico('delete')}</button>
-    </div>`;
-    }),
-  );
+  setHtml(el, alerts.map(alertRow));
 }
 
 /**

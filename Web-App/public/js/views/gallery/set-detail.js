@@ -203,6 +203,34 @@ function emptyDialog(sn) {
 }
 
 /**
+ * Without a connection, the dialog shows what the collection has already loaded instead of not opening at all.
+ * @param {Awaited<ReturnType<typeof api<'GET', '/v2/sets/{set_number}'>>>} d @param {string} sn
+ */
+function offlineSet(d, sn) {
+  const fromCache = d?.networkError ? gallerySets.find(x => x.set_number === sn) : undefined;
+  if (fromCache) {
+    toast(tRaw('detail.offline_status'), 'info');
+    return fromCache;
+  }
+  G('set-modal').classList.remove('open');
+  detailFailed(d, sn);
+  return undefined;
+}
+
+/** @param {NonNullable<Parameters<typeof setOpenSet>[0]>} set @param {ReturnType<typeof emptyDialog>} card */
+function showSetHead(set, card) {
+  setOpenSet(set);
+  document.querySelector('#set-modal .more-menu')?.removeAttribute('open');
+  G('m-tit').textContent = set.name || set.set_number;
+  setHtml(G('m-subtitle'), subtitle(set));
+  // fullUrl(): full resolution, even when image_local points at the _thumb file
+  const img = G('m-img');
+  const source = card || cardImage(set);
+  setDialogImage(img, fullUrl(source) || PLACEHOLDER_SET, PLACEHOLDER_SET);
+  img.hidden = false;
+}
+
+/**
  * @param {string} sn
  */
 async function openModal(sn) {
@@ -220,25 +248,9 @@ async function openModal(sn) {
   if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.
   if (run !== setDetailState.detailRun || !G('set-modal').classList.contains('open')) return;
-  // Without a connection, the dialog shows what the collection has already loaded instead of not opening at all.
-  const fromCache = !d?.success && d?.networkError ? gallerySets.find(x => x.set_number === sn) : undefined;
-  if (fromCache) toast(tRaw('detail.offline_status'), 'info');
-  if (!d?.success && !fromCache) {
-    G('set-modal').classList.remove('open');
-    detailFailed(d, sn);
-    return;
-  }
-  const set = d?.success ? d.set : fromCache;
+  const set = d?.success ? d.set : offlineSet(d, sn);
   if (!set) return;
-  setOpenSet(set);
-  document.querySelector('#set-modal .more-menu')?.removeAttribute('open');
-  G('m-tit').textContent = set.name || set.set_number;
-  setHtml(G('m-subtitle'), subtitle(set));
-  // fullUrl(): full resolution, even when image_local points at the _thumb file
-  const img = G('m-img');
-  const source = card || cardImage(set);
-  setDialogImage(img, fullUrl(source) || PLACEHOLDER_SET, PLACEHOLDER_SET);
-  img.hidden = false;
+  showSetHead(set, card);
 
   const content = setDetailHtml(sn, ad?.acquisitions || []);
   setHtml(G('m-det-links'), content ? content.links : '');
@@ -363,6 +375,17 @@ function reportRemovedPurchase(sn, d, accountId) {
 }
 
 /**
+ * The pressed button was replaced; focus goes to its successor, or to "+" when that is disabled.
+ * @param {Element | null} field @param {Element | null} quantityEl
+ */
+function successor(field, quantityEl) {
+  if (!(field instanceof HTMLElement) || !field.dataset.arg) return null;
+  const buttons = [...(quantityEl?.querySelectorAll(`[data-arg="${field.dataset.arg}"]`) || [])];
+  const enabled = buttons.filter(k => !k.hasAttribute('disabled'));
+  return enabled.find(k => k instanceof HTMLElement && k.dataset.arg2 === field.dataset.arg2) ?? enabled[0] ?? null;
+}
+
+/**
  * Focus stays on the pressed button, the feedback at the field.
  * @param {string} sn @param {Element | null} field
  */
@@ -383,20 +406,7 @@ async function refreshDetail(sn, field) {
   if (sumEl) setHtml(sumEl, summary(acqs, sn));
   if (G('acq-modal').classList.contains('open')) renderAcqModalBody(sn, acqs, ad?.totals);
   setHtml(G('m-subtitle'), subtitle(d.set));
-  // The pressed button was replaced; focus goes to its successor, or to "+" when that is disabled.
-  const accountId = field instanceof HTMLElement ? field.dataset.arg : undefined;
-  const buttons = accountId ? [...(quantityEl?.querySelectorAll(`[data-arg="${accountId}"]`) || [])] : [];
-  const target =
-    field?.id === 'm-qty'
-      ? newField
-      : (buttons.find(
-          k =>
-            k instanceof HTMLElement &&
-            k.dataset.arg2 === /** @type {HTMLElement} */ (field).dataset.arg2 &&
-            !k.hasAttribute('disabled'),
-        ) ??
-        buttons.find(k => !k.hasAttribute('disabled')) ??
-        null);
+  const target = field?.id === 'm-qty' ? newField : successor(field, quantityEl);
   if (focused && target instanceof HTMLElement) target.focus({ preventScroll: true });
   reportAtField(target || quantityEl?.querySelector('[data-feedback]'));
   loadSetFollowups(sn, acqs);

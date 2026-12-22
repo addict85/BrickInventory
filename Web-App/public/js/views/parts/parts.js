@@ -178,6 +178,23 @@ function returnToEntry(i) {
   requestAnimationFrame(() => partsState.window?.scrollToEntry(i));
 }
 
+/** Done after the last cursor page, or (a guest) when everything is there or a page comes short.
+ * @param {number} found @param {number} size */
+function lastPartsPage(found, size) {
+  if (!isGuest()) return partsState.cursor === null;
+  return found < size || (!!partsState.total && partsState.shown >= partsState.total);
+}
+
+/** @param {number} found */
+function firstPartsPage(found) {
+  partsEmpty.sets = false;
+  reconcilePartsEmpty();
+  preparePartsShell();
+  // As in the collection: a search tells screen readers how many entries it found.
+  if (partsFilter.color || partsFilter.cat || G('parts-search')?.value.trim() || G('parts-spare')?.value)
+    reportHits(tRaw('match.entries', { n: partsState.total || found }));
+}
+
 /**
  * Fetch and append the next page.
  * @param {boolean} isFirst
@@ -212,22 +229,11 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
     showJumpChoices();
     return;
   }
-
-  if (isFirst) {
-    partsEmpty.sets = false;
-    reconcilePartsEmpty();
-    preparePartsShell();
-  }
-  // As in the collection: a search tells screen readers how many entries it found.
-  if (isFirst && (partsFilter.color || partsFilter.cat || G('parts-search')?.value.trim() || G('parts-spare')?.value))
-    reportHits(tRaw('match.entries', { n: partsState.total || parts.length }));
+  if (isFirst) firstPartsPage(parts.length);
   appendParts(parts);
 
   partsState.shown += parts.length;
-  // Done after the last cursor page, or (a guest) when everything is there or a page comes short.
-  partsState.done = isGuest()
-    ? parts.length < size || (!!partsState.total && partsState.shown >= partsState.total)
-    : partsState.cursor === null;
+  partsState.done = lastPartsPage(parts.length, size);
   updatePartsSentinel();
   showJumpChoices();
   partsState.loading = false;
@@ -253,6 +259,24 @@ function preparePartsShell() {
 }
 
 /**
+ * A colour that goes on from the previous page gets no second heading; its count grows instead.
+ * @param {HTMLElement} list @param {ReturnType<typeof colorGroups>[number]} g
+ */
+function appendGroup(list, g) {
+  const entries = partsState.entries;
+  const last = partsState.lastHead;
+  if (last && last.color === g.color) {
+    last.n += g.parts.length;
+    const drawn = list.querySelector(`.group-hd[data-group="${last.id}"] .group-sub`);
+    if (drawn) drawn.textContent = tRaw('parts.group_types', { n: last.n });
+  } else {
+    partsState.lastHead = { color: g.color, hex: g.hex, n: g.parts.length, id: entries.length };
+    entries.push({ head: partsState.lastHead });
+  }
+  entries.push(...g.parts.map(part => ({ part })));
+}
+
+/**
  * Append a page to the existing display. Grouped by colour, a header joins the entries before its parts;
  * a colour that continues from the last page raises that header's count instead.
  * @param {PartRow[]} parts
@@ -264,19 +288,7 @@ function appendParts(parts) {
   const entries = partsState.entries;
   const from = entries.length;
   if (table || G('parts-order').value !== 'color') entries.push(...parts.map(part => ({ part })));
-  else
-    for (const g of colorGroups(parts)) {
-      const last = partsState.lastHead;
-      if (last && last.color === g.color) {
-        last.n += g.parts.length;
-        const drawn = list.querySelector(`.group-hd[data-group="${last.id}"] .group-sub`);
-        if (drawn) drawn.textContent = tRaw('parts.group_types', { n: last.n });
-      } else {
-        partsState.lastHead = { color: g.color, hex: g.hex, n: g.parts.length, id: entries.length };
-        entries.push({ head: partsState.lastHead });
-      }
-      entries.push(...g.parts.map(part => ({ part })));
-    }
+  else for (const g of colorGroups(parts)) appendGroup(list, g);
   countParts(from);
   if (partsState.window?.connected()) partsState.window.grow(entries.length);
   else

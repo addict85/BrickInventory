@@ -144,6 +144,17 @@ function refusal(
   };
 }
 
+function factorSent(code: string | number | null | undefined, passkeyResponse: unknown): boolean {
+  return (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
+}
+
+/** Only after password and second factor: the plaintext only exists on a login. */
+async function upgradeHash(k: AccountContext, user: { id: number; password_hash: string }, password: string) {
+  if (!needsNewHash(user.password_hash)) return;
+  await k.accesses.replacePasswordHash(user.id, user.password_hash, await hashPassword(password));
+  legacyHashesChanged();
+}
+
 /** The only place where credentials are checked: two versions for
  * webapp and app had diverged once already.
  * @param username username OR email address. */
@@ -157,11 +168,20 @@ export async function checkCredentials(
 ): Promise<LoginResult> {
   if (!username || !password) return refusal('invalid', 'username_password');
   if (!loginNameValid(username)) return refusal('invalid', 'enter_name_or_email');
+  return checkValidCredentials(k, origin, String(username), password, code, passkeyResponse);
+}
 
+async function checkValidCredentials(
+  k: AccountContext,
+  origin: Origin,
+  name: string,
+  password: string,
+  code: string | number | null | undefined,
+  passkeyResponse: unknown,
+): Promise<LoginResult> {
   const at: At = { ip: origin.ip || '?', device: origin.device ?? null };
   const { ip } = at;
-  const name = String(username);
-  const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
+  const withFactor = factorSent(code, passkeyResponse);
   const locked = await loginAllowed(k, ip, name, at.device);
   if (locked) return lockedRefusal(k, { ip, name, password, withFactor }, locked);
 
@@ -175,11 +195,7 @@ export async function checkCredentials(
   const factor = await checkSecondFactor(k, { at, name, uid: user.id, passkeyOnly }, { code, passkeyResponse });
   if ('refused' in factor) return factor.refused;
   const method = factor.method;
-  // Only now, after password and second factor: the plaintext only exists on a login.
-  if (needsNewHash(user.password_hash)) {
-    await k.accesses.replacePasswordHash(user.id, user.password_hash, await hashPassword(password));
-    legacyHashesChanged();
-  }
+  await upgradeHash(k, user, password);
   await loginSucceeded(k, ip, name, at.device);
   reportLogin({ ip, account: Number(user.id), method });
   return { ok: true, user, method };

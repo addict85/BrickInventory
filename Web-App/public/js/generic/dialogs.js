@@ -220,41 +220,49 @@ const comboboxOpen = el => el?.getAttribute('role') === 'combobox' && el.getAttr
 function keyPressed(ev) {
   const dialog = topDialog();
   if (!dialog) return;
-  if (ev.key === 'Escape') {
-    // Escape closes at once, except in table fields (wanted-list corrections), where it only leaves the cell.
-    const active = /** @type {HTMLElement | null} */ (document.activeElement);
-    if (
-      active &&
-      dialog.contains(active) &&
-      /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
-      active.closest('table')
-    ) {
-      ev.preventDefault();
-      active.blur();
-      // To the panel, not to the initial focus target: if that's a text field, you'd be back inside it,
-      // and Escape would never get you out of the dialog.
-      focusPanel(dialog);
-      return;
-    }
-    if (comboboxOpen(active)) return;
-    // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
-    // only the next Escape closes the dialog.
-    const menu = /** @type {HTMLDetailsElement | null | undefined} */ (active?.closest('details[open]'));
-    if (menu && dialog.contains(menu)) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      menu.open = false;
-      /** @type {HTMLElement | null} */ (menu.querySelector(':scope > summary'))?.focus();
-      return;
-    }
-    const closeBtn = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-dialog-close]'));
-    if (!closeBtn) return;
+  if (ev.key === 'Escape') escapePressed(ev, dialog);
+  else if (ev.key === 'Tab') tabPressed(ev, dialog);
+}
+
+/** Escape closes at once, except in table fields (wanted-list corrections), where it only leaves the cell.
+ * @param {KeyboardEvent} ev @param {HTMLElement} dialog */
+function escapePressed(ev, dialog) {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  if (
+    active &&
+    dialog.contains(active) &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
+    active.closest('table')
+  ) {
     ev.preventDefault();
-    ev.stopPropagation();
-    closeBtn.click();
+    active.blur();
+    // To the panel, not to the initial focus target: if that's a text field, you'd be back inside it,
+    // and Escape would never get you out of the dialog.
+    focusPanel(dialog);
     return;
   }
-  if (ev.key !== 'Tab') return;
+  if (comboboxOpen(active)) return;
+  // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
+  // only the next Escape closes the dialog.
+  const menu = active?.closest('details[open]');
+  if (menu instanceof HTMLDetailsElement && dialog.contains(menu)) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    menu.open = false;
+    const summary = menu.querySelector(':scope > summary');
+    if (summary instanceof HTMLElement) summary.focus();
+    return;
+  }
+  const closeBtn = dialog.querySelector('[data-dialog-close]');
+  if (!(closeBtn instanceof HTMLElement)) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  closeBtn.click();
+}
+
+/** Tab stays inside the dialog: past either end it wraps around.
+ * @param {KeyboardEvent} ev @param {HTMLElement} dialog */
+function tabPressed(ev, dialog) {
   const targets = focusTargets(dialog);
   if (!targets.length) {
     ev.preventDefault();

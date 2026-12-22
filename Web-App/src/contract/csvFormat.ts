@@ -86,18 +86,19 @@ export function csvDate(raw: unknown) {
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
 
   m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(s);
-  if (m) {
-    const day = parseInt(m[1] ?? '', 10),
-      mon = parseInt(m[2] ?? '', 10);
-    let year = parseInt(m[3] ?? '', 10);
-    if ((m[3] ?? '').length === 2) year += year < 70 ? 2000 : 1900;
-    if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
-    // Check via a real date: 31.02. does not exist; Date rolls it into the next month, and that is noticed here.
-    const probe = new Date(Date.UTC(year, mon - 1, day));
-    if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mon - 1 || probe.getUTCDate() !== day) return null;
-    return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  }
-  return null;
+  return m ? swissDate(m) : null;
+}
+
+function swissDate(m: RegExpExecArray): string | null {
+  const day = parseInt(m[1] ?? '', 10),
+    mon = parseInt(m[2] ?? '', 10);
+  let year = parseInt(m[3] ?? '', 10);
+  if ((m[3] ?? '').length === 2) year += year < 70 ? 2000 : 1900;
+  if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
+  // Check via a real date: the 31st of February does not exist; Date rolls it into the next month.
+  const probe = new Date(Date.UTC(year, mon - 1, day));
+  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mon - 1 || probe.getUTCDate() !== day) return null;
+  return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Hit the prototype chain instead of a data field. */

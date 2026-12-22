@@ -77,35 +77,46 @@ async function httpsGetRobust(
     ? ALLOWED_REBRICKABLE_HOSTS
     : ALLOWED_API_HOSTS;
   for (let attempt = 1; ; attempt++) {
-    let r: FetchResponse;
-    try {
-      r = await fetchHttps(url, {
-        hosts,
-        maxBytes: API_MAX_BYTES,
-        timeoutMs: timeoutMs,
-        headers: { 'User-Agent': BROWSER_UA, ...headers },
-      });
-    } catch (e) {
-      if (e instanceof FetchError && e.isTransient && attempt < 3) {
-        await sleep(1500);
-        continue;
-      }
-      throw e;
-    }
+    const r = await fetchOnce(url, { hosts, timeoutMs, headers }, attempt < 3);
+    if (!r) continue;
     if (r.status === 429) {
-      const wait = parseThrottleWait(r.body.toString('utf-8'));
-      log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
-      // Pauses Rebrickable for every process; another host's 429 (instruction images) says nothing.
-      if (new URL(url).hostname === 'rebrickable.com') rb.method.throttle.foreground.throttle(wait);
-      if (attempt < 3) {
-        await sleep(wait);
-        continue;
-      }
+      if (await throttledWait(rb, url, r, attempt < 3)) continue;
       return { status: 429, body: '', buffer: Buffer.alloc(0) };
     }
     if (r.status === 403) return { status: 403, body: '', buffer: Buffer.alloc(0) };
     return { status: r.status, body: r.body.toString('utf-8'), buffer: r.body };
   }
+}
+
+/** null after a transient error that is worth another attempt. */
+async function fetchOnce(
+  url: string,
+  o: { hosts: typeof ALLOWED_API_HOSTS; timeoutMs: number; headers: Record<string, string> },
+  again: boolean,
+): Promise<FetchResponse | null> {
+  try {
+    return await fetchHttps(url, {
+      hosts: o.hosts,
+      maxBytes: API_MAX_BYTES,
+      timeoutMs: o.timeoutMs,
+      headers: { 'User-Agent': BROWSER_UA, ...o.headers },
+    });
+  } catch (e) {
+    if (!(e instanceof FetchError && e.isTransient && again)) throw e;
+    await sleep(1500);
+    return null;
+  }
+}
+
+/** @returns whether it waited for another attempt. */
+async function throttledWait(rb: Rb, url: string, r: FetchResponse, again: boolean): Promise<boolean> {
+  const wait = parseThrottleWait(r.body.toString('utf-8'));
+  log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
+  // Pauses Rebrickable for every process; another host's 429 (instruction images) says nothing.
+  if (new URL(url).hostname === 'rebrickable.com') rb.method.throttle.foreground.throttle(wait);
+  if (!again) return false;
+  await sleep(wait);
+  return true;
 }
 
 async function rbGet<T extends z.ZodType>(

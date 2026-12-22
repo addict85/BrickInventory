@@ -52,6 +52,15 @@ function afterResponse(status, path, data) {
   if (status === 403 && data?.code === 'second_factor_mandatory') emit('secondFactorRequired');
 }
 
+/** A failure without `success` becomes one like the server's; every body learns its status.
+ * @param {Response} res @param {Record<string, unknown>} data */
+function stampStatus(res, data) {
+  if (res.status === 429) data.waitSec = Number(res.headers.get('Retry-After')) || 0;
+  if (!res.ok && data.success === undefined) return failedBody(data, res.status);
+  data.status = res.status;
+  return null;
+}
+
 /**
  * Never throws: every failure comes as `{ success: false, error, status }`, like the server's. Typed by the
  * contract when the path is a literal or template.
@@ -80,10 +89,8 @@ export async function api(method, path, body, o = {}) {
     console.warn('[api]', method, path, 'response is not JSON (status ' + res.status + ')');
     return notJson(res.ok, res.status);
   }
-  const isObject = !!data && typeof data === 'object';
-  if (res.status === 429 && data && isObject) data.waitSec = Number(res.headers.get('Retry-After')) || 0;
-  if (!res.ok && data && isObject && data.success === undefined) return failedBody(data, res.status);
-  if (data && typeof data === 'object') data.status = res.status;
+  const failed = data && typeof data === 'object' ? stampStatus(res, data) : null;
+  if (failed) return failed;
   if (method === 'GET' && res.ok && data?.success !== false) inCache(path, data);
   afterResponse(res.status, path, data);
   return /** @type {import('../../../frontend-types/api').ApiResponse<M, P>} */ (/** @type {unknown} */ (data));

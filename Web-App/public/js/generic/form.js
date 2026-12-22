@@ -89,21 +89,26 @@ function errorPlace(field, message) {
     if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
     return;
   }
-  /** @type {Element} */
-  let kind = group ?? anchor;
+  anchor = lineEnd(group ?? anchor, anchor);
+  if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
+}
+
+/** Out of rows that sit side by side; in a wrapping row or grid the message gets its own line behind
+ * the last neighbour.
+ * @param {Element} start @param {Element} anchor */
+function lineEnd(start, anchor) {
+  let kind = start;
+  let end = anchor;
   while (kind.parentElement && sideBySide(kind.parentElement)) {
     const neighbors = linesNeighbors(kind);
     if (!neighbors.length) break;
-    // In a wrapping row or grid the message gets its own line behind the last neighbour.
     const s = getComputedStyle(kind.parentElement);
-    if (/grid$/.test(s.display) || s.flexWrap !== 'nowrap') {
-      anchor = [kind, ...neighbors].reduce((x, y) => (x.compareDocumentPosition(y) & 4 ? y : x));
-      break;
-    }
+    if (/grid$/.test(s.display) || s.flexWrap !== 'nowrap')
+      return [kind, ...neighbors].reduce((x, y) => (x.compareDocumentPosition(y) & 4 ? y : x));
     kind = kind.parentElement;
-    anchor = kind;
+    end = kind;
   }
-  if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
+  return end;
 }
 
 /**
@@ -116,44 +121,51 @@ function errorPlace(field, message) {
 export function fieldError(id, text, o = {}) {
   const field = G(id);
   if (!field) return;
-  /** @type {HTMLElement | null} */
-  let el = G(id + '-error');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = id + '-error';
-    el.className = 'field-error';
-    el.setAttribute('role', 'alert');
-    // In the table a row of its own (in the cell it pushed columns out of view).
-    const row = field.closest('td')?.parentElement;
-    if (row instanceof HTMLTableRowElement) {
-      const tr = document.createElement('tr');
-      tr.className = 'field-error-row';
-      const td = document.createElement('td');
-      td.colSpan = row.cells.length;
-      td.append(el);
-      tr.append(td);
-      row.insertAdjacentElement('afterend', tr);
-    }
-    field.addEventListener('input', () => fieldError(id, ''));
-  }
+  const el = G(id + '-error') ?? newFieldError(id, field);
   // An empty message goes into the document too: otherwise every call would create a new one, including a listener.
   if ((text || !el.isConnected) && !el.closest('tr.field-error-row')) errorPlace(field, el);
   el.textContent = text || '';
   el.hidden = !text;
   const errorRow = el.closest('tr.field-error-row');
   if (errorRow instanceof HTMLElement) errorRow.hidden = !text;
-  // Add and remove the own identifier: an existing hint (password rule) stays linked.
+  linkError(field, el.id, !!text);
+  if (text && o.focus !== false) field.focus();
+}
+
+/** @param {string} id @param {HTMLElement} field */
+function newFieldError(id, field) {
+  const el = document.createElement('div');
+  el.id = id + '-error';
+  el.className = 'field-error';
+  el.setAttribute('role', 'alert');
+  // In the table a row of its own (in the cell it pushed columns out of view).
+  const row = field.closest('td')?.parentElement;
+  if (row instanceof HTMLTableRowElement) {
+    const tr = document.createElement('tr');
+    tr.className = 'field-error-row';
+    const td = document.createElement('td');
+    td.colSpan = row.cells.length;
+    td.append(el);
+    tr.append(td);
+    row.insertAdjacentElement('afterend', tr);
+  }
+  field.addEventListener('input', () => fieldError(id, ''));
+  return el;
+}
+
+/** Add and remove the own identifier: an existing hint (password rule) stays linked.
+ * @param {HTMLElement} field @param {string} errorId @param {boolean} invalid */
+function linkError(field, errorId, invalid) {
   const ids = new Set((field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
-  if (text) {
-    ids.add(el.id);
+  if (invalid) {
+    ids.add(errorId);
     field.setAttribute('aria-invalid', 'true');
   } else {
-    ids.delete(el.id);
+    ids.delete(errorId);
     field.removeAttribute('aria-invalid');
   }
   if (ids.size) field.setAttribute('aria-describedby', [...ids].join(' '));
   else field.removeAttribute('aria-describedby');
-  if (text && o.focus !== false) field.focus();
 }
 
 // ── REQUIRED FIELDS ──────────────────────────────────────────────────────

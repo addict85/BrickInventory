@@ -159,6 +159,35 @@ function loadManPriceHistory(type, id, colorId) {
 }
 
 /**
+ * The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
+ * @param {string} type @param {string} id @param {number} colorId
+ */
+async function findManualItem(type, id, colorId) {
+  /** @param {ManualMinifig[] | undefined} figs @param {ManualPart[] | undefined} parts */
+  const find = (figs, parts) =>
+    type === 'fig'
+      ? figs?.find(f => f.fig_number === id)
+      : parts?.find(p => p.part_number === id && (p.color_id || 0) === colorId);
+  const cached = find(manualMinifigs(), manualParts());
+  if (cached) return cached;
+  if (type === 'fig') return find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
+  return find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
+}
+
+/**
+ * Through the proxy, never from the CDN directly; data-orig gives the zoom the same full resolution.
+ * @param {NonNullable<Awaited<ReturnType<typeof findManualItem>>>} item @param {string} id @param {ReturnType<typeof G>} imgEl
+ */
+function showManualHead(item, id, imgEl) {
+  G('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
+  G('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
+  const rawImgSrc = item.image_local || item.image_url || '';
+  const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
+  if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
+  imgEl.hidden = !imgSrc;
+}
+
+/**
  * @param {string} type
  * @param {string} id
  * @param {string | number} colorId
@@ -174,30 +203,14 @@ async function openManDetail(type, id, colorId) {
   const bodyEl = G('man-detail-body');
   const imgEl = G('man-detail-img');
 
-  /** @param {ManualMinifig[] | undefined} figs @param {ManualPart[] | undefined} parts */
-  const find = (figs, parts) =>
-    type === 'fig'
-      ? figs?.find(f => f.fig_number === id)
-      : parts?.find(p => p.part_number === id && (p.color_id || 0) === target.colorId);
-
-  let item = find(manualMinifigs(), manualParts());
-  // The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
-  if (!item && type === 'fig') item = find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
-  if (!item && type !== 'fig') item = find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
+  const item = await findManualItem(type, id, target.colorId);
   // The card's owner: without it the server wrote the caller's row in a household.
   target.owner = item?.user_id ?? undefined;
   // Goes along as If-Match: a change made elsewhere meanwhile becomes a question, not an overwrite.
   target.version = item?.version ?? null;
   if (!item) return;
 
-  G('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
-  G('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
-
-  // Through the proxy, never from the CDN directly; data-orig gives the zoom the same full resolution.
-  const rawImgSrc = item.image_local || item.image_url || '';
-  const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
-  if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
-  imgEl.hidden = !imgSrc;
+  showManualHead(item, id, imgEl);
 
   // Load acquisitions
   const acqUrl =

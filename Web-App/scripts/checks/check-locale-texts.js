@@ -43,21 +43,27 @@ function areaLayoutProblems(languages, areas, core, area) {
   for (const a of areas) {
     const defined = Object.keys(area(a, 'de') ?? {});
     if (!defined.length) problems.push(`${a}/de.js is missing or empty: it defines the area`);
-    for (const lang of languages) {
-      const texts = area(a, lang);
-      if (!texts) {
-        problems.push(`${a}/${lang}.js is missing (node scripts/generate/split-locales.js)`);
-        continue;
-      }
-      for (const k of defined.filter(k => !(k in texts))) problems.push(`${a}/${lang}.js lacks ${k}`);
-      for (const k of Object.keys(texts).filter(k => !defined.includes(k)))
-        problems.push(`${a}/${lang}.js has ${k}, which ${a}/de.js does not define`);
-      const own = core(lang);
-      for (const k of defined.filter(k => k in own))
-        problems.push(`${lang}.js still holds ${k} of the area ${a} (node scripts/generate/split-locales.js)`);
-    }
+    for (const lang of languages) problems.push(...areaFileProblems(a, lang, defined, area(a, lang), core(lang)));
   }
   return problems;
+}
+
+/**
+ * @param {string} a @param {string} lang @param {string[]} defined
+ * @param {Record<string, string> | null} texts @param {Record<string, string>} own
+ * @returns {string[]}
+ */
+function areaFileProblems(a, lang, defined, texts, own) {
+  if (!texts) return [`${a}/${lang}.js is missing (node scripts/generate/split-locales.js)`];
+  return [
+    ...defined.filter(k => !(k in texts)).map(k => `${a}/${lang}.js lacks ${k}`),
+    ...Object.keys(texts)
+      .filter(k => !defined.includes(k))
+      .map(k => `${a}/${lang}.js has ${k}, which ${a}/de.js does not define`),
+    ...defined
+      .filter(k => k in own)
+      .map(k => `${lang}.js still holds ${k} of the area ${a} (node scripts/generate/split-locales.js)`),
+  ];
 }
 
 const page = fs.readFileSync(path.join(ROOT, 'views', 'more', 'more.html'), 'utf8');

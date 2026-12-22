@@ -61,12 +61,35 @@ function showStartupScreen(ss) {
   }
 }
 
+/**
+ * Shows the state; @returns whether waiting ends (ready, or stalled).
+ * @param {NonNullable<Awaited<ReturnType<typeof startupStatus>>>} s
+ * @param {HTMLElement | null} ss
+ * @param {{ sig: string, changedAt: number }} progress
+ * @param {number} stallMs
+ */
+function startupOver(s, ss, progress, stallMs) {
+  showStartupMain(s);
+  showStartupSub(s);
+  // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
+  // timer resets.
+  const sig = `${JSON.stringify(s.step_parts)}|${s.progress}|${s.total}|${s.sub || ''}`;
+  if (sig !== progress.sig) {
+    progress.sig = sig;
+    progress.changedAt = Date.now();
+  }
+  if (s.ready) return true;
+  showStartupScreen(ss);
+  if (Date.now() - progress.changedAt <= stallMs) return false;
+  console.warn('[startup] stalled — no progress');
+  return true;
+}
+
 export async function waitForStartup() {
   const ss = G('startup-screen');
   // No overall timeout: a fresh import can take many minutes. Give up only when progress stops changing.
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
-  let lastChangeAt = Date.now();
-  let lastSig = '';
+  const progress = { sig: '', changedAt: Date.now() };
   // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
   // a grey scaffold forever; the poll keeps running regardless.
   let errorSince = 0;
@@ -85,21 +108,7 @@ export async function waitForStartup() {
         await new Promise(r => setTimeout(r, 600));
         continue;
       }
-      showStartupMain(s);
-      showStartupSub(s);
-      // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
-      // timer resets.
-      const sig = `${JSON.stringify(s.step_parts)}|${s.progress}|${s.total}|${s.sub || ''}`;
-      if (sig !== lastSig) {
-        lastSig = sig;
-        lastChangeAt = Date.now();
-      }
-      if (s.ready) break;
-      showStartupScreen(ss);
-      if (Date.now() - lastChangeAt > STALL_TIMEOUT) {
-        console.warn('[startup] stalled — no progress');
-        break;
-      }
+      if (startupOver(s, ss, progress, STALL_TIMEOUT)) break;
     } catch (e) {
       console.warn('[startup] poll error:', e instanceof Error ? e.message : e);
       errorSince ||= Date.now();

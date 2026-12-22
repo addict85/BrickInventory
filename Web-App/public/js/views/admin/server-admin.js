@@ -60,20 +60,30 @@ function applyServerSettings(s) {
 subscribe('settingsApplied', applyServerSettings);
 
 // SMTP + Registration settings load/save
+/** @param {string} id @param {(field: ReturnType<typeof G>) => unknown} set */
+const setIfPresent = (id, set) => {
+  const field = G(id);
+  if (field) set(field);
+};
+
 /** @param {Record<string, string> | null | undefined} settings */
 async function loadSmtpSettings(settings) {
   if (!settings) return;
   const s = settings;
-  if (G('smtp-host')) G('smtp-host').value = s.smtp_host || '';
-  if (G('smtp-port')) G('smtp-port').value = s.smtp_port || '587';
-  if (G('smtp-user')) G('smtp-user').value = s.smtp_user || '';
-  if (G('smtp-pass')) G('smtp-pass').value = s.smtp_pass || '';
-  if (G('smtp-from')) G('smtp-from').value = s.smtp_from || '';
-  if (G('smtp-secure')) G('smtp-secure').checked = s.smtp_secure === '1';
-  if (G('smtp-tls-fp')) G('smtp-tls-fp').value = s.smtp_tls_fingerprint || '';
-  if (G('smtp-tls-ca')) G('smtp-tls-ca').value = s.smtp_tls_ca || '';
-  if (G('smtp-tls-legacy')) G('smtp-tls-legacy').hidden = s.smtp_insecure_tls !== '1';
-  if (G('reg-enabled')) G('reg-enabled').checked = s.registration_enabled === '1';
+  /** @type {[string, string | undefined][]} */
+  const values = [
+    ['smtp-host', s.smtp_host],
+    ['smtp-port', s.smtp_port || '587'],
+    ['smtp-user', s.smtp_user],
+    ['smtp-pass', s.smtp_pass],
+    ['smtp-from', s.smtp_from],
+    ['smtp-tls-fp', s.smtp_tls_fingerprint],
+    ['smtp-tls-ca', s.smtp_tls_ca],
+  ];
+  for (const [id, value] of values) setIfPresent(id, f => (f.value = value || ''));
+  setIfPresent('smtp-secure', f => (f.checked = s.smtp_secure === '1'));
+  setIfPresent('smtp-tls-legacy', f => (f.hidden = s.smtp_insecure_tls !== '1'));
+  setIfPresent('reg-enabled', f => (f.checked = s.registration_enabled === '1'));
   serverAdminState.loadedSmtp = JSON.stringify(smtpFormValues());
   registrationMailHint();
 }

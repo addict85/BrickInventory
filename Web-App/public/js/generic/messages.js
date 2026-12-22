@@ -118,35 +118,38 @@ function closeButton(el) {
  */
 export function toast(msg, type = 'info', action, details) {
   const c = G('toasts');
-  if (type === 'error' && !loggedInAccount && [..._expiredSessionMessages].some(m => String(msg ?? '').startsWith(m)))
-    return null;
+  const text = String(msg ?? '');
+  if (type === 'error' && afterSessionEnd(text)) return null;
   // The same message once more: count instead of stacking, and the deadline starts anew.
-  const key = `${type}|${String(msg ?? '')}`;
+  const key = `${type}|${text}`;
   const same = action ? null : [...c.children].find(x => _toastStatus.get(x)?.key === key);
-  if (same) {
-    const status =
-      /** @type {{key: string, count: number, timer: ReturnType<typeof setTimeout> | null, duration: number}} */ (
-        _toastStatus.get(same)
-      );
-    status.count++;
-    const number = /** @type {HTMLElement} */ (same.querySelector('.toast-count'));
-    number.textContent = `×${status.count}`;
-    number.hidden = false;
-    startDeadline(/** @type {HTMLElement} */ (same));
-    announce(String(msg ?? ''), type === 'error');
-    return /** @type {HTMLElement} */ (same);
+  if (same instanceof HTMLElement) {
+    countAgain(same);
+    announce(text, type === 'error');
+    return same;
   }
   // A success settles older errors: they would otherwise stay next to the confirmation.
-  if (type === 'success') for (const alt of [...c.children]) if (alt.classList.contains('error')) alt.remove();
+  if (type === 'success') for (const old of c.querySelectorAll(':scope > .error')) old.remove();
   const el = toastElement(msg, type, action, details);
   const stays = type === 'error' || !!action;
   c.appendChild(el);
   // After the caller's own rendering: it often moves the focus right after the message (e.g. to "done").
   placeSoon();
-  announce(action ? `${String(msg ?? '')} — ${action.text}` : String(msg ?? ''), type === 'error');
+  announce(action ? `${text} — ${action.text}` : text, type === 'error');
   _toastStatus.set(el, { key, count: 1, timer: null, duration: stays ? 0 : (TOAST_DURATION[type] ?? 4500) });
   startDeadline(el);
-  // As long as the mouse or focus is on it, the deadline does not run.
+  haltWhileHeld(el);
+  return el;
+}
+
+/** Signed out, the requests still running end in messages about the ended session; they say nothing new.
+ * @param {string} text */
+function afterSessionEnd(text) {
+  return !loggedInAccount && [..._expiredSessionMessages].some(m => text.startsWith(m));
+}
+
+/** As long as the mouse or focus is on it, the deadline does not run. @param {HTMLElement} el */
+function haltWhileHeld(el) {
   const halt = () => {
     const s = _toastStatus.get(el);
     if (s?.timer) {
@@ -158,9 +161,21 @@ export function toast(msg, type = 'info', action, details) {
   el.addEventListener('focusin', halt);
   el.addEventListener('mouseleave', () => startDeadline(el));
   el.addEventListener('focusout', e => {
-    if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) startDeadline(el);
+    if (!(e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) startDeadline(el);
   });
-  return el;
+}
+
+/** The same message once more: count instead of stacking, and the deadline starts anew.
+ * @param {HTMLElement} same */
+function countAgain(same) {
+  const status = _toastStatus.get(same);
+  if (status) status.count++;
+  const number = same.querySelector('.toast-count');
+  if (number instanceof HTMLElement) {
+    number.textContent = `×${status?.count ?? 1}`;
+    number.hidden = false;
+  }
+  startDeadline(same);
 }
 
 /** On a phone the toasts move to the top while they would cover the focused control; measured at the

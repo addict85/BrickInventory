@@ -142,11 +142,18 @@ function pnlSetRow(set: PnlSet, w: MarketValues) {
     condition: effectiveCondition(set),
     baseline_price: baselinePrice,
     added_at: set.added_at,
-    pnl_abs: pnlAbs === null ? null : toCents(inTenThousandths(pnlAbs) ?? 0).toFixed(2),
+    ...pnlFields(pnlAbs, pnlPct, baselinePnlPct),
+  };
+}
+
+function pnlFields(pnlAbs: number | null, pnlPct: number | null, baselinePnlPct: number | null) {
+  const amount = pnlAbs === null ? null : toCents(inTenThousandths(pnlAbs) ?? 0);
+  return {
+    pnl_abs: amount === null ? null : amount.toFixed(2),
     pnl_pct: pnlPct?.toFixed(1) ?? null,
     baseline_pnl_pct: baselinePnlPct?.toFixed(1) ?? null,
     // The text fields stay for older clients.
-    pnl_amount: pnlAbs === null ? null : toCents(inTenThousandths(pnlAbs) ?? 0),
+    pnl_amount: amount,
     pnl_percent: pnlPct === null ? null : Number(pnlPct.toFixed(1)),
     baseline_pnl_percent: baselinePnlPct === null ? null : Number(baselinePnlPct.toFixed(1)),
   };

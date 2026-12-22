@@ -165,22 +165,24 @@ function missingParts() {
     const need = parseInt(inp.dataset.need ?? '', 10) || 0;
     const have = parseInt(inp.value, 10) || 0;
     const diff = need - have;
-    if (diff > 0) {
-      const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
-      // The map is asked again: it may have arrived after the table was drawn.
-      const raw = inp.dataset.color;
-      const fromCard = buildList.rbToBl[rbColor];
-      const blColor = fromCard ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
-      missing.push({
-        type: inp.dataset.type || 'P',
-        part: inp.dataset.part ?? '',
-        color: blColor != null && Number.isFinite(blColor) ? blColor : null,
-        colorName: inp.dataset.colorName || '',
-        qty: diff,
-      });
-    }
+    if (diff <= 0) return;
+    missing.push({
+      type: inp.dataset.type || 'P',
+      part: inp.dataset.part ?? '',
+      color: blColorOf(inp),
+      colorName: inp.dataset.colorName || '',
+      qty: diff,
+    });
   });
   return missing;
+}
+
+/** The map is asked again: it may have arrived after the table was drawn. @param {HTMLInputElement} inp */
+function blColorOf(inp) {
+  const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
+  const raw = inp.dataset.color;
+  const blColor = buildList.rbToBl[rbColor] ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
+  return blColor != null && Number.isFinite(blColor) ? blColor : null;
 }
 
 /** @param {Record<string, MissingPart>} blMap @param {string} key @param {MissingPart} item */

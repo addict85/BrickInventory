@@ -42,20 +42,20 @@ export function drawPageHeads(root) {
   for (const head of heads) {
     const d = head.dataset;
     if (!d.title) continue;
-    insertHtml(
-      head,
-      'afterbegin',
-      pageHead({
-        title: d.title,
-        ...(d.sub ? { sub: d.sub } : {}),
-        ...(d.subId ? { subId: d.subId } : {}),
-        ...(d.tab ? { tab: d.tab } : {}),
-        ...(d.icon ? { icon: d.icon } : {}),
-        ...(d.crumb === 'collection' || d.crumb === 'collection-root' ? { crumb: d.crumb } : {}),
-      }),
-    );
+    insertHtml(head, 'afterbegin', pageHead({ title: d.title, ...optionalHeadParts(d) }));
     head.removeAttribute('data-page-head');
   }
+}
+
+/** Only the attributes the markup sets: an empty one would print an empty line. @param {DOMStringMap} d */
+function optionalHeadParts(d) {
+  return {
+    ...(d.sub ? { sub: d.sub } : {}),
+    ...(d.subId ? { subId: d.subId } : {}),
+    ...(d.tab ? { tab: d.tab } : {}),
+    ...(d.icon ? { icon: d.icon } : {}),
+    ...(d.crumb === 'collection' || d.crumb === 'collection-root' ? { crumb: d.crumb } : {}),
+  };
 }
 
 /** A page's title as the reader sees it, without soft hyphens: for whoever names the page elsewhere (the

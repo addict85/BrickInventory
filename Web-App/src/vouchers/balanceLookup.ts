@@ -132,6 +132,22 @@ function isBotProtection(status: number): boolean {
   return status === 403 || status === 429;
 }
 
+/** The token is sometimes in the body instead of the cookie. */
+async function tokenFromBody(login: Awaited<ReturnType<typeof fetchChecked>>, jar: Map<string, string>) {
+  try {
+    const body = (await login.json()) as { data?: { login?: unknown }; errors?: { message?: string }[] };
+    const value = body?.data?.login;
+    if (typeof value === 'string' && value.split('.').length === 3) {
+      jar.set('gqauth', value);
+      return value;
+    }
+    if (body?.errors?.length) throw new LoginRejected('Login: ' + body.errors.map(e => e.message ?? '?').join('; '));
+  } catch (e) {
+    if (e instanceof LoginRejected) throw e;
+  }
+  return null;
+}
+
 async function buildSession(fetchFn: FetchFn, locale: string): Promise<Session> {
   const page = `https://www.lego.com/${locale.toLowerCase()}/gift-cards/balance`;
   const jar = new Map<string, string>();
@@ -173,22 +189,7 @@ async function buildSession(fetchFn: FetchFn, locale: string): Promise<Session> 
   }
   captureCookies(login, jar);
 
-  let token = jar.get('gqauth') ?? null;
-  if (!token) {
-    // Fallback: the token is sometimes in the body instead of the cookie.
-    try {
-      const body = (await login.json()) as { data?: { login?: unknown }; errors?: { message?: string }[] };
-      const value = body?.data?.login;
-      if (typeof value === 'string' && value.split('.').length === 3) {
-        token = value;
-        jar.set('gqauth', value);
-      } else if (body?.errors?.length) {
-        throw new LoginRejected('Login: ' + body.errors.map(e => e.message ?? '?').join('; '));
-      }
-    } catch (e) {
-      if (e instanceof LoginRejected) throw e;
-    }
-  }
+  const token = jar.get('gqauth') ?? (await tokenFromBody(login, jar));
   if (!token) {
     throw new Error(`No guest token received (login HTTP ${login.status}).`);
   }

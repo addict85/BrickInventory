@@ -182,41 +182,51 @@ function summaryCount(db: DbInterface, where: string, params: unknown[], multi: 
     : db.get<{ c: number }>(`SELECT COUNT(*)::int AS c FROM parts_summary WHERE ${where}`, params);
 }
 
-export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
-  const { where, params } = summaryWhere(uids, f);
-  const multi = uids.length > 1;
-  const cols = multi
-    ? `MIN(part_number) AS part_number, MIN(bl_part_number) AS bl_part_number, color_id,
+/** Across several accounts one row per part and colour, its quantities summed. */
+function summaryColumns(multi: boolean, withSets: boolean): string {
+  if (!multi)
+    return (
+      `part_number, bl_part_number, color_id, part_name, color_name, color_hex,
+       category_name, image_url, image_local, is_spare, total_quantity::int, storage` + (withSets ? ', in_sets' : '')
+    );
+  return (
+    `MIN(part_number) AS part_number, MIN(bl_part_number) AS bl_part_number, color_id,
        MIN(part_name) AS part_name, MIN(color_name) AS color_name, MIN(color_hex) AS color_hex,
        MIN(category_name) AS category_name, MIN(image_url) AS image_url,
        MIN(image_local) AS image_local, bool_or(is_spare) AS is_spare,
        SUM(total_quantity)::int AS total_quantity,
        NULLIF(STRING_AGG(DISTINCT storage, ', '), '') AS storage` +
-      (s.withSets ? ", STRING_AGG(DISTINCT in_sets, ',') AS in_sets" : '')
-    : `part_number, bl_part_number, color_id, part_name, color_name, color_hex,
-       category_name, image_url, image_local, is_spare, total_quantity::int, storage` + (s.withSets ? ', in_sets' : '');
+    (withSets ? ", STRING_AGG(DISTINCT in_sets, ',') AS in_sets" : '')
+  );
+}
+
+function summaryOrder(multi: boolean, category: string): SortParts {
+  return multi
+    ? {
+        color: 'MIN(color_name)',
+        name: 'MIN(part_name)',
+        quantity: 'SUM(total_quantity)',
+        category,
+        number: ['part_key', 'color_id'],
+      }
+    : {
+        color: 'color_name',
+        name: 'part_name',
+        quantity: 'total_quantity',
+        category,
+        number: ['part_key', 'color_id'],
+      };
+}
+
+export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
+  const { where, params } = summaryWhere(uids, f);
+  const multi = uids.length > 1;
+  const cols = summaryColumns(multi, !!s.withSets);
   const groupSql = multi ? ' GROUP BY part_key, color_id' : '';
   const byCategory = s.order === 'category';
   const label = categoryLabel('category_name', 'o');
   const category = multi ? `MIN(${label})` : label;
-  const columns = orderColumns(
-    s.order,
-    multi
-      ? {
-          color: 'MIN(color_name)',
-          name: 'MIN(part_name)',
-          quantity: 'SUM(total_quantity)',
-          category,
-          number: ['part_key', 'color_id'],
-        }
-      : {
-          color: 'color_name',
-          name: 'part_name',
-          quantity: 'total_quantity',
-          category,
-          number: ['part_key', 'color_id'],
-        },
-  );
+  const columns = orderColumns(s.order, summaryOrder(multi, category));
   const pageParams = [...params];
   const after = s.after ? afterKey(columns, s.after, pageParams) : null;
   const afterSql = after ? (multi ? ` HAVING ${after}` : ` AND ${after}`) : '';

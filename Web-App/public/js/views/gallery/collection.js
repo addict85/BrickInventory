@@ -201,6 +201,20 @@ function showThemes(themes) {
 }
 
 /**
+ * @param {import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/sets'>} d
+ * @param {boolean} keyset
+ */
+function adoptFirstPage(d, keyset) {
+  setGallerySets(d.sets || []);
+  collectionState.loaded = true;
+  collectionState.total = d.total ?? gallerySets.length;
+  // Align the page counter with the amount actually fetched, so the next page starts at the right offset.
+  collectionState.page = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
+  collectionState.cursor = keyset ? (d.next_cursor ?? null) : null;
+  collectionState.done = gallerySets.length >= collectionState.total || (keyset && !d.next_cursor);
+}
+
+/**
  * restore=true reloads the scrolled depth in one request (capped at 500); restarting at page 1 jumped to
  * the top and the sentinel never fired again. filterOnly: search, sort, theme or storage location changed,
  * which the metrics do not depend on (they follow the account choice and the stock).
@@ -235,13 +249,7 @@ async function loadGallery(opts = {}) {
     if (hadList) renderGallery();
     return;
   }
-  setGallerySets(d.sets || []);
-  collectionState.loaded = true;
-  collectionState.total = d.total ?? gallerySets.length;
-  // Align the page counter with the amount actually fetched, so the next page starts at the right offset.
-  collectionState.page = Math.max(1, Math.ceil(gallerySets.length / GAL_PAGE_SIZE));
-  collectionState.cursor = keyset ? (d.next_cursor ?? null) : null;
-  collectionState.done = gallerySets.length >= collectionState.total || (keyset && !d.next_cursor);
+  adoptFirstPage(d, keyset);
   bindGallerySentinel();
   // If the first page doesn't fill the screen, there would never be a scroll event.
   requestAnimationFrame(maybeLoadMoreGallery);

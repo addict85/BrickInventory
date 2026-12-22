@@ -116,26 +116,31 @@ type Operand = { end: number; text: string };
 
 /** `[…]` of a TJ: literals and hex strings in a row. null: a literal without end stops the lexer. */
 function arrayOperand(s: string, i: number): Operand | null {
-  let end = -1,
-    text = '';
+  let text = '';
   let j = i + 1;
-  while (j < s.length && end < 0) {
+  while (j < s.length) {
     const d = s.charCodeAt(j);
-    if (d === 93) end = j + 1;
-    else if (d === 91) break;
-    else if (d === 40) {
-      const e = literalEnd(s, j);
-      if (e < 0) return null;
-      text += readLiteral(s.slice(j + 1, e - 1));
-      j = e;
-    } else if (d === 60) {
-      const e = hexEnd(s, j);
-      if (e < 0) break;
-      text += readHex(s.slice(j + 1, e - 1));
-      j = e;
-    } else j++;
+    if (d === 93) return { end: j + 1, text };
+    if (d === 91) break;
+    if (d !== 40 && d !== 60) {
+      j++;
+      continue;
+    }
+    const part = stringOperand(s, j, d === 40);
+    if (part === 'broken') return null;
+    if (!part) break;
+    text += part.text;
+    j = part.end;
   }
-  return { end, text };
+  return { end: -1, text };
+}
+
+/** A `(literal)` or `<hex>` string inside an array; 'broken' for an unclosed literal, null for unclosed hex. */
+function stringOperand(s: string, j: number, literal: boolean): Operand | 'broken' | null {
+  const e = literal ? literalEnd(s, j) : hexEnd(s, j);
+  if (e < 0) return literal ? 'broken' : null;
+  const inner = s.slice(j + 1, e - 1);
+  return { end: e, text: literal ? readLiteral(inner) : readHex(inner) };
 }
 
 /** The string operand starting at i (`end` -1: none); null: a literal without end stops the lexer. */
@@ -237,6 +242,21 @@ export async function pdfText(data: Buffer): Promise<string> {
   return lines.join('\n');
 }
 
+function amountOf(text: string, amountPatterns: RegExp[], w: string) {
+  let amount: number | null = null,
+    currency: string | null = null;
+  for (const pattern of amountPatterns) {
+    const m = text.match(pattern);
+    if (!m) continue;
+    amount = parseNumber(m[1] ?? '');
+    currency = (m[2] ?? '').toUpperCase();
+    if (amount !== null) return { amount, currency };
+  }
+  const m = text.match(new RegExp(`\\b(${w})\\s{0,9}([\\d'’.,]{1,30})`, 'i'));
+  if (m) return { amount: parseNumber(m[2] ?? ''), currency: (m[1] ?? '').toUpperCase() };
+  return { amount, currency };
+}
+
 /** Public, so the mapping "which number is what" can be checked without a PDF. */
 function valuesFromText(text: string): ParsedVoucher {
   const w = CURRENCIES.join('|');
@@ -248,23 +268,7 @@ function valuesFromText(text: string): ParsedVoucher {
     new RegExp(`value\\s{1,9}of\\s{1,9}([\\d'’.,\\s]{1,30}?)\\s{0,9}(${w})\\b`, 'i'),
     new RegExp(`\\b([\\d'’.,]{1,30})\\s{0,9}(${w})\\b`),
   ];
-  let amount: number | null = null,
-    currency: string | null = null;
-  for (const pattern of amountPatterns) {
-    const m = text.match(pattern);
-    if (m) {
-      amount = parseNumber(m[1] ?? '');
-      currency = (m[2] ?? '').toUpperCase();
-      if (amount !== null) break;
-    }
-  }
-  if (amount === null) {
-    const m = text.match(new RegExp(`\\b(${w})\\s{0,9}([\\d'’.,]{1,30})`, 'i'));
-    if (m) {
-      currency = (m[1] ?? '').toUpperCase();
-      amount = parseNumber(m[2] ?? '');
-    }
-  }
+  const { amount, currency } = amountOf(text, amountPatterns, w);
 
   // Anchored on the word, not on position.
   const pinMatch = text.match(/\bPIN\b\s{0,9}[:.-]?\s{0,9}(\d{3,8})\b/i);

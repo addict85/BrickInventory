@@ -461,6 +461,75 @@ function templateBasis() {
   return undefined;
 }
 
+/** An own bundle with an embedded source map: the delivered one stays without. @returns {Record<string, string>} */
+function prepareCoverage() {
+  const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
+  require('./build-frontend').buildBundle(withCard, { sourceMap: true });
+  fs.rmSync(COVERAGE, { recursive: true, force: true });
+  fs.mkdirSync(path.join(COVERAGE, 'v8'), { recursive: true });
+  const done = new Set();
+  setInterval(() => require('./coverage').compact(path.join(COVERAGE, 'v8'), done), 5000).unref();
+  return { NODE_V8_COVERAGE: path.join(COVERAGE, 'v8'), TEST_BUNDLE: withCard };
+}
+
+/**
+ * The template every test database is copied from: roles and schema as in production.
+ * @param {string} basis
+ * @returns {Promise<{ admin: import('pg').Client, template: string }>}
+ */
+async function createTemplate(basis) {
+  const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
+  const template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_template`;
+  const admin = new Client({ connectionString: basis });
+  await admin.connect();
+  await cleanUp(admin, basis, template, true);
+  await admin.query(`CREATE DATABASE ${id(template)}`);
+  // As in production: first the roles (db-roles), then the schema as owner (migration).
+  const r = roles(template);
+  createRoles(basis, template, r);
+  execFileSync(
+    process.execPath,
+    [
+      '-e',
+      "const { db, services } = require('./dist/startup/wiring.js').wireProcess(); require('./dist/startup/database.js').schemaReady(db, services).then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); })",
+    ],
+    {
+      cwd: ROOT,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, DATABASE_URL: asRole(withDb(basis, template), r.own) },
+    },
+  );
+  // The read role only gets its columns once the tables are in place (as at the next `compose up`).
+  createRoles(basis, template, r);
+  // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
+  const v = new Client({ connectionString: withDb(basis, template) });
+  await v.connect();
+  const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
+  await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
+    LEGACY_STOCK_BRAND,
+  ]);
+  await v.end();
+  return { admin, template };
+}
+
+/**
+ * Parallel files first, then the serial ones, then the browser files.
+ * @param {{ remaining: string[], single: string[], browser: string[] }} groups
+ * @param {{ n: number, nb: number }} width @param {Record<string, string>} env @param {(() => unknown)[]} cleanUps
+ */
+async function runGroups({ remaining, single, browser }, { n, nb }, env, cleanUps) {
+  const deadline = Number(process.env.TEST_DEADLINE_MS) || deadlineAtLast(60_000);
+  if (deadline > 60_000)
+    console.log(`[test-run] load ${(os.loadavg()[0] ?? 0).toFixed(1)}: deadline per file ${deadline / 1000} s`);
+  let code = await withFollowUp(await run(remaining, n, env, deadline), env, deadline);
+  code = (await withFollowUp(await run(single, 1, env, deadline), env, deadline)) || code;
+  // Browser tests allow themselves 300 s; the runner's deadline applies per
+  // file and must not cut them off before that. TEST_CHROME_SHARED=1: one Chrome for all of them.
+  const chromeEnv = await sharedChrome(browser, cleanUps);
+  const browserEnv = { ...env, ...chromeEnv };
+  return (await withFollowUp(await run(browser, nb, browserEnv, 300_000), browserEnv, 300_000)) || code;
+}
+
 async function main() {
   const start = Date.now();
   // A local run without Chrome was green without checking the layout; only an explicit
@@ -470,16 +539,7 @@ async function main() {
   if (process.env.TEST_RUN_BUILT !== '1') buildUnlessUnchanged();
   /** @type {Record<string, string>} */
   const measurement = { TEST_RUN_BUILT: '1' };
-  if (coverage) {
-    // An own bundle with an embedded source map: the delivered one stays without.
-    const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
-    require('./build-frontend').buildBundle(withCard, { sourceMap: true });
-    fs.rmSync(COVERAGE, { recursive: true, force: true });
-    fs.mkdirSync(path.join(COVERAGE, 'v8'), { recursive: true });
-    Object.assign(measurement, { NODE_V8_COVERAGE: path.join(COVERAGE, 'v8'), TEST_BUNDLE: withCard });
-    const done = new Set();
-    setInterval(() => require('./coverage').compact(path.join(COVERAGE, 'v8'), done), 5000).unref();
-  }
+  if (coverage) Object.assign(measurement, prepareCoverage());
 
   const source = (/** @type {string} */ f) => fs.readFileSync(path.resolve(ROOT, f), 'utf8');
   const { files, isBrowser, isSerial } = chooseFiles(source);
@@ -505,58 +565,14 @@ async function main() {
   let admin = null;
   let template = '';
   if (basis) {
-    const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
-    template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_template`;
-    const a = new Client({ connectionString: basis });
-    admin = a;
-    await a.connect();
-    await cleanUp(a, basis, template, true);
-    await a.query(`CREATE DATABASE ${id(template)}`);
-    // As in production: first the roles (db-roles), then the schema as owner (migration).
-    const r = roles(template);
-    createRoles(basis, template, r);
-    execFileSync(
-      process.execPath,
-      [
-        '-e',
-        "const { db, services } = require('./dist/startup/wiring.js').wireProcess(); require('./dist/startup/database.js').schemaReady(db, services).then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); })",
-      ],
-      {
-        cwd: ROOT,
-        stdio: ['ignore', 'ignore', 'inherit'],
-        env: { ...process.env, DATABASE_URL: asRole(withDb(basis, template), r.own) },
-      },
-    );
-    // The read role only gets its columns once the tables are in place (as at the next `compose up`).
-    createRoles(basis, template, r);
-    // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
-    const v = new Client({ connectionString: withDb(basis, template) });
-    await v.connect();
-    const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
-    await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
-      LEGACY_STOCK_BRAND,
-    ]);
-    await v.end();
+    ({ admin, template } = await createTemplate(basis));
     env = { ...env, TEST_DB_TEMPLATE: template, TEST_DB_BASIS: basis };
   }
-  let code = 0;
   /** @type {(() => unknown)[]} */
   const cleanUps = [];
+  let code = 0;
   try {
-    const deadline = Number(process.env.TEST_DEADLINE_MS) || deadlineAtLast(60_000);
-    if (deadline > 60_000)
-      console.log(`[test-run] load ${(os.loadavg()[0] ?? 0).toFixed(1)}: deadline per file ${deadline / 1000} s`);
-    code = await withFollowUp(await run(remaining, n, env, deadline), env, deadline);
-    code = (await withFollowUp(await run(single, 1, env, deadline), env, deadline)) || code;
-    // Browser tests allow themselves 300 s; the runner's deadline applies per
-    // file and must not cut them off before that. TEST_CHROME_SHARED=1: one Chrome for all of them.
-    const chromeEnv = await sharedChrome(browser, cleanUps);
-    code =
-      (await withFollowUp(
-        await run(browser, nb, { ...env, ...chromeEnv }, 300_000),
-        { ...env, ...chromeEnv },
-        300_000,
-      )) || code;
+    code = await runGroups({ remaining, single, browser }, { n, nb }, env, cleanUps);
   } finally {
     // In registration order, as t.after: Chrome ends before its profile is removed.
     for (const fn of cleanUps) await fn();

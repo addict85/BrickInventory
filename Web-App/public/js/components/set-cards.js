@@ -45,6 +45,13 @@ export function galleryEmpty(filtered, q) {
   })}${firstStepsSlot()}`;
 }
 
+/** @param {Tile} s @param {number | null | undefined} buy */
+function paidAmount(s, buy) {
+  const buyAmount =
+    buy != null ? fmtMoney(buy, accountCurrency) : s.tile_price ? fmtMoney(s.tile_price, accountCurrency) : '';
+  return s.purchase_price_estimated && buyAmount ? estimatedPurchase(buyAmount) : buyAmount;
+}
+
 /**
  * Labelled, or nobody can tell market from purchase price; without a market price the weighted purchase
  * price shows.
@@ -54,13 +61,7 @@ function priceLine(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   // The server says where tile_price comes from: without a market price it is the purchase price.
   const market = !!s.tile_price && s.tile_source === 'market';
-  const buyAmount =
-    buy != null ? fmtMoney(buy, accountCurrency) : s.tile_price ? fmtMoney(s.tile_price, accountCurrency) : '';
-  const amount = market
-    ? fmtN(s.tile_price, accountCurrency)
-    : s.purchase_price_estimated && buyAmount
-      ? estimatedPurchase(buyAmount)
-      : buyAmount;
+  const amount = market ? fmtN(s.tile_price, accountCurrency) : paidAmount(s, buy);
   // A gift shows as a badge next to the condition: in the price box it read as a property of the market price.
   const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
   if (!amount && !pnl) return '';

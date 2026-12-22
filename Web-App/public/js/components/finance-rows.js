@@ -166,24 +166,47 @@ function setImage(source) {
   return imageTag({ src: imgUrl(thumbUrl(source) || source, true), orig: imgUrl(fullUrl(source)), alt: '', ph: 'set' });
 }
 
+/** The figures of one purchase, or of the whole set without one.
+ * @param {ValuedSet} s @param {SetAcquisition | null} acq */
+function rowFigures(s, acq) {
+  if (!acq)
+    return {
+      qty: s.quantity,
+      purchase: s.purchase_price,
+      purchaseTotal: s.purchase_total,
+      market: s.avg_price,
+      total: s.value_total,
+      pnl: s.pnl_percent,
+      dateSrc: s.added_at,
+    };
+  // Per-row P&L from the server, against THIS entry's purchase price.
+  return {
+    qty: acq.quantity,
+    purchase: acq.purchase_price,
+    purchaseTotal: acq.purchase_total,
+    market: acq.avg_price,
+    total: acq.value_total,
+    pnl: acq.pnl_percent,
+    dateSrc: acq.created_at,
+  };
+}
+
+/** @param {ValuedSet} s @param {SetAcquisition | null} acq @param {RowContext} ctx */
+function setNameCell(s, acq, ctx) {
+  return html`${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}`;
+}
+
 // One row per purchase with the market price of its own condition, or a used entry would value a new copy.
 /** @param {ValuedSet} s @param {SetAcquisition | null} acq @param {RowContext} ctx */
 export function setRow(s, acq, ctx) {
   const { cur, errorNeutral } = ctx;
   const hasPrice = !s.error;
-  const qty = acq ? acq.quantity : s.quantity;
-  const purchase = acq ? acq.purchase_price : s.purchase_price;
-  const purchaseTotal = acq ? acq.purchase_total : s.purchase_total;
-  const market = acq ? acq.avg_price : s.avg_price;
-  const total = acq ? acq.value_total : s.value_total;
-  // Per-row P&L from the server, against THIS entry's purchase price.
-  const pnl = acq ? acq.pnl_percent : s.pnl_percent;
-  const dateSrc = acq ? acq.created_at : s.added_at;
+  const { qty, purchase, purchaseTotal, market, total, pnl, dateSrc } = rowFigures(s, acq);
   // The error lives in the status tooltip; in the total it broke the column into five lines.
   return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
   <td class="fin-image">${setImage(s.image_local || s.image_url)}</td>
   <td class="fin-detail"><span class="number-small">${s.set_number}</span></td>
-    <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
+    <td class="fin-name">${setNameCell(s, acq, ctx)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
   <td class="fin-detail fin-date">${dateSrc ? fmtDate(dateSrc) : '—'}</td>
   <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>

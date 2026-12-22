@@ -19,32 +19,38 @@ export function showConnection(reachable) {
   const band = typeof document !== 'undefined' ? document.getElementById('offline-band') : null;
   if (!band) return;
   if (reachable) {
-    if (connectionState.offline) toast(tRaw('net.back'), 'success');
-    if (connectionState.offline) lockWrites(false);
-    // Whatever could not load without network now loads by itself.
-    if (connectionState.offline)
-      document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
-        /** @type {HTMLElement} */ (k).click();
-      });
+    if (connectionState.offline) backOnline();
     connectionState.offline = false;
     band.hidden = true;
     return;
   }
   connectionState.offline = true;
-  const today =
-    connectionState.lastResponse && new Date(connectionState.lastResponse).toDateString() === new Date().toDateString();
-  const since = today
-    ? tRaw('net.today', { time: fmtDate(connectionState.lastResponse, 'time') })
-    : fmtDate(connectionState.lastResponse, 'datetime');
   // The app page keeps its "Why?" next to the text; the share page's band is the text itself.
   const text = band.querySelector('.offline-text') || band;
   text.textContent =
-    (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
+    offlineSince() +
     ' ' +
     // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
     tRaw(band.dataset.reasonKey || 'net.offline_locked');
   band.hidden = false;
   lockWrites(true);
+}
+
+function backOnline() {
+  toast(tRaw('net.back'), 'success');
+  lockWrites(false);
+  // Whatever could not load without network now loads by itself.
+  document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
+    if (k instanceof HTMLElement) k.click();
+  });
+}
+
+function offlineSince() {
+  const last = connectionState.lastResponse;
+  if (!last) return tRaw('net.offline');
+  const today = new Date(last).toDateString() === new Date().toDateString();
+  const since = today ? tRaw('net.today', { time: fmtDate(last, 'time') }) : fmtDate(last, 'datetime');
+  return tRaw('net.offline_since', { time: since });
 }
 
 // Offline the writing controls are locked and name the banner via aria-describedby. Whether a button

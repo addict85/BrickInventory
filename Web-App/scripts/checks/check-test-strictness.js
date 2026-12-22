@@ -54,6 +54,16 @@ function addedSince(since) {
   );
 }
 
+/** @param {string} option @param {Map<string, string[]>} fails @param {string[]} listed */
+function unlisted(option, fails, listed) {
+  return [...fails]
+    .filter(([file]) => !listed.includes(file))
+    .map(
+      ([file, errors]) =>
+        `${file} fails --${option} (${errors.length}); fix it, new tests are strict:\n  ${errors.slice(0, 3).join('\n  ')}`,
+    );
+}
+
 /** @param {{ since: string } & Record<string, string[] | string>} list @param {Record<string, Map<string, string[]>>} measured
  * @param {Set<string>} added @returns {string[]} */
 function problems(list, measured, added) {
@@ -61,11 +71,7 @@ function problems(list, measured, added) {
   for (const option of OPTIONS) {
     const listed = /** @type {string[]} */ (list[option] ?? []);
     const fails = measured[option] ?? new Map();
-    for (const [file, errors] of fails)
-      if (!listed.includes(file))
-        found.push(
-          `${file} fails --${option} (${errors.length}); fix it, new tests are strict:\n  ${errors.slice(0, 3).join('\n  ')}`,
-        );
+    found.push(...unlisted(option, fails, listed));
     for (const file of listed) {
       if (!fails.has(file)) found.push(`${file} passes --${option}: remove it from test/strictness-exceptions.json`);
       if (added.has(file)) found.push(`${file} is newer than the list (${list.since}); it may not be an exception`);

@@ -87,6 +87,53 @@ function headerKnown(
     throw new Error(`app-api.json: ${name} sends If-None-Match, the contract of ${key} is not conditional`);
 }
 
+/**
+ * One parameter of a Retrofit function, with its annotation and import.
+ * @param {any} x
+ * @param {{ fn: any, key: string, op: any, queries: Map<string, boolean>, uses: Set<string>, p: string, nextWire: () => string | undefined }} ctx
+ */
+function paramLine(x, ctx) {
+  const { fn, key, op, uses, p } = ctx;
+  const note = (x.doc ?? []).map((/** @type {string} */ d) => `        ${d}\n`).join('');
+  switch (x.in) {
+    case 'path': {
+      const wire = ctx.nextWire();
+      if (!wire) throw new Error(`app-api.json: ${fn.name} has more path parameters than ${p}`);
+      uses.add('retrofit2.http.Path');
+      return `${note}        @Path("${wire}") ${x.name}: ${x.type}`;
+    }
+    case 'query':
+      queryKnown(x, ctx);
+      uses.add('retrofit2.http.Query');
+      return `${note}        @Query("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
+    case 'header':
+      headerKnown(x, op, fn.name, key);
+      uses.add('retrofit2.http.Header');
+      return `${note}        @Header("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
+    case 'body': {
+      const t = bodyType(x, key, op);
+      if (/^[A-Z]\w*$/.test(t) && !['Map'].includes(t)) uses.add(`ch.brickinventoryapp.contract.${t}`);
+      uses.add('retrofit2.http.Body');
+      return `${note}        @Body ${x.name}: ${t}${withDefault(x)}`;
+    }
+    case 'part':
+      uses.add('retrofit2.http.Part');
+      return `${note}        @Part${x.wire ? `("${x.wire}")` : ''} ${x.name}: ${x.type}${withDefault(x)}`;
+    default:
+      throw new Error(`app-api.json: ${fn.name}: unknown parameter kind ${x.in}`);
+  }
+}
+
+/**
+ * A Kotlin parameter cannot carry @Deprecated; refusing it here keeps new app code off it.
+ * @param {any} x @param {{ fn: any, key: string, queries: Map<string, boolean> }} ctx
+ */
+function queryKnown(x, { fn, key, queries }) {
+  if (!queries.has(x.wire))
+    throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, the contract of ${key} does not know it`);
+  if (queries.get(x.wire)) throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, which ${key} marks deprecated`);
+}
+
 /** One function: annotations, parameters and return type. */
 function functionText(
   /** @type {any} */ fn,
@@ -122,40 +169,16 @@ function functionText(
     uses.add(`retrofit2.http.${method}`);
   }
   let nextPlaceholder = 0;
-  const params = fn.params.map((/** @type {any} */ x) => {
-    const note = (x.doc ?? []).map((/** @type {string} */ d) => `        ${d}\n`).join('');
-    switch (x.in) {
-      case 'path': {
-        const wire = placeholders[nextPlaceholder++];
-        if (!wire) throw new Error(`app-api.json: ${fn.name} has more path parameters than ${p}`);
-        uses.add('retrofit2.http.Path');
-        return `${note}        @Path("${wire}") ${x.name}: ${x.type}`;
-      }
-      case 'query':
-        if (!queries.has(x.wire))
-          throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, the contract of ${key} does not know it`);
-        // A Kotlin parameter cannot carry @Deprecated; refusing it here keeps new app code off it.
-        if (queries.get(x.wire))
-          throw new Error(`app-api.json: ${fn.name} sends ?${x.wire}, which ${key} marks deprecated`);
-        uses.add('retrofit2.http.Query');
-        return `${note}        @Query("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
-      case 'header':
-        headerKnown(x, op, fn.name, key);
-        uses.add('retrofit2.http.Header');
-        return `${note}        @Header("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
-      case 'body': {
-        const t = bodyType(x, key, op);
-        if (/^[A-Z]\w*$/.test(t) && !['Map'].includes(t)) uses.add(`ch.brickinventoryapp.contract.${t}`);
-        uses.add('retrofit2.http.Body');
-        return `${note}        @Body ${x.name}: ${t}${withDefault(x)}`;
-      }
-      case 'part':
-        uses.add('retrofit2.http.Part');
-        return `${note}        @Part${x.wire ? `("${x.wire}")` : ''} ${x.name}: ${x.type}${withDefault(x)}`;
-      default:
-        throw new Error(`app-api.json: ${fn.name}: unknown parameter kind ${x.in}`);
-    }
-  });
+  const ctx = {
+    fn,
+    key,
+    op,
+    queries,
+    uses,
+    p,
+    nextWire: () => placeholders[nextPlaceholder++],
+  };
+  const params = fn.params.map((/** @type {any} */ x) => paramLine(x, ctx));
   if (nextPlaceholder !== placeholders.length)
     throw new Error(`app-api.json: ${fn.name} lacks path parameters of ${p}`);
   const result = responseType(fn, op);

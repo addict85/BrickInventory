@@ -24,33 +24,34 @@ function initScopeSelects(members) {
     ...subs.map(m => html`<option value="${m.id}">${m.username}</option>`),
   ]);
 
-  for (const view of SCOPE_VIEWS) {
-    const el = G('scope-' + view);
-    if (!el) continue;
-    if (!isMain) {
-      el.hidden = true;
-      continue;
-    }
-    setHtml(el, opts);
-    // A stored choice may point to an unlinked account; then "all" instead of an empty selection.
-    const saved = scopeMode(view);
-    el.value = [...el.options].some(o => o.value === saved) ? saved : 'all';
-    if (el.value !== saved) setScopeMode(view, el.value);
-    el.hidden = false;
-  }
+  for (const view of SCOPE_VIEWS) fillScopeSelect(view, isMain, opts);
 
   for (const view of ['gallery', 'parts', 'minifigs']) collectionSubtitle(view);
 
   // The parts list's "include sub-accounts" follows the same rule, from the same response.
   const subsBox = G('pl-stock-subs-box');
-  if (subsBox) {
-    subsBox.hidden = !isMain;
-    // Unchecked without sub-accounts, or the choice would stay active invisibly.
-    if (!isMain) {
-      const cb = G('pl-stock-subs');
-      if (cb) cb.checked = false;
-    }
-  }
+  if (!subsBox) return;
+  subsBox.hidden = !isMain;
+  // Unchecked without sub-accounts, or the choice would stay active invisibly.
+  const cb = isMain ? null : G('pl-stock-subs');
+  if (cb) cb.checked = false;
+}
+
+/**
+ * @param {string} view
+ * @param {boolean} isMain
+ * @param {import('../core/escaping.js').SafeHtml} opts
+ */
+function fillScopeSelect(view, isMain, opts) {
+  const el = G('scope-' + view);
+  if (!el) return;
+  el.hidden = !isMain;
+  if (!isMain) return;
+  setHtml(el, opts);
+  // A stored choice may point to an unlinked account; then "all" instead of an empty selection.
+  const saved = scopeMode(view);
+  el.value = [...el.options].some(o => o.value === saved) ? saved : 'all';
+  if (el.value !== saved) setScopeMode(view, el.value);
 }
 
 /** Own and household subtitle per view of the collection. */

@@ -318,14 +318,11 @@ export async function manualPartsList(
 // Fills the "Have" column from the stock.
 const MAX_OWNED_PARTS = 5000;
 
-export async function ownedQuantitiesQuery(
-  k: PartsContext,
-  scopeChoice: Viewer | ScopeInput,
+/** Duplicate keys drop out: a list spanning several sets would otherwise ask for the same part
+ * multiple times. */
+function distinctParts(
   parts: Array<{ part_number?: string | number | undefined; color_id?: number | string | null | undefined }>,
-): Promise<Record<string, { total: number; loose: number }>> {
-  const uids = await k.household.scopeFrom(scopeChoice);
-  // Duplicate keys drop out: a list spanning several sets would otherwise ask
-  // for the same part multiple times.
+) {
   const seen = new Set<string>();
   const nums: string[] = [];
   const colors: number[] = [];
@@ -340,6 +337,16 @@ export async function ownedQuantitiesQuery(
     colors.push(color);
     if (nums.length >= MAX_OWNED_PARTS) break;
   }
+  return { nums, colors };
+}
+
+export async function ownedQuantitiesQuery(
+  k: PartsContext,
+  scopeChoice: Viewer | ScopeInput,
+  parts: Array<{ part_number?: string | number | undefined; color_id?: number | string | null | undefined }>,
+): Promise<Record<string, { total: number; loose: number }>> {
+  const uids = await k.household.scopeFrom(scopeChoice);
+  const { nums, colors } = distinctParts(parts);
   if (!nums.length) return {};
 
   // Spare parts count TOO: they sit in the box and can be used

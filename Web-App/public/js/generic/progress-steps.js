@@ -19,8 +19,14 @@ export function importCounter(s, warnKey = 'csv.warnings_n') {
   ].join(', ');
 }
 
+/** A known set gets another copy; "updated" concealed that. @param {ImportResult} r */
+function bookedAs(r) {
+  if (r.action === 'added') return tRaw('common.added');
+  return r.quantity ? tRaw('csv.log_more', { n: r.quantity }) : tRaw('common.updated');
+}
+
 /**
- * null for a line without a set number (it appeared 322 times as "undefined – updated").
+ * null for a line without a set number, which would otherwise read "undefined – updated".
  * @param {ImportResult | null | undefined} r
  * @param {string} [warnExtra]
  */
@@ -29,13 +35,7 @@ export function logRow(r, warnExtra = '') {
   // With the line number one finds the spot in the file; a line without a set number otherwise has no name.
   const wo = (r.row ? tRaw('csv.row', { n: r.row }) + (r.set_number ? ' · ' : '') : '') + (r.set_number || '');
   if (r.success) {
-    // A known set gets another copy; "updated" concealed that.
-    const was =
-      r.action === 'added'
-        ? tRaw('common.added')
-        : r.quantity
-          ? tRaw('csv.log_more', { n: r.quantity })
-          : tRaw('common.updated');
+    const was = bookedAs(r);
     // Booked, but unknown to the catalog: yellow instead of green, otherwise a typo would look like a success.
     if (r.catalog_pending)
       return {

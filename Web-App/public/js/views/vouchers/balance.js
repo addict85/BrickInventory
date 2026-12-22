@@ -82,6 +82,16 @@ function reportRemoved(ids) {
   });
 }
 
+/**
+ * @param {string} id @param {Parameters<typeof reportSuccess>[0]} response @param {HTMLElement | null} status
+ */
+function balanceArrived(id, response, status) {
+  if (status) status.textContent = '';
+  reportSuccess(response);
+  if (response.removed) reportRemoved([id]);
+  emit('vouchersChanged');
+}
+
 /** One card, on demand, in its row. */
 /** @param {string} id */
 async function queryBalance(id) {
@@ -90,13 +100,7 @@ async function queryBalance(id) {
   if (status) status.textContent = tRaw('vouchers.balance_running');
   for (let attempt = 1; ; attempt++) {
     const r = await oneQuery(id);
-    if (r.kind === 'ok') {
-      if (status) status.textContent = '';
-      reportSuccess(r.response);
-      if (r.response.removed) reportRemoved([id]);
-      emit('vouchersChanged');
-      return;
-    }
+    if (r.kind === 'ok') return balanceArrived(id, r.response, status);
     if (r.kind === 'space' && attempt < RETRY_LIMIT) {
       await waitVisibly(r.waitSeconds, g ? g.number : '');
       continue;

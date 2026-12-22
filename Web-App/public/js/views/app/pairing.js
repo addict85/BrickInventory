@@ -128,13 +128,14 @@ function showQrHints(d, serverUrl) {
     );
   }
   const access = G('qr-access-hint');
-  if (access)
-    access.textContent =
-      d.token_days === 0
-        ? tRaw('qr.access_unlimited')
-        : (d.token_days ?? 0) > 0
-          ? tRaw('qr.access_days', { n: d.token_days })
-          : tRaw('qr.access_default');
+  if (access) access.textContent = accessText(d.token_days);
+}
+
+/** 0 means unlimited, null nothing chosen; a truthiness check would lump both together.
+ * @param {number | null | undefined} days */
+function accessText(days) {
+  if (days === 0) return tRaw('qr.access_unlimited');
+  return (days ?? 0) > 0 ? tRaw('qr.access_days', { n: days }) : tRaw('qr.access_default');
 }
 
 /** The duration comes from the server (expires_in): a fixed value would drift past the code's actual end.

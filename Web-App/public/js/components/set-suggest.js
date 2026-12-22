@@ -106,25 +106,24 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
     const next = active + step;
     mark(next >= items.length ? -1 : next < -1 ? items.length - 1 : next);
   };
+  /** @param {KeyboardEvent} ev @returns {boolean} whether the key was taken */
+  const listKey = ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') move(ev.key === 'ArrowDown' ? 1 : -1);
+    // Takes the option instead of submitting the form (actions.js skips a prevented Enter).
+    else if (ev.key === 'Enter' && active >= 0) pick(active);
+    // Only the list closes; dialogs.js leaves an expanded combobox's Escape to this handler.
+    else if (ev.key === 'Escape') close();
+    else return false;
+    return true;
+  };
   field.addEventListener('keydown', ev => {
-    if (list.hidden) {
-      if (ev.key === 'ArrowDown' && field.value.trim().length >= MIN_CHARS) {
-        ev.preventDefault();
-        search();
-      }
+    if (!list.hidden) {
+      if (listKey(ev)) ev.preventDefault();
       return;
     }
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if (ev.key === 'ArrowDown' && field.value.trim().length >= MIN_CHARS) {
       ev.preventDefault();
-      move(ev.key === 'ArrowDown' ? 1 : -1);
-    } else if (ev.key === 'Enter' && active >= 0) {
-      // Takes the option instead of submitting the form (actions.js skips a prevented Enter).
-      ev.preventDefault();
-      pick(active);
-    } else if (ev.key === 'Escape') {
-      // Only the list closes; dialogs.js leaves an expanded combobox's Escape to this handler.
-      ev.preventDefault();
-      close();
+      search();
     }
   });
   field.addEventListener('blur', () => setTimeout(close, 150));

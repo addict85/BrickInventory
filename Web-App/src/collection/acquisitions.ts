@@ -173,14 +173,8 @@ async function changeInTransaction(
   const targetCondition = hasCondition ? conditionOf(condition) : acq.condition || 'N';
   const targetEstimated = price ? price.estimated && price.value != null : !!acq.price_estimated;
   // Checked against the values AFTER this change.
-  if (newDate || price || hasCondition) {
-    const clash = await t.inventory.entryAtSameTag(kind, ownerId, keys, newDate || acq.tag, id, targetCondition, {
-      price: price ? price.value : acq.price,
-      estimated: targetEstimated,
-      currency: acq.currency,
-    });
-    if (clash) failDomain('conflict', 'date_taken');
-  }
+  if (newDate || price || hasCondition)
+    await refuseDateClash(t, kind, { ownerId, keys, id, acq }, { newDate, price, targetCondition, targetEstimated });
   const hasQuantity = quantity !== undefined && quantity !== null;
   await t.inventory.acquisition.change(kind, id, wids, {
     ...(hasQuantity ? { quantity: inventoryQuantity(quantity, 1) } : {}),
@@ -189,6 +183,32 @@ async function changeInTransaction(
     ...(newDate ? { date: newDate } : {}),
   });
   if (hasQuantity && isEmpty(await holdingQuantity(t, kind, ownerId, keys))) await a.cleanupWhenEmpty(t, ownerId, keys);
+}
+
+type AcquisitionRow = Awaited<ReturnType<typeof rowInWriteScope>>;
+
+async function refuseDateClash(
+  t: Tx,
+  kind: AcquisitionKind,
+  at: { ownerId: number; keys: Keys; id: number; acq: AcquisitionRow },
+  target: {
+    newDate: string | null;
+    price: { value: number | null } | undefined;
+    targetCondition: string;
+    targetEstimated: boolean;
+  },
+): Promise<void> {
+  const { ownerId, keys, id, acq } = at;
+  const clash = await t.inventory.entryAtSameTag(
+    kind,
+    ownerId,
+    keys,
+    target.newDate || acq.tag,
+    id,
+    target.targetCondition,
+    { price: target.price ? target.price.value : acq.price, estimated: target.targetEstimated, currency: acq.currency },
+  );
+  if (clash) failDomain('conflict', 'date_taken');
 }
 
 export async function changeAcquisition(

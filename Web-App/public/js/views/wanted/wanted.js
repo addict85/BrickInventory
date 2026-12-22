@@ -45,15 +45,25 @@ import { frameEmpty, frameFailed, frameLoading } from '../../components/view-fra
 mountView(wantedTemplate);
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 
+/** @param {string | null | undefined} raw */
+function wantedImage(raw) {
+  if (raw) return imageTag({ src: imgUrl(thumbUrl(raw) || raw, 'only'), alt: '', class: 'image-56', ph: 'set' });
+  return html`<span class="image-ph image-56" aria-hidden="true">${placeholderContent('set')}</span>`;
+}
+
+/** @param {Parameters<typeof row>[0]} w */
+function marketPrice(w) {
+  if (w.market_price == null)
+    return html`<span class="mk-price text-mut mk-price-open" title="${tRaw('wanted.price_open_hint')}">${tRaw('wanted.price_open')}</span>`;
+  return html`<span class="mk-price-box"><span class="price-kind">${tRaw('wanted.market_price_of', { condition: conditionText(w.condition) })}</span><span class="price mk-price">${fmtN(w.market_price, w.currency || accountCurrency)}</span></span>`;
+}
+
 /** A list, not tiles: a wanted list is worked through, and the note matters as much as the image. */
 /** @param {WantedRow} w */
 function row(w) {
   // Image via imgUrl(), not thumbUrl() alone: thumbUrl() passes a foreign address through unchanged, the
   // browser would call the CDN directly, and the security policy blocked that.
-  const raw = w.image_local || w.image_url;
-  const img = raw
-    ? imageTag({ src: imgUrl(thumbUrl(raw) || raw, 'only'), alt: '', class: 'image-56', ph: 'set' })
-    : html`<span class="image-ph image-56" aria-hidden="true">${placeholderContent('set')}</span>`;
+  const img = wantedImage(w.image_local || w.image_url);
 
   // No name means: rb_sets doesn't know the set – the price paid for not keeping a second copy of the catalog data here.
   const title = w.name || w.set_number;
@@ -80,10 +90,7 @@ function row(w) {
 
   // The row shows the market price, not "Add to gallery": taking it into the collection still happens in
   // the detail, where quantity, price and condition are asked for anyway.
-  const price =
-    w.market_price != null
-      ? html`<span class="mk-price-box"><span class="price-kind">${tRaw('wanted.market_price_of', { condition: conditionText(w.condition) })}</span><span class="price mk-price">${fmtN(w.market_price, w.currency || accountCurrency)}</span></span>`
-      : html`<span class="mk-price text-mut mk-price-open" title="${tRaw('wanted.price_open_hint')}">${tRaw('wanted.price_open')}</span>`;
+  const price = marketPrice(w);
 
   // A share's guest gets rows without an account: the key then names none.
   const arg = `${w.set_number}|${w.condition}|${w.user_id ?? ''}`;
@@ -171,18 +178,32 @@ async function loadWantedPage(first) {
     if (box && !box.dataset.decided) box.open = false;
     return;
   }
+  adoptWantedPage(d, first);
+  if (!first && wantedPages.window?.connected()) wantedPages.window.grow(wantedList.items.length);
+  else drawWanted(box);
+  watchWantedEnd();
+}
+
+/**
+ * @param {import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/wanted'>} d @param {boolean} first
+ */
+function adoptWantedPage(d, first) {
   const batch = d.item || [];
   wantedPages.page++;
   wantedPages.total = d.total ?? wantedPages.total;
   wantedList.items = first ? batch : wantedList.items.concat(batch);
-  const next = /** @type {{ next_cursor?: string | null }} */ (d).next_cursor;
-  if (isGuest()) wantedPages.done = batch.length < WANTED_PAGE_SIZE;
-  else wantedPages.cursor = next ?? null;
-  if (!isGuest() && wantedPages.cursor === null) wantedPages.done = true;
-  if (first) drawWanted(box);
-  else if (wantedPages.window?.connected()) wantedPages.window.grow(wantedList.items.length);
-  else drawWanted(box);
-  watchWantedEnd();
+  wantedPageEnd(batch.length, 'next_cursor' in d ? d.next_cursor : null);
+}
+
+/** A guest pages by count; an account by cursor, until none follows.
+ * @param {number} found @param {string | null | undefined} next */
+function wantedPageEnd(found, next) {
+  if (isGuest()) {
+    wantedPages.done = found < WANTED_PAGE_SIZE;
+    return;
+  }
+  wantedPages.cursor = next ?? null;
+  if (wantedPages.cursor === null) wantedPages.done = true;
 }
 
 /** @param {HTMLDetailsElement | null} box */

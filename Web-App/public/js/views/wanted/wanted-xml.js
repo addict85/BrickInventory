@@ -150,29 +150,27 @@ async function readStream(r) {
     // this, a report spanning two TCP packets would break mid-JSON.
     const lines = rest.split('\n');
     rest = lines.pop() ?? '';
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      let o;
-      try {
-        o = JSON.parse(line);
-      } catch {
-        continue;
-      }
-      if (o.progress) {
-        drawProgress(o.progress);
-        continue;
-      }
-      last = o;
-    }
+    for (const line of lines) last = reportLine(line) ?? last;
   }
-  if (rest.trim()) {
-    try {
-      last = JSON.parse(rest);
-    } catch {
-      /* incomplete */
-    }
+  return parsedLine(rest) ?? last ?? {};
+}
+
+/** A progress line draws the bar; any other line is the newest report. @param {string} line */
+function reportLine(line) {
+  const o = parsedLine(line);
+  if (!o?.progress) return o;
+  drawProgress(o.progress);
+  return null;
+}
+
+/** null for an empty or incomplete line. @param {string} line */
+function parsedLine(line) {
+  if (!line.trim()) return null;
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
   }
-  return last ?? {};
 }
 
 /** The index travels WITH it: a list may contain the same item twice, and a key built from number and
@@ -248,6 +246,26 @@ async function readReally(write) {
   if (write) afterWrite(resultReport);
 }
 
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function openPoints(d) {
+  const foreign = Object.entries(d.foreign_types ?? {});
+  return html`${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tRaw('settings.wanted_open')}</div>` : ''}
+      ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
+      ${foreign.length ? html`<div>${ico('warning')} ${tRaw('settings.wanted_other_kinds')}: ${foreign.map(([k, n]) => `${k}=${n}`).join(', ')}</div>` : ''}`;
+}
+
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function warnings(d) {
+  return html`${d.rebrickable?.aborted ? html`<div>${ico('warning')} ${tRaw(RB_CANCEL_REASON[d.rebrickable.aborted])}</div>` : ''}
+      ${d.corrections?.rejected?.length ? html`<div>${ico('warning')} <strong>${d.corrections.rejected.length}</strong> ${tRaw('wanted.corrections_rejected')}</div>` : ''}
+      ${d.aborted ? html`<div>${ico('warning')} ${tRaw('wanted.cancelled')}</div>` : ''}`;
+}
+
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function written(d) {
+  return html`<div class="space-top-04"><strong>${d.created}</strong> ${tRaw('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tRaw('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tRaw('settings.wanted_errors')}` : ''}</div>`;
+}
+
 /** The summary above the table. */
 /** @param {Report} d */
 function drawSummary(d) {
@@ -270,20 +288,10 @@ function drawSummary(d) {
       ${stage('catalog_match', tRaw('settings.wanted_s3'))}
       ${stage('rebrickable', tRaw('settings.wanted_s4'))}
       ${stage('corrected', tRaw('wanted.s_corrected'))}
-      ${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tRaw('settings.wanted_open')}</div>` : ''}
-      ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
-      ${
-        Object.keys(d.foreign_types || {}).length
-          ? html`<div>${ico('warning')} ${tRaw('settings.wanted_other_kinds')}: ${Object.entries(d.foreign_types ?? {})
-              .map(([k, n]) => `${k}=${n}`)
-              .join(', ')}</div>`
-          : ''
-      }
+      ${openPoints(d)}
       ${d.rebrickable ? html`<div>${tRaw('settings.wanted_rb_asked')}: ${d.rebrickable.asked} → ${d.rebrickable.found}</div>` : ''}
-      ${d.rebrickable?.aborted ? html`<div>${ico('warning')} ${tRaw(RB_CANCEL_REASON[d.rebrickable.aborted])}</div>` : ''}
-      ${d.corrections?.rejected?.length ? html`<div>${ico('warning')} <strong>${d.corrections.rejected.length}</strong> ${tRaw('wanted.corrections_rejected')}</div>` : ''}
-      ${d.aborted ? html`<div>${ico('warning')} ${tRaw('wanted.cancelled')}</div>` : ''}
-      ${!d.preview ? html`<div class="space-top-04"><strong>${d.created}</strong> ${tRaw('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tRaw('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tRaw('settings.wanted_errors')}` : ''}</div>` : ''}
+      ${warnings(d)}
+      ${!d.preview ? written(d) : ''}
     </div>`,
   );
 }

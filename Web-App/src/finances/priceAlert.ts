@@ -196,6 +196,28 @@ export function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost)
   return checkSets(k, [setNumber], post);
 }
 
+/** @returns whether a mail went out. */
+async function reportCrossing(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number): Promise<boolean> {
+  const mailed = a.email ? await mailAlert(post, a, price) : null;
+  // Not sent: do NOT set the flag — try again on the next run.
+  if (mailed === false) return false;
+  await repo
+    .resolveAlarmFrom(k.db, a.user_id, a.set_number, a.condition, price)
+    // Unset, the next run reports the same threshold once more — annoying, but better than silent.
+    .catch(e => reportError('price-alert:set-flag', e));
+  return mailed === true;
+}
+
+async function mailAlert(post: AlarmPost, a: ActiveAlarm, price: number): Promise<boolean> {
+  try {
+    await send(post, a, price, a.threshold);
+    return true;
+  } catch (e) {
+    reportError('price-alert:send', e);
+    return false;
+  }
+}
+
 /** All sets of a price run at once: one query reads alerts, prices and names, one statement clears the
  * flags of prices that went back. Only setting a flag stays per alert, after its mail went out. */
 export async function checkSets(k: FinancesContext, setNumbers: string[], post: AlarmPost): Promise<number> {
@@ -216,22 +238,7 @@ export async function checkSets(k: FinancesContext, setNumbers: string[], post: 
       continue;
     }
     if (a.triggered) continue; // already reported, nothing new
-
-    if (a.email) {
-      try {
-        await send(post, a, price, a.threshold);
-        sent++;
-      } catch (e) {
-        // Do NOT set the flag — try again on the next run.
-        reportError('price-alert:send', e);
-        continue;
-      }
-    }
-    await repo
-      .resolveAlarmFrom(k.db, a.user_id, a.set_number, a.condition, price)
-      // Unset, the next run reports the same threshold once more — annoying,
-      // but better than silent.
-      .catch(e => reportError('price-alert:set-flag', e));
+    if (await reportCrossing(k, post, a, price)) sent++;
   }
   await repo.setAlarmsBack(k.db, back).catch(e => reportError('price-alert:clear-flag', e));
   return sent;
@@ -265,6 +272,56 @@ export function priceAlertsCsvChunks(k: FinancesContext, uid: number) {
   );
 }
 
+function alarmFromRow(row: Record<string, string>) {
+  // Both the new English header and an older export's German one are accepted on import.
+  return checkInput(
+    csvDirection(csvFirst(row, 'direction', 'richtung', 'Richtung')),
+    String(csvFirst(row, 'threshold', 'schwelle', 'Schwelle') || '')
+      .trim()
+      .replace(',', '.'),
+    String(csvFirst(row, 'condition', 'zustand', 'Zustand') || 'N')
+      .trim()
+      .toUpperCase(),
+  );
+}
+
+async function importAlertRow(
+  k: FinancesContext,
+  into: { uid: number; currency: string; journal: ImportJournal | undefined },
+  row: Record<string, string>,
+  sn: string,
+): Promise<Record<string, unknown>> {
+  const { uid, currency, journal } = into;
+  // Ask before writing: writeAlarm() creates or changes without saying so.
+  const already = await alertsFor(k, uid, sn);
+  const fileCurrency = String(row.currency_code || row.currency || '')
+    .trim()
+    .toUpperCase();
+  const divergent = fileCurrency !== '' && fileCurrency !== currency.toUpperCase();
+  try {
+    const alarm = alarmFromRow(row);
+    const before = already.find(a => a.condition === alarm.condition);
+    await k.transact(async t => {
+      await repo.writeAlarm(t.db, uid, sn, alarm.condition, alarm.direction, alarm.threshold, currency);
+      if (journal)
+        await journal(t.db, {
+          owner: uid,
+          item: { set_number: sn, condition: alarm.condition },
+          created: !before,
+          previous: before ? alarmState(before) : null,
+        });
+    });
+    return {
+      set_number: sn,
+      condition: alarm.condition,
+      action: before ? 'updated' : 'added',
+      ...(divergent ? { currency_adjusted: true, file_currency: fileCurrency, account_currency: currency } : {}),
+    };
+  } catch (e) {
+    return { set_number: sn, action: 'error', error: errorMessage(e) };
+  }
+}
+
 /** Thresholds apply in the account currency; another one in the file is
  * named instead of silently converted — there are no rates. */
 export async function alertsFromCsv(
@@ -283,49 +340,12 @@ export async function alertsFromCsv(
   for (const row of cleaned) {
     const raw = String(csvFirst(row, 'set_number', 'Setnummer', 'set_num') || Object.values(row)[0] || '').trim();
     if (!raw) continue;
-    const sn = normalizeSetNumber(raw);
-    // Ask before writing: writeAlarm() creates or changes without saying so.
-    const already = await alertsFor(k, uid, sn);
-    const fileCurrency = String(row.currency_code || row.currency || '')
-      .trim()
-      .toUpperCase();
-    const divergent = fileCurrency !== '' && fileCurrency !== currency.toUpperCase();
-    try {
-      // Both the new English header and an older export's German one are accepted on import.
-      const alarm = checkInput(
-        csvDirection(csvFirst(row, 'direction', 'richtung', 'Richtung')),
-        String(csvFirst(row, 'threshold', 'schwelle', 'Schwelle') || '')
-          .trim()
-          .replace(',', '.'),
-        String(csvFirst(row, 'condition', 'zustand', 'Zustand') || 'N')
-          .trim()
-          .toUpperCase(),
-      );
-      const before = already.find(a => a.condition === alarm.condition);
-      await k.transact(async t => {
-        await repo.writeAlarm(t.db, uid, sn, alarm.condition, alarm.direction, alarm.threshold, currency);
-        if (journal)
-          await journal(t.db, {
-            owner: uid,
-            item: { set_number: sn, condition: alarm.condition },
-            created: !before,
-            previous: before ? alarmState(before) : null,
-          });
-      });
-      const had = !!before;
-      if (had) updated++;
-      else added++;
-      if (divergent) foreignCurrency++;
-      results.push({
-        set_number: sn,
-        condition: alarm.condition,
-        action: had ? 'updated' : 'added',
-        ...(divergent ? { currency_adjusted: true, file_currency: fileCurrency, account_currency: currency } : {}),
-      });
-    } catch (e) {
-      errors++;
-      results.push({ set_number: sn, action: 'error', error: errorMessage(e) });
-    }
+    const result = await importAlertRow(k, { uid, currency, journal }, row, normalizeSetNumber(raw));
+    results.push(result);
+    if (result.action === 'error') errors++;
+    else if (result.action === 'updated') updated++;
+    else added++;
+    if (result.currency_adjusted) foreignCurrency++;
   }
   return {
     added,

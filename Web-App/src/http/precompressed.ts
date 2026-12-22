@@ -25,6 +25,25 @@ function versionedAsset(req: Request): boolean {
   return CONTENT_STAMP.test(String(req.query.v ?? '')) || req.path.startsWith('/js/chunks/');
 }
 
+/** Brotli first whenever the client takes it: browsers list it last, but it is the smaller one. */
+function wantedEncoding(req: Request): keyof typeof ENCODINGS | null {
+  if (req.acceptsEncodings('br') === 'br') return 'br';
+  return req.acceptsEncodings('gzip') === 'gzip' ? 'gzip' : null;
+}
+
+/** The file under `base` the path names; null for a malformed path, one outside it or a dot file. */
+function staticFile(base: string, urlPath: string): string | null {
+  let relative: string;
+  try {
+    relative = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const file = path.join(base, path.normalize(relative));
+  if (relative.includes('\0') || !file.startsWith(base + path.sep) || path.basename(file).startsWith('.')) return null;
+  return file;
+}
+
 /** Sends the `.br`/`.gz` that scripts/precompress.js wrote beside a static file, so the compression
  * middleware does not compress the same bundle on every request. Everything else falls through to
  * express.static. `maxAge` as there; the ETag is the compressed file's own, as it is another body. */
@@ -32,18 +51,10 @@ export function precompressed(root: string, maxAge: string) {
   const base = path.resolve(root);
   return async (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    // Brotli first whenever the client takes it: browsers list it last, but it is the smaller one.
-    const wanted = req.acceptsEncodings('br') === 'br' ? 'br' : req.acceptsEncodings('gzip') === 'gzip' ? 'gzip' : null;
+    const wanted = wantedEncoding(req);
     if (!wanted) return next();
-    let relative: string;
-    try {
-      relative = decodeURIComponent(req.path);
-    } catch {
-      return next();
-    }
-    const file = path.join(base, path.normalize(relative));
-    if (relative.includes('\0') || !file.startsWith(base + path.sep) || path.basename(file).startsWith('.'))
-      return next();
+    const file = staticFile(base, req.path);
+    if (!file) return next();
     const suffix = ENCODINGS[wanted];
     if (!(await freshBeside(file, suffix))) return next();
     res.vary('Accept-Encoding');

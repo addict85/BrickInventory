@@ -422,17 +422,26 @@ function objectKeys(/** @type {string} */ s, /** @type {number} */ open) {
   let depth = 0;
   let entry = '';
   for (let i = open; i < s.length; i++) {
-    const c = s[i];
-    if ('{(['.includes(c ?? '')) depth++;
-    if ('})]'.includes(c ?? '')) depth--;
-    if (depth === 0 || (depth === 1 && c === ',')) {
-      const key = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)/.exec(entry)?.[1];
-      if (key) keys.push(key);
-      entry = '';
-      if (depth === 0) return keys;
-    } else if (!(depth === 1 && c === '{' && i === open)) entry += c;
+    const c = s[i] ?? '';
+    depth += bracketStep(c);
+    const ends = depth === 0 || (depth === 1 && c === ',');
+    if (!ends) {
+      if (!(depth === 1 && c === '{' && i === open)) entry += c;
+      continue;
+    }
+    const key = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)/.exec(entry)?.[1];
+    if (key) keys.push(key);
+    entry = '';
+    if (depth === 0) return keys;
   }
   return keys;
+}
+
+/** @param {string} c @returns {number} */
+function bracketStep(c) {
+  if (!c) return 0;
+  if ('{(['.includes(c)) return 1;
+  return '})]'.includes(c) ? -1 : 0;
 }
 
 /**
@@ -450,16 +459,17 @@ function actionEventProblems(texts, events, own = new Set()) {
   for (const s of texts)
     for (const m of s.matchAll(/data-(change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g))
       used.get(m[1] ?? '')?.add(m[2] ?? '');
-  const problems = [];
-  for (const [type, names] of used) {
-    const listed = events[type] ?? [];
-    for (const n of names)
-      if (!listed.includes(n) && !own.has(n))
-        problems.push(`data-${type}="${n}" is missing from ACTION_EVENTS.${type} (js/core/action-events.js)`);
-    for (const n of listed)
-      if (!names.has(n)) problems.push(`ACTION_EVENTS.${type} lists ${n}, but no markup has data-${type}="${n}"`);
-  }
-  return problems;
+  return [...used].flatMap(([type, names]) => eventListProblems(type, names, events[type] ?? [], own));
+}
+
+/** @param {string} type @param {Set<string>} names @param {string[]} listed @param {Set<string>} own */
+function eventListProblems(type, names, listed, own) {
+  const missing = [...names].filter(n => !listed.includes(n) && !own.has(n));
+  const unused = listed.filter(n => !names.has(n));
+  return [
+    ...missing.map(n => `data-${type}="${n}" is missing from ACTION_EVENTS.${type} (js/core/action-events.js)`),
+    ...unused.map(n => `ACTION_EVENTS.${type} lists ${n}, but no markup has data-${type}="${n}"`),
+  ];
 }
 
 /**
@@ -659,12 +669,16 @@ function signedOutKeys(known) {
     ...PAGES.map(page => assemblePage(new Set(), page)),
   ];
   const keys = new Set();
-  for (const text of texts) {
-    for (const m of text.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)+)['"`]/g)) if (known.has(m[1] ?? '')) keys.add(m[1]);
-    for (const m of text.matchAll(/`([a-z][\w-]*\.[\w.-]*)\$\{/g))
-      for (const k of known) if (k.startsWith(m[1] ?? '')) keys.add(k);
-  }
+  for (const text of texts) keysIn(text, known, keys);
   return keys;
+}
+
+/** Literal keys, and every key a template prefix can complete to.
+ * @param {string} text @param {Set<string>} known @param {Set<string>} keys */
+function keysIn(text, known, keys) {
+  for (const m of text.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)+)['"`]/g)) if (m[1] && known.has(m[1])) keys.add(m[1]);
+  for (const m of text.matchAll(/`([a-z][\w-]*\.[\w.-]*)\$\{/g))
+    for (const k of known) if (k.startsWith(m[1] ?? '')) keys.add(k);
 }
 
 /**

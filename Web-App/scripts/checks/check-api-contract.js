@@ -31,26 +31,28 @@ async function token() {
   return j.token;
 }
 
+/**
+ * @param {string} path @param {{ response?: import('zod').ZodType }} r @param {string} t
+ * @returns {Promise<string[]>}
+ */
+async function routeErrors(path, r, t) {
+  try {
+    const a = await fetch(BASE + path, { headers: { Authorization: `Bearer ${t}` } });
+    if (!a.ok) return [`HTTP ${a.status}`];
+    const result = r.response?.safeParse(await a.json());
+    return result && !result.success ? result.error.issues.map(i => `$.${i.path.join('.')}: ${i.message}`) : [];
+  } catch (e) {
+    return [`Anfrage fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`];
+  }
+}
+
 (async () => {
   const t = await token();
   /** @type {[string, { response?: import('zod').ZodType }][]} */
   const routes = Object.entries(CONTRACT).filter(([k, r]) => k.startsWith('GET ') && !k.includes(':') && r.response);
   let wrong = 0;
   for (const [key, r] of routes) {
-    const path = key.slice(4);
-    /** @type {string[]} */
-    let error;
-    try {
-      const a = await fetch(BASE + path, { headers: { Authorization: `Bearer ${t}` } });
-      const result = a.ok ? r.response?.safeParse(await a.json()) : undefined;
-      error = !a.ok
-        ? [`HTTP ${a.status}`]
-        : result && !result.success
-          ? result.error.issues.map(i => `$.${i.path.join('.')}: ${i.message}`)
-          : [];
-    } catch (e) {
-      error = [`Anfrage fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`];
-    }
+    const error = await routeErrors(key.slice(4), r, t);
     if (error.length) {
       wrong++;
       console.error(`✗ ${key}`);

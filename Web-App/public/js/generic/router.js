@@ -365,29 +365,31 @@ function showsSet(sn) {
   return open === sn || open === `${sn}-1`;
 }
 
+/** A back step the app took itself: what waited for it runs once the last one arrives. */
+function ownBackArrived() {
+  if (--routerState.ownBack !== 0) return;
+  const f = routerState.afterwards;
+  routerState.afterwards = [];
+  for (const x of f) x();
+}
+
+/** A skip link (#content, href="#") is not a target: restore the address. An unknown path on the other
+ * hand shows the collection and says so. */
+function noTarget() {
+  const unknown = isAppPath();
+  if (unknown) {
+    closeDialogsExcept([]);
+    showView('gallery', '');
+  }
+  history.replaceState(state({ dlg: unknown ? [] : openDialogs() }), '', address());
+  if (unknown) sayRedirect('unknown');
+}
+
 window.addEventListener('popstate', ev => {
   if (!routerState.started) return;
-  if (routerState.ownBack > 0) {
-    if (--routerState.ownBack === 0) {
-      const f = routerState.afterwards;
-      routerState.afterwards = [];
-      for (const x of f) x();
-    }
-    return;
-  }
+  if (routerState.ownBack > 0) return ownBackArrived();
   const target = readAddress();
-  if (!target) {
-    // A skip link (#content, href="#") is not a target: restore the address. An unknown path
-    // on the other hand shows the collection and says so.
-    const unknown = isAppPath();
-    if (unknown) {
-      closeDialogsExcept([]);
-      showView('gallery', '');
-    }
-    history.replaceState(state({ dlg: unknown ? [] : openDialogs() }), '', address());
-    if (unknown) sayRedirect('unknown');
-    return;
-  }
+  if (!target) return noTarget();
   const dlg = /** @type {string[]} */ (ev.state?.dlg || (target.set ? ['set-modal'] : []));
   if (applyOn(target, dlg)) {
     history.replaceState(state({ dlg: [] }), '', address());

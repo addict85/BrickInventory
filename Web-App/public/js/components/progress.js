@@ -218,6 +218,16 @@ function importBarStop() {
   }
 }
 
+/** A running import found by polling takes over the bar; the poll ends.
+ * @param {ImportStatus} s */
+function foundImport(s) {
+  rememberLastImport(s);
+  if (!s.success || (s.status !== 'running' && s.status !== 'pending')) return;
+  clearInterval(progressState.importBarCheckTimer);
+  progressState.importBarCheckTimer = null;
+  importBarStart();
+}
+
 // Start polling on load (finds an import from any window)
 export async function importBarCheckOnLoad() {
   if (progressState.importBarCheckTimer) return;
@@ -250,13 +260,7 @@ export async function importBarCheckOnLoad() {
         return;
       }
       failures = 0;
-      const s = await r.json();
-      rememberLastImport(s);
-      if (s.success && (s.status === 'running' || s.status === 'pending')) {
-        clearInterval(progressState.importBarCheckTimer);
-        progressState.importBarCheckTimer = null;
-        importBarStart();
-      }
+      foundImport(await r.json());
     } catch {
       if (++failures === 3) console.warn('[importBarCheck] unreachable — polling slowed down');
     }

@@ -52,40 +52,59 @@ async function jobGet<T extends z.ZodType>(
   url: string,
   schema: T,
 ): Promise<JobAnswer<z.output<T>>> {
-  let serverErrors = 0;
-  let throttled = 0;
+  const tries = { serverErrors: 0, throttled: 0 };
   while (true) {
     if (!(await dailyQuotaFree(jobs.method))) return { ok: false, stop: true };
     await jobs.method.throttle.background.waitForSlot();
-    const r = await fetchHttps(url, {
-      hosts: ALLOWED_REBRICKABLE_HOSTS,
-      maxBytes: API_MAX_BYTES,
-      timeoutMs: 30_000,
-      headers: { Authorization: `key ${key}`, 'User-Agent': apiUserAgent() },
-    }).catch((e: unknown) => {
-      reportError('rebrickable:fetch', e);
-      return null;
-    });
-    if (r?.status === 429) {
-      if (throttled++ >= JOB_MAX_THROTTLED) return { ok: false, stop: true };
-      const wait = parseThrottleWait(r.body.toString('utf8'));
-      jobs.method.throttle.background.throttle(wait);
-      await sleep(wait);
-      continue;
-    }
-    const status = r?.status ?? 0;
-    if (!r || status >= 500) {
-      if (serverErrors++ > 0) return { ok: false, stop: true };
-      await sleep(JOB_SERVER_ERROR_WAIT_MS);
-      continue;
-    }
-    if (status !== 200) return { ok: false, stop: false };
-    try {
-      return { ok: true, data: checkResponse('Rebrickable', schema, JSON.parse(r.body.toString('utf8'))) };
-    } catch (e) {
-      reportError('rebrickable:job-response', e);
-      return { ok: false, stop: false };
-    }
+    const r = await jobFetch(key, url);
+    const again = await waitedToRetry(jobs, r, tries);
+    if (again === 'give_up') return { ok: false, stop: true };
+    if (again || !r) continue;
+    return r.status === 200 ? parsedAnswer(schema, r.body) : { ok: false, stop: false };
+  }
+}
+
+/** true after waiting for another try, 'give_up' when the run should end, false for a final answer. */
+async function waitedToRetry(
+  jobs: Jobs,
+  r: Awaited<ReturnType<typeof jobFetch>>,
+  tries: { serverErrors: number; throttled: number },
+): Promise<boolean | 'give_up'> {
+  if (r?.status === 429) {
+    if (tries.throttled++ >= JOB_MAX_THROTTLED) return 'give_up';
+    await throttle(jobs, r.body);
+    return true;
+  }
+  if (r && r.status < 500) return false;
+  if (tries.serverErrors++ > 0) return 'give_up';
+  await sleep(JOB_SERVER_ERROR_WAIT_MS);
+  return true;
+}
+
+async function throttle(jobs: Jobs, body: Buffer): Promise<void> {
+  const wait = parseThrottleWait(body.toString('utf8'));
+  jobs.method.throttle.background.throttle(wait);
+  await sleep(wait);
+}
+
+function jobFetch(key: string, url: string) {
+  return fetchHttps(url, {
+    hosts: ALLOWED_REBRICKABLE_HOSTS,
+    maxBytes: API_MAX_BYTES,
+    timeoutMs: 30_000,
+    headers: { Authorization: `key ${key}`, 'User-Agent': apiUserAgent() },
+  }).catch((e: unknown) => {
+    reportError('rebrickable:fetch', e);
+    return null;
+  });
+}
+
+function parsedAnswer<T extends z.ZodType>(schema: T, body: Buffer): JobAnswer<z.output<T>> {
+  try {
+    return { ok: true, data: checkResponse('Rebrickable', schema, JSON.parse(body.toString('utf8'))) };
+  } catch (e) {
+    reportError('rebrickable:job-response', e);
+    return { ok: false, stop: false };
   }
 }
 

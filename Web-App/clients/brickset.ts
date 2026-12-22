@@ -138,6 +138,33 @@ async function removeFromQueue(client: ClientsAccess, setNumber: string) {
   log.info(`[brickset] ${setNumber}: non-quota error — removed from retry queue, using fallback`);
 }
 
+function detailsOf(s: z.output<typeof BsSet>) {
+  return {
+    name: s.name || null,
+    year: s.year || null,
+    theme: s.theme || null,
+    pieces: s.pieces || null,
+    minifigs: s.minifigs || null,
+    image_url: s.image?.imageURL || s.image?.thumbnailURL || null,
+    item_numbers: itemNumbers(s),
+  };
+}
+
+function quotaMessage(f: ReturnType<typeof asFetchError>, otherwise: string): string {
+  return f.detail ? `HTTP ${f.detail.meta?.code ?? '429'}: ${excerpt(JSON.stringify(f.detail), 300)}` : otherwise;
+}
+
+/** A 5xx stays in the retry queue; any other refusal gives up for the fallback sources. @returns usesFallback */
+async function instructionsRefused(client: ClientsAccess, n: string, status: number, body: string): Promise<boolean> {
+  log.info(`  Brickset getInstructions HTTP ${status} for ${n}: ${excerpt(body)}`);
+  if (status >= 500) {
+    await enqueueRetry(client, n, `HTTP ${status}: ${excerpt(body, 300)}`, true);
+    return false;
+  }
+  await removeFromQueue(client, n);
+  return true;
+}
+
 async function setDetails(client: ClientsAccess, setNumber: string) {
   const key = await getApiKey(client);
   if (!key) return null;
@@ -150,22 +177,11 @@ async function setDetails(client: ClientsAccess, setNumber: string) {
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
     await attempts('brickset:resubmission', fromRetryQueue(client, n));
-    return {
-      name: s.name || null,
-      year: s.year || null,
-      theme: s.theme || null,
-      pieces: s.pieces || null,
-      minifigs: s.minifigs || null,
-      image_url: s.image?.imageURL || s.image?.thumbnailURL || null,
-      item_numbers: itemNumbers(s),
-    };
+    return detailsOf(s);
   } catch (e) {
     const f = asFetchError(e);
     if (f.isQuota) {
-      const errMsg = f.detail
-        ? `HTTP ${f.detail.meta?.code ?? '429'}: ${excerpt(JSON.stringify(f.detail), 300)}`
-        : errorMessage(e);
-      await enqueueRetry(client, n, errMsg);
+      await enqueueRetry(client, n, quotaMessage(f, errorMessage(e)));
       return null;
     }
     if (f.isTransient) {
@@ -190,16 +206,7 @@ async function getInstructions(client: ClientsAccess, setNumber: string) {
     const { status, body } = await call('getInstructions2', { apiKey: key, setNumber: n });
     // 429 (quota, Cloudflare 1015) throws in checkStatus; 5xx is the remote side's error, not quota.
     if (status === 429) checkStatus(status, body, n);
-    if (status !== 200) {
-      const errMsg = `HTTP ${status}: ${excerpt(body, 300)}`;
-      log.info(`  Brickset getInstructions HTTP ${status} for ${n}: ${excerpt(body)}`);
-      if (status >= 500) {
-        await enqueueRetry(client, n, errMsg, true);
-        return { instructions: [], usesFallback: false };
-      }
-      await removeFromQueue(client, n);
-      return { instructions: [], usesFallback: true };
-    }
+    if (status !== 200) return { instructions: [], usesFallback: await instructionsRefused(client, n, status, body) };
     const data = parseResponse(body, BsInstructions);
     const instructions = (data.instructions || []).map(i => ({ url: i.URL, description: i.description }));
     return { instructions, usesFallback: instructions.length === 0 };
@@ -210,10 +217,7 @@ async function getInstructions(client: ClientsAccess, setNumber: string) {
       throw e;
     }
     if (f.isQuota) {
-      const errMsg = f.detail
-        ? `HTTP ${f.detail.meta?.code ?? '429'}: ${excerpt(JSON.stringify(f.detail), 300)}`
-        : `Quota exceeded: ${errorMessage(e)}`;
-      const requeued = await enqueueRetry(client, n, errMsg);
+      const requeued = await enqueueRetry(client, n, quotaMessage(f, `Quota exceeded: ${errorMessage(e)}`));
       return { instructions: [], usesFallback: !requeued };
     }
     if (f.isTransient) {

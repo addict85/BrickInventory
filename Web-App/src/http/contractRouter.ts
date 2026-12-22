@@ -221,6 +221,25 @@ const LOG_WINDOW_MS = 10 * 60_000;
  * for tens of milliseconds. Such a response is skipped (and counted); the small ones carry the sample. */
 const SAMPLE_MAX_CHARS = 256 * 1024;
 
+/** At most one log line per route and window, the counter sees every deviation. */
+function checkSample(
+  req: Request,
+  answer: { status: number; key: string; body: unknown },
+  logged: Map<string, number>,
+  now: () => number,
+): void {
+  const { status, key, body } = answer;
+  sampled.inc();
+  const error = contractErrors(req, status, key, body);
+  if (!error.length) return;
+  const route = routeFor(key) ? key : 'unknown';
+  mismatches.inc({ route });
+  const at = now();
+  if (at - (logged.get(route) ?? -Infinity) < LOG_WINDOW_MS) return;
+  logged.set(route, at);
+  log.warn(`⚠️ [contract] sampled response deviates: ${key}: ${error.join(' | ')}`);
+}
+
 /** In operation: a share of the responses is checked after it went out. A deviation is logged and counted,
  * never turned into an error: the client already has its answer, and the check must not cost a request. */
 export function sampleContract(
@@ -254,15 +273,7 @@ export function sampleContract(
       const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
       setImmediate(() => {
         try {
-          sampled.inc();
-          const error = contractErrors(req, status, key, body);
-          if (!error.length) return;
-          const route = routeFor(key) ? key : 'unknown';
-          mismatches.inc({ route });
-          const at = now();
-          if (at - (logged.get(route) ?? -Infinity) < LOG_WINDOW_MS) return;
-          logged.set(route, at);
-          log.warn(`⚠️ [contract] sampled response deviates: ${key}: ${error.join(' | ')}`);
+          checkSample(req, { status, key, body }, logged, now);
         } catch (e) {
           logAndContinue('contract:sample')(e);
         }
@@ -301,6 +312,14 @@ const isGuard = (step: unknown): step is Guard<Request> => typeof step === 'func
 export interface AccessGuards {
   readonly login: Guard<AuthedRequest>;
   readonly admin: Guard<AuthedRequest>;
+}
+
+function cacheHeaders(req: Request, res: Response, key: string, route: Route): void {
+  if (req.method !== 'GET') return;
+  if (revalidates(key, route)) {
+    res.setHeader('Cache-Control', REVALIDATE);
+    answerConditionally(req, res);
+  } else if (route.conditional) answerConditionally(req, res);
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -463,10 +482,7 @@ export function contractRouter<P extends string>(
         async (req: Request, res: Response) => {
           // The last line for the request proof: by now every body the route reads has been read.
           if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
-          if (req.method === 'GET' && revalidates(key, route)) {
-            res.setHeader('Cache-Control', REVALIDATE);
-            answerConditionally(req, res);
-          } else if (route.conditional && req.method === 'GET') answerConditionally(req, res);
+          cacheHeaders(req, res, key, route);
           const sunset = legacy && legacyHeaders(legacy, appApiLevel(req));
           if (sunset) res.set(sunset);
           const r = await handler(req, res);

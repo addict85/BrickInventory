@@ -15,17 +15,20 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const KNIP = path.join(ROOT, 'node_modules', 'knip', 'bin', 'knip.js');
 
+/** @param {string} file @param {Set<string>} names */
+function addNames(file, names) {
+  if (!/\.(c?js|mjs)$/.test(file)) return;
+  for (const w of fs.readFileSync(file, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) names.add(w);
+}
+
 /** Every identifier spelled in tests and scripts. */
 function namesOutside() {
   const names = new Set();
   const walk = (/** @type {string} */ dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (e.name !== 'fixtures' && e.name !== 'node_modules') walk(p);
-      } else if (/\.(c?js|mjs)$/.test(e.name)) {
-        for (const w of fs.readFileSync(p, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? []) names.add(w);
-      }
+      if (!e.isDirectory()) addNames(p, names);
+      else if (e.name !== 'fixtures' && e.name !== 'node_modules') walk(p);
     }
   };
   for (const dir of ['test', 'scripts']) walk(path.join(ROOT, dir));

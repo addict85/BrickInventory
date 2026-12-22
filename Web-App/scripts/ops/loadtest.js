@@ -372,14 +372,20 @@ async function measureCost(base) {
     for (const k of /** @type {const} */ (['statements', 'connections']))
       if (per(k) > limit[k]) overBudget.push(`${name}: ${per(k).toFixed(1)} ${k}, budget ${limit[k]}`);
   }
-  if (!BUDGET) return;
-  const missing = PATHS.filter(([id]) => !BUDGET[id]).map(([id]) => id);
+  if (BUDGET) reportBudget(BUDGET, overBudget);
+}
+
+/** @param {NonNullable<typeof BUDGET>} budget @param {string[]} overBudget */
+function reportBudget(budget, overBudget) {
+  const missing = PATHS.filter(([id]) => !budget[id]).map(([id]) => id);
   if (missing.length) overBudget.push(`no budget for ${missing.join(', ')}`);
-  if (overBudget.length) {
-    process.exitCode = 1;
-    console.log('\n⚠️  Over budget (scripts/ops/loadtest-budget.json):');
-    for (const line of overBudget) console.log(`  ${line}`);
-  } else console.log('\n✅ Every endpoint within its budget.');
+  if (!overBudget.length) {
+    console.log('\n✅ Every endpoint within its budget.');
+    return;
+  }
+  process.exitCode = 1;
+  console.log('\n⚠️  Over budget (scripts/ops/loadtest-budget.json):');
+  for (const line of overBudget) console.log(`  ${line}`);
 }
 
 /**

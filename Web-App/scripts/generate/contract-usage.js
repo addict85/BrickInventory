@@ -71,16 +71,19 @@ function matches(written, r) {
   const go = (i, j, inParam) => {
     const key = `${i},${j},${inParam}`;
     if (memo.has(key)) return memo.get(key);
-    let ok = false;
-    const c = w[i];
-    if (j === r.length) ok = i === w.length || c === '?' || (typeof c === 'object' && w.slice(i).every(x => x !== '/'));
-    else if (r[j] === null) {
-      // Inside a placeholder: characters and holes until the segment ends.
-      if (i < w.length && c !== '/' && c !== '?') ok = go(i + 1, j, true) || go(i + 1, j + 1, false);
-    } else if (typeof c === 'object') ok = false;
-    else ok = i < w.length && c === r[j] && go(i + 1, j + 1, false);
+    const ok = step(i, j);
     memo.set(key, ok);
     return ok;
+  };
+  /** @param {number} i @param {number} j @returns {boolean} */
+  const step = (i, j) => {
+    const c = w[i];
+    if (j === r.length)
+      return i === w.length || c === '?' || (typeof c === 'object' && w.slice(i).every(x => x !== '/'));
+    // Inside a placeholder: characters and holes until the segment ends.
+    if (r[j] === null) return i < w.length && c !== '/' && c !== '?' && (go(i + 1, j, true) || go(i + 1, j + 1, false));
+    if (typeof c === 'object') return false;
+    return i < w.length && c === r[j] && go(i + 1, j + 1, false);
   };
   return go(0, 0, false);
 }
@@ -264,6 +267,14 @@ class WebFile {
     return undefined;
   }
 
+  /** What a variable was assigned or a local function returns. @param {any} e */
+  sources(e) {
+    if (e.type === 'Identifier') return { name: e.value, from: this.valuesOf(e.value, e) };
+    if (e.type !== 'CallExpression') return { name: '', from: undefined };
+    const name = calleeName(e);
+    return { name, from: this.returns.get(name) };
+  }
+
   /**
    * The ways an expression can spell a path, each as literal text and holes. Names and calls of this file
    * are followed to their values; anything else is a hole.
@@ -291,13 +302,7 @@ class WebFile {
       const right = this.spellings(e.right, seen);
       return left.flatMap(l => right.map(r => [...l, ...r]));
     }
-    const name = e.type === 'Identifier' ? e.value : e.type === 'CallExpression' ? calleeName(e) : '';
-    const from =
-      e.type === 'Identifier'
-        ? this.valuesOf(name, e)
-        : e.type === 'CallExpression'
-          ? this.returns.get(name)
-          : undefined;
+    const { name, from } = this.sources(e);
     if (from && !seen.has(name)) {
       const next = new Set(seen).add(name);
       const all = from.flatMap(x => this.spellings(x, next));

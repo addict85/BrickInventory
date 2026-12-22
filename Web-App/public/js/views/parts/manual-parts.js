@@ -53,14 +53,18 @@ export function renderManualParts() {
   );
 }
 
+/** Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
+ * @param {ManualPart} p */
+function partTileImage(p) {
+  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
+  if (imgSrc) return imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' });
+  return html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
+}
+
 /** One captured part as a tile; a share's guest gets it without the delete corner and its key.
  * @param {ReturnType<typeof manualParts>[number]} p */
 function manualPartTile(p) {
-  // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
-  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-  const img = imgSrc
-    ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
-    : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
+  const img = partTileImage(p);
   const colorRow = p.color_name
     ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
     : '';

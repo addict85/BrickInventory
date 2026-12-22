@@ -241,8 +241,15 @@ async function acqSave(sn, id, field, value) {
   // would otherwise stay old until reloading. restore, so that the change does not cost the scrolled depth.
   emit('collectionLoad', { restore: true });
   emit('financesLoad');
-  // Date or quantity changed: reload the dialog (order, summary, quantity in the set detail). If the price
-  // was empty, the server fetched the market price; reload to show it.
+  reloadAfterSave(sn, field, value);
+}
+
+/**
+ * Date or quantity changed: reload the dialog (order, summary, quantity in the set detail). If the price
+ * was empty, the server fetched the market price; reload to show it.
+ * @param {string} sn @param {string} field @param {string | null} value
+ */
+function reloadAfterSave(sn, field, value) {
   const emptyPrice = field === 'price' && (value === '' || value === null);
   if (field === 'date' || field === 'qty' || emptyPrice) loadAcqModal(sn);
   if (field === 'date' || field === 'qty') refreshAcqSummary(sn);
@@ -300,26 +307,27 @@ export function closeAcqModal() {
     G('set-modal').classList.add('open');
     api('GET', `/v2/sets/${sn}/acquisitions`)
       .then(ad => {
-        if (!ad?.success) return;
-        const sumEl = G('m-acq-summary');
-        // The rebuild replaces the button the dialog management returned the focus to; without this it would
-        // afterwards be on the dialog surface.
-        const active = document.activeElement;
-        const hadFocus =
-          !active || active === document.body || !!sumEl?.contains(active) || active.matches('#set-modal > .modal');
-        if (sumEl) setHtml(sumEl, summary(ad.acquisitions, sn));
-        if (hadFocus)
-          /** @type {HTMLElement | null} */ (sumEl?.querySelector('[data-click="openAcqModal"]'))?.focus({
-            preventScroll: true,
-          });
-        const total = ad.totals?.quantity ?? 0;
-        if (total > 0) {
-          setQuantitiesField(total);
-          if (openSet) openSet.quantity = total;
-        }
+        if (ad?.success) showAcquisitions(sn, ad);
       })
       .catch(reportTo('purchase-dialogs'));
   }
+}
+
+/** @param {string} sn @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/sets/{set_number}/acquisitions'>} ad */
+function showAcquisitions(sn, ad) {
+  const sumEl = G('m-acq-summary');
+  // The rebuild replaces the button the dialog management returned the focus to; without this it would
+  // afterwards be on the dialog surface.
+  const active = document.activeElement;
+  const hadFocus =
+    !active || active === document.body || !!sumEl?.contains(active) || active.matches('#set-modal > .modal');
+  if (sumEl) setHtml(sumEl, summary(ad.acquisitions, sn));
+  const button = hadFocus ? sumEl?.querySelector('[data-click="openAcqModal"]') : null;
+  if (button instanceof HTMLElement) button.focus({ preventScroll: true });
+  const total = ad.totals?.quantity ?? 0;
+  if (total <= 0) return;
+  setQuantitiesField(total);
+  if (openSet) openSet.quantity = total;
 }
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ─────────────

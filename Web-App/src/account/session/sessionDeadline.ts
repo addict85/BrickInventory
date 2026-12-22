@@ -42,14 +42,20 @@ export function sessionMaxDuration(f: SessionDeadlines, clock: Clock) {
   return (req: { session?: SessionWithDeadline }, _res: unknown, next: (e?: unknown) => void) => {
     const s = req.session;
     if (!s?.userId) return next();
-    const now = clock.now();
-    const admin = s.isAdmin === true;
-    if (typeof s.signedInAt !== 'number') s.signedInAt = now;
-    if (admin && typeof s.lastlyAt !== 'number') s.lastlyAt = now;
-    const lastUsed = s.lastlyAt ?? now;
-    const tooOld = now - s.signedInAt > (admin ? f.adminMaxMs : f.maxMs);
-    if (tooOld || (admin && now - lastUsed > f.adminIdleMs)) return s.destroy((e?: unknown) => next(e));
-    if (admin && now - lastUsed >= Math.min(60_000, f.adminIdleMs / 4)) s.lastlyAt = now;
+    if (expired(s, f, clock.now())) return s.destroy((e?: unknown) => next(e));
     next();
   };
+}
+
+/** Stamps a session seen for the first time; @returns whether one of its deadlines has passed. */
+function expired(s: SessionWithDeadline, f: SessionDeadlines, now: number): boolean {
+  const admin = s.isAdmin === true;
+  if (typeof s.signedInAt !== 'number') s.signedInAt = now;
+  if (admin && typeof s.lastlyAt !== 'number') s.lastlyAt = now;
+  if (now - s.signedInAt > (admin ? f.adminMaxMs : f.maxMs)) return true;
+  if (!admin) return false;
+  const lastUsed = s.lastlyAt ?? now;
+  if (now - lastUsed > f.adminIdleMs) return true;
+  if (now - lastUsed >= Math.min(60_000, f.adminIdleMs / 4)) s.lastlyAt = now;
+  return false;
 }

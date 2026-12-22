@@ -111,20 +111,27 @@ async function writeOnce(ref, method, body, showServerState) {
     if (d?.success && d.version) adoptState(ref, { version: d.version });
     if (d?.status !== 409 || d.code !== 'edit_conflict' || !d.current) return d;
     adoptState(ref, d.current);
-    const choice = await chooseOne(tRaw('conflict.title'), tRaw('conflict.text'), 'conflict.continue', [
-      { value: 'reload', text: tRaw('conflict.reload') },
-      { value: 'overwrite', text: tRaw(method === 'DELETE' ? 'conflict.delete_anyway' : 'conflict.overwrite') },
-    ]);
-    if (choice === 'overwrite') {
-      version = d.current.version;
-      continue;
-    }
-    if (choice === 'reload') {
-      await showServerState?.(d.current);
-      emit(ref.type === 'fig' ? 'figsChanged' : 'manualPartsChanged');
-    }
-    return null;
+    if (!(await overwriteAfterConflict(ref, method, d.current, showServerState))) return null;
+    version = d.current.version;
   }
+}
+
+/**
+ * Someone else changed the entry: overwrite with this version, or show theirs.
+ * @param {EntryRef} ref @param {'PUT' | 'DELETE'} method @param {ManualPart | ManualMinifig} current
+ * @param {((current: ManualPart | ManualMinifig) => unknown) | undefined} showServerState
+ */
+async function overwriteAfterConflict(ref, method, current, showServerState) {
+  const choice = await chooseOne(tRaw('conflict.title'), tRaw('conflict.text'), 'conflict.continue', [
+    { value: 'reload', text: tRaw('conflict.reload') },
+    { value: 'overwrite', text: tRaw(method === 'DELETE' ? 'conflict.delete_anyway' : 'conflict.overwrite') },
+  ]);
+  if (choice === 'overwrite') return true;
+  if (choice === 'reload') {
+    await showServerState?.(current);
+    emit(ref.type === 'fig' ? 'figsChanged' : 'manualPartsChanged');
+  }
+  return false;
 }
 
 /** @param {string} figNumber @param {number|string} [owner] see deleteManualPart @param {EntryRef} [ref] with its version */
@@ -260,6 +267,12 @@ function manualDeleteButton(p, isPart, number) {
   return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${deleteArgs} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
 }
 
+/** @param {ManualPart | ManualMinifig} p */
+function colorCell(p) {
+  const name = 'color_name' in p && typeof p.color_name === 'string' ? p.color_name : null;
+  return html`<td><div class="inline-row-5">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(name)}</div></td>`;
+}
+
 /** @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {'part'|'fig'} kind */
 function manualRow(p, isPart, kind) {
   const number = isPart ? p.part_number : p.fig_number;
@@ -274,7 +287,7 @@ function manualRow(p, isPart, kind) {
       tRaw('row.open', { name: name || number, nr: blNumber }),
     )}</td>
     <td class="max-200">${name || '—'}</td>
-    ${isPart ? html`<td><div class="inline-row-5">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
+    ${isPart ? colorCell(p) : ''}
     <td><span class="item-number">${p.quantity || 0}</span></td>
     <td>${condBadges(p, true)}</td>
     <td class="price">${fmtMoney(price, accountCurrency)}</td>

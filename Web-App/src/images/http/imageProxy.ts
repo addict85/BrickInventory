@@ -54,6 +54,16 @@ async function sendPlaceholder(res: Response) {
   return res.status(200).end(placeholder);
 }
 
+async function cdnUnreachable(e: unknown, res: Response, spare: () => Promise<boolean>): Promise<void> {
+  const time = e instanceof FetchError && e.reason === 'time_limit';
+  if (time) imgProxyFailures.timeout++;
+  else imgProxyFailures.error++;
+  imgProxyFailures.lastError = errorMessage(e);
+  log.error(`[img-proxy] ${time ? 'timeout after 25 s' : 'connection error'}: ${errorMessage(e)}`);
+  if (await spare()) return;
+  if (!res.headersSent) res.status(time ? 504 : 502).end();
+}
+
 /** First with referer, then without; a 404 is remembered. `spare` answers instead of
  * the error if it can (e.g. with the preview from the cache).
  * @returns null if already answered */
@@ -82,13 +92,7 @@ async function fromCdn(
       r = await openCdn(HEADER_SETS[1]);
     }
   } catch (e) {
-    const time = e instanceof FetchError && e.reason === 'time_limit';
-    if (time) imgProxyFailures.timeout++;
-    else imgProxyFailures.error++;
-    imgProxyFailures.lastError = errorMessage(e);
-    log.error(`[img-proxy] ${time ? 'timeout after 25 s' : 'connection error'}: ${errorMessage(e)}`);
-    if (await spare()) return null;
-    if (!res.headersSent) res.status(time ? 504 : 502).end();
+    await cdnUnreachable(e, res, spare);
     return null;
   }
   if (r.status === 200) return r;
@@ -294,6 +298,23 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
   return { setNumber, setMissing, store, originalMissing };
 }
 
+/** A slot in the CDN queue and the account's fetch budget; false once the response is settled. */
+async function cdnTurn(d: ImageServices, res: Response, proxyUserId: number, spare: () => Promise<boolean>) {
+  const release = await queueForCdnFetch(proxyUserId);
+  if (!release) {
+    if (!res.closed && !(await spare())) retryLater(res, 503, CDN_RETRY_SEC);
+    return false;
+  }
+  whenClosed(res, release);
+  // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
+  if (res.closed) return false;
+  // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
+  const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
+  if (tick.count <= d.images.imageLimits().fetchesPerMinute) return true;
+  if (!(await spare())) retryLater(res, 429, tick.waitSec);
+  return false;
+}
+
 export async function passThroughImage(d: ImageServices, req: Request, res: Response) {
   // Without mandatory login an open proxy (bandwidth, IP obfuscation).
   const proxyUserId = imageUser(req, res);
@@ -336,23 +357,8 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (!originalMissing && (await fromCache())) return;
 
   // The flag (one hour) spares the CDN the question on every page view.
-  if (d.imageMisses.isKnownMissing(cacheKey) && (await spare())) return;
-  if (d.imageMisses.isKnownMissing(cacheKey)) return sendPlaceholder(res);
-
-  const release = await queueForCdnFetch(proxyUserId);
-  if (!release) {
-    if (res.closed || (await spare())) return;
-    return retryLater(res, 503, CDN_RETRY_SEC);
-  }
-  whenClosed(res, release);
-  // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
-  if (res.closed) return;
-  // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
-  const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
-  if (tick.count > d.images.imageLimits().fetchesPerMinute) {
-    if (await spare()) return;
-    return retryLater(res, 429, tick.waitSec);
-  }
+  if (d.imageMisses.isKnownMissing(cacheKey)) return (await spare()) ? undefined : sendPlaceholder(res);
+  if (!(await cdnTurn(d, res, proxyUserId, spare))) return;
 
   const r = await fromCdn(d, url, cacheKey, res, spare);
   if (!r) return;

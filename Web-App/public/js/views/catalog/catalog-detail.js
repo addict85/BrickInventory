@@ -25,6 +25,17 @@ const catalogDetailState = viewState(() => ({
   curSet: null,
 }));
 // ── Detail-Modal ──────────────────────────────────────────────────────────────
+/** @param {NonNullable<import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/catalog/sets/{set_number}'>['set']>} s */
+function showBricklinkLink(s) {
+  const bl = s.bricklink;
+  const blBtn = G('cat-m-bricklink');
+  blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
+  const search = bl?.exact === false;
+  blBtn.textContent = search ? tRaw('catalog.search_bricklink') : tRaw('catalog.buy_bricklink');
+  if (search) blBtn.title = tRaw('catalog.search_bricklink_hint');
+  else blBtn.title = bl && bl.type !== 'SET' ? `BrickLink: ${bl.type} ${bl.number}` : '';
+}
+
 /** @param {string} setNumber */
 async function openCatModal(setNumber) {
   const d = await api('GET', `/v2/catalog/sets/${encodeURIComponent(setNumber)}`);
@@ -55,16 +66,7 @@ async function openCatModal(setNumber) {
     rows.map(([k, v]) => detailRow(k, String(v))),
   );
   // The link comes from the server (bricklinkLink.ts); when ambiguous it points to the search, never hidden.
-  const bl = s.bricklink;
-  const blBtn = G('cat-m-bricklink');
-  blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
-  blBtn.textContent = bl && bl.exact === false ? tRaw('catalog.search_bricklink') : tRaw('catalog.buy_bricklink');
-  blBtn.title =
-    bl && bl.exact === false
-      ? tRaw('catalog.search_bricklink_hint')
-      : bl && bl.type !== 'SET'
-        ? `BrickLink: ${bl.type} ${bl.number}`
-        : '';
+  showBricklinkLink(s);
   // Button state: already owned → label "add again"
   G('cat-m-add').textContent = s.owned ? tRaw('catalog.add_again') : tRaw('catalog.add_to_gallery');
   G('cat-m-qty').value = '1';

@@ -250,6 +250,16 @@ async function checkAuth() {
   }
 }
 /**
+ * Whose address the link confirms, said against the signed-in account.
+ * @param {string} account @param {{ username: string, new_email?: string | null } | null | undefined} u
+ */
+function confirmationTarget(account, u) {
+  if (u && u.username !== account) return tRaw('verify.foreign_account', { account, me: u.username });
+  if (u?.new_email) return tRaw('verify.pending', { email: u.new_email, account: u.username });
+  return tRaw('verify.account', { account });
+}
+
+/**
  * Before redeeming, the server names the link's account, and the button names it once more: whoever opens the
  * one of a foreign account from two identical mails sees its name before confirming its address.
  * @param {boolean} loggedIn
@@ -273,12 +283,7 @@ async function showConfirmationTarget(loggedIn) {
     }
     return;
   }
-  el.textContent =
-    u && u.username !== v.username
-      ? tRaw('verify.foreign_account', { account: v.username, me: u.username })
-      : u?.new_email
-        ? tRaw('verify.pending', { email: u.new_email, account: u.username })
-        : tRaw('verify.account', { account: v.username });
+  el.textContent = confirmationTarget(v.username, u);
   btn.removeAttribute('data-i18n');
   btn.textContent = tRaw('verify.button_account', { account: v.username });
   btn.disabled = false;

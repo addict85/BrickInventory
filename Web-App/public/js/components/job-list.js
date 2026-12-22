@@ -94,6 +94,29 @@ const jobRow = (a, multiple) => {
   </tr>`;
 };
 
+/**
+ * Next due time and retries per kind; a job due later counts as planned.
+ * @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>['jobs']} jobs
+ * @param {Record<string, Record<string, number>>} number
+ */
+function pendingCounts(jobs, number) {
+  /** @type {Record<string, string>} */
+  const next = {};
+  /** @type {Record<string, number>} */
+  const afterError = {};
+  const now = Date.now();
+  for (const a of jobs) {
+    if (a.status !== 'pending') continue;
+    if (a.due_at && (!next[a.type] || a.due_at < next[a.type])) next[a.type] = a.due_at;
+    if (a.due_at && Date.parse(a.due_at) > now) {
+      number[a.type] ||= {};
+      number[a.type].planned = (number[a.type].planned || 0) + 1;
+    }
+    if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
+  }
+  return { next, afterError };
+}
+
 /** A waiting job due later is the next planned run, not open work.
  * @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>} d the job queue */
 function jobCounts(d) {
@@ -103,20 +126,7 @@ function jobCounts(d) {
     number[row.type] ||= {};
     number[row.type][row.status] = row.count;
   }
-  /** @type {Record<string, string>} */
-  const next = {};
-  /** @type {Record<string, number>} */
-  const afterError = {};
-  const now = Date.now();
-  for (const a of d.jobs) {
-    if (a.status !== 'pending') continue;
-    if (a.due_at && (!next[a.type] || a.due_at < next[a.type])) next[a.type] = a.due_at;
-    if (a.due_at && Date.parse(a.due_at) > now) {
-      number[a.type] ||= {};
-      number[a.type].planned = (number[a.type].planned || 0) + 1;
-    }
-    if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
-  }
+  const { next, afterError } = pendingCounts(d.jobs, number);
   const kinds = Object.keys(number).sort((a, b) => kindName(a).localeCompare(kindName(b), languageLocale()));
   return { number, next, kinds, afterError };
 }

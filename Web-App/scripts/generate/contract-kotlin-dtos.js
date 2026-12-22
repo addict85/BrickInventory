@@ -112,6 +112,15 @@ function objectType(s, suggestion, beside) {
   return primitive('JsonObject');
 }
 
+/** The single type keeps the nullability of the list, not its own.
+ * @param {any} s @param {string} suggestion @param {(name: string, s: any) => void} beside @returns {Typ} */
+function typeList(s, suggestion, beside) {
+  const withoutNull = s.type.filter((/** @type {string} */ t) => t !== 'null');
+  const nullable = withoutNull.length < s.type.length;
+  if (withoutNull.length === 1) return { ...type({ ...s, type: withoutNull[0] }, suggestion, beside), nullable };
+  return primitive('JsonElement', nullable);
+}
+
 /** The type of a schema; nested objects become a shape of their own [beside], raw name `<Parent><Field>` or `…Entry`.
  * @param {any} s @param {string} suggestion @param {(name: string, s: any) => void} beside @returns {Typ} */
 function type(s, suggestion, beside) {
@@ -130,13 +139,7 @@ function type(s, suggestion, beside) {
     const withoutNull = branches.filter((/** @type {any} */ branch) => branch.type !== 'null');
     return oneOrJson(withoutNull, withoutNull.length < branches.length, branch => type(branch, suggestion, beside));
   }
-  if (Array.isArray(s.type)) {
-    const withoutNull = s.type.filter((/** @type {string} */ t) => t !== 'null');
-    // The single type keeps the nullability of the list, not its own.
-    const nullable = withoutNull.length < s.type.length;
-    if (withoutNull.length === 1) return { ...type({ ...s, type: withoutNull[0] }, suggestion, beside), nullable };
-    return primitive('JsonElement', nullable);
-  }
+  if (Array.isArray(s.type)) return typeList(s, suggestion, beside);
   if (s.type === 'array')
     return {
       form: 'list',
@@ -185,20 +188,26 @@ function schemaTags(doc) {
   const schemas = doc.components?.schemas ?? {};
   /** @type {Map<string, Set<string>>} */
   const tags = new Map(Object.keys(schemas).map(n => [n, new Set()]));
-  for (const op of Object.values(doc.paths ?? {}).flatMap(p => Object.values(p ?? {}))) {
-    const open = [...refs(op, new Set())];
-    const seen = new Set(open);
-    while (open.length) {
-      const n = /** @type {string} */ (open.pop());
-      for (const t of op?.tags ?? []) tags.get(n)?.add(t);
-      for (const m of refs(schemas[n], new Set()))
-        if (!seen.has(m)) {
-          seen.add(m);
-          open.push(m);
-        }
-    }
-  }
+  for (const op of Object.values(doc.paths ?? {}).flatMap(p => Object.values(p ?? {})))
+    for (const n of reachable(op, schemas)) for (const t of op?.tags ?? []) tags.get(n)?.add(t);
   return tags;
+}
+
+/** Every schema an operation uses, directly or through other schemas. @param {any} op @param {Record<string, any>} schemas */
+function reachable(op, schemas) {
+  const open = [...refs(op, new Set())];
+  const seen = new Set(open);
+  /** @type {string[]} */
+  const order = [];
+  for (let n = open.pop(); n !== undefined; n = open.pop()) {
+    order.push(n);
+    for (const m of refs(schemas[n], new Set()))
+      if (!seen.has(m)) {
+        seen.add(m);
+        open.push(m);
+      }
+  }
+  return order;
 }
 
 /** All shapes: component schemas and the bodies of Z.REQUESTS, raw names (before Z.NAMES); nested
@@ -308,27 +317,35 @@ function unite(shapes) {
       from.set(name, { ...f, name, fields });
       continue;
     }
-    if (found.isRequest !== f.isRequest) throw new Error(`${name}: request and response in one shape (${f.name})`);
-    if (found.enumValues || f.enumValues) throw new Error(`${name}: enumeration cannot be merged`);
-    const all = new Map(found.fields.map(x => [x.json, x]));
-    for (const x of fields) {
-      const y = all.get(x.json);
-      all.set(
-        x.json,
-        y
-          ? mergedField(x, y, (ky, kx) => `${name}.${x.json}: ${ky} in ${found.sources.join(', ')}, ${kx} in ${f.name}`)
-          : { ...x, required: false },
-      );
-    }
-    for (const [json, y] of all) if (!fields.some(x => x.json === json)) all.set(json, { ...y, required: false });
-    from.set(name, {
-      ...found,
-      fields: [...all.values()],
-      sources: [...found.sources, f.name],
-      tags: new Set([...found.tags, ...f.tags]),
-    });
+    from.set(name, mergedShape(found, f, name, fields));
   }
   return from;
+}
+
+/**
+ * @param {Form} found @param {Form} f @param {string} name @param {Form['fields']} fields
+ * @returns {Form}
+ */
+function mergedShape(found, f, name, fields) {
+  if (found.isRequest !== f.isRequest) throw new Error(`${name}: request and response in one shape (${f.name})`);
+  if (found.enumValues || f.enumValues) throw new Error(`${name}: enumeration cannot be merged`);
+  const all = new Map(found.fields.map(x => [x.json, x]));
+  for (const x of fields) {
+    const y = all.get(x.json);
+    all.set(
+      x.json,
+      y
+        ? mergedField(x, y, (ky, kx) => `${name}.${x.json}: ${ky} in ${found.sources.join(', ')}, ${kx} in ${f.name}`)
+        : { ...x, required: false },
+    );
+  }
+  for (const [json, y] of all) if (!fields.some(x => x.json === json)) all.set(json, { ...y, required: false });
+  return {
+    ...found,
+    fields: [...all.values()],
+    sources: [...found.sources, f.name],
+    tags: new Set([...found.tags, ...f.tags]),
+  };
 }
 
 /** The empty value of an optional response field, which may be missing. @param {Typ} t @returns {string} */
@@ -383,6 +400,19 @@ let ENUMS = new Map();
 /** @param {Typ} t @returns {t is Typ & { form: 'class', name: string }} */
 const withoutEmptyValue = t => t.form === 'class' && (STRICT.has(t.name) || ENUMS.has(t.name));
 
+/**
+ * A missing required field fails reading instead of showing false, 0 or "" as if the server said so.
+ * @param {Form} f @param {Form['fields'][number]} x @param {string} key @param {string} name
+ */
+function fieldDecl(f, x, key, name) {
+  const defaultValue = Z.DEFAULTS[key];
+  if (f.isRequest) return bodyField(name, key, x, defaultValue);
+  if (x.required && defaultValue !== undefined)
+    throw new Error(`${key}: required field of a response with a default (contract-kotlin-mapping.js, DEFAULTS)`);
+  const t = responseType(f.name, x);
+  return x.required ? `val ${name}: ${kotlin(t)}` : `val ${name}: ${kotlin(t)} = ${defaultValue ?? emptyValue(t)}`;
+}
+
 /** @param {Form} f @returns {string} */
 function kind(f) {
   if (f.enumValues) {
@@ -393,16 +423,7 @@ function kind(f) {
   const fields = f.fields.map(x => {
     const key = `${f.name}.${x.json}`;
     const name = Z.PROPERTIES[key] ?? property(x.json);
-    const defaultValue = Z.DEFAULTS[key];
-    const t = responseType(f.name, x);
-    // A missing required field fails reading instead of showing false, 0 or "" as if the server said so.
-    if (!f.isRequest && x.required && defaultValue !== undefined)
-      throw new Error(`${key}: required field of a response with a default (contract-kotlin-mapping.js, DEFAULTS)`);
-    const decl = f.isRequest
-      ? bodyField(name, key, x, defaultValue)
-      : x.required
-        ? `val ${name}: ${kotlin(t)}`
-        : `val ${name}: ${kotlin(t)} = ${defaultValue ?? emptyValue(t)}`;
+    const decl = fieldDecl(f, x, key, name);
     const ser = x.ktType.form === 'primitive' ? Z.DOMAIN_TYPES[x.ktType.name]?.serializer : undefined;
     const serialWith = ser ? `@Serializable(with = ${ser.split('.').pop()}::class) ` : '';
     // ERROR, not WARNING: Kotlin warnings do not fail the build, and a new read must. On its own line,
