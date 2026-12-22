@@ -58,20 +58,6 @@ export function colorGroups(parts) {
 }
 
 /**
- * Increase the counter in the group heading. Without that it would show the number of cards from the FIRST
- * page, although the group has grown further in the meantime.
- * @param {HTMLElement | null | undefined} groupEl
- * @param {number} add
- */
-export function bumpGroupCount(groupEl, add) {
-  if (!groupEl) return;
-  const n = (parseInt(groupEl.dataset.count ?? '', 10) || 0) + add;
-  groupEl.dataset.count = String(n);
-  const sub = groupEl.querySelector('.group-sub');
-  if (sub) sub.textContent = tRaw('parts.group_types', { n });
-}
-
-/**
  * Spare part badge. `p.is_spare` is enough, because the server turns the four spellings into a real boolean in
  * (as on the server) — the string "0" would be truthy in JavaScript.
  * @param {{ is_spare?: boolean | null }} p

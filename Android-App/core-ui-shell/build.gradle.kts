@@ -1,7 +1,7 @@
 // What every area gets from the app's frame, drawn in Compose above the session: the area environment
 // (AreaEnvironment: NavController, images, snackbar, session flows) and the screens of core-auth (app lock,
 // step lock, the warning without a screen lock, the copy warning). Both need Compose and the state below, which
-// core-ui and core-ui-inventory must not know and core-state, without Compose, cannot draw.
+// core-ui must not know and core-state, without Compose, cannot draw.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)

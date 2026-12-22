@@ -78,10 +78,10 @@ style:
     # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
     # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay in
     # core-data-remote, core-data and its area modules, core-network and core-contract, so areas and state work on
-    # domain types.
+    # domain types. In core-data-sync only the outbox (datasync) sends; its other jobs (services) stay checked.
     active: true
-    excludes: ['**/core-contract/**', '**/core-data-remote/**', '**/core-data/**', '**/core-data-account/**', '**/core-data-collection/**',
-      '**/core-data-sync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
+    excludes: ['**/core-contract/**', '**/core-data-remote/**', '**/core-data/**', '**/core-data-collection/**',
+      '**/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
       '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'

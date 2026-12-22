@@ -35,23 +35,21 @@ object ModuleEdges {
         // The base on the transport: session, caches, files, streams and the rules every repository shares.
         "core-data" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-security", "core-offline",
             "core-data-remote"),
-        // The area repositories on the base; none knows another, and the base knows none (what two share lies in
-        // core-data). Catalogue, finances and parts live in core-data-collection: all read the same stock.
-        "core-data-account" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-offline", "core-data",
+        // The area repositories (stock and account) on the base, which knows them not: what they share with sync
+        // and shares lies in core-data. Only the app binds them, no area sees them.
+        "core-data-collection" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-network", "core-offline", "core-data",
             "core-data-remote"),
-        "core-data-collection" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-offline", "core-data", "core-data-remote"),
-        // Sending the outbox: with the repositories' Retrofit interfaces and request builders, above them.
-        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-offline", "core-data", "core-data-remote"),
+        // Background work above the repositories: the outbox sends with their Retrofit interfaces and request
+        // builders; the other jobs (CSV, PDF, price alert, parts-list provider) write notifications with its texts.
+        "core-data-sync" to setOf("core-model", "core-data-api", "core-contract", "core-resources", "core-offline", "core-data",
+            "core-data-remote"),
         // Shares: a client per share server with the data layer's TLS rules and Retrofit interfaces, above them.
         "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data", "core-data-remote"),
-        // It depends on core-data, never the other way round.
-        "core-services" to setOf("core-resources", "core-data-api", "core-data", "core-data-remote"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        // The design system knows no domain, not even the lock: its screens are in core-ui-shell.
+        // Design system and the domain building blocks several areas draw: only presentation. With data or state it
+        // would become the detour on which areas know each other after all; the lock's screens are in core-ui-shell.
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
-        // Only presentation: with data or state it would become the detour on which areas know each other after all.
-        "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
         // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
@@ -68,8 +66,12 @@ object ModuleEdges {
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
         "core-resources" to setOf("log"),
+        "core-ui" to setOf("uiinventory"),
         "core-ui-shell" to setOf("navigation", "uiauth"),
-        "core-data-collection" to setOf("dataparts"),
+        "core-data-collection" to setOf("dataparts", "dataaccount"),
+        "core-data-sync" to setOf("services"),
+        "feature-collection" to setOf("catalog", "parts"),
+        "feature-account" to setOf("management"),
     )
 
     /**
@@ -78,8 +80,8 @@ object ModuleEdges {
      * Hilt in the app brings the implementation.
      */
     val depthCores: Set<String> = setOf(
-        "core-network", "core-security", "core-offline", "core-data-remote", "core-data", "core-data-account", "core-data-collection",
-        "core-data-sync", "core-data-share",
+        "core-network", "core-security", "core-offline", "core-data-remote", "core-data", "core-data-collection", "core-data-sync",
+        "core-data-share",
     )
 
     /**
@@ -88,7 +90,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-resources", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data-remote",
-        "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services", "core-state",
+        "core-data", "core-data-collection", "core-data-sync", "core-data-share", "core-state",
     )
 
     /**
@@ -102,7 +104,7 @@ object ModuleEdges {
         if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
 
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
-    val wireMarker: Set<String> = setOf("core-data-remote", "core-data", "core-data-account", "core-data-collection", "core-data-share", "core-data-sync")
+    val wireMarker: Set<String> = setOf("core-data-remote", "core-data", "core-data-collection", "core-data-share", "core-data-sync")
 
     private val uisPlugins = setOf("brickinventory.android.compose", "brickinventory.android.feature", "kotlin.compose")
 
@@ -114,15 +116,18 @@ object ModuleEdges {
     /**
      * The ViewModels that may lie in core-state, each with a reason. A ViewModel that only one
      * area needs belongs in that area; here only lies what the activity or several
-     * areas share that must not know each other.
+     * areas share that must not know each other. DevicesSettingsViewModel and PurchasesViewModel each serve one
+     * area now; their reasons say what keeps them here until they move.
      */
     val stateViewModels: Map<String, String> = mapOf(
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
-        "DevicesSettingsViewModel" to "device switches in feature-account and feature-management",
-        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts)",
+        "DevicesSettingsViewModel" to "device switches in the settings and the admins' monitoring (both feature-account); " +
+            "moving it renames a class of the baseline profile, a change of its own",
+        "PurchasesViewModel" to "purchases of a set and of a manual part or figure (feature-collection), the app's test " +
+            "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )
 
     /** What does not match between the ViewModels in core-state ([found]) and [stateViewModels]. */
@@ -153,7 +158,7 @@ object ModuleEdges {
      * core-data and its area modules through Hilt, even without a Gradle edge to them.
      */
     private val implemented: Map<String, String> =
-        listOf("core-data-remote", "core-data", "core-data-account", "core-data-collection").associateWith { "core-data-api" }
+        listOf("core-data-remote", "core-data", "core-data-collection").associateWith { "core-data-api" }
 
     /** The violations among [edges], each as a sentence; empty if all are allowed. */
     fun violations(edges: Collection<ModuleEdge>): List<String> = edges.mapNotNull { k ->
@@ -180,8 +185,7 @@ object ModuleEdges {
      * classpath for Hilt, but its screens and ViewModels must not reach past the interfaces the areas see.
      */
     val implementations: Set<String> = setOf(
-        "core-data-remote", "core-data", "core-data-account", "core-data-collection", "core-data-sync", "core-data-share", "core-services",
-        "core-network", "core-security", "core-offline",
+        "core-data-remote", "core-data", "core-data-collection", "core-data-sync", "core-data-share", "core-network", "core-security", "core-offline",
     )
 
     /**
@@ -214,7 +218,7 @@ object ModuleEdges {
     }
 
     /**
-     * The package stem a module's sources live under (`core-ui-inventory` → `uiinventory`): an import
+     * The package stem a module's sources live under (`core-data-remote` → `dataremote`): an import
      * then names its module, and no package spreads over two modules. detekt's
      * InvalidPackageDeclaration ties each file's package to its folder; this ties the folder to the module.
      */

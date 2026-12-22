@@ -197,7 +197,7 @@ Das Wire-Format liegt in core-contract (kennt core-model, nicht umgekehrt), als 
 Typen, erzeugt aus `Web-App/docs/openapi-v2.json` (`contract/ContractSets.kt` und eine Datei je weiterem OpenAPI-Tag, nie von Hand;
 Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtures; Namen und
 Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur die Datenschicht (core-data-remote, core-data,
-seine Bereichsmodule, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
+core-data-collection, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
 Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 

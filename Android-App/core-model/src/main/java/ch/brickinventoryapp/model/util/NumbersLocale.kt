@@ -5,7 +5,7 @@ import java.util.Locale
 /**
  * Like the web: the device's country form if it matches the app language
  * (de-DE writes 4.894,77, de-CH 4’894.77), otherwise the Swiss form of de, fr and it, en-GB for
- * the rest. In core-model, because the price alert notification in the background (core-services)
+ * the rest. In core-model, because the price alert notification in the background (core-data-sync)
  * also formats without UI.
  */
 public fun numbersLocale(language: Locale, device: Locale): Locale {

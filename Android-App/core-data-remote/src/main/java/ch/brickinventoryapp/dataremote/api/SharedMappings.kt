@@ -18,7 +18,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-// Wire mappings more than one area module uses (or core-data-sync, core-data-share, core-services): they lie
+// Wire mappings more than one area module uses (or core-data-sync, core-data-share): they lie
 // in the transport so that no area module has to know another.
 
 /**

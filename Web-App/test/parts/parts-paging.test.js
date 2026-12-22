@@ -172,6 +172,8 @@ test('loading more only happens in the visible parts tab', async () => {
     visible();
     await settle();
     assert.equal(pages(), prior + 1, 'The sentinel keeps loading in the background');
+    // The list is windowed (components/windowed-rows.js); print draws every loaded part.
+    w.dispatchEvent(new w.Event('beforeprint'));
     assert.ok(d.querySelectorAll('#parts-main .part-card').length >= 300);
   } finally {
     w.close();

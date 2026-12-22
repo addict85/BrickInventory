@@ -1,6 +1,6 @@
 // The data layer's base above the transport (core-data-remote: clients, Retrofit interfaces, token, device
 // stores): the rules every repository shares, session and sign-out cleanup, caches, files, streams and the image
-// client. The area repositories lie above it in core-data-account and -collection; sending the outbox in
+// client. The area repositories lie above it in core-data-collection; sending the outbox in
 // core-data-sync, guest shares in core-data-share. Room and the offline store lie in core-offline, vault and TLS
 // trust in core-security. Knows no UI: what the app has to contribute comes in via Hilt.
 plugins {
@@ -51,7 +51,7 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.sse)
     // Coil, DataStore and WorkManager only here: areas get Coil via Compose,
-    // whoever names DataStore or WorkManager themselves (app, core-services) include them themselves.
+    // whoever names DataStore or WorkManager themselves (app, core-data-sync) include them themselves.
     implementation(libs.coil.core)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.datastore)

@@ -279,10 +279,12 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
     await until(`document.querySelectorAll('#parts-main .part-card:not(.skeleton)').length === 12`, 'zwölf Teile');
     const raster = await b.evaluate(`(() => {
       const list = document.querySelector('#parts-main .parts-list').getBoundingClientRect();
-      const groups = [...document.querySelectorAll('#parts-main .parts-group')];
-      return { groups: groups.length,
-        schmal: groups.filter(g => g.querySelector('.group-hd').getBoundingClientRect().width < list.width - 1).length,
-        scattered: groups.filter(g => new Set([...g.querySelectorAll('.part-card')].map(k => Math.round(k.getBoundingClientRect().top))).size > 1).length,
+      const heads = [...document.querySelectorAll('#parts-main .parts-list > .group-hd')];
+      /** The cards after a header, up to the next one. */
+      const cardsOf = h => { const c = []; for (let e = h.nextElementSibling; e && !e.matches('.group-hd'); e = e.nextElementSibling) if (e.matches('.part-card')) c.push(e); return c; };
+      return { groups: heads.length,
+        schmal: heads.filter(h => h.getBoundingClientRect().width < list.width - 1).length,
+        scattered: heads.filter(h => new Set(cardsOf(h).map(k => Math.round(k.getBoundingClientRect().top))).size > 1).length,
         breit: [...document.querySelectorAll('#parts-main .part-card')].filter(k => k.getBoundingClientRect().width > list.width * 0.6).length };
     })()`);
     assert.equal(raster.groups, 12);
