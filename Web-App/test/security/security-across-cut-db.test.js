@@ -145,7 +145,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
         path,
       );
       assert.match(k('permissions-policy'), /camera=\(self\).*geolocation=\(\)/, path);
-      // Images only from the own server (image proxy), the PDF.js worker covered, no foreign host.
+      // Images only from the own server (image proxy), the PDF.js worker from a file, no blob: and no foreign host.
       const csp = Object.fromEntries(
         k('content-security-policy')
           .split(/;\s*/)
@@ -153,7 +153,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
       );
       assert.deepEqual(
         [csp['script-src'], csp['img-src'], csp['worker-src']],
-        ["'self'", "'self' data: blob:", "'self' blob:"],
+        ["'self'", "'self' data:", "'self'"],
         path,
       );
       assert.doesNotMatch(k('content-security-policy'), /https?:/, path);

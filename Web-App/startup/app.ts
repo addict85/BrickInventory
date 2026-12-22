@@ -68,6 +68,9 @@ export interface AppIngredients {
 export function buildApp({ pool, config, sessionSecret, services, sessionStorage }: AppIngredients): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  // Express would tag every body, also no-store answers with tokens and vouchers; revalidating routes tag
+  // their own (src/http/conditionalList.ts).
+  app.set('etag', false);
   // Before the first app.use: an /API/… would otherwise hit the same route, but no contract entry.
   app.set('case sensitive routing', true);
   baselineProtection(app, config, services.clock);
