@@ -52,6 +52,7 @@ import { buildWellKnownRouter } from '../routes/wellKnown';
 import { buildHealthRouter } from '../routes/health';
 import { buildPagesRouter } from '../routes/pages';
 import { checkContract } from '../src/http/contractRouter';
+import { queryTally } from '../src/http/queryTally';
 import type { Services } from './wiring';
 
 export interface AppIngredients {
@@ -246,6 +247,8 @@ export const ROUTERS = {
 function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
   const check = checkContract(k);
   if (check) app.use('/api/v2', check);
+  const tally = queryTally(k);
+  if (tally) app.use('/api/v2', tally);
   // Express would match `/vouchers/1/plaintext/` while throttle, step guard and Caddy see another path.
   app.use('/api', (req, res, next) =>
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),

@@ -102,38 +102,44 @@ export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, own
   );
 }
 
-export function allActiveAlerts(db: DbInterface, setNumber: string) {
+/** Every alert on these sets with what the check needs: the market price in the alert's currency and
+ * the set's name for the mail, in one query instead of one per alert. */
+export function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
   return db.all<
     Columns<
       'price_alerts',
       'user_id' | 'set_number' | 'condition' | 'direction' | 'threshold' | 'currency_code' | 'triggered'
     > &
-      Columns<'users', 'email' | 'username'> & { language: NonNullable<Tables['user_settings']['value']> }
+      Columns<'users', 'email' | 'username'> & {
+        language: NonNullable<Tables['user_settings']['value']>;
+        market_price: number | null;
+        set_name: string | null;
+      }
   >(
     `SELECT a.user_id, a.set_number, a.condition, a.direction, a.threshold,
             a.currency_code, a.triggered, u.email, u.username,
-            COALESCE(us.value, 'de') AS language
+            COALESCE(us.value, 'de') AS language,
+            ${marketPriceSql('pc')} AS market_price, rb.name AS set_name
        FROM price_alerts a
        JOIN ${usersTable()} u ON u.id = a.user_id
        LEFT JOIN ${userSettingsTable()} us ON us.user_id = a.user_id AND us.key = 'language'
-      WHERE a.set_number = $1`,
-    [setNumber],
+       LEFT JOIN price_cache pc ON pc.set_number = a.set_number AND pc.condition = a.condition
+                               AND pc.currency_code = a.currency_code
+       LEFT JOIN ${rbSetsTable()} rb ON rb.set_num = a.set_number
+      WHERE a.set_number = ANY($1)
+      ORDER BY a.set_number, a.user_id, a.condition`,
+    [setNumbers],
   );
 }
 
-export function cachePriceForAlarm(db: DbInterface, set_number: string, condition: string, currency_code: string) {
-  return db.get<{ market_price: number | null }>(
-    `SELECT ${marketPriceSql()} AS market_price FROM price_cache
-        WHERE set_number=$1 AND condition=$2 AND currency_code=$3`,
-    [set_number, condition, currency_code],
-  );
-}
-
-export function setAlarmBack(db: DbInterface, user_id: number, set_number: string, condition: string) {
+/** The alerts whose price went back to the other side, in one statement. */
+export function setAlarmsBack(db: DbInterface, alerts: { user_id: number; set_number: string; condition: string }[]) {
+  if (!alerts.length) return Promise.resolve({ changes: 0 });
   return db.run(
-    `UPDATE price_alerts SET triggered = FALSE
-                       WHERE user_id=$1 AND set_number=$2 AND condition=$3`,
-    [user_id, set_number, condition],
+    `UPDATE price_alerts a SET triggered = FALSE
+       FROM unnest($1::int[], $2::text[], $3::text[]) AS back(user_id, set_number, condition)
+      WHERE a.user_id = back.user_id AND a.set_number = back.set_number AND a.condition = back.condition`,
+    [alerts.map(x => x.user_id), alerts.map(x => x.set_number), alerts.map(x => x.condition)],
   );
 }
 
@@ -149,10 +155,6 @@ export function resolveAlarmFrom(
         WHERE user_id=$1 AND set_number=$2 AND condition=$3`,
     [user_id, set_number, condition, price],
   );
-}
-
-export function setNameFromMaster(db: DbInterface, set_number: string) {
-  return db.get<{ name: string | null }>(`SELECT name FROM ${rbSetsTable()} rb_sets WHERE set_num = $1`, [set_number]);
 }
 
 /** In batches through a cursor: inside a transaction. */
