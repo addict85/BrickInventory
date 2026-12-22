@@ -1206,6 +1206,8 @@ window.I18N_EN = {
   'login.code': 'Code from your authenticator app (optional)',
   'login.code_hint': 'Or one of your recovery codes',
   'footer.source': 'Source code (AGPL-3.0)',
+  'footer.trademark': 'LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.',
+  'footer.data_sources': 'Set, part and price data: Rebrickable, Brickset and BrickLink. BrickInventory uses their APIs but is not endorsed or certified by these providers.',
   'stepup.title': 'Please confirm',
   'stepup.password_wrong': 'The password does not match. Please enter it again.',
   'stepup.confirm': 'Confirm',

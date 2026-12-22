@@ -446,7 +446,8 @@ private fun ServerCard(
 
 /**
  * Who the app talks to (MASVS-PRIVACY): the same list as in `PLAYSTORE.md`. Below it the source link the AGPL asks
- * for (section 13); `source_url` is the one value a modified build changes to name its own code.
+ * for (section 13); `source_url` is the one value a modified build changes to name its own code. Last the data
+ * sources and the LEGO trademark notice, the same words as on the web app's "More" page.
  */
 @Composable
 private fun PrivacyCard() {
@@ -460,6 +461,8 @@ private fun PrivacyCard() {
             border = secondaryButtonRand(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
+        Text(stringResource(R.string.about_data_sources), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.about_trademark), style = MaterialTheme.typography.bodySmall)
     }
 }
 

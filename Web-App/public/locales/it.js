@@ -1185,6 +1185,8 @@ window.I18N_IT = {
   'login.code': 'Codice della tua app di autenticazione (facoltativo)',
   'login.code_hint': 'Oppure uno dei tuoi codici di recupero',
   'footer.source': 'Codice sorgente (AGPL-3.0)',
+  'footer.trademark': 'LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questo progetto.',
+  'footer.data_sources': 'Dati di set, pezzi e prezzi: Rebrickable, Brickset e BrickLink. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.',
   'stepup.title': 'Conferma',
   'stepup.password_wrong': 'La password non corrisponde. Inseriscila di nuovo.',
   'stepup.confirm': 'Conferma',

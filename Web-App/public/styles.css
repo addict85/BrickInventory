@@ -152,7 +152,7 @@
        groups of a row line up and the empty cells stay at the end. */
     .more-page{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:1rem 2rem;max-width:56rem}
     /* The full build (with commit) for problem reports; the login page shows only a release number. */
-    .more-version{grid-column:1/-1;text-align:left;margin-top:0}
+    .more-version,.more-note{grid-column:1/-1;text-align:left;margin-top:0}
     .more-version:empty{display:none}
     .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
                 padding:.35rem;margin:0}
