@@ -241,6 +241,11 @@ export const added = <T extends Record<string, z.ZodType>>(shape: T) =>
 /** Pages of a long list; without page_size everything (older app versions). */
 // compat: contract-outdated-fields
 export const PAGE = { page: Q.number(), page_size: Q.number() };
+/** Keyset pages: `cursor` empty for the first page, then next_cursor of the previous one; `with_total`
+ * counts again instead of carrying the first page's total. Older clients keep paging with PAGE. */
+export const KEYSET = { cursor: Q.text(2000), with_total: Q.toggle };
+/** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+export const NEXT_CURSOR = { next_cursor: z.string().nullable().optional() };
 /** What a page says about the whole list (src/infra/page.ts). */
 export const PAGES_DETAIL = { total: whole, page: whole, page_size: whole };
 /** An identifier in the body; app and UI send a number or digits, the route reads a number. */

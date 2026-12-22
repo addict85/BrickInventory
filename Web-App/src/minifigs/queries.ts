@@ -3,6 +3,8 @@ import { asIds, type Viewer } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
 import { withVersion } from '../contract/setNumber';
 import { Degradations } from '../infra/result';
+import { keysetRequest, nextCursor } from '../infra/keyset';
+import { FIG_KEY_LENGTH, figSortKey } from './repository/minifigsList';
 import type { MinifigsContext } from './context';
 
 // Read queries for minifigs.
@@ -17,16 +19,20 @@ type MinifigsQuery = {
   set_number?: string | undefined;
   page?: number | undefined;
   page_size?: number | null | undefined;
+  cursor?: string | undefined;
+  with_total?: boolean | undefined;
 };
 export async function readMinifigs(
   k: MinifigsContext,
   userIdChoice: Viewer | number | number[],
-  { search, source, set_number, page = 1, page_size = null }: MinifigsQuery = {},
+  { search, source, set_number, page = 1, page_size = null, cursor, with_total }: MinifigsQuery = {},
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
   // asIds(), so older callers with a bare ID keep working.
   const uids = asIds(userId);
-  const size = page_size ? clampPageSize(page_size, 60) : null;
+  const keyset = keysetRequest(cursor, FIG_KEY_LENGTH, with_total);
+  // A cursor without page_size still pages: otherwise its next page would be the whole rest.
+  const size = page_size || keyset ? clampPageSize(page_size ?? 60, 60) : null;
   const filter = {
     search: search ?? null,
     source: source ?? null,
@@ -35,7 +41,8 @@ export async function readMinifigs(
   const listed = await k.minifigsList.groupedMinifigs(uids, {
     ...filter,
     page: size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 },
-    count: !!size,
+    count: !!size && keyset?.knownTotal == null,
+    after: keyset?.after ?? null,
   });
   const { figs } = listed;
   // Unpaged, the count runs only when the limit cut the list: the total then says how much is missing.
@@ -52,7 +59,7 @@ export async function readMinifigs(
 
   await preloadImageLocals(figs.map(f => f.image_local));
   const condition = (f: { fig_number: unknown }) => conditionByMinifig.get(String(f.fig_number).trim().toLowerCase());
-  const mappedFigs = figs.map(({ owner_ids, ...f }) => ({
+  const mappedFigs = figs.map(({ owner_ids, fig_key: _key, ...f }) => ({
     ...f,
     // owner_ids only in a household: in a single account "mine" would be noise.
     ...(uids.length > 1 ? { owner_ids: (owner_ids || []).map((n: unknown) => parseInt(String(n), 10)) } : {}),
@@ -63,9 +70,11 @@ export async function readMinifigs(
   }));
 
   // With a total count for infinite scroll, as with readSets.
+  const total = figCount ? figCount.c : (keyset?.knownTotal ?? mappedFigs.length);
   return {
     figs: await k.household.attachOwners(uids, mappedFigs),
-    total: figCount ? figCount.c : mappedFigs.length,
+    total,
+    ...(keyset && size ? { next_cursor: nextCursor(figs, size, total, figSortKey) } : {}),
   };
 }
 

@@ -1,4 +1,17 @@
-import { WITHOUT_BODY, TEXT, CONDITION, query, Q, PAGE, PAGES_DETAIL, editConflict, type Route, CALLERS } from './base';
+import {
+  WITHOUT_BODY,
+  TEXT,
+  CONDITION,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
+  editConflict,
+  type Route,
+  CALLERS,
+} from './base';
 import { z } from 'zod';
 import { input } from './input';
 import { NewManualMinifig } from './manualInput';
@@ -27,6 +40,7 @@ export const AddMinifigResponse = z.looseObject({
 export const ManualFigsResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   /** The list carries no acquisitions; the detail view loads them via /acquisitions. */
   figs: z.array(ManualMinifig),
   degraded: DEGRADED,
@@ -74,6 +88,7 @@ export const routes = {
       set_number: Q.text(64),
       page: Q.number(),
       page_size: Q.number(),
+      ...KEYSET,
     }),
   },
   'GET /api/v2/minifigs/:figNumber/sets': {
@@ -86,7 +101,7 @@ export const routes = {
     access: 'login',
     conditional: true,
     response: ManualFigsResponse,
-    query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE }),
+    query: query({ accounts: Q.accounts, search: Q.text(), ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/minifigs/stats': {
     access: 'login',

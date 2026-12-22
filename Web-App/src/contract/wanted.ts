@@ -12,6 +12,8 @@ import {
   Q,
   PAGE,
   PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
   CALLERS,
 } from './base';
 import { CsvImportResult, DEGRADED, GenericResponse } from './shared';
@@ -69,6 +71,7 @@ export const WantedListResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
   item: z.array(WantedItem),
+  ...NEXT_CURSOR,
 });
 
 export const WantedItemReply = z.looseObject({
@@ -160,6 +163,7 @@ export const routes = {
       condition: z.enum(['N', 'U', 'n', 'u', '']),
       sort: Q.text(40),
       ...PAGE,
+      ...KEYSET,
     }),
   },
   'GET /api/v2/wanted/:setNumber/prices': { access: 'login', small: true, response: WantedItemPricesResponse },

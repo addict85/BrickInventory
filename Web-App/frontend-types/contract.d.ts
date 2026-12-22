@@ -742,6 +742,7 @@ export type FigsValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   figs: Array<{
     id: number | null;
@@ -984,6 +985,7 @@ export type GET_api_v2_minifigs = {
     set_added_at: string | null;
     [field: string]: unknown;
   }>;
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type GET_api_v2_minifigs_figNumber_sets = {
@@ -2105,6 +2107,7 @@ export type ManualFigsResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   figs: ManualMinifig[];
   degraded?: string[];
   [field: string]: unknown;
@@ -2433,6 +2436,7 @@ export type PartsValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   parts: Array<{
     id: number | null;
@@ -2609,6 +2613,7 @@ export type PnlResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   currency: string;
   totals: PnlTotals;
   sets: PnlSetRow[];
@@ -3432,6 +3437,7 @@ export type ValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  next_cursor?: string | null;
   /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
@@ -3625,6 +3631,7 @@ export type WantedListResponse = {
   page: number;
   page_size: number;
   item: WantedItem[];
+  next_cursor?: string | null;
   [field: string]: unknown;
 };
 export type WantedXmlResult = {

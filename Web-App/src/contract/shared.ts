@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AccountName, time, outdated, PERCENT_TEXT } from './base';
+import { AccountName, time, outdated, PERCENT_TEXT, NEXT_CURSOR } from './base';
 
 /** A set tile's numbers, computed by the server (tileValues): price shown, its source, P&L and market
  * value of the whole quantity. The same in /sets, the set detail and /finance/pnl, so both clients only
@@ -236,6 +236,7 @@ export const MinifigsResponse = z.looseObject({
   success: z.boolean(),
   total: z.number().int(),
   figs: z.array(Minifig),
+  ...NEXT_CURSOR,
 });
 
 /** `source` names the origin of the list; `error` why the source was disrupted. */
