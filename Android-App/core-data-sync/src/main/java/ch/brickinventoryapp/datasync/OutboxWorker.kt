@@ -73,7 +73,7 @@ internal class WorkManagerPlanner @Inject constructor(
 /**
  * A user's change goes out expedited from Android 12 on, falling back to normal work once the quota is used up.
  * Not below: there WorkManager runs expedited work as a foreground service, which this app does not have
- * (no FOREGROUND_SERVICE, INVARIANTEN.md „Keine Vordergrunddienste“).
+ * (no FOREGROUND_SERVICE, INVARIANTS.md “No foreground services”).
  */
 internal fun outboxRequest(userChange: Boolean, sdk: Int): OneTimeWorkRequest =
     OneTimeWorkRequestBuilder<OutboxWorker>()

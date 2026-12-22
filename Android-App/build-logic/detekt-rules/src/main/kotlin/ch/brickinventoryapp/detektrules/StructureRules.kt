@@ -135,8 +135,8 @@ public class RepositoryArea(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * A screen loads in its ViewModel, while someone observes the state (INVARIANTEN.md, „Bildschirme sind
- * zustandslos“): a LaunchedEffect that loads runs again after every recreation and is invisible to tests
+ * A screen loads in its ViewModel, while someone observes the state (INVARIANTS.md, “Screens are
+ * stateless”): a LaunchedEffect that loads runs again after every recreation and is invisible to tests
  * without Compose, and a dispatcher in a composable moves work the ViewModel owns into the UI.
  */
 public class LoadInComposable(config: Config = Config.empty) : Rule(config) {
@@ -332,7 +332,7 @@ public class SystemTime(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Every AlertDialog lies on windowSurface() (INVARIANTEN.md, „Abbrechen links, Hauptknopf rechts“): Material's
+ * Every AlertDialog lies on windowSurface() (INVARIANTS.md, “Cancel on the left, main button on the right”): Material's
  * default container is a tone darker than the page in the light theme and the dialog's edge disappears.
  */
 public class AlertDialogSurface(config: Config = Config.empty) : Rule(config) {
@@ -348,7 +348,7 @@ public class AlertDialogSurface(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * remember {} has no cleanup hook (INVARIANTEN.md, „Aufräumen“): an executor or ML Kit client made there leaks a
+ * remember {} has no cleanup hook (INVARIANTS.md, “Cleanup”): an executor or ML Kit client made there leaks a
  * thread or native memory on every visit unless a DisposableEffect in the same function releases that very value.
  */
 public class RememberedResource(config: Config = Config.empty) : Rule(config) {
