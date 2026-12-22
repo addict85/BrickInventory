@@ -15,6 +15,12 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Nächste Fassung
 
+- Leistung: Cursor-Blättern (`cursor`, `next_cursor`) auch für Minifiguren, Merkliste und
+  Finanzlisten; Katalog-Abgleich liest per Stream über csv-parse, schreibt Blöcke zu 5000 Zeilen
+  und tauscht die Tabelle per Umbenennen (Migration 0262); reine API-Lesezugriffe antworten
+  `private, no-cache` mit ETag und 304; Preisalarm-Lauf in einer Abfrage; `QUERY_BUDGET=1` nennt
+  die Anweisungen je Antwort in `X-Query-Count`. CI: Last mit 50 Nutzern, Lighthouse Desktop und
+  Handy für alle Hauptansichten, Laufzeitgrenze der Suite (15 Min.), nächtliche Mutationstests.
 - Sicherheit: Sitzungen und zweiter Faktor erreicht der Web-Prozess nur noch über
   Datenbankfunktionen (0171), Zeilenschutz mit `FORCE` (0172), getrennte Startsperren
   (`DB_ALLOW_*`), Anfragesignatur ab 2027-02-01, im Browser angelegte Tokens höchstens 30 Tage, Geräteschlüssel im Anmelde-
