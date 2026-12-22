@@ -617,6 +617,17 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+- **Abgeschaltete Schutzschichten nur bestätigt (Dezember 2026):** `COOKIE_SECURE=0`,
+  `HSTS_MAX_AGE=0`, `REQUEST_PROOF_REQUIRED_FROM=off`, `REQUIRE_SECOND_FACTOR=admins`,
+  `DB_SUPERUSER_ALLOWED=1`, eine entfernte Datenbank ohne `verify-full` und ein Datenschlüssel in
+  `data/` verweigern im Betrieb den Start, bis `PROTECTION_OFF_CONFIRMED` sie nennt
+  ([Schutz abschalten](#schutz-aus)). `APP_DELETION_STEP_UP_FROM` entfällt; `off` verweigert den Start.
+  Endgültiges Löschen verlangt immer den Step-up, auch der Einzeleintrag im Papierkorb und die App.
+- **Datenschlüssel als Docker-Secret (Dezember 2026):** `compose.yaml` hängt ihn als Secret
+  `data_key` ein. Vor `docker compose up -d` einmal `sh scripts/ops/check-image.sh` (oder
+  `sh scripts/ops/setup-secrets.sh`): Es trägt für ein bestehendes `./keys/data-key`
+  `DATA_KEY_SECRET_FILE` in `.env` ein ([Docker-Secret](#datenschluessel-secret)).
+
 <a id="startpasswort-ort"></a>
 - **Startpasswort neben dem Datenschlüssel (Dezember 2026):** Das Startpasswort des ersten
   Verwalters liegt in `keys/start-password/admin.txt` statt in `data/admin-startpasswort.txt`,
