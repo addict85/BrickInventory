@@ -1,5 +1,5 @@
 /**
- * UX review 24: a catalog card adds a set without first reading its detail. The plus in the card's corner
+ * A catalog card adds a set without first reading its detail. The plus in the card's corner
  * (mouse) and the key „+“ on the focused card (keyboard) open the detail with the cursor in the quantity;
  * „Hinzufügen“ there is the existing add flow. Closing returns the focus to the card.
  *

@@ -39,7 +39,7 @@
  *   R  .household-list again max-content max-content without wrapping the button
  *      → 390 px page font 200 % “view haushalt” (overflow 432 px);
  *      with patternCollection instead of patternHousehold the same check stayed green —
- *      the gap through which the finding of UI review 12 slipped.
+ *      a household is what makes the list wrap.
  * Counter-checks (04.11.2026, each alone; word break, canvas, select field):
  *   S  period buttons again in a 2×2 grid without nowrap, chart card with
  *      full padding → 320 px page font 200 % “finances” (word break

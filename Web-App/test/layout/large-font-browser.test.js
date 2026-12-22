@@ -8,7 +8,7 @@
  *      (sticks out over the tile: market row, date)
  *   B  white-space:nowrap removed from .snum, together with A (alone nothing
  *      breaks in one column) → red: “390 px, 200 %” (set number on two
- *      lines, in addition to the findings of A)
+ *      lines, in addition to what A turns red)
  *   C  (08.12.) the old two-row bar with names back (@container bar: flex 0 0 33.333 %, no icons)
  *      → red: “390 px, 200 %” and “320 px, 200 %” (bar in two rows)
  *   F  (08.12.) i18n.js without aria-label on the tabs → red: “390 px, 200 %” and “320 px, 200 %”

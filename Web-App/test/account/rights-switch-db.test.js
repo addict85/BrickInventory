@@ -7,7 +7,7 @@
  *   B  rememberAdminAction() before deleting removed → red: log without
  *      “a change of rights and a deletion end the target's session”
  *
- * The target is an admin: since round 29 revocation and deletion are announced and
+ * The target is an admin: revocation and deletion are announced and
  * take effect in the cleanup run (src/account/admin/adminActions.ts); the test executes it.
  *
  * Prerequisite: test DB (contents are touched!) via TEST_DATABASE_URL.

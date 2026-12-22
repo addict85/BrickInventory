@@ -15,7 +15,7 @@
  *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (the body; a login is enough, docs/SICHERHEIT.md)
  *   G  (01.12.2026) the appoint button back next to the chip → red: “default chip without X,
  *      „Zum Administrator machen“ …” (not in the menu)
- * Since 02.12.2026 revoking moved from the chip's X into the menu (UX review 6, W11); A–C and F
+ * Since 02.12.2026 revoking moved from the chip's X into the menu; A–C and F
  * now refer to that menu entry:
  *   H  the revoke entry labelled 'users.action.make_admin' again → red: “„Administratorrechte
  *      entziehen“ in the menu …” (the wording)

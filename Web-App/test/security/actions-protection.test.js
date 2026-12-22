@@ -5,8 +5,8 @@
  * are not reachable via data-click. Real buttons from templates and from
  * index.html keep working. Checked on the real bundle in jsdom.
  *
- * Counter-checks (measured 01.11.2026, each alone, bundle rebuilt; names
- * in English since phase 2b round 5: `GEFAEHRLICH`→`DANGEROUS`, `NUR`→`ONLY`):
+ * Counter-checks (measured 01.11.2026, each alone, bundle rebuilt; the names
+ * were German then: `GEFAEHRLICH`→`DANGEROUS`, `NUR`→`ONLY`):
  *   A  DANGEROUS check removed in handle() → red: “injected button
  *      opens the password dialog"
  *   B  mouseenter back in DELEGATED → red: “injected markup triggers no dangerous action”

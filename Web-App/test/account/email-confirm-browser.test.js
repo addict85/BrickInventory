@@ -11,7 +11,7 @@
  *   C  the button sends `token: null` → red: both subcases
  *      (“timeout: application” and “success message …”)
  *
- * Before the button the page names the link's account (security review 14, H1).
+ * Before the button the page names the link's account.
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   D  showConfirmationTarget() without preview (text from the profile as before)
  *      → red: both subcases (“timeout: own account named” and

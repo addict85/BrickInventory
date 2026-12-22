@@ -17,7 +17,7 @@
  *      the same check (the start only fails at the database, without a reason)
  *   G  the message on APP_BASE_URL deleted in server.ts → red: “without
  *      APP_BASE_URL in production …” (with the exception no message)
- * Counter-checks H4 (measured 04.11.2026, each on its own):
+ * Counter-checks of the base address (measured 04.11.2026, each on its own):
  *   H  the branch on APP_BASE_URL removed in startBans() → red: “without
  *      APP_BASE_URL in production …” (code instead of 1: database error)
  *   I  APP_BASE_URL_MISSING_OK not evaluated → red: the same check (refused

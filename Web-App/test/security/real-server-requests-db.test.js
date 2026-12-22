@@ -1,13 +1,14 @@
 /**
- * Findings of the second security review on the real server (dist/server.js).
+ * Requests against the real server (dist/server.js): no caching of API and login paths, broken JSON
+ * and too large IDs answered as plain client errors.
  *
  * Counter-checks (measured 01.11.2026):
- *   N1  `Cache-Control: no-store` deleted in the /api preamble of server.ts →
+ *   A   `Cache-Control: no-store` deleted in the /api preamble of server.ts →
  *       red: “API and login paths …” (/api/v2/vouchers without header); the
  *       static file stays green, it has its own.
- *   H4  in asUploadError() the mapping of entity.parse.failed deleted →
+ *   B   in asUploadError() the mapping of entity.parse.failed deleted →
  *       red: “broken JSON …” (response names „Expected double-quoted property name … at position 18")
- *   H2  router.param() switched off in contractRouter() → red: “too large IDs …”
+ *   C   router.param() switched off in contractRouter() → red: “too large IDs …”
  *       (path cases 400 value_invalid from the second line); the check of
  *       body and query in server.ts switched off → red (body cases); both
  *       and the mapping of 22003 gone → 500. Only 22003 gone → „PostgreSQL

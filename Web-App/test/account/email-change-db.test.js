@@ -15,7 +15,7 @@
  *
  * Counter-checks for account enumeration (measured 03.11.2026):
  *   F  accountThrottled() removed in PUT /profile → red: “availability checks are throttled”
- * Counter-check round 17 (measured 05.11.2026):
+ * Counter-check (measured 05.11.2026):
  *   H  the pre-check of a taken address (`failDomain('invalid', 'email_taken')` before adoptEmailNew) rebuilt →
  *      red: “a taken address answers like a free one”
  *

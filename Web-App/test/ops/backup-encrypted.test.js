@@ -22,7 +22,7 @@
  *   H  in backup.sh the removal of $PART in the trap deleted → red: “a dump without an end marker leaves nothing at the target”
  *   I  in restore.sh the pre-pass against backslash lines deleted → red:
  *      “restore.sh rejects psql commands in the dump”
- * Counter-checks (round 13, H4; measured 04.11.2026, each alone):
+ * Counter-checks (measured 04.11.2026, each alone):
  *   J  in backup.sh `|| echo $? > "$WORK/tar"` deleted → red: “a tar error
  *      aborts …” (exit 0, archive at the target)
  *   K  in backup.sh the check UNREADABLE deleted → red: “an unreadable file

@@ -1,7 +1,7 @@
 /**
  * Low height (200 % zoom = 640 × 450): the header gives way when scrolling
  * down and comes back when scrolling up, the bottom bar stays
- * narrow (since round 27 the name next to the symbol, below 600 px only symbols),
+ * narrow (the name next to the symbol, below 600 px only symbols),
  * and the dismissed Rebrickable banner stays away even in a new session.
  *
  * Counter-checks (measured on 03.11.2026):

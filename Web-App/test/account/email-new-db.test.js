@@ -1,8 +1,7 @@
 /**
- * A new e-mail address only applies after the link to it (security review
- * round 12, N1). Until then the old one stays, and the new one occupies nothing: its
+ * A new e-mail address only applies after the link to it. Until then the old one stays, and the new one occupies nothing: its
  * owner can register with it, and forgot-password finds no account via
- * an unconfirmed address. Since round 13 (N1) a … also creates
+ * an unconfirmed address. A … also creates
  *
  * Counter-checks (measured 04.11.2026, each alone):
  *   A  PUT /profile writes the address to users.email immediately again → red:

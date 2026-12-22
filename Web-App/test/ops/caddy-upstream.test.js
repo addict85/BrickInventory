@@ -11,7 +11,7 @@
  *      “compose leaves the check to Caddy …” (compose refuses without the value)
  *   H  (14.11.2026) the prefix check deleted → red: “a network that is too wide does not start (like TRUST_PROXY: IPv4 from /16, IPv6 from /64)” (0.0.0.0/0: Caddy starts)
  *   I  (14.11.2026) min=8 instead of 16 → red: the same (192.168.0.0/15 starts)
- *   J  (14.11.2026, round 24) eng=16 instead of 29 → red: “a network spanning more than eight addresses only with PROXY_NETWORK_CONFIRMED=1” (172.18.0.0/16 starts without confirmation)
+ *   J  (14.11.2026) eng=16 instead of 29 → red: “a network spanning more than eight addresses only with PROXY_NETWORK_CONFIRMED=1” (172.18.0.0/16 starts without confirmation)
  *   L  (10.12.2026) BRICK_HOST in compose.yaml back to `:?` → red: “compose leaves BRICK_HOST to Caddy …”
  *      (compose refuses without the value)
  *   M  (10.12.2026) the BRICK_HOST check in the startup script deleted → red: “without BRICK_HOST Caddy

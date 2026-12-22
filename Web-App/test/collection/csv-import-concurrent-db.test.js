@@ -12,7 +12,7 @@
  * process memory would only protect the manual path against itself, and only in ONE
  * process.
  *
- * Before an earlier round one of the two runs then failed at CREATE with
+ * Without that, one of the two runs failed at CREATE with
  * “duplicate key value violates unique constraint pg_type_typname_nsp_index" —
  * an error that reveals nothing about the cause. In csvSync.run() that aborts
  * the whole pass, the daily marker stays unset.
