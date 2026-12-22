@@ -2,11 +2,12 @@
 import { categoryName, colorName, t, tRaw } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, setHtml, emptyState, reportHits, resetButton } from '../generic/dom.js';
+import { G, setHtml, reportHits, resetButton } from '../generic/dom.js';
 import { scopeQuery } from './account-filter.js';
 import { manualParts } from './manual-items.js';
 import { gallerySets } from '../core/state.js';
 import { viewState } from '../core/view-state.js';
+import { frameEmpty } from './view-frame.js';
 
 const partsFilterState = viewState(() => ({
   /** @type {import('../../../frontend-types/contract').PartsFilterColor[]} */
@@ -170,19 +171,19 @@ export function reconcilePartsEmpty(manualEmpty) {
   G('tab-parts')?.classList.toggle('collection-empty', !filtered);
   // As in all lists: "no … yet" without a filter, otherwise "no hits".
   if (filtered) reportHits(q ? tRaw('common.no_hits', { query: q }) : tRaw('parts.no_filter_match'));
-  setHtml(
+  frameEmpty(
     main,
     filtered
-      ? emptyState({
+      ? {
           ico: 'search',
           title: q ? tRaw('common.no_hits', { query: q }) : tRaw('parts.no_filter_match'),
           button: resetButton('parts'),
-        })
-      : emptyState({
+        }
+      : {
           ico: 'part',
           title: tRaw('parts.empty'),
           text: tRaw(gallerySets.length ? 'parts.hint_import' : 'parts.none_manual_hint'),
           button: { text: tRaw('parts.add_title'), click: 'openCapture', arg: 'part' },
-        }),
+        },
   );
 }

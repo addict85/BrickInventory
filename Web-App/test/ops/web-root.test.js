@@ -9,6 +9,10 @@
  *   C  `!isProduct(rel)` dropped from that loop → red: “index.html was removed” (chunk and .br likewise)
  *   D  (20.12.2026) PRECACHE_REL missing from isProduct() → red: “js/precache.json was removed” (every
  *      sync without a new bundle took the service worker's chunk list away)
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   E  `rel === 'styles.css'` dropped from isProduct() → red: “styles.css was removed” (the sync wrote the
+ *      whole source over the login page's share of it); likewise the locales/<lang>.js and css/ rules
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,7 +28,7 @@ test('syncStatic copies public/ once and keeps built files', t => {
   t.after(() => fs.rmSync(target, { recursive: true, force: true }));
 
   assert.ok(syncStatic(target) > 10, 'the first run copies the sources');
-  for (const rel of ['styles.css', 'js/theme-boot.js', 'locales/de.js', 'assets/set-placeholder.svg'])
+  for (const rel of ['tokens.css', 'js/theme-boot.js', 'locales/admin/de.js', 'assets/set-placeholder.svg'])
     assert.ok(
       fs.readFileSync(path.join(target, rel)).equals(fs.readFileSync(path.join(ROOT, 'public', rel))),
       `${rel} is no copy of its source`,
@@ -32,7 +36,18 @@ test('syncStatic copies public/ once and keeps built files', t => {
 
   assert.equal(syncStatic(target), 0, 'a second run copies nothing');
 
-  const built = ['index.html', 'js/app.bundle.js', 'js/chunks/admin-ABC123.js', 'js/precache.json', 'styles.css.br'];
+  // Pages, bundles and what the build splits out of a source (styles, the delivered dictionaries).
+  const built = [
+    'index.html',
+    'js/app.bundle.js',
+    'js/chunks/admin-ABC123.js',
+    'js/precache.json',
+    'styles.css.br',
+    'styles.css',
+    'mobile.css',
+    'css/app.css',
+    'locales/de.js',
+  ];
   for (const rel of built) {
     fs.mkdirSync(path.dirname(path.join(target, rel)), { recursive: true });
     fs.writeFileSync(path.join(target, rel), 'built');

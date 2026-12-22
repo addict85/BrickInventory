@@ -511,16 +511,18 @@ function checkNoInlineStyle() {
   }
 }
 
-/** @param {string[]} args */
+/** @param {string[]} args @param {string | { contents: string }} [entry] a file under public/, or source text read
+ * from public/js */
 function esbuild(args, entry = ENTRY) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
+  const text = typeof entry === 'string' ? null : entry.contents;
   execFileSync(
     cmd,
     [
       ...prefix,
-      path.join(PUBLIC, entry),
+      ...(text === null ? [path.join(PUBLIC, /** @type {string} */ (entry))] : ['--sourcefile=jsdom-entry.js']),
       '--bundle',
       '--charset=utf8',
       '--loader:.html=text',
@@ -528,9 +530,53 @@ function esbuild(args, entry = ENTRY) {
       ...args,
     ],
     {
-      stdio: ['ignore', 'ignore', 'inherit'],
+      stdio: [text === null ? 'ignore' : 'pipe', 'ignore', 'inherit'],
+      ...(text === null ? {} : { input: text, cwd: path.join(PUBLIC, 'js') }),
     },
   );
+}
+
+/**
+ * The modules the app's page held from the start before they came on demand: in jsdom (TEST_BUNDLE) they
+ * load with main.js, their dialogs mounted, so a test meets the page it always met. The rare parts (admin,
+ * setup, vouchers …) still load through import(); the browser tests drive the delivered, lazy bundle.
+ */
+const JSDOM_EAGER = [
+  'app-entry.js',
+  'gallery-entry.js',
+  'parts-entry.js',
+  'minifigs-entry.js',
+  'wanted-entry.js',
+  'views/gallery/set-detail.js',
+  'views/parts/set-parts.js',
+  'views/parts/manual-detail.js',
+  'views/finances/finances.js',
+  'views/catalog/catalog.js',
+  'views/catalog/catalog-detail.js',
+  'views/partslist/build-list.js',
+  'views/profile/settings.js',
+  'views/more/markup.js',
+];
+/** Dialogs that otherwise mount with their first opening, relative to views/. */
+const JSDOM_DIALOGS = [
+  'gallery/add-set.html',
+  'parts/add-part.html',
+  'minifigs/add-fig.html',
+  'gallery/csv-preview.html',
+  'wanted/wanted-take.html',
+  'shell/pdf-viewer.html',
+];
+
+/** The source of TEST_BUNDLE's entry, read from public/js; `extra` follows it (test/helpers/bundle.js). */
+function jsdomEntry(extra = '') {
+  return [
+    `import './${path.basename(ENTRY)}';`,
+    ...JSDOM_EAGER.map(m => `import './${m}';`),
+    `import { mountView } from './generic/templates.js';`,
+    ...JSDOM_DIALOGS.map((t, i) => `import dialog${i} from '../../views/${t}';`),
+    ...JSDOM_DIALOGS.map((_, i) => `mountView(dialog${i});`),
+    extra,
+  ].join('\n');
 }
 
 /** Stylesheets and the scripts the page loads outside the bundle; minified in the web root for the image only. */
@@ -572,11 +618,14 @@ function minifyStatic(dir = WEB) {
  *   coverage measurement (test-run.js --coverage).
  */
 function buildBundle(outAbs, opt = {}) {
-  esbuild([
-    '--format=iife',
-    ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
-    `--outfile=${outAbs}`,
-  ]);
+  esbuild(
+    [
+      '--format=iife',
+      ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
+      `--outfile=${outAbs}`,
+    ],
+    { contents: jsdomEntry() },
+  );
 }
 
 /**
@@ -875,6 +924,7 @@ module.exports = {
   buildDelivery,
   startupFiles,
   splitLocales,
+  jsdomEntry,
   styleSplit,
   writeStyles,
   assemblePage,

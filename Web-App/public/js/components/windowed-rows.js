@@ -320,19 +320,26 @@ function inView(w) {
   if (!active(w)) return entriesInBand(drawn(w), visibleBand(w.container));
   const origin = originOf(w);
   const { lo, hi } = visibleBand(w.container);
-  const top = rowAt(w, Math.max(0, lo - origin));
+  const top = rowAt(w, Math.max(0, Math.max(lo, coveredTop()) - origin));
   const bottom = rowAt(w, Math.max(0, hi - origin - 1));
   const last = Math.min(w.count, /** @type {number} */ (w.rowStart[Math.min(rowCount(w), bottom + 1)])) - 1;
   return [/** @type {number} */ (w.rowStart[top]) ?? 0, Math.max(0, last)];
 }
 
-/** Scrolls the page so entry i stands at the top of the band, below the sticky header. @param {Win} w @param {number} i */
+/** Where the sticky header and a bar below it end: what lies above is covered, not in view. */
+function coveredTop() {
+  let y = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const nav = document.querySelector('nav')?.getBoundingClientRect();
+  if (nav && nav.top <= y + 1 && nav.top < window.innerHeight / 2) y = Math.max(y, nav.bottom);
+  return Math.max(0, y);
+}
+
+/** Scrolls the page so entry i stands at the top of the band, below the sticky header and bar. @param {Win} w @param {number} i */
 function scrollToEntry(w, i) {
   const index = Math.max(0, Math.min(w.count - 1, i));
-  const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
   const el = active(w) ? null : w.container.querySelector(`[data-win="${index}"]`);
   const top = el ? el.getBoundingClientRect().top : originOf(w) + offset(w, rowFrom(w, index));
-  window.scrollTo({ top: top + window.scrollY - header, behavior: 'instant' });
+  window.scrollTo({ top: top + window.scrollY - coveredTop(), behavior: 'instant' });
   if (active(w)) update(w);
 }
 

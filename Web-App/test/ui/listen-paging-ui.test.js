@@ -26,6 +26,12 @@
  *   L  partSearch() in i18n.js returns q unchanged → red: “parts list: search loads both lists …”
  *      ('Stein 2 x 4 Fliese' instead of 'brick 2 x 4 tile')
  *   M  manualQuery() without partSearch() → red: same place (the manual list searched 'Stein …')
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   N  partsParams() back to `page`/`page_size` → red: “parts list: pages after the cursor …”
+ *   O  loadPartsPage() without `partsState.cursor = d.next_cursor` → red: “parts list: a color group runs …”
+ *      (the second page never asked)
+ *   P  figParams() back to `page` → red: “minifigures: source and page size …” and “… follow-up page …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -222,7 +228,7 @@ test('gallery: shows what the server delivers without filtering or sorting itsel
   }
 });
 
-test('parts list: pages with page_size, images as preview via the proxy', async () => {
+test('parts list: pages after the cursor with page_size, images as preview via the proxy', async () => {
   const { w, d, waitFor, calls } = await openUi({
     '/v2/parts': { success: true, parts: [part('3001', 'Stein 2 x 4')], total: 1, page: 1, page_size: 100 },
   });
@@ -230,7 +236,8 @@ test('parts list: pages with page_size, images as preview via the proxy', async 
     await switchTab(w, 'parts');
     assert.ok(await waitFor(() => d.querySelector('#parts-main .part-card img')));
     const [p] = callsTo(calls, '/v2/parts');
-    assert.equal(p.get('page'), '1');
+    assert.equal(p.get('cursor'), '', 'the first page opens the cursor');
+    assert.equal(p.get('page'), null);
     assert.equal(p.get('page_size'), '100');
     assert.equal(p.get('with_sets'), null);
     const src = d.querySelector('#parts-main .part-card img').getAttribute('src');
@@ -245,15 +252,15 @@ test('parts list: a color group runs across the page boundary', async () => {
   const page1 = [...Array.from({ length: 99 }, (_, i) => part(`a${i}`, `Blau ${i}`, 'Blue')), part('r1', 'Rot 1')];
   const { w, d, waitFor } = await openUi({
     '/v2/parts': (/** @type {string} */ url) =>
-      query(url).get('page') === '2'
+      query(url).get('cursor') === 'c2'
         ? {
             success: true,
             parts: [part('r2', 'Rot 2'), part('g1', 'Grün 1', 'Green')],
             total: 102,
-            page: 2,
             page_size: 100,
+            next_cursor: null,
           }
-        : { success: true, parts: page1, total: 102, page: 1, page_size: 100 },
+        : { success: true, parts: page1, total: 102, page_size: 100, next_cursor: 'c2' },
   });
   try {
     await switchTab(w, 'parts');
@@ -334,7 +341,8 @@ test('minifigures: source and page size go to the server, the search reloads', a
     assert.ok(await waitFor(() => callsTo(calls, '/v2/minifigs').length >= 1));
     const [p] = callsTo(calls, '/v2/minifigs');
     assert.equal(p.get('source'), 'set');
-    assert.equal(p.get('page'), '1');
+    assert.equal(p.get('cursor'), '');
+    assert.equal(p.get('page'), null);
     assert.equal(p.get('page_size'), '60');
     const n = callsTo(calls, '/v2/minifigs').length;
     d.getElementById('fig-search').value = 'luke';
@@ -352,9 +360,9 @@ test('minifigures: the follow-up page is appended, not rebuilt', async () => {
   const first = Array.from({ length: 60 }, (_, i) => fig(`sw${1000 + i}`, `Figur ${i}`));
   const { w, d, waitFor } = await openUi({
     '/v2/minifigs': (/** @type {string} */ url) =>
-      query(url).get('page') === '2'
-        ? { success: true, figs: [fig('sw9999', 'Folge-Figur')], total: 61 }
-        : { success: true, figs: first, total: 61 },
+      query(url).get('cursor') === 'f2'
+        ? { success: true, figs: [fig('sw9999', 'Folge-Figur')], total: 61, next_cursor: null }
+        : { success: true, figs: first, total: 61, next_cursor: 'f2' },
   });
   try {
     await switchTab(w, 'minifigs');

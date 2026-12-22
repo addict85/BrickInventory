@@ -14,9 +14,28 @@ seinen Chunks. Nur `dist/public/` liefert der Server aus (`WEB_DIR`). Ausserhalb
 nur `theme-boot.js`, die Kern-Wörterbücher `locales/<sprache>.js`, `pdfjs-boot.js` und
 `logviewer.js`.
 
+<a id="anmeldeseite"></a>
+**Anmeldeseite und App.** `main.js` ist nur noch der Einstieg der Anmeldung (Anmeldung, Passkey,
+Pflicht-Zweitfaktor, Verteiler). Die App selbst (Shell, Navigation, Router, gemeinsame Bausteine) ist
+der Teil `app` (`app-entry.js`); `session.js` springt nach der Anmeldung zum Ziel `showApp`, und
+`targets.js` lädt den Teil eines Ziels selbst nach. Jede Ansicht ist ein eigener Teil mit Markup und
+Code (`gallery-entry.js`, `parts-entry.js` …, oder ihr Modul direkt): ihr Modul setzt seine Vorlage
+mit `mountView()` (`generic/templates.js`) an die Stelle des leeren Platzhalters in `index.html`, bevor
+es sich daran bindet; Erfassungsdialoge, Vorschau, PDF-Betrachter und Übernahme erst beim ersten
+Öffnen (`registerCapture` in `components/components.js`). Wer nach dem Einhängen etwas füllen muss
+(Konto- und Lagerortwahl, Filter aus der Adresse, Kontoabschnitt), hört auf `templateMounted`. Nach
+der Anmeldung verlässt das Anmeldeformular die Seite (`parkLoginScreen`) und kommt bei Sitzungsende
+zurück. Die Gastseite bindet dieselben Vorlagen über `guest-app.js` ein. jsdom bekommt mit
+`TEST_BUNDLE` die früher statischen Ansichten gleich mit (`jsdomEntry` in `scripts/build-frontend.js`);
+das Nachladen selbst prüfen die Browser-Tests am ausgelieferten Bündel.
+
 <a id="woerterbuecher"></a>
 **Wörterbücher.** `public/locales/<sprache>.js` (klassisches Skript, `window.I18N_XX`) lädt die
-Seite blockierend, nur in der aktiven Sprache. Texte selten geöffneter Teile stehen je Bereich und
+Seite blockierend, nur in der aktiven Sprache. Ausgeliefert wird davon nur, was die abgemeldeten
+Seiten brauchen: `splitLocales()` im Build nimmt die Schlüssel aus Code und Markup der Einstiege
+`main.js` und `share-main.js` (auch `präfix.${…}`) und legt den Rest als Chunk mit Inhaltshash ab
+(`js/chunks/locale-<sprache>-<hash>.js`); `window.I18N_XX_REST` nennt ihn, und App wie Gastansicht
+laden ihn als Bereich `app` (`restOfLanguage` in `i18n.js`). Die Quelle bleibt eine Datei je Sprache. Texte selten geöffneter Teile stehen je Bereich und
 Sprache in `public/locales/<bereich>/<sprache>.js` (Modul, `export default { … }`; heute `admin`,
 `setup`, `vouchers`): esbuild macht aus jeder Datei einen eigenen Chunk, und `main.js` lädt die
 Texte eines Teils vor seinen Modulen (`withTexts`, `loadAreaTexts` in `i18n.js`); ein
@@ -36,8 +55,8 @@ je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`)
 `views/shell/`. Eine Vorlage, die nichts einbindet, bricht den Build ab.
 
 Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
-`scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`, `guest-app.js`) und die klassischen Skripte.
+`scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`, die Teile
+`*-entry.js` wie `app-entry.js` und `admin-entry.js`, `share-main.js`, `guest-app.js`) und die klassischen Skripte.
 
 | Schicht | Verzeichnis | Regel |
 |---|---|---|
@@ -81,9 +100,23 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
   eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
   `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
   `.html`-Imports.
+- **Stylesheets:** `styles.css` und `mobile.css` bleiben je eine Quelldatei. `scripts/split-styles.js`
+  teilt sie im Build nach Selektoren: was die Anmeldeseite brauchen kann, bleibt in `styles.css` und
+  `mobile.css`; was nur ein Teil nennt, kommt nach `css/<teil>.css`, der Rest nach `css/app.css`
+  (alle minifiziert). Die Links stehen in `<template class="part-styles">`; `core/part-styles.js`
+  setzt den eines Teils beim Laden vor das Template, also vor die Themes, und solange er lädt,
+  bleibt die Ansicht verborgen. Die Gastseite bindet alle direkt ein.
+- **Rahmen einer Ansicht:** Den Kopf (Pfad, Titel mit Icon, Untertitel) beschreibt die Vorlage mit
+  `data-page-head data-title=… data-sub=…`; `generic/page-head.js` zeichnet ihn beim Einhängen, und
+  `pageTitle()` gibt den Titel für Kopfzeile, Fenstertitel und Handy-Leiste. Laden, leer und Fehler
+  zeigt jede Ansicht über `components/view-frame.js` (`frameLoading`, `frameEmpty`, `frameFailed`).
+- **Listen:** Seiten nach dem Cursor des Servers (`cursor`, `next_cursor`; der Gast nach Nummer),
+  gezeichnet über `components/windowed-rows.js` mit höchstens 300 Einträgen; `list-position.js`
+  zeigt «120–180 von 20'000».
 - **Grössenbudget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) baut in ein
-  temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript,
-  grösstem Chunk, Gastseite, Stylesheets und grösstem Wörterbuch mit
+  temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript, allem
+  JavaScript der Anmeldeseite (höchstens 50 KB), grösstem Chunk, Wörterbuch-Rest, Gastseite,
+  Stylesheets der Anmeldeseite (höchstens 25 KB) und grösstem Wörterbuch mit
   `scripts/checks/bundle-budget.json`.
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
