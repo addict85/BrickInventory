@@ -128,7 +128,8 @@ code, write `git diff -- <code files>` below the two fields, revert the code.
   narrow the selection.
 - `node tools/counterchecks/check.js --base <ref>` is the rule for pull requests: every test file
   new or changed since `<ref>` has at least one patch (a change only to comment lines
-  does not count), every patch has `Breaks:` and `Red:`, still applies to the tree, and its letter
+  does not count, nor does a file that only comes from a test file split or renamed in the same
+  diff; its patch folder moves along), every patch has `Breaks:` and `Red:`, still applies to the tree, and its letter
   is in the test header; no patch outlives its test file.
 - `node tools/counterchecks/stale-heads.js` finds test headers that name code that no longer exists,
   or a “change” from `X` to `X`. Names from libraries are listed in

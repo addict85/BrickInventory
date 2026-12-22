@@ -11,6 +11,7 @@ const { spawn } = require('node:child_process');
 const GROUPS = {
   lint: [
     'check-counter-checks.js',
+    'check-test-names.js',
     'check-facade-width.js',
     'check-bundle-size.js',
     'check-security-doc.js',

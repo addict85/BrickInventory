@@ -12,14 +12,14 @@
  *   B  plRenderTable() back with “Keine Teile gefunden” → red: “empty
  *      result” (no reason named)
  *   C  reset back to class="btn bd" → red: “setup: labels, reset not red”
- *   E  (05.11.2026, UI review 17 M14) color group again without colorName() →
+ *   E  (05.11.2026) color group again without colorName() →
  *      red: “color groups in German, summary names the kinds” (“Red”)
  *   F  (12.11.2026) in plGenerate the typed number not taken over → red: “setup: labels, reset not red”
  *      (error at the field instead of list)
- *   H  (14.11.2026, UX review 24 N11) in plRenderSets `btn-pl-gen` not
+ *   H  (14.11.2026) in plRenderSets `btn-pl-gen` not
  *      hidden → red: “adding computes immediately, without a second step; "recompute" only with a set” (visible without content);
  *      empty state without textKey → red: same place (does not say what to do)
- *   G  (12.11.2026, UX review 19 M6) in plAddSet `await plGenerate()`
+ *   G  (12.11.2026) in plAddSet `await plGenerate()`
  *      removed → red: “adding computes immediately, without a second step; "recompute" only with a set” and every check via
  *      create() (no list without a second step); in plRemoveSet the
  *      recomputation removed → red: “removing recomputes”

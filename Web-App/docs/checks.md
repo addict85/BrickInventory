@@ -53,6 +53,7 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-licenses.js` | `npm run lint` | every delivered npm package (production dependencies, `license` from `node_modules`) and every file under `public/vendor` is under a licence of the allow list in `licenses.json`, compatible with AGPL-3.0-or-later; the build writes the same list for the dialog “Open-source licences” | a production package under GPL-2.0-only → lint red (`test/ops/check-licenses.test.js`) |
 | `scripts/checks/check-system-frames.js` | `npm run lint` | every call of `asSystem`, `inSystemContext` and `inSystemFrame` (row security lifted) is listed with a reason in `scripts/checks/system-frames.json` | a new `asSystem(db, '…', accounts.foo)` without an entry → lint red |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | every counter-check in a test header names an existing test | `→ red: “a test that does not exist”` |
+| `scripts/checks/check-test-names.js` | `npm run lint` | test files are named after what they check: no name and no header names a review round, wave, block or finding number; domain words such as bcrypt "rounds" stay allowed | `test/ui/ux-wave2-browser.test.js` or "UX review 30 (N4)" in the test header |
 | `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | counter-checks as patches under `test-counterchecks/`: new and changed tests have one, every patch applies and turns its test red (procedure in `CONTRIBUTING.md`) | a changed test without `test-counterchecks/<path>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | the interface reads no deprecated contract field | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | a facade (`area.ts`) has at most 30 services, without an exception list; a wider area splits into sub-areas | five more services in `src/account/login/area.ts` |
@@ -98,6 +99,7 @@ dependency-cruiser. None could be replaced without loss:
 | `check-compat.js` | compares `compat.json` with the version in `package.json` and the markers in the whole tree |
 | `check-contrast.js` | computes contrast ratios from the colour tokens |
 | `check-counter-checks.js` | checks that test names in the test header exist as tests (across files) |
+| `check-test-names.js` | reads file names and test headers; Biome sees neither file names nor the text of comments |
 | `check-deprecated.js` | knows the contract fields marked as deprecated; tsc does not report `@deprecated` as an error |
 | `check-facade-width.js` | counts services per `area.ts` (also in sub-areas) against the fixed limit; Grit does not count |
 | `check-licenses.js` | reads the licence fields of all delivered packages; Biome and knip know no licences |

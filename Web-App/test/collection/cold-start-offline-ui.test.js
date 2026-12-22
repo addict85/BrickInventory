@@ -1,5 +1,5 @@
 /**
- * Cold start without server (UI review 17, flows M18), real bundle in
+ * Cold start without server, real bundle in
  * jsdom: if /api does not answer, after at most eight seconds “server
  * not reachable” appears with a button “try again”. When the server is
  * back, the button catches up on the start immediately, and the hint disappears.

@@ -1,7 +1,7 @@
 /**
  * The login's brakes answer alike for an account with a second factor, one without, and an unknown
  * name, and they do not link a username to its address: whoever pushes one name to a limit learns
- * nothing about which names exist or belong together (security review 4, W1 and W2).
+ * nothing about which names exist or belong together.
  *
  * Counter-checks (measured 01.12.2026, each on its own):
  *   A  in checkCredentials() the daily limit again answered with refusal('too_many',

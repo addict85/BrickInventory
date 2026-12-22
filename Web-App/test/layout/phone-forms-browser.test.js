@@ -6,7 +6,7 @@
  *   A  the rule `.capture-grid > .fg:has(> .price-with-currency)` removed in mobile.css
  *      → red: “add set: purchase price placeholder fully visible” („Platzhalter braucht 65 px,
  *      das Feld hat 58 px“)
- *   B  (14.11.2026, round 24: filters behind the button) the rule
+ *   B  (14.11.2026, filters behind the button) the rule
  *      `#tab-catalog .filter-bar.open > :is(#cat-year-from, #cat-year-to)` removed in mobile.css
  *      → red: “catalog: filters in four rows, nothing cut off” („stehen in 5 Zeilen“)
  *   C  in styles.css the arrow rules of the section bar (`.settings-nav[data-more*="r"]::after`)

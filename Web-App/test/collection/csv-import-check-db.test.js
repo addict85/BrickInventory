@@ -1,5 +1,5 @@
 /**
- * The set CSV import is honest about errors (UI review 17, M2): an
+ * The set CSV import is honest about errors: an
  * invalid quantity is not silently “repaired”, a line without a set number
  * not silently skipped, every result names its line, a set unknown to the catalog
  * counts as a warning, and before taking over the check says

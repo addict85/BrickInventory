@@ -2,7 +2,7 @@
  * E-mail verification against a REAL database.
  *
  * ── Counter-checks (measured 04.11.2026, each alone) ────────────────────────
- * Since round 13 a registration carries address and link in new_email*.
+ * A registration carries address and link in new_email*.
  *   A  in adoptEmailNew() `AND new_email_until > NOW()` deleted → red:
  *      “expired token is rejected …”
  *   B  adoptEmailNew() without `registration_pending = false` → red: “valid

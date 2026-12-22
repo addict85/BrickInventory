@@ -1,6 +1,5 @@
 /**
- * bcrypt computes in worker threads (src/account/credentials/bcryptPool.ts, security review
- * round 13, H1): the main thread stays responsive during the checks, an
+ * bcrypt computes in worker threads (src/account/credentials/bcryptPool.ts): the main thread stays responsive during the checks, an
  * idle worker does not keep the process alive, and without a worker file
  * the main thread computes as before.
  *

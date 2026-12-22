@@ -3,7 +3,7 @@
  *
  * Counter-check (performed): strictBool() in one of the two endpoints replaced again
  * by `is_admin ? 1 : 0` → the corresponding substep turns red.
- * The target is an administrator: since round 29 the revocation is announced (24 h), so
+ * The target is an administrator: the revocation is announced (24 h), so
  * the announcement is checked instead of the column.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL. Without DB: skip.

@@ -1,7 +1,7 @@
 /**
  * The owner's notices on a refused login (unlock link above the daily limit, lock hint at the fifth
  * failure) cost queries only an existing account runs. The answer must not wait for them, or its time
- * tells an account from an unknown name (security review 5, W1). Their queries are slowed here by
+ * tells an account from an unknown name. Their queries are slowed here by
  * 1.5 s: the existing account's answer may not take half of that longer than the unknown name's. The
  * wide margin keeps a loaded machine (a few hundred ms of jitter) from looking like an awaited notice.
  *

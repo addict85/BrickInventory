@@ -1,6 +1,5 @@
 /**
- * 320 px and 200 % base font of the page (html font-size, as the
- * UI check measured): media queries do not see this enlargement, the
+ * 320 px and 200 % base font of the page (html font-size): media queries do not see this enlargement, the
  * container queries of the bar and the content do (@serial: Chrome).
  *
  * Counter-checks (measured 03.11.2026, each on its own):

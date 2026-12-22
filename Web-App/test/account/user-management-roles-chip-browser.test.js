@@ -1,11 +1,11 @@
 /**
  * Role chip of the account management in the real browser: at 320 px (also with 200 % font)
  * the chip „Administrator“ stays inside the card and the page does not scroll sideways.
- * Revoking moved from the chip's X into „Weitere“ (UX review 6, W11); the menu and its
- * confirmation are checked in user-management-roles-ui.test.js.
+ * Revoking lives in „Weitere“, not in an X on the chip; the menu and its confirmation are
+ * checked in user-management-roles-ui.test.js.
  *
  * Counter-checks (measured 16.11.2026 and 02.12.2026, each on its own, bundle rebuilt):
- *   D  the chip with min-width:20rem and white-space:nowrap (02.12. on `.roles-cell .rb`) → red: “320 px, 200 %: nothing
+ *   A  the chip with min-width:20rem and white-space:nowrap (02.12. on `.roles-cell .rb`) → red: “320 px, 200 %: nothing
  *      sticks out of the card” (100 %: the chip begins on the left outside the card). With the
  *      first version, which only checked the right edge, it stayed green.
  * Without the X the chip needs no breaking rule any more: removing the former

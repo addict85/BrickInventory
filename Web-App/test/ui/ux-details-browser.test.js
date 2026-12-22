@@ -1,5 +1,5 @@
 /**
- * Small things from the UX review, in the real app: the setup wizard asks for the currency first
+ * Small details, in the real app: the setup wizard asks for the currency first
  * and saves it for the account and as the default; the sort options come in pairs; the empty
  * collection points at the button on the page; German paths with the old ones as aliases; every
  * password field of the forced change and of the step-up can be revealed; a set's detail shows

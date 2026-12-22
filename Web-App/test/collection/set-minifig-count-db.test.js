@@ -1,7 +1,7 @@
 /**
  * The set detail's minifigure count: Brickset's number when there is one, else the set's figure
  * list from an import. Without Brickset the detail said "—" next to the figures the Minifiguren
- * tab lists for the same set (UX review 3).
+ * tab lists for the same set.
  *
  * Counter-check (measured 01.12.2026): SET.minifigs back to plain `c.minifigs` → red: “without
  * Brickset the figure list counts” (null instead of 3).
