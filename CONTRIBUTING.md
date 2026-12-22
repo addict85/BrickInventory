@@ -81,7 +81,8 @@ Vor einem Pull-Request laufen dieselben Prüfungen wie in der CI:
 
 ## Regeln für Code
 
-Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md); kurz:
+Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md), auf Englisch in
+[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); kurz:
 
 - **Sprache:** Bezeichner, Kommentare, Testnamen, Datei- und Schemanamen auf Englisch;
   Commit-Nachrichten und Oberflächentexte auf Deutsch (Schweizer Schreibweise, «»).
@@ -94,3 +95,10 @@ Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md); kurz:
 - Sicherheitsrelevante Entscheide und Restrisiken stehen in
   [`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); eine Änderung daran gehört in denselben
   Pull-Request.
+
+## Weiteres / More
+
+*English:* [`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md) (rules),
+[`docs/CONTRIBUTOR-QUICKSTART.md`](docs/CONTRIBUTOR-QUICKSTART.md) (first green test),
+[`docs/CODEBASE-MAP.md`](docs/CODEBASE-MAP.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
+[`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md).
