@@ -4,7 +4,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { withQueryTally } from '../infra/accountContext';
 import type { AppConfig } from '../infra/config';
 
-export const QUERY_COUNT_HEADER = 'X-Query-Count';
+const QUERY_COUNT_HEADER = 'X-Query-Count';
 
 export function queryTally(k: Pick<AppConfig, 'queryBudget'>) {
   if (!k.queryBudget) return null;
