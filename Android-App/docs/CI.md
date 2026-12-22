@@ -89,7 +89,10 @@ Gemeinsame Testhilfen: die testFixtures von `core-ui` (`PhotoStudio`, `SampleIma
 `ImageRequests`, `driveUntil`) und von `core-state` (`SampleWorld`, `ContextTexts`,
 `noActions`). Robolectric und Roborazzi laufen auf der JVM. Gerätetests liegen in
 `src/androidTest` von `app` (Start, Einrichtung, Anmeldung, Set hinzufügen, Offline-Hinweis, Reiterleiste), `core-offline` (SQLCipher, Migrationen) und
-`core-security` (Keystore) und laufen im CI-Job `device-tests` auf einem Emulator.
+`core-security` (Keystore) und laufen im CI-Job `device-tests` auf einem Emulator mit API 34.
+Der Job `device-matrix` führt die Gerätetests von `core-security`, `core-offline` und
+`core-data-sync` (Keystore, verschlüsselter Bestand, Bestandssperre, Ausgang) zusätzlich auf
+API 30 (minSdk) und API 36 aus; lokal `./gradlew :core-security:pixel6Api30DebugAndroidTest`.
 
 Jeder Bereich hat `@Preview`s seiner Bildschirme (Inhalt, leer, lädt, Fehler) in
 `src/debug`; Roborazzi fotografiert jede Vorschau (build-logic,
