@@ -39,7 +39,7 @@ import java.util.concurrent.Executors
  *      its rows" (the unreadable row outside the filter is logged)
  *   C  distinctUntilChanged left out of OfflineStore.observeOne and RoomInventory.observeOne → red "one row is
  *      observed without the others" (a change to another row emits the same row again)
- *   D  OfflineStore.observe decoding with lists.decode instead of its RowDecoder → red "a change decodes only the
+ *   D  OfflineStore.observe decoding with lists.decode instead of its IncrementalList → red "a change decodes only the
  *      rows that changed" (all four rows decoded again) (not yet run, 20.12.2026)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -84,7 +84,8 @@ class StoreObservationTest {
         store.adopt(names, listOf("b", "a"))
         decodedOn.clear()
         var arrangedOn = ""
-        val list = store.observe(names, arrange = { l -> l.sorted().also { arrangedOn = thread() } }).first()
+        val byName = Comparator<String> { a, b -> a.compareTo(b).also { arrangedOn = thread() } }
+        val list = store.observe(names, order = byName).first()
         assertEquals(listOf("a", "b"), list.list)
         assertEquals(listOf("store-decode", "store-decode"), decodedOn.toList())
         assertEquals("store-decode", arrangedOn)

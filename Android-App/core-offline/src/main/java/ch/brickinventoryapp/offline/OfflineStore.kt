@@ -371,21 +371,22 @@ public class OfflineStore(
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 
     /**
-     * The local list, only with the rows [filter] matches, put in order by [arrange]. Room asks the filtered
-     * query anew on every change, so what was changed offline also appears in a filtered view. Decoding and
-     * [arrange] run on [background]: a list of thousands of rows would otherwise be read on the collector's thread.
+     * The local list, only with the rows [filter] matches, in [order] (rows equal in it, and all without one, in the
+     * store's order). Room asks the filtered query anew on every change, so what was changed offline also appears in
+     * a filtered view. After a change only the changed rows are decoded and placed ([IncrementalList]), on
+     * [background]: a list of thousands of rows would otherwise be read and sorted on the collector's thread.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     public fun <T : Any> observe(
         domain: Domain<T>,
         filter: FilterColumns = FilterColumns(),
-        arrange: (List<T>) -> List<T> = { it },
+        order: Comparator<in T>? = null,
     ): Flow<Local<T>> = current.flatMapLatest { areaId ->
         when {
             areaId == null -> flowOf(Local(emptyList(), null))
             filter == FilterColumns() -> stock.observe(areaId, domain.kind)
             else -> stock.observe(areaId, domain.kind, filter)
-        }.decodedBy(lists.decoder(domain)).map { l -> l.copy(list = arrange(l.list)) }
+        }.decodedBy(lists.incremental(domain, order))
     }.flowOn(background)
 
     /** One row of [domain] by its key, without reading the whole list; null while there is none. */
@@ -508,9 +509,9 @@ public class OfflineStore(
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
 
 /** One decoder per collection: its cache lives as long as the observer, never shared between two. */
-private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> RowDecoder<T>): Flow<Local<T>> = flow {
+private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> IncrementalList<T>): Flow<Local<T>> = flow {
     val d = decoder()
-    collect { emit(d.decode(it)) }
+    collect { emit(d.next(it)) }
 }
 
 /**

@@ -27,9 +27,9 @@ import java.util.Collections
  *
  * Counter-checks (A and D broken by hand on 20.12.2026 and seen red; B, C, E, F are pitest mutants of
  * :core-offline that SURVIVED before these tests and are KILLED by them):
- *   A  RowDecoder reuses a row only when it differs (`before.first == z` negated) → red "an unchanged row is not
+ *   A  IncrementalList reuses a row only when it differs (`before.first == z` negated) → red "an unchanged row is not
  *      decoded again" (row 1 decoded anew, row 2 keeps its old quantity)
- *   B  RowDecoder reports at `discarded >= 0` → red "an unreadable row is counted per emission" (a log line for the
+ *   B  IncrementalList reports at `discarded >= 0` → red "an unreadable row is counted per emission" (a log line for the
  *      readable emission)
  *   C  AreaLists.decode counting `size + read` or reporting at `discarded >= 0` → red "a read counts the unreadable rows and logs
  *      only them"

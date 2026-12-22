@@ -13,7 +13,6 @@ import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshTagged
 import ch.brickinventoryapp.data.repository.setOrder
-import ch.brickinventoryapp.data.repository.sorted
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.datacollection.stream.asRecorded
@@ -127,8 +126,9 @@ internal class SetsRepositoryImpl @Inject constructor(
                 searchText = search?.ifBlank { null },
                 theme = theme?.ifBlank { null },
                 storageLocation = storageLocation?.ifBlank { null }
-            )
-        ) { it.sorted(setOrder(sort)) }
+            ),
+            setOrder(sort)
+        )
 
     override fun observeSet(setNumber: String): Flow<SetView?> = store.observeOne(Slots.SETS, setNumber)
 
