@@ -28,15 +28,10 @@ internal fun Project.coverage() {
 }
 
 /**
- * Line coverage of each module by its own tests, without generated and device-bound classes (above), measured
- * and rounded down: it may rise, never sink.
- * The root's bound over all modules let a module go untested as long as the others made up for it.
- * Left out: core-data-api holds interfaces and types, no line its own tests could run (implementations lie in
- * core-data and its area modules). Measured with koverXmlReportApp per module. core-data-sync holds a path on purpose
- * that only a device test covers: the PartListsProvider's read path. core-data and its area modules are measured after the
- * cut; core-data fell to 68 because the tested repositories moved out, while what stayed (API, store glue) is
- * mostly driven from the area modules, which Kover does not count here. core-data-remote and core-data were measured
- * again when the transport moved out, each with the tests that moved along.
+ * Line coverage of each module by its own tests, without generated and device-bound classes (above), measured with
+ * koverXmlReportApp per module and rounded down: it may rise, never sink. A root bound over all modules would let a
+ * module go untested while the others made up for it. core-data-api is left out: interfaces and types, no line its
+ * own tests could run. core-data stays low because its API and store glue are driven from the modules above it.
  */
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 84,
