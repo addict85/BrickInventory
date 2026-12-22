@@ -1,0 +1,33 @@
+BrickInventory Manager ist die App zu deinem eigenen BrickInventory-Server. Deine Sammlung bleibt bei dir: Die App spricht nur mit dem Server, den du selbst betreibst – kein Konto bei uns, keine Werbung, kein Tracking.
+
+SAMMLUNG
+• Sets per Barcode oder Setnummer erfassen; erkennt der Scanner nichts, tippst du die Nummer ein
+• Teile und Minifiguren neben den Sets, mit Lagerort und Zustand (neu oder gebraucht)
+• Suche, Filter nach Thema, Jahr und Lagerort, Sortierung
+• Auch offline lesbar; Änderungen warten und gehen beim nächsten Verbinden an den Server
+
+WERT UND PREISE
+• Marktwert der ganzen Sammlung und je Set, mit Preisverlauf
+• Kaufpreise erfassen und Gewinn oder Verlust sehen
+• Preisalarme: eine Mitteilung, wenn ein Set unter oder über deinen Grenzpreis fällt
+• Preisvergleich und Gutscheine mit Restguthaben
+
+MERKLISTE UND WERKZEUGE
+• Merkliste für Sets, die dir noch fehlen
+• Bauliste: Welche Teile fehlen dir für ein Set?
+• CSV-Import und PDF-Export
+• Haushalt: Sammlungen mehrerer Personen gemeinsam ansehen
+
+SICHERHEIT
+• Anmeldung mit Passwort, Passkey und zweitem Faktor
+• Optionale App-Sperre mit der Gerätesperre
+• Daten auf dem Gerät verschlüsselt; selbst signierte Server-Zertifikate bestätigst du per QR-Code oder Fingerabdruck
+
+Für Tablets mit Liste und Detail nebeneinander, mit Dunkelmodus, grosser Schrift und TalkBack.
+
+DIESE FASSUNG (F-DROID)
+• Ohne Google-Dienste: Strichcodes und QR-Codes liest ZXing; die Texterkennung von Setnummern gibt es nur in der Play-Fassung
+• Passkeys ab Android 14 über den Anbieter des Systems; davor Passwort und zweiter Faktor
+• Eigener Signaturschlüssel: Ein Wechsel zwischen Play- und F-Droid-Fassung braucht Deinstallieren und neues Anmelden
+
+Voraussetzung: ein laufender BrickInventory-Server (Web-App). BrickInventory ist ein unabhängiges Projekt und nicht mit der LEGO Gruppe verbunden. LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert.

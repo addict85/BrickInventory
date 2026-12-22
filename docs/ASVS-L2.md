@@ -138,7 +138,7 @@ Die Massnahmen im Einzelnen: [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 | Anf. | Status | Beleg |
 |---|---|---|
 | 10.2.x Quelltextanalyse | erfüllt | CodeQL, Trivy, OSV-Scanner (`.github/workflows/security.yml`) |
-| 10.3.1 / 10.3.2 Updates und Integrität | erfüllt | signierte Images (cosign, SLSA, SBOM, `scripts/ops/check-image.sh`), App nur über Google Play, Actions per SHA, zizmor |
+| 10.3.1 / 10.3.2 Updates und Integrität | erfüllt | signierte Images (cosign, SLSA, SBOM, `scripts/ops/check-image.sh`), App über Google Play und als bescheinigte freie Fassung, Actions per SHA, zizmor |
 | 10.3.3 Subdomain-Übernahme | n. a. | ein selbst betriebener Host, keine Subdomains des Projekts |
 
 ## V11 Geschäftslogik
