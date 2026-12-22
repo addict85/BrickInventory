@@ -33,6 +33,7 @@ import {
 } from '../../components/login-panels.js';
 import { showApp } from '../../components/app-shell.js';
 import { viewState } from '../../core/view-state.js';
+import { clearOfflineData } from '../../generic/offline-data.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -72,6 +73,7 @@ subscribe('sessionEnded', path => {
   sessionState.previousAccount = loggedInAccount.id;
   const wasAdmin = loggedInAccount.isAdmin;
   setAccount(null);
+  background(clearOfflineData(), 'session:clearOfflineData');
   // No session right after login without HTTPS means the Secure cookie is missing, not an expiry.
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
   showLogin({ expired: true, ...(withoutCookie ? cookieMissingHint(wasAdmin) : {}) });
@@ -349,6 +351,8 @@ function enterAfterLogin(d) {
     location.reload();
     return;
   }
+  // A new session starts with an empty copy, whoever held the device before.
+  background(clearOfflineData(), 'session:clearOfflineData');
   setAccount(
     /** @type {import('../../core/state.js').Account} */ ({
       ...d,
@@ -409,6 +413,8 @@ G('btn-logout').onclick = async () => {
   // Logged out first, so requests ending with 401 do not report "session expired".
   sessionState.previousAccount = loggedInAccount?.id ?? null;
   setAccount(null);
+  // The kept lists go before anything else: the next person at this device must not read them offline.
+  await background(clearOfflineData(), 'session:clearOfflineData');
   await background(
     apiRaw('POST', '/v2/auth/logout', {
       headers: _wt ? { Authorization: 'Bearer ' + _wt } : {},

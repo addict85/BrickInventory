@@ -4,6 +4,7 @@ import { LANG } from '../../i18n.js';
 import { emit } from '../core/events.js';
 import { receiveResponse, showConnection } from './connection.js';
 import { guestRoute, isGuest } from '../core/share-mode.js';
+import { fromOfflineCopy } from './offline-data.js';
 
 /** A guest's call that has no read-only route: refused here, so not even a request leaves the page. */
 const refused = () =>
@@ -61,7 +62,9 @@ async function ownCall(method, path, o = {}) {
     }
     throw e;
   }
-  receiveResponse();
+  // A kept copy is readable, but the server was not reached: writes stay locked with the offline band.
+  if (fromOfflineCopy(res)) showConnection(false);
+  else receiveResponse();
   if (res.status === 401) emit('sessionEnded', path);
   return res;
 }
