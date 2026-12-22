@@ -139,6 +139,8 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Api-Version', String(API_VERSION));
       res.setHeader('X-Api-Min-App', String(API_MIN_APP));
+      // The app trusts this only over a connection with the pinned key (NextLeafAnnouncement.kt).
+      if (k.tlsNextSpki.length) res.setHeader('X-Tls-Next-Spki', k.tlsNextSpki.join(','));
       next();
     },
     checkAppVersion,

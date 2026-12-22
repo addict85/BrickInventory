@@ -1092,7 +1092,7 @@
     <string name="cert_trust">Faire confiance à ce certificat</string>
     <string name="cert_trust_new">Accepter le nouveau certificat</string>
     <string name="cert_title_key_new">Le serveur a un nouveau certificat</string>
-    <string name="cert_text_key_new">%1$s présente un nouveau certificat ; rien n’a été envoyé. C’est normal après un renouvellement – confirme-le avec un nouveau code QR.</string>
+    <string name="cert_text_key_new">%1$s présente une nouvelle clé de serveur que le serveur n’a pas annoncée au préalable ; rien n’a été envoyé. Un changement annoncé passe sans question. Sans annonce, il peut s’agir d’un renouvellement – ou quelqu’un d’autre répond. Confirme-la donc avec un nouveau code QR de l’interface web.</string>
     <string name="cert_user_ca">Utiliser plutôt une autorité installée sur cet appareil</string>
     <string name="cert_changed_input">Dans la web app, menu sous ton nom → App Android → Certificat du serveur affiche le « Code de contrôle pour l’app » (32 caractères en blocs de quatre, p. ex. 3FA2 81C0 …). Tape-le ici ; les espaces n’ont pas d’importance.</string>
     <string name="cert_key_new_input">Sans caméra : dans les détails du certificat de cette page, le navigateur de ton ordinateur affiche la « Clé publique (SHA-256) » du certificat le plus bas (celui du serveur). Tape ici ses 32 derniers caractères ; les deux-points et les espaces n’ont pas d’importance.</string>

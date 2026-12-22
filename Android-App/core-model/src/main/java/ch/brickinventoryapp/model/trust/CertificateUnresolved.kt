@@ -59,6 +59,9 @@ public class CertificateUnresolved(
 /** The second pin of a server: the key of its leaf, alongside the pin of the root. */
 public fun sheetPinKey(key: String): String = "$key#blatt"
 
+/** The leaf keys the server announced for its next certificate, comma-separated. */
+public fun announcedLeafKey(key: String): String = "$key#next"
+
 /** What a scanned certificate code says about the certificate in question. */
 public enum class CodeCheck {
     /** All 32 bytes equal the presented fingerprint. */

@@ -385,7 +385,27 @@ System.
 **Schlüssel behalten:** Das Caddyfile setzt `reuse_private_keys`, weil die
 Android-App unter einer öffentlichen CA den Schlüssel pinnt. Bewusst wechseln:
 Caddy anhalten, unter `caddy/data/caddy/certificates/<aussteller>/<BRICK_HOST>/`
-`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach.
+`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach,
+ausser der neue Schlüssel wurde vorher angekündigt (unten).
+
+<a id="schluessel-ankuendigen"></a>
+**Schlüssel ankündigen:** Wer den Schlüssel wechseln muss (certbot ohne
+`--reuse-key`, ein eigener Proxy, ein bewusster Wechsel), erzeugt den neuen
+Schlüssel vorher und trägt seinen SPKI-Fingerabdruck in `.env` ein:
+
+```sh
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out next.key
+openssl pkey -in next.key -pubout -outform der | openssl dgst -sha256 -binary | base64
+# TLS_NEXT_SPKI=<Ausgabe>
+```
+
+Die App liest den Wert bei jedem API-Aufruf aus dem Kopf `X-Tls-Next-Spki`, aber
+nur über eine Verbindung mit dem alten, gepinnten Schlüssel; wer kurz das DNS
+kontrolliert, kann so nichts ankündigen. Nach ein paar Tagen, wenn alle Geräte
+einmal synchronisiert haben, das Zertifikat mit `next.key` erneuern (certbot:
+`--csr` oder `--key-path`). Die App wechselt dann ohne Frage. Was angekündigt
+ist, zeigt `/.well-known/brickinventory-next-key.json`. Ein nicht angekündigter
+Wechsel fragt weiter nach dem QR-Code.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy vor Caddy

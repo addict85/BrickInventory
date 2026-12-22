@@ -1087,7 +1087,7 @@
     <string name="cert_trust">Trust this certificate</string>
     <string name="cert_trust_new">Accept the new certificate</string>
     <string name="cert_title_key_new">The server has a new certificate</string>
-    <string name="cert_text_key_new">%1$s shows a new certificate; nothing has been sent. That is normal after a renewal – confirm it with a new QR code.</string>
+    <string name="cert_text_key_new">%1$s shows a new server key that the server did not announce beforehand; nothing has been sent. An announced change goes through without a question. Without an announcement it may be a renewal – or someone else is answering. So confirm it with a new QR code from the web interface.</string>
     <string name="cert_user_ca">Use an authority installed on this device instead</string>
     <string name="cert_changed_input">In the web app, menu under your name → Android app → Server certificate shows the “Check code for the app” (32 characters in blocks of four, e.g. 3FA2 81C0 …). Type it here; spaces don’t matter.</string>
     <string name="cert_key_new_input">Without a camera: in the certificate details of this page, the browser on your computer shows the “Public key (SHA-256)” of the bottom certificate (the server’s own). Type its last 32 characters here; colons and spaces don’t matter.</string>
