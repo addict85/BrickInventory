@@ -1,6 +1,6 @@
 /**
  * A device token only from the browser session and with a fresh step-up proof
- * (docs/SICHERHEIT.md); a token cannot multiply itself.
+ * (docs/SECURITY-DESIGN.md); a token cannot multiply itself.
  *
  * Counter-checks:
  *   B  (27.10.) the session condition removed in token-create → red: “a token mints

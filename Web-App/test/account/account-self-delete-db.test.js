@@ -1,6 +1,6 @@
 /**
  * An account deletes itself (DELETE /api/v2/auth/account) with the step-up proof: the
- * password, with a second factor its code (docs/SICHERHEIT.md; refusals in step-up-db);
+ * password, with a second factor its code (docs/SECURITY-DESIGN.md; refusals in step-up-db);
  * the last administrator cannot.
  * Unconfirmed registrations are cleared by the daily run after seven days,
  * accounts with only a not yet confirmed new address are not.

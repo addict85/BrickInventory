@@ -134,7 +134,7 @@ data_key_secret() {
   if [ ! -e "$key_file" ] && [ ! -e "$FOLDER/data_key" ] && [ -z "$(ls -A "$data_dir" 2>/dev/null)" ]; then fresh=yes; fi
   wanted=$(setting DATA_KEY_SECRET "" "")
   if [ -z "$wanted" ] && [ "$fresh" = yes ] && [ -t 0 ]; then
-    # Yes by default: the recommended mode (docs/SICHERHEIT.md, "Datenschlüssel auf demselben Rechner").
+    # Yes by default: the recommended mode (docs/SECURITY-DESIGN.md, "Data key on the same machine").
     printf '[secrets] Keep the data key as a Docker secret in %s instead of ./keys? [Y/n] ' "$FOLDER"
     read -r wanted || wanted=""
     # Remembered, so check-image.sh, which calls this script again, does not ask a second time.

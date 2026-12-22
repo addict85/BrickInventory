@@ -1,6 +1,6 @@
 /**
  * Second factor in the profile, in jsdom. An admin must have one: for him „Abschalten“ means
- * „Neu einrichten“, a plain question without password or code (docs/SICHERHEIT.md), and the setup
+ * „Neu einrichten“, a plain question without password or code (docs/SECURITY-DESIGN.md), and the setup
  * begins right away in the required field, with „Schlüssel kopieren“ and an otpauth:// link for the
  * phone. An ordinary account switches off as the text says, without a setup afterwards.
  *

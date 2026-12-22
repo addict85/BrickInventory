@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Every place that leaves row security is on an allowlist: asSystem(), inSystemContext() and inSystemFrame()
- * run their query as a system role (docs/SICHERHEIT.md, “Zwei Systemrollen”): in the web process the one that
+ * run their query as a system role (docs/SECURITY-DESIGN.md, “Two system roles”): in the web process the one that
  * reaches accounts only through the owner's functions, in the jobs service the one with `system_jobs`. A new
  * one is a decision about who may read every account, so it must be named in scripts/checks/system-frames.json,
  * and a name whose call is gone must leave it.

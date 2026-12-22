@@ -165,7 +165,7 @@ type Confirmation<P extends string, C extends string> = { [K in P]: z.ZodOptiona
   [K in C]: typeof factorFields.code;
 } & { passkey: typeof factorFields.passkey };
 /** The password and factor fields older clients still send: accepted so that their
- * requests stay valid, but never checked, since a login is enough (docs/SICHERHEIT.md). */
+ * requests stay valid, but never checked, since a login is enough (docs/SECURITY-DESIGN.md). */
 // compat: contract-outdated-fields
 export function legacyConfirmation<
   F extends z.ZodRawShape = Record<never, z.ZodType>,

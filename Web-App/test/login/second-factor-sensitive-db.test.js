@@ -1,6 +1,6 @@
 /**
  * With an active second factor, password change, deleting a passkey and changing
- * the e-mail take a recovery code as step-up proof, no password (docs/SICHERHEIT.md;
+ * the e-mail take a recovery code as step-up proof, no password (docs/SECURITY-DESIGN.md;
  * the refusals are in step-up-db). A new address, the administrator's too, only
  * applies after its link.
  *

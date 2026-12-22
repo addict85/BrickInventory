@@ -3,7 +3,7 @@
  *
  * Counter-check (measured 26.11.2026): a password check back into DELETE
  * /settings/tokens/:tokenId → red: “one device locks out another without a password”
- * (400 instead of 200); the login is enough (docs/SICHERHEIT.md).
+ * (400 instead of 200); the login is enough (docs/SECURITY-DESIGN.md).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

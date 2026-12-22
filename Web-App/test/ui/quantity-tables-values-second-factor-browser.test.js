@@ -503,7 +503,7 @@ async function secondFactor(_t, a) {
   const dialog = `({ isOpen: document.getElementById('confirm-modal').classList.contains('open'), title: ${text('#cd-title')},
     code: !!document.querySelector('#confirm-modal [autocomplete="one-time-code"]'),
     pw: !!document.querySelector('#confirm-modal input[type="password"]') })`;
-  // New codes: the step-up dialog asks for a code only, no password (docs/SICHERHEIT.md).
+  // New codes: the step-up dialog asks for a code only, no password (docs/SECURITY-DESIGN.md).
   await b.evaluate(`document.querySelector('#sf-surface [data-click="newRecoveryCodes"]').click(); true`);
   await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
   assert.deepEqual(

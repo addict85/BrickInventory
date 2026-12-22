@@ -2,7 +2,7 @@
  * At most as many concurrent password hash runs (argon2id, old bcrypt) as the barrier allows
  * (src/account/credentials/hashLimit.ts); behind it a bounded queue with a
  * deadline, everything beyond gets 503 server_busy at login. (A signed-in
- * session checks no password any more, docs/SICHERHEIT.md.)
+ * session checks no password any more, docs/SECURITY-DESIGN.md.)
  *
  * Counter-checks (measured on 03.11.2026, each alone):
  *   A  in newLimit() the queue limit removed → red: both

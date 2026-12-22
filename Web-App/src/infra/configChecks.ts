@@ -149,7 +149,7 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] REQUEST_PROOF_REQUIRED_FROM is off: a copied app token without a request key keeps working ' +
         'until its fixed maximum age (TOKEN_MAX_DAYS). Remove `off` for the default day ' +
         `(${REQUEST_PROOF_DEFAULT_DAY}) or set a day (YYYY-MM-DD); from then such tokens ` +
-        'get 401 request_proof_required (docs/SICHERHEIT.md, .env.example).',
+        'get 401 request_proof_required (docs/SECURITY-DESIGN.md, .env.example).',
     );
   // `all` is the default; narrowing it to administrators is a decision the log repeats at every start.
   if (env.REQUIRE_SECOND_FACTOR?.trim() === 'admins')

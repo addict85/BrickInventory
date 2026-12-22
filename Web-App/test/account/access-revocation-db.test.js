@@ -1,6 +1,6 @@
 /**
  * Revoking app accesses: only the full identifier from the device list; the login
- * is enough, for a foreign access too (docs/SICHERHEIT.md). “All others” goes in
+ * is enough, for a foreign access too (docs/SECURITY-DESIGN.md). “All others” goes in
  * one request and leaves the own access in place. The owner gets a hint.
  *
  * Counter-checks (measured 09.11.2026, each alone):
