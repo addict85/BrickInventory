@@ -193,7 +193,7 @@ private fun PartsNavigation.openSinglePiece(kind: ItemKind, id: String, color: I
 
 /**
  * A detail without its tab below cannot show „Rückgängig“ itself: the tab takes the deletion over and
- * replaces [from], so no path asks first (docs/ui-glossary.md, „Löschen“).
+ * replaces [from], so no path asks first (docs/ui-glossary.md, “Deleting”).
  */
 private fun PartsNavigation.deleteInTab(deletion: ManualDeletion, from: NavBackStackEntry?) {
     val tab: PartsTarget = if (deletion.kind == ItemKind.FIG) PartsTarget.Minifigs else PartsTarget.Parts

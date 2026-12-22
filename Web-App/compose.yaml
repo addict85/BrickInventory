@@ -116,7 +116,7 @@ services:
 
   # ── Database roles ──────────────────────────────────────────────────────────────
   # Creates or adjusts the roles on every `up`, before the migrations, and ends. Which
-  # role may do what: docs/ops/COMPOSE.md, „Datenbankrollen“.
+  # role may do what: docs/ops/COMPOSE.md, “Database roles”.
   db-roles: &db-role
     # The same image as postgres (see there).
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -164,7 +164,7 @@ services:
 
   # ── Create the data key ─────────────────────────────────────────────────────────
   # Creates ./keys/data-key once and ends; app and jobs see the folder read-only
-  # (docs/ops/COMPOSE.md, „Datenschlüssel“).
+  # (docs/ops/COMPOSE.md, “One-off services”).
   keys:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -192,7 +192,7 @@ services:
 
   # ── Rights on ./data ────────────────────────────────────────────────────────────
   # Hands ./data to brickinv on every `up` and ends, so app and jobs never run as root.
-  # Root sees only ./data and no network (docs/ops/COMPOSE.md, „Einmal-Dienste“).
+  # Root sees only ./data and no network (docs/ops/COMPOSE.md, “One-off services”).
   data-permissions:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
@@ -470,7 +470,7 @@ services:
       - db-net
 
   # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
-  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, „Caddy“.
+  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, “Caddy”.
   # caddy-permissions hands Caddy (10443:10443) its folders on every `up` and ends.
   caddy-permissions:
     # The same Caddy image as caddy (see there): the official one would bring a
@@ -583,7 +583,7 @@ services:
   # ── Names from before the English rename ───────────────────────────────────────
   # Only so that an own override file that still names them loads; they never start
   # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
-  # and db-roles now (docs/ops/COMPOSE.md, „Alte Namen“).
+  # and db-roles now (docs/ops/COMPOSE.md, “Old names”).
   schluessel: &legacy-name
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     profiles: [legacy-names]
@@ -603,7 +603,7 @@ volumes:
   # Docker volume that existing installations have under the old key; without it Compose
   # would create a second, empty volume and leave the old one orphaned. The old key, whose
   # default name is that same volume, stays for own override files that still mount it
-  # (docs/ops/COMPOSE.md, „Alte Namen“).
+  # (docs/ops/COMPOSE.md, “Old names”).
   ca-root:
     name: ${COMPOSE_PROJECT_NAME}_ca-wurzel
   ca-wurzel:

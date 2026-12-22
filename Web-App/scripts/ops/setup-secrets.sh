@@ -77,7 +77,7 @@ set_up db_system_jobs_password "" 24
 case "${PGWEB:-no}" in
   ja | yes)
     set_up pgweb_db_password "" 24
-    echo "[secrets] reading role brickinventory_lesen: password in $FOLDER/pgweb_db_password (README, „Datenbank ansehen“)."
+    echo "[secrets] reading role brickinventory_lesen: password in $FOLDER/pgweb_db_password (README, “Looking at the database”)."
     ;;
   *) [ -e "$FOLDER/pgweb_db_password" ] || set_up pgweb_db_password "" 0 ;;
 esac

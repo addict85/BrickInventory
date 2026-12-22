@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Field names on the wire are snake_case (docs/architecture.md, "API-Vertrag"). scripts/generate/contract.js
+ * Field names on the wire are snake_case (docs/architecture.md, "API contract"). scripts/generate/contract.js
  * runs this over docs/openapi-v2.json and fails on a deviation, so a new camelCase field cannot slip in.
  * Deprecated fields (`outdated()`) pass: they already carry their successor and fall with API version 3.
  * Enum values must not be German: a z.enum shows them here, a z.string() hides them.
