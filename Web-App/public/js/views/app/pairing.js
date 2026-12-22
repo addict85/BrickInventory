@@ -292,7 +292,7 @@ function certificateCode(fpHex) {
   return /^[0-9a-f]{64}$/.test(hex) ? `brickinventory-cert:v1:spki-sha256:${hex}` : null;
 }
 
-/** From the Android-App page, where the list used to be, to its place in the account. @param {Event} [ev] */
+/** The Android-App page links to the device list, which lives in the account. @param {Event} [ev] */
 function openDevices(ev) {
   ev?.preventDefault();
   openAccountSection('account-t-devices');

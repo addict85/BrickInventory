@@ -226,8 +226,8 @@ function handle(r: Frame, access: Db, counter: { savepoints: number }, state: Tx
 }
 
 /** Per connection one persistent access for the outermost level of its transaction: the areas
- * on top of it (Area.over) are built once per connection instead of per transaction (measured a good 1 ms
- * per transaction). It queries over the transaction currently running on the connection, and only from
+ * on top of it (Area.over) are built once per connection instead of per transaction, where building them
+ * would cost every short transaction again. It queries over the transaction currently running on the connection, and only from
  * its call path; a straggler of an earlier one gets TransactionEnded. */
 interface ConnectionSlot {
   state: TxState | null;

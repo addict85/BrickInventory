@@ -54,6 +54,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | Gegenproben als Patches unter `test-counterchecks/`: neue und geänderte Tests haben einen, jeder Patch passt und macht seinen Test rot (Ablauf in `CONTRIBUTING.md`) | ein geänderter Test ohne `test-counterchecks/<Pfad>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
+| `scripts/checks/check-comment-history.js` | `npm run lint` | Kommentare sagen das Warum, nicht die Geschichte: keine Daten, Runden, «used to», «previously» und keine Messwerte; ein fachliches Datum steht mit Grund in der Ausnahmeliste | `// fixed before round 30` in `src/infra/clock.ts` |
 | `scripts/checks/check-file-length.js` | `npm run lint` | keine Quelldatei über 400 Zeilen, in Server, Skripten und Oberfläche; ausgenommen nur Erzeugtes und Fremdcode, je mit dem Befehl, der es schreibt | eine 401. Zeile in `src/infra/config.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
@@ -99,6 +100,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-counter-checks.js` | prüft, dass Testnamen im Testkopf als Test existieren (dateiübergreifend) |
 | `check-deprecated.js` | kennt die als veraltet markierten Vertragsfelder; tsc meldet `@deprecated` nicht als Fehler |
 | `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
+| `check-comment-history.js` | Biome-Grit sieht Kommentare nicht (sie sind Trivia, kein Knoten); das Skript liest sie mit einem kleinen Lexer |
 | `check-file-length.js` | eine Grenze für alle Verzeichnisse samt `scripts/`, mit einer Ausnahmeliste, die je Eintrag den erzeugenden Befehl nennt |
 | `check-licenses.js` | liest die Lizenzfelder aller ausgelieferten Pakete; Biome und knip kennen keine Lizenzen |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |

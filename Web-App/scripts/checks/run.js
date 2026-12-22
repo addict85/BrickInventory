@@ -22,6 +22,7 @@ const GROUPS = {
     'check-renamed-variables.js',
     'check-licenses.js',
     'check-file-length.js',
+    'check-comment-history.js',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };

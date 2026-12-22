@@ -62,8 +62,9 @@ function resetPartsFilter() {
   else partsFilterChanged();
 }
 
-// Paged by the server's cursor instead of the whole wall (20 MB of nodes per tab switch); a color across a
-// page boundary continues its group instead of starting a second one. A share's guest pages by number.
+// Paged by the server's cursor instead of the whole wall, which would build a node per part on every tab
+// switch; a color across a page boundary continues its group instead of starting a second one. A share's
+// guest pages by number.
 
 const partsGuard = loadGuard();
 
@@ -83,8 +84,8 @@ function partsParams(size = PARTS_PAGE_SIZE) {
   if (order !== 'color') p.set('order', order);
   // Manually captured parts have their own area at the top — here only set parts.
   p.set('exclude_manual', '1');
-  // in_sets is opt-in on the server (costs about 155 ms and 2 MB at 380 sets). Only the table view has
-  // a column for it, the tile does not.
+  // in_sets is opt-in on the server: it joins every set holding the part and grows with the collection.
+  // Only the table view has a column for it, the tile does not.
   if (tablesView('parts-view')) p.set('with_sets', '1');
   if (isGuest()) p.set('page', String(partsState.page + 1));
   else p.set('cursor', partsState.cursor ?? '');

@@ -339,8 +339,8 @@ async function main() {
 
 /**
  * With TEST_CHROME_SHARED=1 one headless Chrome serves every browser file, startApp isolating each test
- * in a browser context of its own. Opt-in: measured on 15.12.2026 it was not faster than a Chrome per
- * file (5 files: 60 s shared, 31 s own at load 20–26) and one shared run hung in settings-browser.
+ * in a browser context of its own. Opt-in: one Chrome per file is not slower under load, and a shared one
+ * can hang a whole run on one stuck file.
  * @param {string[]} browser @param {(() => unknown)[]} cleanUps
  * @returns {Promise<Record<string, string>>}
  */

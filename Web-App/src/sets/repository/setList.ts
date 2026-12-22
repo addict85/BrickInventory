@@ -254,7 +254,7 @@ function setListSql(setsFrom: string, ownerCol: string, whereSql: string, orderS
         LEFT JOIN LATERAL (${acquisitionAggregate(true)}) a ON TRUE
        ORDER BY ${orderSql}`;
   // MATERIALIZED: right after a bulk import the statistics still say one row, and the planner
-  // then re-ran the grouped purchases once per set (400 sets: 2 s instead of 30 ms).
+  // would re-run the grouped purchases once per set instead of once per page.
   return `WITH a AS MATERIALIZED (${acquisitionAggregate()})
       SELECT ${SET_COLS}${ownerCol}, ${ADDED_KEY}, ${PURCHASE_COLS}
       FROM ${setsFrom}

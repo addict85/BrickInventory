@@ -182,7 +182,7 @@ export function textOperators(s: string): TextOperator[] {
   return out;
 }
 
-/** Without a limit, 299 KB was unpacked into 300 MB. Anything above that is not
+/** A small stream can unpack to a thousand times its size. Anything above these limits is not
  * a voucher, and it does not even reach pdf-lib, which unpacks without a limit. */
 export const STREAM_MAX_BYTES = 5 * 1024 * 1024;
 export const UNPACKED_MAX_BYTES = 20 * 1024 * 1024;
