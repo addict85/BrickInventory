@@ -1,11 +1,11 @@
 package ch.brickinventoryapp.data.di
 
-import ch.brickinventoryapp.log.AppLog
-import ch.brickinventoryapp.log.Logger
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
+import ch.brickinventoryapp.resources.log.AppLog
+import ch.brickinventoryapp.resources.log.Logger
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

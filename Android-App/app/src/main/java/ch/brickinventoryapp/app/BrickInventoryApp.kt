@@ -3,8 +3,8 @@ package ch.brickinventoryapp.app
 import android.app.ActivityManager
 import android.app.Application
 import android.os.Process
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.WorkerFactory
 import ch.brickinventoryapp.BuildConfig
 import ch.brickinventoryapp.app.crash.CrashRecorder
 import ch.brickinventoryapp.app.di.ProcessStart
@@ -18,7 +18,8 @@ class BrickInventoryApp : Application(), Configuration.Provider {
     // Lazy: the isolated PDF process also creates an Application but must not open any files.
     @Inject internal lateinit var start: dagger.Lazy<ProcessStart>
 
-    @Inject lateinit var workerFactory: HiltWorkerFactory
+    // Hilt's factory behind the data layer's lookup of former worker class names (core-data-sync).
+    @Inject lateinit var workerFactory: WorkerFactory
 
     /**
      * WorkManager on demand instead of at start, the counterpart to tools:node="remove"

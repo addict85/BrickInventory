@@ -5,12 +5,12 @@ import ch.brickinventoryapp.data.di.SseClient
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
 import ch.brickinventoryapp.dataremote.api.asStatus
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.PdfJobStatus
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
+import ch.brickinventoryapp.resources.log.AppLog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json

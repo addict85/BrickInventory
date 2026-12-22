@@ -1,0 +1,40 @@
+package ch.brickinventoryapp.datacollection.account
+
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
+import ch.brickinventoryapp.dataremote.testing.withRepo
+import ch.brickinventoryapp.model.outcome.Outcome
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * While the server starts, the app shows the progress — no error. The first
+ * start of a new installation fetches the Rebrickable catalog and takes minutes; a
+ * network message would make app or server look broken. Like the web app via
+ * /v2/startup-status.
+ *
+ * The query runs against a test server; the evaluation in AppViewModel is executed by
+ * AppViewModelTest, the display by ServerStartLoginTest (feature-login).
+ *
+ * Counter-check: in ManagementApi `@GET("api/v2/startup-status")`
+ * to "…/startstatus" → red “the app queries the startup state”.
+ * Counter-check: patch start-status-integer
+ * makes progress an Int again → red “a progress with share is read”.
+ */
+class ServerStartTest {
+
+    @Test
+    fun `the app queries the startup state`() = withRepo(::testManagementRepository) { paths, admin ->
+        runBlocking { admin.getStartupStatus() }
+        assertEquals(listOf("GET /api/v2/startup-status"), paths.requests.toList())
+    }
+
+    @Test
+    fun `a progress with share is read`() = withRepo(::testManagementRepository) { paths, admin ->
+        // The server reports steps including the share of the running one (2.37 of 8).
+        paths.responses["/api/v2/startup-status"] = """{"ready":false,"step_parts":[{"code":"csv_parts"}],"progress":2.37,"total":8,"sub":null}"""
+        val r = runBlocking { admin.getStartupStatus() }
+        assert(r is Outcome.Success) { "Start state not read: $r" }
+        assertEquals(2.37f / 8, (r as Outcome.Success).data.share!!, 0.0001f)
+    }
+}

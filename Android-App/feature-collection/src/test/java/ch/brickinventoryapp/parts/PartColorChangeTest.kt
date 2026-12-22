@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.parts
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.state.testing.TestServices

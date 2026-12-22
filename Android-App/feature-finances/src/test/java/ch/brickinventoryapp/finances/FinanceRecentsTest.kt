@@ -14,7 +14,7 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.uiauth.AppOverviewProtection
+import ch.brickinventoryapp.uishell.auth.AppOverviewProtection
 import coil3.ImageLoader
 import org.junit.Assert.assertEquals
 import org.junit.Rule

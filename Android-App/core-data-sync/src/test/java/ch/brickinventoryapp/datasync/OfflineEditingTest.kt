@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.datasync
 
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.datacollection.testing.testWantedRepository
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.completingConverter

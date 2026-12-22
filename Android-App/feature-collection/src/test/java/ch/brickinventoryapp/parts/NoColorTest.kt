@@ -9,7 +9,7 @@ import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.contract.testing.testBrickColor
 import ch.brickinventoryapp.contract.testing.testPart
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.NO_COLOR

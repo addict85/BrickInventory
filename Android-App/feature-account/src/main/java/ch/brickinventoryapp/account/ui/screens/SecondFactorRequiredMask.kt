@@ -60,7 +60,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.util.NumericInput
-import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 

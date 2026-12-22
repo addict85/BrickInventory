@@ -20,10 +20,10 @@ import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogDetailViewModel
 import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
-import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.listAndDetail
+import ch.brickinventoryapp.uishell.navigation.AreaEnvironment
 
 /**
  * What the catalog needs from other areas: entering belongs to the gallery, the

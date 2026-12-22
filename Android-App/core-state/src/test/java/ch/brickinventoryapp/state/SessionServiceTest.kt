@@ -9,10 +9,10 @@ import ch.brickinventoryapp.contract.testing.testTextPart
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
 import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.dataremote.testing.StorageSessionStore
 import ch.brickinventoryapp.dataremote.testing.text

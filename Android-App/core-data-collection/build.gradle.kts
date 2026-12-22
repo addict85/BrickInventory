@@ -57,9 +57,9 @@ dependencies {
 // pitest (build-logic, Mutation.kt) on the area repositories. Tests on Robolectric or the test server stay out:
 // pitest's minions run neither (docs/CI.md).
 mutation {
-    targetClasses.addAll("ch.brickinventoryapp.datacollection.*", "ch.brickinventoryapp.dataparts.*", "ch.brickinventoryapp.dataaccount.*")
+    targetClasses.addAll("ch.brickinventoryapp.datacollection.*", "ch.brickinventoryapp.datacollection.parts.*", "ch.brickinventoryapp.datacollection.account.*")
     excludedTests.addAll(
-        listOf("ErrorCodeTest", "LogoutJobTest", "LogoutAtServerTest", "SignInRequestKeyTest").map { "ch.brickinventoryapp.dataaccount.$it" } +
+        listOf("ErrorCodeTest", "LogoutJobTest", "LogoutAtServerTest", "SignInRequestKeyTest").map { "ch.brickinventoryapp.datacollection.account.$it" } +
             listOf("SetCreateStreamTest", "DirectWriteOrderTest", "WithoutNetworkFilterTest", "PdfAndCsvFetchTest", "NewSetTileTest",
                 "CacheAreaTest", "SetCreateUnreadableTest", "finances.VoucherRefusalsTest").map { "ch.brickinventoryapp.datacollection.$it" },
     )

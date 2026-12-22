@@ -20,9 +20,9 @@ import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.finances.ui.viewmodel.voucherPdfAddress
 import ch.brickinventoryapp.model.domain.ItemKind
-import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
+import ch.brickinventoryapp.uishell.navigation.AreaEnvironment
 
 /** What finances need from the app: set and individual item belong to other areas. */
 public interface FinancesNavigation : AreaEnvironment {

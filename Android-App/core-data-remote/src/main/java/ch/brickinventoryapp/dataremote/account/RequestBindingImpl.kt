@@ -5,12 +5,12 @@ import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataremote.api.DeviceApi
 import ch.brickinventoryapp.dataremote.client.safeCall
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import ch.brickinventoryapp.security.RequestKeyStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext

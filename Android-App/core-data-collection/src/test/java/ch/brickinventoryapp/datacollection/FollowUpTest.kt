@@ -6,8 +6,8 @@ import ch.brickinventoryapp.contract.testing.testFigValuationItem
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.contract.testing.testWantedItem
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.model.domain.Condition

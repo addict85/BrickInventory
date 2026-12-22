@@ -21,12 +21,12 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.FormChecks
 import ch.brickinventoryapp.ui.components.QuantityStepper
-import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.checked
 import ch.brickinventoryapp.ui.components.errorBelow
 import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput

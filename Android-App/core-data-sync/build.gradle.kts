@@ -108,7 +108,9 @@ tasks.withType<Test>().configureEach {
 mutation {
     targetClasses.add("ch.brickinventoryapp.datasync.*")
     excludedClasses.addAll("ch.brickinventoryapp.datasync.OutboxWorker", "ch.brickinventoryapp.datasync.OutboxWorker$*",
-        "ch.brickinventoryapp.datasync.OutboxWorker_*", "ch.brickinventoryapp.datasync.WorkManager*")
+        "ch.brickinventoryapp.datasync.OutboxWorker_*", "ch.brickinventoryapp.datasync.WorkManager*",
+        // The other background jobs share the stem since the package follows the module; the target stays the outbox.
+        "ch.brickinventoryapp.datasync.services.*")
     targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
         "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest", "OutboxBatchTest", "BatchItemsTest").map { "ch.brickinventoryapp.datasync.$it" })
     threshold.set(80)

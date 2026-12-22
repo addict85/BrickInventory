@@ -8,7 +8,7 @@ import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.uiauth.WithoutLockWarning
+import ch.brickinventoryapp.uishell.auth.WithoutLockWarning
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

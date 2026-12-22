@@ -2,8 +2,8 @@ package ch.brickinventoryapp.management
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.completingConverter
 import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel

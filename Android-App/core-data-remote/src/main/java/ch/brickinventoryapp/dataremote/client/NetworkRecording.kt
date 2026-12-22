@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.dataremote.client
 
-import ch.brickinventoryapp.log.AppLog
+import ch.brickinventoryapp.resources.log.AppLog
 import okhttp3.logging.HttpLoggingInterceptor
 
 /**

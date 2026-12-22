@@ -3,7 +3,7 @@ package ch.brickinventoryapp.dataremote.device
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import ch.brickinventoryapp.dataremote.LegacyNames
-import ch.brickinventoryapp.log.AppLog
+import ch.brickinventoryapp.resources.log.AppLog
 import ch.brickinventoryapp.security.TrustCipher
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap

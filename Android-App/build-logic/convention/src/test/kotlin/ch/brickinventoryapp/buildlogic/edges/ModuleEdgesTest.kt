@@ -33,7 +33,7 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  *      `implemented` → red „a test with core-data-api reaches core-data through Hilt“; removed from depthCores →
  *      red „no area knows network, vault or data layer“
  *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
- *      (the merged stem `log` of core-resources counts as outside)
+ *      (the merged stem `uiinventory` of core-ui counts as outside)
  *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
  *      core-data-remote removed from depthCores → red there; removed from `implemented` → red there and in
  *      „a test with core-data-api reaches core-data through Hilt“ (its core-data-remote row)
@@ -199,10 +199,10 @@ class ModuleEdgesTest {
         )
         // A merged module keeps the stem of the module it took in, and only that one.
         assertEquals(
-            listOf("core-resources: src/main/java/ch/brickinventoryapp/ui lies outside the package stems " +
-                "ch.brickinventoryapp.log, ch.brickinventoryapp.resources"),
-            ModuleEdges.packageViolations("core-resources", listOf("main/java/ch/brickinventoryapp/log", "main/java/ch/brickinventoryapp/resources",
-                "main/java/ch/brickinventoryapp/ui")),
+            listOf("core-ui: src/main/java/ch/brickinventoryapp/state lies outside the package stems " +
+                "ch.brickinventoryapp.ui, ch.brickinventoryapp.uiinventory"),
+            ModuleEdges.packageViolations("core-ui", listOf("main/java/ch/brickinventoryapp/ui", "main/java/ch/brickinventoryapp/uiinventory",
+                "main/java/ch/brickinventoryapp/state")),
         )
     }
 
@@ -213,7 +213,7 @@ class ModuleEdgesTest {
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.dataremote.device.StartDestination"),
-                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
+                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker"),
                 ),
             ),
         )
@@ -246,13 +246,13 @@ class ModuleEdgesTest {
             import ch.brickinventoryapp.data.util.cleanOldPartListOn
             import xch.brickinventoryapp.data.Foreign
             val lock = ch.brickinventoryapp.security.DeviceLock { false }
-            val worker = ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME.
+            val worker = ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME.
         """.trimIndent()
         assertEquals(
             listOf(
                 "ch.brickinventoryapp.data.util.cleanOldPartListOn",
                 "ch.brickinventoryapp.security.DeviceLock",
-                "ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME",
+                "ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME",
             ),
             ModuleEdges.implementationNames(source),
         )

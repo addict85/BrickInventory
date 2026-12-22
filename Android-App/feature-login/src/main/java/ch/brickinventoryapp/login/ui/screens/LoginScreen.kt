@@ -39,7 +39,7 @@ import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
-import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running

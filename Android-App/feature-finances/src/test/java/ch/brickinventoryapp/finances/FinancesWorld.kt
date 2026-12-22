@@ -6,7 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testVoucher
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataremote.testing.InMemoryChartPeriod

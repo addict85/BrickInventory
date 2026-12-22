@@ -9,10 +9,10 @@ import androidx.navigation.compose.composable
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.management.ui.screens.MonitoringRoute
 import ch.brickinventoryapp.model.step.StepAction
-import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
-import ch.brickinventoryapp.uiauth.StepLock
+import ch.brickinventoryapp.uishell.auth.StepLock
+import ch.brickinventoryapp.uishell.navigation.AreaEnvironment
 
 /** Management needs what every area gets, and the activity's step guard for the admin page. */
 public interface ManagementNavigation : AreaEnvironment {

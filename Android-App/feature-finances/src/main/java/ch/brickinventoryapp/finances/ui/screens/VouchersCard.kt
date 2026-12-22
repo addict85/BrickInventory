@@ -33,8 +33,8 @@ import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.uiauth.NoConfirmation
-import ch.brickinventoryapp.uiauth.SecretCopyWarning
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.SecretCopyWarning
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running

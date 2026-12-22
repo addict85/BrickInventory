@@ -2,10 +2,10 @@ package ch.brickinventoryapp.security
 
 import android.app.KeyguardManager
 import android.content.Context
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
