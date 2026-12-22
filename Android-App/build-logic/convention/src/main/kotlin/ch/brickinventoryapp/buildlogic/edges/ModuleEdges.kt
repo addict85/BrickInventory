@@ -47,9 +47,12 @@ object ModuleEdges {
         "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data", "core-data-remote"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        // Design system and the domain building blocks several areas draw: only presentation. With data or state it
+        // Design system: only presentation. With data or state it
         // would become the detour on which areas know each other after all; the lock's screens are in core-ui-shell.
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
+        // The domain building blocks several areas and the guest view draw, on the design system: still only
+        // presentation, for the same reason as core-ui.
+        "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
         // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
@@ -65,7 +68,6 @@ object ModuleEdges {
      */
     // Declared before every property that reads it: an object initializes in source order.
     val mergedStems: Map<String, Set<String>> = mapOf(
-        "core-ui" to setOf("uiinventory"),
         "feature-collection" to setOf("catalog", "parts"),
         "feature-account" to setOf("management"),
     )
