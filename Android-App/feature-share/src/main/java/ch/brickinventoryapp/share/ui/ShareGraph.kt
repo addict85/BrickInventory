@@ -68,7 +68,16 @@ public fun NavGraphBuilder.shareGraph(navigation: ShareNavigation) {
     composable<ShareTarget.Received> {
         val vm: ReceivedViewModel = hiltViewModel()
         val shares by vm.shares.collectAsStateWithLifecycle()
-        ReceivedScreen(shares, onOpen = { nav.navigate(ShareTarget.View(it)) }, onRemove = vm::remove, onBack = { nav.popBackStack() })
+        val removed by vm.removal.value.collectAsStateWithLifecycle()
+        ReceivedScreen(
+            shares,
+            onOpen = { nav.navigate(ShareTarget.View(it)) },
+            onRemove = vm::removeReserve,
+            onBack = { nav.popBackStack() },
+            removed = removed,
+            onUndo = vm.removal::undo,
+            onRemoveDone = vm.removal::execute,
+        )
     }
     composable<ShareTarget.View> {
         val vm: ShareViewModel = hiltViewModel()

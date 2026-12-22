@@ -88,7 +88,7 @@ import java.util.Locale
  *   build-list-empty-reset  „Zurücksetzen“ visible even without sets → red “empty build list …”
  *   location-star-as-button     star again IconButton without location → red “the default star …”
  *   household-remove-without-name „Entfernen“ without account name → red “removing names …”
- *   price-alarm-number-first     confirmation names only the number again → red “price alerts name …”
+ *   price-alarm-number-first     the undo message names only the number again → red “price alerts name …”
  *   account-without-retry      changing the password submits without check → red “account changes …”
  *   build-list-two-step          creating only after „+“ → red “build list is created …”
  *   build-list-plus-without-effect   „+“ in the field does not take the set → red “build list takes sets …”
@@ -389,7 +389,7 @@ class SubpagesTest {
     }
 
     @Test
-    fun `price alerts name the name first and in the confirmation`() {
+    fun `price alerts name the name first and in the undo message`() {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
         val vm = settings()
@@ -410,7 +410,7 @@ class SubpagesTest {
         assertTrue("name ($name) above the number ($number)", name.bottom <= number.top)
         compose.onNodeWithContentDescription(ctx.getString(R.string.alerts_delete_for, "Millennium Falcon")).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(ctx.getString(R.string.alerts_confirm_delete, "Millennium Falcon")).fetchSemanticsNode()
+        compose.onNodeWithText(ctx.getString(R.string.alerts_deleted, "Millennium Falcon")).fetchSemanticsNode()
     }
 
     @Test

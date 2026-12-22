@@ -952,8 +952,6 @@
     <string name="alerts_fired">Déclenchée</string>
     <string name="alerts_last">dernière %1$s</string>
     <string name="alerts_bad_value">Le prix limite doit être supérieur à 0.</string>
-    <string name="alerts_delete">Supprimer l’alerte de prix ?</string>
-    <string name="alerts_confirm_delete">L’alerte de prix pour %1$s sera supprimée. Tu devrais redéfinir le prix limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Bons</string>
@@ -1627,8 +1625,6 @@
     <string name="crash_report_copy">Copier</string>
     <string name="crash_report_share">Partager</string>
     <string name="crash_report_delete">Supprimer</string>
-    <string name="crash_report_delete_title">Supprimer les rapports de plantage ?</string>
-    <string name="crash_report_delete_text">Les rapports de plantage conservés sont supprimés de cet appareil.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scanner</string>
     <string name="shortcut_add">Ajouter</string>
@@ -1733,4 +1729,8 @@
     <string name="cd_csv_choose_file">Choisir un fichier</string>
     <string name="cd_suggestion_take">Reprendre ce set</string>
     <string name="cd_instruction_open">Ouvrir la notice</string>
+    <string name="instr_deleted">« %1$s » retirée</string>
+    <string name="alerts_deleted">Alerte de prix pour « %1$s » supprimée</string>
+    <string name="share_removed">Collection de %1$s retirée</string>
+    <string name="crash_report_deleted">Rapport de plantage supprimé</string>
 </resources>

@@ -952,8 +952,6 @@
     <string name="alerts_fired">Scattato</string>
     <string name="alerts_last">ultimo %1$s</string>
     <string name="alerts_bad_value">Il prezzo limite deve essere maggiore di 0.</string>
-    <string name="alerts_delete">Eliminare l’avviso di prezzo?</string>
-    <string name="alerts_confirm_delete">L’avviso di prezzo per %1$s verrà eliminato. Dovresti impostare di nuovo il prezzo limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Buoni</string>
@@ -1627,8 +1625,6 @@
     <string name="crash_report_copy">Copia</string>
     <string name="crash_report_share">Condividi</string>
     <string name="crash_report_delete">Elimina</string>
-    <string name="crash_report_delete_title">Eliminare i rapporti di arresto anomalo?</string>
-    <string name="crash_report_delete_text">I rapporti di arresto anomalo conservati vengono rimossi da questo dispositivo.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scansiona</string>
     <string name="shortcut_add">Aggiungi</string>
@@ -1733,4 +1729,8 @@
     <string name="cd_csv_choose_file">Scegli file</string>
     <string name="cd_suggestion_take">Usa questo set</string>
     <string name="cd_instruction_open">Apri istruzioni</string>
+    <string name="instr_deleted">«%1$s» rimosse</string>
+    <string name="alerts_deleted">Avviso di prezzo per «%1$s» eliminato</string>
+    <string name="share_removed">Collezione di %1$s rimossa</string>
+    <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
 </resources>

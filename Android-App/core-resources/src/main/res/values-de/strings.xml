@@ -923,8 +923,6 @@
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
     <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
-    <string name="alerts_delete">Preisalarm löschen?</string>
-    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Den Grenzpreis müsstest du danach neu setzen.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Gutscheine</string>
@@ -1568,8 +1566,6 @@
     <string name="crash_report_copy">Kopieren</string>
     <string name="crash_report_share">Teilen</string>
     <string name="crash_report_delete">Löschen</string>
-    <string name="crash_report_delete_title">Absturzberichte löschen?</string>
-    <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scannen</string>
     <string name="shortcut_add">Hinzufügen</string>
@@ -1673,4 +1669,8 @@
     <string name="cd_csv_choose_file">Datei wählen</string>
     <string name="cd_suggestion_take">Dieses Set übernehmen</string>
     <string name="cd_instruction_open">Anleitung öffnen</string>
+    <string name="instr_deleted">«%1$s» entfernt</string>
+    <string name="alerts_deleted">Preisalarm für «%1$s» gelöscht</string>
+    <string name="share_removed">Sammlung von %1$s entfernt</string>
+    <string name="crash_report_deleted">Absturzbericht gelöscht</string>
 </resources>

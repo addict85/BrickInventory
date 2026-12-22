@@ -32,6 +32,7 @@ import ch.brickinventoryapp.ui.components.MessageHost
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
@@ -68,6 +69,14 @@ public fun SetDetailRoute(
     val state by vm.state.collectAsStateWithLifecycle()
     val detailState by vm.setDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
+    val instructionGone by vm.instructionDelete.value.collectAsStateWithLifecycle()
+    UndoMessage(
+        instructionGone,
+        stringResource(R.string.instr_deleted, instructionGone?.title ?: stringResource(R.string.detail_instruction_default)),
+        rememberMessages(),
+        vm.instructionDelete::undo,
+        vm.instructionDelete::execute,
+    )
     SetDetailScreen(
         setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,

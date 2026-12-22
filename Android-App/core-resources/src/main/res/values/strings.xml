@@ -944,8 +944,6 @@
     <string name="alerts_fired">Triggered</string>
     <string name="alerts_last">last %1$s</string>
     <string name="alerts_bad_value">The limit price must be greater than 0.</string>
-    <string name="alerts_delete">Delete price alert?</string>
-    <string name="alerts_confirm_delete">The price alert for %1$s will be deleted. You would have to set the limit price again.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Vouchers</string>
@@ -1589,8 +1587,6 @@
     <string name="crash_report_copy">Copy</string>
     <string name="crash_report_share">Share</string>
     <string name="crash_report_delete">Delete</string>
-    <string name="crash_report_delete_title">Delete crash reports?</string>
-    <string name="crash_report_delete_text">The kept crash reports are removed from this device.</string>
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scan</string>
     <string name="shortcut_add">Add set</string>
@@ -1694,4 +1690,8 @@
     <string name="cd_csv_choose_file">Choose file</string>
     <string name="cd_suggestion_take">Use this set</string>
     <string name="cd_instruction_open">Open instructions</string>
+    <string name="instr_deleted">“%1$s” removed</string>
+    <string name="alerts_deleted">Price alert for “%1$s” deleted</string>
+    <string name="share_removed">Collection of %1$s removed</string>
+    <string name="crash_report_deleted">Crash report deleted</string>
 </resources>

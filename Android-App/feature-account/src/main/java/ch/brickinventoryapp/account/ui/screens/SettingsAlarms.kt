@@ -31,7 +31,6 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
-import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
@@ -60,11 +59,6 @@ internal fun PriceAlarmsCard(
     serverUrl: String,
     onSetClick: (String) -> Unit,
 ) {
-    // The confirmation records the ROW, not just a yes/no: the text
-    // names the set, and confirming needs both parts of the
-    // key (set and condition).
-    var deleteAsks by remember { mutableStateOf<PriceAlertView?>(null) }
-
     SettingsCard(
         title = stringResource(R.string.alerts_list_title),
         icon = Icons.Default.NotificationsActive,
@@ -86,24 +80,10 @@ internal fun PriceAlarmsCard(
             )
         }
         for (a in overview.alerts) {
-            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { deleteAsks = a }
+            // No question first: the row leaves at once and the snackbar offers "Undo" (docs/ui-glossary.md, "Löschen").
+            PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { actions.alarmDeleteReserve(a) }
         }
         AlarmCreate(actions)
-    }
-
-    // Confirmation before deleting — as in the web app. An alert is gone with one
-    // tap and doesn't come back; the threshold would have to be found again.
-    deleteAsks?.let { a ->
-        Prompt(
-            title = stringResource(R.string.alerts_delete),
-            text = stringResource(R.string.alerts_confirm_delete, a.name ?: a.setNumber),
-            confirm = stringResource(R.string.common_delete),
-            onConfirm = {
-                deleteAsks = null
-                actions.deleteAlarm(a.setNumber, a.condition)
-            },
-            onCancel = { deleteAsks = null },
-        )
     }
 }
 

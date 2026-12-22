@@ -11,8 +11,10 @@ import ch.brickinventoryapp.management.ui.viewmodel.MonitoringViewModel
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.dataOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -37,6 +39,10 @@ import org.junit.Test
  *   The cause dropped from a failure (Message.Resource(sentence) without values) → red “a failed start
  *   reports …”, “a failed removal names …” and “a failed save names …” (not locally runnable,
  *   to be checked in CI).
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   A  remove() calls queue.remove directly again → red “undo keeps a queue entry …” (DELETE sent)
+ *   B  withoutQueueEntry returns the state unchanged → red “undo keeps …” (entry still listed while marked)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MonitoringStartButtonsTest {
@@ -97,6 +103,7 @@ class MonitoringStartButtonsTest {
         paths.codes["/api/v2/admin/brickset-queue/75192"] = 500
         val vm = vm()
         vm.remove("75192")
+        vm.queueRemoval.execute()
         runCurrent()
         val m = channel.message.value as Message.Resource
         assertEquals(R.string.monitoring_delete_error, m.id)
@@ -137,5 +144,23 @@ class MonitoringStartButtonsTest {
         vm.retry("75192")
         runCurrent()
         assertEquals("t${R.string.monitoring_retry_queued}(75192)", channel.text)
+    }
+
+    @Test
+    fun `undo keeps a queue entry that was removed and sends nothing`() = runTest {
+        paths.responses["/api/v2/admin/brickset-queue"] = """{"success":true,"total":1,"page":1,"page_size":50,"count":1,
+            "entries":[{"created_at":null,"set_number":"75192","name":"Falke","attempts":2,"retry_after":null,"last_error":null}]}"""
+        val vm = vm()
+        backgroundScope.launch { vm.state.collect {} }
+        vm.showQueue()
+        runCurrent()
+        assertEquals(listOf("75192"), vm.state.value.queue.dataOrNull()?.map { it.setNumber })
+        vm.remove("75192")
+        runCurrent()
+        assertEquals("hidden while marked", emptyList<String>(), vm.state.value.queue.dataOrNull()?.map { it.setNumber })
+        vm.queueRemoval.undo()
+        runCurrent()
+        assertEquals("back after undo", listOf("75192"), vm.state.value.queue.dataOrNull()?.map { it.setNumber })
+        assertTrue("nothing deleted", paths.requests.none { it.startsWith("DELETE") })
     }
 }
