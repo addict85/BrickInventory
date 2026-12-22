@@ -2382,7 +2382,7 @@ DECLARE
   users integer[];
   keys text[];
 BEGIN
-  EXECUTE format('SELECT array_agg(r.user_id), array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
      INTO users, keys;
   PERFORM list_changes_note(TG_ARGV[0], users, keys);
   RETURN NULL;
@@ -2398,7 +2398,7 @@ BEGIN
   IF TG_OP = 'TRUNCATE' THEN
     keys := ARRAY['*'];
   ELSE
-    EXECUTE format('SELECT array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
+    EXECUTE format('SELECT array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
   END IF;
   PERFORM list_changes_note_global(TG_ARGV[0], keys);
   RETURN NULL;
