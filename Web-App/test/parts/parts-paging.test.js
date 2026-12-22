@@ -126,14 +126,16 @@ test('parts list against the database: pages, color filter and upper bound on bo
 test('loading more only happens in the visible parts tab', async () => {
   /** @type {((entries: { isIntersecting: boolean }[]) => void)[]} */
   const observer = [];
+  // The owner's list walks by cursor ('' first, then next_cursor); the cursor here is the page number.
   /** @param {string} url */
   const page = url => {
-    const p = Number(new URL(url, 'http://x').searchParams.get('page'));
+    const p = Number(new URL(url, 'http://x').searchParams.get('cursor') || 1);
     return {
       success: true,
       total: 1000,
       page: p,
       page_size: 100,
+      next_cursor: p < 10 ? String(p + 1) : null,
       parts: Array.from({ length: 100 }, (_, i) => ({
         part_number: `t${p}-${i}`,
         part_name: 'Stein',

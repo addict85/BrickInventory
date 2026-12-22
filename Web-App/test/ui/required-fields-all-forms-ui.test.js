@@ -49,6 +49,9 @@ function reveal(scope) {
   for (let e = scope.closest('[hidden]'); e; e = e.closest('[hidden]')) e.removeAttribute('hidden');
 }
 
+/** With mail delivery the share form is enabled; without it the whole form is disabled and checks nothing. */
+const MAIL_READY = { '/v2/shares': { success: true, shares: /** @type {unknown[]} */ ([]), mail_ready: true } };
+
 /** @param {import('../helpers/ui').UiDocument} d @param {string} id */
 function atField(d, id) {
   const f = d.getElementById(id);
@@ -85,7 +88,7 @@ async function submitAllEmpty(o) {
 }
 
 test('signed in: every form checks before sending', async () => {
-  const o = await openUi();
+  const o = await openUi(MAIL_READY);
   try {
     for (const tab of TABS) await switchTab(o.w, tab);
     for (const v of VIEWS) await view(o.w, v);
@@ -121,7 +124,7 @@ test('signed out: every login panel checks before sending', async () => {
 });
 
 test('leaving an emptied field reports it, without taking the focus', async () => {
-  const o = await openUi();
+  const o = await openUi(MAIL_READY);
   try {
     await view(o.w, 'shares');
     assert.ok(await waitFor(() => o.d.getElementById('share-email')), 'share form');

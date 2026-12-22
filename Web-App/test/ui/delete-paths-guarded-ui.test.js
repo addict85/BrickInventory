@@ -238,7 +238,8 @@ const PATHS = [
   {
     name: 'trash entry for good',
     path: '/v2/trash/4',
-    guard: 'confirm',
+    // Final like emptying: the server wants a fresh proof, its dialog is the only question.
+    guard: 'step-up',
     run: o => act(o, 'deleteFromTrashPermanently', '4'),
   },
   { name: 'empty the trash', path: '/v2/trash', guard: 'step-up', run: o => act(o, 'emptyTrash') },

@@ -29,7 +29,13 @@ placeBundleSafe();
 const BUNDLE = fs.readFileSync(
   buildTestBundle(
     'dialogs',
-    "import { loadAllParts } from './core/on-demand.js';\nwindow.__loadAllParts = loadAllParts;\n",
+    "import { loadAllParts } from './core/on-demand.js';\nwindow.__loadAllParts = loadAllParts;\n" +
+      // The dialogs below join the page with their first opening; the tests mount them as their openers do.
+      "import { mountView as mountForTest } from './generic/templates.js';\n" +
+      "import setDetail from '../../views/gallery/set-detail.html';\n" +
+      "import addSet from '../../views/gallery/add-set.html';\n" +
+      "import wantedXml from '../../views/wanted/wanted-xml.html';\n" +
+      'window.__mount = () => [setDetail, addSet, wantedXml].forEach(t => mountForTest(t));\n',
   ),
   'utf8',
 );
@@ -86,6 +92,7 @@ test('every dialog has exactly one close button for Escape', async () => {
 test('Escape closes, and the focus returns', async () => {
   const w = await win();
   try {
+    w.__mount();
     const d = w.document,
       modal = d.getElementById('set-modal'),
       trigger = d.getElementById('btn-add');
@@ -151,6 +158,7 @@ test('Tab stays in the dialog', async () => {
 test('Escape in an input field first only leaves the field', async () => {
   const w = await win();
   try {
+    w.__mount();
     const d = w.document,
       modal = d.getElementById('wanted-xml-modal');
     modal.classList.add('open');
@@ -180,6 +188,7 @@ test('Escape closes on the first press, even if the focus is in a field', async 
   // two Escapes — the first only left the field (finding of the UI review).
   const w = await win();
   try {
+    w.__mount();
     const d = w.document,
       modal = d.getElementById('add-set-modal');
     modal.classList.add('open');

@@ -111,10 +111,12 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
     assert.deepEqual(r.removed, [S(2)], 'the price of a set not held is no change of this list');
     // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
     // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
-    let again = await setChanges((next = r.cursor));
+    next = r.cursor;
+    let again = await setChanges(next);
     for (let i = 0; i < 40 && (again.sets.length || again.removed.length); i++) {
       await new Promise(resolve => setTimeout(resolve, 250));
-      again = await setChanges((next = (await setChanges(start)).cursor));
+      next = (await setChanges(start)).cursor;
+      again = await setChanges(next);
     }
     assert.deepEqual([again.sets, again.removed], [[], []], 'the new cursor starts after them');
   });

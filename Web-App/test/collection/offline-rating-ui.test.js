@@ -110,7 +110,7 @@ const DATA = {
     ],
   },
   '/v2/settings/tokens': { success: true, tokens: [{ token_id: 't1', label: 'Telefon', current: false }] },
-  '/v2/settings/sessions': { success: true, sessions: [] },
+  '/v2/settings/sessions': { success: true, sessions: /** @type {unknown[]} */ ([]) },
   '/v2/vouchers': {
     success: true,
     vouchers: [{ id: 3, number: '…9012', pin: '•••', amount: 50, currency: 'CHF', has_pdf: false }],
@@ -325,7 +325,11 @@ test('buttons wired by id: data-writing locks, otherwise free', async () => {
   try {
     await offline(out.w);
     assert.ok(await waitFor(() => out.d.getElementById('btn-login')), 'the sign-in page is shown');
-    assert.equal(/** @type {HTMLButtonElement} */ (out.d.getElementById('btn-login')).disabled, false, 'login stays free');
+    assert.equal(
+      /** @type {HTMLButtonElement} */ (out.d.getElementById('btn-login')).disabled,
+      false,
+      'login stays free',
+    );
   } finally {
     out.w.close();
   }
