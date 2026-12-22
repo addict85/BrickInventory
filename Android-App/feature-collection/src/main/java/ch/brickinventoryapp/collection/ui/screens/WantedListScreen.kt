@@ -121,7 +121,7 @@ public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: Snack
 
 /** The watchlist-item detail as its own page (phone). */
 @Composable
-internal fun WantedItemDetailRoute(
+public fun WantedItemDetailRoute(
     vm: WantedListViewModel,
     setNumber: String,
     condition: Condition,
