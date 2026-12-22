@@ -989,6 +989,28 @@
     <string name="app_lock_unlock">Sblocca</string>
     <string name="app_lock_strict">Blocca anche i dati</string>
     <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
+    <string name="app_pin_title">PIN dell’app</string>
+    <string name="app_pin_hint">Per i telefoni senza blocco schermo: l’app e i suoi dati su questo telefono si aprono solo con questo PIN. Dopo 10 tentativi errati i dati sul telefono vengono cancellati e vieni disconnesso.</string>
+    <string name="app_pin_new">Nuovo PIN (6–12 cifre)</string>
+    <string name="app_pin_repeat">Ripeti il PIN</string>
+    <string name="app_pin_current">PIN attuale</string>
+    <string name="app_pin_set">Imposta PIN</string>
+    <string name="app_pin_remove">Rimuovi PIN</string>
+    <string name="app_pin_unlock">Sblocca</string>
+    <string name="app_pin_locked">Inserisci il PIN dell’app</string>
+    <string name="app_pin_invalid">Il PIN deve avere da 6 a 12 cifre e le due voci devono coincidere.</string>
+    <string name="app_pin_exhausted">Troppi PIN errati: i dati su questo telefono sono stati cancellati e sei stato disconnesso.</string>
+    <string name="app_pin_failed">Al momento non è stato possibile cambiare il PIN. Riprova.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">PIN errato. Ancora %d tentativo.</item>
+        <item quantity="many">PIN errato. Ancora %d tentativi.</item>
+        <item quantity="other">PIN errato. Ancora %d tentativi.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Troppi tentativi errati. Prossimo tentativo tra %d secondo.</item>
+        <item quantity="many">Troppi tentativi errati. Prossimo tentativo tra %d secondi.</item>
+        <item quantity="other">Troppi tentativi errati. Prossimo tentativo tra %d secondi.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Bloccare anche i dati?</string>
     <string name="app_lock_strict_offer_text">Finora il blocco dell’app nasconde solo la schermata. In modalità rigorosa anche i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo. L’invio delle modifiche e il widget attendono quindi lo sblocco. Puoi cambiarlo più tardi nelle impostazioni.</string>
     <string name="app_lock_strict_offer_yes">Attiva</string>

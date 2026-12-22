@@ -960,6 +960,26 @@
     <string name="app_lock_unlock">Entsperren</string>
     <string name="app_lock_strict">Auch die Daten sperren</string>
     <string name="app_lock_strict_hint">Streng: Die Daten auf diesem Telefon öffnen sich erst nach Fingerabdruck oder Displaysperre, nicht nur die Anzeige. Änderungen senden und das Widget warten, bis du wieder entsperrst.</string>
+    <string name="app_pin_title">App-PIN</string>
+    <string name="app_pin_hint">Für Telefone ohne Displaysperre: App und Daten auf diesem Telefon öffnen sich erst mit dieser PIN. Nach 10 falschen Versuchen werden die Daten auf dem Telefon gelöscht und du wirst abgemeldet.</string>
+    <string name="app_pin_new">Neue PIN (6–12 Ziffern)</string>
+    <string name="app_pin_repeat">PIN wiederholen</string>
+    <string name="app_pin_current">Aktuelle PIN</string>
+    <string name="app_pin_set">PIN festlegen</string>
+    <string name="app_pin_remove">PIN entfernen</string>
+    <string name="app_pin_unlock">Entsperren</string>
+    <string name="app_pin_locked">Gib deine App-PIN ein</string>
+    <string name="app_pin_invalid">Die PIN braucht 6 bis 12 Ziffern, und beide Eingaben müssen gleich sein.</string>
+    <string name="app_pin_exhausted">Zu viele falsche PINs: Die Daten auf diesem Telefon wurden gelöscht, und du wurdest abgemeldet.</string>
+    <string name="app_pin_failed">Die PIN liess sich gerade nicht umstellen. Versuche es noch einmal.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">Falsche PIN. Noch %d Versuch.</item>
+        <item quantity="other">Falsche PIN. Noch %d Versuche.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Zu viele falsche Versuche. Nächster Versuch in %d Sekunde.</item>
+        <item quantity="other">Zu viele falsche Versuche. Nächster Versuch in %d Sekunden.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Auch die Daten sperren?</string>
     <string name="app_lock_strict_offer_text">Bisher verdeckt die App-Sperre nur die Anzeige. Im strengen Modus öffnen sich auch die Daten auf diesem Telefon erst nach Fingerabdruck oder Displaysperre. Änderungen senden und das Widget warten dann, bis du entsperrst. Du kannst das später in den Einstellungen ändern.</string>
     <string name="app_lock_strict_offer_yes">Einschalten</string>

@@ -1217,7 +1217,10 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   Die Schlüssel von Token und Ablagen hängen an der Gerätesperre, nicht an der App-Sperre
   (`setUnlockedDeviceRequired` in `core-security/…/TokenVault.kt`): Ohne Displaysperre schützt
   der Keystore sie nicht vor jemandem, der das entsperrte Gerät in der Hand hat, und die
-  App-Sperre allein hält nur den Blick auf die Oberfläche auf.
+  App-Sperre allein hält nur den Blick auf die Oberfläche auf. Für solche Geräte gibt es die
+  **App-PIN** (Einstellungen → Sicherheit): Ein per PBKDF2 aus der PIN abgeleiteter Schlüssel
+  umhüllt den Ablage-Schlüssel zusätzlich (`AppPin.kt`, `PinVault`); ab dem dritten Fehlversuch
+  wartet die App, der zehnte löscht die lokalen Daten und meldet ab (`AppPinTest`).
   Die „strenge Sperre“ bindet zusätzlich den Ablage-Schlüssel an eine frische Authentisierung
   (`Android-App/docs/SECURITY.md`, „Strenge Sperre“); neu installiert mit Displaysperre ist sie an,
   eine bestehende Installation bekommt sie einmal angeboten.

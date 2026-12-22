@@ -981,6 +981,26 @@
     <string name="app_lock_unlock">Unlock</string>
     <string name="app_lock_strict">Lock the data too</string>
     <string name="app_lock_strict_hint">Strict: the data on this phone opens only after your fingerprint or screen lock, not just the screen. Sending changes and the widget wait until you unlock again.</string>
+    <string name="app_pin_title">App PIN</string>
+    <string name="app_pin_hint">For phones without a screen lock: the app and its data on this phone open only with this PIN. After 10 wrong tries the data on the phone is erased and you are signed out.</string>
+    <string name="app_pin_new">New PIN (6–12 digits)</string>
+    <string name="app_pin_repeat">Repeat PIN</string>
+    <string name="app_pin_current">Current PIN</string>
+    <string name="app_pin_set">Set PIN</string>
+    <string name="app_pin_remove">Remove PIN</string>
+    <string name="app_pin_unlock">Unlock</string>
+    <string name="app_pin_locked">Enter your app PIN</string>
+    <string name="app_pin_invalid">The PIN needs 6 to 12 digits, and both entries must match.</string>
+    <string name="app_pin_exhausted">Too many wrong PINs: the data on this phone was erased and you were signed out.</string>
+    <string name="app_pin_failed">The PIN could not be changed just now. Please try again.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">Wrong PIN. %d try left.</item>
+        <item quantity="other">Wrong PIN. %d tries left.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Too many wrong tries. Next try in %d second.</item>
+        <item quantity="other">Too many wrong tries. Next try in %d seconds.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Lock the data too?</string>
     <string name="app_lock_strict_offer_text">Until now the app lock only hides the screen. In strict mode the data on this phone also opens only after your fingerprint or screen lock. Sending changes and the widget then wait until you unlock. You can change this later in the settings.</string>
     <string name="app_lock_strict_offer_yes">Turn on</string>
