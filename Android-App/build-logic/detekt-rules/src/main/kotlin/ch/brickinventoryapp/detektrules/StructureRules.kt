@@ -40,7 +40,7 @@ public class BrickInventoryRules : RuleSetProvider {
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
-            LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
+            LifecycleCollect(config), EagerSharing(config), MutableStateExposed(config), NavControllerInGraph(config),
             RawLog(config), OwnMessageHost(config))
             + architectureRules(config) + invariantRules(config))
 }
@@ -388,6 +388,28 @@ public class LifecycleCollect(config: Config = Config.empty) : Rule(config) {
         super.visitCallExpression(expression)
         if (expression.calleeExpression?.text != "collectAsState") return
         report(CodeSmell(issue, Entity.from(expression), "collectAsState(): use collectAsStateWithLifecycle()."))
+    }
+}
+
+/**
+ * A screen's flow shared with SharingStarted.Eagerly keeps its upstream running for the ViewModel's whole life,
+ * also while the screen is in the back stack or the app in the background. WhileSubscribed (WHILE_SHOWN) stops it
+ * once nobody has looked for a moment and starts it again with the last value.
+ */
+public class EagerSharing(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Performance,
+        "Share a screen's flow WhileSubscribed, not Eagerly.", Debt.FIVE_MINS)
+
+    override fun visitDotQualifiedExpression(expression: KtDotQualifiedExpression) {
+        super.visitDotQualifiedExpression(expression)
+        if (expression.receiverExpression.text != "SharingStarted" || expression.selectorExpression?.text != "Eagerly") return
+        report(CodeSmell(issue, Entity.from(expression), "SharingStarted.Eagerly: use WHILE_SHOWN (WhileSubscribed)."))
+    }
+
+    override fun visitImportDirective(importDirective: KtImportDirective) {
+        super.visitImportDirective(importDirective)
+        if (importDirective.importedFqName?.asString() != "kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly") return
+        report(CodeSmell(issue, Entity.from(importDirective), "Eagerly imported: use WHILE_SHOWN (WhileSubscribed)."))
     }
 }
 

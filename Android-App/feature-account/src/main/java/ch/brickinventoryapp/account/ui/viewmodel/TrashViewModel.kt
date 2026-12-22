@@ -28,7 +28,6 @@ import ch.brickinventoryapp.uistate.StepUpPrompt
 import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -69,7 +68,7 @@ public class TrashViewModel @Inject constructor(
 
     /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */
     public val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, WHILE_SHOWN, false)
 
     public fun load() {
         viewModelScope.launch {
