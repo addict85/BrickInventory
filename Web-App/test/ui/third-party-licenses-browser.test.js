@@ -26,7 +26,11 @@ test('third-party licenses from the account menu', { timeout: 180_000 }, async t
     await until(`document.getElementById('umenu-pop').hidden === false`, 'menu open');
     await b.evaluate(`document.getElementById('umenu-licenses').click(); true`);
     await until(`document.getElementById('licenses-modal')?.classList.contains('open')`, 'dialog open');
-    assert.equal(await b.evaluate(`document.getElementById('umenu-pop').hidden`), true, 'the menu closes on the choice');
+    assert.equal(
+      await b.evaluate(`document.getElementById('umenu-pop').hidden`),
+      true,
+      'the menu closes on the choice',
+    );
   });
 
   await t.test('the dialog lists every shipped package with its license, PDF.js among them', async () => {

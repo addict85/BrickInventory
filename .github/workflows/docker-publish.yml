@@ -144,10 +144,12 @@ jobs:
         with: { images: '${{ matrix.image.ref }}' }
       # The commit time instead of the clock: image and layer times then follow the source, not the build.
       - name: Zeitstempel aus dem Commit
-        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+        id: epoch
+        run: echo "value=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
       - name: Bauen und als Digest hochladen
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        env: { SOURCE_DATE_EPOCH: '${{ steps.epoch.outputs.value }}' }
         with:
           context: Web-App
           file: Web-App/${{ matrix.image.file }}
@@ -157,7 +159,7 @@ jobs:
           build-args: |
             APP_VERSION=${{ needs.check.outputs.tag != '' && needs.check.outputs.tag || format('sha-{0}', needs.check.outputs.short) }}
           # Without a tag: the merge job tags, otherwise one architecture would overwrite the other.
-          # rewrite-timestamp clamps file times to SOURCE_DATE_EPOCH (step below): docs/REPRODUCIBLE-BUILDS.md.
+          # rewrite-timestamp clamps file times to SOURCE_DATE_EPOCH (env above): docs/REPRODUCIBLE-BUILDS.md.
           outputs: type=image,name=${{ matrix.image.ref }},push-by-digest=true,name-canonical=true,push=true,rewrite-timestamp=true
           # Without cache: CI writes the GHA cache on main too; a poisoned layer would carry the signature.
           no-cache: true
@@ -236,7 +238,7 @@ jobs:
       # and PostgreSQL have no npm, Trivy reads them from the signed digest.
       - if: matrix.image.name == 'app'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: { node-version: '26' }
+        with: { node-version: '26', package-manager-cache: false }
       - name: Stückliste der App
         if: matrix.image.name == 'app'
         working-directory: Web-App

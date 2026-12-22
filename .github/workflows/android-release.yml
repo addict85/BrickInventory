@@ -168,12 +168,11 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - name: Gradle-Wrapper und kritische Bibliotheken prüfen
         run: bash ../.github/scripts/android/build-checks.sh
-      - name: Frisches Gradle-Verzeichnis
-        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-foss" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-disabled: true
       - name: Freie Fassung bauen und Lizenzen prüfen
+        env: { GRADLE_USER_HOME: '${{ runner.temp }}/gradle-foss' }
         run: ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease :app:licenseCheck
       # Right after the build: signing signs exactly these bytes.
       - name: Prüfsumme des unsignierten APK

@@ -9,7 +9,7 @@
  *   B  the CHANGELOG grep removed → red “the CHANGELOG must have a section for it”
  *   C  `identical|behind)` → `identical|behind|ahead)` → red “only a commit on main”
  *   D  the green-CI query removed → red “without green CI no release”
- *   E  `git log … -- Web-App …` without the paths → red “the image comes from the last commit under Web-App/”
+ *   E  `git log … -- Web-App …` without the paths → red “a tag on main with green CI releases the image of the last commit under Web-App/”
  *   F  `latest=` always true → red “an older patch release moves neither latest nor X.Y”
  *   G  the SemVer regex loosened to `^v.+$` → red “only vX.Y.Z counts”
  *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
