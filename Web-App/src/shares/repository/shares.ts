@@ -100,12 +100,23 @@ export function setExpiry(db: DbInterface, uid: number, id: number, expiresAt: D
   );
 }
 
-export function setToken(db: DbInterface, uid: number, id: number, tokenHash: string): Promise<ShareRow | undefined> {
-  return db.get<ShareRow>(
+/** A new link replaces the old one because the old one may have leaked: every session opened with it and an
+ * open code go too, so whoever holds it loses access at once, in every web process. */
+export async function rotateToken(
+  db: DbInterface,
+  uid: number,
+  id: number,
+  tokenHash: string,
+): Promise<ShareRow | undefined> {
+  const row = await db.get<ShareRow>(
     `UPDATE shares SET token_hash = $3, bound_request_key = NULL
       WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL RETURNING ${SHARE_COLUMNS}`,
     [uid, id, tokenHash],
   );
+  if (!row) return undefined;
+  await db.run('DELETE FROM share_sessions WHERE share_id = $1', [id]);
+  await db.run('DELETE FROM share_codes WHERE share_id = $1', [id]);
+  return row;
 }
 
 /** Sessions and an open code go with the share: a revoked share leaves nothing that could open it. */

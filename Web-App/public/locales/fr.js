@@ -1605,7 +1605,7 @@ window.I18N_FR = {
   'shares.extend': 'Prolonger (90 jours)',
   'shares.extended': 'Partage prolongé jusqu’au {date}.',
   'shares.resend': 'Renvoyer',
-  'shares.resent': 'Nouveau lien envoyé à {email} ; l’ancien ne fonctionne plus.',
+  'shares.resent': 'Nouveau lien envoyé à {email} ; l’ancien ne fonctionne plus et les appareils connectés ouvrent le nouveau.',
   'shares.revoke': 'Révoquer',
   'shares.revoke_title': 'Révoquer le partage pour {name} ?',
   'shares.revoke_text':

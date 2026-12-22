@@ -1624,7 +1624,7 @@ window.I18N_EN = {
   'shares.extend': 'Extend (90 days)',
   'shares.extended': 'Share extended until {date}.',
   'shares.resend': 'Send again',
-  'shares.resent': 'New link sent to {email}; the old one no longer works.',
+  'shares.resent': 'New link sent to {email}; the old one no longer works, and signed-in devices open the new one.',
   'shares.revoke': 'Revoke',
   'shares.revoke_title': 'Revoke the share for {name}?',
   'shares.revoke_text': 'Every device that opened the share sees nothing from now on. This cannot be undone.',

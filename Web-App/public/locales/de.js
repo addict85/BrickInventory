@@ -1646,7 +1646,7 @@ window.I18N_DE = {
   'shares.extend': 'Verlängern (90 Tage)',
   'shares.extended': 'Freigabe verlängert bis {date}.',
   'shares.resend': 'Erneut senden',
-  'shares.resent': 'Neuer Link an {email} verschickt; der alte gilt nicht mehr.',
+  'shares.resent': 'Neuer Link an {email} verschickt; der alte gilt nicht mehr, angemeldete Geräte öffnen den neuen.',
   'shares.revoke': 'Widerrufen',
   'shares.revoke_title': 'Freigabe für {name} widerrufen?',
   'shares.revoke_text':
