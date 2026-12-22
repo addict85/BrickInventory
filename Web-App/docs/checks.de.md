@@ -56,7 +56,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
-| `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
+| `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
 | `scripts/checks/check-table-owners.js` | `npm run deps` | Tabellen schreibt und liest nur ihr Besitzer | `INSERT` in eine fremde Tabelle |
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
 | `scripts/generate/contract-naming.js` | `npm run contract` | Leitungsnamen snake_case, Aufzählungswerte nicht deutsch | ein Feld `setNummer` |
@@ -94,7 +94,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |
-| `check-security-doc.js` | vergleicht Zahlen in `docs/SICHERHEIT.md` mit dem Code |
+| `check-security-doc.js` | vergleicht Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` mit dem Code |
 | `check-renamed-variables.js` | Grit sieht weder YAML noch Shell, und die Liste muss mit `compat.json` übereinstimmen |
 | `check-system-frames.js` | Grit fände `asSystem(…)`, aber nicht die Liste mit Begründung je Aufruf |
 | `check-table-owners.js` | liest Tabellennamen aus SQL-Texten; dependency-cruiser sieht nur Importe |
