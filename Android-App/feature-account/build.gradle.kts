@@ -1,5 +1,5 @@
-// Settings: account, household, storage locations, CSV and alerts; and the admins' monitoring (package
-// management: cache, quotas, log, jobs), which shares the device switches and the step lock with the settings.
+// Settings: account, household, storage locations, CSV, alerts and one's own shares. The admins' monitoring is
+// feature-management; the device switches both show live in core-state.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }

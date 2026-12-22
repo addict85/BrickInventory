@@ -132,7 +132,8 @@ checked by `moduleEdgesCheck` ([MODULES.md](../Android-App/docs/MODULES.md), Ger
 | `feature-catalog` | Set catalog and catalog detail |
 | `feature-parts` | Loose parts, minifigures, manual entries, parts lists |
 | `feature-finances` | Values, vouchers, PDF viewer |
-| `feature-account` | Settings, own shares, admin monitoring |
+| `feature-account` | Settings, own shares |
+| `feature-management` | Admin monitoring |
 | `feature-share` | Read-only guest view of a share |
 | `core-ui`, `core-ui-inventory`, `core-ui-shell`, `core-ui-state` | Design system; domain building blocks several features draw; frame of the app; UI state without Compose |
 | `core-state` | Session and app-wide view models |

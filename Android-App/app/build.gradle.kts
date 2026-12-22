@@ -176,6 +176,7 @@ dependencies {
     implementation(project(":feature-catalog"))
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
+    implementation(project(":feature-management"))
     implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
     // The guest's repository as the app builds it (testShares).
