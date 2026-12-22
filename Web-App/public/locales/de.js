@@ -1221,8 +1221,10 @@ window.I18N_DE = {
   'login.code': 'Code aus der Authenticator-App (optional)',
   'login.code_hint': 'Oder einer deiner Wiederherstellungscodes',
   'footer.source': 'Quellcode (AGPL-3.0)',
-  'footer.trademark': 'LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder unterstützt noch autorisiert oder empfiehlt.',
-  'footer.data_sources': 'Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.',
+  'footer.trademark':
+    'LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder unterstützt noch autorisiert oder empfiehlt.',
+  'footer.data_sources':
+    'Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.',
   'stepup.title': 'Bitte bestätigen',
   'stepup.password_wrong': 'Passwort stimmt nicht. Bitte nochmals eingeben.',
   'stepup.confirm': 'Bestätigen',
