@@ -191,7 +191,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       risk:
         '[database] The database is on another machine, but the connection checks no certificate: password ' +
         'and data cross the network unprotected. Set PGSSLMODE=verify-full (or sslmode=verify-full in ' +
-        'DATABASE_URL), README.md “Externe Datenbank”.',
+        'DATABASE_URL), README.md “External database”.',
     });
   const keyInData = dataDir ? keyFilesIn(env, dataDir) : [];
   if (keyInData.length)

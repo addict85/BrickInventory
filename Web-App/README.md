@@ -298,6 +298,21 @@ Like production, `npm start` requires `SESSION_SECRET` (at least 32 characters),
 or from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`; without either
 the host is `postgres`, which only exists in the Compose network.
 
+### External database
+A database on another machine (a host name with a dot or an IP address other than loopback) must
+be reached over TLS with a checked certificate. Otherwise the start warns with `[database]`, and in
+production it refuses to start unless `PROTECTION_OFF_CONFIRMED` names `PGSSLMODE`.
+```bash
+PGSSLMODE=verify-full          # or ?sslmode=verify-full in DATABASE_URL
+# Certificate from an own CA: name the file in the URL …
+DATABASE_URL='postgres://bim:secret@db.example.net:5432/bim?sslmode=verify-full&sslrootcert=/etc/ssl/db-ca.pem'
+# … or trust it for the whole Node process
+NODE_EXTRA_CA_CERTS=/etc/ssl/db-ca.pem
+```
+`verify-ca` is accepted too, but checks only the CA, not the host name. The roles and grants come
+from `postgres/app-role.sh`, run once as superuser against the external database (see
+“Database passwords”).
+
 ## Developing locally
 
 ```bash
@@ -532,7 +547,7 @@ the session or token of the account), to the schema only as `brickinventory_migr
 | `ADMIN_PASSWORD` | Password of the admin created at the first start (only `npm start`; `compose.yaml` does not pass it on). Otherwise a random password is generated and stored in `keys/start-password/admin.txt` (mode 0600); the log names only the path, and the file disappears with the first password change. |
 | `SESSION_SECRET` | Mandatory in production (otherwise the start aborts). With Docker as a file: `SESSION_SECRET_FILE` (set by `compose.yaml`). |
 | `NODE_ENV` | Only `development` and `test` relax the rules (start bans, superuser ban, error texts, secure cookie). **Without a value the production rules apply** as with `production`. |
-| `PGSSLMODE` | TLS to the database. If it lies on another computer (not `postgres`, not loopback), set `verify-full` (or `sslmode=verify-full` in `DATABASE_URL`); otherwise the start warns with `[datenbank]`. |
+| `PGSSLMODE` | TLS to the database. If it lies on another computer (not `postgres`, not loopback), set `verify-full` (or `sslmode=verify-full` in `DATABASE_URL`); otherwise the start warns with `[database]` (“External database”). |
 | `DATA_KEY_ALT_FILE` | Only during a key change: the previous data key (`scripts/ops/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
 | `MAIL_CONSOLE_WITH_TOKEN` | Without SMTP the server writes every mail into the log, the link in it **without a token** — every administrator sees the log, and a reset link is access to the account. The recipient address appears there masked (`m…@example.org`). `1` shows the complete link and the full address, for instance on a development machine without a mail server. With `NODE_ENV=production` the server refuses to start with it. |
 | `BRICK_HOST` | Name or IP address of the server for Caddy (mandatory with `compose.yaml`). Without `APP_BASE_URL`, `https://BRICK_HOST` applies. Passkeys need a name, not an IP address. |
