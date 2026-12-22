@@ -1257,7 +1257,7 @@ window.I18N_FR = {
   'trash.clear_confirm': 'Toutes les entrées de la corbeille seront supprimées définitivement.',
   'trash.restored': 'Restauré',
   'trash.undo': 'Annuler',
-  'trash.by_key': '{message} (touche Suppr)',
+  'trash.by_key': '{message} (touche Suppr) – Ctrl+Z pour annuler',
   'trash.quantity': 'Quantité {n}',
   'trash.restore_was': 'Restaurer : {was}',
   'trash.delete_final_was': 'Supprimer définitivement : {was}',

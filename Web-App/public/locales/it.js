@@ -1256,7 +1256,7 @@ window.I18N_IT = {
   'trash.clear_confirm': 'Tutte le voci nel cestino verranno eliminate definitivamente.',
   'trash.restored': 'Ripristinato',
   'trash.undo': 'Annulla',
-  'trash.by_key': '{message} (tasto Canc)',
+  'trash.by_key': '{message} (tasto Canc) – Ctrl+Z per annullare',
   'trash.quantity': 'Quantità {n}',
   'trash.restore_was': 'Ripristina: {was}',
   'trash.delete_final_was': 'Elimina definitivamente: {was}',

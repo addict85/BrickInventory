@@ -202,6 +202,7 @@ async function sendAlert(sn, direction, raw) {
 function offerAlertUndo(sn, before) {
   toast(tRaw('detail.alert_removed'), 'success', {
     text: tRaw('trash.undo'),
+    undo: true,
     stays: true,
     fn: async () => {
       const r = await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/alert`, before);

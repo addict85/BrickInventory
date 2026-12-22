@@ -41,7 +41,7 @@ function announce(text, error) {
 
 /** A message without the counting and the deadline. textContent instead of innerHTML: msg regularly contains
  * server error messages and set/part numbers from user input. @param {unknown} msg @param {string} type
- * @param {{ text: string, fn: () => unknown, stays?: boolean } | undefined} action @param {string | undefined} details */
+ * @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean } | undefined} action @param {string | undefined} details */
 function toastElement(msg, type, action, details) {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -81,12 +81,16 @@ function toastDetails(details) {
   return more;
 }
 
-/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean }} action */
+/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean }} action */
 function appendAction(el, action) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'toast-action';
   button.textContent = action.text;
+  if (action.undo) {
+    button.dataset.undo = '';
+    button.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
+  }
   button.onclick = () => {
     el.remove();
     action.fn();
@@ -106,8 +110,8 @@ function closeButton(el) {
   return close;
 }
 
-/** @param {{text: string, fn: () => unknown, stays?: boolean}} [action] button in the message, e.g. "undo";
- *  `stays` keeps it across a view switch (discardToasts).
+/** @param {{text: string, fn: () => unknown, stays?: boolean, undo?: boolean}} [action] button in the message, e.g.
+ *  "undo"; `stays` keeps it across a view switch (discardToasts), `undo` puts it on Ctrl+Z.
  * @param {string} [details] expandable cause below the message
  * @param {unknown} msg
  * @param {'info' | 'success' | 'error'} [type]
@@ -239,3 +243,16 @@ export function reportAtField(field, text = tRaw('field.saved')) {
     }, 5000),
   );
 }
+
+// The undo of the newest message on Ctrl+Z (Cmd+Z): the message sits at the end of the page, and a keyboard
+// user would otherwise tab through every card to reach it. A text field keeps its own undo.
+if (typeof document !== 'undefined')
+  document.addEventListener('keydown', ev => {
+    if (ev.key.toLowerCase() !== 'z' || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey) return;
+    const t = ev.target;
+    if (t instanceof HTMLElement && (t.isContentEditable || t.closest('input, textarea, select'))) return;
+    const undo = [...document.querySelectorAll('#toasts .toast-action[data-undo]')].at(-1);
+    if (!(undo instanceof HTMLElement)) return;
+    ev.preventDefault();
+    undo.click();
+  });

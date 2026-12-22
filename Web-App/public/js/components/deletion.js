@@ -47,6 +47,7 @@ export async function deleteRestorable(o) {
   else
     toast(message, 'success', {
       text: tRaw('trash.undo'),
+      undo: true,
       stays: true,
       fn: async () => {
         if (!(await undo())) return;

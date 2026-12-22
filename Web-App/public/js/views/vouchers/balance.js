@@ -71,6 +71,7 @@ function reportRemoved(ids) {
   if (!ids.length) return;
   toast(tRaw('vouchers.removed_empty', { n: ids.length }), 'success', {
     text: tRaw('trash.undo'),
+    undo: true,
     stays: true,
     fn: async () => {
       let ok = true;
