@@ -125,7 +125,8 @@ Code kaputt machen, `git diff -- <Codedateien>` unter die beiden Felder schreibe
   grenzen die Auswahl ein.
 - `node tools/counterchecks/check.js --base <ref>` ist die Regel für Pull-Requests: Jede seit `<ref>`
   neue oder geänderte Testdatei hat mindestens einen Patch (eine Änderung nur an Kommentarzeilen
-  zählt nicht), jeder Patch hat `Breaks:` und `Red:`, passt noch auf den Baum, und sein Buchstabe
+  zählt nicht, ebenso wenig eine Datei, die nur aus einer im selben Diff geteilten oder umbenannten
+  Testdatei stammt; ihr Patchordner wandert mit), jeder Patch hat `Breaks:` und `Red:`, passt noch auf den Baum, und sein Buchstabe
   steht im Testkopf; kein Patch überlebt seine Testdatei.
 - `node tools/counterchecks/stale-heads.js` findet Testköpfe, die Code nennen, den es nicht mehr gibt,
   oder eine «Änderung» von `X` zu `X`. Namen aus Bibliotheken stehen in
