@@ -1,0 +1,20 @@
+# Only for compose.demo.yaml: the server from this folder plus scripts/ops/demo.js, which seeds a fresh
+# database with sample accounts. It keeps devDependencies and test/helpers (the seed builds with them),
+# runs in development mode and is never published; production is Dockerfile.
+FROM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY scripts/ ./scripts/
+# As in Dockerfile: install scripts for esbuild only.
+RUN npm ci --ignore-scripts && npm rebuild esbuild
+COPY . .
+RUN node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js
+
+# The seed refreshes dist/ and the server writes data/; the rest of /app stays root's.
+RUN addgroup -S demo && adduser -S -G demo demo && mkdir -p /app/data /app/keys \
+ && chown -R demo:demo /app/dist /app/public /app/data /app/keys
+USER demo
+ENV NODE_ENV=development
+EXPOSE 3000
+CMD ["node", "scripts/ops/demo.js", "--port=3000"]

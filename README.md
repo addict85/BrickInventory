@@ -86,6 +86,27 @@ abgeleitet.</td>
 
 ---
 
+## Ausprobieren (Try it)
+
+Eine Demo mit Beispieldaten, nur auf dem eigenen Rechner, mit einem Befehl. Keine eigene
+Zertifizierungsstelle, kein cosign, keine Geheimnisse:
+
+```bash
+git clone https://github.com/addict85/BrickInventory.git
+cd BrickInventory/Web-App
+docker compose -f compose.demo.yaml up
+```
+
+Nach dem ersten Bau (einige Minuten) steht sie unter <http://localhost:3000>; Konten und
+Passwörter (`demo`, `leer`, `admin` mit TOTP) stehen am Ende des Protokolls. `Ctrl+C` beendet
+sie, die Daten sind danach weg.
+
+> **Nur zum Ansehen.** Die Demo läuft ohne TLS und im Entwicklungsmodus (Sitzungscookie ohne
+> `Secure`, festes Datenbankpasswort, bekannte Demo-Passwörter) und hört nur auf `127.0.0.1`.
+> Für einen echten Betrieb gilt der Schnellstart unten mit `compose.yaml`.
+
+---
+
 ## Schnellstart
 
 Der einfachste Weg ist Docker mit Compose. PostgreSQL und Caddy (HTTPS) kommen
@@ -199,27 +220,43 @@ Heimnetz.
 Die Bilder entstehen in den Robolectric-Tests (`PlayStorePhotoTest`); weitere liegen unter
 [`Android-App/playstore/`](Android-App/playstore/).
 
-Bauen:
+### Installieren
+
+Zwei Wege, mit derselben App und demselben Server:
+
+| | Google Play | Freie Fassung (ohne Google-Dienste) |
+| --- | --- | --- |
+| Bezug | <https://play.google.com/store/apps/details?id=ch.brickinventoryapp> | APK an jedem [Android-Release](https://github.com/addict85/BrickInventory/releases) (`BrickInventory-foss-<fassung>.apk`); F-Droid ist beantragt ([`docs/RELEASING.md`](docs/RELEASING.md)) |
+| Updates | über Play | über die Releases bzw. F-Droid |
+| Barcode-Scan | ML Kit (Google-Play-Dienste) | ZXing |
+| Setnummer als Text lesen | ja | nein |
+| Passkeys | ab Android 11 | ab Android 14 (Anbieter des Systems) |
+
+Beide tragen verschiedene Schlüssel: Android nimmt die eine nicht als Update der anderen an. Wer
+wechselt, deinstalliert, installiert die andere und meldet sich neu an; die Sammlung liegt auf dem
+Server und bleibt. Das APK prüfen:
+`gh attestation verify BrickInventory-foss-<fassung>.apk --repo addict85/BrickInventory`
+(Fingerabdruck des Schlüssels im Release-Text). Wie es entsteht und wie man es nachbaut:
+[`docs/REPRODUCIBLE-BUILDS.md`](docs/REPRODUCIBLE-BUILDS.md).
+
+Selbst bauen:
 
 ```bash
 cd Android-App
-./gradlew assembleRelease      # → app/build/outputs/apk/release/
+./gradlew assembleRelease                          # Play-Fassung → app/build/outputs/apk/release/
+./gradlew -Pdistribution=foss assembleRelease      # freie Fassung, ohne Google-Bibliotheken
 ```
 
-Die App kommt **nur über Google Play** und aktualisiert sich dort:
-<https://play.google.com/store/apps/details?id=ch.brickinventoryapp>.
-
 Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-Schlüssel und
-liefert es in Play ein
-([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
-die GitHub-Release des Etiketts ist nur ein Eintrag ohne APK. Siehe
-[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
+liefert es in Play ein, baut aus demselben Commit die freie Fassung und hängt sie signiert und
+bescheinigt an das Release
+([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml),
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md)).
 
-Bis zum 17.12.2026 lag zusätzlich ein APK an jeder Release; die Links
-`…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine neue
-Fassung mehr. Eine so installierte App bekommt Updates über Google Play (gleiche Signatur,
-die Daten bleiben): einmal den Play-Eintrag öffnen und aktualisieren
-(`docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
+Bis zum 17.12.2026 lag an jeder Release ein APK mit dem früheren eigenen Schlüssel; die Links
+`…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine Fassung mehr.
+Eine so installierte App wechselt zu Play oder zur freien Fassung wie oben (deinstallieren, neu
+installieren, neu anmelden; `docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
 
 ---
 
@@ -227,7 +264,7 @@ die Daten bleiben): einmal den Play-Eintrag öffnen und aktualisieren
 
 ```
 Web-App/       Node.js + TypeScript + Express, PostgreSQL, Docker
-Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
+Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit (play) bzw. ZXing (foss)
 ```
 
 | | Web-App | Android-App |

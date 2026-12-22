@@ -32,8 +32,9 @@ internal fun Project.appRelease(android: ApplicationExtension) {
 }
 
 /**
- * Same state, same version: versionName from `git describe` (tag v*), versionCode a base plus the number of
- * commits. The base lies above the earlier clock-based codes, otherwise an update would be a downgrade.
+ * Same state, same version: versionName from `git describe` (tag android-v*, the app's own; v* are the web
+ * app's releases), versionCode a base plus the number of commits. The base lies above the earlier clock-based
+ * codes, otherwise an update would be a downgrade.
  * CI clones the full history (android.yml: fetch-depth: 0); `buildVersionName`/`buildVersionCode` override.
  */
 private fun Project.gitVersion(): Pair<Int, String> {
@@ -43,7 +44,7 @@ private fun Project.gitVersion(): Pair<Int, String> {
     }.getOrNull()
     val commits = git("rev-list", "--count", "HEAD")?.toIntOrNull()
     val name = findProperty("buildVersionName") as String?
-        ?: git("describe", "--tags", "--match", "v[0-9]*")?.removePrefix("v")
+        ?: git("describe", "--tags", "--match", "android-v[0-9]*")?.removePrefix("android-v")
         ?: commits?.let { n -> "$n-g${git("rev-parse", "--short", "HEAD") ?: "0"}" }
         ?: "0.0.0-ohne-git"
     val code = (findProperty("buildVersionCode") as String?)?.toIntOrNull() ?: (VERSION_CODE_BASE + (commits ?: 0))

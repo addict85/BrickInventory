@@ -60,6 +60,7 @@ jobs:
               - '.github/actions/android-setup/**'
               - '.github/scripts/android/**'
               - '.github/scripts/release/**'
+              - '.github/scripts/foss/**'
               - '.github/scripts/android-red-tests.sh'
 
   # An incremental debug build after a change in core-ui, against a fixed limit: configuration cache,
@@ -176,9 +177,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/bundle-size
           key: bundle-size-${{ github.run_id }}
-      # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise.
-      - name: Lint und detekt
-        run: ./gradlew --no-daemon --continue :app:lintRelease detekt
+      # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise. licenseCheck: every
+      # library may ship under the AGPL and the license screen's report is current (build-logic, Licenses.kt).
+      - name: Lint, detekt und Lizenzen
+        run: ./gradlew --no-daemon --continue :app:lintRelease detekt :app:licenseCheck
       # Unstable parameters and composables that cannot skip, read from the Compose compiler's reports of the
       # feature modules; exceptions with their reason in config/compose-stability-exceptions.txt.
       - name: Compose-Stabilität
@@ -392,7 +394,12 @@ jobs:
             :app:assembleDebugAndroidTest :core-offline:assembleDebugAndroidTest :core-security:assembleDebugAndroidTest \
             koverXmlReportApp :baselineprofile:assemble :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest \
             :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest resolveLockedClasspaths \
+            :app:licenseReport \
             || echo "::warning::Gradle reported an error (lint or test); the checksums are written anyway."
+          # The free build resolves its own classpaths (gradle-foss.lockfile) and its own license report.
+          ./gradlew --no-daemon --continue -Pdistribution=foss --write-verification-metadata sha256,pgp --export-keys --write-locks \
+            :app:assembleRelease :app:testDebugUnitTest :app:lintRelease :app:resolveLockedClasspaths :app:licenseReport \
+            || echo "::warning::Gradle reported an error in the free build; the checksums are written anyway."
           test -s gradle/verification-metadata.xml && test -s gradle/verification-keyring.keys
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -406,7 +413,10 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: gradle-lockfiles
-          path: Android-App/*/gradle.lockfile
+          path: |
+            Android-App/*/gradle.lockfile
+            Android-App/app/gradle-foss.lockfile
+            Android-App/app/src/*/assets/third_party_licenses.json
           if-no-files-found: error
 
   # The summary the review relies on is made without Gradle and without write access.

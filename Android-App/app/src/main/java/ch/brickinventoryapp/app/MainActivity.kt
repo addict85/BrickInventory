@@ -43,7 +43,10 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
 import ch.brickinventoryapp.ui.components.LocalAppVersion
+import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.components.PrivacyShield
+import ch.brickinventoryapp.ui.screens.FrameReaders
+import ch.brickinventoryapp.ui.screens.LocalFrameReaders
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.appearance
 import ch.brickinventoryapp.uiauth.AppLockScreen
@@ -112,6 +115,9 @@ class MainActivity : OnlyLauncherStart() {
     /** A share link's token waits here for its code step, not in the route. */
     @Inject lateinit var shareLinks: ShareLinks
 
+    /** The scanners' engine of this distribution (app/src/<distribution>/…/DistributionModule.kt). */
+    @Inject lateinit var frameReaders: FrameReaders
+
     /**
      * A notification, link or shortcut while the app is already running (singleTop). The
      * target lies in the LinkInbox; OnlyLauncherStart has already removed extras and data
@@ -175,6 +181,8 @@ class MainActivity : OnlyLauncherStart() {
                     LocalAppLock provides appLock,
                     LocalStrictMode provides strictMode,
                     LocalAppPin provides appPin,
+                    LocalFrameReaders provides frameReaders,
+                    LocalPasskeysOnDevice provides passkeysOnDevice(BuildConfig.DISTRIBUTION, android.os.Build.VERSION.SDK_INT),
                 ) {
                     KeyboardWithoutLearn {
                         // App-wide: voucher number and PIN, passwords, codes and

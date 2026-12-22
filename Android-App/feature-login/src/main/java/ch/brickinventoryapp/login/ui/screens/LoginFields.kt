@@ -32,6 +32,7 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.RefusedField
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.FormChecks
+import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PersonField
@@ -249,7 +250,7 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
 @Composable
 private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input: LoginInput) {
     val isLoading = state.login.running
-    if (!actions.offersPasskey) return
+    if (!actions.offersPasskey || !LocalPasskeysOnDevice.current) return
     // As on the web: with the code field open the passkey stands in for the code, otherwise it signs in alone.
     if (input.codeOpen && state.passkeyInsteadOfCode) {
         val ready = !isLoading && input.username.isNotBlank() && input.password.isNotBlank()

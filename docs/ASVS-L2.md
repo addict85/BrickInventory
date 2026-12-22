@@ -153,7 +153,7 @@ danach nur noch in den zehn Minuten nach der Anmeldung — `t/devices/request-pr
 | Anf. | Status | Art | Beleg |
 |---|---|---|---|
 | 10.2.x Quelltextanalyse | erfüllt | W | `.github/workflows/security.yml` (CodeQL, Trivy, OSV-Scanner, zizmor), `.github/codeql/codeql-config.yml` |
-| 10.3.1 / 10.3.2 Updates und Integrität | erfüllt | W | `.github/workflows/docker-publish.yml` (cosign, Provenienz, SBOM), `.github/scripts/release-guard.js`, `.github/scripts/npm-audit.sh` (rot ab `moderate`) |
+| 10.3.1 / 10.3.2 Updates und Integrität | erfüllt | W | `.github/workflows/docker-publish.yml` (cosign, Provenienz, SBOM), `.github/scripts/release-guard.js`, `.github/scripts/npm-audit.sh` (rot ab `moderate`), App über Google Play und als bescheinigte freie Fassung (`.github/workflows/android-foss-attestation.yml`) |
 | 10.3.3 Subdomain-Übernahme | n. a. | – | ein selbst betriebener Host, keine Subdomains des Projekts |
 
 ## V11 Geschäftslogik

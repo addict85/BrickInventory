@@ -266,6 +266,10 @@ brickinventory:
       - 'LocalAppLock'
       # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
       - 'LocalStrictMode'
+      # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
+      # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
+      - 'LocalFrameReaders'
+      - 'LocalPasskeysOnDevice'
   OneJson:
     # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true

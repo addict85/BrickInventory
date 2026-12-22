@@ -1150,16 +1150,19 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 
 ## Android: Resilienz (MASVS)
 
-**Verteilung:** Die App kommt **nur über Google Play** (Play App Signing, seit 17.12.2026 ohne
-APK an GitHub). Google signiert die ausgelieferte App mit dem von Google erzeugten
+**Verteilung:** Die App kommt über Google Play (Play App Signing) und als freie Fassung ohne
+Google-Dienste an der GitHub-Release, mit eigenem Schlüssel (`FOSS_*`, `docs/RELEASING.md`), gebaut
+ohne Secrets und Cache, signiert nur vom Skript auf `main`, bescheinigt; ihr Zertifikat steht in
+`ANDROID_FOSS_CERT_SHA256` und gehört bei Betreibern mit Nutzern dieser Fassung in
+`PASSKEY_ANDROID_CERTIFICATES`. Google signiert die ausgelieferte App mit dem von Google erzeugten
 App-Signaturschlüssel (`A9:AE:57:70:…:DD:0F`); weder Inhaber noch GitHub halten ihn. Der Server
 nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat in
 `PASSKEY_ANDROID_CERTIFICATES` steht (Werte in `Android-App/tools/release-certificate.sha256`;
 der frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist). Das Bundle signiert die CI nur mit
 dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
 Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
-GitHub-Release eines Etiketts ist nur ein Eintrag ohne Anhang; bescheinigt (Sigstore) wird das
-eingelieferte Bundle.
+GitHub-Release eines Etiketts trägt nur die freie Fassung; bescheinigt (Sigstore) werden das
+eingelieferte Bundle und dieses APK.
 
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):

@@ -1220,6 +1220,7 @@ window.I18N_EN = {
     'LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.',
   'footer.data_sources':
     'Set, part and price data: Rebrickable, Brickset and BrickLink. BrickInventory uses their APIs but is not endorsed or certified by these providers.',
+  'licenses.menu': 'Open-source licences',
   'stepup.title': 'Please confirm',
   'stepup.password_wrong': 'The password does not match. Please enter it again.',
   'stepup.confirm': 'Confirm',

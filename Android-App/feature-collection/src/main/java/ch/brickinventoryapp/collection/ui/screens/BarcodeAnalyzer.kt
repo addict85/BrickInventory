@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.ui.screens.CodeFormat
+import ch.brickinventoryapp.ui.screens.LocalFrameReaders
 import ch.brickinventoryapp.ui.screens.imageAnalyse
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
 /** What the scanner reports: a barcode, a set number read as text, or a status line. */
@@ -83,40 +79,28 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
 
 /**
  * Image analysis of the scanner (barcode, text, confirmation, throttling via [ScanDecider]), apart from
- * the camera preview: recognition work has nothing to do with PreviewView, lifecycle and focus.
+ * the camera preview: recognition work has nothing to do with PreviewView, lifecycle and focus. The engine
+ * comes from the app (LocalFrameReaders); a build without text recognition reads barcodes only.
  */
-// imageProxy.image needs the opt-in as @androidx.annotation.OptIn (Java marker; lint UnsafeOptInUsageError).
-@androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 internal fun rememberBarcodeAnalyzer(
     frozen: Boolean,
     ocrEnabled: Boolean,
     callbacks: ScanCallbacks,
 ): ImageAnalysis {
-    val executor       = remember { Executors.newSingleThreadExecutor() }
-    val decider = remember { ScanDecider(ocrEnabled) }
+    val readers = LocalFrameReaders.current
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    val barcodeReader = remember(readers) { readers.codes(setOf(CodeFormat.EAN_13, CodeFormat.UPC_A)) }
+    val textReader = remember(readers) { if (ocrEnabled) readers.text() else null }
+    val decider = remember(textReader) { ScanDecider(textReader != null) }
 
-    val barcodeScanner = remember {
-        BarcodeScanning.getClient(
-            BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(
-                    Barcode.FORMAT_EAN_13,
-                    Barcode.FORMAT_UPC_A
-                )
-                .build()
-        )
-    }
-    // Text recognition next to the barcode reader. DEFAULT_OPTIONS is the Latin
-    // model — it's bundled in the APK, so it downloads nothing.
-    val textRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-    DisposableEffect(Unit) { onDispose { textRecognizer.close() } }
-
-    // remember() has no cleanup hook: without this DisposableEffect, the
-    // analysis thread and ML Kit client (native resources) would leak on every visit
-    // to the scanner. The camera itself hangs on the lifecycleOwner and is released by CameraX.
-    DisposableEffect(Unit) {
+    // remember() has no cleanup hook: without this DisposableEffect the analysis thread and the readers
+    // (native resources in ML Kit) would leak on every visit to the scanner. The camera itself hangs on the
+    // lifecycleOwner and is released by CameraX.
+    DisposableEffect(barcodeReader, textReader) {
         onDispose {
-            try { barcodeScanner.close() } catch (_: Exception) { /* already closed on leaving */ }
+            runCatching { barcodeReader.close() }
+            runCatching { textReader?.close() }
             executor.shutdown()
         }
     }
@@ -127,10 +111,9 @@ internal fun rememberBarcodeAnalyzer(
             ScanDecider.Step.ReadText -> Unit
         }
     }
-    val imageAnalyzer = remember {
-        // Setup including AF mode: ui/screens/CameraSetup.kt — the same
-        // settings as in SetupScreen, only with more resolution for
-        // small EAN bars and text recognition.
+    val imageAnalyzer = remember(barcodeReader, textReader) {
+        // Setup including AF mode: ui/screens/CameraSetup.kt — the same settings as in SetupScreen, only
+        // with more resolution for small EAN bars and text recognition.
         imageAnalyse(1920, 1080)
             .also { analysis ->
                 analysis.setAnalyzer(executor) { imageProxy ->
@@ -138,36 +121,27 @@ internal fun rememberBarcodeAnalyzer(
                         imageProxy.close()
                         return@setAnalyzer
                     }
-                    val mediaImage = imageProxy.image
-                    if (mediaImage == null) {
-                        imageProxy.close()
-                        return@setAnalyzer
-                    }
-                    val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                    barcodeScanner.process(image)
-                        .addOnSuccessListener { barcodes ->
-                            val step = decider.onBarcode(barcodes.firstOrNull { it.rawValue != null }?.rawValue)
-                            if (step != ScanDecider.Step.ReadText) {
-                                report(step, false)
-                                imageProxy.close()
-                                return@addOnSuccessListener
-                            }
-                            textRecognizer.process(image)
-                                .addOnSuccessListener { result ->
-                                    report(decider.onText(setNumberCandidates(result.text).firstOrNull()), true)
-                                }
-                                .addOnFailureListener { callbacks.onStatus(ScanStatus.Aim) }
-                                .addOnCompleteListener { imageProxy.close() }
-                        }
-                        .addOnFailureListener {
+                    // Every exit closes the frame exactly once: barcode found or failed, no text
+                    // recognition, text recognition done. Text recognition runs on the same frame, so the
+                    // barcode result must not close it first.
+                    barcodeReader.read(imageProxy) { barcode ->
+                        val found = barcode.getOrElse {
                             callbacks.onStatus(ScanStatus.Failed)
                             imageProxy.close()
+                            return@read
                         }
-                    // No addOnCompleteListener: on the barcode task it fired as soon as it
-                    // reported "no barcode" and closed the frame that text recognition was
-                    // only just starting on — silently, with no result. That's why every exit closes the image buffer
-                    // itself, exactly once: barcode found, barcode error, text recognition off,
-                    // text recognition done.
+                        val step = decider.onBarcode(found)
+                        if (step != ScanDecider.Step.ReadText || textReader == null) {
+                            report(step, false)
+                            imageProxy.close()
+                            return@read
+                        }
+                        textReader.read(imageProxy) { text ->
+                            text.onSuccess { report(decider.onText(setNumberCandidates(it.orEmpty()).firstOrNull()), true) }
+                                .onFailure { callbacks.onStatus(ScanStatus.Aim) }
+                            imageProxy.close()
+                        }
+                    }
                 }
             }
     }

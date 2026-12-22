@@ -67,3 +67,14 @@ async function ownCall(method, path, o = {}) {
   if (res.status === 401) emit('sessionEnded', path);
   return res;
 }
+
+/**
+ * A JSON file of the web root, not the API: no session, CSRF header or guest route applies, and a
+ * missing file is an error for the caller. @param {string} file a path below the web root
+ * @returns {Promise<unknown>}
+ */
+export async function staticJson(file) {
+  const res = await fetch(file, { credentials: 'same-origin' });
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  return res.json();
+}
