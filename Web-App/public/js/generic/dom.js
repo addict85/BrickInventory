@@ -39,17 +39,30 @@ export function setTone(el, tone) {
 }
 
 /**
+ * The element with this id if it is of the given kind, else null: the check the browser makes anyway,
+ * instead of a type claimed in a comment.
+ * @template {Element} T
+ * @param {string} id @param {{ new (): T, prototype: T }} kind
+ * @returns {T | null}
+ */
+export function elementById(id, kind) {
+  const el = document.getElementById(id);
+  return el instanceof kind ? el : null;
+}
+
+/**
  * As HTMLElement[]: dataset and hidden belong to HTMLElement, not Element.
  * @param {string} sel @param {ParentNode} [root]
  * @returns {HTMLElement[]}
  */
 export function queryAll(sel, root = document) {
-  return /** @type {HTMLElement[]} */ ([...root.querySelectorAll(sel)]);
+  return [...root.querySelectorAll(sel)].filter(el => el instanceof HTMLElement);
 }
 
 /** querySelector as HTMLElement, see queryAll(). @param {string} sel @param {ParentNode} [root] */
 export function queryOne(sel, root = document) {
-  return /** @type {HTMLElement | null} */ (root.querySelector(sel));
+  const el = root.querySelector(sel);
+  return el instanceof HTMLElement ? el : null;
 }
 
 /** The open tab (data-tab of the active button in the bar). */

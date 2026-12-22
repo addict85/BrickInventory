@@ -1,6 +1,6 @@
 // Stamps column labels into data-label for mobile.css, instead of touching every template.
 import { subscribe } from '../../core/events.js';
-import { rollKind } from '../../generic/dom.js';
+import { rollKind, queryOne, queryAll } from '../../generic/dom.js';
 
 (() => {
   // ── 1. data-label on table cells ────────────────────────────────────
@@ -49,10 +49,8 @@ import { rollKind } from '../../generic/dom.js';
   function labelAll(root) {
     const scope = root ?? document;
     if (scope instanceof HTMLTableElement && scope.matches('table.dt')) labelTable(scope, true);
-    for (const table of /** @type {NodeListOf<HTMLTableElement>} */ (
-      scope.querySelectorAll('table.dt:not([data-labelled])')
-    ))
-      labelTable(table);
+    for (const table of scope.querySelectorAll('table.dt:not([data-labelled])'))
+      if (table instanceof HTMLTableElement) labelTable(table);
   }
 
   // Lists are built via innerHTML, so we watch child nodes. characterData and attributes are
@@ -78,7 +76,7 @@ import { rollKind } from '../../generic/dom.js';
 
   function scrollActiveTabIntoView() {
     const nav = document.querySelector('nav');
-    const active = /** @type {HTMLElement | null} */ (document.querySelector('.ntab.active'));
+    const active = queryOne('.ntab.active');
     if (!nav || !active) return;
     // Only if the bar actually scrolls — nothing happens on desktop.
     if (nav.scrollWidth <= nav.clientWidth + 4) return;
@@ -117,9 +115,7 @@ import { rollKind } from '../../generic/dom.js';
   }
   /** @param {ParentNode} root */
   function bindSectionBars(root) {
-    for (const settingsNav of /** @type {NodeListOf<HTMLElement>} */ (
-      root.querySelectorAll('.settings-nav, .account-nav')
-    )) {
+    for (const settingsNav of queryAll('.settings-nav, .account-nav', root)) {
       settingsNav.addEventListener('scroll', () => edgeHint(settingsNav), { passive: true });
       // Chrome doesn't scroll a partly-clipped link into view on focus; it would sit half outside the window.
       settingsNav.addEventListener('focusin', e => {
@@ -157,8 +153,8 @@ import { rollKind } from '../../generic/dom.js';
   // measured before scrolling.
   function measureBars() {
     const root = document.documentElement,
-      header = /** @type {HTMLElement|null} */ (document.querySelector('header'));
-    const nav = /** @type {HTMLElement|null} */ (document.querySelector('nav:not(.settings-nav)')),
+      header = queryOne('header');
+    const nav = queryOne('nav:not(.settings-nav)'),
       banner = document.getElementById('offline-band');
     const navBottom = !!nav && getComputedStyle(nav).position === 'fixed';
     const bars = (header?.offsetHeight || 0) + (nav && !navBottom ? nav.offsetHeight : 0);

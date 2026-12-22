@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, byId, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml, elementById } from '../../generic/dom.js';
 import { formError } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html } from '../../core/escaping.js';
@@ -113,7 +113,7 @@ function showSetup(d) {
       qr.querySelector('canvas')?.setAttribute('aria-hidden', 'true');
     });
   // On the phone you can't scan your own screen: the link opens the authenticator app directly.
-  const link = /** @type {HTMLAnchorElement | null} */ (document.getElementById('sf-otpauth'));
+  const link = elementById('sf-otpauth', HTMLAnchorElement);
   if (link && /^otpauth:\/\/totp\//i.test(d.otpauth ?? '')) {
     link.href = d.otpauth ?? '';
     link.hidden = false;

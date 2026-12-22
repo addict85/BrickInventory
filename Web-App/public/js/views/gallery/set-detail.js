@@ -341,7 +341,7 @@ registerActions({ mQtyDec, mQtyInc });
 // Open sections are a per-browser habit.
 const SECTIONS_KEY = 'bim_set_sections_closed';
 const sections = () =>
-  /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll('#set-modal details.m-section')]);
+  [...document.querySelectorAll('#set-modal details.m-section')].filter(d => d instanceof HTMLDetailsElement);
 function applySections() {
   const closed = new Set((stored.get(SECTIONS_KEY) || '').split(',').filter(Boolean));
   for (const d of sections()) d.open = !closed.has(d.dataset.section ?? '');

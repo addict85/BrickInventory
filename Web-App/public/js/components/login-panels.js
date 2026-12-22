@@ -59,7 +59,7 @@ export function showPanel(name, focus = false) {
   const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
     e => !e.closest('[hidden]'),
   );
-  /** @type {HTMLElement | undefined} */ (field)?.focus();
+  if (field instanceof HTMLElement) field.focus();
 }
 
 // With the start password the server only allows the change (403 password_change_required); the application would

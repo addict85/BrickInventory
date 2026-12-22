@@ -1,6 +1,6 @@
 // The PDF viewer is a file of its own: it only depends on byId and esc and is called via openPdfViewer().
 import { registerActions } from '../core/registry.js';
-import { byId, setHtml } from './dom.js';
+import { byId, setHtml, queryAll } from './dom.js';
 import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { attachZoomGestures } from './zoom-gestures.js';
@@ -268,7 +268,7 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   pdfviewerState.zoomGen++;
 
   // Canvases first, then placeholders, or a width:100% canvas shows distorted for a moment.
-  /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.pdf-page-ph')).forEach(ph => {
+  queryAll('.pdf-page-ph', container).forEach(ph => {
     _unloadPdfPage(parseInt(ph.dataset.page ?? '', 10), ph);
     _pdfMassPlaceholder(ph);
   });

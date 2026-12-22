@@ -1,4 +1,5 @@
 import { viewState } from '../core/view-state.js';
+import { queryAll, queryOne } from './dom.js';
 // Keyboard handling for all dialogs in one place: Escape, focus moving in, Tab stays inside, focus moving back.
 // Closing happens via the data-dialog-close button, so the same cleanup runs as a click on ✕.
 
@@ -16,7 +17,7 @@ export function isOpen(el) {
 }
 
 function dialogs() {
-  return /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.ovl[role="dialog"]')]);
+  return queryAll('.ovl[role="dialog"]');
 }
 
 /** The topmost open dialog: highest z-index, and on a tie the later one in the markup. */
@@ -43,7 +44,7 @@ function visible(el) {
 
 /** @param {HTMLElement} dialog */
 function focusTargets(dialog) {
-  return /** @type {HTMLElement[]} */ ([...dialog.querySelectorAll(FOCUSABLE)]).filter(visible);
+  return queryAll(FOCUSABLE, dialog).filter(visible);
 }
 
 /**
@@ -53,7 +54,7 @@ function focusTargets(dialog) {
  */
 function focusInto(dialog) {
   if (dialog.contains(document.activeElement)) return;
-  const target = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-first-focus]'));
+  const target = queryOne('[data-first-focus]', dialog);
   if (target && visible(target)) {
     target.focus();
     return;
@@ -148,7 +149,7 @@ function stateChanged(dialog) {
 }
 
 function focusHeading() {
-  const heading = /** @type {HTMLElement|null} */ (document.querySelector('#app .tab.active h1'));
+  const heading = queryOne('#app .tab.active h1');
   if (heading && visible(heading)) {
     if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
     heading.focus({ preventScroll: true });

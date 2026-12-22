@@ -2,7 +2,7 @@ import { genuine, registerActions } from '../core/registry.js';
 import { tText } from '../../i18n.js';
 import { colorName } from '../core/foreign-words.js';
 import { api } from '../generic/api.js';
-import { ico, byId, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, queryOne } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
@@ -65,9 +65,8 @@ export async function loadTrash(focusAfter) {
   if (before < 0) return;
   const rows = list.querySelectorAll('.pk-row');
   const neighbor = rows[Math.min(before, rows.length - 1)];
-  /** @type {HTMLElement | null} */ (
-    neighbor?.querySelector('button') ?? list.querySelector('.voucher-empty')
-  )?.focus();
+  const next = neighbor?.querySelector('button') ?? list.querySelector('.voucher-empty');
+  if (next instanceof HTMLElement) next.focus();
 }
 
 /** Reload everything a restore may have changed. */
@@ -137,7 +136,7 @@ async function emptyTrash() {
 function focusIfDa(sel) {
   const end = Date.now() + 5000;
   const attempt = () => {
-    const el = /** @type {HTMLElement | null} */ (document.querySelector(`#app .tab.active :is(${sel})`));
+    const el = queryOne(`#app .tab.active :is(${sel})`);
     const active = document.activeElement;
     const lost = !active || active === document.body || active.matches('#app .tab.active h1, #toasts *');
     if (el && active !== el && lost) el.focus();

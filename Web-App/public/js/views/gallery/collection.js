@@ -6,7 +6,7 @@ import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
-import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
+import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch, elementById, queryOne } from '../../generic/dom.js';
 import { replaceDrawn, windowRows } from '../../components/windowed-rows.js';
 import { addScopeParam, addLocationParam, locationMode } from '../../components/account-filter.js';
 import { gallerySets } from '../../core/state.js';
@@ -307,9 +307,7 @@ async function sortSets(field) {
   const [first, second] = COLUMNS_SORT[field];
   sel.value = sel.value === first ? second : first;
   await loadGallery({ filterOnly: true });
-  /** @type {HTMLElement | null} */ (
-    document.querySelector(`#gallery [data-click="sortSets"][data-arg="${field}"]`)
-  )?.focus();
+  queryOne(`#gallery [data-click="sortSets"][data-arg="${field}"]`)?.focus();
 }
 
 // Add set via SSE stream
@@ -317,7 +315,7 @@ async function sortSets(field) {
 function showFilterNumber() {
   const num = byId('gallery-filter-number');
   if (!num) return;
-  const n = ['gtheme', 'storage-gallery'].filter(id => /** @type {HTMLInputElement | null} */ (byId(id))?.value).length;
+  const n = ['gtheme', 'storage-gallery'].filter(id => elementById(id, HTMLInputElement)?.value).length;
   num.textContent = n ? String(n) : '';
   num.hidden = !n;
 }

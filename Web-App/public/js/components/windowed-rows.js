@@ -133,8 +133,8 @@ function wanted(w) {
   let u0 = clamp(rowAt(w, lo - BUFFER - origin));
   let u1 = clamp(rowAt(w, hi + BUFFER - origin) + 1);
   if (hi + BUFFER - origin < 0) u1 = u0;
-  while (u1 < rows && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u1++;
-  while (u0 > 0 && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u0--;
+  while (u1 < rows && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u1++;
+  while (u0 > 0 && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u0--;
   const band = keepFocus(w, u0, u1);
   return cappedRows(w.rowStart, band.u0, band.u1, rowAt(w, (lo + hi) / 2 - origin), MAX_DRAWN);
 }
@@ -147,8 +147,8 @@ function inView(w) {
   const { lo, hi } = visibleBand(w.container);
   const top = rowAt(w, Math.max(0, Math.max(lo, coveredTop()) - origin));
   const bottom = rowAt(w, Math.max(0, hi - origin - 1));
-  const last = Math.min(w.count, /** @type {number} */ (w.rowStart[Math.min(rowCount(w), bottom + 1)])) - 1;
-  return [/** @type {number} */ (w.rowStart[top]) ?? 0, Math.max(0, last)];
+  const last = Math.min(w.count, w.rowStart[Math.min(rowCount(w), bottom + 1)] ?? 0) - 1;
+  return [w.rowStart[top] ?? 0, Math.max(0, last)];
 }
 
 /** Where the sticky header and a bar below it end: what lies above is covered, not in view. */
@@ -195,12 +195,12 @@ function update(w) {
     // Another column count moves every tile: start over from the row holding the entry at the top.
     w.cols = c;
     layout(w);
-    const keep = /** @type {number} */ (w.rowStart[rowFrom(w, w.from)]);
+    const keep = w.rowStart[rowFrom(w, w.from)] ?? 0;
     apply(w, keep, Math.min(w.count, keep + FIRST));
   }
   measure(w);
   const { u0, u1 } = wanted(w);
-  apply(w, /** @type {number} */ (w.rowStart[u0]), /** @type {number} */ (w.rowStart[u1]));
+  apply(w, w.rowStart[u0] ?? 0, w.rowStart[u1] ?? 0);
   if (w.spec.onRange) w.spec.onRange(...inView(w));
 }
 
@@ -259,7 +259,7 @@ export function windowRows(spec) {
 function edge(w, side) {
   if (!active(w) || windowsState.printing) return;
   const rows = rowCount(w);
-  const start = (/** @type {number} */ u) => /** @type {number} */ (w.rowStart[u]);
+  const start = (/** @type {number} */ u) => w.rowStart[u] ?? 0;
   let u0 = side === 'first' ? 0 : rows;
   let u1 = u0;
   while (u1 < rows && start(u1) - start(u0) < FIRST) u1++;

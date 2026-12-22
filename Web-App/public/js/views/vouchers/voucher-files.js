@@ -3,7 +3,7 @@
 import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { byId } from '../../generic/dom.js';
+import { elementById } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { openPdfViewer } from '../../generic/pdfviewer.js';
 import { settingsSnapshot } from '../../core/state.js';
@@ -153,7 +153,7 @@ async function exportVouchers() {
 /** The account's switch: the server removes cards at 0.00 after a balance query (button or night).
  * The box follows the server: until it answers it still shows the old state. */
 async function saveRemoveEmpty() {
-  const box = /** @type {HTMLInputElement | null} */ (byId('vouchers-remove-empty'));
+  const box = elementById('vouchers-remove-empty', HTMLInputElement);
   if (!box) return;
   const want = box.checked;
   box.checked = !want;

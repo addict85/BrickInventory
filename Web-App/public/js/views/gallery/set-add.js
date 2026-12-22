@@ -38,9 +38,9 @@ function bindDialog() {
     showPreview,
   );
   // The placeholder behind the image only stands in while it loads; a transparent image must not show it.
-  byId('add-preview-img').addEventListener('load', ev =>
-    /** @type {HTMLElement} */ (ev.target).classList.add('is-loaded'),
-  );
+  byId('add-preview-img').addEventListener('load', ev => {
+    if (ev.target instanceof HTMLElement) ev.target.classList.add('is-loaded');
+  });
   // Enter from any field submits natively: btn-add is the form's submit button.
   byId('add-num').form?.addEventListener('reset', resetUnknown);
 }
@@ -222,7 +222,7 @@ async function addSet() {
       },
     );
   } catch (e) {
-    if (/** @type {Error} */ (e).name !== 'AbortError') {
+    if (!(e instanceof Error && e.name === 'AbortError')) {
       hideProgress();
       toast(errorMessage(e), 'error');
     }

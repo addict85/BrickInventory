@@ -1,7 +1,7 @@
 import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { ico, byId, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml, elementById, queryAll, queryOne } from '../../generic/dom.js';
 import { fmtMoney, amountForField, counted } from '../../generic/format.js';
 import { responseError, amountFromField, requiredFilled, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
@@ -56,7 +56,7 @@ async function loadVouchers() {
   if (frameFailed(list, d, { again: 'loadVouchers', title: tText('vouchers.load_error') })) return;
   setVouchers(d.vouchers || []);
   showIssuingCountry(settingsSnapshot);
-  const removeEmpty = /** @type {HTMLInputElement | null} */ (byId('vouchers-remove-empty'));
+  const removeEmpty = elementById('vouchers-remove-empty', HTMLInputElement);
   if (removeEmpty) removeEmpty.checked = settingsSnapshot?.remove_empty_vouchers === '1';
   const cur = byId('v-currency');
   if (cur && !vouchersState.edited && !byId('v-amount')?.value) cur.value = countryCurrency();
@@ -75,9 +75,7 @@ async function loadVouchers() {
       },
     });
   // Sum, "query all" and export have nothing to do without vouchers.
-  document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {
-    /** @type {HTMLElement} */ (e).hidden = !vouchers().length;
-  });
+  for (const e of queryAll('[data-only-with-vouchers]')) e.hidden = !vouchers().length;
 
   // The sum per currency: adding up mixed ones would look right and be wrong; with no value at all only
   // the label "sum" stood there.
@@ -349,14 +347,14 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', ev => {
     const target = ev.target instanceof Element ? ev.target : null;
     for (const d of document.querySelectorAll('details.v-more[open]'))
-      if (!d.contains(target) || target?.closest('.more-list button'))
-        /** @type {HTMLDetailsElement} */ (d).open = false;
+      if (d instanceof HTMLDetailsElement && (!d.contains(target) || target?.closest('.more-list button')))
+        d.open = false;
   });
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;
     for (const d of document.querySelectorAll('details.v-more[open]')) {
-      /** @type {HTMLDetailsElement} */ (d).open = false;
-      if (d.contains(document.activeElement)) /** @type {HTMLElement|null} */ (d.querySelector('summary'))?.focus();
+      if (d instanceof HTMLDetailsElement) d.open = false;
+      if (d.contains(document.activeElement)) queryOne('summary', d)?.focus();
     }
   });
 }

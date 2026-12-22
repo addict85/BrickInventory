@@ -1,7 +1,16 @@
 import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { emptyState, reportHits, byId, XML_ICON_SVG, buttonBusy, resetButton, setHtml } from '../../generic/dom.js';
+import {
+  emptyState,
+  reportHits,
+  byId,
+  XML_ICON_SVG,
+  buttonBusy,
+  resetButton,
+  setHtml,
+  elementById,
+} from '../../generic/dom.js';
 import { readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
@@ -89,7 +98,7 @@ async function loadWantedPage(first) {
   );
   if (d === undefined || !target) return;
   wantedPages.loading = false;
-  const box = /** @type {HTMLDetailsElement | null} */ (document.getElementById('mk-box'));
+  const box = elementById('mk-box', HTMLDetailsElement);
   if (frameFailed(target, d, { again: 'loadWanted', keep: !first || wantedList.items.length > 0 })) {
     // The open form pushed the error message below the fold.
     if (box && !box.dataset.decided) box.open = false;

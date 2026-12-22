@@ -1,6 +1,6 @@
 import { registerActions } from '../core/registry.js';
 import { apiRaw, api, apiData, stream } from '../generic/api.js';
-import { ico, byId, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, elementById, queryOne } from '../generic/dom.js';
 import { fmtPct } from '../generic/format.js';
 import { toast } from '../generic/messages.js';
 import { emit, subscribe } from '../core/events.js';
@@ -245,7 +245,7 @@ function rememberLastImport(s) {
   const done = !!s?.success && (s.status === 'done' || s.status === 'cancelled') && (s.results?.length ?? 0) > 0;
   const alter = s?.finished_at ? Date.now() - Date.parse(String(s.finished_at)) : Infinity;
   progressState.lastImport = done && alter < LAST_IMPORT_MS ? /** @type {ImportStatus} */ (s) : null;
-  const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('last-import'));
+  const button = elementById('last-import', HTMLButtonElement);
   if (!button) return;
   button.hidden = !progressState.lastImport;
   if (progressState.lastImport)
@@ -333,7 +333,7 @@ export function showProgress(title, csvMode) {
   byId('btn-cancel-import').hidden = true;
   const btnClose = byId('btn-close-import');
   if (btnClose) btnClose.hidden = true;
-  const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
+  const small = queryOne('#progress-overlay .prog-minimize');
   if (small) small.hidden = false;
 }
 

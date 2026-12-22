@@ -10,14 +10,14 @@ export const drawn = w =>
 export const rowCount = w => w.rowStart.length - 1;
 
 /** The row entry i starts or lies in; `count` maps past the last row. @param {Win} w @param {number} i */
-export const rowFrom = (w, i) => (i >= w.count ? rowCount(w) : /** @type {number} */ (w.rowOf[i]));
+export const rowFrom = (w, i) => (i >= w.count ? rowCount(w) : (w.rowOf[i] ?? 0));
 
 /** The row after the last of entries [.., i). @param {Win} w @param {number} i */
-export const rowAfter = (w, i) => (i <= 0 ? 0 : /** @type {number} */ (w.rowOf[i - 1]) + 1);
+export const rowAfter = (w, i) => (i <= 0 ? 0 : (w.rowOf[i - 1] ?? 0) + 1);
 
 /** px from the first row to the top of row u. @param {Win} w @param {number} u */
 export function offset(w, u) {
-  const full = /** @type {number} */ (w.fullBefore[u]);
+  const full = w.fullBefore[u] ?? 0;
   return full * w.unitFull + (u - full) * w.unit;
 }
 
@@ -53,7 +53,7 @@ export function measure(w) {
   const margins = (/** @type {Element} */ el) => (w.asRows ? 0 : cssPx(el, 'marginTop') + cssPx(el, 'marginBottom'));
   const r0 = rowFrom(w, w.from);
   const r1 = rowAfter(w, w.to);
-  const fullRows = /** @type {number} */ (w.fullBefore[r1]) - /** @type {number} */ (w.fullBefore[r0]);
+  const fullRows = (w.fullBefore[r1] ?? 0) - (w.fullBefore[r0] ?? 0);
   let fullPx = 0;
   if (fullRows) {
     const wide = d.filter(el => w.spec.fullWidth?.(Number(el.dataset.win)));

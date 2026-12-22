@@ -56,6 +56,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-comment-history.js` | `npm run lint` | Kommentare sagen das Warum, nicht die Geschichte: keine Daten, Runden, «used to», «previously» und keine Messwerte; ein fachliches Datum steht mit Grund in der Ausnahmeliste | `// fixed before round 30` in `src/infra/clock.ts` |
 | `scripts/checks/check-names.js` | `npm run lint` | kein exportierter Name unter drei Zeichen (ausser `t` und den Sprachcodes), kein deutscher deklarierter Name; Objektschlüssel und Eigenschaften zählen nicht, dort stehen gespeicherte Werte und Leitungsnamen | `export const xy` oder `const anzahlTeile` in `src/infra/clock.ts` |
+| `scripts/checks/check-frontend-types.js` | `npm run typecheck:frontend` | kein `any` in einem JSDoc-Typ der Oberfläche; JSDoc-Casts `/** @type {X} */ (…)` höchstens bis zur Obergrenze, die nur sinkt (Wächter wie `instanceof`, `elementById`, `queryOne` statt Cast) | ein `/** @type {any} */ (x)` in `public/js` |
 | `scripts/checks/check-file-length.js` | `npm run lint` | keine Quelldatei über 400 Zeilen, in Server, Skripten und Oberfläche; ausgenommen nur Erzeugtes und Fremdcode, je mit dem Befehl, der es schreibt | eine 401. Zeile in `src/infra/config.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
@@ -103,6 +104,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
 | `check-comment-history.js` | Biome-Grit sieht Kommentare nicht (sie sind Trivia, kein Knoten); das Skript liest sie mit einem kleinen Lexer |
 | `check-names.js` | Biomes `useNamingConvention` prüft die Schreibweise, nicht Länge und Sprache; das Skript liest die Deklarationen mit swc |
+| `check-frontend-types.js` | tsc kennt kein Verbot für `any` in JSDoc und zählt keine Casts; das Skript zählt beide |
 | `check-file-length.js` | eine Grenze für alle Verzeichnisse samt `scripts/`, mit einer Ausnahmeliste, die je Eintrag den erzeugenden Befehl nennt |
 | `check-licenses.js` | liest die Lizenzfelder aller ausgelieferten Pakete; Biome und knip kennen keine Lizenzen |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |

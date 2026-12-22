@@ -1,4 +1,4 @@
-import { byId, clearHits } from './dom.js';
+import { byId, clearHits, elementById, queryOne } from './dom.js';
 import { toast, discardToasts } from './messages.js';
 import { tText } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
@@ -70,7 +70,7 @@ function readAddress(hash = location.hash) {
 function filterOf(view) {
   const q = new URLSearchParams();
   for (const [id, name] of Object.entries(FILTER[view] || {})) {
-    const v = /** @type {HTMLInputElement|null} */ (byId(id))?.value?.trim();
+    const v = elementById(id, HTMLInputElement)?.value?.trim();
     if (v && v !== defaultFor(id)) q.set(paramFor(name), v);
   }
   return q.toString();
@@ -188,7 +188,7 @@ function withRouter(fn) {
  * @param {HTMLElement} dialog
  */
 function close(dialog) {
-  const close = /** @type {HTMLElement|null} */ (dialog.querySelector('[data-dialog-close]'));
+  const close = queryOne('[data-dialog-close]', dialog);
   withRouter(() => {
     if (close) close.click();
     else dialog.classList.remove('open');
@@ -216,7 +216,7 @@ function showView(view, sub) {
     if (view !== routerState.view || !document.getElementById('tab-' + view)?.classList.contains('active')) {
       if (VIEWS.has(view)) jumpTo('view', view);
       else {
-        const tab = /** @type {HTMLElement|null} */ (document.querySelector(`.ntab[data-tab="${view}"]`));
+        const tab = queryOne(`.ntab[data-tab="${view}"]`);
         tab?.click();
       }
     }

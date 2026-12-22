@@ -1,6 +1,6 @@
 import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
-import { ico, byId, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, queryAll } from '../generic/dom.js';
 import { fmtDate, browserWritesDateHowApp, todayIso } from '../generic/format.js';
 
 // What the set's purchase price dialog and the dialog of manual entries share: the same window (#acq-modal),
@@ -24,8 +24,9 @@ export const acquisition = {
  * @param {import('../core/escaping.js').Markup} markup
  */
 export function setWithFocus(target, markup) {
-  const fields = () => /** @type {HTMLElement[]} */ ([...target.querySelectorAll('input, select, button')]);
-  const place = fields().indexOf(/** @type {HTMLElement} */ (document.activeElement));
+  const fields = () => queryAll('input, select, button', target);
+  const active = document.activeElement;
+  const place = active instanceof HTMLElement ? fields().indexOf(active) : -1;
   setHtml(target, markup);
   if (place >= 0) fields()[place]?.focus({ preventScroll: true });
 }

@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, byId, operatorNote, setHtml } from '../../generic/dom.js';
+import { ico, byId, operatorNote, setHtml, elementById } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { loggedInAccount } from '../../core/state.js';
@@ -178,7 +178,7 @@ function passkeyOnlyRow(d) {
 }
 
 async function setPasskeyOnly() {
-  const box = /** @type {HTMLInputElement | null} */ (byId('pk-only'));
+  const box = elementById('pk-only', HTMLInputElement);
   if (!box) return;
   const enabled = box.checked;
   const d = await withStepUp(proof => api('PUT', '/v2/auth/passkey-only', { enabled, ...proof }));

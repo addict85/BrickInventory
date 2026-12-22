@@ -2,7 +2,7 @@
 // whether the button shows at all). Only the browser's own BarcodeDetector reads the code.
 import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { byId } from '../../generic/dom.js';
+import { byId, elementById } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
@@ -20,8 +20,8 @@ function stopScan() {
   if (barcodeScanState.running.timer) clearTimeout(barcodeScanState.running.timer);
   for (const track of barcodeScanState.running.stream.getTracks()) track.stop();
   barcodeScanState.running = null;
-  const video = /** @type {HTMLVideoElement} */ (/** @type {unknown} */ (byId('add-scan-video')));
-  video.srcObject = null;
+  const video = elementById('add-scan-video', HTMLVideoElement);
+  if (video) video.srcObject = null;
   byId('add-scan-box').hidden = true;
 }
 
@@ -54,7 +54,8 @@ async function startScan(formats) {
     return;
   }
   barcodeScanState.running = { stream, timer: null };
-  const video = /** @type {HTMLVideoElement} */ (/** @type {unknown} */ (byId('add-scan-video')));
+  const video = elementById('add-scan-video', HTMLVideoElement);
+  if (!video) return;
   video.srcObject = stream;
   byId('add-scan-box').hidden = false;
   await background(video.play(), 'barcode-scan:play');

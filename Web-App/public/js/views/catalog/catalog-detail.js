@@ -88,7 +88,7 @@ async function quickAddCatalogSet(setNumber, ev) {
   await openCatModal(setNumber);
   if (!byId('cat-modal').classList.contains('open')) return;
   requestAnimationFrame(() => {
-    const qty = /** @type {HTMLInputElement} */ (byId('cat-m-qty'));
+    const qty = byId('cat-m-qty');
     qty.focus();
     qty.select();
   });
@@ -146,7 +146,7 @@ async function addCatalogSetToGallery() {
       },
     );
   } catch (e) {
-    if (/** @type {Error} */ (e).name !== 'AbortError') {
+    if (!(e instanceof Error && e.name === 'AbortError')) {
       hideProgress();
       toast(errorMessage(e), 'error');
     }

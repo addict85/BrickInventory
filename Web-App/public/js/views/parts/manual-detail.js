@@ -266,10 +266,8 @@ async function fillColorChoices(current) {
  * @this {unknown}
  */
 async function savePartColor() {
-  const el =
-    this instanceof HTMLSelectElement
-      ? this
-      : /** @type {HTMLSelectElement | null} */ (document.querySelector('#man-color-choice'));
+  const found = this instanceof HTMLSelectElement ? this : document.querySelector('#man-color-choice');
+  const el = found instanceof HTMLSelectElement ? found : null;
   if (!el) return;
   const number = el.dataset.part ?? '';
   const old = parseInt(el.dataset.color ?? '', 10) || 0;

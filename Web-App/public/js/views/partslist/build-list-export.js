@@ -3,7 +3,7 @@
 import { registerActions } from '../../core/registry.js';
 import { t, tText } from '../../../i18n.js';
 import { errorMessage, api, apiRaw, stream } from '../../generic/api.js';
-import { byId, buttonBusy, queryAll } from '../../generic/dom.js';
+import { byId, buttonBusy } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { buildWantedXmlPieces } from '../../components/bricklink-xml.js';
 
@@ -158,7 +158,7 @@ async function pollPdfStatus(jobId, _btn, finish, startEta) {
 /** What is missing according to the table (demand minus available), with BrickLink color. */
 function missingParts() {
   // Collect all fields "available" from the table
-  const inputs = /** @type {HTMLInputElement[]} */ (queryAll('.pl-have-input'));
+  const inputs = [...document.querySelectorAll('.pl-have-input')].filter(e => e instanceof HTMLInputElement);
   /** @type {MissingPart[]} */
   const missing = [];
   inputs.forEach(inp => {

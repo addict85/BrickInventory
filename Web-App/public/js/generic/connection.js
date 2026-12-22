@@ -3,6 +3,7 @@ import { toast } from './messages.js';
 import { fmtDate } from './format.js';
 import { viewState } from '../core/view-state.js';
 import { WRITING_ACTIONS } from './action-kinds.js';
+import { queryAll } from './dom.js';
 /** @internal the offline test reads both lists from here */
 export { READING_ACTIONS, WRITING_ACTIONS } from './action-kinds.js';
 
@@ -133,7 +134,7 @@ function lockWrites(on) {
   }
   connectionState.lockObserver?.disconnect();
   connectionState.lockObserver = null;
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-offline-locked]')).forEach(k => {
+  queryAll('[data-offline-locked]').forEach(k => {
     if (knowsDisabled(k)) k.disabled = false;
     else k.removeAttribute('aria-disabled');
     delete k.dataset.offlineLocked;

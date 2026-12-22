@@ -1,6 +1,6 @@
 // What the import dialog and the bar's detail panel draw from one status, and the dialog's end.
 import { html } from '../core/escaping.js';
-import { ico, byId, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, queryOne } from '../generic/dom.js';
 import { tText } from '../../i18n.js';
 import { fmtPct } from '../generic/format.js';
 import { importCounter, setProgBar } from '../generic/progress-steps.js';
@@ -32,7 +32,7 @@ export function showImportCompletion(s) {
   if (s) showImportSummary(s);
   const close = byId('btn-close-import');
   if (close) close.hidden = false;
-  const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
+  const small = queryOne('#progress-overlay .prog-minimize');
   // The end hides "cancel" and "minimize"; whoever stood on one would otherwise fall out of the modal dialog onto <body>.
   const active = document.activeElement;
   if (active === small || active === byId('btn-cancel-import') || !byId('progress-overlay')?.contains(active))

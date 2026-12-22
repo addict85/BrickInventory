@@ -278,9 +278,9 @@ export function openCapture(kind) {
   dialog?.querySelectorAll('input[data-date-echo]').forEach(f => {
     if (f instanceof HTMLInputElement) echoDate(f);
   });
-  const w = /** @type {HTMLSelectElement | null} */ (dialog?.querySelector('#add-currency') ?? null);
-  if (w && !(/** @type {HTMLInputElement | null} */ (dialog?.querySelector('#add-price'))?.value))
-    w.value = accountCurrency;
+  const w = dialog?.querySelector('#add-currency');
+  const price = dialog?.querySelector('#add-price');
+  if (w instanceof HTMLSelectElement && !(price instanceof HTMLInputElement && price.value)) w.value = accountCurrency;
   dialog?.classList.add('open');
 }
 

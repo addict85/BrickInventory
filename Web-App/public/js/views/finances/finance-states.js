@@ -52,8 +52,7 @@ export function financeFailed(d, hadTable) {
 
 /** Without a list there is nothing to filter, so the controls hide. @param {boolean} enabled */
 export function filterEnabled(enabled) {
-  for (const el of queryAll('#fin-filter button, #fin-search')) {
-    /** @type {HTMLButtonElement} */ (el).disabled = !enabled;
-  }
+  for (const el of queryAll('#fin-filter button, #fin-search'))
+    if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) el.disabled = !enabled;
   byId('tab-finance')?.classList.toggle('finances-error', !enabled);
 }

@@ -3,7 +3,7 @@ import { registerActions } from '../core/registry.js';
 import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { ico, byId, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, queryAll, queryOne } from '../generic/dom.js';
 import { fmtDate, fmtN } from '../generic/format.js';
 import { scopeMode } from './account-filter.js';
 import { chartWidth } from '../generic/chart-axes.js';
@@ -41,8 +41,8 @@ function setChartPeriod(period) {
 
 /** Only the period buttons: the filter chips below share the same class. */
 function markPeriod() {
-  document.querySelectorAll('.period-choice .period-btn').forEach(b => {
-    const on = /** @type {HTMLElement} */ (b).dataset.period === valueCurveState.chartPeriod;
+  queryAll('.period-choice .period-btn').forEach(b => {
+    const on = b.dataset.period === valueCurveState.chartPeriod;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
@@ -86,9 +86,8 @@ function chartUnavailable(offline, d) {
 
 /** @param {boolean} disabled */
 function setPeriodButtons(disabled) {
-  /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.period-choice .period-btn')).forEach(b => {
-    b.disabled = disabled;
-  });
+  for (const b of document.querySelectorAll('.period-choice .period-btn'))
+    if (b instanceof HTMLButtonElement) b.disabled = disabled;
 }
 
 /** The change over the period, against the curve's first point ("since 4 Sept"). @param {Overview} o */
@@ -122,7 +121,7 @@ export function showChart(o) {
   const noHistory = !o.chart.enough_history && valueCurveState.chartPeriod === 'max';
   setPeriodButtons(noHistory);
   // Without any history the periods offer nothing to pick; disabled chips only looked broken.
-  const choice = /** @type {HTMLElement | null} */ (document.querySelector('.period-choice'));
+  const choice = queryOne('.period-choice');
   if (choice) choice.hidden = noHistory;
   showPeriodChange(o);
   if (!o.chart.enough_history) {

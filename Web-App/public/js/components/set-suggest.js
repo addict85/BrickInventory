@@ -129,8 +129,8 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
   field.addEventListener('blur', () => setTimeout(close, 150));
   // mousedown, not click: a click would blur the field first and the list would be gone.
   list.addEventListener('mousedown', ev => {
-    const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-index]'));
-    if (!li) return;
+    const li = ev.target instanceof Element ? ev.target.closest('[data-index]') : null;
+    if (!(li instanceof HTMLElement)) return;
     ev.preventDefault();
     pick(Number(li.dataset.index));
   });

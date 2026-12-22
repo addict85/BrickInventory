@@ -1,7 +1,7 @@
 // Tabs, user menu and views; each view registers its hooks (view-hooks.js), the router uses targets.js.
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { byId, queryAll, queryOne, rollKind } from '../../generic/dom.js';
+import { byId, queryAll, queryOne, rollKind, elementById } from '../../generic/dom.js';
 import { lastImportAt, loggedInAccount } from '../../core/state.js';
 import { registerView, runView } from '../../core/view-hooks.js';
 import { pendingPartOf } from '../../core/on-demand.js';
@@ -77,7 +77,7 @@ function openTab(name, ev) {
 /** The focus would fall to the page start; the new page's heading is where keyboard and reader continue. */
 /** @param {HTMLElement | null} surface */
 function focusOnTitle(surface) {
-  const title = /** @type {HTMLElement|null} */ (surface?.querySelector('.ptitle') ?? null);
+  const title = surface ? queryOne('.ptitle', surface) : null;
   if (!title) {
     // A part still loading fills the page later; its heading takes the focus then (templateMounted).
     navigationState.titleFocusFor = surface?.childElementCount === 0 ? surface.id : '';
@@ -282,9 +282,7 @@ function observeTitle(surface) {
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.
 document.querySelector('.skip-link')?.addEventListener('click', ev => {
   if (byId('content')?.checkVisibility?.() !== false) return;
-  const fields = /** @type {HTMLElement[]} */ ([
-    ...document.querySelectorAll('#login-screen input:not([type=hidden])'),
-  ]);
+  const fields = queryAll('#login-screen input:not([type=hidden])');
   const field = fields.find(f => f.checkVisibility?.() !== false);
   if (!field) return;
   ev.preventDefault();
@@ -303,10 +301,8 @@ function viewFromDialog(name) {
  * @param {string} tab */
 function importInto(tab) {
   openTab(tab);
-  const menu = /** @type {HTMLDetailsElement | null} */ (
-    byId('tab-' + tab)?.querySelector('details.import-menu') ?? null
-  );
-  if (!menu) return;
+  const menu = byId('tab-' + tab)?.querySelector('details.import-menu');
+  if (!(menu instanceof HTMLDetailsElement)) return;
   // After the click has bubbled: the document listener closes every import menu the click is outside of.
   setTimeout(() => {
     menu.open = true;
@@ -316,7 +312,7 @@ function importInto(tab) {
 
 /** The shop address comes from the server's catalog entry; a name finds its set through the search first. */
 async function openComparison() {
-  const field = /** @type {HTMLInputElement | null} */ (byId('comparison-query'));
+  const field = elementById('comparison-query', HTMLInputElement);
   const query = field?.value.trim() ?? '';
   if (!query) {
     fieldError('comparison-query', tText('comparison.empty'));

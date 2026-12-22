@@ -78,7 +78,7 @@ function cachedIndex(ref) {
 function adoptState(ref, state) {
   if (state.version) ref.version = state.version;
   const { list, index } = cachedIndex(ref);
-  if (index >= 0) list[index] = /** @type {any} */ ({ ...list[index], ...state });
+  if (index >= 0) list[index] = Object.assign({ ...list[index] }, state);
 }
 
 /**
@@ -87,7 +87,7 @@ function adoptState(ref, state) {
  * @param {'PUT' | 'DELETE'} method
  * @param {object | null} body
  * @param {(current: ManualPart | ManualMinifig) => unknown} [showServerState] puts the server state into the form
- * @returns {Promise<any>} the answer; null when the conflict ended in reload or cancel
+ * @returns {ReturnType<typeof writeOnce>} the answer; null when the conflict ended in reload or cancel
  */
 function writeEntry(ref, method, body, showServerState) {
   // One write per entry at a time: a quick second click waits for the first answer and goes out on its
@@ -108,7 +108,7 @@ async function writeOnce(ref, method, body, showServerState) {
   let version = ref.version ?? (index >= 0 ? list[index].version : null) ?? null;
   for (;;) {
     const headers = version ? { 'If-Match': `"${version}"` } : undefined;
-    const d = /** @type {any} */ (await api(method, entryPath(ref), body, { headers }));
+    const d = await api(method, entryPath(ref), body, { headers });
     if (d?.success && d.version) adoptState(ref, { version: d.version });
     if (d?.status !== 409 || d.code !== 'edit_conflict' || !d.current) return d;
     adoptState(ref, d.current);

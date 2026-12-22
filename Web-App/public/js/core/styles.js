@@ -43,7 +43,7 @@ const SELECTOR = RUNTIME_ATTRS.map(([a]) => `[${a}]`).join(',');
  */
 export function applyStyles(root) {
   if (!root || typeof root.querySelectorAll !== 'function') return;
-  const els = /** @type {HTMLElement[]} */ ([...root.querySelectorAll(SELECTOR)]);
+  const els = [...root.querySelectorAll(SELECTOR)].filter(el => el instanceof HTMLElement);
   if (root.matches?.(SELECTOR)) els.unshift(root);
   for (const el of els) {
     for (const [attr, apply] of RUNTIME_ATTRS) {

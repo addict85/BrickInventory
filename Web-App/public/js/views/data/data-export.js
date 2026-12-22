@@ -7,7 +7,7 @@ import { registerView } from '../../core/view-hooks.js';
 
 /** @param {string} selector @param {boolean} hidden */
 const hide = (selector, hidden) => {
-  for (const el of document.querySelectorAll(selector)) /** @type {HTMLElement} */ (el).hidden = hidden;
+  for (const el of document.querySelectorAll(selector)) if (el instanceof HTMLElement) el.hidden = hidden;
 };
 
 async function showExportState() {

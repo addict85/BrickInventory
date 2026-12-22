@@ -3,7 +3,7 @@ import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
 import { I18N, LANG, applyLang, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { byId, setHtml } from '../../generic/dom.js';
+import { byId, setHtml, elementById } from '../../generic/dom.js';
 import { responseError, fieldError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
@@ -62,7 +62,8 @@ async function loadOwnTheme() {
 
 /** @param {import('../../../../frontend-types/contract').AppThemeResponse} d */
 function showThemeChoice(d) {
-  const sel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (byId('design-choice')));
+  const sel = elementById('design-choice', HTMLSelectElement);
+  if (!sel) return;
   const NAMES = {
     classic: 'settings.theme_classic',
     brick: 'settings.theme_brick',

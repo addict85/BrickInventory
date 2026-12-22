@@ -269,7 +269,7 @@ function renderFinanceTables() {
   const k = kinds(st, v);
   financesState.windows = [];
   for (const kind of /** @type {const} */ (['sets', 'parts', 'figs'])) {
-    const body = /** @type {HTMLElement | null} */ (queryOne(`#fin-tbl [data-fin-kind="${kind}"] tbody`));
+    const body = queryOne(`#fin-tbl [data-fin-kind="${kind}"] tbody`);
     if (!body) continue;
     const w = windowRows({ container: body, estimate: 57, ...k[kind] });
     if (financesState.all) w.showAll();
@@ -303,9 +303,7 @@ function finSort(field) {
     ab: financesState.sort.field === field ? !financesState.sort.ab : field !== 'name',
   };
   renderFinanceTables();
-  /** @type {HTMLElement | null} */ (
-    document.querySelector(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`)
-  )?.focus();
+  queryOne(`#fin-tbl [data-click="finSort"][data-arg="${field}"]`)?.focus();
 }
 // Category filter like in the Android app; empty selection means all. Filtering hides rather than
 // re-renders: the totals describe the inventory, not the selection, and should stay put.

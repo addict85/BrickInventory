@@ -69,12 +69,17 @@ function renderShares(shares) {
   );
 }
 
+/** @typedef {import('../../../../frontend-types/contract').ShareView} ShareView */
+const SHARE_VIEWS = ['sets', 'parts', 'minifigs', 'wanted', 'finances'];
+/** @param {string} v @returns {v is ShareView} */
+const isShareView = v => SHARE_VIEWS.includes(v);
+
 async function createShare() {
   const email = byId('share-email').value.trim();
   const invitee = byId('share-invitee').value.trim();
-  const views = [...document.querySelectorAll('input[name="share-view"]:checked')].map(
-    el => /** @type {HTMLInputElement} */ (el).value,
-  );
+  const views = [...document.querySelectorAll('input[name="share-view"]:checked')]
+    .map(el => (el instanceof HTMLInputElement ? el.value : ''))
+    .filter(isShareView);
   if (!email) return fieldError('share-email', tText('shares.email_missing'));
   if (!invitee) return fieldError('share-invitee', tText('shares.name_missing'));
   if (!views.length) return toast(tText('shares.views_missing'), 'error');
@@ -85,7 +90,7 @@ async function createShare() {
       email,
       invitee_name: invitee,
       ...(owner ? { owner_name: owner } : {}),
-      views: /** @type {any} */ (views),
+      views,
       // Without the finances view the prices show nowhere; false keeps them off if it is added later.
       show_purchase_prices: views.includes('finances') && byId('share-prices').checked,
       valid_days: Number(byId('share-days').value) || 90,
@@ -146,10 +151,8 @@ async function revokeShare(id, name) {
 
 /** "Kaufpreise zeigen" only acts under "Finanzen": greyed out while that is not chosen. */
 function sharePricesState() {
-  const finances = /** @type {HTMLInputElement | null} */ (
-    document.querySelector('input[name="share-view"][value="finances"]')
-  );
-  byId('share-prices').disabled = !finances?.checked;
+  const finances = document.querySelector('input[name="share-view"][value="finances"]');
+  byId('share-prices').disabled = !(finances instanceof HTMLInputElement && finances.checked);
 }
 
 registerActions({ loadShares, createShare, extendShare, resendShare, revokeShare, sharePricesState });

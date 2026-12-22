@@ -5,6 +5,7 @@ import { LANG, applyLang, loadAreaTexts, registerAreaTexts, restOfLanguage, tTex
 import { apiRaw } from './generic/api-raw.js';
 import { tabStored } from './core/storage.js';
 import { subscribe } from './core/events.js';
+import { queryAll } from './generic/dom.js';
 
 /** The release build of the Android app; a debug build is not offered the hand-over. */
 const APP_PACKAGE = 'ch.brickinventoryapp';
@@ -65,7 +66,7 @@ async function call(method, path, body) {
 /** One page at a time: the ones in views/share.html marked data-page.
  * @param {Page} which @param {boolean} [moved] the guest's step led here: the focus follows */
 function show(which, moved) {
-  const pages = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-page]'));
+  const pages = queryAll('[data-page]');
   for (const el of pages) el.hidden = el.id !== `share-${which}`;
   // The bar and the open dialogs belong to the viewer alone.
   document.documentElement.toggleAttribute('data-viewing', which === 'viewer');
@@ -193,7 +194,7 @@ function guestView() {
   return state.guest;
 }
 
-/** @param {any} share */
+/** @param {Parameters<Awaited<ReturnType<typeof guestView>>['startGuestApp']>[0]} share */
 async function viewer(share) {
   show('viewer');
   byId('share-logout').hidden = false;

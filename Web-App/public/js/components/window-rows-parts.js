@@ -24,7 +24,7 @@ export function visibleBand(el) {
 /** Table rows before each entry, for aria-rowindex. @param {Win} w */
 export function countRows(w) {
   w.before = [0];
-  for (let i = 0; i < w.count; i++) w.before.push(/** @type {number} */ (w.before[i]) + w.rowsOf(i));
+  for (let i = 0; i < w.count; i++) w.before.push((w.before[i] ?? 0) + w.rowsOf(i));
 }
 
 /** aria-rowcount and -rowindex: a screen reader names a row's place in the whole table, not in the drawn part.
@@ -33,7 +33,7 @@ export function labelTable(w) {
   const table = w.table;
   if (!table || !active(w)) return;
   const head = table.tHead?.rows.length ?? 0;
-  const body = /** @type {number} */ (w.before[w.count]);
+  const body = w.before[w.count] ?? 0;
   table.setAttribute('aria-rowcount', String(head + body + (table.tFoot?.rows.length ?? 0)));
   [...(table.tHead?.rows ?? [])].forEach((r, k) => {
     r.setAttribute('aria-rowindex', String(k + 1));
@@ -48,7 +48,7 @@ export function labelTable(w) {
 function label(w, r) {
   if (!w.table || !active(w)) return;
   const head = w.table.tHead?.rows.length ?? 0;
-  const before = /** @type {number} */ (w.before[Number(r.dataset.win)]);
+  const before = w.before[Number(r.dataset.win)] ?? 0;
   r.setAttribute('aria-rowindex', String(head + before + Number(r.dataset.winPart || 0) + 1));
 }
 
@@ -87,7 +87,8 @@ export function spacers(w) {
 /** @param {Win} w @param {HTMLElement | null} el @param {number} px */
 function height(w, el, px) {
   if (!el) return;
-  const target = /** @type {HTMLElement} */ (w.asRows ? el.firstElementChild : el);
+  const target = w.asRows ? el.firstElementChild : el;
+  if (!(target instanceof HTMLElement)) return;
   const v = `${Math.max(0, Math.round(px))}px`;
   if (target.style.height !== v) target.style.height = v;
   el.hidden = v === '0px';
@@ -105,7 +106,7 @@ export function layout(w) {
     const wide = !!full?.(i);
     if (wide || col >= w.cols) {
       w.rowStart.push(i);
-      w.fullBefore.push(/** @type {number} */ (w.fullBefore.at(-1)) + (wide ? 1 : 0));
+      w.fullBefore.push((w.fullBefore.at(-1) ?? 0) + (wide ? 1 : 0));
       col = wide ? w.cols : 0;
     }
     if (!wide) col++;

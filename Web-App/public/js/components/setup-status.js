@@ -1,7 +1,7 @@
 import { registerActions } from '../core/registry.js';
 import { tText, languageLocale } from '../../i18n.js';
 import { api } from '../generic/api.js';
-import { byId } from '../generic/dom.js';
+import { byId, queryOne } from '../generic/dom.js';
 import { toast } from '../generic/messages.js';
 import { viewState } from '../core/view-state.js';
 import { registerTarget } from '../core/targets.js';
@@ -58,7 +58,7 @@ function showStep(id, state) {
   // Red only for what blocks operation; a missing optional step (HTTPS, root certificate) is amber.
   row.classList.toggle('missing', !state.ok && state.required);
   row.classList.toggle('optional', !state.ok && !state.required);
-  const value = /** @type {HTMLElement | null} */ (row.querySelector('.es-value'));
+  const value = queryOne('.es-value', row);
   // The state shows as text next to it: the colour alone says nothing.
   if (value) value.textContent = tText(state.ok ? 'es.ok' : state.required ? 'es.missing' : 'es.optional_missing');
 }

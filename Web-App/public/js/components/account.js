@@ -5,7 +5,7 @@ import { subscribe } from '../core/events.js';
 import { registerActions } from '../core/registry.js';
 import { viewReady } from '../core/on-demand.js';
 import { jumpTo } from '../core/targets.js';
-import { byId, queryOne } from '../generic/dom.js';
+import { byId, queryOne, elementById, queryAll } from '../generic/dom.js';
 import { api } from '../generic/api.js';
 import { reportTo } from '../generic/error-capture.js';
 
@@ -64,7 +64,7 @@ function setLang(lang) {
 }
 
 export function _updateLangSelect() {
-  const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('lang-select'));
+  const sel = elementById('lang-select', HTMLSelectElement);
   if (sel) sel.value = LANG;
 }
 
@@ -121,7 +121,7 @@ const SECTION_KEY = 'bim_account_section';
 function chooseAccountSection(id) {
   const tab = byId('tab-profile');
   if (!tab) return;
-  const parts = /** @type {HTMLElement[]} */ ([...tab.querySelectorAll('[data-account-section]')]);
+  const parts = queryAll('[data-account-section]', tab);
   const current = parts.find(p => p.dataset.accountSection === id)?.dataset.accountSection;
   const chosen = current ?? parts[0]?.dataset.accountSection ?? '';
   for (const p of parts) p.classList.toggle('account-current', p.dataset.accountSection === chosen);

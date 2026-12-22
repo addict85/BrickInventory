@@ -1,5 +1,5 @@
 import { tText, locale } from '../../i18n.js';
-import { byId } from './dom.js';
+import { byId, elementById } from './dom.js';
 import { toast } from './messages.js';
 import { readAmount, amountExample, todayIso, browserWritesDateHowApp, fmtDate } from './format.js';
 import { PASSWORD_MIN_CHARS } from '../../password-rule.js';
@@ -54,7 +54,7 @@ const REQUIRED = 'input[required], select[required], textarea[required], [aria-r
 function requiredNow(f) {
   if (!f.id || f.disabled || f.closest('[hidden], [inert]')) return false;
   const waiver = f.getAttribute('data-required-unless-file');
-  const file = waiver ? /** @type {HTMLInputElement | null} */ (byId(waiver)) : null;
+  const file = waiver ? elementById(waiver, HTMLInputElement) : null;
   return !file?.files?.length;
 }
 
@@ -172,7 +172,7 @@ export function quantityFromField(id) {
  * @returns {boolean}
  */
 export function purchaseDateValid(id) {
-  const field = /** @type {HTMLInputElement | null} */ (byId(id));
+  const field = elementById(id, HTMLInputElement);
   if (!field) return true;
   const today = todayIso();
   field.max = today;
@@ -279,7 +279,7 @@ if (typeof document !== 'undefined')
  */
 export function echoDate(f) {
   const id = `${f.id}-echo`;
-  let line = /** @type {HTMLElement | null} */ (document.getElementById(id));
+  let line = elementById(id, HTMLElement);
   if (!line) {
     line = document.createElement('span');
     line.id = id;
@@ -305,7 +305,7 @@ if (typeof document !== 'undefined')
  * @param {string} id
  */
 export function toggleSecret(id) {
-  const field = /** @type {HTMLInputElement | null} */ (byId(id));
+  const field = elementById(id, HTMLInputElement);
   const btn = document.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
   if (!field || !btn) return;
   const reveal = field.type === 'password';

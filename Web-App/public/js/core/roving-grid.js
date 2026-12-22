@@ -6,7 +6,7 @@ const TILE = '.sc, .part-card, .man-tile';
 const OPEN = '.tile-open';
 
 /** @param {Element} grid @returns {HTMLElement[]} */
-const opensOf = grid => /** @type {HTMLElement[]} */ ([...grid.querySelectorAll(OPEN)]);
+const opensOf = grid => [...grid.querySelectorAll(OPEN)].filter(el => el instanceof HTMLElement);
 
 /** The corner button (delete, add) of a tile, unless it is hidden (offline). @param {Element | null} tile */
 function cornerOf(tile) {

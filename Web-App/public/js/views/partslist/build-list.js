@@ -4,7 +4,7 @@ import { colorName } from '../../core/foreign-words.js';
 import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { ico, byId, buttonBusy, queryAll, setHtml } from '../../generic/dom.js';
+import { ico, byId, buttonBusy, setHtml, elementById } from '../../generic/dom.js';
 import { fieldError, isSetNumber } from '../../generic/form.js';
 import { showError } from '../../generic/messages.js';
 import { subscribe } from '../../core/events.js';
@@ -187,7 +187,7 @@ function plApplyHoldings(fields, holding, onlyLose) {
  * two tables would be two places where the calculation drifts apart. The number overwrites manual inputs.
  */
 async function plFillStock() {
-  const fields = /** @type {HTMLInputElement[]} */ (queryAll('.pl-have-input'));
+  const fields = [...document.querySelectorAll('.pl-have-input')].filter(e => e instanceof HTMLInputElement);
   if (!fields.length) return;
   const onlyLose = !!byId('pl-stock-lose')?.checked;
 
@@ -227,7 +227,7 @@ async function plFillStock() {
  * On the phone collapsed the first time, so that the result comes first. */
 function plExportStatus() {
   const box = byId('pl-export'),
-    options = /** @type {HTMLDetailsElement | null} */ (document.getElementById('pl-options'));
+    options = elementById('pl-options', HTMLDetailsElement);
   if (!box) return;
   const empty = !buildList.parts?.length;
   box.hidden = empty;
