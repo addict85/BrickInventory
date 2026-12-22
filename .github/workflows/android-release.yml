@@ -1,7 +1,8 @@
 name: Android-Release
 
-# Signs the app bundle of a tag android-v… with the upload key and delivers it to Google Play, the
-# only way the app is distributed; the GitHub release of the tag only records it, without an APK.
+# Signs the app bundle of a tag android-v… with the upload key and delivers it to Google Play. Beside it,
+# the free build of the same commit (distribution foss, without Google services) is built here, signed with
+# its own key and attested; the GitHub release of the tag records both and carries only that APK.
 # Always in the version on main: after a green run of Android-App for the tag, or by hand with the
 # tag as input. The tag is only a data source (artifacts by checksum); its own workflow never
 # reaches an environment (docs/ANDROID-RELEASE.md).
@@ -145,9 +146,100 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/play"
 
-  # The only job with write access: a record of the delivered version, notes only, no attachment.
+  # The free build of the tagged commit, without secrets (docs/REPRODUCIBLE-BUILDS.md). An empty Gradle
+  # home and no cache, as for the tag build in android.yml: what ships is built from verified bytes only.
+  foss-build:
+    name: Freie Fassung bauen
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      sha256_apk: ${{ steps.sum.outputs.sha256_apk }}
+    defaults:
+      run:
+        working-directory: Android-App
+    steps:
+      # Full history: versionCode counts the commits, versionName comes from `git describe`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: '${{ needs.tag.outputs.commit }}', fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with: { distribution: temurin, java-version: '21' }
+      - name: Gradle-Wrapper und kritische Bibliotheken prüfen
+        run: bash ../.github/scripts/android/build-checks.sh
+      - name: Frisches Gradle-Verzeichnis
+        run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-foss" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-disabled: true
+      - name: Freie Fassung bauen und Lizenzen prüfen
+        run: ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease :app:licenseCheck
+      # Right after the build: signing signs exactly these bytes.
+      - name: Prüfsumme des unsignierten APK
+        id: sum
+        run: echo "sha256_apk=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-foss-unsigniert
+          path: |
+            Android-App/app/build/outputs/apk/release/app-release-unsigned.apk
+            Android-App/app/build/outputs/apk/release/output-metadata.json
+          if-no-files-found: error
+          retention-days: 3
+
+  # Its own key (FOSS_* in release), never the upload key; only the signing script at main, no project code.
+  foss-sign:
+    name: Freie Fassung signieren
+    needs: [tag, foss-build]
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      sha256_apk: ${{ steps.foss_sign.outputs.sum_apk }}
+    steps:
+      - name: Signierskript holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts/foss
+          persist-credentials: false
+      - name: Unsigniertes APK holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: apk-foss-unsigniert, path: '${{ runner.temp }}/foss-in' }
+      - name: Signieren
+        id: foss_sign
+        env:
+          IN_SUM: ${{ needs.foss-build.outputs.sha256_apk }}
+          EXPECTED_CERT: ${{ vars.ANDROID_FOSS_CERT_SHA256 }}
+          FOSS_BASE64: ${{ secrets.FOSS_KEYSTORE_BASE64 }}
+          FOSS_KS_PASS: ${{ secrets.FOSS_KEYSTORE_PASSWORD }}
+          FOSS_ALIAS: ${{ secrets.FOSS_KEY_ALIAS }}
+          FOSS_PASS: ${{ secrets.FOSS_KEY_PASSWORD }}
+        run: bash .github/scripts/foss/sign-apk.sh
+      - name: Signiertes APK übergeben
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-foss-signiert
+          path: ${{ runner.temp }}/foss-out/
+          if-no-files-found: error
+          retention-days: 90
+
+  foss-attest:
+    needs: foss-sign
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/android-foss-attestation.yml
+    with:
+      sha256_apk: ${{ needs.foss-sign.outputs.sha256_apk }}
+
+  # The only job with write access: a record of the delivered version with the free APK as the one attachment.
   release:
-    needs: [tag, signing, play]
+    needs: [tag, signing, play, foss-sign, foss-attest]
     environment: release
     runs-on: ubuntu-24.04
     permissions:
@@ -164,9 +256,14 @@ jobs:
       - name: Bundle gegen die Prüfsumme des Signierjobs
         env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
         run: bash ../.github/scripts/release/sums.sh "$AAB" app/build/outputs/bundle/release/app-release.aab
-      - name: Release-Eintrag ohne Anhang anlegen
+      - name: Freie Fassung holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: apk-foss-signiert, path: '${{ runner.temp }}/foss' }
+      - name: Release-Eintrag mit der freien Fassung anlegen
         env:
           GH_TOKEN: ${{ github.token }}
+          FOSS_DIR: ${{ runner.temp }}/foss
+          FOSS_SUM: ${{ needs.foss-sign.outputs.sha256_apk }}
           SOURCE: ${{ needs.tag.outputs.tag }}
           COMMIT: ${{ needs.tag.outputs.commit }}
           AAB_SUM: ${{ needs.signing.outputs.sha256_aab }}

@@ -8,6 +8,11 @@
  * Counter-checks (each alone, then reverted):
  *   A  (17.12.2026) publish.sh: `--latest` → `--latest=false` → red “the record becomes Latest”
  *   B  (17.12.2026) publish.sh: the attachment check after creating removed → red “a release carrying an APK stops”
+ *      (planned, verify in test phase; now “… another APK than the free build stops”)
+ *   J  (planned, verify in test phase) publish.sh: the `sha256sum -c` of FOSS_SUM removed → red “a free build
+ *      with other bytes than signed stops”
+ *   K  (planned, verify in test phase) publish.sh: `"$FOSS"` dropped from `gh release create` → red “the release
+ *      of a tag … carries the free build”
  *   C  (17.12.2026) play-upload.sh: `-le "$HIGHEST"` → `-lt "$HIGHEST"` → red “an equal versionCode on another track”
  *   D  (17.12.2026) play-upload.sh: the branch for a code already on the track removed → red “a rerun delivers nothing again”
  *   E  (17.12.2026) play-key.sh: the check for an empty secret removed → red “without the service account the release stops”
@@ -50,45 +55,73 @@ esac`,
   });
   write(dir, 'work/tools/release-certificate.sha256', `${'f'.repeat(64)}\n`);
   write(dir, 'work/app/build/outputs/apk/release/output-metadata.json', meta(6));
+  write(dir, 'foss/BrickInventory-foss-1.6.apk', 'free apk');
+  const fossSum = crypto.createHash('sha256').update('free apk').digest('hex');
   fs.writeFileSync(path.join(dir, 'LATEST'), 'android-v1\n');
   const run = (env = {}) =>
     W.runScript(t, 'release/publish.sh', {
       cwd: path.join(dir, 'work'),
       bin,
-      env: { GH_STAND_IN: dir, GITHUB_RUN_ID: '7', SOURCE: 'android-v2', COMMIT: C, TRACK: 'internal', AAB_SUM: 'a'.repeat(64), ...env },
+      env: {
+        GH_STAND_IN: dir,
+        GITHUB_RUN_ID: '7',
+        SOURCE: 'android-v2',
+        COMMIT: C,
+        TRACK: 'internal',
+        AAB_SUM: 'a'.repeat(64),
+        FOSS_DIR: path.join(dir, 'foss'),
+        FOSS_SUM: fossSum,
+        ...env,
+      },
     });
-  return { dir, run, read: rel => readBack(dir, rel) };
+  return { dir, run, fossSum, read: rel => readBack(dir, rel) };
 }
 
-// The app comes only from Google Play: the release of a tag is a record without anything to install.
-test('the release of a tag records the version without an attachment and becomes Latest', t => {
+// Google Play gets the bundle; the release of a tag records it and carries exactly one thing to install: the
+// free build (distribution foss), signed with its own key.
+test('the release of a tag records the version, carries the free build and becomes Latest', t => {
   const fresh = releaseStore(t);
   const r = fresh.run();
   assert.equal(r.status, 0, r.log);
-  assert.deepEqual(fs.readdirSync(path.join(fresh.dir, 'remote', 'android-v2')), [], 'no attachment');
+  assert.deepEqual(fs.readdirSync(path.join(fresh.dir, 'remote', 'android-v2')), ['BrickInventory-foss-1.6.apk']);
   assert.equal(fresh.read('LATEST').trim(), 'android-v2', 'the record becomes Latest');
   const notes = fresh.read('notes');
   assert.match(notes, /play\.google\.com\/store\/apps\/details\?id=ch\.brickinventoryapp/);
   assert.ok(notes.includes('f'.repeat(64)), 'the app signing certificate is named');
   assert.ok(notes.includes('a'.repeat(64)), 'the bundle checksum is named');
-  assert.doesNotMatch(notes, /\.apk\b/);
+  assert.ok(notes.includes(fresh.fossSum), 'the checksum of the free build is named');
+  assert.match(notes, /android-foss-attestation\.yml/);
 
   const again = releaseStore(t);
-  fs.mkdirSync(path.join(again.dir, 'remote', 'android-v2'), { recursive: true });
+  write(again.dir, 'remote/android-v2/BrickInventory-foss-1.6.apk', 'free apk');
   const rerun = again.run();
   assert.equal(rerun.status, 0, `a rerun on an existing record ${rerun.log}`);
   assert.doesNotMatch(again.read('gh.log'), /release create/);
-
-  const carrying = releaseStore(t);
-  write(carrying.dir, 'remote/android-v2/BrickInventory.apk', 'apk');
-  const stopped = carrying.run();
-  assert.notEqual(stopped.status, 0, 'a release carrying an APK stops');
-  assert.match(stopped.stdout, /BrickInventory\.apk/);
 
   const broken = releaseStore(t);
   write(broken.dir, 'work/app/build/outputs/apk/release/output-metadata.json', meta('x'));
   assert.notEqual(broken.run().status, 0, 'a versionCode that is no number');
   assert.doesNotMatch(broken.read('gh.log'), /release create/);
+});
+
+test('a release carrying another APK than the free build stops', t => {
+  const carrying = releaseStore(t);
+  write(carrying.dir, 'remote/android-v2/BrickInventory.apk', 'apk');
+  const stopped = carrying.run();
+  assert.notEqual(stopped.status, 0, 'a release carrying an APK stops');
+  assert.match(stopped.stdout, /BrickInventory\.apk/);
+});
+
+test('a free build with other bytes than signed stops', t => {
+  const swapped = releaseStore(t);
+  const r = swapped.run({ FOSS_SUM: 'b'.repeat(64) });
+  assert.notEqual(r.status, 0);
+  assert.doesNotMatch(swapped.read('gh.log'), /release create/);
+
+  const two = releaseStore(t);
+  write(two.dir, 'foss/BrickInventory-foss-1.7.apk', 'other');
+  assert.notEqual(two.run().status, 0, 'two free builds');
+  assert.doesNotMatch(two.read('gh.log'), /release create/);
 });
 
 /**
