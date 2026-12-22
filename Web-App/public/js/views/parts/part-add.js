@@ -1,7 +1,8 @@
 import { closeCapture, registerCapture } from '../../components/components.js';
 import { uploadCsv } from '../../components/csv-upload.js';
 import { registerActions } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { t, tRaw } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
 import { rawHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { G, setHtml, setTone } from '../../generic/dom.js';

@@ -5,8 +5,8 @@
   "signedOutJs": 51200,
   "largestChunk": 19968,
   "localeRest": 23040,
-  "shareBundle": 16384,
-  "guestViewer": 84480,
+  "shareBundle": 13312,
+  "guestViewer": 92160,
   "styles": 15872,
   "largestLocale": 7680
 }

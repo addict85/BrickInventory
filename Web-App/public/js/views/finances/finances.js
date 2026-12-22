@@ -1,12 +1,12 @@
 // Finances: valuation, profit & loss, and the value development of the collection.
 import { subscribe } from '../../core/events.js';
-import { listLoadError } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { t, tRaw } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { reportHits, ico, G, queryAll, queryOne, setHtml } from '../../generic/dom.js';
 import { WINDOW_FROM, windowRows } from '../../components/windowed-rows.js';
-import { hasCurve, onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
+import { onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
 import { viewState } from '../../core/view-state.js';
@@ -14,18 +14,14 @@ import { registerView } from '../../core/view-hooks.js';
 import { financeRequests, sumsFrom } from './finance-requests.js';
 import { mountView } from '../../generic/templates.js';
 import financesTemplate from '../../../../views/finances/finances.html';
-import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+import { frameEmpty } from '../../components/view-frame.js';
+import { filterEnabled, financeFailed, financeLoading } from './finance-states.js';
 
 mountView(financesTemplate);
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
 /** @typedef {import('../../components/finance-rows.js').ValuedSet} ValuedSet */
 
 onSnapshot(showMetrics);
-
-/** Placeholder for a metric while it loads — "—" would mean "no value". */
-const VALUE_SKELETON = html`<span class="skeleton-row skeleton-value" aria-hidden="true"></span>`;
-/** All metrics load the same way: skeleton instead of "—", including profit/loss. */
-const METRICS = ['fin-cost-basis', 'fin-value', 'fin-total-pnl', 'fin-paid', 'portfolio-current'];
 
 // Fixed column widths (colgroup, table-layout:fixed): the parts and minifigs tables' price columns then
 // line up exactly under the sets table's, and the numbers can be compared top to bottom.
@@ -63,51 +59,6 @@ function manualSection(o) {
 /** The sets table, rows drawn by its window. @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur @param {number} withoutPrice */
 function setsTable(purchase, value, cur, withoutPrice) {
   return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
-}
-
-/** Placeholder while loading; an existing table stays put. @returns {boolean} whether a table was already there */
-function financeLoading() {
-  const hadTable = !!G('fin-tbl').querySelector('table');
-  if (!hadTable) frameLoading(G('fin-tbl'), { label: tRaw('finance.fetch_prices') });
-  G('fin-sum').hidden = false;
-  if (!G('fin-sum').dataset.loaded) {
-    G('fin-sum').setAttribute('aria-busy', 'true');
-    for (const id of METRICS) setHtml(G(id), VALUE_SKELETON);
-  }
-  // A previous error does not linger while reloading.
-  const chart = G('portfolio-chart');
-  if (chart?.querySelector('.error-state')) frameLoading(chart, { kind: 'area' });
-  return hadTable;
-}
-
-/** Reason and "retry" once; cards without a number go (five "—" looked like an empty collection).
- * @param {Parameters<typeof listLoadError>[1]} d
- * @param {boolean} hadTable @returns {boolean} true if it was an error */
-function financeFailed(d, hadTable) {
-  const inBox = !hadTable && !hasCurve();
-  const target = G(inBox ? 'portfolio-chart' : 'fin-tbl');
-  const title = tRaw('finance.error_title');
-  if (!frameFailed(target, d, { again: 'loadFinance', keep: hadTable, title: title })) return false;
-  if (inBox) {
-    setHtml(G('fin-tbl'), '');
-    // loadPortfolioChart() frees them again as soon as a history is there.
-    for (const b of document.querySelectorAll('.period-choice .period-btn')) b.setAttribute('disabled', '');
-    filterEnabled(false);
-  }
-  if (!G('fin-sum').dataset.loaded) {
-    G('fin-sum').removeAttribute('aria-busy');
-    G('fin-sum').hidden = true;
-    G('portfolio-current').textContent = '—';
-  }
-  return true;
-}
-
-/** Without a list there is nothing to filter, so the controls hide. @param {boolean} enabled */
-function filterEnabled(enabled) {
-  for (const el of queryAll('#fin-filter button, #fin-search')) {
-    /** @type {HTMLButtonElement} */ (el).disabled = !enabled;
-  }
-  G('tab-finance')?.classList.toggle('finances-error', !enabled);
 }
 
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */

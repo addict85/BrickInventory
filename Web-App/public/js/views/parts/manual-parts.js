@@ -1,5 +1,6 @@
 // The parts captured by hand, above the parts from sets: the same filter bar applies to both lists.
-import { colorName, partName, t, tRaw } from '../../../i18n.js';
+import { t, tRaw } from '../../../i18n.js';
+import { colorName, partName } from '../../core/foreign-words.js';
 import { escHex, html } from '../../core/escaping.js';
 import { genuine } from '../../core/registry.js';
 import { api } from '../../generic/api.js';

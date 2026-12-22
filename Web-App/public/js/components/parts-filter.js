@@ -1,5 +1,6 @@
 // Color and category filter of the parts tab; both parts lists (from sets, by hand) filter by it.
-import { categoryName, colorName, t, tRaw } from '../../i18n.js';
+import { t, tRaw } from '../../i18n.js';
+import { categoryName, colorName } from '../core/foreign-words.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { G, setHtml, reportHits, resetButton } from '../generic/dom.js';

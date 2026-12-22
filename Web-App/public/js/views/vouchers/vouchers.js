@@ -1,8 +1,8 @@
-import { genuine, registerActions } from '../../core/registry.js';
+import { registerActions } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
 import { ico, G, setHtml } from '../../generic/dom.js';
-import { fmtDate, fmtMoney, amountForField, counted } from '../../generic/format.js';
+import { fmtMoney, amountForField, counted } from '../../generic/format.js';
 import { responseError, amountFromField, requiredFilled, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { accountCurrency, settingsSnapshot } from '../../core/state.js';
@@ -14,7 +14,6 @@ import { registerView } from '../../core/view-hooks.js';
 import {
   setVouchers,
   vouchers,
-  COPY_ICON_SVG,
   _plaintext,
   countryCurrency,
   fetchPlaintext,
@@ -23,6 +22,7 @@ import {
 import { subscribe } from '../../core/events.js';
 import { viewState } from '../../core/view-state.js';
 import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+import { visiblePins, row } from './voucher-row.js';
 
 const vouchersState = viewState(() => ({
   // Vouchers (LEGO gift cards) sit in the profile instead of a tab of their own, to be quickly reachable.
@@ -37,9 +37,6 @@ const el = (/** @type {string} */ id) => /** @type {Field} */ (document.getEleme
 // The handlers take the id FIRST: the dispatcher in actions.js passes `data-arg`, `data-arg2` …
 // in order and appends the event LAST, so an `(ev, id)` would silently get the id in `ev`.
 
-/** Revealed PINs: even after fetching only on request, against the shoulder next to you. */
-const _visible = new Set();
-
 /** Suggestion in the form and the sentence below it if the chosen currency differs. */
 function checkCurrency() {
   const field = G('v-currency'),
@@ -48,69 +45,6 @@ function checkCurrency() {
   const should = countryCurrency();
   hint.hidden = field.value === should;
   hint.textContent = tRaw('vouchers.currency_hint', { w: should });
-}
-
-/** @param {number} id @param {boolean} openPin */
-function pinButtons(id, openPin) {
-  return html`<button class="v-btn" data-click="toggleVoucherPin" data-arg="${id}"
-                     title="${tRaw(openPin ? 'vouchers.pin_hide' : 'vouchers.pin_show')}"
-                     aria-label="${tRaw(openPin ? 'vouchers.pin_hide' : 'vouchers.pin_show')}">
-                     ${ico(openPin ? 'eye-close' : 'eye')}<span class="v-btn-text">${tRaw(openPin ? 'vouchers.short_hide' : 'vouchers.short_show')}</span></button>
-                   <button class="v-btn" data-click="copyVoucher" data-arg="${id}" data-arg2="pin"
-                     title="${tRaw('vouchers.copy_pin')}"
-                     aria-label="${tRaw('vouchers.copy_pin')}">${COPY_ICON_SVG}<span class="v-btn-text">${tRaw('vouchers.short_copy')}</span></button>`;
-}
-
-/** @param {{ balance_checked_at?: string | null, has_pdf?: boolean }} g */
-function balanceState(g) {
-  const checked = g.balance_checked_at
-    ? tRaw('vouchers.balance_as_of', { date: fmtDate(g.balance_checked_at) })
-    : tRaw('vouchers.balance_never');
-  return html`${checked}${g.has_pdf ? '' : html` · <span class="voucher-nopdf">${tRaw('vouchers.no_pdf_short')}</span>`}`;
-}
-
-/** @param {import('../../../../frontend-types/contract').Voucher} g */
-function row(g) {
-  const k = _plaintext.get(g.id);
-  const openPin = _visible.has(g.id) && !!k;
-  // Groups of four for reading at the checkout; the raw number is copied, since no payment field takes spaces.
-  const number = groupNumber(k ? k.number : g.number);
-  return html`
-    <div class="voucher-row" data-id="${g.id}">
-      <div class="voucher-main">
-        <div class="voucher-num-row">
-          <span class="voucher-num">${number}</span>
-          <button class="v-btn" data-click="copyVoucher" data-arg="${g.id}" data-arg2="number"
-                  title="${tRaw('vouchers.copy_number')}"
-                  aria-label="${tRaw('vouchers.copy_number')}">${COPY_ICON_SVG}<span class="v-btn-text">${tRaw('vouchers.short_copy')}</span></button>
-        </div>
-        <div class="voucher-meta">
-          <span class="voucher-amount">${fmtMoney(g.amount, g.currency)}</span>
-          ${countryCurrency() && g.currency !== countryCurrency() ? html`<span class="voucher-deviation">${tRaw('vouchers.currency_different', { w: countryCurrency() })}</span>` : ''}
-          <!-- The status NEXT TO the amount, not instead of it: an amount alone says nothing
-               without the date it was queried; a never queried card says so in WORDS, not by colour. -->
-          <span class="voucher-status">${balanceState(g)}</span>
-        </div>
-      </div>
-      <div class="voucher-pin">
-        <span class="voucher-pin-label">${tRaw('vouchers.pin')}</span>
-        <code>${g.pin ? (openPin ? k.pin : '••••') : '–'}</code>
-        ${g.pin ? pinButtons(g.id, openPin) : ''}
-      </div>
-      <div class="voucher-actions">
-        <button class="btn bs btn-sm v-text" type="button" data-click="editVoucher" data-arg="${g.id}"
-                aria-label="${tRaw('common.edit')}: ${number}">${ico('edit')}<span>${tRaw('common.edit')}</span></button>
-        <details class="more-menu v-more">
-          <summary class="btn bs btn-sm v-text" aria-label="${tRaw('vouchers.more')}: ${number}">${ico('menu')}<span>${tRaw('vouchers.more')}</span></summary>
-          <div class="more-list">
-            ${g.pin ? html`<button class="btn bs btn-sm v-text" type="button" data-click="queryBalance" data-arg="${g.id}">${ico('refresh')}<span>${tRaw('vouchers.balance_one')}</span></button>` : ''}
-            <button class="btn bs btn-sm v-text" type="button" data-click="openVoucherPdf" data-arg="${g.id}">${ico('file')}<span>${tRaw('vouchers.pdf_open')}</span></button>
-            <button class="btn bs btn-sm v-text v-btn-danger" type="button" data-click="deleteVoucher"${genuine()} data-arg="${g.id}"
-                    aria-label="${tRaw('common.delete')}: ${number}">${ico('delete')}<span>${tRaw('common.delete')}</span></button>
-          </div>
-        </details>
-      </div>
-    </div>`;
 }
 
 /** Load and draw the list. */
@@ -348,8 +282,8 @@ async function deleteVoucher(id) {
 /** @param {string} id */
 async function toggleVoucherPin(id) {
   const n = Number(id);
-  if (_visible.has(n)) _visible.delete(n);
-  else if (await fetchPlaintext(n)) _visible.add(n);
+  if (visiblePins.has(n)) visiblePins.delete(n);
+  else if (await fetchPlaintext(n)) visiblePins.add(n);
   else return;
   loadVouchers();
 }

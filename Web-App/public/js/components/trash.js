@@ -1,5 +1,6 @@
 import { genuine, registerActions } from '../core/registry.js';
-import { colorName, tRaw } from '../../i18n.js';
+import { tRaw } from '../../i18n.js';
+import { colorName } from '../core/foreign-words.js';
 import { api } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';

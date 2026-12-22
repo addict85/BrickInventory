@@ -1,6 +1,7 @@
 // Rows and sums of the finance tables; finances.js decides what is shown.
 import { condBadges, ownerBadges, accountDisplay, pnlBadge, estimatedPurchase, rowsButton } from './components.js';
-import { colorName, t, tRaw } from '../../i18n.js';
+import { t, tRaw } from '../../i18n.js';
+import { colorName } from '../core/foreign-words.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from '../generic/images.js';
 import { ico } from '../generic/dom.js';

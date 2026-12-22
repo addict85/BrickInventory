@@ -40,6 +40,7 @@ const FINANCE_LAYERS = [
   'piecePrices',
   'valuation',
   'pieceValuation',
+  'setMarketValues',
   'profitLoss',
 ];
 

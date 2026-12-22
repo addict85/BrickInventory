@@ -1,6 +1,3 @@
-// The import bar in the page header is a closed subject: to the outside importBarCheckOnLoad() and the
-// 'loggedOut' event count, the rest is internals.
-import { html } from '../core/escaping.js';
 import { registerActions } from '../core/registry.js';
 import { apiRaw, api, apiData, stream } from '../generic/api.js';
 import { ico, G, setHtml } from '../generic/dom.js';
@@ -12,6 +9,8 @@ import { loggedInAccount } from '../core/state.js';
 import { abortStream } from '../generic/import-stream.js';
 import { addCsvLog, csvLogLine, importCounter, logRow, setProgBar } from '../generic/progress-steps.js';
 import { viewState } from '../core/view-state.js';
+import { importBarDetails, importBarOverlay, showImportCompletion } from './import-dialog.js';
+export { showImportCompletion } from './import-dialog.js';
 
 const progressState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -44,44 +43,6 @@ function importBarHeader(s, p) {
   G('import-bar-text').textContent = p.running
     ? `${p.done}/${p.total} (${fmtPct(p.pct, { sign: false, places: 0 })})`
     : importCounter(s);
-}
-
-/** The overlay while it is open (also in the second window or after minimizing). @param {ImportStatus} s
- * @param {ImportBarProgress} p */
-function importBarOverlay(s, p) {
-  if (!G('progress-overlay')?.classList.contains('open')) return;
-  const { done, total } = p;
-  G('prog-title-txt').textContent = tRaw('csv.import_title');
-  setProgBar(p.pct);
-  if (!p.running) {
-    G('prog-footer').textContent = `${tRaw('csv.finished')} ${importCounter(s)}`;
-    G('prog-set-name').textContent = '';
-    return;
-  }
-  G('prog-footer').textContent = `${tRaw('csv.items_progress', { done, total })} (${importCounter(s)})`;
-  const waiting = done === 0 ? tRaw('csv.waiting') : '';
-  G('prog-set-name').textContent = s.current ? tRaw('csv.processing', { set: s.current, done, total }) : waiting;
-}
-
-/** The detail area. @param {ImportStatus} s @param {ImportBarProgress} p */
-function importBarDetails(s, p) {
-  const { done, total } = p;
-  setHtml(
-    G('import-bar-stats'),
-    html`${Number(s.ok) || 0} ${ico('ok')} · ${Number(s.warn) || 0} ${ico('warning')} · ${Number(s.err) || 0} ${ico('error')}`,
-  );
-  const gpw = G('import-bar-prog-wrap');
-  if (gpw && p.running) {
-    G('import-bar-panel-fill').style.width = p.pct + '%';
-    G('import-bar-panel-footer').textContent =
-      `${tRaw('csv.items_progress', { done, total })} (${fmtPct(p.pct, { sign: false, places: 0 })})`;
-    if (s.current) G('import-bar-panel-set').textContent = tRaw('csv.processing', { set: s.current, done, total });
-  }
-  G('import-bar-stats').textContent = [
-    `${s.ok || 0} ok`,
-    tRaw('csv.warnings_n', { n: s.warn || 0 }),
-    tRaw('csv.errors_n', { n: s.err || 0 }),
-  ].join(' · ');
 }
 
 /** Import finished: only hide the header bar, never close the overlay by itself — the user may still be
@@ -304,37 +265,6 @@ function showLastImport() {
   showImportCompletion(s);
 }
 
-/** "✓ 3 übernommen · ⚠ 1 Warnung · ✕ 2 Fehler" above the list: the result at a glance, the lines below.
- * @param {ImportStatus} s */
-function showImportSummary(s) {
-  const part = (/** @type {string} */ icon, /** @type {string} */ kind, /** @type {string} */ text) =>
-    html`<span class="csv-summary-${kind}">${ico(icon)}${text}</span>`;
-  const parts = [
-    part('ok', 'ok', tRaw('csv.summary_ok', { n: s.ok ?? 0 })),
-    ...(s.warn ? [part('warning', 'warn', tRaw('csv.warnings_n', { n: s.warn }))] : []),
-    ...(s.err ? [part('error', 'er', tRaw('csv.errors_n', { n: s.err }))] : []),
-  ];
-  const box = G('csv-summary');
-  setHtml(box, html`${parts.map((p, i) => (i ? html` · ${p}` : p))}`);
-  box.hidden = false;
-  // Something was booked: it can be taken back as long as the server keeps the run (24 h).
-  G('btn-undo-import').hidden = !(s.results || []).some(r => r.success);
-}
-
-/** Finished: "close" instead of "minimize" — a finished import does not keep running in the background; the
- * title no longer shows the turning arrows of a running job. With the set import's state, its summary.
- * @param {ImportStatus} [s] */
-export function showImportCompletion(s) {
-  setHtml(G('prog-title-icon'), ico('ok'));
-  if (s) showImportSummary(s);
-  const close = G('btn-close-import');
-  if (close) close.hidden = false;
-  const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
-  // The end hides "cancel" and "minimize"; whoever stood on one would otherwise fall out of the modal dialog onto <body>.
-  const active = document.activeElement;
-  if (active === small || active === G('btn-cancel-import') || !G('progress-overlay')?.contains(active)) close?.focus();
-  if (small) small.hidden = true;
-}
 /**
  * Sets the bar to "nothing running". A function instead of lines at logout: whoever resets from outside
  * would otherwise have to know the internals of this file and keep every new variable in mind.

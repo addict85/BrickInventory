@@ -7,13 +7,16 @@
  * template (test/helpers/own-db.js). Browser tests run individually afterwards:
  * several Chromium side by side miss the deadlines on weak machines.
  */
-const { execFileSync, spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const { roles, asRole } = require(path.join(ROOT, 'test', 'helpers', 'roles.js'));
+const { buildUnlessUnchanged } = require('./test-run-build');
+const { parseShard, posix, readDurations, shardFiles, allTestFiles, resolveSelection } = require('./test-run-files');
+const { createTemplate, cleanUp } = require('./test-run-db');
+const { withoutTool, skipped, deadlineError } = require('./test-run-report');
 const args = process.argv.slice(2);
 const serial = args.includes('--serial');
 const coverage = args.includes('--coverage');
@@ -30,15 +33,6 @@ const durationsFile = option('--durations');
 const valued = new Set(['--shard', '--summary', '--aggregate', '--durations']);
 const selection = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
 const COVERAGE = path.join(ROOT, 'coverage');
-
-/** @param {string} url @param {string} name */
-const withDb = (url, name) => {
-  const u = new URL(url);
-  u.pathname = '/' + name;
-  return u.toString();
-};
-/** @param {string} s */
-const id = s => `"${s.replace(/"/g, '""')}"`;
 
 /** Foreign load on the machine lengthens every file without it having become slower:
  * the deadline grows with the load per core, at most to four times. */
@@ -115,24 +109,6 @@ function run(files, n, env, deadline = 60_000) {
   });
 }
 
-/** Red files at the top level: which ones only failed on the deadline, how many for other reasons.
- * @param {string} tap @param {string[]} files */
-function deadlineError(tap, files) {
-  /** @type {string[]} */
-  const deadline = [];
-  let other = 0;
-  for (const block of tap.split(/\n(?=(?:not )?ok \d+ - )/).filter(b => b.startsWith('not ok'))) {
-    // The name is the file (it itself ran too long) or a test in it (location).
-    const name = /^not ok \d+ - (.*)/.exec(block)?.[1]?.trim() ?? '';
-    const place = /location: '(.+?):\d+:\d+'/.exec(block)?.[1] ?? name;
-    const file = files.find(d => [name, place].some(x => path.resolve(ROOT, d) === path.resolve(ROOT, x)));
-    if (file && /testTimeoutFailure|timed out after/.test(block)) {
-      if (!deadline.includes(file)) deadline.push(file);
-    } else other++;
-  }
-  return { deadline, other };
-}
-
 /** Files that only turned green in the follow-up run: they stand at the end of the run
  * and as a warning in the CI, so that a slow test does not stay silent. */
 /** @type {string[]} */
@@ -172,176 +148,6 @@ function reportFollowUp() {
       console.log(`[test-run] summary not writable: ${e instanceof Error ? e.message : e}`);
     }
   }
-}
-
-/** Everything dist/ and the bundle are built from; a change in any of them means a new build. */
-const BUILD_INPUTS = [
-  'server.ts',
-  'db',
-  'src',
-  'routes',
-  'jobs',
-  'clients',
-  'startup',
-  'public',
-  'views',
-  'scripts/build-ts.js',
-  'scripts/build-frontend.js',
-  'package-lock.json',
-];
-const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
-const WEB = path.join(ROOT, 'dist', 'public');
-const BUNDLE = path.join(WEB, 'js', 'app.bundle.js');
-const SHARE_BUNDLE = path.join(WEB, 'js', 'share.bundle.js');
-const PAGE = path.join(WEB, 'index.html');
-const SHARE_PAGE = path.join(WEB, 'share.html');
-
-/**
- * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
- * than stat-then-read, so nothing can change between the check and the use.
- * @param {string} abs @returns {string[] | null | undefined}
- */
-function listOrFile(abs) {
-  try {
-    return fs.readdirSync(abs);
-  } catch (e) {
-    const code = /** @type {NodeJS.ErrnoException} */ (e).code;
-    if (code === 'ENOENT') return undefined;
-    if (code === 'ENOTDIR') return null;
-    throw e;
-  }
-}
-
-/** Content hash of BUILD_INPUTS (paths and bytes, not mtimes: a checkout or `touch` alone does not rebuild). */
-function buildHash() {
-  const hash = require('node:crypto').createHash('sha256');
-  const { isProduct } = require('./build-frontend');
-  const add = (/** @type {string} */ rel) => {
-    const abs = path.join(ROOT, rel);
-    const entries = listOrFile(abs);
-    // Products an older build left in public/ are no source; the copy into dist/public skips them too.
-    if (
-      entries === undefined ||
-      (rel.startsWith('public') && isProduct(path.relative('public', rel).split(path.sep).join('/')))
-    )
-      return;
-    if (entries) {
-      for (const e of entries.sort()) if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
-    } else {
-      hash.update(`${rel}\0`).update(fs.readFileSync(abs)).update('\0');
-    }
-  };
-  for (const rel of BUILD_INPUTS) add(rel);
-  return hash.digest('hex');
-}
-
-/** Build dist/ and the bundle unless the stamp of the last build names the same sources. */
-function buildUnlessUnchanged() {
-  const want = buildHash();
-  let have = '';
-  try {
-    have = fs.readFileSync(BUILD_STAMP, 'utf8').trim();
-  } catch {
-    // no stamp yet: build
-  }
-  if (
-    have === want &&
-    fs.existsSync(BUNDLE) &&
-    fs.existsSync(SHARE_BUNDLE) &&
-    fs.existsSync(PAGE) &&
-    fs.existsSync(SHARE_PAGE)
-  ) {
-    console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
-    return;
-  }
-  fs.rmSync(BUILD_STAMP, { force: true });
-  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
-    stdio: 'ignore',
-  });
-  require('./build-frontend').buildWebRoot();
-  fs.writeFileSync(BUILD_STAMP, `${want}\n`);
-}
-
-/** @param {string | undefined} text `i/n`, 1-based @returns {{ index: number, count: number } | null} */
-function parseShard(text) {
-  if (text === undefined) return null;
-  const m = /^(\d+)\/(\d+)$/.exec(text);
-  const index = Number(m?.[1]);
-  const count = Number(m?.[2]);
-  if (!m || count < 1 || index < 1 || index > count) throw new Error(`--shard expects i/n with 1 ≤ i ≤ n, not ${text}`);
-  return { index, count };
-}
-
-/** Measured seconds per test file (`--durations` of a full run, merged by `--aggregate` in the CI). */
-const DURATIONS = path.join(ROOT, 'scripts', 'test-durations.json');
-
-/** @param {string} f @returns {string} the path relative to ROOT with forward slashes */
-const posix = f => path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join('/');
-
-/** @returns {Record<string, number>} */
-function readDurations(file = DURATIONS) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return {};
-  }
-}
-
-/**
- * The files of shard `index` of `count`, so that every shard takes about as long: the longest file
- * first to the shard with the least work so far, its cost divided by how many such files run at once.
- * A file without a measurement costs the median of its kind. The order depends only on the list and
- * the durations, so every shard computes the same split on its own.
- * @param {{ files: string[], parallel: number }[]} kinds @param {{ index: number, count: number }} s
- * @param {Record<string, number>} durations
- */
-function shardFiles(kinds, s, durations = readDurations()) {
-  const load = Array.from({ length: s.count }, () => 0);
-  /** @type {string[][]} */
-  const out = Array.from({ length: s.count }, () => /** @type {string[]} */ ([]));
-  for (const { files, parallel } of kinds) {
-    const known = files
-      .map(f => durations[posix(f)])
-      .filter(d => typeof d === 'number')
-      .sort((a, b) => a - b);
-    const fallback = known[Math.floor(known.length / 2)] ?? 1;
-    const cost = (/** @type {string} */ f) => (durations[posix(f)] ?? fallback) / Math.max(1, parallel);
-    const order = [...files].sort((a, b) => cost(b) - cost(a) || posix(a).localeCompare(posix(b)));
-    for (const f of order) {
-      const i = load.indexOf(Math.min(...load));
-      load[i] = (load[i] ?? 0) + cost(f);
-      out[i]?.push(f);
-    }
-  }
-  return out[s.index - 1] ?? [];
-}
-
-/** Every test file in the folders under test/, sorted. */
-function allTestFiles() {
-  return fs
-    .readdirSync(path.join(ROOT, 'test'), { recursive: true, encoding: 'utf8' })
-    .filter(f => f.endsWith('.test.js'))
-    .map(f => path.join('test', f))
-    .sort((a, b) => posix(a).localeCompare(posix(b)));
-}
-
-/**
- * A selection as given on the command line: a directory stands for its test files, and a file that
- * is not there is looked up by its name, so `test/<file>` keeps working after a file moved into a
- * folder. A name found nowhere or twice is an error, not an empty run.
- * @param {string[]} given @param {string[]} all
- */
-function resolveSelection(given, all) {
-  return given.flatMap(g => {
-    const rel = posix(g);
-    const inside = all.filter(f => posix(f).startsWith(`${rel.replace(/\/$/, '')}/`));
-    if (inside.length) return inside;
-    if (fs.existsSync(path.resolve(ROOT, g))) return [g];
-    const named = all.filter(f => path.basename(f) === path.basename(g));
-    if (named.length !== 1)
-      throw new Error(`${g}: ${named.length ? `ambiguous (${named.map(posix).join(', ')})` : 'no such test file'}`);
-    return named;
-  });
 }
 
 /**
@@ -385,37 +191,6 @@ async function reportsCoverage() {
   const areas = await require('./coverage').report(path.join(COVERAGE, 'v8'));
   console.log(`[test-run] coverage (lines %, branches %): ${JSON.stringify(areas)}`);
   fs.rmSync(path.join(COVERAGE, 'v8'), { recursive: true, force: true });
-}
-
-/**
- * How many files only skip for lack of a tool: without Chrome the browser files are green without
- * having checked. Browser files only skip with SKIP_BROWSER=1 (otherwise REQUIRE_BROWSER=1 is forced);
- * with REQUIRE_CADDY=1 Caddy files fail instead and do not count.
- * @param {string[]} browser @param {string[]} all @param {(f: string) => string} source
- */
-function withoutTool(browser, all, source) {
-  const { skippedBrowser, skippedCaddy } = skipped(browser, all, source);
-  return (
-    `skipped: ${skippedBrowser} browser files without Chrome (CHROME_BIN, SKIP_BROWSER=1), ` +
-    `${skippedCaddy} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`
-  );
-}
-
-/** @param {string[]} browser @param {string[]} all @param {(f: string) => string} source */
-function skipped(browser, all, source) {
-  let chromeFound = true;
-  // The same search as the browser tests; the path as an expression, so that tsc does not check the test helper too.
-  try {
-    chromeFound = !!require(path.join(ROOT, 'test', 'helpers', 'app-browser.js')).chrome();
-  } catch {
-    /* REQUIRE_BROWSER=1: red instead of silent */
-  }
-  const caddyFound =
-    process.env.REQUIRE_CADDY === '1' ||
-    !!process.env.CADDY_BIN ||
-    spawnSync('caddy', ['version'], { stdio: 'ignore' }).status === 0;
-  const caddy = all.filter(f => /CADDY_BIN/.test(source(f))).length;
-  return { skippedBrowser: chromeFound ? 0 : browser.length, skippedCaddy: caddyFound ? 0 : caddy };
 }
 
 /**
@@ -470,46 +245,6 @@ function prepareCoverage() {
   const done = new Set();
   setInterval(() => require('./coverage').compact(path.join(COVERAGE, 'v8'), done), 5000).unref();
   return { NODE_V8_COVERAGE: path.join(COVERAGE, 'v8'), TEST_BUNDLE: withCard };
-}
-
-/**
- * The template every test database is copied from: roles and schema as in production.
- * @param {string} basis
- * @returns {Promise<{ admin: import('pg').Client, template: string }>}
- */
-async function createTemplate(basis) {
-  const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
-  const template = `${decodeURIComponent(new URL(basis).pathname.slice(1))}_template`;
-  const admin = new Client({ connectionString: basis });
-  await admin.connect();
-  await cleanUp(admin, basis, template, true);
-  await admin.query(`CREATE DATABASE ${id(template)}`);
-  // As in production: first the roles (db-roles), then the schema as owner (migration).
-  const r = roles(template);
-  createRoles(basis, template, r);
-  execFileSync(
-    process.execPath,
-    [
-      '-e',
-      "const { db, services } = require('./dist/startup/wiring.js').wireProcess(); require('./dist/startup/database.js').schemaReady(db, services).then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); })",
-    ],
-    {
-      cwd: ROOT,
-      stdio: ['ignore', 'ignore', 'inherit'],
-      env: { ...process.env, DATABASE_URL: asRole(withDb(basis, template), r.own) },
-    },
-  );
-  // The read role only gets its columns once the tables are in place (as at the next `compose up`).
-  createRoles(basis, template, r);
-  // As after the first start of the jobs service: a web process would otherwise wait for the re-encryption.
-  const v = new Client({ connectionString: withDb(basis, template) });
-  await v.connect();
-  const { LEGACY_STOCK_BRAND } = require(path.join(ROOT, 'dist', 'startup', 'database.js'));
-  await v.query(`INSERT INTO run_state (key, value) VALUES ($1, 'test template') ON CONFLICT DO NOTHING`, [
-    LEGACY_STOCK_BRAND,
-  ]);
-  await v.end();
-  return { admin, template };
 }
 
 /**
@@ -616,63 +351,6 @@ async function sharedChrome(browser, cleanUps) {
   if (!bin) return {};
   const { wsUrl } = await helper.launchChrome(bin, (/** @type {() => unknown} */ fn) => cleanUps.push(fn));
   return { TEST_CHROME_WS: wsUrl };
-}
-
-/** postgres/app-role.sh against the template, as the base's superuser.
- * @param {string} basis @param {string} template @param {ReturnType<typeof roles>} r */
-function createRoles(basis, template, r) {
-  require(path.join(ROOT, 'test', 'helpers', 'app-role.js')).runAppRole(basis, template, r);
-}
-
-/**
- * Delete copies of an earlier run and (with `alsoTemplate`) the template,
- * plus databases and roles that tests created under the same stem
- * (test/helpers/test-names.js). Roles afterwards: they can own databases.
- */
-async function cleanUp(
-  /** @type {import('pg').Client} */ admin,
-  /** @type {string} */ basis,
-  /** @type {string} */ template,
-  alsoTemplate = false,
-) {
-  const { rows } = await admin.query(
-    `SELECT datname FROM pg_database WHERE datname LIKE $1 || '\\_%' OR ($2 AND datname = $1)`,
-    [template, alsoTemplate],
-  );
-  for (const r of rows) await admin.query(`DROP DATABASE IF EXISTS ${id(r.datname)} WITH (FORCE)`);
-  const roles = await admin.query(`SELECT rolname FROM pg_roles WHERE rolname LIKE $1 || '\\_%'`, [template]);
-  for (const r of roles.rows) {
-    await dropOwned(admin, basis, r.rolname).catch((/** @type {Error} */ e) =>
-      console.warn(`[test-run] privileges of ${r.rolname} stay: ${e.message}`),
-    );
-    await admin
-      .query(`DROP ROLE IF EXISTS ${id(r.rolname)}`)
-      .catch((/** @type {Error} */ e) => console.warn(`[test-run] role ${r.rolname} stays: ${e.message}`));
-  }
-}
-
-/**
- * DROP ROLE fails while the role still holds grants: migrations grant catalog tables to every
- * web system role on the server, so on a shared server other databases name ours too.
- * DROP OWNED only acts in the connected database, hence once per database with a dependency.
- * @param {import('pg').Client} admin @param {string} basis @param {string} role
- */
-async function dropOwned(admin, basis, role) {
-  const { rows } = await admin.query(
-    `SELECT DISTINCT d.datname FROM pg_shdepend s JOIN pg_database d ON d.oid = s.dbid
-      WHERE s.refobjid = (SELECT oid FROM pg_roles WHERE rolname = $1) AND d.datallowconn`,
-    [role],
-  );
-  const { Client } = require(path.join(ROOT, 'node_modules', 'pg'));
-  for (const { datname } of rows) {
-    const c = new Client({ connectionString: withDb(basis, datname) });
-    await c.connect();
-    try {
-      await c.query(`DROP OWNED BY ${id(role)}`);
-    } finally {
-      await c.end();
-    }
-  }
 }
 
 /**

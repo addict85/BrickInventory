@@ -1,7 +1,8 @@
 // The preview table of a BrickLink wanted list: per row what happens, and the corrections (part
 // number, color, value) the user enters before writing. Holds the state of the open file.
 import { registerActions } from '../core/registry.js';
-import { t, tRaw, colorName } from '../../i18n.js';
+import { t, tRaw } from '../../i18n.js';
+import { colorName } from '../core/foreign-words.js';
 import { escHex, rawHex, html, joinHtml } from '../core/escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from '../generic/images.js';
 import { G, setHtml } from '../generic/dom.js';

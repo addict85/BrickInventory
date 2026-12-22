@@ -1,6 +1,7 @@
 // A jump to a colour or a category of the parts list ordered by it: the list pages by cursor, so a group far
 // down may not be loaded yet; the jump loads on until it is there.
-import { categoryName, colorName, tRaw } from '../../../i18n.js';
+import { tRaw } from '../../../i18n.js';
+import { categoryName, colorName } from '../../core/foreign-words.js';
 import { html } from '../../core/escaping.js';
 import { G, setHtml } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';

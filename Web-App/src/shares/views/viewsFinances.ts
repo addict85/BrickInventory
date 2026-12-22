@@ -6,7 +6,7 @@ import type { Query } from '../../contract';
 import { periodFrom } from '../../finances';
 import type { SharesContext } from '../context';
 import type { Guest } from '../guest';
-import { amount, ifPrices, image, isoTime } from './views';
+import { amount, ifPrices, image, isoTime } from './viewsValues';
 
 type Row = Record<string, unknown>;
 const text = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));

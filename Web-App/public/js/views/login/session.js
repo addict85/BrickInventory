@@ -2,13 +2,11 @@
 // every view; the API wrapper only reports a session end as an event.
 import { stored, tabStored } from '../../core/storage.js';
 import { registerActions } from '../../core/registry.js';
-import { html } from '../../core/escaping.js';
 import { subscribe, emit } from '../../core/events.js';
-import { resetScopeModes } from '../../components/account-filter.js';
 import { LANG, applyLang, tRaw } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { G, buttonBusy, setHtml } from '../../generic/dom.js';
-import { fieldError, formError, passwordRuleText, toggleSecret } from '../../generic/form.js';
+import { G } from '../../generic/dom.js';
+import { formError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
 import { acceptMailLink, openMailLink } from '../../components/mail-link.js';
@@ -32,9 +30,17 @@ import {
   showRequiredSwitch,
   showSecondRequired,
 } from '../../components/login-panels.js';
-import { jumpTo } from '../../core/targets.js';
-import { viewState } from '../../core/view-state.js';
 import { clearOfflineData } from '../../generic/offline-data.js';
+import {
+  cookieMissingHint,
+  doLogin,
+  focusField,
+  openApp,
+  requiredLogout,
+  resendConfirmation,
+  sessionState,
+  withoutHttps,
+} from './login-form.js';
 
 /** Starts the application. Called exclusively from js/main.js, after all modules have been evaluated. */
 export function startApp() {
@@ -48,25 +54,6 @@ export function startApp() {
 subscribe('passwordChangeRequired', () => showRequiredSwitch());
 subscribe('secondFactorRequired', () => showSecondRequired());
 
-const sessionState = viewState(() => ({
-  /** Another account logging in reloads the page, so nothing of the previous one reaches it. */
-  previousAccount: /** @type {number | null} */ (null),
-  /** Time of the last login via the form (for the case above). */
-  signedInUm: 0,
-  /** The server has confirmed that it set the cookie (cookie_missing: false); then a 401 is real. */
-  cookieSet: false,
-  /** @type {string | null} */
-  resetToken: null,
-  /** @type {string | null} */
-  verifyToken: null,
-  verifySignedIn: false,
-  /**
-   * When logged in the page leads back into the collection; if nothing is waiting, "confirm" is no longer the
-   * suggested step.
-   * @type {string | null}
-   */
-  verifyEmail: null,
-}));
 /** A 401 goes back to the login with "session expired" instead of a hint per click, as in the app. */
 subscribe('sessionEnded', path => {
   if (path.startsWith('/v2/auth/me') || path.startsWith('/v2/auth/login')) return;
@@ -79,32 +66,10 @@ subscribe('sessionEnded', path => {
   const withoutCookie = Date.now() - sessionState.signedInUm < 60_000 && !sessionState.cookieSet && withoutHttps();
   showLogin({ expired: true, ...(withoutCookie ? cookieMissingHint(wasAdmin) : {}) });
 });
-/** Only an administrator can change the server's cookie setting; everyone else is sent to them.
- * @param {boolean | undefined} admin */
-const cookieMissingHint = admin => ({
-  hint: tRaw('auth.cookie_missing'),
-  adminHint: admin ? tRaw('auth.cookie_missing_admin') : null,
-});
-/** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
-const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 // The operator's part (COOKIE_SECURE) only when the cookie is really missing.
 const _withoutHttpsHint = G('login-without-https');
 if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
 
-function requiredLogout() {
-  G('btn-logout')?.click();
-}
-/** The app's code follows only now (main.js registers it as a part): the login page stays small. */
-function openApp() {
-  if (loggedInAccount?.mustChangePassword) showRequiredSwitch();
-  else if (loggedInAccount?.secondFactorRequired) showSecondRequired();
-  else Promise.resolve(jumpTo('showApp')).catch(appNotLoaded);
-}
-/** Without its code the app cannot open; the login page says so instead of standing still. @param {unknown} e */
-function appNotLoaded(e) {
-  console.warn('[session] app not loaded:', e);
-  showOffline(true);
-}
 G('btn-required')?.addEventListener('click', async () => {
   const newValue = G('required-new').value,
     err = G('required-err');
@@ -313,11 +278,6 @@ async function confirmedSignedIn() {
     'success',
   );
 }
-/** @type {[string, string][]} */
-const LOGIN_REQUIRED = [
-  ['lu', 'login.user_empty'],
-  ['lp', 'login.password_empty'],
-];
 G('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 G('lu').addEventListener('input', () => {
@@ -332,93 +292,12 @@ for (const id of ['lu', 'lp', 'lc'])
       doLogin();
     }
   });
-/** The code field is never required: whoever opened it without a factor signs in with it empty.
- * @returns {boolean} whether all are filled */
-function loginFieldsFilled() {
-  const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
-  for (const [id, key] of LOGIN_REQUIRED) fieldError(id, empty.some(([l]) => l === id) ? tRaw(key) : '');
-  if (empty.length) G(empty[0][0]).focus();
-  return !empty.length;
-}
 
-/** The server answers every failed login alike (no oracle), so the error stands at the password, naming
- * the code as the other cause; the code row opens, focus stays on the password.
- * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
-function askSecondFactor(d, code) {
-  G('lc').value = '';
-  G('lc-passkey').hidden = !d.passkey;
-  showCodeRow(true);
-  if (code) formError(G('lerr'), d.error || tRaw('login.refused'), ['lp', 'lc']);
-  else formError(G('lerr'), tRaw('login.code_maybe'), ['lp']);
-}
 G('lc-open').onclick = () => {
   showCodeRow(true);
   G('lc').focus();
 };
 
-/** "All accounts" before showApp(), so the selects are created with the reset value.
- * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
-function enterAfterLogin(d) {
-  if (sessionState.previousAccount !== null && sessionState.previousAccount !== d.user?.id) {
-    location.reload();
-    return;
-  }
-  // A new session starts with an empty copy, whoever held the device before.
-  background(clearOfflineData(), 'session:clearOfflineData');
-  setAccount(
-    /** @type {import('../../core/state.js').Account} */ ({
-      ...d,
-      ...(d.user || {}),
-      isAdmin: d.user?.is_admin === true,
-    }),
-  );
-  resetScopeModes();
-  formError(G('lerr'), '');
-  G('login-hint').hidden = true;
-  sessionState.signedInUm = Date.now();
-  sessionState.cookieSet = d.cookie_missing === false;
-  openApp();
-}
-
-/** Both filled: usually the password is wrong, so go there. @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
-function loginRefused(d) {
-  const err = d.error || tRaw('settings.error');
-  formError(G('lerr'), err, ['lp', 'lu']);
-  if (d.unverified || d.code === 'email_not_confirmed') {
-    setHtml(
-      G('lerr'),
-      html`${err}${html` <a class="text-accent" href="#" data-click="resendConfirmation">`}${tRaw('auth.resend_mail')}${html`</a>`}`,
-    );
-  }
-}
-
-async function doLogin() {
-  // The summary message at the top stays for what only the server knows (wrong credentials, lock).
-  formError(G('lerr'), '');
-  G('login-hint').hidden = true;
-  if (!loginFieldsFilled()) return;
-  const b = G('btn-login');
-  // The login takes a second or two (password hashing): the label says that it is running.
-  const free = buttonBusy(b, tRaw('login.busy'));
-  const code = G('lc').value.trim();
-  const d = await api('POST', '/v2/auth/login', {
-    username: G('lu').value,
-    password: G('lp').value,
-    without_token: true,
-    ...(code ? { code } : {}),
-  });
-  free();
-  if (d.second_factor) {
-    askSecondFactor(d, code);
-    return;
-  }
-  showCodeRow(false);
-  G('lc').value = '';
-  // The server did not set the cookie at all: opening the app would mean "expired" again right away.
-  if (d.success && d.cookie_missing) showLogin({ expired: true, ...cookieMissingHint(d.user?.is_admin) });
-  else if (d.success) enterAfterLogin(d);
-  else loginRefused(d);
-}
 G('btn-logout').onclick = async () => {
   // A token from an older login is invalidated along with it.
   const _wt = tabStored.get('webToken');
@@ -440,29 +319,6 @@ G('btn-logout').onclick = async () => {
   if (navigator.onLine !== false) location.replace('/');
   else addEventListener('online', () => location.replace('/'), { once: true });
 };
-
-// Without information about the account: the server answers the same for every address.
-async function resendConfirmation() {
-  const email = G('lu').value.trim();
-  if (!email.includes('@')) {
-    toast(tRaw('auth.resend_need_email'), 'info');
-    G('lu').focus();
-    return;
-  }
-  const d = await api('POST', '/v2/auth/resend-confirmation', { email });
-  toast(d.message || d.error || tRaw('settings.error'), d.success ? 'success' : 'error');
-}
-/**
- * Empty states lead to the field the first entry belongs in.
- * @param {string} id
- */
-function focusField(id) {
-  const f = G(id);
-  const toggle = f?.closest('details');
-  if (toggle) toggle.open = true;
-  f?.scrollIntoView({ block: 'center' });
-  f?.focus();
-}
 
 registerActions({
   showPanel,

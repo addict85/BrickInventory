@@ -3,7 +3,8 @@
 import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
-import { colorName, partSearch, t, tRaw } from '../../i18n.js';
+import { t, tRaw } from '../../i18n.js';
+import { colorName, partSearch } from '../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';

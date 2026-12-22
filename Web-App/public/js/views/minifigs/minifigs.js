@@ -2,13 +2,13 @@
 import { loadGuard } from '../../core/load-guard.js';
 import { subscribe } from '../../core/events.js';
 import { genuine, registerActions } from '../../core/registry.js';
-import { condBadges, ownerBadges, rowsButton, tileName, tileOpen } from '../../components/components.js';
+import { condBadges, ownerBadges, tileName, tileOpen } from '../../components/components.js';
 import { t, tRaw } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
 import { reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml, atPhoneSwitch } from '../../generic/dom.js';
-import { fmtDate, fmtN } from '../../generic/format.js';
+import { fmtN } from '../../generic/format.js';
 import { addScopeParam, scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
 import { registerView } from '../../core/view-hooks.js';
@@ -28,6 +28,7 @@ import { isGuest } from '../../core/share-mode.js';
 import { mountView } from '../../generic/templates.js';
 import minifigsTemplate from '../../../../views/minifigs/minifigs.html';
 import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+import { figRow } from './fig-row.js';
 
 mountView(minifigsTemplate);
 
@@ -196,30 +197,6 @@ function appendFigs() {
   if (w?.connected()) w.grow(minifigsState.allFigsCache.length);
   // The structure does not fit (e.g. empty state before) → rebuild once.
   else renderFigs(minifigsState.allFigsCache);
-}
-
-/** A figure from a set as a table row; clickable like the tile, the same detail dialog in both views.
- * @param {Minifig} f */
-function figRow(f) {
-  const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
-  const dateVal = /** @type {string | null} */ (f.set_added_at || null);
-  const captured = dateVal ? fmtDate(dateVal) : '—';
-  return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-          <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'minifig' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('minifig')}</span>`}</td>
-          <td>${rowsButton(
-            {
-              click: f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail',
-              arg: 'fig',
-              arg2: f.fig_number,
-              arg3: 0,
-            },
-            html`<span class="item-number-small">${f.fig_number}</span>`,
-            tRaw('row.open', { name: f.fig_name || f.fig_number, nr: f.fig_number }),
-          )}</td>
-          <td class="max-200">${f.fig_name || '—'}</td>
-          <td><span class="item-number">${f.total_quantity || f.quantity}</span></td>
-          <td class="text-small">${captured}</td>
-        </tr>`;
 }
 
 /**

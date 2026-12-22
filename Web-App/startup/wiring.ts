@@ -1,7 +1,4 @@
-/** The one place where areas and clients arise from one database access; the entry point holds the
- * result and passes it on, so there is no process store. */
-import path from 'node:path';
-import { createJobs, type JobKindRegistration, type JobKind } from '../src/jobQueue';
+import { createJobs } from '../src/jobQueue';
 import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
 import { createSets } from '../src/sets';
 import { createHousehold } from '../src/household';
@@ -35,6 +32,8 @@ import * as inventoryRead from '../src/inventory/readPort';
 import * as setsRead from '../src/sets/readPort';
 import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
+import { registerJobKinds } from './jobKinds';
+export { DECLARED_KINDS, JobKindNotRegistered } from './jobKinds';
 
 export type { Services } from '../src/services';
 
@@ -49,9 +48,6 @@ interface Components {
 }
 type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
 
-// The catalog import runs in a process of its own; its entry point lives in the build under jobs/.
-const IMPORT_PROCESS = path.join(__dirname, '..', 'jobs', 'csvImportWorker.js');
-
 /** Bottom to top, each area with the lower services it needs; upward only through events
  * (e.g. atSetImageLoaded), so there is no late binding. */
 export function buildServices(db: Db, components: Components = {}): Services {
@@ -62,55 +58,6 @@ export function buildServices(db: Db, components: Components = {}): Services {
   });
   registerJobKinds(d);
   return d;
-}
-
-/** Every declared kind (JobPayloads): the compiler requires each here, startup checks their registration. */
-export const DECLARED_KINDS: Record<JobKind, true> = {
-  account_files: true,
-  brickset: true,
-  catalog_followup: true,
-  cleanup: true,
-  cleanup_daily: true,
-  csv_import: true,
-  csv_sync: true,
-  exchange_rates: true,
-  followup: true,
-  image_demand: true,
-  image_followup: true,
-  images: true,
-  images_reload: true,
-  instruction_pdf: true,
-  instructions: true,
-  parts_summary: true,
-  pdf: true,
-  price_refresh: true,
-  prices: true,
-  revocation_list: true,
-  rework: true,
-  sign_in_notices: true,
-  voucher_balances: true,
-};
-
-export class JobKindNotRegistered extends Error {}
-
-/** The queue knows no kinds; every area registers its own. */
-function registerJobKinds(d: Services): void {
-  const kinds: JobKindRegistration[] = [
-    ...d.images.jobKinds(),
-    ...d.account.jobKinds(),
-    ...d.instructions.jobKinds(),
-    ...d.catalogSync.jobKinds(IMPORT_PROCESS),
-    ...d.finances.jobKinds(),
-    ...d.sets.jobKinds(),
-    ...d.collection.jobKinds(),
-    ...d.parts.jobKinds(),
-    ...d.vouchers.jobKinds(),
-    ...d.management.jobKinds(),
-  ];
-  for (const a of kinds) d.jobQueue.registerKind(a);
-  const registered = new Set(d.jobQueue.registeredKinds().map(a => a.kind));
-  const isMissing = Object.keys(DECLARED_KINDS).filter(a => !registered.has(a as JobKind));
-  if (isMissing.length) throw new JobKindNotRegistered(`job kinds not registered: ${isMissing.join(', ')}`);
 }
 
 type Show = ReturnType<typeof inspectIn>;

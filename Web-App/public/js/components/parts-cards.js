@@ -1,7 +1,8 @@
 // How the parts tab draws a part (card and table row), groups parts by color and fills the
 // counters above the list.
 import { partsBreakdown, rowsButton, tileName, tileOpen } from './components.js';
-import { colorName, locale, partName, t, tRaw } from '../../i18n.js';
+import { locale, t, tRaw } from '../../i18n.js';
+import { colorName, partName } from '../core/foreign-words.js';
 import { escHex, html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from '../generic/images.js';

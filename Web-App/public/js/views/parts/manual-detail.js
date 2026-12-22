@@ -1,7 +1,8 @@
 import { emit } from '../../core/events.js';
 import { detailRow } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { t, tRaw } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
 import { escHex, rawHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, imgUrl, setDialogImage } from '../../generic/images.js';

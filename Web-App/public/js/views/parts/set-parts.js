@@ -1,5 +1,6 @@
 import { detailRow, rowsButton } from '../../components/components.js';
-import { categoryName, colorName, locale, t, tRaw } from '../../../i18n.js';
+import { locale, t, tRaw } from '../../../i18n.js';
+import { categoryName, colorName } from '../../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from '../../generic/images.js';

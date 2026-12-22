@@ -1,6 +1,6 @@
 import { G, clearHits } from './dom.js';
 import { toast, discardToasts } from './messages.js';
-import { LANG, tRaw } from '../../i18n.js';
+import { tRaw } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
 import { pendingPartOf, viewReady } from '../core/on-demand.js';
@@ -8,77 +8,23 @@ import { loggedInAccount } from '../core/state.js';
 import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
 import { subscribe } from '../core/events.js';
-import { PATHS, PATHS_EN } from './route-paths.js';
+import { PATHS } from './route-paths.js';
+import {
+  FILTER,
+  FILTER_FIELD,
+  ONLY_ADMIN,
+  PARAMS_DE,
+  VIEW,
+  VIEWS,
+  localizeLinks,
+  localized,
+  paramFor,
+  pathFor,
+} from './route-names.js';
 
 // A hash router needs no server routes and leaves login links (?token=, ?set=) alone; open dialogs are
 // history entries, so "back" closes them.
 
-/** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
-// compat: ui-old-addresses
-const ALIASES = { app: 'app', einstellungen: 'settings' };
-/** @type {Record<string, string>} */
-const VIEW = {
-  ...ALIASES,
-  ...Object.fromEntries(Object.entries(PATHS_EN).map(([a, p]) => [p, a])),
-  ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])),
-};
-/** The path the address shows: German slugs for German, the English ones for every other language. @param {string} view */
-const pathFor = view => (LANG === 'de' ? PATHS : PATHS_EN)[view];
-const VIEWS = new Set([
-  'profile',
-  'vouchers',
-  'alerts',
-  'locations',
-  'household',
-  'shares',
-  'data',
-  'trash',
-  'comparison',
-  'app',
-]);
-const ONLY_ADMIN = new Set(['monitor', 'settings']);
-
-/** Filter fields per view → name of the query parameter. */
-/** @type {Record<string, Record<string, string>>} */
-const FILTER = {
-  gallery: { gs: 'suche', gtheme: 'thema', gsort: 'sortierung' },
-  catalog: {
-    'cat-search': 'suche',
-    'cat-theme': 'thema',
-    'cat-year-from': 'von',
-    'cat-year-to': 'bis',
-    'cat-sort': 'sortierung',
-  },
-  wanted: { mks: 'suche', mkcond: 'zustand', mksort: 'sortierung' },
-  parts: {
-    'parts-search': 'suche',
-    'parts-spare': 'ersatz',
-    'parts-order': 'ordnung',
-    // German on purpose: page addresses users have bookmarked
-    'parts-color': 'farbe',
-    'parts-cat': 'kategorie',
-  },
-  minifigs: { 'fig-search': 'suche' },
-};
-/** English names of the filter parameters; the German ones stay the internal and the readable ones. */
-/** @type {Record<string, string>} */
-const PARAMS_EN = {
-  suche: 'search',
-  thema: 'theme',
-  sortierung: 'sort',
-  von: 'from',
-  bis: 'to',
-  zustand: 'condition',
-  ersatz: 'spare',
-  ordnung: 'order',
-  // German on purpose: parameter names users have bookmarked
-  farbe: 'colour',
-  kategorie: 'category',
-};
-const PARAMS_DE = Object.fromEntries(Object.entries(PARAMS_EN).map(([de, en]) => [en, de]));
-/** @param {string} name the German name @returns {string} the name in the address */
-const paramFor = name => (LANG === 'de' ? name : (PARAMS_EN[name] ?? name));
-const FILTER_FIELD = new Map(Object.entries(FILTER).flatMap(([a, f]) => Object.keys(f).map(id => [id, a])));
 /** Values that state in the fields on load: they do not belong in the address. */
 const _default = new Map();
 /**
@@ -400,31 +346,6 @@ window.addEventListener('popstate', ev => {
   const open = dlg.filter(id => (G(id) && isOpen(G(id))) || (id === 'set-modal' && target.set));
   history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', localized(location.hash));
 });
-
-/** The same address in the interface's language: a German link opened in English reads English
- * afterwards, and the other way round; set, subpath and values stay as they are.
- * @param {string} hash */
-function localized(hash) {
-  const m = /^#\/([^/?]*)([^?]*)(?:\?(.*))?$/.exec(hash);
-  const view = m ? VIEW[decodeURIComponent(m[1] ?? '')] : undefined;
-  if (!m || !view || m[1] === 'set') return hash;
-  const q = new URLSearchParams();
-  for (const [k, v] of new URLSearchParams(m[3] || '')) q.set(paramFor(PARAMS_DE[k] ?? k), v);
-  const query = q.toString();
-  return `#/${pathFor(view)}${m[2]}${query ? `?${query}` : ''}`;
-}
-
-/** The markup's links carry the German paths; in every other language they show the English ones (hover,
- * copied link), as pathFor() does. Both open everywhere, so this only changes what the reader sees.
- * @param {ParentNode | null} root */
-function localizeLinks(root) {
-  if (LANG === 'de' || !root) return;
-  for (const a of root.querySelectorAll('a[href^="#/"]')) {
-    const href = a.getAttribute('href') ?? '';
-    const english = localized(href);
-    if (english !== href) a.setAttribute('href', english);
-  }
-}
 
 /** After login: read the address and open the matching view. */
 export function routeOnStart() {
