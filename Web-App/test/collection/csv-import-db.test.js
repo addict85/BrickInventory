@@ -26,10 +26,11 @@
  *   J  in importWithSwap() the target table cleared before db.transaction (the classic “clear,
  *      then fill”) → red: “an error in the middle of the file leaves the old state”
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   L  uniqueInBlock() returns the block unchanged → red: “a key twice in one block …”
  * Counter-checks (planned, verify in test phase):
  *   K  csvFileRows() splits the file at line breaks before parsing (the former csvRow per line) → red:
  *      “a line break inside quotes stays in the field”
- *   L  uniqueInBlock() returns the block unchanged → red: “a key twice in one block …”
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL.
  * Without DB: skip.

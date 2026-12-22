@@ -4,6 +4,8 @@
  * and the CHANGELOG name, picks the image of the last commit that changed Web-App/, and moves `latest`
  * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
  * Counter-checks (planned, verify in test phase):
  *   A  the package.json comparison removed → red “package.json must name the version”
  *   B  the CHANGELOG grep removed → red “the CHANGELOG must have a section for it”
@@ -12,7 +14,6 @@
  *   E  `git log … -- Web-App …` without the paths → red “a tag on main with green CI releases the image of the last commit under Web-App/”
  *   F  `latest=` always true → red “an older patch release moves neither latest nor X.Y”
  *   G  the version regex loosened to `^v.+$` → red “only vX.Y.Z counts”
- *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
  *   I  the WORKFLOW_REF check removed → red “only a run on main releases”
  *   J  the tag check (`refs/tags/$RELEASE`) removed → red “a branch of the same name is no release”
  */

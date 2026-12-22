@@ -3,8 +3,9 @@
  * ETag, and the same ETag in If-None-Match gets a 304 without a body. Answers with tokens, vouchers,
  * sessions or settings stay `no-store` and carry no ETag, so no browser keeps them on disk.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  revalidates() returns true for every GET → red: “tokens, vouchers … stay no-store”
+ * Counter-checks (planned, verify in test phase):
  *   B  the Cache-Control line in contractRouter removed (only the ETag) → red: “a pure read …”
  *   C  answerConditionally() not called for revalidating routes → red: “the same ETag gets a 304”
  */

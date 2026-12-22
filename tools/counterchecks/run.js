@@ -61,8 +61,9 @@ function runTest(test) {
     });
     const log = `${r.stdout}\n${r.stderr}`;
     // TAP: each test and, on a crash, the file itself is an entry; a file entry is no test that ran. A
-    // failure is its name and the YAML block below it (the assertion's message).
-    const entries = [...log.matchAll(/^[ \t]*(not )?ok \d+ - (.+)\n((?:[ \t]+(?!(?:not )?ok \d).*\n)*)/gm)].filter(
+    // failure is its name and the YAML block below it (the assertion's message). The indent is taken whole, or
+    // a nested subtest would pass for a line of its parent's block.
+    const entries = [...log.matchAll(/^[ \t]*(not )?ok \d+ - (.+)\n((?:[ \t]+(?![ \t])(?!(?:not )?ok \d).*\n)*)/gm)].filter(
       m => !/\.test\.(js|ts)$/.test((m[2] ?? '').trim()),
     );
     const failed = entries.filter(m => m[1]).map(m => `${(m[2] ?? '').trim()}\n${m[3] ?? ''}`);

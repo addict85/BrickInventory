@@ -4,13 +4,14 @@
  * the focus stands on the first. Leaving a field the user emptied reports it without taking the focus.
  * Real bundle in jsdom, signed in (every tab, view and capture dialog) and signed out (every login panel).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  the focusout listener removed → red: “leaving an emptied field reports it”
  * Counter-checks (planned, verify in test phase):
  *   A  in form.js the window click listener removed → red: “signed in: every form checks before sending”
  *      (the capture forms send, the fields stay unmarked)
  *   B  requiredFilled() focuses the last missing field instead of the first → red: the same test
  *      (“focus on the first”)
  *   C  in fieldError() the aria-describedby update removed → red: both tests (“not described”)
- *   D  the focusout listener removed → red: “leaving an emptied field reports it”
  *   E  aria-required removed from #share-email → red: “the known forms are all found” (shares missing)
  */
 const test = require('node:test');

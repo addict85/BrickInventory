@@ -3,11 +3,12 @@
  * file, a file under /data, the image proxy, an error answer of the error handler, 404 (API and file),
  * 421 of the host filter. Behind a trusted proxy that says https, HSTS as well; without it none.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  Cross-Origin-Resource-Policy dropped from securityHeaders() → red: the same test for every row
  * Counter-checks (planned, verify in test phase):
  *   A  securityHeaders() moved below the static files in startup/app.ts → red: “… every kind of response”
  *      (manifest without CSP/COOP)
  *   B  securityHeaders() moved below onlyOwnHost() → red: the same test (421 without headers)
- *   C  Cross-Origin-Resource-Policy dropped from securityHeaders() → red: the same test for every row
  *   D  the HSTS condition `req.secure` replaced by true → red: “without https from the proxy no HSTS”
  *   E  the no-store middleware for /api in startup/app.ts removed → red: “… every kind of response” (API JSON:
  *      cache-control)

@@ -3,8 +3,9 @@
  * the filter list in the UI language, and choosing one the second cursor page holds loads that page and
  * scrolls to the category's first part.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  showJumpChoices() offering the jump for 'color' only → red: “the jump offers the categories” (box hidden)
+ * Counter-checks (planned, verify in test phase):
  *   B  KINDS.category.of() reading category_name instead of category_label → red: “the jump loads the
  *      category's page …” (toast “Keine Teile …” instead of the part)
  *   C  partsParams() leaving out order=category (only 'color' is the default) → red: “the jump offers …”

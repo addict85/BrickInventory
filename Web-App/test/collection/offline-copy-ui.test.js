@@ -3,9 +3,10 @@
  * offline: the band says why, and the writing controls are locked and point at it. Signing in again drops
  * the copy. Real bundle in jsdom; the worker's side is in test/session/offline-start-db.test.js.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  in api-raw.js the x-offline-copy branch removed → red: “a list from the copy shows, writes locked”
  *      (receiveResponse() keeps the page online)
+ * Counter-checks (planned, verify in test phase):
  *   B  in session.js clearOfflineData() not called in enterAfterLogin() → red: “signing in drops the copy”
  */
 const test = require('node:test');

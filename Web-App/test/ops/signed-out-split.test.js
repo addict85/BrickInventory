@@ -4,8 +4,9 @@
  * names its classes, else with the app; the delivered dictionary keeps the login page's texts and names a
  * hashed module with the rest, which together hold every text once.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  required() keeps the classes inside :not(…) → red: “what only narrows a match does not count”
+ * Counter-checks (planned, verify in test phase):
  *   B  vocabulary() without the '-' prefixes → red: “a class built from a prefix counts as named”
  *   C  splitStyles() puts every @media block in 'boot' → red: “a media query splits by its rules”
  *   D  ruleBucket() takes the first selector's bucket instead of any 'boot' → red: “one selector the login

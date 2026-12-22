@@ -2,11 +2,12 @@
  * GET /api/v2/parts/changes: the app's offline parts list catches up with the groups written or removed since
  * the cursor of its last fetch, instead of every page again. A cursor of another scope or none starts over.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  parts_summary_revived without its DELETE → red: “a group that comes back is no longer removed”
  * Counter-checks (planned, verify in test phase):
  *   A  trigger trg_parts_summary_stamp dropped (migration 0258) → red: “a rebuild names only the changed groups”
  *      (pa3 and pa4 missing, their rows keep changed_xid 0)
  *   B  trigger trg_parts_summary_gone dropped → red: the same test (pa2 not in `removed`)
- *   C  parts_summary_revived without its DELETE → red: “a group that comes back is no longer removed”
  *   D  changesCursor() taken after the rows in readParts → red: “a write during the fetch comes again”
  *   E  parsedCursor() ignoring the scope tag → red: “a cursor of another scope starts over”
  *   F  partsChangesQuery() without the MAX_CHANGES check → red: “too many changes start over”

@@ -3,8 +3,9 @@
  * the same head (title with its icon slot, subtitle), each list that cannot load shows the error state
  * with «Erneut versuchen», the button loads again, and an empty answer shows the empty state.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  drawPageHeads() dropped from prepare() in generic/templates.js → red: “every page has the same head”
+ * Counter-checks (planned, verify in test phase):
  *   B  alerts.js back to `if (!d?.success) return;` → red: “a list that cannot load …” (alerts: no error state)
  *   C  loadAlertOverview missing from registerActions() in alerts.js → red: “… the button loads again”
  *      (alerts stays in its error state)

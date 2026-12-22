@@ -4,13 +4,14 @@
  * released apps below TRASH_DELETE_STEP_UP_FROM delete one entry without it, until the sunset of the compat
  * entry trash-delete-without-step-up.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  DELETE /api/v2/trash/:id without guardFinalDeletion() → red: “one entry goes for good only with the
+ *      password” (contractRouter also refuses a success that decided nothing: 500 instead of 400)
  * Counter-checks (planned, verify in test phase):
  *   A  guardFinalDeletion() in routes/api/trash.ts replaced by stepUpNotNeeded() → red: “a session clears the
  *      collection only with the password”, “… empties the trash only with the password” and every app case
  *   B  the app-token exemption of before restored (isAppToken() → stepUpNotNeeded) → red: “an app token
  *      needs the proof as well”
- *   C  DELETE /api/v2/trash/:id without guardFinalDeletion() → red: “one entry goes for good only with the
- *      password” (contractRouter also refuses a success that decided nothing: 500 instead of 400)
  *   D  guardEntryDeletion() without the level check (every app token exempt) → red: “an app from
  *      TRASH_DELETE_STEP_UP_FROM on needs the proof for one entry” and “an app token needs the proof as well”
  *   E  level null counted as old (`(level ?? 0) <`) → red: “an app token needs the proof as well”

@@ -6,11 +6,12 @@
  * Hand-picked worst cases (open tags, unclosed quotes, thousands of `stream`) run before the random ones.
  * A failing input is printed with its seed and round, so the same run can be repeated.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (the parser's
+ *      `CSV_QUOTE_NOT_CLOSED` escapes)
  * Counter-checks (planned, verify in test phase):
  *   A  between() in src/wanted/wantedParser.ts back to a lazy `<ITEM>([\s\S]*?)</ITEM>` → red: “wanted XML …”
  *      (the open-tag worst case takes longer than a second)
- *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (the parser's
- *      `CSV_QUOTE_NOT_CLOSED` escapes)
  *   C  STREAMS_MAX check removed from pdfText() → red: “voucher PDF …” (the many-streams case over a second)
  *   D  the catch in readUploadedPdf() removed → red: “voucher PDF …” (pdf-lib's parse error escapes)
  */

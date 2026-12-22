@@ -3,9 +3,10 @@
  * number: a cursor walk yields the same rows in the same order as one whole page, and a row removed
  * between two pages neither repeats nor skips one. Without `cursor` the answer carries no next_cursor.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  groupedMinifigs(): HAVING afterKey() dropped (every page starts at the top) → red: “a cursor walk …”
  *      (minifigs)
+ * Counter-checks (planned, verify in test phase):
  *   B  FIG_KEY_COLUMNS without m.source (equal number as set and manual figure) → red: the same test
  *   C  pageByCursor(): start = c.at always (no lookup of the last row) → red: “a removed row …”
  *   D  pageByCursor() returns pageFrom() for cursor '' → red: “a cursor walk …” (wanted, finance)

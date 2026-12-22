@@ -5,12 +5,13 @@
  * pg client while the endpoints answer, so the gate follows the code instead of a copied list of SQL.
  * Tables of a few pages are left out: there a sequential read is the planner's right choice, not a fault.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  quantityJoin() in minifigStats() without the account filter → red: “per-account tables read by Seq Scan”
+ *      (minifig_acquisitions summed over every account)
  * Counter-checks (planned, verify in test phase):
  *   A  DROP INDEX idx_wanted_user and the unique key wanted_user_id_set_number_condition_key → red:
  *      “per-account tables read by Seq Scan” (wanted)
  *   B  the recorder no longer sees pool.query (only client.query) → red: “the endpoints were recorded”
- *   C  quantityJoin() in minifigStats() without the account filter → red: “per-account tables read by Seq Scan”
- *      (minifig_acquisitions summed over every account)
  */
 require('../helpers/system-frame');
 const test = require('node:test');

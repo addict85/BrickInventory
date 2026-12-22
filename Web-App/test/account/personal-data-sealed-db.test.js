@@ -3,6 +3,8 @@
  * holds no plaintext, yet login, password reset and the uniqueness of an address work by the search
  * value. The jobs start seals rows from before, in the table and in a copy before a migration.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   G  changeNames() writes the plain value → red: "a changed name is stored sealed"
  * Counter-checks (planned, verify in test phase):
  *   A  registerAccount() passes k.email instead of seal(k.email, …) → red: "registration stores address and
  *      names sealed"
@@ -14,7 +16,6 @@
  *   E  sealPersonalData() in startup/database.ts without d.account.sealPersonalData() → red: "the start seals
  *      legacy rows, also in a copy before a migration"
  *   F  sealAccountCopies() returns 0 at once → red: the same test (copy keeps plaintext)
- *   G  changeNames() writes the plain value → red: "a changed name is stored sealed"
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

@@ -2,8 +2,9 @@
  * dist/version.json of two builds of one commit is the same file when SOURCE_DATE_EPOCH is set (docker-publish.yml
  * sets the commit time): the image digest then depends on the source, not on the clock.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  buildTime() returning `new Date().toISOString()` again → red “with SOURCE_DATE_EPOCH the build time is the commit time”
+ * Counter-checks (planned, verify in test phase):
  *   B  the `epoch > 0` guard dropped → red “without it the clock counts” (1970 instead of now for an empty value)
  */
 const test = require('node:test');

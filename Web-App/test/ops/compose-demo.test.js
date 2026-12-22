@@ -4,9 +4,10 @@
  * without Secure never apply), and its database has no way out and no volume. Skipped without
  * Docker CLI, not in CI.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  NODE_ENV: development removed from the service demo → red “the demo runs in development mode”
  * Counter-checks (planned, verify in test phase):
  *   A  the port as "3000:3000" (all interfaces) → red “the demo listens on this computer only”
- *   B  NODE_ENV: development removed from the service demo → red “the demo runs in development mode”
  *   C  a `secrets:` entry or an env_file added → red “the demo needs no .env and no secret”
  *   D  `internal: true` removed from db-net, or a volume on demo-db → red “the demo database …”
  */

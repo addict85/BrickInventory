@@ -1,6 +1,6 @@
 Counter-check E of Web-App/test/ops/compose-hardening.test.js
 Breaks: jobs gets db_password under secrets
-Red: jobs knows the superuser password
+Red: only postgres, db-roles and db-grants know the superuser
 
 diff --git a/Web-App/compose.yaml b/Web-App/compose.yaml
 index ba2b8ec8..c28ee710 100644

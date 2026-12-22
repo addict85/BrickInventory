@@ -3,9 +3,10 @@
  * keys written since the cursor of their last fetch (migration 0263), read again through the list's own query.
  * A price of a held set counts as a change of its row; too many keys at once or a cursor of another scope start over.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  trigger trg_list_changes_ins_x on set_acquisitions dropped (0263) → red: “a purchase, a removal and a price”
  *      (S1 missing from `sets`)
+ * Counter-checks (planned, verify in test phase):
  *   B  trg_list_changes_ins_sets on price_cache dropped → red: the same test (S3 missing)
  *   C  changedListKeys() without the HELD_KEYS filter → red: the same test (the foreign set in `removed`)
  *   D  setsChangesQuery() not reporting absent keys as removed → red: the same test (`removed` empty)
