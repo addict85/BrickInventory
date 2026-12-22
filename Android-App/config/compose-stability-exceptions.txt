@@ -1,0 +1,8 @@
+# Exceptions of composeStabilityCheck (build-logic ComposeStability.kt): `module Composable.parameter`, or
+# `module Composable` for a composable that may not be skippable; `*` matches any part. Each line says why.
+
+# A screen takes its ViewModel: one instance per back-stack entry, so strong skipping's identity comparison
+# already skips it; a ViewModel holds flows and cannot be @Immutable.
+feature-* *.vm  # ViewModel, compared by instance
+feature-* *.*Vm  # ViewModel, compared by instance
+feature-* *.*ViewModel  # ViewModel, compared by instance

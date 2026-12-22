@@ -157,6 +157,10 @@ jobs:
       # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise.
       - name: Lint und detekt
         run: ./gradlew --no-daemon --continue :app:lintRelease detekt
+      # Unstable parameters and composables that cannot skip, read from the Compose compiler's reports of the
+      # feature modules; exceptions with their reason in config/compose-stability-exceptions.txt.
+      - name: Compose-Stabilität
+        run: ./gradlew --no-daemon -PcomposeCompilerReports=true composeStabilityCheck
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
       - name: Sind die Abhängigkeiten auf der neuesten Fassung?
         if: ${{ !cancelled() }}

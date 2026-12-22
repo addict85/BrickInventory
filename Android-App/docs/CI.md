@@ -16,7 +16,10 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    (`.github/scripts/android/bundle-size.py`: alles ausser den Bibliotheken der anderen ABIs, die Play
    je Gerät abtrennt). Mehr als 3 % über der Referenz von `main` (Actions-Cache) ist rot; ein Push auf
    `main` legt die neue Referenz ab.
-5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
+5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer), dann
+   `-PcomposeCompilerReports=true composeStabilityCheck`: in den Feature-Modulen kein instabiler Parameter
+   und kein nicht überspringbares Composable, ausser was `config/compose-stability-exceptions.txt` mit
+   Begründung nennt
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
 7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
