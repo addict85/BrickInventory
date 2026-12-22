@@ -24,6 +24,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   const k: ForeignSourcesContext = buildContext(a, access);
   inspect?.(k);
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
+  const legoOn = () => a.legoComRequests?.() !== false;
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
     ...bindAll(k, apiQuotaService, ['quotaFree', 'setQuotaBack']),
@@ -38,7 +39,9 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   };
   const services = {
     /** The clients of this access; a test replaces individual ones via `spare`. */
-    sources: withFallback(buildSources(clients), a.spare),
+    sources: withFallback(buildSources(clients, legoOn), a.spare),
+    /** Callers refuse before they queue or throttle anything: the sources would refuse anyway. */
+    legoComRequests: legoOn,
     throttle,
     quotaStatus: quota.quotaStatus,
     quotaFree: quota.quotaFree,

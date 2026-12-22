@@ -213,6 +213,7 @@ export const IT: Record<keyof typeof DE, string> = {
   balance_interval: 'Al massimo una carta viene consultata ogni {seconds} secondi. Attendi ancora {wait} secondi.',
   balance_bot_protection:
     'LEGO ha rifiutato la richiesta (protezione anti-bot). La consultazione è sospesa per altri {min} minuti.',
+  balance_lookup_off: 'La consultazione del saldo presso LEGO è disattivata su questo server.',
   balance_failed: 'Non è stato possibile consultare il saldo: {reason}',
   balance_country_invalid: 'Il paese della carta configurato è sconosciuto. Scegline uno in Menu → Buoni.',
   wanted_number_unknown: 'Per questo numero BrickLink non è noto alcun numero Rebrickable',

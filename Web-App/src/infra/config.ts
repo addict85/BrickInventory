@@ -103,6 +103,9 @@ export interface AppConfig {
   imageUserAgent: string | null;
   imageCacheMaxMb: number;
   imageFetchesPerMinute: number;
+  /** Off: no request to LEGO's own hosts (gift card balance, instruction PDFs); the operator's choice
+   * when the lookup or the downloads are not wanted (docs/THIRD-PARTY-DATA.md). */
+  legoComRequests: boolean;
   csvRowDeadlineMs: number;
   barcodeBudgetMs: number;
   jobParallel: number;
@@ -335,6 +338,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     imageUserAgent: text('IMG_USER_AGENT'),
     imageCacheMaxMb: readVariable(env, 'IMAGE_CACHE_MAX_MB', positive, 2048, f),
     imageFetchesPerMinute: int('IMAGE_FETCHES_PER_MINUTE', 1200, 1, 100_000),
+    legoComRequests: readVariable(env, 'LEGO_COM_REQUESTS', flag, true, f),
     csvRowDeadlineMs: int('CSV_ROW_DEADLINE_MS', 120_000, 1, 86_400_000),
     barcodeBudgetMs: int('BARCODE_BUDGET_MS', 8000, 1, 60_000),
     jobParallel: int('JOB_PARALLEL', DEFAULT.jobParallel, 1, 64),

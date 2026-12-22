@@ -9,7 +9,8 @@ import { revocationListFetch } from '../../clients/googleAttestation';
 import { loadCatalogCsv } from '../../clients/rebrickableCsv';
 import { openImage, fetchImage } from '../../clients/imageCdn';
 import { ecbFetch } from '../../clients/ecb';
-import { legoFetch } from '../../clients/legoBalance';
+import { legoFetch, type LegoFetch } from '../../clients/legoBalance';
+import { hostAllowed } from '../infra/foreignAddresses';
 
 export { asFetchError } from '../../clients/fetchError';
 export { BricklinkNotReachable } from '../../clients/bricklink';
@@ -24,13 +25,26 @@ export type { Fetch, Rate } from '../../clients/ecb';
 export type { RbSetPart } from '../../clients/rebrickable';
 export type { ClientsAccess } from '../../clients/access';
 
+/** The hosts LEGO runs for gift cards and instruction PDFs (the BDP bucket is LEGO's too). */
+const LEGO_HOSTS = ['lego.com', 'www.lego.com', 'assets.lego.com', 'bdpinstructions.s3.amazonaws.com'];
+
+class LegoComOff extends Error {}
+
+const legoComOff = async (): Promise<never> => {
+  throw new LegoComOff('requests to lego.com are switched off (LEGO_COM_REQUESTS=0)');
+};
+
 /** The clients of an access as one flat object, so callers name a function, not a provider;
  * `setDetails` is the one from Brickset, `brickset` the whole group for the instructions (getInstructions). */
-export function buildSources(clients: ClientsAccess) {
+export function buildSources(clients: ClientsAccess, legoCom: () => boolean = () => true) {
   // The transport stays in the client: domain code asks typed questions, the retry lives in one place.
   const { httpsGetRobust, ...rb } = createRebrickable(clients);
   const bs = createBrickset(clients);
   const bl = createBricklink(clients);
+  // Asked per call: the operator's switch (LEGO_COM_REQUESTS) covers every way to LEGO's hosts.
+  const gatedLegoFetch: LegoFetch = (url, init) => (legoCom() ? legoFetch(url, init) : legoComOff());
+  const gatedDownload: typeof downloadFile = (url, ...rest) =>
+    legoCom() || !hostAllowed(url, LEGO_HOSTS) ? downloadFile(url, ...rest) : Promise.resolve(false);
   return {
     ...rb,
     ...bl,
@@ -43,9 +57,10 @@ export function buildSources(clients: ClientsAccess) {
     productTitle,
     loadCatalogCsv,
     /** Without a key; here so that a test replaces it per set of services (testSources). */
-    legoFetch,
+    legoFetch: gatedLegoFetch,
     revocationListFetch,
-    downloadFile,
+    /** Switched off, a LEGO-hosted file is not fetched; the instruction keeps its link only. */
+    downloadFile: gatedDownload,
     /** A page image of a scanned instruction (brickinstructions.com). */
     instructionImage: async (url: string, headers: Record<string, string>, timeoutMs: number) => {
       const { status, buffer } = await httpsGetRobust(url, headers, timeoutMs);

@@ -322,6 +322,7 @@ async function removeIfEmpty(k: VoucherContext, uid: number, id: number, amount:
 /** PIN and country are checked before the throttle, so a call that cannot succeed does not use the one
  * slot per 30 seconds. The country is the installation's: a card only works in its country's shop. */
 export async function checkBalance(k: VoucherContext, uid: number, id: number): Promise<BalanceResult> {
+  if (!k.externalSources.legoComRequests()) failDomain('invalid', 'balance_lookup_off');
   const old = await existing(k, uid, id);
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');
   const country = String(
