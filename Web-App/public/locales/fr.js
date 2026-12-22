@@ -545,6 +545,10 @@ window.I18N_FR = {
   'adding.progress': 'Ajout…',
   'adding.button': 'Ajouter',
   'import.summary': '{added} ajoutés, {updated} mis à jour, {errors}',
+  'import.confirm_title': 'Importer le fichier CSV ?',
+  'import.confirm_text':
+    '« {file} » sera importé : les nouvelles entrées sont ajoutées, celles qui existent avec le même numéro sont mises à jour. Impossible d’annuler.',
+  'import.confirm_btn': 'Importer',
   'import.running': 'Import en cours… patiente',
   'csv.cancel': 'Annuler',
   'csv.close': 'Fermer',
@@ -600,7 +604,8 @@ window.I18N_FR = {
   'detail.alert_fired': 'envoyée — à nouveau active dès que le prix repasse de l’autre côté',
   'detail.alert_no_access':
     'Sans accès BrickLink, aucun prix du marché n’arrive : une alerte de prix ne peut donc jamais se déclencher.',
-  'detail.alert_unavailable': 'non disponible',
+  'detail.alert_unavailable': 'non disponible – accès BrickLink manquant, déplier pour le saisir',
+  'detail.alert_unavailable_ask': 'non disponible – accès BrickLink manquant, demande à l’administrateur',
   'detail.storage_ph': 'p. ex. boîte 3',
   'detail.storage_none': 'Aucun emplacement',
   'detail.storage_new': '＋ nouvel emplacement …',
@@ -993,6 +998,7 @@ window.I18N_FR = {
   'pl.condition.new': 'Neuf',
   'pl.condition.used': 'Occasion',
   'form.required_note': '* Champ obligatoire',
+  'form.required': 'Merci de remplir – champ obligatoire.',
   'settings.danger_zone': 'Zone de danger',
   'settings.default_condition': 'Valeur marchande avec les prix pour',
   'settings.sections': 'Sections',
@@ -1094,7 +1100,7 @@ window.I18N_FR = {
   'col.part_nr': 'N° de pièce',
   'col.sets': 'Sets',
   'common.cancel': 'Annuler',
-  'chart.offline': 'Non disponible – hors ligne',
+  'chart.offline': 'Non disponible – hors ligne. Rouvre la fenêtre une fois de nouveau en ligne.',
   'chart.unavailable': 'Graphique non disponible',
   'finance.chart.loading': 'Chargement…',
   'monitor.sub.imgs_cached': 'Les {n} images en cache',
@@ -1251,7 +1257,7 @@ window.I18N_FR = {
   'trash.clear_confirm': 'Toutes les entrées de la corbeille seront supprimées définitivement.',
   'trash.restored': 'Restauré',
   'trash.undo': 'Annuler',
-  'trash.by_key': '{message} (touche Suppr)',
+  'trash.by_key': '{message} (touche Suppr) – Ctrl+Z pour annuler',
   'trash.quantity': 'Quantité {n}',
   'trash.restore_was': 'Restaurer : {was}',
   'trash.delete_final_was': 'Supprimer définitivement : {was}',
@@ -1314,7 +1320,8 @@ window.I18N_FR = {
   'gallery.add.scan_stop': 'Arrêter le scan',
   'gallery.add.scan_unknown': 'Aucun set n’est connu pour le code-barres {code}. Saisis le numéro de set.',
   'gallery.add.scan_uncertain': 'Le set {num} n’est qu’une supposition pour le code-barres — vérifie.',
-  'gallery.add.scan_no_camera': 'La caméra n’est pas disponible ou l’accès a été refusé.',
+  'gallery.add.scan_no_camera':
+    'La caméra n’est pas disponible ou l’accès a été refusé. Saisis le numéro du set à la main ou autorise la caméra dans les réglages du navigateur.',
   'gallery.add.unreachable':
     'Le set {num} ne peut pas être vérifié en ce moment car Rebrickable est injoignable. Tu peux quand même l’ajouter — le nom et l’image suivront.',
   'gallery.add.throttled':
@@ -1448,7 +1455,7 @@ window.I18N_FR = {
   'startup.offline_button': 'Réessayer',
   'startup.device_offline_title': 'Cet appareil est hors ligne',
   'startup.device_offline_text':
-    'Pour protéger tes données, ta collection n’est pas enregistrée sur cet appareil. L’app se charge d’elle-même dès que la connexion revient.',
+    'Sans connexion, la connexion au compte ne peut pas être vérifiée : ta collection ne s’ouvre donc pas depuis cet appareil. Une app déjà ouverte continue d’afficher les dernières listes chargées. L’app se charge d’elle-même dès que la connexion revient.',
   'startup.session_open': 'Le serveur a un problème en ce moment',
   'startup.throttled_title': 'Trop de requêtes',
   'startup.throttled_text': 'Le serveur n’accepte pas d’autres requêtes en ce moment. Nouvel essai dans {seconds} s.',

@@ -111,8 +111,9 @@ function errorPlace(field, message) {
  * find it via aria-describedby.
  * @param {string} id
  * @param {string} text
+ * @param {{ focus?: boolean }} [o] focus: false when the user is already on the way to another field
  */
-export function fieldError(id, text) {
+export function fieldError(id, text, o = {}) {
   const field = G(id);
   if (!field) return;
   /** @type {HTMLElement | null} */
@@ -152,7 +153,76 @@ export function fieldError(id, text) {
   }
   if (ids.size) field.setAttribute('aria-describedby', [...ids].join(' '));
   else field.removeAttribute('aria-describedby');
-  if (text) field.focus();
+  if (text && o.focus !== false) field.focus();
+}
+
+// ── REQUIRED FIELDS ──────────────────────────────────────────────────────
+// One rule for every form: an empty required field is reported at the field before anything is sent, so no
+// form waits for the server to say what the page already knows.
+const REQUIRED = 'input[required], select[required], textarea[required], [aria-required="true"]';
+
+/** A field the user can see and fill; a waiver names a file field whose file may deliver the value.
+ * @param {HTMLInputElement} f */
+function requiredNow(f) {
+  if (!f.id || f.disabled || f.closest('[hidden], [inert]')) return false;
+  const waiver = f.getAttribute('data-required-unless-file');
+  const file = waiver ? /** @type {HTMLInputElement | null} */ (G(waiver)) : null;
+  return !file?.files?.length;
+}
+
+/** @param {HTMLInputElement} f */
+const emptyField = f => !String(f.value ?? '').trim();
+
+/** The field's own message (data-required-message names its key), else the common one. @param {Element} f */
+const requiredText = f => tRaw(f.getAttribute('data-required-message') || 'form.required');
+
+/**
+ * Checks every required field below `root`: each empty one gets its message at the field, the first one the
+ * focus. @param {ParentNode} root @returns {boolean} whether all are filled
+ */
+export function requiredFilled(root) {
+  const missing = /** @type {HTMLInputElement[]} */ ([...root.querySelectorAll(REQUIRED)]).filter(
+    f => requiredNow(f) && emptyField(f),
+  );
+  for (const f of missing) fieldError(f.id, requiredText(f), { focus: false });
+  missing[0]?.focus();
+  return !missing.length;
+}
+
+/** The scope a submit button checks: its form, or the block a form-less button names with data-checks-required.
+ * @param {EventTarget | null} target */
+function submitScope(target) {
+  const btn = target instanceof Element ? target.closest('button, input[type="submit"]') : null;
+  if (!(btn instanceof HTMLButtonElement || btn instanceof HTMLInputElement)) return null;
+  if (btn.hasAttribute('data-checks-required')) return btn.closest('[data-form]');
+  return btn.type === 'submit' && btn.form && !btn.form.hasAttribute('data-no-required-check') ? btn.form : null;
+}
+
+if (typeof window !== 'undefined') {
+  // Capture on the window runs before every handler of the button, including onclick and the dispatcher.
+  window.addEventListener(
+    'click',
+    ev => {
+      const scope = submitScope(ev.target);
+      if (!scope || requiredFilled(scope)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    },
+    true,
+  );
+  // Leaving a field the user has typed in and emptied says so at once; a field merely tabbed past stays quiet.
+  document.addEventListener('input', ev => {
+    if (ev.target instanceof HTMLElement && ev.target.matches(REQUIRED)) ev.target.dataset.touched = '1';
+  });
+  document.addEventListener(
+    'focusout',
+    ev => {
+      const f = /** @type {HTMLInputElement} */ (ev.target);
+      if (!(f instanceof HTMLElement) || !f.matches(REQUIRED) || f.dataset.touched !== '1') return;
+      if (requiredNow(f) && emptyField(f)) fieldError(f.id, requiredText(f), { focus: false });
+    },
+    true,
+  );
 }
 
 /**

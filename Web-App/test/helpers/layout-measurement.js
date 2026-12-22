@@ -19,12 +19,17 @@ const TOPMOST = `(() => { let d = null, z = -Infinity;
     if (isOpen && zi >= z) { d = el; z = zi; } }
   return d; })()`;
 
-/** axe on the open page, all levels: “moderate” (heading order, landmarks) and “minor” are also
- * findings a review finds. target-size (WCAG 2.2 AA, 24 px) is off in axe by default and switched on here. */
+/** The rule sets the UI is held to: WCAG 2.0 to 2.2 at A and AA, and axe's best practices. */
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+/** axe on the open page, all impact levels: “moderate” (heading order, landmarks) and “minor” are also
+ * findings a review finds. Tagged runOnly switches on target-size (WCAG 2.2 AA, 24 px), which axe leaves
+ * off by default. `region` only on a whole page: inside a dialog every node is outside a landmark. */
 const AXE_RUN = `(async () => {
   if (!window.axe) { (0, eval)(${JSON.stringify(AXE)}); }
   const d = ${TOPMOST}; const root = d?.querySelector('.modal') || d || document;
-  const r = await axe.run(root, { resultTypes: ['violations'], rules: { region: { enabled: false }, 'target-size': { enabled: true } } });
+  const r = await axe.run(root, { runOnly: { type: 'tag', values: ${JSON.stringify(AXE_TAGS)} },
+    resultTypes: ['violations'], rules: { region: { enabled: root === document } } });
   return r.violations
     .flatMap(v => v.nodes.slice(0, 4).map(n => v.id + ': ' + n.target.join(' ') + (n.any?.[0]?.message ? ' — ' + n.any[0].message.slice(0, 90) : '')));
 })()`;

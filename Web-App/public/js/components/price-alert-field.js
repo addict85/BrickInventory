@@ -21,6 +21,9 @@ const priceAlertFieldState = viewState(() => ({
    * @type {ReturnType<typeof setTimeout> | null}
    */
   alertRest: null,
+  /** The alert as the server last confirmed it: emptying the field deletes it, the undo writes it back.
+   * @type {{ direction: string, threshold: number, condition: string } | null} */
+  saved: null,
 }));
 
 /**
@@ -84,6 +87,7 @@ export async function loadAlert(sn) {
   const a = all.find(x => x.condition === alertState());
   dir.value = a?.direction || 'below';
   val.value = a ? amountForField(a.threshold) : '';
+  priceAlertFieldState.saved = a ? { direction: a.direction, threshold: a.threshold, condition: alertState() } : null;
   showAlertMarker(a);
 }
 
@@ -175,6 +179,9 @@ async function sendAlert(sn, direction, raw) {
   }
   // Only the flag, not the field — the reasoning is at showAlertMarker().
   showAlertMarker(remove ? undefined : (d.alert ?? undefined));
+  const before = priceAlertFieldState.saved;
+  priceAlertFieldState.saved = remove ? null : { direction, threshold: number, condition: cond };
+  if (remove && before) offerAlertUndo(sn, before);
   // Saved without a button, so the confirmation says what and stays in view at the dialog's lower edge.
   const state = G(alertId('state'));
   reportAtField(
@@ -186,6 +193,28 @@ async function sendAlert(sn, direction, raw) {
         }),
   );
   state?.parentElement?.querySelector('.field-status')?.scrollIntoView?.({ block: 'nearest' });
+}
+
+/**
+ * Clearing the field is quick and easy to do by mistake; the threshold comes back with one tap.
+ * @param {string} sn @param {{ direction: string, threshold: number, condition: string }} before
+ */
+function offerAlertUndo(sn, before) {
+  toast(tRaw('detail.alert_removed'), 'success', {
+    text: tRaw('trash.undo'),
+    undo: true,
+    stays: true,
+    fn: async () => {
+      const r = await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/alert`, before);
+      if (!r?.success) {
+        showError(r);
+        return;
+      }
+      toast(tRaw('trash.restored'), 'success');
+      // Only into the field of the same set: another dialog may be open by now.
+      if (G(alertId('val'))?.dataset.arg === sn) await loadAlert(sn);
+    },
+  });
 }
 
 /**

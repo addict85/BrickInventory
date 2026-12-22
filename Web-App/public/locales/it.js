@@ -543,6 +543,10 @@ window.I18N_IT = {
   'adding.progress': 'Aggiunta…',
   'adding.button': 'Aggiungi',
   'import.summary': '{added} aggiunti, {updated} aggiornati, {errors}',
+  'import.confirm_title': 'Importare il file CSV?',
+  'import.confirm_text':
+    '«{file}» verrà importato: le nuove voci vengono aggiunte, quelle esistenti con lo stesso numero aggiornate. Non si può annullare.',
+  'import.confirm_btn': 'Importa',
   'import.running': 'Importazione in corso… attendi',
   'csv.cancel': 'Annulla',
   'csv.close': 'Chiudi',
@@ -598,7 +602,8 @@ window.I18N_IT = {
   'detail.alert_fired': 'inviato — di nuovo attivo non appena il prezzo torna indietro',
   'detail.alert_no_access':
     'Senza accesso BrickLink non arrivano prezzi di mercato, quindi un avviso di prezzo non può mai scattare.',
-  'detail.alert_unavailable': 'non disponibile',
+  'detail.alert_unavailable': 'non disponibile – manca l’accesso BrickLink, espandi per inserirlo',
+  'detail.alert_unavailable_ask': 'non disponibile – manca l’accesso BrickLink, chiedi all’amministratore',
   'detail.storage_ph': 'ad es. scatola 3',
   'detail.storage_none': 'Nessuna ubicazione',
   'detail.storage_new': '＋ nuova ubicazione …',
@@ -990,6 +995,7 @@ window.I18N_IT = {
   'pl.condition.new': 'Nuovo',
   'pl.condition.used': 'Usato',
   'form.required_note': '* Campo obbligatorio',
+  'form.required': 'Compila questo campo – è obbligatorio.',
   'settings.danger_zone': 'Zona di pericolo',
   'settings.default_condition': 'Valore di mercato con i prezzi per',
   'settings.sections': 'Sezioni',
@@ -1092,7 +1098,7 @@ window.I18N_IT = {
   'col.part_nr': 'N. pezzo',
   'col.sets': 'Set',
   'common.cancel': 'Annulla',
-  'chart.offline': 'Non disponibile – offline',
+  'chart.offline': 'Non disponibile – offline. Riapri la finestra quando sei di nuovo online.',
   'chart.unavailable': 'Grafico non disponibile',
   'finance.chart.loading': 'Caricamento…',
   'monitor.sub.imgs_cached': 'Tutte le {n} immagini in cache',
@@ -1250,7 +1256,7 @@ window.I18N_IT = {
   'trash.clear_confirm': 'Tutte le voci nel cestino verranno eliminate definitivamente.',
   'trash.restored': 'Ripristinato',
   'trash.undo': 'Annulla',
-  'trash.by_key': '{message} (tasto Canc)',
+  'trash.by_key': '{message} (tasto Canc) – Ctrl+Z per annullare',
   'trash.quantity': 'Quantità {n}',
   'trash.restore_was': 'Ripristina: {was}',
   'trash.delete_final_was': 'Elimina definitivamente: {was}',
@@ -1312,7 +1318,8 @@ window.I18N_IT = {
   'gallery.add.scan_stop': 'Interrompi scansione',
   'gallery.add.scan_unknown': 'Per il codice a barre {code} non è noto alcun set. Digita il numero del set.',
   'gallery.add.scan_uncertain': 'Il set {num} è solo un’ipotesi per il codice a barre — controlla.',
-  'gallery.add.scan_no_camera': 'La fotocamera non è disponibile o l’accesso è stato negato.',
+  'gallery.add.scan_no_camera':
+    'La fotocamera non è disponibile o l’accesso è stato negato. Inserisci il numero del set a mano o consenti la fotocamera nelle impostazioni del browser.',
   'gallery.add.unreachable':
     'Il set {num} non può essere verificato al momento perché Rebrickable non è raggiungibile. Puoi aggiungerlo comunque — nome e immagine seguiranno.',
   'gallery.add.throttled':
@@ -1446,7 +1453,7 @@ window.I18N_IT = {
   'startup.offline_button': 'Riprova',
   'startup.device_offline_title': 'Questo dispositivo è offline',
   'startup.device_offline_text':
-    'Per proteggere i tuoi dati, la collezione non viene salvata su questo dispositivo. L’app si carica da sola appena torna la connessione.',
+    'Senza connessione non si può verificare l’accesso, quindi la collezione non si apre da questo dispositivo. Un’app già aperta continua a mostrare le ultime liste caricate. L’app si carica da sola appena torna la connessione.',
   'startup.session_open': 'Il server ha un problema in questo momento',
   'startup.throttled_title': 'Troppe richieste',
   'startup.throttled_text': 'Il server non accetta altre richieste al momento. Nuovo tentativo tra {seconds} s.',

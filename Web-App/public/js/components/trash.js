@@ -166,6 +166,7 @@ export function deletedWithUndo(message, response, after, focus) {
     ids.length
       ? {
           text: tRaw('trash.undo'),
+          undo: true,
           stays: true,
           fn: async () => {
             if (!(await restore(ids))) return;

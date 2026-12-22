@@ -13,6 +13,7 @@ import { html } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { registerView } from '../../core/view-hooks.js';
+import { deletedWithUndo } from '../../components/trash.js';
 async function loadProfile() {
   const dw = G('dark-choice');
   if (dw && window.__bimDarkValue) dw.value = window.__bimDarkValue();
@@ -275,10 +276,13 @@ G('btn-dall').onclick = async () => {
     showError(d);
     return;
   }
-  toast(tRaw('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), 'success');
-  // Sets, parts and figures are all gone: every list reloads.
-  emit('stockChanged');
-  emit('metricsLoad');
+  // Everything went into the trash: the undo brings it back in one go, like a single delete.
+  const reload = () => {
+    emit('stockChanged');
+    emit('metricsLoad');
+  };
+  deletedWithUndo(tRaw('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), d, reload);
+  reload();
 };
 G('btn-account-delete').onclick = async () => {
   // Final and without a trash, hence the question; the server then wants the step-up proof.

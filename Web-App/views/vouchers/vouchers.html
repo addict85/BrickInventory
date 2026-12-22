@@ -55,7 +55,7 @@
 
   </div>
 </div>
-<div class="ssec space-bottom-125" id="voucher-form-card">
+<div class="ssec space-bottom-125" id="voucher-form-card" data-form>
   <div class="sform">
     <div>
       <h2 class="stit" id="vouchers-form-title" data-ico="plus" data-i18n="vouchers.add">Gutschein hinzufügen</h2>
@@ -63,7 +63,7 @@
       <div class="sgrid2 gap-075 voucher-fields">
         <div class="fg">
           <label for="v-number" data-i18n="vouchers.number">Gutscheinnummer *</label>
-          <input type="text" id="v-number" inputmode="numeric" autocomplete="off" aria-required="true" aria-describedby="v-required-hint" />
+          <input type="text" id="v-number" inputmode="numeric" autocomplete="off" aria-required="true" aria-describedby="v-required-hint" data-required-unless-file="v-pdf" data-required-message="vouchers.required_missing" />
         </div>
         <div class="fg">
           <label for="v-pin" data-i18n="vouchers.pin">PIN</label>
@@ -74,7 +74,7 @@
       <div class="sgrid2 gap-075 voucher-fields">
         <div class="fg">
           <label for="v-amount" data-i18n="vouchers.amount">Betrag *</label>
-          <input type="text" autocomplete="off" id="v-amount" inputmode="decimal" aria-required="true" aria-describedby="v-required-hint" />
+          <input type="text" autocomplete="off" id="v-amount" inputmode="decimal" aria-required="true" aria-describedby="v-required-hint" data-required-unless-file="v-pdf" data-required-message="vouchers.required_missing" />
         </div>
         <div class="fg">
           <label for="v-currency" data-i18n="settings.currency">Währung</label>
@@ -95,8 +95,8 @@
 
       <p class="text-small" id="v-required-hint" data-i18n="vouchers.required_hint">* Pflichtfeld, ausser ein gewähltes PDF enthält den Wert.</p>
       <div class="account-footer">
-        <button class="btn" id="v-cancel" data-click="cancelVoucher" hidden data-i18n="common.cancel">Abbrechen</button>
-        <button class="btn bp btn-save" data-click="saveVoucher" data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button type="button" class="btn" id="v-cancel" data-click="cancelVoucher" hidden data-i18n="common.cancel">Abbrechen</button>
+        <button type="button" class="btn bp btn-save" data-click="saveVoucher" data-checks-required data-i18n="settings.save" data-ico="save">Speichern</button>
       </div>
     </div>
   </div>

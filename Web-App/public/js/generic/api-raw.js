@@ -61,7 +61,9 @@ async function ownCall(method, path, o = {}) {
     }
     throw e;
   }
-  receiveResponse();
+  // A kept copy is readable, but the server was not reached: writes stay locked with the offline band.
+  if (res.headers?.get?.('x-offline-copy') === '1') showConnection(false);
+  else receiveResponse();
   if (res.status === 401) emit('sessionEnded', path);
   return res;
 }

@@ -1,7 +1,8 @@
 /**
  * The installed app's offline start (WU-14): GET /sw.js, built from the signed-out start page, keeps that
- * page and its stamped assets and answers only a failed navigation to `/` and those exact addresses. API,
- * share and every other path pass by. SERVICE_WORKER=0 serves a worker that empties its caches and
+ * page and its stamped assets and answers a failed navigation to `/` and those exact addresses. Of the API
+ * only the collection's lists pass, network first with a marked copy for offline; share, tokens, vouchers
+ * and every other path pass by. SERVICE_WORKER=0 serves a worker that empties its caches and
  * unregisters itself, and the page then removes an installed one. The worker runs here in a vm with fake
  * caches; the page module in jsdom.
  *
@@ -22,6 +23,10 @@
  *   H  the navigation branch back to `/` only → red: “offline every page of the app …” (/reset passes by)
  *   I  (20.12.2026, measured) the pattern's `\\/` written as `\/` in the template literal → red: every test
  *      that runs the worker (the emitted script does not parse)
+ * Counter-checks (planned, verify in test phase):
+ *   J  `vouchers` added to OFFLINE_LISTS → red: “the lists go network first …” (a voucher answer kept)
+ *   K  the no-store check in listFirstFromNetwork() removed → red: the same test (a no-store list kept)
+ *   L  the message handler without caches.delete → red: the same test (the copy outlives the logout)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,9 +46,9 @@ const ORIGIN = 'https://brick.example';
 function workerScope(script) {
   /** @type {Record<string, (event: object) => void>} */
   const handlers = {};
-  /** @type {Map<string, Map<string, string>>} */
+  /** @type {Map<string, Map<string, unknown>>} */
   const store = new Map();
-  const net = { offline: false, fetched: /** @type {string[]} */ ([]) };
+  const net = { offline: false, noStore: false, fetched: /** @type {string[]} */ ([]) };
   const scope = {
     location: { origin: ORIGIN },
     unregistered: false,
@@ -67,7 +72,14 @@ function workerScope(script) {
       addAll: async (/** @type {(string | { url: string })[]} */ list) => {
         for (const r of list) m.set(typeof r === 'string' ? r : r.url, 'cached');
       },
-      match: async (/** @type {string} */ u) => (m.has(u) ? `cache:${u}` : undefined),
+      match: async (/** @type {string | { url: string }} */ r) => {
+        const u = typeof r === 'string' ? r : r.url;
+        const v = m.get(u);
+        return v === undefined ? undefined : v === 'cached' ? `cache:${u}` : v;
+      },
+      put: async (/** @type {{ url: string }} */ r, /** @type {unknown} */ res) => {
+        m.set(r.url, res);
+      },
     };
   };
   const caches = {
@@ -80,16 +92,48 @@ function workerScope(script) {
       this.url = url;
     }
   }
-  /** @param {{ url: string; }} r */
+  class Headers {
+    constructor(/** @type {Headers | undefined} */ init = undefined) {
+      /** @type {Map<string, string>} */
+      this.m = new Map(init?.m ?? []);
+    }
+    /** @param {string} n */
+    get(n) {
+      return this.m.get(n.toLowerCase()) ?? null;
+    }
+    /** @param {string} n @param {string} v */
+    set(n, v) {
+      this.m.set(n.toLowerCase(), v);
+    }
+  }
+  class Response {
+    constructor(/** @type {unknown} */ body, /** @type {{ status?: number, headers?: Headers }} */ init = {}) {
+      this.body = body;
+      this.status = init.status ?? 200;
+      this.ok = this.status < 400;
+      this.headers = init.headers ?? new Headers();
+    }
+    clone() {
+      return new Response(this.body, { status: this.status, headers: this.headers });
+    }
+    static error() {
+      return 'error';
+    }
+  }
+  /** API answers are JSON responses; everything else stays a plain marker string. @param {{ url: string; }} r */
   const fetch = async r => {
     net.fetched.push(r.url);
     if (net.offline) throw new TypeError('offline');
-    return `net:${r.url}`;
+    if (!r.url.includes('/api/')) return `net:${r.url}`;
+    const headers = new Headers();
+    headers.set('content-type', 'application/json');
+    if (net.noStore) headers.set('cache-control', 'no-store');
+    return new Response(`net:${r.url}`, { headers });
   };
-  vm.runInNewContext(script, { self: scope, caches, Request, fetch, URL, Response: { error: () => 'error' } });
+  vm.runInNewContext(script, { self: scope, caches, Request, fetch, URL, Headers, Response });
   /** What the worker answers for a request, or null when it lets the browser go to the network.
    * @param {string} path
-   * @param {{ method?: string, mode?: string }} [o]
+   * @param {{ method?: string, mode?: string, headers?: Record<string, string> }} [o]
    */
   const request = async (path, o = {}) => {
     /** @type {Promise<unknown> | null} */
@@ -99,6 +143,7 @@ function workerScope(script) {
         method: o.method ?? 'GET',
         url: path.startsWith('http') ? path : ORIGIN + path,
         mode: o.mode ?? 'cors',
+        headers: { has: (/** @type {string} */ n) => Object.hasOwn(o.headers ?? {}, n) },
       },
       respondWith: (/** @type {Promise<unknown>} */ p) => {
         answer = p;
@@ -115,7 +160,13 @@ function workerScope(script) {
     handlers[name]?.({ waitUntil: (/** @type {Promise<void>} */ p) => (done = p) });
     await done;
   };
-  return { handlers, store, scope, net, request, lifecycle };
+  /** @param {object} data */
+  const message = async data => {
+    let done = Promise.resolve();
+    handlers.message?.({ data, waitUntil: (/** @type {Promise<void>} */ p) => (done = p) });
+    await done;
+  };
+  return { handlers, store, scope, net, request, lifecycle, message };
 }
 
 test('offline start of the installed app', { concurrency: 1, timeout: 120_000 }, async t => {
@@ -162,7 +213,6 @@ test('offline start of the installed app', { concurrency: 1, timeout: 120_000 },
     assert.equal(await w.request('/', { mode: 'navigate' }), `net:${ORIGIN}/`, 'online the server answers');
     assert.equal(await w.request(asset), `cache:${asset}`);
     for (const [path, o] of /** @type {[string, { mode?: string, method?: string }][]} */ ([
-      ['/api/v2/sets', {}],
       ['/api/v2/auth/me', {}],
       ['/share', { mode: 'navigate' }],
       ['/images/sets/1.jpg', {}],
@@ -179,7 +229,42 @@ test('offline start of the installed app', { concurrency: 1, timeout: 120_000 },
       'offline every page of the app starts from the kept shell',
     );
     assert.equal(await w.request('/share', { mode: 'navigate' }), null, 'the guest page keeps its own');
-    assert.equal(await w.request('/api/v2/sets'), null, 'offline the API still goes to the network');
+    assert.equal(await w.request('/api/v2/auth/me'), null, 'offline the API still goes to the network');
+  });
+
+  await t.test('the lists go network first into a marked copy; tokens, vouchers and accounts never', async () => {
+    const w = workerScope(sw.text);
+    const list = `${ORIGIN}/api/v2/sets?page=1`;
+    const online = /** @type {any} */ (await w.request('/api/v2/sets?page=1'));
+    assert.equal(online.body, `net:${list}`, 'online the server answers');
+    await new Promise(r => setTimeout(r, 0));
+    assert.ok(w.store.get('bim-data')?.has(list), 'the list is kept');
+    for (const p of [
+      '/api/v2/auth/me',
+      '/api/v2/settings/tokens',
+      '/api/v2/settings/raw',
+      '/api/v2/vouchers',
+      '/api/v2/vouchers/3/plaintext',
+      '/api/v2/shares',
+      '/api/v2/admin/jobs',
+    ])
+      assert.equal(await w.request(p), null, `${p} passed through the worker`);
+    assert.equal(
+      await w.request('/api/v2/sets', { headers: { authorization: 'Bearer x' } }),
+      null,
+      'a bearer request is another client',
+    );
+    w.net.noStore = true;
+    await w.request('/api/v2/parts');
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(w.store.get('bim-data')?.has(`${ORIGIN}/api/v2/parts`), false, 'a no-store answer is kept');
+    w.net.offline = true;
+    const copy = /** @type {any} */ (await w.request('/api/v2/sets?page=1'));
+    assert.equal(copy.body, `net:${list}`, 'offline the copy answers');
+    assert.equal(copy.headers.get('x-offline-copy'), '1', 'the copy is marked');
+    assert.equal(await w.request('/api/v2/minifigs'), 'error', 'without a copy the request fails');
+    await w.message({ type: 'bim-clear-data' });
+    assert.equal(w.store.has('bim-data'), false, 'the page dropped the copy');
   });
 
   await t.test("the worker keeps the app's chunks", async () => {

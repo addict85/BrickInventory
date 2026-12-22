@@ -325,16 +325,24 @@ function ifOption(sel, value) {
 }
 
 /**
+ * Close the dialogs the target entry does not hold, from the top down. Every way to another entry
+ * (back, forward, a typed or unknown address) goes through here, or a dialog would outlive its page.
+ * @param {string[]} keep ids that stay open
+ */
+function closeDialogsExcept(keep) {
+  for (let d = topDialog(), n = 0; d && n < 10; d = topDialog(), n++) {
+    if (keep.includes(d.id)) break;
+    close(d);
+    if (topDialog() === d) break;
+  }
+}
+
+/**
  * Establish the state of a history entry (back, forward, start).
  * @param {NonNullable<ReturnType<typeof readAddress>>} target @param {string[]} dlg
  * @returns {boolean} true if the view was rejected (admin page) */
 function applyOn(target, dlg) {
-  // Close dialogs that are not open in the target, from the top down.
-  for (let d = topDialog(), n = 0; d && n < 10; d = topDialog(), n++) {
-    if (dlg.includes(d.id)) break;
-    close(d);
-    if (topDialog() === d) break;
-  }
+  closeDialogsExcept(dlg);
   const rejected = showView(target.view, target.sub ?? '');
   if (rejected) return true;
   setFilter(target.view, target.filter || {});
@@ -367,8 +375,11 @@ window.addEventListener('popstate', ev => {
     // A skip link (#content, href="#") is not a target: restore the address. An unknown path
     // on the other hand shows the collection and says so.
     const unknown = isAppPath();
-    if (unknown) showView('gallery', '');
-    history.replaceState(state(), '', address());
+    if (unknown) {
+      closeDialogsExcept([]);
+      showView('gallery', '');
+    }
+    history.replaceState(state({ dlg: unknown ? [] : openDialogs() }), '', address());
     if (unknown) sayRedirect('unknown');
     return;
   }

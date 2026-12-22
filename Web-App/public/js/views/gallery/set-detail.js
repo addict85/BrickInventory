@@ -145,7 +145,8 @@ function alertWithoutAccess() {
     ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
     : html` ${tRaw('finance.no_access_ask')}`;
   setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tRaw('detail.alert_no_access')}${way}</p>`);
-  if (G('m-alert-summary')) G('m-alert-summary').textContent = `· ${tRaw('detail.alert_unavailable')}`;
+  const summary = loggedInAccount?.isAdmin ? 'detail.alert_unavailable' : 'detail.alert_unavailable_ask';
+  if (G('m-alert-summary')) G('m-alert-summary').textContent = `· ${tRaw(summary)}`;
 }
 
 /** Usually a link to a set that is (not yet) in this account: say so and offer to add it.
