@@ -221,6 +221,12 @@ test('APP_DELETION_STEP_UP_FROM=off is refused without a way out; any other valu
   assert.equal('appDeletionStepUpFrom' in loadConfig(env), false);
 });
 
+test('a pool knob that is no longer read is named at the start, whatever its value', () => {
+  const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
+  assert.deepEqual(loadConfig({ ...env, PG_LOCK_MS: 'abc', PG_IDLE_MS: '' }).deprecated, ['PG_LOCK_MS']);
+  assert.deepEqual(loadConfig(env).deprecated, []);
+});
+
 test('request signing has a default day; `off` is never', () => {
   const env = { DATABASE_URL: 'postgres://u:p@127.0.0.1/x' };
   assert.equal(loadConfig({ ...env, REQUEST_PROOF_REQUIRED_FROM: 'off' }).requestProofRequiredFrom, null);
