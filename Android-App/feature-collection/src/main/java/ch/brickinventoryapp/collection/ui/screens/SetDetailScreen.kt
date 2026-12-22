@@ -29,6 +29,7 @@ import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.MessageHost
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -107,6 +108,8 @@ internal fun SetDetailScreen(
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
     addresses: AddressRules,
 ) {
+    // Purchase price and value: no screenshot or recording, like the finances tab.
+    PrivacyShield()
     val state       = uiState.state
     val detailState = uiState.detailState
     // The gallery list only serves as a fallback here, while the detail is still

@@ -23,6 +23,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.DEFAULT_PERIOD
 import ch.brickinventoryapp.share.ui.viewmodel.Loaded
 import ch.brickinventoryapp.ui.components.LoadCircle
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
@@ -81,6 +82,8 @@ public fun GuestFinances(
     actions: GuestFinancesActions,
     listState: LazyListState = rememberLazyListState(),
 ) {
+    // The owner's values on the guest's device: no screenshot or recording, as in the owner's own app.
+    PrivacyShield()
     val sets = state.sets.value
     val failure = state.sets.failure
     if (sets == null) {
