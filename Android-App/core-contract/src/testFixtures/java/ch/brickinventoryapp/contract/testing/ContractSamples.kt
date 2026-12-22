@@ -2205,6 +2205,7 @@ fun testGuestPart(
     imageUrl: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
+    categoryLabel: String? = null,
 ): GuestPart = GuestPart(
     partNumber = partNumber,
     partName = partName,
@@ -2221,6 +2222,7 @@ fun testGuestPart(
     imageUrl = imageUrl,
     imageLocal = imageLocal,
     inSets = inSets,
+    categoryLabel = categoryLabel,
 )
 
 fun testGuestPartCategoriesResponse(
@@ -3792,6 +3794,7 @@ fun testPart(
     condition: String? = null,
     storage: String? = null,
     categoryName: String? = null,
+    categoryLabel: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
     blColorId: Int? = null,
@@ -3808,6 +3811,7 @@ fun testPart(
     condition = condition,
     storage = storage,
     categoryName = categoryName,
+    categoryLabel = categoryLabel,
     imageLocal = imageLocal,
     inSets = inSets,
     blColorId = blColorId,

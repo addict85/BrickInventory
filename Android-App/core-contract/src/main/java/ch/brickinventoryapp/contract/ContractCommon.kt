@@ -342,6 +342,7 @@ public data class Part(
     @SerialName("condition") val condition: String? = null,
     @SerialName("storage") val storage: String? = null,
     @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("category_label") val categoryLabel: String? = null,
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("in_sets") val inSets: String? = null,
     @SerialName("bl_color_id") val blColorId: Int? = null,

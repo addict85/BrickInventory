@@ -267,6 +267,8 @@ export const Part = z.looseObject({
   condition: z.string().nullable().optional(),
   storage: z.string().nullable().optional(),
   category_name: z.string().nullable(),
+  /** Only with `order=category`: the category's name the list is sorted by, null without one. */
+  category_label: z.string().nullable().optional(),
   image_local: z.string().nullable(),
   /** Only with a set filter: the sets the part comes from. */
   in_sets: z.string().nullable().optional(),

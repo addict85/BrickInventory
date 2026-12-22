@@ -1384,6 +1384,7 @@ export type GuestPart = {
   image_url?: string | null;
   image_local?: string | null;
   in_sets?: string | null;
+  category_label?: string | null;
   [field: string]: unknown;
 };
 export type GuestPartCategoriesResponse = {
@@ -2380,6 +2381,7 @@ export type Part = {
   condition?: string | null;
   storage?: string | null;
   category_name: string | null;
+  category_label?: string | null;
   image_local: string | null;
   in_sets?: string | null;
   [field: string]: unknown;

@@ -8793,7 +8793,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -16329,7 +16330,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -26060,6 +26062,12 @@
               "string",
               "null"
             ]
+          },
+          "category_label": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -30944,6 +30952,12 @@
             ]
           },
           "category_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_label": {
             "type": [
               "string",
               "null"

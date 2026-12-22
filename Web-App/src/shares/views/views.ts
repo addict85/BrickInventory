@@ -289,6 +289,7 @@ function guestPartRow(p: PartRow) {
     image_url: p.image_url ?? null,
     image_local: text(r.image_local),
     in_sets: text(r.in_sets),
+    ...('category_label' in r ? { category_label: text(r.category_label) } : {}),
   };
 }
 
