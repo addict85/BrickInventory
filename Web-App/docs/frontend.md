@@ -122,7 +122,7 @@ Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-gues
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
   Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
   Farbe aus dem Katalog) kommen über `data-width` & Co. (`styles.js`).
-- **Texte:** `t()` maskiert eingesetzte Werte, `tRaw()` nicht (für `textContent`).
+- **Texte:** `t()` maskiert eingesetzte Werte, `tText()` nicht (für `textContent`).
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
   `test/helpers/app-browser.js`.

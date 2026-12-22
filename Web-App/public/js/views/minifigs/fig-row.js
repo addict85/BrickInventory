@@ -3,7 +3,7 @@
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_minifigs['figs'][number]} Minifig */
 
 import { rowsButton } from '../../components/components.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
 import { fmtDate } from '../../generic/format.js';
@@ -24,7 +24,7 @@ export function figRow(f) {
               arg3: 0,
             },
             html`<span class="item-number-small">${f.fig_number}</span>`,
-            tRaw('row.open', { name: f.fig_name || f.fig_number, nr: f.fig_number }),
+            tText('row.open', { name: f.fig_name || f.fig_number, nr: f.fig_number }),
           )}</td>
           <td class="max-200">${f.fig_name || '—'}</td>
           <td><span class="item-number">${f.total_quantity || f.quantity}</span></td>

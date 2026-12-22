@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { InventoryReadContract } from './readContract';
 import * as holdingExport from './repository/inventoryExport';
@@ -20,7 +20,7 @@ import type { Clock } from '../infra/clock';
 
 export interface InventoryDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   household: HouseholdServices;
   account: AccountServices;
@@ -31,7 +31,7 @@ export interface InventoryDependencies {
   readContract: InventoryReadContract;
 }
 
-export const access = (db: Db, l: InventoryReadContract) => ({
+export const access = (db: Database, l: InventoryReadContract) => ({
   holdingExport: {
     ...bindAllWithContract(db, l, holdingExport),
   },

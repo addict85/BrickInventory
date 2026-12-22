@@ -11,7 +11,7 @@ import {
   TEXT,
   CONDITION,
   query,
-  Q,
+  queryField,
   CALLERS,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
@@ -202,19 +202,19 @@ export const routes = {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/acquisitions': {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/minifigs/:figNumber/acquisitions': {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/storage/locations': {
     access: 'login',
@@ -222,14 +222,17 @@ export const routes = {
     response: StorageStockResponse,
     query: query({
       owner: STORAGE_ACCOUNTS,
-      accounts: Q.accounts.meta({ deprecated: true, description: 'not evaluated: the list follows the permission' }),
+      accounts: queryField.accounts.meta({
+        deprecated: true,
+        description: 'not evaluated: the list follows the permission',
+      }),
     }),
   },
   'GET /api/v2/storage': {
     access: 'login',
     small: true,
     response: StoragesResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'PUT /api/v2/minifigs/:figNumber/storage': {
     access: 'login',

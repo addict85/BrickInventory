@@ -3,7 +3,7 @@
 import { loggedInAccount } from '../core/state.js';
 import { html } from '../core/escaping.js';
 import { accountDisplay } from './components.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { isGuest } from '../core/share-mode.js';
 
 /** In a household: does the set (also) belong to another account? @param {import('../../../frontend-types/contract').SetItem | null} set */
@@ -42,24 +42,24 @@ export function quantityBlock(set, acqs, writable) {
   if (isGuest()) return html`<span class="mono-strong">×${set.quantity}</span>`;
   if (!inHousehold(set))
     return html`<span class="quantity-stepper" data-feedback>
-      <button class="btn bs btn-sm detail-button quantity-button" id="m-qty-dec" data-click="mQtyDec" aria-label="${tRaw('detail.qty_less')}">−</button>
-      <input inputmode="numeric" type="number" id="m-qty" min="1" class="detail-field quantity-field" aria-label="${tRaw('detail.qty')}" data-change="autosaveSet" />
-      <button class="btn bs btn-sm detail-button quantity-button" data-click="mQtyInc" aria-label="${tRaw('detail.qty_more')}">+</button>
-      <span class="field-status" role="status"></span><span class="vh" id="m-qty-last">${tRaw('detail.qty_last')}</span></span>`;
+      <button class="btn btn-secondary btn-sm detail-button quantity-button" id="m-qty-dec" data-click="mQtyDec" aria-label="${tText('detail.qty_less')}">−</button>
+      <input inputmode="numeric" type="number" id="m-qty" min="1" class="detail-field quantity-field" aria-label="${tText('detail.qty')}" data-change="autosaveSet" />
+      <button class="btn btn-secondary btn-sm detail-button quantity-button" data-click="mQtyInc" aria-label="${tText('detail.qty_more')}">+</button>
+      <span class="field-status" role="status"></span><span class="vh" id="m-qty-last">${tText('detail.qty_last')}</span></span>`;
   const accounts = quantitiesByAccount(set, acqs);
   const total = accounts.reduce((s, k) => s + k.quantity, 0);
   const rows = accounts.map(k => {
     const allowed = !writable || writable.includes(k.id);
     const name = accountName(k);
     const button = (/** @type {number} */ step, /** @type {string} */ symbol, /** @type {string} */ label) =>
-      html`<button class="btn bs btn-sm detail-button quantity-button" data-click="quantityPerAccount" data-arg="${k.id}" data-arg2="${step}" aria-label="${tRaw(label)}: ${name}"${step < 0 && (k.quantity === 0 || total <= 1) ? html` disabled title="${tRaw(total <= 1 ? 'detail.qty_last' : 'detail.qty_less')}"` : ''}>${symbol}</button>`;
+      html`<button class="btn btn-secondary btn-sm detail-button quantity-button" data-click="quantityPerAccount" data-arg="${k.id}" data-arg2="${step}" aria-label="${tText(label)}: ${name}"${step < 0 && (k.quantity === 0 || total <= 1) ? html` disabled title="${tText(total <= 1 ? 'detail.qty_last' : 'detail.qty_less')}"` : ''}>${symbol}</button>`;
     return html`<div class="quantity-account" data-account="${k.id}">
       <span class="quantity-name">${name}</span>
-      ${allowed ? button(-1, '−', 'detail.qty_less') : ''}<output class="quantity-number" aria-label="${tRaw('detail.qty')}: ${name}">${k.quantity}</output>${allowed ? button(1, '+', 'detail.qty_more') : ''}
+      ${allowed ? button(-1, '−', 'detail.qty_less') : ''}<output class="quantity-number" aria-label="${tText('detail.qty')}: ${name}">${k.quantity}</output>${allowed ? button(1, '+', 'detail.qty_more') : ''}
     </div>`;
   });
   return html`<div class="quantity-accounts" data-feedback>${rows}
-    <div class="quantity-total">${tRaw('detail.qty_together', { n: total })}</div>
+    <div class="quantity-total">${tText('detail.qty_together', { n: total })}</div>
     <span class="field-status" role="status"></span></div>`;
 }
 
@@ -74,7 +74,7 @@ export function subtitle(set) {
   // Only the set number in fixed width; the owners are plain flowing text like everywhere else.
   const nr = set.name ? html`<span class="setnr">${set.set_number}</span>` : '';
   const who = owners.length
-    ? tRaw(owners.length > 1 ? 'detail.accounts_of' : 'detail.account_of', {
+    ? tText(owners.length > 1 ? 'detail.accounts_of' : 'detail.account_of', {
         names: owners.map(accountName).join(', '),
       })
     : '';

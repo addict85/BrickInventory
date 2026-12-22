@@ -3,12 +3,12 @@ import { stored } from '../core/storage.js';
 import { registerActions } from '../core/registry.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G } from '../generic/dom.js';
+import { byId } from '../generic/dom.js';
 import { amountForField, fmtN, readAmount } from '../generic/format.js';
 import { reportAtField, toast, showError } from '../generic/messages.js';
 import { fieldError } from '../generic/form.js';
 import { accountCurrency, loggedInAccount } from '../core/state.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { viewState } from '../core/view-state.js';
 
 const priceAlertFieldState = viewState(() => ({
@@ -45,20 +45,20 @@ export function alertBlock(sn, prefix = 'm', state = 'N') {
   const p = prefix === 'mk-m' ? 'mk-m' : 'm';
   // The look is in styles.css (.alert-field): a fixed height here cut the chosen entry to six pixels.
   return html`
-      <select id="${p}-alert-cond" class="alert-field" aria-label="${tRaw('detail.alert')}: ${tRaw('common.condition')}" data-change="toggleAlertState" data-arg="${sn}">
-        <option value="N"${state !== 'U' ? ' selected' : ''}>${tRaw('common.condition_new')}</option>
-        <option value="U"${state === 'U' ? ' selected' : ''}>${tRaw('common.condition_used')}</option>
+      <select id="${p}-alert-cond" class="alert-field" aria-label="${tText('detail.alert')}: ${tText('common.condition')}" data-change="toggleAlertState" data-arg="${sn}">
+        <option value="N"${state !== 'U' ? ' selected' : ''}>${tText('common.condition_new')}</option>
+        <option value="U"${state === 'U' ? ' selected' : ''}>${tText('common.condition_used')}</option>
       </select>
-      <select id="${p}-alert-dir" class="alert-field" aria-label="${tRaw('detail.alert')}" data-change="saveAlert" data-arg="${sn}">
-        <option value="below">${tRaw('detail.alert_below')}</option>
-        <option value="above">${tRaw('detail.alert_above')}</option>
+      <select id="${p}-alert-dir" class="alert-field" aria-label="${tText('detail.alert')}" data-change="saveAlert" data-arg="${sn}">
+        <option value="below">${tText('detail.alert_below')}</option>
+        <option value="above">${tText('detail.alert_above')}</option>
       </select>
-      <label class="alert-price" for="${p}-alert-val"><span class="alert-price-title">${tRaw('detail.alert_price_ph')}</span>
-      <input inputmode="decimal" type="text" autocomplete="off" id="${p}-alert-val" class="alert-field" aria-label="${tRaw('detail.alert_price')} (${accountCurrency})"
+      <label class="alert-price" for="${p}-alert-val"><span class="alert-price-title">${tText('detail.alert_price_ph')}</span>
+      <input inputmode="decimal" type="text" autocomplete="off" id="${p}-alert-val" class="alert-field" aria-label="${tText('detail.alert_price')} (${accountCurrency})"
              data-input="alertTyped" data-arg="${sn}"
              data-change="saveAlert" /></label><span class="alert-currency" aria-hidden="true">${accountCurrency}</span>
       <span id="${p}-alert-state" class="alert-status"></span>
-      <button type="button" class="close-view" data-click="viewFromDialog" data-arg="alerts">${tRaw('detail.all_alerts')}</button>
+      <button type="button" class="close-view" data-click="viewFromDialog" data-arg="alerts">${tText('detail.all_alerts')}</button>
     `;
 }
 
@@ -67,7 +67,7 @@ export function alertBlock(sn, prefix = 'm', state = 'N') {
  * should be able to wait for that. The server has the condition in the key.
  */
 function alertState() {
-  return G(alertId('cond'))?.value === 'U' ? 'U' : 'N';
+  return byId(alertId('cond'))?.value === 'U' ? 'U' : 'N';
 }
 
 /**
@@ -76,12 +76,12 @@ function alertState() {
  */
 export async function loadAlert(sn) {
   const d = await api('GET', `/v2/sets/${encodeURIComponent(sn)}/alert`);
-  const dir = G(alertId('dir')),
-    val = G(alertId('val'));
+  const dir = byId(alertId('dir')),
+    val = byId(alertId('val'));
   if (!dir || !val) return;
   // If there is only an alert for the other condition, the selection is set to it: otherwise it would look as if it were missing.
   const all = d?.alerts || [];
-  const choice = G(alertId('cond'));
+  const choice = byId(alertId('cond'));
   if (choice && all.length && !all.some(x => x.condition === alertState()))
     choice.value = all[0]?.condition === 'U' ? 'U' : 'N';
   const a = all.find(x => x.condition === alertState());
@@ -97,10 +97,10 @@ export async function loadAlert(sn) {
  * @param {import('../../../frontend-types/contract').PriceAlert | undefined} a
  */
 function showAlertMarker(a) {
-  const st = G(alertId('state'));
+  const st = byId(alertId('state'));
   if (!st) return;
   // Whether a notification went out: "set" versus "fired", or one wonders why no more mail comes.
-  st.textContent = !a ? '' : a.triggered ? tRaw('detail.alert_fired') : tRaw('detail.alert_armed');
+  st.textContent = !a ? '' : a.triggered ? tText('detail.alert_fired') : tText('detail.alert_armed');
   st.className = a ? `alert-status alert-badge alert-badge-${a.triggered ? 'off' : 'on'}` : 'alert-status';
 }
 
@@ -124,8 +124,8 @@ const ALERT_REST = 800;
  * @param {string} sn
  */
 function alertTyped(sn) {
-  const dir = G(alertId('dir')),
-    val = G(alertId('val'));
+  const dir = byId(alertId('dir')),
+    val = byId(alertId('val'));
   if (!dir || !val) return;
   const direction = dir.value,
     raw = String(val.value || '').trim();
@@ -142,8 +142,8 @@ function alertTyped(sn) {
  * @param {string} sn
  */
 function saveAlert(sn) {
-  const dir = G(alertId('dir')),
-    val = G(alertId('val'));
+  const dir = byId(alertId('dir')),
+    val = byId(alertId('val'));
   if (!dir || !val) return;
   clearTimeout(priceAlertFieldState.alertRest);
   priceAlertFieldState.alertRest = null;
@@ -161,7 +161,7 @@ async function sendAlert(sn, direction, raw) {
   const number = readAmount(raw);
   // "abc" or "0" is not a wish to delete but a typo: the same message as on #/alarme.
   if (raw !== '' && !(number != null && number > 0)) {
-    fieldError(alertId('val'), tRaw('alerts.new_price_missing'));
+    fieldError(alertId('val'), tText('alerts.new_price_missing'));
     return;
   }
   const remove = number == null;
@@ -183,12 +183,12 @@ async function sendAlert(sn, direction, raw) {
   priceAlertFieldState.saved = remove ? null : { direction, threshold: number, condition: cond };
   if (remove && before) offerAlertUndo(sn, before);
   // Saved without a button, so the confirmation says what and stays in view at the dialog's lower edge.
-  const state = G(alertId('state'));
+  const state = byId(alertId('state'));
   reportAtField(
     state,
     remove
-      ? tRaw('detail.alert_removed')
-      : tRaw(direction === 'above' ? 'detail.alert_saved_above' : 'detail.alert_saved_below', {
+      ? tText('detail.alert_removed')
+      : tText(direction === 'above' ? 'detail.alert_saved_above' : 'detail.alert_saved_below', {
           price: fmtN(number, accountCurrency),
         }),
   );
@@ -200,8 +200,8 @@ async function sendAlert(sn, direction, raw) {
  * @param {string} sn @param {{ direction: string, threshold: number, condition: string }} before
  */
 function offerAlertUndo(sn, before) {
-  toast(tRaw('detail.alert_removed'), 'success', {
-    text: tRaw('trash.undo'),
+  toast(tText('detail.alert_removed'), 'success', {
+    text: tText('trash.undo'),
     undo: true,
     stays: true,
     fn: async () => {
@@ -210,9 +210,9 @@ function offerAlertUndo(sn, before) {
         showError(r);
         return;
       }
-      toast(tRaw('trash.restored'), 'success');
+      toast(tText('trash.restored'), 'success');
       // Only into the field of the same set: another dialog may be open by now.
-      if (G(alertId('val'))?.dataset.arg === sn) await loadAlert(sn);
+      if (byId(alertId('val'))?.dataset.arg === sn) await loadAlert(sn);
     },
   });
 }
@@ -231,8 +231,8 @@ export async function showOpenAlerts() {
   stored.set(key, String(d.now));
   // The first visit only remembers, or a new login gets thresholds crossed weeks ago.
   if (!mark) return;
-  const sub = tRaw('detail.alert_below'),
-    via = tRaw('detail.alert_above');
+  const sub = tText('detail.alert_below'),
+    via = tText('detail.alert_above');
   for (const a of d.alerts || []) {
     const direction = a.direction === 'below' ? sub : via;
     // Amounts as everywhere in the UI ("712,40 €"), in the alert's currency.

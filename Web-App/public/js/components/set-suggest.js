@@ -1,6 +1,6 @@
 // Catalog suggestions by number or name (few know a number by heart), as an ARIA combobox: focus stays
 // in the field, arrows move aria-activedescendant, Enter takes, Escape closes.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { html } from '../core/escaping.js';
 import { setHtml } from '../generic/dom.js';
@@ -32,7 +32,7 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
   field.setAttribute('aria-controls', list.id);
   field.setAttribute('aria-expanded', 'false');
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', tRaw('gallery.add.suggestions'));
+  list.setAttribute('aria-label', tText('gallery.add.suggestions'));
   list.hidden = true;
 
   const close = () => {

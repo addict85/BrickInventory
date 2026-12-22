@@ -9,9 +9,9 @@
       </div>
       <!-- ── Manually captured parts — before the parts from sets ── -->
       <div class="capture-bar" data-owner-only>
-        <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="part" aria-label="Teil hinzufügen" data-i18n="parts.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="parts.add_title">Teil hinzufügen</span></button>
+        <button class="btn btn-primary button-floating" type="button" data-click="openCapture" data-arg="part" aria-label="Teil hinzufügen" data-i18n="parts.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="parts.add_title">Teil hinzufügen</span></button>
         <details class="import-menu">
-          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <summary class="btn btn-secondary"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div class="import-toggle">
             <label for="part-csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="part-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importPartsCsv" /></label>
             <a class="import-entry" id="btn-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
@@ -30,7 +30,7 @@
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
       <!-- Colour, category and location behind „Filter (n)“ with visible labels; active ones as chips below. -->
       <div class="filter-bar filter-row parts-filter-bar">
-          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false" aria-controls="parts-filter-more"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="parts-filter-number" hidden></span></button>
+          <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false" aria-controls="parts-filter-more"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="parts-filter-number" hidden></span></button>
           <input class="search-field" type="text" id="parts-search" placeholder="Teile suchen…" data-i18n="parts.search" data-i18n-attr="placeholder" data-i18n-aria="parts.search_aria" aria-label="Teile suchen">
           <select class="w-auto" id="parts-spare" aria-label="Ersatzteile" data-i18n="parts.spare_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="parts.filter.all">Alle Teile</option>

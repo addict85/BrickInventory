@@ -2,7 +2,7 @@
  * cost as reference. Apart from the price history because its axes and summary differ. */
 import { accountCurrency } from '../core/state.js';
 import { fmtDate, fmtN } from '../generic/format.js';
-import { LANG, languageLocale, tRaw } from '../../i18n.js';
+import { LANG, languageLocale, tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { crosshairParts } from '../generic/crosshair.js';
 import {
@@ -21,16 +21,16 @@ import {
 function portfolioSummary(when, vals, cur, costLine, min) {
   const n = vals.length;
   return [
-    tRaw('finance.chart.summary', {
-      title: tRaw('finance.chart.label'),
+    tText('finance.chart.summary', {
+      title: tText('finance.chart.label'),
       from: when(0),
       to: when(n - 1),
       start: fmtN(vals[0], cur),
       end: fmtN(vals[n - 1], cur),
     }),
     costLine,
-    min > 0 ? tRaw('chart.axis_from', { value: fmtN(min, cur) }) : '',
-    tRaw('chart.keys'),
+    min > 0 ? tText('chart.axis_from', { value: fmtN(min, cur) }) : '',
+    tText('chart.keys'),
   ]
     .filter(Boolean)
     .join('. ');
@@ -86,7 +86,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
   const ticks = chart.y_ticks.map(t => t.value);
   const division = { from: ticks[0] ?? 0, to: ticks[ticks.length - 1] ?? 0, values: ticks };
   const ref = chart.reference_line;
-  const refText = ref ? `${tRaw('finance.chart.purchase_price')} ${fmtN(ref.value, cur)}` : '';
+  const refText = ref ? `${tText('finance.chart.purchase_price')} ${fmtN(ref.value, cur)}` : '';
   const { f, fs, W, situation, PAD, legendBelow, refLegend, hCurve, H, iw, ih, bottom } = portfolioLayout(
     division,
     cur,
@@ -172,5 +172,5 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
 
 /** Empty state of the value chart. */
 export function chartEmpty() {
-  return html`<div class="chart-empty" role="status"><strong>${tRaw('finance.chart.too_few_title')}</strong><span>${tRaw('finance.chart.too_few_text')}</span></div>`;
+  return html`<div class="chart-empty" role="status"><strong>${tText('finance.chart.too_few_title')}</strong><span>${tText('finance.chart.too_few_text')}</span></div>`;
 }

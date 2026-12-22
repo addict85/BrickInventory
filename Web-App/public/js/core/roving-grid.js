@@ -1,5 +1,5 @@
 // One tab stop per grid (480 tiles as stops made the page unusable); arrows follow the visible columns.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 
 const GRID = '.sgrid, .parts-grid, .parts-list, .man-grid';
 const TILE = '.sc, .part-card, .man-tile';
@@ -33,7 +33,7 @@ function skipLink(grid) {
   const link = document.createElement('a');
   link.className = 'skip-list';
   link.href = '#';
-  link.textContent = tRaw('a11y.skip_list');
+  link.textContent = tText('a11y.skip_list');
   link.addEventListener('click', ev => {
     ev.preventDefault();
     target.focus();

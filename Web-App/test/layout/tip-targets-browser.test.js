@@ -26,8 +26,8 @@ const { chrome } = require('../helpers/app-browser');
 const CASES = [
   ['Textfeld', '<input class="si" data-ziel placeholder="Suchen">'],
   ['Auswahl', '<select data-ziel><option>Alle</option></select>'],
-  ['Knopf', '<button class="btn bp" data-ziel>Speichern</button>'],
-  ['Kleiner Knopf', '<button class="btn bs btn-sm" data-ziel>✓</button>'],
+  ['Knopf', '<button class="btn btn-primary" data-ziel>Speichern</button>'],
+  ['Kleiner Knopf', '<button class="btn btn-secondary btn-sm" data-ziel>✓</button>'],
   ['Ansicht Karten/Tabelle', '<div class="vt"><button class="vb active" data-ziel>▦</button></div>'],
   ['Zeitraum', '<button class="period-btn" data-ziel>Monat</button>'],
   ['Kontomenü', '<button class="ubadge ubadge-button" data-ziel>☰</button>'],

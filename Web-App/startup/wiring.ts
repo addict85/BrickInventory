@@ -1,5 +1,5 @@
 import { createJobs } from '../src/jobQueue';
-import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
+import { dbConfigFromEnvironment, createDb, type Database, type DbInterface } from '../db/database';
 import { createSets } from '../src/sets';
 import { createHousehold } from '../src/household';
 import { createMail } from '../src/mail';
@@ -50,7 +50,7 @@ type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
 
 /** Bottom to top, each area with the lower services it needs; upward only through events
  * (e.g. atSetImageLoaded), so there is no late binding. */
-export function buildServices(db: Db, components: Components = {}): Services {
+export function buildServices(db: Database, components: Components = {}): Services {
   const d = buildAreas(db, {
     ...components,
     config: components.config ?? config(),
@@ -72,7 +72,7 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
 }
 
 /** The areas up to the catalog: they only need each other and the access. */
-function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
+function buildFoundation(db: Database, { imageWorker, sources, config, clock }: Assigned, show: Show) {
   const throttle = createThrottle({ db, clock }, show('throttle'));
   const settings = createSettings({ db, clock, throttle }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
@@ -179,7 +179,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
 
 type Foundation = ReturnType<typeof buildFoundation>;
 
-function buildAreas(db: Db, components: Assigned): Services {
+function buildAreas(db: Database, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
   const holdings = buildHoldings(db, foundation, components, show);
@@ -189,7 +189,7 @@ function buildAreas(db: Db, components: Assigned): Services {
 }
 
 /** Finances and the inventory: the valuation and the tables every item area builds on. */
-function buildHoldings(db: Db, f: Foundation, { config, clock }: Assigned, show: Show) {
+function buildHoldings(db: Database, f: Foundation, { config, clock }: Assigned, show: Show) {
   const { settings, mail, jobQueue, jobState, household, account, externalSources, catalog, bricklink } = f;
   const { catalogSync } = f;
   // The finances read the inventory and the wanted list through the owners' own repositories.
@@ -232,7 +232,7 @@ function buildHoldings(db: Db, f: Foundation, { config, clock }: Assigned, show:
 type Holdings = ReturnType<typeof buildHoldings>;
 
 /** Sets, parts and figures over the inventory. */
-function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
+function buildItems(db: Database, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
   const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
   const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
   const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
@@ -303,7 +303,7 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
 }
 
 /** The wanted list, vouchers, the collection, administration and shares on top. */
-function buildTop(db: Db, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
+function buildTop(db: Database, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
   const { config, clock } = a;
   const { throttle, settings, mail, jobQueue, jobState, jobTracking, jobAdmin, household, factors } = f;
   const { account, accountAdmin, idempotency, externalSources, images, imageMisses } = f;
@@ -377,7 +377,7 @@ function buildTop(db: Db, f: Foundation & Holdings & ReturnType<typeof buildItem
 }
 
 /** Wired access; the first start creates the first account through the services built on it. */
-export function wireProcess(): { db: Db; services: Services } {
+export function wireProcess(): { db: Database; services: Services } {
   const finished: { d: Services | null } = { d: null };
   const k = config();
   const db = createDb(dbConfigFromEnvironment(k), {

@@ -1,7 +1,7 @@
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { emptyState, reportHits, G, XML_ICON_SVG, buttonBusy, resetButton, setHtml } from '../../generic/dom.js';
+import { emptyState, reportHits, byId, XML_ICON_SVG, buttonBusy, resetButton, setHtml } from '../../generic/dom.js';
 import { readAmount } from '../../generic/format.js';
 import { setNumberFieldValid } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
@@ -34,11 +34,11 @@ mountView(wantedTemplate);
 /** Like galleryParams(), without a page (no paging) and without a location; filtered on the server. */
 function wantedParams() {
   const p = new URLSearchParams();
-  const q = G('mks')?.value?.trim();
+  const q = byId('mks')?.value?.trim();
   if (q) p.set('search', q);
-  const c = G('mkcond')?.value;
+  const c = byId('mkcond')?.value;
   if (c) p.set('condition', c);
-  const so = G('mksort')?.value;
+  const so = byId('mksort')?.value;
   if (so) p.set('sort', so);
   addScopeParam(p, 'wanted');
   return p.toString();
@@ -46,8 +46,8 @@ function wantedParams() {
 
 /** Clear search and condition; the sort order is not a filter and stays. */
 function resetWantedFilter() {
-  if (G('mks')) G('mks').value = '';
-  if (G('mkcond')) G('mkcond').value = '';
+  if (byId('mks')) byId('mks').value = '';
+  if (byId('mkcond')) byId('mkcond').value = '';
   loadWanted();
 }
 
@@ -82,7 +82,7 @@ function wantedPageParams() {
 async function loadWantedPage(first) {
   if (wantedPages.loading || wantedPages.done) return;
   wantedPages.loading = true;
-  const target = G('mk-list');
+  const target = byId('mk-list');
   // The question mark lives here, not in wantedParams(): frontend-api-paths reads the path from this line.
   const d = await wantedGuard.whenCurrent(
     api('GET', `/v2/wanted?${wantedPageParams()}`, null, { signal: wantedGuard.signal() }),
@@ -125,7 +125,7 @@ function wantedPageEnd(found, next) {
 
 /** @param {HTMLDetailsElement | null} box */
 function drawWanted(box) {
-  const target = G('mk-list');
+  const target = byId('mk-list');
   if (!target) return;
   const items = wantedList.items;
   // Once per page load: collapsed on a phone with entries, so the list fits the first screen; after that
@@ -140,7 +140,7 @@ function drawWanted(box) {
   filter.delete('sort');
   const filtered = !!filter.toString();
   const total = Math.max(wantedPages.total, items.length);
-  if (filtered) reportHits(items.length ? tRaw('match.wanted', { n: total }) : noHitsText());
+  if (filtered) reportHits(items.length ? tText('match.wanted', { n: total }) : noHitsText());
   wantedPages.window = null;
   if (!items.length) {
     frameEmpty(target, wantedEmpty(filtered));
@@ -154,7 +154,7 @@ function drawWanted(box) {
     render: (a, b) => wantedList.items.slice(a, b).map(row),
     estimate: 96,
     onRange: (a, b) => {
-      if (G('tab-wanted')?.classList.contains('active'))
+      if (byId('tab-wanted')?.classList.contains('active'))
         showListPosition('mk-position', a, b, Math.max(wantedPages.total, wantedList.items.length));
     },
   });
@@ -162,11 +162,11 @@ function drawWanted(box) {
 
 /** The next page loads before the end comes into view. */
 function watchWantedEnd() {
-  const end = G('mk-sentinel');
+  const end = byId('mk-sentinel');
   if (!end || wantedPages.observer || typeof IntersectionObserver !== 'function') return;
   wantedPages.observer = new IntersectionObserver(
     es => {
-      if (es.some(e => e.isIntersecting) && G('tab-wanted')?.classList.contains('active')) loadWantedPage(false);
+      if (es.some(e => e.isIntersecting) && byId('tab-wanted')?.classList.contains('active')) loadWantedPage(false);
     },
     { rootMargin: '600px' },
   );
@@ -175,7 +175,7 @@ function watchWantedEnd() {
 
 /** Load and draw the list. */
 async function loadWanted() {
-  const target = G('mk-list');
+  const target = byId('mk-list');
   if (!target) return;
   wantedGuard.start();
   wantedPages.cursor = '';
@@ -191,20 +191,20 @@ async function loadWanted() {
 
 /** "Nothing found", with the search text when there is one. */
 // The same name search as "Set hinzufügen": two entry points for a set should accept the same input.
-const wantedNumber = G('mk-num');
-const wantedSuggest = G('mk-num-list');
+const wantedNumber = byId('mk-num');
+const wantedSuggest = byId('mk-num-list');
 if (wantedNumber && wantedSuggest) attachSetSuggest(wantedNumber, wantedSuggest);
 
-const noHitsText = (q = G('mks')?.value.trim()) =>
-  q ? tRaw('common.no_hits', { query: q }) : tRaw('wanted.no_results');
+const noHitsText = (q = byId('mks')?.value.trim()) =>
+  q ? tText('common.no_hits', { query: q }) : tText('wanted.no_results');
 /** @param {boolean} filtered */
 function wantedEmpty(filtered) {
   if (filtered) return emptyState({ ico: 'search', title: noHitsText(), button: resetButton('wanted') });
   return emptyState({
     ico: 'wanted',
-    title: tRaw('wanted.empty'),
-    text: tRaw('wanted.empty_hint'),
-    button: { text: tRaw('wanted.first'), click: 'focusField', arg: 'mk-num', kind: 'bs' },
+    title: tText('wanted.empty'),
+    text: tText('wanted.empty_hint'),
+    button: { text: tText('wanted.first'), click: 'focusField', arg: 'mk-num', kind: 'btn-secondary' },
   });
 }
 
@@ -212,13 +212,13 @@ function wantedEmpty(filtered) {
  * From the tab's own form — "just like sets": the same fields in the same order as the gallery's box.
  */
 async function addWantedItem() {
-  const num = (G('mk-num')?.value || '').trim();
+  const num = (byId('mk-num')?.value || '').trim();
   if (!setNumberFieldValid('mk-num', num)) return;
-  const release = buttonBusy(G('mk-add'));
+  const release = buttonBusy(byId('mk-add'));
   try {
     const d = await api('POST', '/v2/wanted', {
       set_number: num,
-      condition: G('mk-cond')?.value || 'N',
+      condition: byId('mk-cond')?.value || 'N',
       owner_user_id: selectedOwner('mk-owner'),
     });
     if (!d?.success) {
@@ -228,7 +228,7 @@ async function addWantedItem() {
     // "was already on it" is not an error message, but not a new addition either — anyone who clicks the
     // same button twice should see the difference.
     await wantedAddedToast(d.was_new, num);
-    G('mk-num').value = '';
+    byId('mk-num').value = '';
     await loadWanted();
   } finally {
     release();
@@ -240,11 +240,11 @@ async function addWantedItem() {
  * could disagree). The alert is optional; empty means no alert, not threshold 0.
  */
 async function catalogToWanted() {
-  const sn = G('cat-modal')?.dataset.setNumber;
+  const sn = byId('cat-modal')?.dataset.setNumber;
   if (!sn) return;
-  const condition = G('cat-m-cond')?.value === 'U' ? 'U' : 'N';
+  const condition = byId('cat-m-cond')?.value === 'U' ? 'U' : 'N';
   const owner = selectedOwner('cat-m-owner');
-  const release = buttonBusy(G('cat-m-wish'));
+  const release = buttonBusy(byId('cat-m-wish'));
   try {
     const d = await api('POST', '/v2/wanted', { set_number: sn, condition, owner_user_id: owner });
     if (!d.success) {
@@ -253,11 +253,11 @@ async function catalogToWanted() {
     }
 
     // The alert is its own request: it lives in price_alerts, the same table as in the set detail – no second source of truth.
-    const threshold = readAmount(G('cat-m-alert-val')?.value);
+    const threshold = readAmount(byId('cat-m-alert-val')?.value);
     const alert =
       threshold != null && threshold > 0
         ? await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/alert`, {
-            direction: G('cat-m-alert-dir')?.value || 'below',
+            direction: byId('cat-m-alert-dir')?.value || 'below',
             threshold: threshold,
             condition,
           })
@@ -280,17 +280,17 @@ async function wantedAddedToast(isNew, num) {
   const owned = own?.success && own.set ? own.set : null;
   toast(
     owned
-      ? tRaw('wanted.added_already_da', { n: owned.quantity || 1 })
-      : tRaw(isNew ? 'wanted.added' : 'wanted.already'),
+      ? tText('wanted.added_already_da', { n: owned.quantity || 1 })
+      : tText(isNew ? 'wanted.added' : 'wanted.already'),
     'success',
   );
 }
 
 // Search debounced (250 ms like the gallery and parts), otherwise one request per keystroke. The `?.`
 // guard because this file is also loaded in tests without a DOM.
-G('mks')?.addEventListener('input', () => {
-  clearTimeout(G('mks')._t);
-  G('mks')._t = setTimeout(loadWanted, 250);
+byId('mks')?.addEventListener('input', () => {
+  clearTimeout(byId('mks')._t);
+  byId('mks')._t = setTimeout(loadWanted, 250);
 });
 
 /**
@@ -299,14 +299,14 @@ G('mks')?.addEventListener('input', () => {
  */
 async function importWantedCsv() {
   const owner = selectedOwner('mk-owner');
-  const status = G('mk-status');
+  const status = byId('mk-status');
   const d = await uploadCsv({
     field: 'mk-csv-file',
     path: '/v2/wanted/import/csv',
     fields: owner ? { owner_user_id: String(owner) } : {},
     after: loadWanted,
     show: l => {
-      if (status) status.textContent = l ? tRaw('import.running') : '';
+      if (status) status.textContent = l ? tText('import.running') : '';
     },
   });
   if (d) loadWanted();

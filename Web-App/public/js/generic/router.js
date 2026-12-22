@@ -1,6 +1,6 @@
-import { G, clearHits } from './dom.js';
+import { byId, clearHits } from './dom.js';
 import { toast, discardToasts } from './messages.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from '../core/targets.js';
 import { pendingPartOf, viewReady } from '../core/on-demand.js';
@@ -32,7 +32,7 @@ const _default = new Map();
  */
 function defaultFor(id) {
   if (!_default.has(id)) {
-    const el = G(id);
+    const el = byId(id);
     _default.set(id, el instanceof HTMLSelectElement ? (el.options[0]?.value ?? '') : '');
   }
   return _default.get(id);
@@ -70,7 +70,7 @@ function readAddress(hash = location.hash) {
 function filterOf(view) {
   const q = new URLSearchParams();
   for (const [id, name] of Object.entries(FILTER[view] || {})) {
-    const v = /** @type {HTMLInputElement|null} */ (G(id))?.value?.trim();
+    const v = /** @type {HTMLInputElement|null} */ (byId(id))?.value?.trim();
     if (v && v !== defaultFor(id)) q.set(paramFor(name), v);
   }
   return q.toString();
@@ -142,7 +142,7 @@ export function reportFilter() {
  */
 function dialogAddress(id) {
   if (id === 'set-modal') {
-    const nr = G('set-modal')?.dataset.number;
+    const nr = byId('set-modal')?.dataset.number;
     if (nr) return '#/' + pathFor(routerState.view) + '/set/' + encodeURIComponent(nr);
   }
   return location.hash || address();
@@ -233,7 +233,7 @@ function showView(view, sub) {
 function sayRedirect(reason) {
   // A redirect replaces the previous one: several wrong addresses in a row would otherwise stack hints.
   discardToasts();
-  toast(tRaw(reason === 'admin' ? 'router.only_admin' : 'router.unknown'), 'info');
+  toast(tText(reason === 'admin' ? 'router.only_admin' : 'router.unknown'), 'info');
 }
 /** `#/…` is a path of the app; `#content` or `#` (skip link) is not. */
 const isAppPath = (hash = location.hash) => /^#\/./.test(hash);
@@ -245,7 +245,7 @@ function setFilter(view, filter) {
   if (!fields) return false;
   let changed = false;
   for (const [id, name] of Object.entries(fields)) {
-    const el = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (G(id));
+    const el = /** @type {HTMLInputElement|HTMLSelectElement|null} */ (byId(id));
     if (!el) continue;
     const should = filter[name] || defaultFor(id);
     if (el.value === should) continue;
@@ -305,7 +305,7 @@ function applyOn(target, dlg) {
  * "10497" and "10497-1" are the same set, so a link without the suffix does not reload it.
  * @param {string} sn */
 function showsSet(sn) {
-  const modal = G('set-modal');
+  const modal = byId('set-modal');
   if (!modal?.classList.contains('open')) return false;
   const open = modal.dataset.number || '';
   return open === sn || open === `${sn}-1`;
@@ -343,7 +343,7 @@ window.addEventListener('popstate', ev => {
     return;
   }
   // Dialogs that cannot be restored drop out of the entry.
-  const open = dlg.filter(id => (G(id) && isOpen(G(id))) || (id === 'set-modal' && target.set));
+  const open = dlg.filter(id => (byId(id) && isOpen(byId(id))) || (id === 'set-modal' && target.set));
   history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', localized(location.hash));
 });
 
@@ -377,7 +377,7 @@ if (typeof document !== 'undefined') {
     });
   onDialogChange(dialogSwitched);
   subscribe('templateMounted', (/** @type {string} */ id) => {
-    localizeLinks(G(id));
+    localizeLinks(byId(id));
     const pending = routerState.pendingFilter;
     if (pending && id === `tab-${pending.view}`) {
       routerState.pendingFilter = null;

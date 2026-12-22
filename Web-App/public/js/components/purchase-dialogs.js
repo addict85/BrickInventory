@@ -1,9 +1,9 @@
 import { emit } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml } from '../generic/dom.js';
 import { amountForField, counted } from '../generic/format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from '../generic/form.js';
 import { toast, showError } from '../generic/messages.js';
@@ -27,18 +27,18 @@ import { reportTo } from '../generic/error-capture.js';
 export function openAcqModal(sn) {
   acquisition.sn = sn;
   // Header
-  G('acq-modal-tit').textContent = tRaw('detail.purchase_price');
-  G('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
-  setHtml(G('acq-modal-body'), html`<div class="text-medium">${tRaw('common.loading')}</div>`);
-  G('set-modal').classList.remove('open');
+  byId('acq-modal-tit').textContent = tText('detail.purchase_price');
+  byId('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
+  setHtml(byId('acq-modal-body'), html`<div class="text-medium">${tText('common.loading')}</div>`);
+  byId('set-modal').classList.remove('open');
   saved.clear();
-  G('acq-modal').classList.add('open');
+  byId('acq-modal').classList.add('open');
   loadAcqModal(sn);
 }
 
 // A click on the background closes via closeAcqModal(), the only version with the return logic
 // for set and manual entry.
-G('acq-modal').addEventListener('click', e => e.target === e.currentTarget && closeAcqModal());
+byId('acq-modal').addEventListener('click', e => e.target === e.currentTarget && closeAcqModal());
 
 /**
  * Update the sum after every save: until reopening it stayed at the old value.
@@ -47,17 +47,17 @@ G('acq-modal').addEventListener('click', e => e.target === e.currentTarget && cl
 async function refreshSum(sn) {
   const ad = await api('GET', `/v2/sets/${sn}/acquisitions`);
   if (!ad?.success || acquisition.sn !== sn) return;
-  const price = G('acq-total-price'),
-    quantity = G('acq-total-qty');
+  const price = byId('acq-total-price'),
+    quantity = byId('acq-total-qty');
   if (price) price.textContent = sumsText(ad.totals);
   if (quantity) quantity.textContent = String(ad.totals?.quantity ?? 0);
-  const hint = G('acq-sum-hint');
+  const hint = byId('acq-sum-hint');
   if (hint) {
     hint.hidden = !ad.totals?.without_rate;
-    hint.textContent = ad.totals?.without_rate ? tRaw('acq.without_rate', { n: ad.totals.without_rate }) : '';
+    hint.textContent = ad.totals?.without_rate ? tText('acq.without_rate', { n: ad.totals.without_rate }) : '';
   }
   for (const a of ad.acquisitions || []) {
-    const um = G(`acq-um-${a.id}`);
+    const um = byId(`acq-um-${a.id}`);
     if (um) um.textContent = convertedText(a, ad.totals);
   }
 }
@@ -88,18 +88,18 @@ async function loadAcqModal(sn) {
  */
 export function renderAcqModalBody(sn, acqs, totals) {
   if (!acqs.length) {
-    setHtml(G('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
+    setHtml(byId('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
   }
-  let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">
+  let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tText('detail.purchase_price')}">
     <thead>
       <tr>
-        <th>${tRaw('detail.qty')}</th>
-        <th>${tRaw('detail.added')}</th>
-        <th>${tRaw('common.condition')}</th>
-        <th class="number">${tRaw('detail.purchase_price')}</th>
-        ${acquisition.members.length > 1 ? html`<th>${tRaw('household.owner')}</th>` : ''}
-        <th><span class="vh">${tRaw('common.actions')}</span></th>
+        <th>${tText('detail.qty')}</th>
+        <th>${tText('detail.added')}</th>
+        <th>${tText('common.condition')}</th>
+        <th class="number">${tText('detail.purchase_price')}</th>
+        ${acquisition.members.length > 1 ? html`<th>${tText('household.owner')}</th>` : ''}
+        <th><span class="vh">${tText('common.actions')}</span></th>
       </tr>
     </thead>
     <tbody>`;
@@ -108,19 +108,19 @@ export function renderAcqModalBody(sn, acqs, totals) {
     const dateIso = isoTag(a.created_at);
     markup = html`${markup}${html`<tr id="acq-row-${a.id}">
       <td>
-        <input class="acq-field acq-quantity" id="acq-quantity-${a.id}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tRaw('detail.qty')}"
+        <input class="acq-field acq-quantity" id="acq-quantity-${a.id}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tText('detail.qty')}"
           data-blur="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="qty" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
       <td>${dateField(html`id="acq-date-field-${a.id}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="date" data-val="1"`, dateIso, `acq-date-${a.id}`)}</td>
       <td>
-        <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="cond" data-val="1">
-          <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tRaw('common.condition_new')}</option>
-          <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tRaw('common.condition_used')}</option>
+        <select class="acq-field" aria-label="${tText('common.condition')}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="cond" data-val="1">
+          <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tText('common.condition_new')}</option>
+          <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tText('common.condition_used')}</option>
         </select>
       </td>
       <td class="number">
-        <span class="acq-price-field"><input class="acq-field acq-price" id="acq-price-${a.id}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.purchase_price)}" aria-label="${tRaw('detail.purchase_price')} (${a.currency || totals?.currency || accountCurrency})"
+        <span class="acq-price-field"><input class="acq-field acq-price" id="acq-price-${a.id}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.purchase_price)}" aria-label="${tText('detail.purchase_price')} (${a.currency || totals?.currency || accountCurrency})"
           data-blur="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="price" data-val="1"
           data-keydown="blurOnEnter" /><span class="acq-currency" aria-hidden="true">${a.currency || totals?.currency || accountCurrency}</span></span>
         <span class="acq-converted" id="acq-um-${a.id}">${convertedText(a, totals)}</span>
@@ -128,7 +128,7 @@ export function renderAcqModalBody(sn, acqs, totals) {
       ${
         acquisition.members.length > 1
           ? html`<td>
-        <select class="acq-field" aria-label="${tRaw('household.owner')}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="owner" data-val="1">
+        <select class="acq-field" aria-label="${tText('household.owner')}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="owner" data-val="1">
           ${acquisition.members.map(m => html`<option value="${m.id}"${m.id === (a.owner_user_id ?? acquisition.owner) ? ' selected' : ''}>${m.username}</option>`)}
         </select>
       </td>`
@@ -137,7 +137,7 @@ export function renderAcqModalBody(sn, acqs, totals) {
       <td class="acq-action">
         ${savedBrand(a.id)}
         <button class="acq-delete" data-click="acqDelete"${genuine()} data-arg="${sn}" data-arg2="${a.id}"
-          title="${tRaw('gallery.delete.title')}" aria-label="${tRaw('gallery.delete.title')}">${ico('delete')}</button>
+          title="${tText('gallery.delete.title')}" aria-label="${tText('gallery.delete.title')}">${ico('delete')}</button>
       </td>
     </tr>`}`;
   });
@@ -147,7 +147,7 @@ export function renderAcqModalBody(sn, acqs, totals) {
   // The server computes the sum (acquisitionTotals); four copies of it here and in the app had drifted.
   markup = html`${markup}${acqSummary(totals)}`;
 
-  setWithFocus(G('acq-modal-body'), markup);
+  setWithFocus(byId('acq-modal-body'), markup);
 }
 
 /** The request body for one field; null if the field's value is not valid (the field says why).
@@ -185,7 +185,7 @@ function afterOwnerChange(sn, d) {
     return;
   }
   toast(
-    tRaw(d.source_emptied ? 'household.move_ok' : 'household.owner_moved', {
+    tText(d.source_emptied ? 'household.move_ok' : 'household.owner_moved', {
       parts: counted('common.n_parts', d.parts ?? 0),
       figs: counted('common.n_minifigs', d.minifigs ?? 0),
     }),
@@ -201,7 +201,7 @@ function refreshAcqSummary(sn, onlyOpenSet = true) {
   api('GET', `/v2/sets/${sn}/acquisitions`)
     .then(ad => {
       if (!ad?.success || (onlyOpenSet && openSet?.set_number !== sn)) return;
-      const summaryEl = G('m-acq-summary');
+      const summaryEl = byId('m-acq-summary');
       if (summaryEl) setHtml(summaryEl, summary(ad.acquisitions, sn));
     })
     .catch(reportTo('purchase-dialogs'));
@@ -231,7 +231,7 @@ async function acqSave(sn, id, field, value) {
   }
   showSaved(id);
   if (field === 'price') {
-    const f = G(`acq-price-${id}`);
+    const f = byId(`acq-price-${id}`);
     if (f && f !== document.activeElement) f.value = amountForField(body.purchase_price);
   }
   refreshSum(sn);
@@ -263,8 +263,8 @@ function reloadAfterSave(sn, field, value) {
  */
 async function acqDelete(sn, id) {
   const d = await deleteFinal({
-    title: tRaw('acq.delete_title'),
-    text: tRaw('acq.delete_text'),
+    title: tText('acq.delete_title'),
+    text: tText('acq.delete_text'),
     icon: 'delete',
     request: () => api('DELETE', `/v2/sets/${sn}/acquisitions/${id}`),
   });
@@ -287,7 +287,7 @@ async function acqDelete(sn, id) {
   }
   renderAcqModalBody(sn, ad.acquisitions, ad.totals);
   // refresh the short overview in the set detail
-  const dvEl = G('m-acq-summary');
+  const dvEl = byId('m-acq-summary');
   if (dvEl) setHtml(dvEl, summary(ad.acquisitions, sn));
   // As in acqSave(): a deleted acquisition changes inventory and value — and makes a condition row
   // disappear if it was the last one.
@@ -297,14 +297,14 @@ async function acqDelete(sn, id) {
 }
 
 export function closeAcqModal() {
-  G('acq-modal').classList.remove('open');
+  byId('acq-modal').classList.remove('open');
   if (acquisition.back) {
     const back = acquisition.back;
     acquisition.back = null;
     back();
   } else if (acquisition.sn) {
     const sn = acquisition.sn;
-    G('set-modal').classList.add('open');
+    byId('set-modal').classList.add('open');
     api('GET', `/v2/sets/${sn}/acquisitions`)
       .then(ad => {
         if (ad?.success) showAcquisitions(sn, ad);
@@ -315,7 +315,7 @@ export function closeAcqModal() {
 
 /** @param {string} sn @param {import('../../../frontend-types/api').ApiSuccess<'GET', '/v2/sets/{set_number}/acquisitions'>} ad */
 function showAcquisitions(sn, ad) {
-  const sumEl = G('m-acq-summary');
+  const sumEl = byId('m-acq-summary');
   // The rebuild replaces the button the dialog management returned the focus to; without this it would
   // afterwards be on the dialog surface.
   const active = document.activeElement;

@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import * as acquisitions from './acquisitions';
 import * as inventoryExportService from './inventoryExport';
@@ -30,7 +30,7 @@ export function createInventory(a: InventoryDependencies, inspect?: InspectFacad
 function createInventoryCore(a: InventoryDependencies, inspect?: Inspect<InventoryContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: InventoryContext) => ({
       ...bindAll(k.db, renumber),
       bookDailyEntry: bound(k)(acquisitions.addPurchaseAtTag),

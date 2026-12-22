@@ -1,5 +1,5 @@
 /**
- * PostgreSQL LISTEN/NOTIFY instead of database polling. Every access (Db) has its
+ * PostgreSQL LISTEN/NOTIFY instead of database polling. Every access (Database) has its
  * own notification: listening connection and handlers belong to it, not to the process.
  */
 import { logAndContinue } from '../src/infra/error';

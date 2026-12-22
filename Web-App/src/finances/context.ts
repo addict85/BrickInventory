@@ -1,7 +1,7 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { AppConfig } from '../infra/config';
 import type { MailServices } from '../mail';
-import type { Db, DbInterface } from '../../db/database';
+import type { Database, DbInterface } from '../../db/database';
 import { bindAll, bound, type Context } from '../infra/area';
 import type { FinancesReadModel } from './readModel';
 import type { Compartments } from '../infra/cache';
@@ -29,7 +29,7 @@ export type FinancesReadModelFor = (db: DbInterface) => FinancesReadModel;
 export interface FinancesDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;
   jobState: JobStateServices;
@@ -44,7 +44,7 @@ export interface FinancesDependencies {
 }
 
 /** Valuation, acquisitions, profit and market prices. */
-const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
+const holdingAccess = (db: Database, readModel: FinancesReadModelFor) => ({
   holdings: readModel(db),
   valuation: {
     ...bindAll(db, valuation),
@@ -67,7 +67,7 @@ const holdingAccess = (db: Db, readModel: FinancesReadModelFor) => ({
 });
 
 /** Alerts, price cache, price run and exchange rates. */
-const priceAccess = (db: Db) => ({
+const priceAccess = (db: Database) => ({
   priceAlerts: {
     ...bindAll(db, priceAlerts),
   },
@@ -88,7 +88,7 @@ const priceAccess = (db: Db) => ({
   },
 });
 
-export const access = (db: Db, readModel: FinancesReadModelFor) => ({
+export const access = (db: Database, readModel: FinancesReadModelFor) => ({
   ...holdingAccess(db, readModel),
   ...priceAccess(db),
 });

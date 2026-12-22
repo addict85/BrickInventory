@@ -2,7 +2,7 @@
 import { bindAllWithContract, bindAll, type Context } from '../infra/area';
 import type { CatalogSyncReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { ConcurrentRateLimiter, ExternalSourcesServices } from '../externalSources';
 import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
@@ -16,7 +16,7 @@ import type { Clock } from '../infra/clock';
 
 export interface CatalogSyncDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   compartments: Compartments;
   /** Clients, quota and throttles of this set of services (src/externalSources). */
   externalSources: ExternalSourcesServices;
@@ -34,7 +34,7 @@ export interface CatalogSyncDependencies {
   readContract: CatalogSyncReadContract;
 }
 
-export const access = (db: Db, l: CatalogSyncReadContract) => ({
+export const access = (db: Database, l: CatalogSyncReadContract) => ({
   csvCatalog: {
     ...bindAll(db, csvCatalog, [
       'catalogImageStatus',

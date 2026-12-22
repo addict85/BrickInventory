@@ -99,7 +99,7 @@ test('French counts zero as one, in its own words', () => {
   try {
     assert.equal(p.counted('common.n_sets', 0), '0 set');
     assert.equal(p.counted('common.n_sets', 2), '2 sets');
-    assert.equal(p.tRaw('common.n_parts', { n: 1, shown: '1' }), '1 pièce');
+    assert.equal(p.tText('common.n_parts', { n: 1, shown: '1' }), '1 pièce');
   } finally {
     p.close();
   }

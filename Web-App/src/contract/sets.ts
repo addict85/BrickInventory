@@ -10,7 +10,7 @@ import {
   CONDITION,
   TEXT,
   query,
-  Q,
+  queryField,
   CALLERS,
 } from './base';
 import {
@@ -257,28 +257,32 @@ export const routes = {
     conditional: true,
     response: SetsResponse,
     query: query({
-      accounts: Q.accounts,
-      search: Q.text(),
-      theme: Q.text(),
-      sort: Q.text(40),
-      page: Q.number(),
-      page_size: Q.number(),
-      storage: Q.text(),
+      accounts: queryField.accounts,
+      search: queryField.text(),
+      theme: queryField.text(),
+      sort: queryField.text(40),
+      page: queryField.number(),
+      page_size: queryField.number(),
+      storage: queryField.text(),
       /** Keyset pages in the order of the added date or a value sort: empty for the first page, then next_cursor. */
-      cursor: Q.text(2000),
+      cursor: queryField.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
-      with_total: Q.toggle,
+      with_total: queryField.toggle,
       /** Also answer `changes_cursor`, the start for GET /sets/changes (the app's offline list). */
-      changes: Q.toggle,
+      changes: queryField.toggle,
     }),
   },
   'GET /api/v2/sets/changes': {
     access: 'login',
     clients: CALLERS.appOfflineSync,
     response: SetsChangesResponse,
-    query: query({ accounts: Q.accounts, since: Q.text(200) }),
+    query: query({ accounts: queryField.accounts, since: queryField.text(200) }),
   },
-  'GET /api/v2/sets/:setNumber': { access: 'login', response: SetResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/sets/:setNumber': {
+    access: 'login',
+    response: SetResponse,
+    query: query({ accounts: queryField.accounts }),
+  },
   'GET /api/v2/sets/:setNumber/instructions/fetch': {
     access: 'login',
     clients: CALLERS.webFeature,
@@ -289,7 +293,7 @@ export const routes = {
     access: 'login',
     small: true,
     response: PendingAlertsResponse,
-    query: query({ since: Q.text(40) }),
+    query: query({ since: queryField.text(40) }),
   },
   'GET /api/v2/alerts': { access: 'login', small: true, response: PriceAlertsResponse },
   'GET /api/v2/sets/:setNumber/alert': {
@@ -329,7 +333,7 @@ export const routes = {
     access: 'login',
     input: WITHOUT_BODY,
     response: MovedToTrash,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'PUT /api/v2/sets/:setNumber/alert': {
     access: 'login',
@@ -360,7 +364,7 @@ export const routes = {
     access: 'login',
     form: true,
     response: SetCsvImportStarted,
-    query: query({ check: Q.toggle }),
+    query: query({ check: queryField.toggle }),
   },
   'POST /api/v2/sets/import/csv/undo': {
     access: 'login',

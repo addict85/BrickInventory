@@ -1,7 +1,7 @@
 /** The mail factory: every mail reads SMTP and theme from the settings carried by the
  * context at send time, so no module needs the process. */
 import { bindAll, bound, type Inspect } from '../infra/area';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import * as mailer from './mailer';
 import type { MailDependencies, MailContext } from './context';
 
@@ -29,7 +29,7 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
   };
   // No access of its own: inside a transaction the sender reads the settings through it.
   return Object.assign(services, {
-    over: (db: Db): typeof services => createMail({ ...a, settings: a.settings.over(db) }),
+    over: (db: Database): typeof services => createMail({ ...a, settings: a.settings.over(db) }),
   });
 }
 

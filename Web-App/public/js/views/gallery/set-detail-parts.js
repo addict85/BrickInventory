@@ -3,13 +3,13 @@
 import { viewState } from '../../core/view-state.js';
 import { loggedInAccount, openSet } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
-import { G, ico, setHtml } from '../../generic/dom.js';
+import { byId, ico, setHtml } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
 import { locationBlock } from '../../components/detail-fields.js';
 import { alertBlock } from '../../components/price-alert-field.js';
 import { detailRow, orStroke, openCapture } from '../../components/components.js';
-import { locale, t, tRaw } from '../../../i18n.js';
+import { locale, t, tText } from '../../../i18n.js';
 import { renderAcquisitionSummary } from '../../components/purchase-price-display.js';
 import { quantityBlock } from '../../components/set-quantity.js';
 import { guestSeesPrices, isGuest } from '../../core/share-mode.js';
@@ -34,7 +34,7 @@ export function setDetailHtml(sn, acqs) {
   if (!set) return null;
   const addedFmt = set.added_at ? fmtDate(set.added_at) : '—';
   // Per condition, from the price history query; one value for the whole set mixed new and used.
-  const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tRaw('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
+  const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tText('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   const pnlRow = '';
   const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, setDetailState.writableAccounts), {
     class: 'dr-top',
@@ -45,7 +45,7 @@ export function setDetailHtml(sn, acqs) {
   // A guest reads the rows only where the owner shows purchase prices, and edits nothing.
   const editPrices = isGuest()
     ? ''
-    : html`<button class="btn bs btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`;
+    : html`<button class="btn btn-secondary btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tText('detail.edit_prices')}</button>`;
   const acqRows = guestSeesPrices()
     ? detailRow(t('detail.purchase_price'), html`${renderAcquisitionSummary(acqs, sn)}${editPrices}`, {
         class: 'dr-top',
@@ -86,7 +86,7 @@ function storageRow(set, sn) {
   if (isGuest()) return '';
   return detailRow(
     t('detail.storage'),
-    html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
+    html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tText('detail.locations_manage')}</button>`,
     { valueClass: 'dv-row dv-end dv-wrap', pair: true },
   );
 }
@@ -94,14 +94,14 @@ function storageRow(set, sn) {
 /** Without BrickLink access no market price comes, so an alert could never fire: a sentence with the way
  * out stands where the fields were, and the folded summary says so too. */
 export function alertWithoutAccess() {
-  const target = G('m-alert');
+  const target = byId('m-alert');
   if (isGuest() || !target) return;
   const way = loggedInAccount?.isAdmin
-    ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
-    : html` ${tRaw('finance.no_access_ask')}`;
-  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tRaw('detail.alert_no_access')}${way}</p>`);
+    ? html` <button type="button" class="text-button" data-click="openBricklinkSettings">${tText('finance.no_access_enter')}</button>`
+    : html` ${tText('finance.no_access_ask')}`;
+  setHtml(target, html`<p class="hint-paragraph" id="m-alert-no-access">${tText('detail.alert_no_access')}${way}</p>`);
   const summary = loggedInAccount?.isAdmin ? 'detail.alert_unavailable' : 'detail.alert_unavailable_ask';
-  if (G('m-alert-summary')) G('m-alert-summary').textContent = `· ${tRaw(summary)}`;
+  if (byId('m-alert-summary')) byId('m-alert-summary').textContent = `· ${tText(summary)}`;
 }
 
 /** Usually a link to a set that is (not yet) in this account: say so and offer to add it.
@@ -114,14 +114,14 @@ export function detailFailed(d, sn) {
   discardToasts();
   // A guest cannot add the set; he only learns that the share does not hold it.
   if (isGuest()) {
-    toast(tRaw('detail.not_in_collection', { nr: sn }), 'info');
+    toast(tText('detail.not_in_collection', { nr: sn }), 'info');
     return;
   }
-  toast(tRaw('detail.not_in_collection', { nr: sn }), 'info', {
-    text: tRaw('detail.now_add'),
+  toast(tText('detail.not_in_collection', { nr: sn }), 'info', {
+    text: tText('detail.now_add'),
     fn: () => {
       openCapture('set');
-      const f = G('add-num');
+      const f = byId('add-num');
       if (f) {
         f.value = sn;
         f.focus();

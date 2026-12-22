@@ -1,6 +1,6 @@
 // The message at a field: placed beside it, in its grid cell or on a line of its own, and linked to it for screen readers.
 
-import { G } from './dom.js';
+import { byId } from './dom.js';
 
 /** Does an element lay out its children side by side (flex row or grid)? @param {Element} el */
 function sideBySide(el) {
@@ -79,9 +79,9 @@ function lineEnd(start, anchor) {
  * @param {{ focus?: boolean }} [o] focus: false when the user is already on the way to another field
  */
 export function fieldError(id, text, o = {}) {
-  const field = G(id);
+  const field = byId(id);
   if (!field) return;
-  const el = G(id + '-error') ?? newFieldError(id, field);
+  const el = byId(id + '-error') ?? newFieldError(id, field);
   // An empty message goes into the document too: otherwise every call would create a new one, including a listener.
   if ((text || !el.isConnected) && !el.closest('tr.field-error-row')) errorPlace(field, el);
   el.textContent = text || '';

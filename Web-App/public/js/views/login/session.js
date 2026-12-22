@@ -3,9 +3,9 @@
 import { stored, tabStored } from '../../core/storage.js';
 import { registerActions } from '../../core/registry.js';
 import { subscribe, emit } from '../../core/events.js';
-import { LANG, applyLang, tRaw } from '../../../i18n.js';
+import { LANG, applyLang, tText } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { formError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
@@ -67,24 +67,24 @@ subscribe('sessionEnded', path => {
   showLogin({ expired: true, ...(withoutCookie ? cookieMissingHint(wasAdmin) : {}) });
 });
 // The operator's part (COOKIE_SECURE) only when the cookie is really missing.
-const _withoutHttpsHint = G('login-without-https');
+const _withoutHttpsHint = byId('login-without-https');
 if (_withoutHttpsHint) _withoutHttpsHint.hidden = !withoutHttps();
 
-G('btn-required')?.addEventListener('click', async () => {
-  const newValue = G('required-new').value,
-    err = G('required-err');
+byId('btn-required')?.addEventListener('click', async () => {
+  const newValue = byId('required-new').value,
+    err = byId('required-err');
   formError(err, '');
   const rule = passwordRuleText(newValue);
   if (rule) return formError(err, rule, ['required-new']);
-  if (newValue !== G('required-repeat').value)
-    return formError(err, tRaw('settings.password.mismatch'), ['required-repeat']);
+  if (newValue !== byId('required-repeat').value)
+    return formError(err, tText('settings.password.mismatch'), ['required-repeat']);
   const d = await withStepUp(
     proof => api('POST', '/v2/auth/change-password', { newPassword: newValue, ...proof }),
     'current',
   );
   // No answer means the step-up dialog was cancelled: nothing to show.
   if (d?.success) location.reload();
-  else if (d) formError(err, d.error || tRaw('settings.error'), ['required-new']);
+  else if (d) formError(err, d.error || tText('settings.error'), ['required-new']);
 });
 
 // The mail's token is in the fragment (#token=), which no browser sends: in no log, no referer.
@@ -104,15 +104,15 @@ G('btn-required')?.addEventListener('click', async () => {
 // Another link in the same tab only changes the fragment: reload, otherwise the old token would stay.
 addEventListener('hashchange', () => /[#&]token=/.test(location.hash) && location.reload());
 
-G('btn-verify')?.addEventListener('click', async () => {
-  const err = G('verify-err'),
-    btn = G('btn-verify');
+byId('btn-verify')?.addEventListener('click', async () => {
+  const err = byId('verify-err'),
+    btn = byId('btn-verify');
   formError(err, '');
   btn.disabled = true;
   const d = await api('POST', '/v2/auth/confirm-email', { token: sessionState.verifyToken });
   btn.disabled = false;
   if (!d.success) {
-    formError(err, d.error || tRaw('settings.error'));
+    formError(err, d.error || tText('settings.error'));
     return;
   }
   sessionState.verifyToken = null;
@@ -122,10 +122,10 @@ G('btn-verify')?.addEventListener('click', async () => {
   }
   history.replaceState({}, '', '/');
   showPanel('login');
-  const m = G('verified-msg');
+  const m = byId('verified-msg');
   if (m) m.hidden = false;
 });
-G('link-verify-to-login')?.addEventListener('click', e => {
+byId('link-verify-to-login')?.addEventListener('click', e => {
   e.preventDefault();
   if (sessionState.verifySignedIn) {
     location.replace('/');
@@ -135,13 +135,13 @@ G('link-verify-to-login')?.addEventListener('click', e => {
   showPanel('login');
 });
 
-G('btn-reset')?.addEventListener('click', async () => {
-  const p = G('reset-pass').value,
-    p2 = G('reset-pass2').value;
-  const err = G('reset-err');
+byId('btn-reset')?.addEventListener('click', async () => {
+  const p = byId('reset-pass').value,
+    p2 = byId('reset-pass2').value;
+  const err = byId('reset-err');
   formError(err, '');
   if (!p || p !== p2) {
-    formError(err, tRaw('settings.password.mismatch'), [p ? 'reset-pass2' : 'reset-pass']);
+    formError(err, tText('settings.password.mismatch'), [p ? 'reset-pass2' : 'reset-pass']);
     return;
   }
   const rule = passwordRuleText(p);
@@ -150,22 +150,22 @@ G('btn-reset')?.addEventListener('click', async () => {
     return;
   }
   if (!sessionState.resetToken) {
-    formError(err, tRaw('reset.invalid_token'));
+    formError(err, tText('reset.invalid_token'));
     return;
   }
-  const btn = G('btn-reset');
+  const btn = byId('btn-reset');
   btn.disabled = true;
-  btn.textContent = tRaw('reset.saving');
+  btn.textContent = tText('reset.saving');
   const d = await api('POST', '/v2/auth/reset-password', { token: sessionState.resetToken, password: p });
   btn.disabled = false;
-  btn.textContent = tRaw('reset.button');
+  btn.textContent = tText('reset.button');
   if (d.success) {
-    G('reset-form').hidden = true;
-    G('reset-success').hidden = false;
-    G('reset-success').textContent = tRaw('reset.done');
+    byId('reset-form').hidden = true;
+    byId('reset-success').hidden = false;
+    byId('reset-success').textContent = tText('reset.done');
     setTimeout(() => showPanel('login'), 2000);
   } else {
-    formError(err, d.error || tRaw('settings.error'));
+    formError(err, d.error || tText('settings.error'));
   }
 });
 
@@ -201,13 +201,13 @@ async function checkAuth() {
   } else {
     loginScreen().hidden = false;
     removeStartupScaffold();
-    G('app').hidden = true;
+    byId('app').hidden = true;
     // Don't override reset/verified panels that were already set from URL params
     if (
       !sessionState.resetToken &&
       !sessionState.verifyToken &&
       !openMailLink() &&
-      G('verified-msg')?.hidden !== false
+      byId('verified-msg')?.hidden !== false
     ) {
       showPanel('login');
     }
@@ -219,9 +219,9 @@ async function checkAuth() {
  * @param {string} account @param {{ username: string, new_email?: string | null } | null | undefined} u
  */
 function confirmationTarget(account, u) {
-  if (u && u.username !== account) return tRaw('verify.foreign_account', { account, me: u.username });
-  if (u?.new_email) return tRaw('verify.pending', { email: u.new_email, account: u.username });
-  return tRaw('verify.account', { account });
+  if (u && u.username !== account) return tText('verify.foreign_account', { account, me: u.username });
+  if (u?.new_email) return tText('verify.pending', { email: u.new_email, account: u.username });
+  return tText('verify.account', { account });
 }
 
 /**
@@ -230,27 +230,27 @@ function confirmationTarget(account, u) {
  * @param {boolean} loggedIn
  */
 async function showConfirmationTarget(loggedIn) {
-  const el = G('verify-target'),
-    btn = G('btn-verify');
+  const el = byId('verify-target'),
+    btn = byId('btn-verify');
   if (!el || !btn) return;
   btn.disabled = true;
   const v = await api('POST', '/v2/auth/confirm-email/preview', { token: sessionState.verifyToken });
   const p = loggedIn ? await api('GET', '/v2/auth/profile') : null;
   const u = p?.success ? p.user : null;
   if (!v?.success) {
-    formError(G('verify-err'), v?.error || tRaw('settings.error'));
+    formError(byId('verify-err'), v?.error || tText('settings.error'));
     // When logged in still say what is waiting for the own account; the link cannot be confirmed.
     if (u) {
       el.textContent = u.new_email
-        ? tRaw('verify.pending', { email: u.new_email, account: u.username })
-        : tRaw('verify.nothing_pending', { account: u.username });
+        ? tText('verify.pending', { email: u.new_email, account: u.username })
+        : tText('verify.nothing_pending', { account: u.username });
       confirmationSignedIn(u.new_email);
     }
     return;
   }
   el.textContent = confirmationTarget(v.username, u);
   btn.removeAttribute('data-i18n');
-  btn.textContent = tRaw('verify.button_account', { account: v.username });
+  btn.textContent = tText('verify.button_account', { account: v.username });
   btn.disabled = false;
   if (u) confirmationSignedIn(u.new_email);
 }
@@ -259,13 +259,13 @@ async function showConfirmationTarget(loggedIn) {
  */
 function confirmationSignedIn(email) {
   sessionState.verifyEmail = email || null;
-  const back = G('link-verify-to-login');
+  const back = byId('link-verify-to-login');
   if (back) {
-    back.textContent = tRaw('verify.to_collection');
+    back.textContent = tText('verify.to_collection');
     back.removeAttribute('data-i18n');
   }
-  G('btn-verify')?.classList.toggle('bp', !!email);
-  G('btn-verify')?.classList.toggle('bs', !email);
+  byId('btn-verify')?.classList.toggle('btn-primary', !!email);
+  byId('btn-verify')?.classList.toggle('btn-secondary', !email);
 }
 /** Into the app without reloading, so that the feedback stays. */
 async function confirmedSignedIn() {
@@ -273,32 +273,32 @@ async function confirmedSignedIn() {
   await checkAuth();
   toast(
     sessionState.verifyEmail
-      ? tRaw('verify.confirmed', { email: sessionState.verifyEmail })
-      : tRaw('verify.confirmed_short'),
+      ? tText('verify.confirmed', { email: sessionState.verifyEmail })
+      : tText('verify.confirmed_short'),
     'success',
   );
 }
-G('btn-login').onclick = doLogin;
+byId('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
-G('lu').addEventListener('input', () => {
-  if (G('lc-row').hidden) return;
+byId('lu').addEventListener('input', () => {
+  if (byId('lc-row').hidden) return;
   showCodeRow(false);
-  G('lc').value = '';
+  byId('lc').value = '';
 });
 for (const id of ['lu', 'lp', 'lc'])
-  G(id).addEventListener('keydown', e => {
+  byId(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       e.preventDefault();
       doLogin();
     }
   });
 
-G('lc-open').onclick = () => {
+byId('lc-open').onclick = () => {
   showCodeRow(true);
-  G('lc').focus();
+  byId('lc').focus();
 };
 
-G('btn-logout').onclick = async () => {
+byId('btn-logout').onclick = async () => {
   // A token from an older login is invalidated along with it.
   const _wt = tabStored.get('webToken');
   // Logged out first, so requests ending with 401 do not report "session expired".

@@ -1,6 +1,6 @@
 // Rows and sums of the finance tables; finances.js decides what is shown.
 import { condBadges, ownerBadges, accountDisplay, pnlBadge, estimatedPurchase, rowsButton } from './components.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { colorName } from '../core/foreign-words.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from '../generic/images.js';
@@ -41,7 +41,7 @@ function owners(it, multiAccount) {
   return multiAccount && it.owners?.length
     ? it.owners.map(
         o =>
-          html`<span class="cond-badge owner-badge"><span class="vh">${tRaw('finance.account')}: </span>${accountDisplay(o)}</span>`,
+          html`<span class="cond-badge owner-badge"><span class="vh">${tText('finance.account')}: </span>${accountDisplay(o)}</span>`,
       )
     : ownerBadges(it);
 }
@@ -51,11 +51,11 @@ const condBadge = (/** @type {string} */ c) => condBadges({ conditions: [c] });
  * @param {number} total @param {number} unit @param {unknown} qty @param {string} cur */
 const valueWithUnit = (total, unit, qty, cur) =>
   (parseInt(String(qty), 10) || 1) > 1 && unit > 0
-    ? html`${fmtN(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtN(unit, cur) })}</span>`
+    ? html`${fmtN(total, cur)}<span class="fin-per">${tText('finance.per', { price: fmtN(unit, cur) })}</span>`
     : fmtN(total, cur);
 /** A missing market value looks the same in row, sum and card: a dash, "price missing" for screen readers. */
 const noValue = () =>
-  html`<span class="text-mut" title="${tRaw('finance.price_missing_short')}"><span aria-hidden="true">—</span><span class="vh">${tRaw('finance.price_missing_short')}</span></span>`;
+  html`<span class="text-mut" title="${tText('finance.price_missing_short')}"><span aria-hidden="true">—</span><span class="vh">${tText('finance.price_missing_short')}</span></span>`;
 /**
  * Parts and minifig rows open their detail too, or the table would look broken.
  * @param {{ fig_number?: string, part_number?: string, color_id?: number }} it */
@@ -74,27 +74,27 @@ function estimatedMark(it, markup) {
   if (!it.estimated_from_parts) return markup;
   // Like every other percentage: the UI language's format ("80%" in de-CH), not a hand-made "80 %".
   const p = it.coverage != null ? fmtPct(it.coverage * 100, { places: 0, sign: false }) : '?';
-  const hint = tRaw('finance.off_parts_estimated', { p });
+  const hint = tText('finance.off_parts_estimated', { p });
   return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${markup}</span>`;
 }
 
 /** On a phone the purchase price column is missing; the row underneath then says the purchase price is
  * estimated. @param {{ price_estimated?: boolean } | null | undefined} acq */
 function belowEstimated(acq) {
-  return acq?.price_estimated ? html` · ${estimatedPurchase(tRaw('finance.purchase_estimated'))}` : '';
+  return acq?.price_estimated ? html` · ${estimatedPurchase(tText('finance.purchase_estimated'))}` : '';
 }
 
 /** On a phone the purchase price column is missing; the row's purchase price then goes under the name.
  * @param {number | null | undefined} total the server's purchase_total @param {string} cur */
 function belowPurchase(total, cur) {
   if (total == null) return '';
-  return html`<span class="fin-sub-purchase"> · ${tRaw('finance.col.purchase')} ${fmtMoney(total, cur)}</span>`;
+  return html`<span class="fin-sub-purchase"> · ${tText('finance.col.purchase')} ${fmtMoney(total, cur)}</span>`;
 }
 
 /** Without a market price: a dash on desktop, words on a phone ("none known" and "fetch failed" are
  * different things to fix). */
 const noMarket = (failed = false) =>
-  html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tRaw(failed ? 'finance.legend.error' : 'finance.no_market_price')}</span>`;
+  html`<span class="fin-strich">${noValue()}</span><span class="fin-no-market">${tText(failed ? 'finance.legend.error' : 'finance.no_market_price')}</span>`;
 /** The phone words the same state as the status symbol: only a real fetch error reads "failed",
  * not missing BrickLink access nor an outage across most rows.
  * @param {{ error?: string | null, error_code?: string | null }} s @param {boolean} neutral */
@@ -136,7 +136,7 @@ function pmRow(it, label, acq, ctx, text) {
   const img = pmImage(it);
   return html`<tr class="cursor-pointer" ${manArgs(it)}>
     <td class="fin-image">${img}</td>
-      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
+      <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tText('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
     <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
     <td class="fin-detail fin-date">${acq?.created_at ? fmtDate(acq.created_at) : ''}</td>
     <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>
@@ -194,7 +194,7 @@ function rowFigures(s, acq) {
 
 /** @param {ValuedSet} s @param {SetAcquisition | null} acq @param {RowContext} ctx */
 function setNameCell(s, acq, ctx) {
-  return html`${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}`;
+  return html`${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tText('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}`;
 }
 
 // One row per purchase with the market price of its own condition, or a used entry would value a new copy.
@@ -229,12 +229,12 @@ export function totalsTable(purchase, value, cur, basis, severalSections) {
   if (!severalSections && !comparable) return '';
   return html`
     <div class="tw space-top-125">
-      <table class="dt dt-sum" aria-label="${tRaw('finance.grand.total')}">
-        <thead><tr><th><span class="vh">${tRaw('finance.area')}</span></th><th>${tRaw('finance.col.purchase')}</th><th>${tRaw('finance.grand.value')}</th></tr></thead>
-        <tbody>${comparable ? row(tRaw('finance.comparable', { n: basis.valued, of: basis.total }), basis.costBasis ?? 0, basis.marketValue) : ''}</tbody>
-        ${severalSections ? html`<tfoot>${row(tRaw('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tRaw('finance.without_n', { n: basis.withoutMarket }) : '')}</tfoot>` : ''}
+      <table class="dt dt-sum" aria-label="${tText('finance.grand.total')}">
+        <thead><tr><th><span class="vh">${tText('finance.area')}</span></th><th>${tText('finance.col.purchase')}</th><th>${tText('finance.grand.value')}</th></tr></thead>
+        <tbody>${comparable ? row(tText('finance.comparable', { n: basis.valued, of: basis.total }), basis.costBasis ?? 0, basis.marketValue) : ''}</tbody>
+        ${severalSections ? html`<tfoot>${row(tText('finance.grand.total'), purchase.all, value.all, basis.withoutMarket > 0 ? tText('finance.without_n', { n: basis.withoutMarket }) : '')}</tfoot>` : ''}
       </table>
-      ${comparable ? html`<p class="fin-footnote">${tRaw('finance.comparable_hint')}</p>` : ''}
+      ${comparable ? html`<p class="fin-footnote">${tText('finance.comparable_hint')}</p>` : ''}
     </div>`;
 }
 
@@ -259,10 +259,10 @@ function purchaseCell(unit, total, qty, cur, acq) {
 function purchaseAmount(unit, total, qty, cur, acq) {
   // A foreign price without a rate is shown but not summed; a dash would mean "unknown".
   if (total == null && acq?.original_purchase_total != null)
-    return html`${fmtMoney(acq.original_purchase_total, acq.purchase_currency)}<span class="fin-per">${tRaw('finance.not_converted')}</span>`;
+    return html`${fmtMoney(acq.original_purchase_total, acq.purchase_currency)}<span class="fin-per">${tText('finance.not_converted')}</span>`;
   if (total == null || unit == null) return html`<span class="text-mut">—</span>`;
   if ((parseInt(String(qty), 10) || 1) <= 1) return fmtMoney(total, cur);
-  return html`${fmtMoney(total, cur)}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, cur) })}</span>`;
+  return html`${fmtMoney(total, cur)}<span class="fin-per">${tText('finance.per', { price: fmtMoney(unit, cur) })}</span>`;
 }
 
 /** One entry per line without a break, or "⚠" stood alone at the line end. */
@@ -273,7 +273,7 @@ export function legend() {
     /** @type {string} */ text,
   ) =>
     html`<span class="legend-entry"><span class="legend-char pst ${cls}" aria-hidden="true">${symbol}</span> ${text}</span>`;
-  return html`<p class="fin-legend"><span>${tRaw('finance.legend.title')}</span>${entry('pst-empty', '–', tRaw('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tRaw('finance.legend.error'))}<span>${tRaw('finance.legend.text')}</span></p>`;
+  return html`<p class="fin-legend"><span>${tText('finance.legend.title')}</span>${entry('pst-empty', '–', tText('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tText('finance.legend.error'))}<span>${tText('finance.legend.text')}</span></p>`;
 }
 
 /**

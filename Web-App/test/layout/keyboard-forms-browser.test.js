@@ -97,7 +97,7 @@ async function draftDiscarded(_t, a) {
   assert.deepEqual([m.price, m.nr], ['', ''], `Esc does not discard the draft: ${JSON.stringify(m)}`);
   assert.match(m.date, /^\d{4}-\d{2}-\d{2}$/, 'Purchase date is back to today');
   assert.deepEqual(m.cancel, ['Abbrechen', 'Hinzufügen']);
-  await b.evaluate(`document.querySelector('#add-set-modal .capture-footer .btn.bs').click(); true`);
+  await b.evaluate(`document.querySelector('#add-set-modal .capture-footer .btn.btn-secondary').click(); true`);
   await until(`!document.getElementById('add-set-modal').classList.contains('open')`, '„Abbrechen“ closes');
 }
 

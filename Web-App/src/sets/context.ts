@@ -1,5 +1,5 @@
 import type { AppConfig } from '../infra/config';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { JobsServices, JobStateServices, JobTrackingServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
@@ -23,7 +23,7 @@ export interface SetsDependencies {
   config: Readonly<AppConfig>;
   /** Process state of the area: the barcode lookups still running (barcode.ts). */
   compartments: Compartments;
-  db: Db;
+  db: Database;
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;

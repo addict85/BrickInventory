@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, readsTogether, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as marketPrice from './marketPrice';
@@ -35,7 +35,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
 function createFinancesCore(deps: FinancesDependencies, inspect?: Inspect<FinancesContext>) {
   return buildArea(
     deps,
-    (db: Db) => access(db, deps.readModel),
+    (db: Database) => access(db, deps.readModel),
     (k: FinancesContext) => ({
       ...bindAll(k.db, renumber, ['renumberPriceCaches']),
       ...bindAll(k, marketPrice, ['currentMarketPrice']),

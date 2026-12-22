@@ -1,4 +1,4 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { asHtml, html } from '../core/escaping.js';
 import { viewState } from '../core/view-state.js';
 import { applyStyles } from '../core/styles.js';
@@ -14,16 +14,16 @@ import { isGuest } from '../core/share-mode.js';
  */
 export const operatorNote = (userText, adminText) =>
   adminText
-    ? html`${userText}<details class="operator-details"><summary>${tRaw('common.admin_details')}</summary>${adminText}</details>`
+    ? html`${userText}<details class="operator-details"><summary>${tText('common.admin_details')}</summary>${adminText}</details>`
     : html`${userText}`;
 
-// function, not const: other modules call G() while loading, and a const would still be in the dead zone.
+// function, not const: other modules call byId() while loading, and a const would still be in the dead zone.
 /**
  * Typed as a form element: most calls read .value or .checked; type checking should catch real errors.
  * @param {string} id
  * @returns {Field}
  */
-export function G(id) {
+export function byId(id) {
   return /** @type {Field} */ (document.getElementById(id));
 }
 
@@ -83,7 +83,7 @@ export function ico(name) {
  * user only notices the new tab after the back button stops working.
  */
 export function newTabHint() {
-  return html`<span class="new-tab">${ico('extern')}<span class="vh">${tRaw('common.new_tab')}</span></span>`;
+  return html`<span class="new-tab">${ico('extern')}<span class="vh">${tText('common.new_tab')}</span></span>`;
 }
 
 /**
@@ -116,7 +116,7 @@ const domState = viewState(() => ({
 export function reportHits(text) {
   clearTimeout(domState.hitsClock);
   domState.hitsClock = setTimeout(() => {
-    const el = G('match-live');
+    const el = byId('match-live');
     if (el) el.textContent = el.textContent === text ? text + '\u00a0' : text;
   }, 700);
 }
@@ -124,7 +124,7 @@ export function reportHits(text) {
 /** A view change empties the announcement, or the old count would stand on the next page. */
 export function clearHits() {
   clearTimeout(domState.hitsClock);
-  const el = G('match-live');
+  const el = byId('match-live');
   if (el) el.textContent = '';
 }
 
@@ -139,17 +139,17 @@ export function emptyState(o) {
     // A share's guest cannot add or import: of an empty state's ways out only resetting the filter is his.
     if (!b || (isGuest() && b.click !== 'resetFilter')) return '';
     const text = b.textKey
-      ? html`<span data-i18n="${b.textKey}">${tRaw(b.textKey)}</span>`
+      ? html`<span data-i18n="${b.textKey}">${tText(b.textKey)}</span>`
       : html`<span>${b.text}</span>`;
     return html`<button type="button" class="btn ${b.kind || kind}" data-click="${b.click}"${b.arg ? html` data-arg="${b.arg}"` : ''}>${ico(b.ico || 'plus')}${text}</button>`;
   };
   // A second way in (say import next to "add") stands beside the first, quieter.
   const button = o.second
-    ? html`<div class="empty-actions">${one(o.button, 'bp')}${one(o.second, 'bs')}</div>`
-    : one(o.button, 'bp');
+    ? html`<div class="empty-actions">${one(o.button, 'btn-primary')}${one(o.second, 'btn-secondary')}</div>`
+    : one(o.button, 'btn-primary');
   // With a key, applyLang retranslates the text if the account language is only determined later.
   const k = (/** @type {string | undefined} */ key) => (key ? html` data-i18n="${key}"` : '');
-  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${k(o.titleKey)}>${o.titleKey ? tRaw(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${k(o.textKey)}>${o.textKey ? tRaw(o.textKey) : o.text}</p>` : ''}${button}</div>`;
+  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${k(o.titleKey)}>${o.titleKey ? tText(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${k(o.textKey)}>${o.textKey ? tText(o.textKey) : o.text}</p>` : ''}${button}</div>`;
 }
 
 /**
@@ -158,11 +158,11 @@ export function emptyState(o) {
  */
 export function resetButton(view) {
   return {
-    text: tRaw('common.reset_filter'),
+    text: tText('common.reset_filter'),
     click: 'resetFilter',
     arg: view,
     ico: 'close',
-    kind: 'bs',
+    kind: 'btn-secondary',
   };
 }
 
@@ -197,7 +197,7 @@ export function buttonBusy(btn, running) {
 /** A file with angle brackets for the BrickLink XML buttons; the brick already means parts and sets. */
 export const XML_ICON_SVG = html`<svg class="icon-inline" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M10 12.5 8 14.5l2 2"/><path d="M14 12.5l2 2-2 2"/></svg>`;
 
-/** `currentColor`: the button's CSS decides the color, so one icon fits .delbtn and .bd. */
+/** `currentColor`: the button's CSS decides the color, so one icon fits .delbtn and .btn-danger. */
 export const TRASH_ICON_SVG = html`<svg class="icon-block" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
 
 /**

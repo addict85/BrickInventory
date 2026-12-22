@@ -76,7 +76,7 @@ test('browsers and apps in one list, another browser is signed out', async () =>
       'Safari · iPhone Browser',
       'Pixel 8 App Nicht gerätegebunden',
     ]);
-    assert.equal(rows(d)[0].querySelector('.btn.bd'), null, 'no sign-out button for this device');
+    assert.equal(rows(d)[0].querySelector('.btn.btn-danger'), null, 'no sign-out button for this device');
     rows(d)[1].querySelector('[data-click="revokeSession"]').click();
     assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
     d.getElementById('cd-confirm').click();

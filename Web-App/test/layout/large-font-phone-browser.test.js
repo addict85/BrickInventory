@@ -49,7 +49,7 @@ async function brick320(_t, a) {
       const r = s => document.querySelector(s).getBoundingClientRect();
       return { lines: Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)),
         rows: new Set([...document.querySelectorAll('#tab-gallery .collection-choice button')].map(k => Math.round(k.getBoundingClientRect().top))).size,
-        closed: r('#rb-hint .hint-close').top, button: r('#rb-hint .btn.bp').top, band: r('#rb-hint').height,
+        closed: r('#rb-hint .hint-close').top, button: r('#rb-hint .btn.btn-primary').top, band: r('#rb-hint').height,
         breit: document.documentElement.scrollWidth }; })()`);
     assert.equal(m.lines, 1, `aktiver Reiter bricht um: ${JSON.stringify(m)}`);
     assert.equal(m.rows, 1, `Sammlungswahl zweireihig: ${JSON.stringify(m)}`);

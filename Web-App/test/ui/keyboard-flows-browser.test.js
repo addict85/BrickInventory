@@ -149,7 +149,7 @@ test('main flows with the keyboard alone', { concurrency: 1, timeout: 300_000 },
     const { nodeId } = await b.tab('DOM.querySelector', { nodeId: root.nodeId, selector: '#csv-file' });
     await b.tab('DOM.setFileInputFiles', { nodeId, files: [file] });
     await until(`document.getElementById('csv-preview-modal').classList.contains('open')`, 'import preview', 200);
-    assert.equal(await b.evaluate(ACTIVE), 'button#csvp-cancel.btn.bs', 'the safe choice has the focus');
+    assert.equal(await b.evaluate(ACTIVE), 'button#csvp-cancel.btn.btn-secondary', 'the safe choice has the focus');
     assert.deepEqual(await orderInDialog(b, '#csv-preview-modal', 12), [], 'order inside the preview');
     await tabTo(b, '#csvp-start', 12);
     await press(b, 'Enter');

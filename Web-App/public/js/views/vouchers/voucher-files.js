@@ -1,9 +1,9 @@
 // What leaves the voucher list: a card's PDF, all cards as one PDF, number or PIN to the
 // clipboard, and the setting to remove emptied cards.
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { openPdfViewer } from '../../generic/pdfviewer.js';
 import { settingsSnapshot } from '../../core/state.js';
@@ -83,7 +83,7 @@ async function copyVoucher(id, field) {
     }
   }
   toast(
-    tRaw(worked ? (field === 'pin' ? 'vouchers.copied_pin' : 'vouchers.copied_number') : 'vouchers.copy_error'),
+    tText(worked ? (field === 'pin' ? 'vouchers.copied_pin' : 'vouchers.copied_number') : 'vouchers.copy_error'),
     worked ? 'success' : 'error',
   );
 }
@@ -95,7 +95,7 @@ async function copyVoucher(id, field) {
 async function exportVouchers() {
   const f = await pdfRelease('/v2/vouchers/export/pdf-grant');
   if (!f) return;
-  toast(tRaw('vouchers.export_running'), 'info');
+  toast(tText('vouchers.export_running'), 'info');
   try {
     const r = await apiRaw('GET', `/v2/vouchers/export/pdf?ticket=${encodeURIComponent(f.ticket)}`, {
       signal: f.deadline,
@@ -133,13 +133,13 @@ async function exportVouchers() {
     // "Was already right" is a kind of its own and no longer an open item.
     const open = findings.filter(b => b.kind === 'unveraendert' && b.reason);
     if (!open.length) {
-      toast(tRaw('vouchers.export_done', { n: findings.length }), 'success');
+      toast(tText('vouchers.export_done', { n: findings.length }), 'success');
     } else {
-      // tRaw: a toast is plain text, t() would show 9&#39;325.
+      // tText: a toast is plain text, t() would show 9&#39;325.
       toast(
-        tRaw('vouchers.export_done', { n: findings.length }) +
+        tText('vouchers.export_done', { n: findings.length }) +
           ' — ' +
-          tRaw('vouchers.export_open', { n: open.length }) +
+          tText('vouchers.export_open', { n: open.length }) +
           ': ' +
           open.map(b => b.number).join(', '),
         'info',
@@ -153,7 +153,7 @@ async function exportVouchers() {
 /** The account's switch: the server removes cards at 0.00 after a balance query (button or night).
  * The box follows the server: until it answers it still shows the old state. */
 async function saveRemoveEmpty() {
-  const box = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
+  const box = /** @type {HTMLInputElement | null} */ (byId('vouchers-remove-empty'));
   if (!box) return;
   const want = box.checked;
   box.checked = !want;
@@ -163,7 +163,7 @@ async function saveRemoveEmpty() {
     box.checked = want;
     if (settingsSnapshot) settingsSnapshot.remove_empty_vouchers = value;
   }
-  toast(d?.success ? tRaw('settings.saved') : d?.error || tRaw('settings.error'), d?.success ? 'success' : 'error');
+  toast(d?.success ? tText('settings.saved') : d?.error || tText('settings.error'), d?.success ? 'success' : 'error');
 }
 
 registerActions({ openVoucherPdf, copyVoucher, exportVouchers, saveRemoveEmpty });

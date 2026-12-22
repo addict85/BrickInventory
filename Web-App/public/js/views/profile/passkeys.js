@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, operatorNote, setHtml } from '../../generic/dom.js';
+import { ico, byId, operatorNote, setHtml } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { loggedInAccount } from '../../core/state.js';
@@ -86,7 +86,7 @@ async function getAssertion(purpose) {
       })
     );
   } catch {
-    toast(tRaw('pk.cancelled'), 'info');
+    toast(tText('pk.cancelled'), 'info');
     return null;
   }
   const r = /** @type {AuthenticatorAssertionResponse} */ (c.response);
@@ -113,8 +113,8 @@ async function passkeyLogin() {
   if (!answer) return;
   const d = await api('POST', '/v2/auth/passkey/login', { response: answer });
   if (!d?.success) {
-    G('lerr').textContent = d?.error || tRaw('settings.error');
-    G('lerr').hidden = false;
+    byId('lerr').textContent = d?.error || tText('settings.error');
+    byId('lerr').hidden = false;
     return;
   }
   if (cookieMissing(d)) return;
@@ -126,43 +126,43 @@ async function passkeyLogin() {
  * @param {{ cookie_missing?: boolean, user?: { is_admin?: boolean } }} d */
 function cookieMissing(d) {
   if (!d.cookie_missing) return false;
-  const h = G('login-hint');
-  setHtml(h, operatorNote(tRaw('auth.cookie_missing'), d.user?.is_admin ? tRaw('auth.cookie_missing_admin') : null));
+  const h = byId('login-hint');
+  setHtml(h, operatorNote(tText('auth.cookie_missing'), d.user?.is_admin ? tText('auth.cookie_missing_admin') : null));
   h.hidden = false;
   return true;
 }
 
 // ── Account ────────────────────────────────────────────────────────────────────
 
-const area = () => G('pk-surface');
+const area = () => byId('pk-surface');
 
 async function loadPasskeys() {
   const f = area();
   if (!f) return;
   const d = await api('GET', '/v2/auth/passkeys');
   if (!d?.success || !Array.isArray(d.passkeys)) {
-    setHtml(f, html`<div class="voucher-empty">${tRaw('settings.error')}</div>`);
+    setHtml(f, html`<div class="voucher-empty">${tText('settings.error')}</div>`);
     return;
   }
   // "Also remove all passkeys" on the password change only means something when there are some.
-  const revokeRow = G('pw-pk-row');
+  const revokeRow = byId('pw-pk-row');
   if (revokeRow) revokeRow.hidden = !d.passkeys.length;
   const list = d.passkeys.length
-    ? html`<div class="tw"><table class="dt" aria-label="${tRaw('pk.title')}"><thead><tr><th>${tRaw('pk.col.name')}</th><th>${tRaw('pk.col.created')}</th>
-        <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.passkeys.map(
+    ? html`<div class="tw"><table class="dt" aria-label="${tText('pk.title')}"><thead><tr><th>${tText('pk.col.name')}</th><th>${tText('pk.col.created')}</th>
+        <th>${tText('tokens.col.last_used')}</th><th>${tText('users.col.actions')}</th></tr></thead><tbody>${d.passkeys.map(
           p => html`<tr><td><strong>${p.name || '—'}</strong></td>
           <td>${fmtDate(p.created_at, 'datetime')}</td>
           <td>${p.last_used ? fmtDate(p.last_used, 'datetime') : '—'}</td>
-          <td><button class="btn bd btn-sm" data-click="deletePasskey"${genuine()} data-arg="${p.id}" data-arg2="${p.name || ''}" aria-label="${tRaw('common.delete')}">${ico('delete')}</button></td></tr>`,
+          <td><button class="btn btn-danger btn-sm" data-click="deletePasskey"${genuine()} data-arg="${p.id}" data-arg2="${p.name || ''}" aria-label="${tText('common.delete')}">${ico('delete')}</button></td></tr>`,
         )}</tbody></table></div>`
-    : html`<p class="hint-paragraph">${tRaw('pk.none')}</p>`;
+    : html`<p class="hint-paragraph">${tText('pk.none')}</p>`;
   const addForm = !d.available
-    ? html`<div class="text-small hint-warning">${operatorNote(tRaw('pk.without_domain'), loggedInAccount?.isAdmin ? tRaw('pk.without_domain_admin') : null)}</div>`
+    ? html`<div class="text-small hint-warning">${operatorNote(tText('pk.without_domain'), loggedInAccount?.isAdmin ? tText('pk.without_domain_admin') : null)}</div>`
     : !passkeysPossible()
-      ? html`<p class="text-small hint-warning">${tRaw('pk.browser')}</p>`
+      ? html`<p class="text-small hint-warning">${tText('pk.browser')}</p>`
       : html`<form class="sform space-top-075 max-420" data-submit="pk-new" novalidate>
-        <div class="fg"><label for="pk-name">${tRaw('pk.name')}</label><input type="text" id="pk-name" maxlength="60" /></div>
-        <div><button type="submit" class="btn bp btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tRaw('pk.add')}</button></div>
+        <div class="fg"><label for="pk-name">${tText('pk.name')}</label><input type="text" id="pk-name" maxlength="60" /></div>
+        <div><button type="submit" class="btn btn-primary btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tText('pk.add')}</button></div>
       </form>`;
   setHtml(f, html`${list}${passkeyOnlyRow(d)}${addForm}`);
 }
@@ -172,13 +172,13 @@ async function loadPasskeys() {
 function passkeyOnlyRow(d) {
   const resting = d.passkey_only && !d.passkey_only_active;
   return html`<div class="fg space-top-075">
-    <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pk-only" data-change="setPasskeyOnly"${genuine()}${d.passkey_only ? ' checked' : ''}${d.passkeys.length || d.passkey_only ? '' : ' disabled'} aria-describedby="pk-only-hint" /> <span>${tRaw('pk.only.label')}</span></label>
-    <p class="text-small hint-paragraph" id="pk-only-hint">${tRaw(resting ? 'pk.only.resting' : d.passkeys.length ? 'pk.only.hint' : 'pk.only.needs')}</p>
+    <label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pk-only" data-change="setPasskeyOnly"${genuine()}${d.passkey_only ? ' checked' : ''}${d.passkeys.length || d.passkey_only ? '' : ' disabled'} aria-describedby="pk-only-hint" /> <span>${tText('pk.only.label')}</span></label>
+    <p class="text-small hint-paragraph" id="pk-only-hint">${tText(resting ? 'pk.only.resting' : d.passkeys.length ? 'pk.only.hint' : 'pk.only.needs')}</p>
   </div>`;
 }
 
 async function setPasskeyOnly() {
-  const box = /** @type {HTMLInputElement | null} */ (G('pk-only'));
+  const box = /** @type {HTMLInputElement | null} */ (byId('pk-only'));
   if (!box) return;
   const enabled = box.checked;
   const d = await withStepUp(proof => api('PUT', '/v2/auth/passkey-only', { enabled, ...proof }));
@@ -187,7 +187,7 @@ async function setPasskeyOnly() {
     if (d) showError(d);
     return;
   }
-  toast(tRaw(enabled ? 'pk.only.on' : 'pk.only.off'), 'success');
+  toast(tText(enabled ? 'pk.only.on' : 'pk.only.off'), 'success');
   loadPasskeys();
 }
 
@@ -204,23 +204,23 @@ async function addPasskey() {
       /** @type {OptionsJson & { user: { id: string, name: string, displayName: string } }} */ (o.options),
     );
   } catch {
-    toast(tRaw('pk.cancelled'), 'info');
+    toast(tText('pk.cancelled'), 'info');
     return;
   }
-  const d = await api('POST', '/v2/auth/passkey/register', { response: answer, name: G('pk-name')?.value || '' });
+  const d = await api('POST', '/v2/auth/passkey/register', { response: answer, name: byId('pk-name')?.value || '' });
   if (!d?.success) {
     showError(d);
     return;
   }
-  toast(tRaw('pk.added'), 'success');
+  toast(tText('pk.added'), 'success');
   loadPasskeys();
 }
 
 /** @param {string} id @param {string} name */
 async function deletePasskey(id, name) {
-  const yes = await confirmDelete(tRaw('pk.delete_title'), tRaw('pk.delete_text', { name: name || '—' }), 'key', {
+  const yes = await confirmDelete(tText('pk.delete_title'), tText('pk.delete_text', { name: name || '—' }), 'key', {
     button: 'confirm.btn.remove',
-    kind: 'bd',
+    kind: 'btn-danger',
   });
   if (!yes) return;
   const d = await withStepUp(proof => api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`, proof));
@@ -229,13 +229,13 @@ async function deletePasskey(id, name) {
     showError(d);
     return;
   }
-  toast(tRaw('pk.deleted'), 'success');
+  toast(tText('pk.deleted'), 'success');
   loadPasskeys();
 }
 
 // The button on the login page only shows up where the browser can do passkeys.
 {
-  const k = G('btn-passkey');
+  const k = byId('btn-passkey');
   if (k) k.hidden = !passkeysPossible();
   if (passkeysPossible()) setPasskeyFetch(() => getAssertion('second_factor'));
 }

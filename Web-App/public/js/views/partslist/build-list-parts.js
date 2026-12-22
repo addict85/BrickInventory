@@ -2,7 +2,7 @@
 
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
 
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { counted } from '../../generic/format.js';
 import { esc } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
@@ -52,7 +52,7 @@ export async function plAddSetFigs(combined, setNumber) {
       part_number: f.fig_number,
       bl_part_number: f.fig_number,
       part_name: f.fig_name || f.fig_number,
-      color_name: tRaw('detail.minifigs'),
+      color_name: tText('detail.minifigs'),
       color_hex: 'f5a800',
       color_id: 0,
       quantity: figQty,
@@ -79,10 +79,10 @@ export function plSummary(errors, known, unknown) {
     (buildList.parts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0),
   );
   return (
-    `${tRaw('pl.summary_parts', { n: (buildList.parts || []).length, parts })} ${tRaw('pl.summary_sets', { n: known.length })}` +
-    (errors ? ` (${tRaw('monitor.errors_n', { n: errors })})` : '') +
+    `${tText('pl.summary_parts', { n: (buildList.parts || []).length, parts })} ${tText('pl.summary_sets', { n: known.length })}` +
+    (errors ? ` (${tText('monitor.errors_n', { n: errors })})` : '') +
     (unknown.length
-      ? ` · ${tRaw('pl.unknown_n', { n: unknown.length, numbers: unknown.map(s => s.set_number).join(', ') })}`
+      ? ` · ${tText('pl.unknown_n', { n: unknown.length, numbers: unknown.map(s => s.set_number).join(', ') })}`
       : '')
   );
 }

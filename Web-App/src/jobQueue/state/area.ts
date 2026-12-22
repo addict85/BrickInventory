@@ -1,5 +1,5 @@
 /** The run state facade: markers across processes, the start state, the schedule and the job process lock. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../../infra/area';
 import { access, type JobsContext, type JobsDependencies } from '../context';
 import * as process from './process';
@@ -9,7 +9,7 @@ import * as startState from './startState';
 export function createJobState(a: JobsDependencies, inspect?: Inspect<JobsContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: JobsContext) => ({
       ...bindAll(k, startState, ['reportStartState', 'currentStartState']),
       ...bindAll(k, schedule, ['scheduleChanged']),

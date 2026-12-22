@@ -1,7 +1,7 @@
 /** From an access arise quota, throttles and the clients that receive exactly these:
  * two sets of services in one process share neither keys nor intermediate states. */
 import { bindAll, bound, buildContext, type Inspect } from '../infra/area';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import * as brickset from './bricksetResubmission';
 import * as apiQuotaService from './apiQuota';
 import * as rateLimiter from './rateLimiter';
@@ -59,7 +59,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   };
   // Clients call outside and never belong in a transaction: their set stays
   // the same so that throttles and quota are not created anew per transaction.
-  return Object.assign(services, { over: (_db: Db) => services });
+  return Object.assign(services, { over: (_db: Database) => services });
 }
 
 export type ExternalSourcesServices = ReturnType<typeof createForeignSources>;

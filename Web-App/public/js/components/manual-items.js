@@ -3,12 +3,12 @@
 import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { colorName, partSearch } from '../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
-import { G, TRASH_ICON_SVG, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
+import { byId, TRASH_ICON_SVG, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
 import { fmtMoney } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { addLocationParam, addScopeParam } from './account-filter.js';
@@ -123,9 +123,9 @@ async function writeOnce(ref, method, body, showServerState) {
  * @param {((current: ManualPart | ManualMinifig) => unknown) | undefined} showServerState
  */
 async function overwriteAfterConflict(ref, method, current, showServerState) {
-  const choice = await chooseOne(tRaw('conflict.title'), tRaw('conflict.text'), 'conflict.continue', [
-    { value: 'reload', text: tRaw('conflict.reload') },
-    { value: 'overwrite', text: tRaw(method === 'DELETE' ? 'conflict.delete_anyway' : 'conflict.overwrite') },
+  const choice = await chooseOne(tText('conflict.title'), tText('conflict.text'), 'conflict.continue', [
+    { value: 'reload', text: tText('conflict.reload') },
+    { value: 'overwrite', text: tText(method === 'DELETE' ? 'conflict.delete_anyway' : 'conflict.overwrite') },
   ]);
   if (choice === 'overwrite') return true;
   if (choice === 'reload') {
@@ -140,7 +140,7 @@ export async function deleteManualFig(figNumber, owner, ref) {
   const entry = ref ?? { type: 'fig', id: figNumber, colorId: 0, owner };
   const d = await deleteRestorable({
     request: () => writeEntry(entry, 'DELETE', null),
-    message: tRaw('figs.deleted'),
+    message: tText('figs.deleted'),
     focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"] .tile-open`,
   });
   if (!d) return false;
@@ -158,7 +158,7 @@ export async function updateManualFig(figNumber, body, owner, ref, showServerSta
   const d = await writeEntry(entry, 'PUT', body, showServerState);
   if (d === null) return false;
   if (d.success) {
-    toast(tRaw('settings.saved'), 'success');
+    toast(tText('settings.saved'), 'success');
     emit('figsChanged');
     if (activeTab() === 'finance') emit('financesLoad');
   } else showError(d);
@@ -175,7 +175,7 @@ export async function deleteManualPart(partNumber, colorId, owner, ref) {
   const entry = ref ?? { type: 'part', id: partNumber, colorId, owner };
   const d = await deleteRestorable({
     request: () => writeEntry(entry, 'DELETE', null),
-    message: tRaw('parts.deleted'),
+    message: tText('parts.deleted'),
     focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"] .tile-open`,
   });
   if (!d) return false;
@@ -196,7 +196,7 @@ export async function updateManualPart(partNumber, colorId, body, owner, ref, sh
   const d = await writeEntry(entry, 'PUT', body, showServerState);
   if (d === null) return false;
   if (d.success) {
-    toast(tRaw('settings.saved'), 'success');
+    toast(tText('settings.saved'), 'success');
     emit('manualPartsChanged');
     if (activeTab() === 'finance') emit('financesLoad');
   } else showError(d);
@@ -219,7 +219,7 @@ export function priceOriginHint(state) {
  * @param {string} msg
  */
 export function csvImportStatus(elId, state, msg) {
-  const el = G(elId);
+  const el = byId(elId);
   if (!el) return;
   if (state === 'hide') {
     el.hidden = true;
@@ -242,7 +242,7 @@ export function manualQuery(view, searchId) {
   addScopeParam(p, view);
   // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
   addLocationParam(p, view);
-  const q = G(searchId)?.value?.trim();
+  const q = byId(searchId)?.value?.trim();
   if (q) p.set('search', view === 'parts' ? partSearch(q) : q);
   const s = p.toString();
   return s ? '?' + s : '';
@@ -261,7 +261,7 @@ function manualImageCell(p, isPart) {
  * order as on the tiles. @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {unknown} number */
 function manualDeleteButton(p, isPart, number) {
   const deleteClick = isPart ? 'deleteManualPartStop' : 'deleteManualFigStop';
-  const deleteTitle = tRaw(isPart ? 'parts.delete.title' : 'figs.delete');
+  const deleteTitle = tText(isPart ? 'parts.delete.title' : 'figs.delete');
   const deleteArgs = isPart
     ? html`data-arg="${number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
     : html`data-arg="${number}" data-arg2="${p.user_id || ''}"`;
@@ -285,7 +285,7 @@ function manualRow(p, isPart, kind) {
     <td>${rowsButton(
       { click: 'openManDetail', arg: kind, arg2: String(number), arg3: isPart ? Number(p.color_id) || 0 : 0 },
       html`<span class="item-number-small" title="${number}">${blNumber}</span>`,
-      tRaw('row.open', { name: name || number, nr: blNumber }),
+      tText('row.open', { name: name || number, nr: blNumber }),
     )}</td>
     <td class="max-200">${name || '—'}</td>
     ${isPart ? colorCell(p) : ''}
@@ -315,7 +315,7 @@ export function manualTable(items, kind) {
     ...(isGuest() ? [] : [t('detail.storage'), '']),
   ];
   const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
-  return html`<div class="tw"><table class="dt fs-2" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${h}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt fs-2" aria-label="${tText(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${h}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
 }
 
 /**
@@ -323,7 +323,7 @@ export function manualTable(items, kind) {
  * @param {string} id
  */
 export function tablesView(id) {
-  return G(id)?.value === 'table' && !phoneWidth();
+  return byId(id)?.value === 'table' && !phoneWidth();
 }
 
 /** The captured item whose detail dialog is open (its card's owner included); null when closed. */
@@ -337,7 +337,7 @@ subscribe('itemDialogTakenOver', () => {
 });
 
 export function closeManDetail() {
-  G('man-detail-modal').classList.remove('open');
+  byId('man-detail-modal').classList.remove('open');
   manualItem.current = null;
 }
 
@@ -385,7 +385,7 @@ function deleteManualPartStop(partNumber, colorId, owner, ev) {
  * @param {string} value
  */
 function chooseView(id, value) {
-  const field = G(id);
+  const field = byId(id);
   if (!field || field.value === value) return;
   field.value = value;
   queryAll(`[data-click="chooseView"][data-arg="${id}"]`).forEach(b => {

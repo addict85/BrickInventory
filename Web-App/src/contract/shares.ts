@@ -2,7 +2,7 @@
  * The guest's are `access: 'guest'`: open at the entrance, their guard checks the guest session. */
 import { z } from 'zod';
 import { LANGUAGES } from '../infra/errorTexts';
-import { CALLERS, time, whole, added, query, Q, PAGE, WITHOUT_BODY, stepUpProof } from './base';
+import { CALLERS, time, whole, added, query, queryField, PAGE, WITHOUT_BODY, stepUpProof } from './base';
 import type { Route } from './base';
 import {
   GuestFinanceOverviewResponse,
@@ -143,22 +143,36 @@ export const ShareHandoff = z.looseObject({ success: z.literal(true), handoff: z
 export const ShareHandoffRedeemed = z.looseObject({ success: z.literal(true), token: z.string() });
 export const GuestShareResponse = z.looseObject({ success: z.literal(true), share: GuestShare });
 
-const GUEST_LIST = query({ search: Q.text(), ...PAGE });
+const GUEST_LIST = query({ search: queryField.text(), ...PAGE });
 /** The owner's sorts; by price and by purchase date only where the share shows purchase prices. */
-const GUEST_SET_LIST = query({ search: Q.text(), theme: Q.text(), sort: Q.text(40), ...PAGE });
-const GUEST_PARTS_LIST = query({
-  search: Q.text(),
-  color: Q.text(64),
-  category: Q.text(),
-  spare: z.enum(['0', '1', '']),
-  order: z.enum(['color', 'name', 'quantity', 'category']),
-  exclude_manual: Q.toggle,
-  with_sets: Q.toggle,
+const GUEST_SET_LIST = query({
+  search: queryField.text(),
+  theme: queryField.text(),
+  sort: queryField.text(40),
   ...PAGE,
 });
-const GUEST_MINIFIG_LIST = query({ search: Q.text(), source: z.enum(['set', 'manual', '']), ...PAGE });
-const GUEST_WANTED_LIST = query({ search: Q.text(), condition: z.enum(['N', 'U', '']), sort: Q.text(40), ...PAGE });
-const GUEST_VALUATION_LIST = query({ search: Q.text(), sort: z.enum(['name', 'value', 'pnl', 'purchase']), ...PAGE });
+const GUEST_PARTS_LIST = query({
+  search: queryField.text(),
+  color: queryField.text(64),
+  category: queryField.text(),
+  spare: z.enum(['0', '1', '']),
+  order: z.enum(['color', 'name', 'quantity', 'category']),
+  exclude_manual: queryField.toggle,
+  with_sets: queryField.toggle,
+  ...PAGE,
+});
+const GUEST_MINIFIG_LIST = query({ search: queryField.text(), source: z.enum(['set', 'manual', '']), ...PAGE });
+const GUEST_WANTED_LIST = query({
+  search: queryField.text(),
+  condition: z.enum(['N', 'U', '']),
+  sort: queryField.text(40),
+  ...PAGE,
+});
+const GUEST_VALUATION_LIST = query({
+  search: queryField.text(),
+  sort: z.enum(['name', 'value', 'pnl', 'purchase']),
+  ...PAGE,
+});
 
 export const routes = {
   'GET /api/v2/shares': { access: 'login', small: true, response: SharesResponse },
@@ -264,6 +278,6 @@ export const routes = {
     access: 'guest',
     small: true,
     response: GuestFinanceOverviewResponse,
-    query: query({ period: Q.text(20) }),
+    query: query({ period: queryField.text(20) }),
   },
 } satisfies Record<string, Route>;

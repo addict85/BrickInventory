@@ -3,10 +3,10 @@
 import { genuine, registerActions } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
-import { languageLocale, t, tRaw } from '../../i18n.js';
+import { languageLocale, t, tText } from '../../i18n.js';
 import { kindName, statusName } from './job-names.js';
 import { viewState } from '../core/view-state.js';
 import { textFromParts } from './text-parts.js';
@@ -19,12 +19,12 @@ import { confirmDelete } from '../generic/confirm-prompt.js';
 function errorShort(text) {
   const s = String(text || '');
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|fetch failed|network|socket hang up/i.test(s))
-    return tRaw('monitor.err.net');
-  if (/timed? ?out|ETIMEDOUT|Zeitüberschreitung/i.test(s)) return tRaw('monitor.err.timeout');
-  if (/\b429\b|rate.?limit|too many/i.test(s)) return tRaw('monitor.err.limit');
-  if (/\b40[13]\b|unauthori[sz]ed|forbidden|api.?key|schlüssel/i.test(s)) return tRaw('monitor.err.auth');
-  if (/\b404\b|not found/i.test(s)) return tRaw('monitor.err.missing');
-  return tRaw('monitor.err.other');
+    return tText('monitor.err.net');
+  if (/timed? ?out|ETIMEDOUT|Zeitüberschreitung/i.test(s)) return tText('monitor.err.timeout');
+  if (/\b429\b|rate.?limit|too many/i.test(s)) return tText('monitor.err.limit');
+  if (/\b40[13]\b|unauthori[sz]ed|forbidden|api.?key|schlüssel/i.test(s)) return tText('monitor.err.auth');
+  if (/\b404\b|not found/i.test(s)) return tText('monitor.err.missing');
+  return tText('monitor.err.other');
 }
 
 /** @param {unknown} text */
@@ -34,20 +34,20 @@ function errorBox(text) {
 
 // Seven identical "start now" are indistinguishable for screen readers: the name names the kind too.
 const button = (/** @type {string} */ action, /** @type {string} */ arg, /** @type {string} */ text, purpose = '') =>
-  html`<button class="btn bs btn-sm" type="button" data-click="${action}"${genuine()} data-arg="${arg}"${purpose ? html` aria-label="${text}: ${purpose}"` : ''}>${text}</button>`;
+  html`<button class="btn btn-secondary btn-sm" type="button" data-click="${action}"${genuine()} data-arg="${arg}"${purpose ? html` aria-label="${text}: ${purpose}"` : ''}>${text}</button>`;
 /** Only when one kind has several open jobs: which one is the regular run, which one a retry.
  * @param {QueueJob} a @param {Set<string>} multiple */
 function jobRole(a, multiple) {
   const open = a.status === 'pending' || a.status === 'running';
   if (!open || !multiple.has(a.type)) return '';
-  if (a.scheduled) return tRaw('monitor.jobs.regular');
-  return a.attempts > 1 || a.error_message ? tRaw('monitor.jobs.retry') : '';
+  if (a.scheduled) return tText('monitor.jobs.regular');
+  return a.attempts > 1 || a.error_message ? tText('monitor.jobs.retry') : '';
 }
 
 /** @param {QueueJob} a @param {boolean} waiting @param {string} time */
 function jobWhen(a, waiting, time) {
-  if (waiting) return tRaw('monitor.jobs.waiting_bis', { time });
-  if (a.status === 'pending') return tRaw(a.scheduled ? 'monitor.jobs.scheduled' : 'monitor.jobs.due', { time });
+  if (waiting) return tText('monitor.jobs.waiting_bis', { time });
+  if (a.status === 'pending') return tText(a.scheduled ? 'monitor.jobs.scheduled' : 'monitor.jobs.due', { time });
   return a.status === 'running' ? time : '';
 }
 
@@ -66,7 +66,7 @@ function jobHint(a, waiting) {
       waiting && a.error_message ? html`<span class="mon-quiet">${a.error_message}</span>` : '',
       !waiting && shownError ? errorBox(a.error_message) : '',
       a.attempts > 1 && !waiting
-        ? html`<span class="mon-quiet">${tRaw('monitor.jobs.attempt', { n: a.attempts, max: a.max_attempts })}</span>`
+        ? html`<span class="mon-quiet">${tText('monitor.jobs.attempt', { n: a.attempts, max: a.max_attempts })}</span>`
         : '',
       status ? html`<span class="mon-quiet">${status}</span>` : '',
     ],
@@ -84,10 +84,10 @@ const jobRow = (a, multiple) => {
   const when = jobWhen(a, waiting, time);
   const hint = jobHint(a, waiting);
   const action =
-    a.status === 'pending' || a.status === 'running' ? button('cancelJob', a.id, tRaw('monitor.jobs.cancel')) : '';
+    a.status === 'pending' || a.status === 'running' ? button('cancelJob', a.id, tText('monitor.jobs.cancel')) : '';
   return html`<tr>
     <td><strong>${kindName(a.type)}</strong>${a.set_number ? html` <span class="mon-quiet">${a.set_number}</span>` : ''}${role ? html` <span class="mon-role">${role}</span>` : ''}</td>
-    <td><span class="mon-state mon-${waiting ? 'waiting' : a.status}">${waiting ? tRaw('monitor.jobs.waiting') : statusName(a.status)}</span></td>
+    <td><span class="mon-state mon-${waiting ? 'waiting' : a.status}">${waiting ? tText('monitor.jobs.waiting') : statusName(a.status)}</span></td>
     <td>${when}</td>
     <td>${hint}</td>
     <td><div class="mon-buttons">${action}</div></td>
@@ -137,16 +137,16 @@ const digit = (/** @type {number | undefined} */ n, cls = '') =>
 /** @param {string[]} kinds @param {Record<string, Record<string, number>>} number
  * @param {Record<string, number>} afterError @param {Record<string, string>} next */
 function jobKindsTable(kinds, number, afterError, next) {
-  return html`<div class="tw"><table class="dt mon-table mon-kinds" aria-label="${tRaw('table.job_kinds')}">
-      <thead><tr><th>${tRaw('monitor.col.kind')}</th><th class="number">${tRaw('monitor.col.open')}</th><th class="number">${tRaw('monitor.col.running')}</th><th class="number">${tRaw('monitor.col.error')}</th><th>${tRaw('monitor.col.next')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
+  return html`<div class="tw"><table class="dt mon-table mon-kinds" aria-label="${tText('table.job_kinds')}">
+      <thead><tr><th>${tText('monitor.col.kind')}</th><th class="number">${tText('monitor.col.open')}</th><th class="number">${tText('monitor.col.running')}</th><th class="number">${tText('monitor.col.error')}</th><th>${tText('monitor.col.next')}</th><th>${tText('monitor.col.actions')}</th></tr></thead>
       <tbody>${kinds.map(
         kind => html`<tr>
         <td>${kindName(kind)}</td>
-        <td class="number">${digit(Math.max(0, (number[kind].pending || 0) - (number[kind].planned || 0)))}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
+        <td class="number">${digit(Math.max(0, (number[kind].pending || 0) - (number[kind].planned || 0)))}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tText('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
         <td class="number">${digit(number[kind].running, 'mon-running')}</td>
         <td class="number">${digit(number[kind].error, 'mon-error')}</td>
         <td>${next[kind] ? fmtDate(next[kind], 'when') : ''}</td>
-        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${jobListState.clearable[kind] ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
+        <td><div class="mon-buttons">${button('runJobKindNow', kind, tText('monitor.jobs.now'), kindName(kind))}${jobListState.clearable[kind] ? button('emptyJobKind', kind, tText('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
       </tr>`,
       )}</tbody></table></div>`;
 }
@@ -154,7 +154,7 @@ function jobKindsTable(kinds, number, afterError, next) {
 /** The card "background jobs": per kind the numbers with "now" and "clear", below the individual
  * running, waiting and failed jobs (GET /api/v2/admin/jobs). */
 export async function showJobs() {
-  const el = G('jobs-card');
+  const el = byId('jobs-card');
   if (!el) return;
   // With the failed ones: the kinds table counts them, so the list must show their error.
   const d = await api('GET', '/v2/admin/job-queue?status=pending,running,error');
@@ -181,21 +181,21 @@ export async function showJobs() {
   setHtml(
     el,
     html`
-    <h2 class="mon-title" id="mon-t-jobs" tabindex="-1">${ico('list')}<span>${tRaw('monitor.jobs.title')}</span></h2>
-    <p class="mon-hint">${tRaw('monitor.jobs.hint')}</p>
-    ${d.job_process.running ? '' : html`<p class="mon-warning">${ico('warning')} ${tRaw('monitor.jobs.no_process')}</p>`}
+    <h2 class="mon-title" id="mon-t-jobs" tabindex="-1">${ico('list')}<span>${tText('monitor.jobs.title')}</span></h2>
+    <p class="mon-hint">${tText('monitor.jobs.hint')}</p>
+    ${d.job_process.running ? '' : html`<p class="mon-warning">${ico('warning')} ${tText('monitor.jobs.no_process')}</p>`}
     ${d.pauses.map(p => html`<p class="mon-quiet">${ico('pause')} ${pause(p)}</p>`)}
-    ${d.image_demand ? html`<p class="mon-quiet">${tRaw('monitor.jobs.bildbedarf', { n: d.image_demand })}</p>` : ''}
+    ${d.image_demand ? html`<p class="mon-quiet">${tText('monitor.jobs.bildbedarf', { n: d.image_demand })}</p>` : ''}
     ${kinds.length ? jobKindsTable(kinds, number, afterError, next) : ''}
     ${
       d.jobs.length
         ? html`<details class="mon-single"${openSingle() ? ' open' : ''}>
-      <summary class="mon-subtitle">${tRaw('monitor.jobs.single')} <span class="mon-quiet">(${d.jobs.length})</span></summary>
+      <summary class="mon-subtitle">${tText('monitor.jobs.single')} <span class="mon-quiet">(${d.jobs.length})</span></summary>
       <div class="tw"><table class="dt mon-table" aria-labelledby="mon-t-jobs">
-      <thead><tr><th>${tRaw('monitor.col.job')}</th><th>${tRaw('monitor.col.state')}</th><th>${tRaw('monitor.col.time')}</th><th>${tRaw('monitor.col.hint')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
+      <thead><tr><th>${tText('monitor.col.job')}</th><th>${tText('monitor.col.state')}</th><th>${tText('monitor.col.time')}</th><th>${tText('monitor.col.hint')}</th><th>${tText('monitor.col.actions')}</th></tr></thead>
       <tbody>${d.jobs.slice(0, 40).map(a => jobRow(a, multiple))}</tbody></table></div>
-      ${more > 0 ? html`<p class="mon-quiet">${tRaw('monitor.jobs.more', { n: more })}</p>` : ''}</details>`
-        : html`<h3 class="mon-subtitle">${tRaw('monitor.jobs.single')}</h3><p class="mon-quiet">${tRaw('monitor.jobs.empty')}</p>`
+      ${more > 0 ? html`<p class="mon-quiet">${tText('monitor.jobs.more', { n: more })}</p>` : ''}</details>`
+        : html`<h3 class="mon-subtitle">${tText('monitor.jobs.single')}</h3><p class="mon-quiet">${tText('monitor.jobs.empty')}</p>`
     }`,
   );
 }
@@ -235,14 +235,14 @@ async function runJobKindNow(kind) {
 async function emptyJobKind(kind) {
   const n = jobListState.clearable[kind] ?? 0;
   const yes = await confirmDelete(
-    tRaw('monitor.jobs.clear_title', { kind: kindName(kind) }),
-    tRaw('monitor.jobs.clear_text', { n, kind: kindName(kind) }),
+    tText('monitor.jobs.clear_title', { kind: kindName(kind) }),
+    tText('monitor.jobs.clear_text', { n, kind: kindName(kind) }),
     'delete',
     { button: 'confirm.btn.empty' },
   );
   if (!yes) return;
   const d = await api('DELETE', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}`);
-  if (d?.success) toast(tRaw('monitor.jobs.emptied', { n: d.removed }), 'success');
+  if (d?.success) toast(tText('monitor.jobs.emptied', { n: d.removed }), 'success');
   else showError(d);
   await showJobs();
 }

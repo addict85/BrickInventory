@@ -2,9 +2,9 @@
 // condition, household members, open price alerts) and applies the address.
 import { stored } from '../core/storage.js';
 import { emit } from '../core/events.js';
-import { LANG, applyLang, setLangValue, tRaw } from '../../i18n.js';
+import { LANG, applyLang, setLangValue, tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
-import { G, queryAll } from '../generic/dom.js';
+import { byId, queryAll } from '../generic/dom.js';
 import { applyTheme, initDefaultCondition, showUsernames, showRbHint, _updateLangSelect } from './account.js';
 import { loggedInAccount } from '../core/state.js';
 import { setSettingsSnapshot, setAccountCurrency } from '../core/state-store.js';
@@ -25,7 +25,7 @@ function showApp() {
     importBarCheckOnLoad();
   }, 1000);
   parkLoginScreen();
-  G('app').hidden = false;
+  byId('app').hidden = false;
   // The wizard is for a fresh installation and only for administrators; others never load it.
   // Its part (markup and code) loads only while the setup is open, not on every administrator's login.
   if (loggedInAccount?.isAdmin)
@@ -63,18 +63,18 @@ function showApp() {
   });
   // The server administration, like monitoring, only for admins: for everyone else it would be empty.
   if (loggedInAccount?.isAdmin) {
-    const ns = G('ntab-settings');
+    const ns = byId('ntab-settings');
     if (ns) ns.hidden = false;
   }
   if (loggedInAccount?.isAdmin) {
     queryAll('.admin-only').forEach(el => {
       el.hidden = false;
     });
-    const nm = G('ntab-monitor');
+    const nm = byId('ntab-monitor');
     if (nm) {
       nm.hidden = false;
       const lbl = nm.querySelector('.tab-label');
-      if (lbl) lbl.textContent = tRaw('nav.monitoring');
+      if (lbl) lbl.textContent = tText('nav.monitoring');
     }
   }
   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
@@ -95,6 +95,6 @@ function showApp() {
 }
 
 /** The address may have opened another view; then the collection loads only when someone opens it. */
-const collectionShown = () => !!G('tab-gallery')?.classList.contains('active');
+const collectionShown = () => !!byId('tab-gallery')?.classList.contains('active');
 
 registerTarget({ showApp });

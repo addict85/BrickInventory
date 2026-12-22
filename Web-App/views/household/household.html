@@ -20,7 +20,7 @@
       <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
         Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → «Einladung annehmen» eingeben. Der Code gilt 24 Stunden und nur einmal.
       </div>
-      <button class="btn bp top-aligned" data-click="createHouseholdInvite">
+      <button class="btn btn-primary top-aligned" data-click="createHouseholdInvite">
         <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
       </button>
       <div class="space-top-075" id="household-invite-out" hidden>
@@ -28,7 +28,7 @@
           <label for="household-invite-code" data-i18n="household.invite_code">Einladungscode</label>
           <input class="mono-2 cursor-pointer" type="text" id="household-invite-code" readonly data-click="copyHouseholdInvite" />
         </div>
-        <button type="button" class="btn bs" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
+        <button type="button" class="btn btn-secondary" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
       </div>
     </div>
 
@@ -43,7 +43,7 @@
         <input class="mono-2" type="text" id="household-redeem-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" />
       </div>
       <div class="account-footer">
-        <button class="btn bp" data-click="redeemHouseholdInvite">
+        <button class="btn btn-primary" data-click="redeemHouseholdInvite">
           <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Einladung annehmen</span>
         </button>
       </div>

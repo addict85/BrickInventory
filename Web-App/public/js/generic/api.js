@@ -1,5 +1,5 @@
 import { tabStored } from '../core/storage.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { emit } from '../core/events.js';
 import { rememberSessionEnd } from './messages.js';
 import { apiRaw } from './api-raw.js';
@@ -32,7 +32,7 @@ function failedBody(data, status) {
     ...data,
     success: false,
     status,
-    error: String(data.error || tRaw('api.server_error', { status })),
+    error: String(data.error || tText('api.server_error', { status })),
     ...(data.error ? {} : { errorCode: status }),
   };
 }
@@ -40,8 +40,8 @@ function failedBody(data, status) {
 /** A proxy's error page or an empty body: only the status is known, and it goes behind "Details".
  * @param {boolean} ok @param {number} status */
 function notJson(ok, status) {
-  if (ok) return { success: false, status, error: tRaw('api.unexpected') };
-  return { success: false, status, error: tRaw('api.server_error', { status }), errorCode: status };
+  if (ok) return { success: false, status, error: tText('api.unexpected') };
+  return { success: false, status, error: tText('api.server_error', { status }), errorCode: status };
 }
 
 /** What the session reacts to: an ended session, a password change or a second factor that is due.
@@ -79,7 +79,7 @@ export async function api(method, path, body, o = {}) {
   } catch (_) {
     const alt = method === 'GET' ? offCache(path) : null;
     if (alt) return { ...alt, offCache: true };
-    return { success: false, error: tRaw('api.unreachable'), networkError: true, status: 0 };
+    return { success: false, error: tText('api.unreachable'), networkError: true, status: 0 };
   }
   /** @type {Record<string, unknown> | null} */
   let data = null;
@@ -143,8 +143,8 @@ export function errorMessage(e) {
     /^(?:failed to fetch|networkerror\b|load failed$|network request failed$)/i.test(text) ||
     (typeof navigator !== 'undefined' && navigator.onLine === false)
   )
-    return tRaw('api.unreachable');
-  return text || tRaw('common.unknown_error');
+    return tText('api.unreachable');
+  return text || tText('common.unknown_error');
 }
 
 // Offline, lists show this tab's last state instead of an error; sessionStorage ends with the tab or logout.

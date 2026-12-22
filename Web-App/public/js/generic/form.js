@@ -1,5 +1,5 @@
-import { tRaw, locale } from '../../i18n.js';
-import { G } from './dom.js';
+import { tText, locale } from '../../i18n.js';
+import { byId } from './dom.js';
 import { toast } from './messages.js';
 import { readAmount, amountExample, todayIso, browserWritesDateHowApp, fmtDate } from './format.js';
 import { PASSWORD_MIN_CHARS } from '../../password-rule.js';
@@ -19,7 +19,7 @@ function passwordToShort(p) {
 
 /** The matching message — the same in five places. */
 function passwordToShortText() {
-  return tRaw('settings.password.too_short', { n: PASSWORD_MIN_CHARS });
+  return tText('settings.password.too_short', { n: PASSWORD_MIN_CHARS });
 }
 
 /** The same limit as PASSWORD_MAX_CHARS in the server (src/account/credentials/passwordRule.ts). */
@@ -32,7 +32,7 @@ const PASSWORD_MAX_CHARS = 1024;
  */
 export function passwordRuleText(p) {
   if (passwordToShort(p)) return passwordToShortText();
-  if (String(p).length > PASSWORD_MAX_CHARS) return tRaw('settings.password.too_long', { n: PASSWORD_MAX_CHARS });
+  if (String(p).length > PASSWORD_MAX_CHARS) return tText('settings.password.too_long', { n: PASSWORD_MAX_CHARS });
   return null;
 }
 
@@ -54,7 +54,7 @@ const REQUIRED = 'input[required], select[required], textarea[required], [aria-r
 function requiredNow(f) {
   if (!f.id || f.disabled || f.closest('[hidden], [inert]')) return false;
   const waiver = f.getAttribute('data-required-unless-file');
-  const file = waiver ? /** @type {HTMLInputElement | null} */ (G(waiver)) : null;
+  const file = waiver ? /** @type {HTMLInputElement | null} */ (byId(waiver)) : null;
   return !file?.files?.length;
 }
 
@@ -62,7 +62,7 @@ function requiredNow(f) {
 const emptyField = f => !String(f.value ?? '').trim();
 
 /** The field's own message (data-required-message names its key), else the common one. @param {Element} f */
-const requiredText = f => tRaw(f.getAttribute('data-required-message') || 'form.required');
+const requiredText = f => tText(f.getAttribute('data-required-message') || 'form.required');
 
 /**
  * Checks every required field below `root`: each empty one gets its message at the field, the first one the
@@ -122,7 +122,7 @@ if (typeof window !== 'undefined') {
 export function responseError(d, fields, fallback) {
   const a = /** @type {{ code?: string, error?: string | null }} */ (d ?? {});
   const id = a.code ? fields[a.code] : null;
-  if (id && G(id)) fieldError(id, a.error || fallback);
+  if (id && byId(id)) fieldError(id, a.error || fallback);
   else toast(a.error || fallback, 'error');
 }
 
@@ -132,13 +132,13 @@ export function responseError(d, fields, fallback) {
  * @param {string} value
  */
 export function setNumberFieldValid(id, value) {
-  const v = value ?? (G(id)?.value || '').trim();
+  const v = value ?? (byId(id)?.value || '').trim();
   if (!v) {
-    fieldError(id, tRaw('common.enter_set_number'));
+    fieldError(id, tText('common.enter_set_number'));
     return false;
   }
   if (!isSetNumber(v)) {
-    fieldError(id, tRaw('gallery.add.number_invalid', { num: v }));
+    fieldError(id, tText('gallery.add.number_invalid', { num: v }));
     return false;
   }
   fieldError(id, '');
@@ -155,13 +155,13 @@ const QUANTITY_MAX = 10_000;
  * @returns {{ ok: boolean, value: number }}
  */
 export function quantityFromField(id) {
-  const raw = (G(id)?.value ?? '').trim();
+  const raw = (byId(id)?.value ?? '').trim();
   const value = /^\d+$/.test(raw) ? Number(raw) : NaN;
   if (!(value >= 1 && value <= QUANTITY_MAX)) {
-    fieldError(id, tRaw('common.qty_invalid', { max: QUANTITY_MAX.toLocaleString(locale()) }));
+    fieldError(id, tText('common.qty_invalid', { max: QUANTITY_MAX.toLocaleString(locale()) }));
     return { ok: false, value: 1 };
   }
-  if (G(id + '-error')) fieldError(id, '');
+  if (byId(id + '-error')) fieldError(id, '');
   return { ok: true, value };
 }
 
@@ -172,15 +172,15 @@ export function quantityFromField(id) {
  * @returns {boolean}
  */
 export function purchaseDateValid(id) {
-  const field = /** @type {HTMLInputElement | null} */ (G(id));
+  const field = /** @type {HTMLInputElement | null} */ (byId(id));
   if (!field) return true;
   const today = todayIso();
   field.max = today;
   if (field.value && field.value > today) {
-    fieldError(id, tRaw('common.date_future'));
+    fieldError(id, tText('common.date_future'));
     return false;
   }
-  if (G(id + '-error')) fieldError(id, '');
+  if (byId(id + '-error')) fieldError(id, '');
   return true;
 }
 
@@ -191,7 +191,7 @@ export function purchaseDateValid(id) {
  * @returns {{ ok: boolean, value: number|null }}
  */
 export function amountFromField(field, negative = 'common.amount_negative') {
-  const el = typeof field === 'string' ? G(field) : field;
+  const el = typeof field === 'string' ? byId(field) : field;
   if (!el) return { ok: true, value: null };
   const raw = el.value.trim();
   const value = readAmount(raw);
@@ -199,16 +199,16 @@ export function amountFromField(field, negative = 'common.amount_negative') {
     // "-5" is readable, just not allowed: "is not an amount" was misleading there.
     const minus = /^[-−]/.test(raw) && Number.isFinite(readAmount(raw.slice(1)));
     const message = minus
-      ? tRaw(negative)
-      : tRaw('common.amount_invalid', {
+      ? tText(negative)
+      : tText('common.amount_invalid', {
           value: raw,
-          example: tRaw('common.amount_example', { a: amountExample(149.95), b: amountExample(1299) }),
+          example: tText('common.amount_example', { a: amountExample(149.95), b: amountExample(1299) }),
         });
     if (el.id) fieldError(el.id, message);
     else toast(message, 'error');
     return { ok: false, value: null };
   }
-  if (el.id && G(el.id + '-error')) fieldError(el.id, '');
+  if (el.id && byId(el.id + '-error')) fieldError(el.id, '');
   return { ok: true, value };
 }
 
@@ -226,7 +226,7 @@ export function formError(box, text, fields = []) {
   box.parentElement?.querySelectorAll('[aria-invalid="true"]').forEach(f => {
     fieldValid(f, box.id);
   });
-  const targets = /** @type {HTMLElement[]} */ (fields.map(id => G(id)).filter(Boolean));
+  const targets = /** @type {HTMLElement[]} */ (fields.map(id => byId(id)).filter(Boolean));
   for (const f of targets) {
     f.setAttribute('aria-invalid', 'true');
     const ids = new Set((f.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
@@ -269,7 +269,7 @@ if (typeof document !== 'undefined')
     }
     const n = f.value.length;
     hint.hidden = n < max - 10;
-    hint.textContent = n >= max ? tRaw('form.char_limit', { n, max }) : tRaw('form.char', { n, max });
+    hint.textContent = n >= max ? tText('form.char_limit', { n, max }) : tText('form.char', { n, max });
   });
 
 /**
@@ -305,7 +305,7 @@ if (typeof document !== 'undefined')
  * @param {string} id
  */
 export function toggleSecret(id) {
-  const field = /** @type {HTMLInputElement | null} */ (G(id));
+  const field = /** @type {HTMLInputElement | null} */ (byId(id));
   const btn = document.querySelector(`[data-click="toggleSecret"][data-arg="${id}"]`);
   if (!field || !btn) return;
   const reveal = field.type === 'password';

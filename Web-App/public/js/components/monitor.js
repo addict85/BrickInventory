@@ -2,11 +2,11 @@
 import { registerActions } from '../core/registry.js';
 import { asHtml, html } from '../core/escaping.js';
 import { api, apiData } from '../generic/api.js';
-import { ico, G, setHtml, ifVisible } from '../generic/dom.js';
+import { ico, byId, setHtml, ifVisible } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { reportAtField, toast, showError } from '../generic/messages.js';
 import { fieldError } from '../generic/form.js';
-import { LANG, locale, t, tRaw } from '../../i18n.js';
+import { LANG, locale, t, tText } from '../../i18n.js';
 import { showJobs } from './job-list.js';
 import { viewState } from '../core/view-state.js';
 import { textFromParts } from './text-parts.js';
@@ -28,13 +28,13 @@ const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found'
 
 /** @param {'info' | 'warn' | 'error'} level @param {string} char @param {boolean} on */
 function levelsButton(level, char, on) {
-  return html`<button type="button" class="lvbtn ${level}-btn${on ? ' active' : ''}" id="btn-${level}" data-click="toggleLevel" data-arg="${level}" aria-pressed="${String(on)}"><span aria-hidden="true">${char}</span> ${tRaw(`log.level.${level}`)}</button>`;
+  return html`<button type="button" class="lvbtn ${level}-btn${on ? ' active' : ''}" id="btn-${level}" data-click="toggleLevel" data-arg="${level}" aria-pressed="${String(on)}"><span aria-hidden="true">${char}</span> ${tText(`log.level.${level}`)}</button>`;
 }
 
 function openLogViewer() {
   const win = window.open('', '_blank', 'width=1200,height=750,resizable=yes,scrollbars=yes');
   if (!win) {
-    toast(tRaw('popup.blocked'), 'error');
+    toast(tText('popup.blocked'), 'error');
     return;
   }
   const base = window.location.origin;
@@ -51,10 +51,10 @@ function openLogViewer() {
   const design = root.getAttribute('data-theme') || '';
   const dark = root.hasAttribute('data-dark') || design === 'werkbank';
   const version = window.__APP_VERSION || Date.now();
-  const texts = JSON.stringify(Object.fromEntries(WINDOW_TEXTS.map(k => [k, tRaw(k)])));
-  const head = html`<head><meta charset="UTF-8"><title>${tRaw('log.title')}</title><link rel="stylesheet" href="/tokens.css?v=${version}"><link rel="stylesheet" href="/logviewer.css?v=${version}"></head>`;
-  const toolbar = html`<div class="toolbar"><label class="vh" for="period">${tRaw('log.period')}</label><select id="period" data-change="loadLogs">${spans}</select><span class="sep">|</span>${levelsButton('info', '\u2139', false)}${levelsButton('warn', '\u26A0', true)}${levelsButton('error', '\u2716', true)}<span class="sep">|</span><input id="search" type="search" aria-label="${tRaw('log.search')}" placeholder="${tRaw('log.search')}" data-input="renderLogs"><span class="sep">|</span><button type="button" data-click="loadLogs">${tRaw('log.reload')}</button><button type="button" data-click="toggleAuto" id="btn-auto" aria-pressed="false">${tRaw('log.auto')}</button><span id="status" role="status">\u2013</span></div>`;
-  const markup = html`<!DOCTYPE html><html lang="${LANG}"${design ? html` data-theme="${design}"` : ''}${dark ? html` data-dark=""` : ''}>${head}<body data-base="${base}" data-i18n="${texts}"><header><h1>${tRaw('log.title')}</h1>${toolbar}</header><main id="log-wrap" tabindex="0" aria-label="${tRaw('log.title')}"></main><script src="/js/logviewer.js?v=${version}"></script></body></html>`;
+  const texts = JSON.stringify(Object.fromEntries(WINDOW_TEXTS.map(k => [k, tText(k)])));
+  const head = html`<head><meta charset="UTF-8"><title>${tText('log.title')}</title><link rel="stylesheet" href="/tokens.css?v=${version}"><link rel="stylesheet" href="/logviewer.css?v=${version}"></head>`;
+  const toolbar = html`<div class="toolbar"><label class="vh" for="period">${tText('log.period')}</label><select id="period" data-change="loadLogs">${spans}</select><span class="sep">|</span>${levelsButton('info', '\u2139', false)}${levelsButton('warn', '\u26A0', true)}${levelsButton('error', '\u2716', true)}<span class="sep">|</span><input id="search" type="search" aria-label="${tText('log.search')}" placeholder="${tText('log.search')}" data-input="renderLogs"><span class="sep">|</span><button type="button" data-click="loadLogs">${tText('log.reload')}</button><button type="button" data-click="toggleAuto" id="btn-auto" aria-pressed="false">${tText('log.auto')}</button><span id="status" role="status">\u2013</span></div>`;
+  const markup = html`<!DOCTYPE html><html lang="${LANG}"${design ? html` data-theme="${design}"` : ''}${dark ? html` data-dark=""` : ''}>${head}<body data-base="${base}" data-i18n="${texts}"><header><h1>${tText('log.title')}</h1>${toolbar}</header><main id="log-wrap" tabindex="0" aria-label="${tText('log.title')}"></main><script src="/js/logviewer.js?v=${version}"></script></body></html>`;
 
   win.document.write(asHtml(markup));
   win.document.close();
@@ -77,39 +77,39 @@ async function saveJobSchedule(name, payload, field) {
 /** @param {Record<string, import('../../../frontend-types/contract').JobSchedule> | null | undefined} schedules @param {string} k */
 const schedInput = (schedules, k) => {
   const sc = schedules?.[k];
-  if (!sc) return html`<span class="mon-quiet">${tRaw('monitor.sched.none')}</span>`;
+  if (!sc) return html`<span class="mon-quiet">${tText('monitor.sched.none')}</span>`;
   if (sc.type === 'daily') {
-    return html`<label class="mon-plan">${tRaw('monitor.sched.daily')} <input type="text" inputmode="numeric" maxlength="5" id="job-time-${k}" placeholder="HH:MM" class="job-sched-input mon-time" value="${sc.time}" aria-label="${tRaw('monitor.sched.daily_hint')}" data-change="saveJobTime" data-arg="${k}"></label>`;
+    return html`<label class="mon-plan">${tText('monitor.sched.daily')} <input type="text" inputmode="numeric" maxlength="5" id="job-time-${k}" placeholder="HH:MM" class="job-sched-input mon-time" value="${sc.time}" aria-label="${tText('monitor.sched.daily_hint')}" data-change="saveJobTime" data-arg="${k}"></label>`;
   }
   if (sc.type === 'interval') {
-    return html`<label class="mon-plan">${tRaw('monitor.sched.all')} <input inputmode="numeric" type="number" min="5" class="job-sched-input mon-minutes" aria-label="${tRaw('monitor.sched.interval_hint')}" value="${sc.minutes}" data-change="saveJobMinutes" data-arg="${k}"> ${tRaw('monitor.sched.min')}</label>`;
+    return html`<label class="mon-plan">${tText('monitor.sched.all')} <input inputmode="numeric" type="number" min="5" class="job-sched-input mon-minutes" aria-label="${tText('monitor.sched.interval_hint')}" value="${sc.minutes}" data-change="saveJobMinutes" data-arg="${k}"> ${tText('monitor.sched.min')}</label>`;
   }
   return '';
 };
 /** @param {Record<string, import('../../../frontend-types/contract').JobSchedule> | null | undefined} schedules @param {string} k */
 const schedText = (schedules, k) => {
   const sc = schedules?.[k];
-  if (!sc) return html`<span class="mon-quiet">${tRaw('monitor.sched.none')}</span>`;
+  if (!sc) return html`<span class="mon-quiet">${tText('monitor.sched.none')}</span>`;
   const when =
     sc.type === 'daily'
-      ? `${tRaw('monitor.sched.daily')} ${sc.time}`
+      ? `${tText('monitor.sched.daily')} ${sc.time}`
       : sc.type === 'interval'
-        ? `${tRaw('monitor.sched.all')} ${sc.minutes} ${tRaw('monitor.sched.min')}`
+        ? `${tText('monitor.sched.all')} ${sc.minutes} ${tText('monitor.sched.min')}`
         : '';
-  return html`<span class="mon-plan">${when}</span> <a class="close-view" href="#/verwaltung/hintergrund">${tRaw('monitor.sched.change')}</a>`;
+  return html`<span class="mon-plan">${when}</span> <a class="close-view" href="#/verwaltung/hintergrund">${tText('monitor.sched.change')}</a>`;
 };
 
 /** The schedules as fields in settings › background jobs. */
 export async function loadSchedules() {
-  const el = G('settings-schedules');
+  const el = byId('settings-schedules');
   if (!el) return;
   const d = await apiData('GET', '/v2/admin/jobs');
   if (!d?.success || !d.jobs) return;
   const rows = Object.entries(d.jobs).filter(([k]) => d.schedules?.[k]);
   setHtml(
     el,
-    html`<div class="tw"><table class="dt mon-table" aria-label="${tRaw('settings.schedules')}">
-      <thead><tr><th>${tRaw('monitor.col.service')}</th><th>${tRaw('monitor.col.schedule')}</th></tr></thead>
+    html`<div class="tw"><table class="dt mon-table" aria-label="${tText('settings.schedules')}">
+      <thead><tr><th>${tText('monitor.col.service')}</th><th>${tText('monitor.col.schedule')}</th></tr></thead>
       <tbody>${rows.map(([k]) => html`<tr><td>${serviceName(k)}</td><td>${schedInput(d.schedules, k)}</td></tr>`)}</tbody>
     </table></div>`,
   );
@@ -127,9 +127,9 @@ const JOB_SYMBOL = /** @type {Record<string, string>} */ ({
 const jobIconSvg = (/** @type {string} */ k) =>
   html`<svg class="ico mon-icon" aria-hidden="true"><use href="#i-${JOB_SYMBOL[k] || 'clock'}"/></svg>`;
 const jobState = (/** @type {string} */ s) =>
-  ({ running: tRaw('monitor.state.running'), done: tRaw('monitor.state.done'), error: tRaw('monitor.state.error') })[
+  ({ running: tText('monitor.state.running'), done: tText('monitor.state.done'), error: tText('monitor.state.error') })[
     s
-  ] || tRaw('monitor.state.idle');
+  ] || tText('monitor.state.idle');
 const statusIcon = (/** @type {string} */ s, /** @type {JobStatus} */ j) => {
   if (s === 'running') return ico('clock');
   if (s === 'done') return ico('ok');
@@ -147,26 +147,26 @@ const bar = (/** @type {number} */ v, /** @type {number} */ total) => {
 const actions = (/** @type {string} */ k, /** @type {JobStatus} */ j) =>
   [
     k === 'priceJob'
-      ? html`<button class="btn bs btn-sm" type="button" data-click="clickJobTrigger">${tRaw('monitor.run_now')}</button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="clickJobTrigger">${tText('monitor.run_now')}</button>`
       : '',
     k === 'instrQueue'
-      ? html`<button class="btn bs btn-sm" type="button" data-click="reimportMissingInstructions" data-self="1">${tRaw('monitor.import_missing')}</button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="reimportMissingInstructions" data-self="1">${tText('monitor.import_missing')}</button>`
       : '',
     k === 'csvImport'
-      ? html`<button class="btn bs btn-sm" type="button" data-click="triggerCsvSync" data-self="1">${tRaw('monitor.sync_now')}</button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="triggerCsvSync" data-self="1">${tText('monitor.sync_now')}</button>`
       : '',
     k === 'imgDl' && j.can_redownload
-      ? html`<button class="btn bs btn-sm" type="button" data-click="redownloadMissingImages" data-self="1">${tRaw('monitor.redownload_missing')}</button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="redownloadMissingImages" data-self="1">${tText('monitor.redownload_missing')}</button>`
       : '',
     k === 'imgDl'
-      ? html`<button class="btn bs btn-sm" type="button" data-click="queueCatalogImages" data-self="1">${tRaw('monitor.catalog_images')}</button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="queueCatalogImages" data-self="1">${tText('monitor.catalog_images')}</button>`
       : '',
     k === 'bricksetRetry' && j.total > 0
-      ? html`<button class="btn bs btn-sm" type="button" data-click="toggleBricksetQueue" data-self="1"><span>${tRaw('monitor.show')}</span></button>`
+      ? html`<button class="btn btn-secondary btn-sm" type="button" data-click="toggleBricksetQueue" data-self="1"><span>${tText('monitor.show')}</span></button>`
       : '',
   ].filter(Boolean);
 const serviceName = (/** @type {string} */ k) =>
-  tRaw('monitor.job.' + k) !== 'monitor.job.' + k ? tRaw('monitor.job.' + k) : k;
+  tText('monitor.job.' + k) !== 'monitor.job.' + k ? tText('monitor.job.' + k) : k;
 
 /** Fixed keys instead of composed ones; the text as in the log (src/http/proxyHint.ts). */
 const PROXY_HINT = {
@@ -192,7 +192,7 @@ function serviceRow(k, j, schedules) {
 function showDbStats(dbStats) {
   const number = (/** @type {number | null | undefined} */ n) => (n || 0).toLocaleString(locale());
   const set = (/** @type {string} */ id, /** @type {string} */ v) => {
-    const e = G(id);
+    const e = byId(id);
     if (e) e.textContent = v;
   };
   set('mon-db-sync', dbStats.csv_cache.last_sync ? fmtDate(dbStats.csv_cache.last_sync) : '–');
@@ -204,16 +204,16 @@ function showDbStats(dbStats) {
 /** An open Brickset panel stays open across the refresh: its nodes move over, they are not parsed again.
  * @param {HTMLElement} el @param {ChildNode[]} kept */
 function restorePanel(el, kept) {
-  const newValue = G('brickset-queue-panel');
+  const newValue = byId('brickset-queue-panel');
   if (!newValue) return;
   newValue.replaceChildren(...kept);
   newValue.hidden = false;
   const button = el.querySelector('[data-click="toggleBricksetQueue"] span');
-  if (button) button.textContent = tRaw('monitor.collapse');
+  if (button) button.textContent = tText('monitor.collapse');
 }
 
 export async function loadMonitor() {
-  const el = G('monitor-content');
+  const el = byId('monitor-content');
   if (!el) return;
   stopMonitor();
   const run = ++monitorState.monitorRun;
@@ -231,18 +231,18 @@ export async function loadMonitor() {
     const d = await apiData('GET', '/v2/admin/jobs');
     if (!d?.success) return false;
     const { jobs, schedules } = d;
-    const panel = G('brickset-queue-panel');
+    const panel = byId('brickset-queue-panel');
     const kept = panel && !panel.hidden ? [...panel.childNodes] : null;
     showDbStats(d.db);
 
     setHtml(
       el,
       html`
-      <p class="mon-hint">${tRaw('monitor.services_hint')}</p>
-      ${d.degraded?.length ? html`<p class="mon-hint" role="status">${tRaw('monitor.degraded', { parts: d.degraded.join(', ') })}</p>` : ''}
-      ${d.proxy_hint ? html`<p class="mon-warning" role="status" id="mon-proxy-hint">${ico('warning')} ${tRaw(PROXY_HINT[d.proxy_hint.kind], d.proxy_hint.vars)}</p>` : ''}
-      <div class="tw"><table class="dt mon-table mon-services" aria-label="${tRaw('table.services')}">
-        <thead><tr><th>${tRaw('monitor.col.service')}</th><th>${tRaw('monitor.col.state')}</th><th>${tRaw('monitor.col.schedule')}</th><th>${tRaw('monitor.col.last')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
+      <p class="mon-hint">${tText('monitor.services_hint')}</p>
+      ${d.degraded?.length ? html`<p class="mon-hint" role="status">${tText('monitor.degraded', { parts: d.degraded.join(', ') })}</p>` : ''}
+      ${d.proxy_hint ? html`<p class="mon-warning" role="status" id="mon-proxy-hint">${ico('warning')} ${tText(PROXY_HINT[d.proxy_hint.kind], d.proxy_hint.vars)}</p>` : ''}
+      <div class="tw"><table class="dt mon-table mon-services" aria-label="${tText('table.services')}">
+        <thead><tr><th>${tText('monitor.col.service')}</th><th>${tText('monitor.col.state')}</th><th>${tText('monitor.col.schedule')}</th><th>${tText('monitor.col.last')}</th><th>${tText('monitor.col.actions')}</th></tr></thead>
         <tbody>${Object.entries(jobs).map(([k, j]) => serviceRow(k, j, schedules))}</tbody>
       </table></div>
       ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" hidden></div>` : ''}`,
@@ -277,7 +277,7 @@ function clickJobTrigger() {
 function saveJobTime(k) {
   const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
   const valid = !!m && +m[1] < 24 && +m[2] < 60;
-  fieldError(this.id, valid ? '' : tRaw('monitor.sched.invalid'));
+  fieldError(this.id, valid ? '' : tText('monitor.sched.invalid'));
   if (!valid) return;
   this.value = m[1].padStart(2, '0') + ':' + m[2];
   saveJobSchedule(k, { time: this.value }, this);

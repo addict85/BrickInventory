@@ -1,7 +1,7 @@
 /** Moving holdings from a Brickset number to Rebrickable's (src/sets/setNumbers.ts): per set
  * one transaction, quantities merge, the old number stays as alias. Used by the follow-up of a
  * capture and by the one-time repair of existing data. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { inSystemContext } from '../infra/accountContext';
 import { rebrickableSetImage } from '../images';
 import { log } from '../infra/log';
@@ -21,7 +21,7 @@ interface RenumberOptions {
 /** The wanted list sits above the sets: it registers its part of a renumbering (startup/wiring.ts),
  * which then runs over the renumbering's own connection, as the catalog sync listens to the images. */
 export type AccountRenumberer = (
-  db: Db,
+  db: Database,
   uid: number,
   from: string,
   to: string,

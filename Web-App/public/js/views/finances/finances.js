@@ -1,10 +1,10 @@
 // Finances: valuation, profit & loss, and the value development of the collection.
 import { subscribe } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { colorName } from '../../core/foreign-words.js';
 import { html, joinHtml } from '../../core/escaping.js';
-import { reportHits, ico, G, queryAll, queryOne, setHtml } from '../../generic/dom.js';
+import { reportHits, ico, byId, queryAll, queryOne, setHtml } from '../../generic/dom.js';
 import { WINDOW_FROM, windowRows } from '../../components/windowed-rows.js';
 import { onSnapshot, showChart, showChartFailure } from '../../components/value-curve.js';
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
@@ -29,7 +29,7 @@ const PM_COLGROUP = html`<colgroup>
     <col class="sp-60"><col class="sp-325 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55">
   </colgroup>`;
 function pmTableHead() {
-  return html`<thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.name')}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads()}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead>`;
+  return html`<thead><tr><th><span class="vh">${tText('col.image')}</span></th><th>${tText('col.name')}</th><th class="number">${tText('detail.qty')}</th><th>${tText('detail.added')}</th>${priceHeads()}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead>`;
 }
 
 /** Purchases without a price: the purchase sum leaves them out, so its label says how many.
@@ -42,7 +42,7 @@ function withoutPurchase(items) {
   }, 0);
 }
 /** @param {number} n purchases without a price */
-const sumLabel = n => (n ? tRaw('finance.sum_without_purchase', { n }) : tRaw('finance.sum'));
+const sumLabel = n => (n ? tText('finance.sum_without_purchase', { n }) : tText('finance.sum'));
 
 /** Section of manually recorded parts or minifigs, rows drawn by its window; empty without entries.
  * @param {{ kind: string, title: string, symbol: string, count: number, purchase: number, value: number, cur: string, withoutPrice: number }} o */
@@ -58,7 +58,7 @@ function manualSection(o) {
 
 /** The sets table, rows drawn by its window. @param {{ sets: number }} purchase @param {{ sets: number }} value @param {string} cur @param {number} withoutPrice */
 function setsTable(purchase, value, cur, withoutPrice) {
-  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tRaw('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tRaw('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tRaw('col.image')}</span></th><th>${tRaw('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tRaw('col.name'))}</th><th class="number">${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
+  return html`<div class="tw" data-fin-kind="sets" tabindex="0" role="region" aria-label="${t('finance.filter.sets')}"><h2 class="ctitle fin-section">${ico('set')} ${tText('finance.filter.sets')}</h2><table class="dt dt-fin" aria-label="${tText('finance.filter.sets')}"><colgroup><col class="sp-60"><col class="sp-90 fin-k-extra"><col class="sp-235 fin-k-name"><col class="sp-70 fin-k-extra"><col class="sp-100 fin-k-extra"><col class="sp-110"><col class="sp-110"><col class="sp-90"><col class="sp-55"></colgroup><thead><tr><th><span class="vh">${tText('col.image')}</span></th><th>${tText('col.nr')}</th><th${sortState('name', true)}>${sortButton('name', true, tText('col.name'))}</th><th class="number">${tText('detail.qty')}</th><th>${tText('detail.added')}</th>${priceHeads(true)}<th>${shortHead('finance.price_status', 'finance.price_status_short')}</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5" class="fin-footer-l">${sumLabel(withoutPrice)}</td>${totalCells(purchase.sets, value.sets, cur)}<td colspan="2"></td></tr></tfoot></table></div>${legend()}`;
 }
 
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
@@ -82,16 +82,16 @@ async function loadFinance() {
   showAccessHint(d.sets.some(s => s.error_code === 'no_bricklink_access'));
   showChart(overview);
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
-  G('tab-finance')?.classList.toggle('finances-empty', empty);
+  byId('tab-finance')?.classList.toggle('finances-empty', empty);
   // Purchase sums and price range of nothing only repeat zeros.
-  G('fin-more').hidden = empty;
+  byId('fin-more').hidden = empty;
   // Nothing recorded: an empty state instead of tables reporting "price missing" five times over.
   if (empty) {
-    frameEmpty(G('fin-tbl'), {
+    frameEmpty(byId('fin-tbl'), {
       ico: 'finances',
-      title: tRaw('finance.empty'),
-      text: tRaw('finance.empty_text'),
-      button: { text: tRaw('gallery.add.title'), click: 'openCapture', arg: 'set' },
+      title: tText('finance.empty'),
+      text: tText('finance.empty_text'),
+      button: { text: tText('gallery.add.title'), click: 'openCapture', arg: 'set' },
     });
     return;
   }
@@ -110,7 +110,7 @@ async function loadFinance() {
 function priceHeads(sortable = false) {
   const short = (/** @type {string} */ long, /** @type {string} */ shortKey) =>
     html`<th class="number"${sortState('guv', sortable)}>${sortButton('guv', sortable, shortHead(long, shortKey))}</th>`;
-  return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tRaw('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tRaw('finance.grand.value'))}</th>`}${short('finance.total_pnl', 'finance.pnl_short')}`;
+  return html`${html`<th class="number"${sortState('purchase', sortable)}>${sortButton('purchase', sortable, tText('finance.col.purchase'))}</th>`}${html`<th class="number"${sortState('value', sortable)}>${sortButton('value', sortable, tText('finance.grand.value'))}</th>`}${short('finance.total_pnl', 'finance.pnl_short')}`;
 }
 
 /**
@@ -119,7 +119,7 @@ function priceHeads(sortable = false) {
  * @param {string} long @param {string} shortKey
  */
 function shortHead(long, shortKey) {
-  return html`<abbr title="${tRaw(long)}" aria-hidden="true">${tRaw(shortKey)}</abbr><span class="vh">${tRaw(long)}</span>`;
+  return html`<abbr title="${tText(long)}" aria-hidden="true">${tText(shortKey)}</abbr><span class="vh">${tText(long)}</span>`;
 }
 
 // 1,500 sets were 51,000 nodes: each table draws only the rows near the visible band
@@ -230,7 +230,7 @@ function kinds(
 
 /** Search in the page (Ctrl+F) only sees drawn rows: one button draws them all. */
 function showAllButton(/** @type {number} */ n) {
-  return html`<div class="fin-more-rows" id="fin-more-rows"><button type="button" class="btn bs btn-sm" data-click="finShowAll">${tRaw('finance.show_all', { n })}</button></div>`;
+  return html`<div class="fin-more-rows" id="fin-more-rows"><button type="button" class="btn btn-secondary btn-sm" data-click="finShowAll">${tText('finance.show_all', { n })}</button></div>`;
 }
 
 /** Tables from the current state: search and sort; each table draws its rows through a window. */
@@ -242,13 +242,13 @@ function renderFinanceTables() {
   const windowed = !financesState.all && [v.sets, v.parts, v.figs].some(l => l.length >= WINDOW_FROM);
   const noHits =
     financesState.search && !v.sets.length && !v.parts.length && !v.figs.length
-      ? html`<p class="text-mut">${tRaw('common.no_hits', { query: financesState.search })}</p>`
+      ? html`<p class="text-mut">${tText('common.no_hits', { query: financesState.search })}</p>`
       : '';
   setHtml(
-    G('fin-tbl'),
+    byId('fin-tbl'),
     html`${noHits}${setsTable(st.purchase, st.value, st.cur, withoutPurchase(st.sets))}${manualSection({
       kind: 'parts',
-      title: tRaw('parts.manual_section'),
+      title: tText('parts.manual_section'),
       symbol: 'part',
       count: v.parts.length,
       purchase: st.purchase.parts,
@@ -257,7 +257,7 @@ function renderFinanceTables() {
       withoutPrice: withoutPurchase(st.parts),
     })}${manualSection({
       kind: 'figs',
-      title: tRaw('finance.figs_section'),
+      title: tText('finance.figs_section'),
       symbol: 'minifig',
       count: v.figs.length,
       purchase: st.purchase.figs,
@@ -275,7 +275,7 @@ function renderFinanceTables() {
     if (financesState.all) w.showAll();
     financesState.windows.push(w);
   }
-  if (financesState.search) reportHits(tRaw('match.entries', { n: total }));
+  if (financesState.search) reportHits(tText('match.entries', { n: total }));
   // The filter survives the redraw; otherwise the chips would show a selection the table no longer has.
   finFilterApply();
 }
@@ -283,7 +283,7 @@ function renderFinanceTables() {
 function finShowAll() {
   financesState.all = true;
   for (const w of financesState.windows) w.showAll();
-  G('fin-more-rows')?.remove();
+  byId('fin-more-rows')?.remove();
 }
 
 /** @this {HTMLInputElement} */

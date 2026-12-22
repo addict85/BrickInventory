@@ -28,8 +28,8 @@ import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions } from '../src/infra/access';
 import { createPools, hasSystemPolicy, liftsRowSecurity, settingOpensAccount } from './pools';
 import type { DbConfig } from './pools';
-import type { Db, TxHandle } from './db';
-export type { Db } from './db';
+import type { Database, TxHandle } from './db';
+export type { Database } from './db';
 export { dbConfigFromEnvironment } from './pools';
 export type { DbConfig } from './pools';
 
@@ -209,10 +209,16 @@ async function withRetry<T>(once: () => Promise<T>, o: TxOptions): Promise<T> {
 
 /** The handle of a transaction or one of its savepoints (`point`): queries over
  * its connection and an access on top; a transaction inside it becomes a savepoint. */
-function handle(r: Frame, access: Db, counter: { savepoints: number }, state: TxState, point: string | null): TxHandle {
+function handle(
+  r: Frame,
+  access: Database,
+  counter: { savepoints: number },
+  state: TxState,
+  point: string | null,
+): TxHandle {
   const q = txQueries(state, () => checkFrame(r, state));
   if (point === null) return { ...q, db: connectionAccess(r, access, counter, state) };
-  const tdb: Db = {
+  const tdb: Database = {
     ...access,
     ...q,
     transaction: (fn, o = {}) =>
@@ -232,9 +238,9 @@ function handle(r: Frame, access: Db, counter: { savepoints: number }, state: Tx
 interface ConnectionSlot {
   state: TxState | null;
   q: DbInterface | null;
-  db: Db;
+  db: Database;
 }
-function connectionAccess(r: Frame, access: Db, counter: { savepoints: number }, state: TxState): Db {
+function connectionAccess(r: Frame, access: Database, counter: { savepoints: number }, state: TxState): Database {
   const found = r.perConnection.get(state.client);
   const slot = found ?? newSpace(r, access, counter);
   if (!found) r.perConnection.set(state.client, slot);
@@ -243,7 +249,7 @@ function connectionAccess(r: Frame, access: Db, counter: { savepoints: number },
   return slot.db;
 }
 
-function newSpace(r: Frame, access: Db, counter: { savepoints: number }): ConnectionSlot {
+function newSpace(r: Frame, access: Database, counter: { savepoints: number }): ConnectionSlot {
   const active = (): { state: TxState; q: DbInterface } => {
     const { state, q } = slot;
     if (!state || !q || runningTx() !== state) throw new TransactionEnded();
@@ -276,7 +282,7 @@ function newSpace(r: Frame, access: Db, counter: { savepoints: number }): Connec
 
 /** An access to the database with a pool of its own. The pool is created here, not
  * on import: whoever knows the address calls the factory. */
-export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
+export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Database {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
     self: {},
@@ -318,7 +324,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   }
   const initBase = () => initSchema(ownConnection);
 
-  const access: Db = {
+  const access: Database = {
     pool,
     systemPool,
     systemWebPool,

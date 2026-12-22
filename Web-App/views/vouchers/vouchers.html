@@ -35,7 +35,7 @@
     <!-- The switch belongs to the query: both only with cards, in one block. -->
     <div class="space-top-075" data-only-with-vouchers>
       <div class="row gap-8 items-center flex-wrap">
-        <button class="btn bs" type="button" data-click="queryAllBalances"
+        <button class="btn btn-secondary" type="button" data-click="queryAllBalances"
                 data-i18n="vouchers.balance_all" data-ico="refresh">Guthaben aller Karten abfragen</button>
         <span class="text-medium" id="vouchers-balance-status" role="status"></span>
       </div>
@@ -48,7 +48,7 @@
 
     <!-- The export. -->
     <div class="row gap-8 items-center flex-wrap space-top-075" data-only-with-vouchers>
-      <button class="btn bs" type="button" data-click="exportVouchers"
+      <button class="btn btn-secondary" type="button" data-click="exportVouchers"
               data-i18n="vouchers.export" data-ico="file">Alle Gutscheine als PDF exportieren</button>
     </div>
 
@@ -66,7 +66,7 @@
         </div>
         <div class="fg">
           <label for="v-pin" data-i18n="vouchers.pin">PIN</label>
-          <div class="secret-field"><input type="password" id="v-pin" inputmode="numeric" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="v-pin" aria-pressed="false" aria-controls="v-pin" aria-label="PIN anzeigen" data-i18n="vouchers.pin_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+          <div class="secret-field"><input type="password" id="v-pin" inputmode="numeric" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="v-pin" aria-pressed="false" aria-controls="v-pin" aria-label="PIN anzeigen" data-i18n="vouchers.pin_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
       <div class="fg voucher-fields">
         <span class="field-title" id="v-pdf-title" data-i18n="vouchers.pdf_label">PDF des Gutscheins (optional)</span>
         <div class="row gap-05 items-center flex-wrap">
-          <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="vouchers.pdf_choose">PDF wählen</span><input type="file" id="v-pdf" accept="application/pdf" class="file-hidden" aria-label="PDF des Gutscheins (optional)" data-i18n="vouchers.pdf_label" data-i18n-attr="aria-label" data-change="voucherFileSelected" /></label>
+          <label class="btn btn-secondary cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="vouchers.pdf_choose">PDF wählen</span><input type="file" id="v-pdf" accept="application/pdf" class="file-hidden" aria-label="PDF des Gutscheins (optional)" data-i18n="vouchers.pdf_label" data-i18n-attr="aria-label" data-change="voucherFileSelected" /></label>
           <span class="text-small" id="v-pdf-name" data-i18n="vouchers.pdf_none">Keine Datei gewählt</span>
         </div>
         <div class="text-small space-top-3" data-i18n="vouchers.pdf_hint">Die Werte werden daraus gelesen. Was du selbst einträgst, gilt. Ein PDF mit mehreren Seiten ergibt mehrere Gutscheine.</div>
@@ -95,7 +95,7 @@
       <p class="text-small" id="v-required-hint" data-i18n="vouchers.required_hint">* Pflichtfeld, ausser ein gewähltes PDF enthält den Wert.</p>
       <div class="account-footer">
         <button type="button" class="btn" id="v-cancel" data-click="cancelVoucher" hidden data-i18n="common.cancel">Abbrechen</button>
-        <button type="button" class="btn bp btn-save" data-click="saveVoucher" data-checks-required data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button type="button" class="btn btn-primary btn-save" data-click="saveVoucher" data-checks-required data-i18n="settings.save" data-ico="save">Speichern</button>
       </div>
     </div>
   </div>

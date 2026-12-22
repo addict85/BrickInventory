@@ -1,9 +1,9 @@
 // Account and storage location fields from one source, so all forms show the same list.
 import { api } from '../generic/api.js';
-import { G, setHtml } from '../generic/dom.js';
+import { byId, setHtml } from '../generic/dom.js';
 import { SCOPE_VIEWS, scopeMode, setScopeMode } from './account-filter.js';
 import { loadLocations, locationBlock } from './detail-fields.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { subscribe } from '../core/events.js';
 import { background } from '../generic/error-capture.js';
@@ -19,8 +19,8 @@ function initScopeSelects(members) {
   // All, own, then each sub-account; the server still understands accounts=subs from older apps.
   const subs = members.filter(m => !m.is_self);
   const opts = joinHtml([
-    html`<option value="all">${tRaw('household.scope_all')}</option>`,
-    html`<option value="own">${tRaw('household.scope_own')}</option>`,
+    html`<option value="all">${tText('household.scope_all')}</option>`,
+    html`<option value="own">${tText('household.scope_own')}</option>`,
     ...subs.map(m => html`<option value="${m.id}">${m.username}</option>`),
   ]);
 
@@ -29,11 +29,11 @@ function initScopeSelects(members) {
   for (const view of ['gallery', 'parts', 'minifigs']) collectionSubtitle(view);
 
   // The parts list's "include sub-accounts" follows the same rule, from the same response.
-  const subsBox = G('pl-stock-subs-box');
+  const subsBox = byId('pl-stock-subs-box');
   if (!subsBox) return;
   subsBox.hidden = !isMain;
   // Unchecked without sub-accounts, or the choice would stay active invisibly.
-  const cb = isMain ? null : G('pl-stock-subs');
+  const cb = isMain ? null : byId('pl-stock-subs');
   if (cb) cb.checked = false;
 }
 
@@ -43,7 +43,7 @@ function initScopeSelects(members) {
  * @param {import('../core/escaping.js').SafeHtml} opts
  */
 function fillScopeSelect(view, isMain, opts) {
-  const el = G('scope-' + view);
+  const el = byId('scope-' + view);
   if (!el) return;
   el.hidden = !isMain;
   if (!isMain) return;
@@ -64,8 +64,8 @@ const SUBTITLES = {
 /** With "all accounts" the page counts foreign inventory, so the subtitle says so; the title stays fixed.
  * @param {string} view */
 export function collectionSubtitle(view) {
-  const el = G(view + '-sub'),
-    choice = G('scope-' + view);
+  const el = byId(view + '-sub'),
+    choice = byId('scope-' + view);
   if (!el) return;
   const keys = SUBTITLES[/** @type {keyof typeof SUBTITLES} */ (view)];
   if (!keys) return;
@@ -73,7 +73,7 @@ export function collectionSubtitle(view) {
   // Whole keys, not built ones: scripts/checks/check-locale-texts.js finds them as used.
   const key = household ? keys[1] : keys[0];
   el.setAttribute('data-i18n', key);
-  el.textContent = tRaw(key);
+  el.textContent = tText(key);
 }
 
 const accountLocationsState = viewState(() => ({
@@ -117,12 +117,12 @@ function drawAccountSelection(members) {
   const markup = joinHtml(
     members.map(
       m =>
-        html`<option value="${m.id}"${m.is_self ? ' selected' : ''}>${m.username}${m.is_self ? html`${' '}${tRaw('household.me')}` : ''}</option>`,
+        html`<option value="${m.id}"${m.is_self ? ' selected' : ''}>${m.username}${m.is_self ? html`${' '}${tText('household.me')}` : ''}</option>`,
     ),
   );
   for (const id of ['add-owner', 'ap-owner', 'af-owner', 'cat-m-owner', 'mk-owner']) {
-    const box = G(`${id}-box`),
-      sel = G(id);
+    const box = byId(`${id}-box`),
+      sel = byId(id);
     if (!box || !sel) continue;
     if (members.length < 2) {
       box.hidden = true;
@@ -161,7 +161,7 @@ const ACQUISITION_LOCATION_FIELDS = ['add-storage', 'ap-storage', 'af-storage', 
  * @param {string} value
  */
 function drawLocationField(id, value) {
-  const slot = G(`${id}-slot`);
+  const slot = byId(`${id}-slot`);
   if (!slot) return;
   setHtml(slot, locationBlock(id, value));
   // The controls are created here, so a `for=` would dangle in the markup; aria-labelledby names both,
@@ -172,7 +172,7 @@ function drawLocationField(id, value) {
 
 function drawLocationFields() {
   for (const id of ACQUISITION_LOCATION_FIELDS) {
-    const slot = G(`${id}-slot`);
+    const slot = byId(`${id}-slot`);
     // Only once: a second pass would throw away a choice already made.
     if (!slot || slot.dataset.drawn === '1') continue;
     drawLocationField(id, accountLocationsState.locationDefault);
@@ -186,7 +186,7 @@ export async function loadLocationDefault() {
   accountLocationsState.locationDefault = d.preset?.name || '';
   if (!accountLocationsState.locationDefault) return;
   for (const id of ACQUISITION_LOCATION_FIELDS) {
-    if (!(G(id)?.value || '').trim()) drawLocationField(id, accountLocationsState.locationDefault);
+    if (!(byId(id)?.value || '').trim()) drawLocationField(id, accountLocationsState.locationDefault);
   }
 }
 
@@ -196,13 +196,13 @@ export async function loadLocationDefault() {
  * @param {string} id
  */
 export function emptyLocationField(id) {
-  if (G(`${id}-slot`)) {
+  if (byId(`${id}-slot`)) {
     drawLocationField(id, accountLocationsState.locationDefault);
     return;
   }
   // A form without a slot keeps the old path instead of crashing.
-  const field = G(id),
-    sel = G(`${id}-sel`);
+  const field = byId(id),
+    sel = byId(`${id}-sel`);
   if (field) {
     field.value = accountLocationsState.locationDefault;
     field.hidden = true;
@@ -216,7 +216,7 @@ export function emptyLocationField(id) {
  * @param {string} id
  */
 export function selectedStorage(id) {
-  return (G(id)?.value || '').trim();
+  return (byId(id)?.value || '').trim();
 }
 
 /**
@@ -224,8 +224,8 @@ export function selectedStorage(id) {
  * @param {string} selectId
  */
 export function selectedOwner(selectId) {
-  const box = G(`${selectId}-box`),
-    sel = G(selectId);
+  const box = byId(`${selectId}-box`),
+    sel = byId(selectId);
   if (!box || box.hidden || !sel?.value) return undefined;
   return parseInt(sel.value, 10);
 }

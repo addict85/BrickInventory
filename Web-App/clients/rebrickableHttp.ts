@@ -15,14 +15,14 @@ import { ALLOWED_DOWNLOAD_HOSTS, ALLOWED_API_HOSTS, ALLOWED_REBRICKABLE_HOSTS } 
 import { log } from '../src/infra/log';
 
 /** The Rebrickable key from the central settings. */
-export async function getRbKey(rb: Rb): Promise<string | null> {
+export async function getRbKey(rb: RebrickableClient): Promise<string | null> {
   return (await rb.method.key('rebrickable_api_key')) || null;
 }
 
 /** A GET with daily quota and throttle. Every failure (no key, quota, network, status) is
  * null: the callers then search on the next path. */
 export async function rebrickableJson<T extends z.ZodType>(
-  rb: Rb,
+  rb: RebrickableClient,
   path: string,
   schema: T,
 ): Promise<z.output<T> | null> {
@@ -47,7 +47,7 @@ const BROWSER_UA =
 
 /** Three attempts on 429 and network errors; at Rebrickable 403 means "unknown". */
 export async function httpsGetRobust(
-  rb: Rb,
+  rb: RebrickableClient,
   url: string,
   headers: Record<string, string> = {},
   timeoutMs = 60000,
@@ -88,7 +88,7 @@ async function fetchOnce(
 }
 
 /** @returns whether it waited for another attempt. */
-async function throttledWait(rb: Rb, url: string, r: FetchResponse, again: boolean): Promise<boolean> {
+async function throttledWait(rb: RebrickableClient, url: string, r: FetchResponse, again: boolean): Promise<boolean> {
   const wait = parseThrottleWait(r.body.toString('utf-8'));
   log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
   // Pauses Rebrickable for every process; another host's 429 (instruction images) says nothing.
@@ -99,7 +99,7 @@ async function throttledWait(rb: Rb, url: string, r: FetchResponse, again: boole
 }
 
 export async function rbGet<T extends z.ZodType>(
-  rb: Rb,
+  rb: RebrickableClient,
   apiPath: string,
   schema: T,
   params: Record<string, string | number> = {},
@@ -197,7 +197,7 @@ export function sleep(ms: number) {
 }
 
 /** Access and intermediate state of a client; every function gets it as first parameter. */
-export interface Rb {
+export interface RebrickableClient {
   method: ClientsAccess;
   themes: Map<number | string, string | null>;
   colors: { id: number; name: string; hex: string | null }[] | null;

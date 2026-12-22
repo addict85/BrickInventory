@@ -1,4 +1,4 @@
-import type { DbInterface, Db } from '../../../db/database';
+import type { DbInterface, Database } from '../../../db/database';
 
 export type Entry = {
   request: string;
@@ -36,7 +36,7 @@ export function entry(db: DbInterface, uid: number, key: string, orphanedAfterS:
 }
 
 /** Every transaction in `work` marks the effect on the key inside itself, before its COMMIT. */
-export function withEffectNote<T>(db: Db, uid: number, key: string, work: () => T): T {
+export function withEffectNote<T>(db: Database, uid: number, key: string, work: () => T): T {
   return db.withCommitCompanion(async (tx: DbInterface) => {
     await tx.run(
       'UPDATE idempotency SET has_effect = true WHERE user_id = $1 AND key = $2 AND status IS NULL AND NOT has_effect',

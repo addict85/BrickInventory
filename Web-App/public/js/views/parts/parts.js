@@ -3,12 +3,12 @@
 import { stored } from '../../core/storage.js';
 import { subscribe } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { partSearch } from '../../core/foreign-words.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
-import { G, reportHits, setHtml, atPhoneSwitch } from '../../generic/dom.js';
+import { byId, reportHits, setHtml, atPhoneSwitch } from '../../generic/dom.js';
 import { addScopeParam, addLocationParam } from '../../components/account-filter.js';
 import { tablesView } from '../../components/manual-items.js';
 import { registerView } from '../../core/view-hooks.js';
@@ -39,12 +39,12 @@ async function loadParts() {
   await loadPartsData();
 }
 function setColorFilter() {
-  partsFilter.color = G('parts-color').value || null;
+  partsFilter.color = byId('parts-color').value || null;
   loadPartsData();
   renderManualParts();
 }
 function setCatFilter() {
-  partsFilter.cat = G('parts-cat').value || null;
+  partsFilter.cat = byId('parts-cat').value || null;
   loadPartsData();
   renderManualParts();
 }
@@ -54,11 +54,11 @@ function resetPartsFilter() {
   partsFilter.color = null;
   partsFilter.cat = null;
   for (const id of ['parts-search', 'parts-spare', 'parts-color', 'parts-cat']) {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.value = '';
   }
   // The location has its own handler, which reloads the view itself.
-  if (G('storage-parts')?.value) clearPartsFilter('storage-parts');
+  if (byId('storage-parts')?.value) clearPartsFilter('storage-parts');
   else partsFilterChanged();
 }
 
@@ -76,11 +76,11 @@ function partsParams(size = PARTS_PAGE_SIZE) {
   const p = new URLSearchParams();
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
-  const search = G('parts-search').value.trim();
+  const search = byId('parts-search').value.trim();
   if (search) p.set('search', partSearch(search));
-  const spare = G('parts-spare').value;
+  const spare = byId('parts-spare').value;
   if (spare !== '') p.set('spare', spare);
-  const order = G('parts-order').value;
+  const order = byId('parts-order').value;
   if (order !== 'color') p.set('order', order);
   // Manually captured parts have their own area at the top — here only set parts.
   p.set('exclude_manual', '1');
@@ -118,7 +118,7 @@ async function loadPartsData(o = {}) {
   partsState.stale = false;
   partsEmpty.sets = null;
 
-  if (!loaded) frameLoading(G('parts-main'), { kind: 'part-tiles', count: 12, label: tRaw('parts.loading') });
+  if (!loaded) frameLoading(byId('parts-main'), { kind: 'part-tiles', count: 12, label: tText('parts.loading') });
   const gen = partsGuard.current();
   await loadPartsPage(true, loaded > PARTS_PAGE_SIZE ? restorePage() : PARTS_PAGE_SIZE);
   // Stops when a page brings nothing new (an error, or the sentinel loading the same page meanwhile).
@@ -158,8 +158,8 @@ function firstPartsPage(found) {
   reconcilePartsEmpty();
   preparePartsShell();
   // As in the collection: a search tells screen readers how many entries it found.
-  if (partsFilter.color || partsFilter.cat || G('parts-search')?.value.trim() || G('parts-spare')?.value)
-    reportHits(tRaw('match.entries', { n: partsState.total || found }));
+  if (partsFilter.color || partsFilter.cat || byId('parts-search')?.value.trim() || byId('parts-spare')?.value)
+    reportHits(tText('match.entries', { n: partsState.total || found }));
 }
 
 /**
@@ -177,7 +177,7 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
   );
   // A newer load owns `loading` now: freeing it here let the sentinel fetch page 1 a second time.
   if (d === undefined) return;
-  if (frameFailed(G('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
+  if (frameFailed(byId('parts-main'), d, { again: 'loadParts', keep: !isFirst })) {
     partsState.loading = false;
     return;
   }
@@ -212,11 +212,11 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
 
 /** Create the basic skeleton depending on the view mode (once per rebuild). */
 function preparePartsShell() {
-  const main = G('parts-main');
+  const main = byId('parts-main');
   if (tablesView('parts-view')) {
     setHtml(
       main,
-      html`${html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.parts')}"><thead><tr>`}${html`<th>${tRaw('col.image_th')}</th><th>${tRaw('col.part_nr')}</th><th>${tRaw('col.name')}</th>`}${html`<th>${tRaw('col.color')}</th><th>${tRaw('col.category')}</th><th>${tRaw('detail.qty')}</th>`}${html`<th>${tRaw('col.sets')}</th>`}${html`</tr></thead><tbody class="parts-body"></tbody></table></div>`}`,
+      html`${html`<div class="tw"><table class="dt" aria-label="${tText('nav.parts')}"><thead><tr>`}${html`<th>${tText('col.image_th')}</th><th>${tText('col.part_nr')}</th><th>${tText('col.name')}</th>`}${html`<th>${tText('col.color')}</th><th>${tText('col.category')}</th><th>${tText('detail.qty')}</th>`}${html`<th>${tText('col.sets')}</th>`}${html`</tr></thead><tbody class="parts-body"></tbody></table></div>`}`,
     );
   } else {
     setHtml(main, html`<div class="parts-list"></div>`);
@@ -227,7 +227,7 @@ function preparePartsShell() {
 
 /** The jump by colour or by category, when the list is ordered by it and not filtered to one. */
 function showJumpChoices() {
-  const order = G('parts-order').value;
+  const order = byId('parts-order').value;
   const loaded = partsState.entries.length > 0;
   if (order === 'category') offerJump('category', !partsFilter.cat && loaded);
   else offerJump('color', order === 'color' && !partsFilter.color && loaded);
@@ -249,13 +249,13 @@ async function jumpInParts() {
 }
 
 function bindPartsSentinel() {
-  watchListEnd(G('parts-sentinel'), maybeLoadMoreParts);
+  watchListEnd(byId('parts-sentinel'), maybeLoadMoreParts);
 }
 
 function maybeLoadMoreParts() {
   if (partsState.done || partsState.loading) return;
   // Only load if the parts tab is actually visible.
-  const tab = G('tab-parts');
+  const tab = byId('tab-parts');
   if (tab && !tab.classList.contains('active')) return;
   loadPartsPage(false);
 }
@@ -268,21 +268,21 @@ function partsFilterChanged() {
   loadPartsData();
   loadManualParts();
 }
-G('parts-search').addEventListener('input', () => {
-  clearTimeout(G('parts-search')._t);
-  G('parts-search')._t = setTimeout(partsFilterChanged, 350);
+byId('parts-search').addEventListener('input', () => {
+  clearTimeout(byId('parts-search')._t);
+  byId('parts-search')._t = setTimeout(partsFilterChanged, 350);
 });
-G('parts-spare').addEventListener('change', () => loadPartsData());
+byId('parts-spare').addEventListener('change', () => loadPartsData());
 // The order is a preference, not a filter: it stays in the browser.
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
 // Values remembered before API v2 named the order in German.
 // German on purpose: sort order stored by earlier versions
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
-if (rememberedOrder && [...G('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
-  G('parts-order').value = rememberedOrder;
-G('parts-order').addEventListener('change', () => {
-  stored.set(PARTS_ORDER_KEY, G('parts-order').value);
+if (rememberedOrder && [...byId('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
+  byId('parts-order').value = rememberedOrder;
+byId('parts-order').addEventListener('change', () => {
+  stored.set(PARTS_ORDER_KEY, byId('parts-order').value);
   loadPartsData();
 });
 /**
@@ -293,15 +293,15 @@ function partsViewChanged() {
   loadPartsData();
   renderManualParts();
 }
-G('parts-view').addEventListener('change', partsViewChanged);
+byId('parts-view').addEventListener('change', partsViewChanged);
 atPhoneSwitch(() => {
-  if (G('parts-view').value === 'table') partsViewChanged();
+  if (byId('parts-view').value === 'table') partsViewChanged();
 });
 
 // Changed under the open list (a detail dialog above it): the list reloads where the reader is. A hidden
 // tab only notes it and loads afresh with its next opening.
 subscribe('stockChanged', () => {
-  if (!G('tab-parts')?.classList.contains('active')) {
+  if (!byId('tab-parts')?.classList.contains('active')) {
     partsState.stale = true;
     return;
   }

@@ -7,9 +7,9 @@ import type { TxOptions, Access } from '../src/infra/access';
 
 /** What the body of a transaction gets: its queries and an access `db` over its
  * connection, from which the context `t` is built. */
-export interface TxHandle extends TxHandleOf<Db> {}
+export interface TxHandle extends TxHandleOf<Database> {}
 
-export interface Db extends DbInterface, Access<Db> {
+export interface Database extends DbInterface, Access<Database> {
   readonly pool: Pool;
   /** The pool of the system role; without a role of its own the same as `pool`. */
   readonly systemPool: Pool;

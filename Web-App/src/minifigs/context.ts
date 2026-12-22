@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, type Context } from '../infra/area';
 import * as minifigsList from './repository/minifigsList';
 import * as minifigParts from './repository/minifigParts';
@@ -16,7 +16,7 @@ import type { Clock } from '../infra/clock';
 
 export interface MinifigsDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
@@ -30,7 +30,7 @@ export interface MinifigsDependencies {
   jobQueue: JobsServices;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   minifigsList: {
     ...bindAll(db, minifigsList),
   },

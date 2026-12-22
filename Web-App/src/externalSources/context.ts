@@ -1,7 +1,7 @@
 /** Settings for the keys, jobs for the Brickset resubmission. Separate from
  * area.ts so that a service knows its type without an import cycle. */
 import { bindAll, type Context } from '../infra/area';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import * as apiQuota from './repository/apiQuota';
@@ -11,7 +11,7 @@ import type { Clock } from '../infra/clock';
 
 export interface ForeignSourcesDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;
   jobState: JobStateServices;
@@ -22,7 +22,7 @@ export interface ForeignSourcesDependencies {
   spare?: Partial<Sources> | undefined;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   apiQuota: {
     ...bindAll(db, apiQuota),
   },

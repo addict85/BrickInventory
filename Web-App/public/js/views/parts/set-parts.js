@@ -1,10 +1,10 @@
 import { detailRow, rowsButton } from '../../components/components.js';
-import { locale, t, tRaw } from '../../../i18n.js';
+import { locale, t, tText } from '../../../i18n.js';
 import { categoryName, colorName } from '../../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from '../../generic/images.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { showError } from '../../generic/messages.js';
 import { scopeQuery } from '../../components/account-filter.js';
 import { loadLocations, locationBlock, loadLocationSelection } from '../../components/detail-fields.js';
@@ -30,11 +30,11 @@ function usedInList(sets) {
       : html`<span class="image-ph image-34" aria-hidden="true">${placeholderContent('set')}</span>`;
   };
   return sets.length
-    ? html`<table class="sp-table" aria-label="${tRaw('setitem.used_in')}"><tbody>${sets.map(
+    ? html`<table class="sp-table" aria-label="${tText('setitem.used_in')}"><tbody>${sets.map(
         s => html`
         <tr>
           <td class="sp-col-image">${setImage(s)}</td>
-          <td class="sp-col-number">${rowsButton({ click: 'openSetFromItem', arg: s.set_number }, s.set_number, tRaw('row.open', { name: s.set_name || s.set_number, nr: s.set_number }))}</td>
+          <td class="sp-col-number">${rowsButton({ click: 'openSetFromItem', arg: s.set_number }, s.set_number, tText('row.open', { name: s.set_name || s.set_number, nr: s.set_number }))}</td>
           <td class="sp-col-name">${s.set_name || ''}</td>
           <td class="sp-col-qty">×${(s.quantity || 0).toLocaleString(locale())}</td>
         </tr>`,
@@ -96,12 +96,12 @@ async function openSetItemDetail(type, id, colorId) {
   if (guestHides(type === 'fig' ? 'minifigs' : 'parts')) return;
   const color = parseInt(String(colorId), 10) || 0;
   emit('itemDialogTakenOver');
-  const modal = G('setitem-modal');
-  const bodyEl = G('setitem-body');
-  const imgEl = G('setitem-img');
+  const modal = byId('setitem-modal');
+  const bodyEl = byId('setitem-body');
+  const imgEl = byId('setitem-img');
 
-  G('setitem-tit').textContent = id;
-  G('setitem-sub').textContent = '';
+  byId('setitem-tit').textContent = id;
+  byId('setitem-sub').textContent = '';
   imgEl.hidden = true;
   frameLoading(bodyEl, { class: 'pad-1' });
   modal.classList.add('open');
@@ -118,8 +118,8 @@ async function openSetItemDetail(type, id, colorId) {
   const item = d?.item || null;
   const sets = d?.sets || [];
 
-  G('setitem-tit').textContent = item?.name || id;
-  G('setitem-sub').textContent = id + (item?.color_name ? ' · ' + colorName(item.color_name) : '');
+  byId('setitem-tit').textContent = item?.name || id;
+  byId('setitem-sub').textContent = id + (item?.color_name ? ' · ' + colorName(item.color_name) : '');
 
   // Through the proxy at full resolution; data-orig feeds the zoom.
   const raw = item?.image_local || item?.image_url || '';
@@ -146,7 +146,7 @@ async function openSetItemDetail(type, id, colorId) {
  * @this {unknown}
  */
 async function savePartLocation() {
-  const el = this instanceof HTMLInputElement ? this : G('setitem-storage');
+  const el = this instanceof HTMLInputElement ? this : byId('setitem-storage');
   if (!el) return;
   const number = el.dataset.part ?? '';
   const color = parseInt(el.dataset.color ?? '', 10) || 0;
@@ -166,9 +166,9 @@ async function savePartLocation() {
 }
 
 function closeSetItemDetail() {
-  G('setitem-modal').classList.remove('open');
+  byId('setitem-modal').classList.remove('open');
 }
-G('setitem-modal').addEventListener('click', e => e.target === e.currentTarget && closeSetItemDetail());
+byId('setitem-modal').addEventListener('click', e => e.target === e.currentTarget && closeSetItemDetail());
 
 /**
  * From the part dialog to the set detail — one closes, the other opens.

@@ -1,16 +1,16 @@
 // Mail server and registration: the SMTP fields, their save with the admin password, and the registration switch.
 
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { withAdminStepUp } from '../../generic/confirm-prompt.js';
 import { viewState } from '../../core/view-state.js';
 
 // SMTP + Registration settings load/save
-/** @param {string} id @param {(field: ReturnType<typeof G>) => unknown} set */
+/** @param {string} id @param {(field: ReturnType<typeof byId>) => unknown} set */
 const setIfPresent = (id, set) => {
-  const field = G(id);
+  const field = byId(id);
   if (field) set(field);
 };
 
@@ -38,14 +38,14 @@ export async function loadSmtpSettings(settings) {
 
 /** Without mail delivery every registration would stay unconfirmed; the toggle says so instead of staying silent. */
 async function registrationMailHint() {
-  const box = G('reg-enabled'),
-    hint = G('reg-mail-hint');
+  const box = byId('reg-enabled'),
+    hint = byId('reg-mail-hint');
   if (!box || !hint) return;
   const d = await api('GET', '/v2/auth/registration-status');
   const none = d?.mail_delivery === false;
   box.disabled = none && !box.checked;
   hint.hidden = !none;
-  hint.textContent = none ? tRaw(box.checked ? 'settings.reg_paused' : 'settings.reg_needs_mail') : '';
+  hint.textContent = none ? tText(box.checked ? 'settings.reg_paused' : 'settings.reg_needs_mail') : '';
 }
 
 const serverAdminState = viewState(() => ({
@@ -56,14 +56,14 @@ const serverAdminState = viewState(() => ({
 
 function smtpFormValues() {
   return {
-    smtp_host: G('smtp-host')?.value.trim() || '',
-    smtp_port: G('smtp-port')?.value || '587',
-    smtp_user: G('smtp-user')?.value.trim() || '',
-    smtp_pass: G('smtp-pass')?.value || '',
-    smtp_from: G('smtp-from')?.value.trim() || '',
-    smtp_secure: G('smtp-secure')?.checked ? '1' : '0',
-    smtp_tls_fingerprint: G('smtp-tls-fp')?.value.trim() || '',
-    smtp_tls_ca: G('smtp-tls-ca')?.value.trim() || '',
+    smtp_host: byId('smtp-host')?.value.trim() || '',
+    smtp_port: byId('smtp-port')?.value || '587',
+    smtp_user: byId('smtp-user')?.value.trim() || '',
+    smtp_pass: byId('smtp-pass')?.value || '',
+    smtp_from: byId('smtp-from')?.value.trim() || '',
+    smtp_secure: byId('smtp-secure')?.checked ? '1' : '0',
+    smtp_tls_fingerprint: byId('smtp-tls-fp')?.value.trim() || '',
+    smtp_tls_ca: byId('smtp-tls-ca')?.value.trim() || '',
   };
 }
 
@@ -71,7 +71,7 @@ function smtpFormValues() {
 export async function saveSmtp() {
   const values = smtpFormValues();
   // Save unchanged too when the old-exception hint is still showing: only a save clears it.
-  const legacy = G('smtp-tls-legacy');
+  const legacy = byId('smtp-tls-legacy');
   if (JSON.stringify(values) === serverAdminState.loadedSmtp && (!legacy || legacy.hidden)) return { success: true };
   const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
   if (d?.success) {
@@ -84,7 +84,7 @@ export async function saveSmtp() {
 
 export async function saveRegEnabled() {
   // The checkbox follows the server: until it answers it still shows the old state.
-  const box = G('reg-enabled'),
+  const box = byId('reg-enabled'),
     want = box.checked;
   box.checked = !want;
   const d = await withAdminStepUp(proof =>

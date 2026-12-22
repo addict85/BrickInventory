@@ -1,10 +1,10 @@
 // Price history, value development and market price rows as SVG/HTML. Pure rendering without fetches; set detail,
 // wishlist, part detail and finances draw the same axes and the same crosshair with it.
 import { accountCurrency } from '../core/state.js';
-import { G, setHtml } from '../generic/dom.js';
+import { byId, setHtml } from '../generic/dom.js';
 import { fmtDate, fmtN } from '../generic/format.js';
 import { detailRow, pnlBadge } from './components.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { crosshairParts } from '../generic/crosshair.js';
 import { timeSplit } from '../generic/time-axis.js';
@@ -31,7 +31,7 @@ import { viewState } from '../core/view-state.js';
  * @param {{ by_condition?: import('../../../frontend-types/contract').PriceByCondition }} ph
  */
 export function renderMarketRows(ph, targetId = 'm-market-rows') {
-  const el = G(targetId);
+  const el = byId(targetId);
   if (!el) return;
   const LABEL = { N: t('common.condition_new'), U: t('common.condition_used') };
   /** @type {('N' | 'U')[]} */
@@ -42,11 +42,11 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
       const d = ph?.by_condition?.[c];
       return d ? [{ c, d }] : [];
     }).map(({ c, d }) => {
-      const value = d.market_price != null ? fmtN(d.market_price, accountCurrency) : tRaw('detail.no_market_price');
+      const value = d.market_price != null ? fmtN(d.market_price, accountCurrency) : tText('detail.no_market_price');
       const pnl = pnlBadge(d.pnl_percent, d.purchase_price);
       const basis =
         pnl && d.pnl_percent != null && !/pnl-gift/.test(String(pnl))
-          ? html` <span class="wk-basis">${tRaw('detail.to_purchase_price')}</span>`
+          ? html` <span class="wk-basis">${tText('detail.to_purchase_price')}</span>`
           : '';
       return html`${html`<div class="wk-row"><span class="wk-label">${t('detail.market_price')} · ${LABEL[c]}</span>`}${html`<span class="wk-value${d.market_price != null ? ' price' : ''}">${value}</span>${pnl ? html`<span class="wk-guv">${pnl}${basis}</span>` : ''}</div>`}`;
     });
@@ -54,7 +54,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
       el,
       parts.length
         ? joinHtml(parts)
-        : html`<div class="wk-row"><span class="wk-label">${t('detail.market_price')}</span><span class="wk-value text-mut">${tRaw('detail.no_market_price')}</span></div>`,
+        : html`<div class="wk-row"><span class="wk-label">${t('detail.market_price')}</span><span class="wk-value text-mut">${tText('detail.no_market_price')}</span></div>`,
     );
     return;
   }
@@ -67,7 +67,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
         ? html`<span class="price price-strong">${fmtN(d.market_price, accountCurrency)}</span>`
         : html`<span class="text-mut">—</span>`;
     const pnl = pnlBadge(d.pnl_percent, d.purchase_price);
-    return detailRow(html`${tRaw('detail.market_price')} (${LABEL[c]})`, html`${price}${pnl}`, {
+    return detailRow(html`${tText('detail.market_price')} (${LABEL[c]})`, html`${price}${pnl}`, {
       valueClass: 'dv-row dv-gap-8',
     });
   });
@@ -80,7 +80,7 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
  */
 function priceRows(data) {
   /** @type {Record<string, string>} */
-  const NAMES = { N: tRaw('common.condition_new'), U: tRaw('common.condition_used') };
+  const NAMES = { N: tText('common.condition_new'), U: tText('common.condition_used') };
   // Colors from the theme; var() also works in inline SVG in stroke and stop-color.
   /** @type {Record<string, string>} */
   const COLORS = { N: 'var(--chart-new)', U: 'var(--chart-used)' };
@@ -129,7 +129,7 @@ function priceLine(sd, gid, xOf, yOf, bottom, f) {
 
 /** The purchase day as a ring on the purchase price line. @param {PriceRow} sd @param {number} x @param {number} y @param {number} f */
 function purchaseDot(sd, x, y, f) {
-  return html`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4.5 * f}" fill="var(--sur)" stroke="${sd.color}" stroke-width="2" class="purchase-dot"><title>${tRaw('detail.purchase_price')} ${fmtN(sd.purchase, accountCurrency)}</title></circle>`;
+  return html`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${4.5 * f}" fill="var(--sur)" stroke="${sd.color}" stroke-width="2" class="purchase-dot"><title>${tText('detail.purchase_price')} ${fmtN(sd.purchase, accountCurrency)}</title></circle>`;
 }
 
 /**
@@ -170,18 +170,18 @@ function crosshairDots(series, xOf, yOf, fmtDay) {
 /** What a screen reader hears instead of the picture. @param {PriceRow[]} series @param {string} from @param {string} to @param {number} min */
 function chartSummary(series, from, to, min) {
   return [
-    tRaw('detail.chart.summary', {
-      title: tRaw('detail.price_history'),
+    tText('detail.chart.summary', {
+      title: tText('detail.price_history'),
       from,
       to,
       rows: series
         .map(sd =>
-          tRaw('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
+          tText('detail.chart.series', { name: sd.name, value: fmtN(sd.pts[sd.pts.length - 1].y, accountCurrency) }),
         )
         .join('; '),
     }),
-    min > 0 ? tRaw('chart.axis_from', { value: fmtN(min, accountCurrency) }) : '',
-    tRaw('chart.keys'),
+    min > 0 ? tText('chart.axis_from', { value: fmtN(min, accountCurrency) }) : '',
+    tText('chart.keys'),
   ]
     .filter(Boolean)
     .join('. ');
@@ -200,7 +200,7 @@ function timeRange(series, axis) {
 
 /** "Kaufpreis" or "Ø Kaufpreis", with the condition when there are two lines. @param {PriceRow} sd @param {boolean} average @param {boolean} named */
 function purchaseLabel(sd, average, named) {
-  return `${tRaw(average ? 'detail.purchase_price_avg' : 'detail.purchase_price')}${named ? ' ' + sd.name : ''} ${fmtN(sd.purchase, accountCurrency)}`;
+  return `${tText(average ? 'detail.purchase_price_avg' : 'detail.purchase_price')}${named ? ' ' + sd.name : ''} ${fmtN(sd.purchase, accountCurrency)}`;
 }
 
 const chartsState = viewState(() => ({
@@ -221,7 +221,7 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   const series = priceRows(data);
 
   if (!series.length || axis.length < 2) {
-    return html`<span class="text-small">${tRaw('detail.no_history')}</span>`;
+    return html`<span class="text-small">${tText('detail.no_history')}</span>`;
   }
 
   const toTime = moment;

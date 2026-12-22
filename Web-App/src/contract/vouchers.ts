@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { type Route, time, legacyConfirmation, stepUpProof, WITHOUT_BODY, query, Q, PAGE, PAGES_DETAIL } from './base';
+import {
+  type Route,
+  time,
+  legacyConfirmation,
+  stepUpProof,
+  WITHOUT_BODY,
+  query,
+  queryField,
+  PAGE,
+  PAGES_DETAIL,
+} from './base';
 import { GenericResponse } from './shared';
 import { input } from './input';
 import {
@@ -164,7 +174,7 @@ export const routes = {
   'GET /api/v2/vouchers/:id/pdf': {
     access: 'login',
     kind: 'pdf',
-    query: query({ ticket: Q.text(200), download: Q.toggle }),
+    query: query({ ticket: queryField.text(200), download: queryField.toggle }),
   },
-  'GET /api/v2/vouchers/export/pdf': { access: 'login', kind: 'pdf', query: query({ ticket: Q.text(200) }) },
+  'GET /api/v2/vouchers/export/pdf': { access: 'login', kind: 'pdf', query: query({ ticket: queryField.text(200) }) },
 } satisfies Record<string, Route>;

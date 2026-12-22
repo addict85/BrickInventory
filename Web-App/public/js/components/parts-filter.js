@@ -1,9 +1,9 @@
 // Color and category filter of the parts tab; both parts lists (from sets, by hand) filter by it.
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { categoryName, colorName } from '../core/foreign-words.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, setHtml, reportHits, resetButton } from '../generic/dom.js';
+import { byId, setHtml, reportHits, resetButton } from '../generic/dom.js';
 import { scopeQuery } from './account-filter.js';
 import { manualParts } from './manual-items.js';
 import { gallerySets } from '../core/state.js';
@@ -22,7 +22,7 @@ const categoryLabel = (/** @type {unknown} */ cn, /** @type {string | null | und
   label
     ? categoryName(label)
     : cn == null || cn === '' || /^\d+$/.test(String(cn))
-      ? tRaw('common.unknown')
+      ? tText('common.unknown')
       : categoryName(String(cn));
 /** @param {unknown} cn */
 export function catLabel(cn) {
@@ -59,31 +59,31 @@ const CHIP_FIELDS = [
  */
 export function showPartsChips() {
   const active = CHIP_FIELDS.flatMap(([id, key]) => {
-    const el = G(id);
+    const el = byId(id);
     if (!el?.value) return [];
     // „Rot (5 Sorten)“ in the list, „Rot“ on the chip.
     const text = (el.selectedOptions[0]?.textContent || el.value).replace(/\s*\([^)]*\)$/, '').trim();
-    return [{ id, name: `${tRaw(key)}: ${text}` }];
+    return [{ id, name: `${tText(key)}: ${text}` }];
   });
-  const num = G('parts-filter-number');
+  const num = byId('parts-filter-number');
   if (num) {
     num.textContent = active.length ? String(active.length) : '';
     num.hidden = !active.length;
   }
-  const box = G('parts-filter-chips');
+  const box = byId('parts-filter-chips');
   if (!box) return;
   box.hidden = !active.length;
   setHtml(
     box,
     active.length
-      ? html`${active.map(c => html`<button type="button" class="filter-chip" data-click="clearPartsFilter" data-arg="${c.id}" aria-label="${tRaw('parts.filter.remove', { name: c.name })}">${c.name}<span aria-hidden="true"> ×</span></button>`)}<button type="button" class="text-button" data-click="resetFilter" data-arg="parts">${tRaw('common.reset_filter')}</button>`
+      ? html`${active.map(c => html`<button type="button" class="filter-chip" data-click="clearPartsFilter" data-arg="${c.id}" aria-label="${tText('parts.filter.remove', { name: c.name })}">${c.name}<span aria-hidden="true"> ×</span></button>`)}<button type="button" class="text-button" data-click="resetFilter" data-arg="parts">${tText('common.reset_filter')}</button>`
       : '',
   );
 }
 
 /** One chip's ×: the field back to „all“, through its own change handler. @param {string} id */
 export function clearPartsFilter(id) {
-  const el = G(id);
+  const el = byId(id);
   if (!el) return;
   el.value = '';
   el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -105,8 +105,8 @@ export function drawPartsFilter() {
     if (p.category_name != null && p.category_name !== '' && !categories.has(String(p.category_name)))
       categories.set(String(p.category_name), catLabel(p.category_name));
   }
-  fillFilter('parts-color', tRaw('parts.filter.all_colors'), colors, partsFilter.color);
-  fillFilter('parts-cat', tRaw('parts.filter.all_categories'), categories, partsFilter.cat);
+  fillFilter('parts-color', tText('parts.filter.all_colors'), colors, partsFilter.color);
+  fillFilter('parts-cat', tText('parts.filter.all_categories'), categories, partsFilter.cat);
 }
 
 /**
@@ -116,7 +116,7 @@ export function drawPartsFilter() {
  * @param {string | null} selected
  */
 function fillFilter(id, all, entries, selected) {
-  const el = G(id);
+  const el = byId(id);
   if (!el) return;
   // A chosen color stays selectable, even if another filter currently hides it.
   if (selected && !entries.has(selected)) entries.set(selected, selected);
@@ -161,35 +161,35 @@ export const partsEmpty = {
  */
 export function reconcilePartsEmpty(manualEmpty) {
   if (manualEmpty !== undefined) partsEmpty.manual = manualEmpty;
-  G('tab-parts')?.classList.remove('collection-empty');
-  const box = G('manual-parts-box');
+  byId('tab-parts')?.classList.remove('collection-empty');
+  const box = byId('manual-parts-box');
   // Only visible once the list is loaded and shows something: before, the empty box "manually captured
   // parts" stood above the skeleton.
   if (box) box.hidden = partsEmpty.manual !== false;
   if (partsEmpty.sets !== true) return;
-  const main = G('parts-main');
+  const main = byId('parts-main');
   if (partsEmpty.manual === false) {
     main.replaceChildren();
     return;
   }
-  const q = G('parts-search')?.value.trim() || '';
-  const filtered = !!(partsFilter.color || partsFilter.cat || q || G('parts-spare')?.value);
-  G('tab-parts')?.classList.toggle('collection-empty', !filtered);
+  const q = byId('parts-search')?.value.trim() || '';
+  const filtered = !!(partsFilter.color || partsFilter.cat || q || byId('parts-spare')?.value);
+  byId('tab-parts')?.classList.toggle('collection-empty', !filtered);
   // As in all lists: "no … yet" without a filter, otherwise "no hits".
-  if (filtered) reportHits(q ? tRaw('common.no_hits', { query: q }) : tRaw('parts.no_filter_match'));
+  if (filtered) reportHits(q ? tText('common.no_hits', { query: q }) : tText('parts.no_filter_match'));
   frameEmpty(
     main,
     filtered
       ? {
           ico: 'search',
-          title: q ? tRaw('common.no_hits', { query: q }) : tRaw('parts.no_filter_match'),
+          title: q ? tText('common.no_hits', { query: q }) : tText('parts.no_filter_match'),
           button: resetButton('parts'),
         }
       : {
           ico: 'part',
-          title: tRaw('parts.empty'),
-          text: tRaw(gallerySets.length ? 'parts.hint_import' : 'parts.none_manual_hint'),
-          button: { text: tRaw('parts.add_title'), click: 'openCapture', arg: 'part' },
+          title: tText('parts.empty'),
+          text: tText(gallerySets.length ? 'parts.hint_import' : 'parts.none_manual_hint'),
+          button: { text: tText('parts.add_title'), click: 'openCapture', arg: 'part' },
         },
   );
 }

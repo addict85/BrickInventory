@@ -1,7 +1,7 @@
 import { genuine, registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { formError } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html } from '../../core/escaping.js';
@@ -20,7 +20,7 @@ const secondFactorState = viewState(() => ({
   /** The setup an admin's "set up again" has already started. @type {import('../../../../frontend-types/contract').SecondFactorSetup | null} */
   started: null,
 }));
-const area = () => (secondFactorState.mandatory ? G('sf-required-surface') : G('sf-surface'));
+const area = () => (secondFactorState.mandatory ? byId('sf-required-surface') : byId('sf-surface'));
 if (typeof document !== 'undefined')
   document.addEventListener('second-factor-required', () => {
     secondFactorState.mandatory = true;
@@ -35,10 +35,10 @@ if (typeof document !== 'undefined')
  * @param {string} key
  */
 function mandatoryHint(key) {
-  const h = G('sf-required-hint');
+  const h = byId('sf-required-hint');
   if (!h) return;
   h.dataset.i18n = key;
-  h.textContent = tRaw(key);
+  h.textContent = tText(key);
 }
 
 /**
@@ -51,7 +51,7 @@ function render(markup) {
 // On the login screen the buttons stack wide, same as "log out" below them.
 const buttonKind = () => (secondFactorState.mandatory ? 'button-wide' : 'btn-sm');
 
-const button = (/** @type {string} */ action, /** @type {string} */ text, kind = 'bs') =>
+const button = (/** @type {string} */ action, /** @type {string} */ text, kind = 'btn-secondary') =>
   html`<button type="button" class="btn ${kind} ${buttonKind()}" data-click="${action}"${genuine()}>${text}</button>`;
 const row = (/** @type {import('../../core/escaping.js').SafeHtml} */ content) =>
   html`<div class="${secondFactorState.mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${content}</div>`;
@@ -62,21 +62,21 @@ async function loadSecondFactor() {
   if (!area()) return;
   const d = await api('GET', '/v2/auth/second-factor');
   if (!d?.success) {
-    render(html`<div class="voucher-empty">${tRaw('settings.error')}</div>`);
+    render(html`<div class="voucher-empty">${tText('settings.error')}</div>`);
     return;
   }
   if (!d.active) {
     render(html`<form class="sform max-420" data-submit="sf-start" novalidate>
-      <div><button type="submit" class="btn bp ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tRaw('sf.setup')}</button></div>
+      <div><button type="submit" class="btn btn-primary ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tText('sf.setup')}</button></div>
     </form>`);
     // On the login screen "set up" is the only next step.
-    if (secondFactorState.mandatory) G('sf-start')?.focus();
+    if (secondFactorState.mandatory) byId('sf-start')?.focus();
     return;
   }
-  render(html`<p class="fs-3 space-bottom-075 no-margin-top">${ico('ok')} ${tRaw('sf.active', { n: d.codes_left })}</p>
+  render(html`<p class="fs-3 space-bottom-075 no-margin-top">${ico('ok')} ${tText('sf.active', { n: d.codes_left })}</p>
     <div class="sf-buttons">
-      ${button('newRecoveryCodes', tRaw('sf.new_codes'))}
-      ${button('disableSecondFactor', tRaw(loggedInAccount?.isAdmin ? 'sf.new_setup' : 'sf.disable'), 'bd')}
+      ${button('newRecoveryCodes', tText('sf.new_codes'))}
+      ${button('disableSecondFactor', tText(loggedInAccount?.isAdmin ? 'sf.new_setup' : 'sf.disable'), 'btn-danger')}
     </div>`);
 }
 
@@ -95,21 +95,21 @@ function showSetup(d) {
   // Grouped for readability, in case someone types the key in by hand.
   const readable = (d.secret ?? '').replace(/(.{4})/g, '$1 ').trim();
   render(html`<form class="sform max-420" data-submit="sf-confirm" novalidate>
-      <p class="fs-2 no-margin">${tRaw('sf.scan')}</p>
+      <p class="fs-2 no-margin">${tText('sf.scan')}</p>
       <div id="sf-qr" class="sf-qr"></div>
-      <div class="text-small">${tRaw('sf.manual')}<br><code class="copy-code-3" id="sf-key">${readable}</code></div>
-      <div class="sf-buttons">${button('copySecondFactorKey', tRaw('sf.key_copy'))}<a class="btn bs ${buttonKind()}" id="sf-otpauth" hidden>${tRaw('sf.in_app_open')}</a></div>
+      <div class="text-small">${tText('sf.manual')}<br><code class="copy-code-3" id="sf-key">${readable}</code></div>
+      <div class="sf-buttons">${button('copySecondFactorKey', tText('sf.key_copy'))}<a class="btn btn-secondary ${buttonKind()}" id="sf-otpauth" hidden>${tText('sf.in_app_open')}</a></div>
       <div class="lerr" id="sf-error" role="alert" hidden></div>
-      ${CODE_FIELD(tRaw('sf.confirm_code'), 6)}
-      ${row(html`<button type="submit" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
-        ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
+      ${CODE_FIELD(tText('sf.confirm_code'), 6)}
+      ${row(html`<button type="submit" class="btn btn-primary ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
+        ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tText('common.cancel'))}`)}
     </form>`);
-  const qr = G('sf-qr');
+  const qr = byId('sf-qr');
   if (qr)
     drawQrCode(qr, d.otpauth ?? '', { width: 200, height: 200 }).then(drawn => {
       if (!drawn) return;
       // The library creates the canvas and image with no name; what's read aloud is their purpose.
-      qr.querySelector('img')?.setAttribute('alt', tRaw('sf.qr_alt'));
+      qr.querySelector('img')?.setAttribute('alt', tText('sf.qr_alt'));
       qr.querySelector('canvas')?.setAttribute('aria-hidden', 'true');
     });
   // On the phone you can't scan your own screen: the link opens the authenticator app directly.
@@ -118,16 +118,16 @@ function showSetup(d) {
     link.href = d.otpauth ?? '';
     link.hidden = false;
   }
-  G('sf-code')?.focus();
+  byId('sf-code')?.focus();
 }
 
 async function copySecondFactorKey() {
-  const text = (G('sf-key')?.textContent || '').replace(/\s+/g, '');
+  const text = (byId('sf-key')?.textContent || '').replace(/\s+/g, '');
   try {
     await navigator.clipboard.writeText(text);
-    toast(tRaw('sf.key_copied'), 'success');
+    toast(tText('sf.key_copied'), 'success');
   } catch {
-    toast(tRaw('sf.copy_failed'), 'error');
+    toast(tText('sf.copy_failed'), 'error');
   }
 }
 
@@ -135,20 +135,20 @@ async function copySecondFactorKey() {
 function showCodes(codes) {
   if (secondFactorState.mandatory) mandatoryHint('sf_required.done');
   render(html`<div class="sform max-420">
-      <p class="fs-2 no-margin"><strong>${tRaw('sf.codes_title')}</strong><br>${tRaw('sf.codes_hint')}</p>
+      <p class="fs-2 no-margin"><strong>${tText('sf.codes_title')}</strong><br>${tText('sf.codes_hint')}</p>
       <pre id="sf-codes" class="recovery-codes">${codes.join('\n')}</pre>
-      ${row(html`${button('copyRecoveryCodes', tRaw('sf.copy'))}${button('saveRecoveryCodes', tRaw('sf.codes_file'))}
-        <button type="button" class="btn bp ${buttonKind()}" id="sf-saved" data-click="${secondFactorState.mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
+      ${row(html`${button('copyRecoveryCodes', tText('sf.copy'))}${button('saveRecoveryCodes', tText('sf.codes_file'))}
+        <button type="button" class="btn btn-primary ${buttonKind()}" id="sf-saved" data-click="${secondFactorState.mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
     </div>`);
-  G('sf-saved')?.focus();
+  byId('sf-saved')?.focus();
 }
 
 async function confirmSecondFactor() {
-  const field = G('sf-code'),
-    error = G('sf-error');
+  const field = byId('sf-code'),
+    error = byId('sf-error');
   const code = (field?.value || '').trim();
   if (!code) {
-    if (error) formError(error, tRaw('sf.code_empty'), ['sf-code']);
+    if (error) formError(error, tText('sf.code_empty'), ['sf-code']);
     return;
   }
   const d = await api('POST', '/v2/auth/second-factor/confirm', { code });
@@ -156,12 +156,12 @@ async function confirmSecondFactor() {
     // At the field instead of a toast: the error belongs to the code, and a toast would still sit next to
     // "set up" after the correct code.
     if (error) {
-      formError(error, d?.error || tRaw('settings.error'), ['sf-code']);
+      formError(error, d?.error || tText('settings.error'), ['sf-code']);
       field?.select?.();
     } else showError(d);
     return;
   }
-  toast(tRaw('sf.enabled'), 'success');
+  toast(tText('sf.enabled'), 'success');
   showCodes(d.codes ?? []);
 }
 
@@ -180,10 +180,10 @@ async function newRecoveryCodes() {
 async function disableSecondFactor() {
   const isAdmin = !!loggedInAccount?.isAdmin;
   const yes = await confirmDelete(
-    tRaw(isAdmin ? 'sf.new_setup' : 'sf.disable'),
-    tRaw(isAdmin ? 'sf.new_setup_text' : 'sf.disable_confirm'),
+    tText(isAdmin ? 'sf.new_setup' : 'sf.disable'),
+    tText(isAdmin ? 'sf.new_setup_text' : 'sf.disable_confirm'),
     'lock',
-    { button: isAdmin ? 'sf.new_setup' : 'confirm.btn.disable', kind: 'bd' },
+    { button: isAdmin ? 'sf.new_setup' : 'confirm.btn.disable', kind: 'btn-danger' },
   );
   if (!yes) return;
   const d = await withStepUp(proof => api('POST', '/v2/auth/second-factor/disable', proof));
@@ -192,7 +192,7 @@ async function disableSecondFactor() {
     showError(d);
     return;
   }
-  toast(tRaw('sf.disabled'), 'success');
+  toast(tText('sf.disabled'), 'success');
   if (!isAdmin) return loadSecondFactor();
   const started_ = await withStepUp(proof => api('POST', '/v2/auth/second-factor/setup', proof));
   secondFactorState.started = started_?.success ? started_ : null;
@@ -200,18 +200,18 @@ async function disableSecondFactor() {
 }
 
 async function copyRecoveryCodes() {
-  const text = G('sf-codes')?.textContent || '';
+  const text = byId('sf-codes')?.textContent || '';
   try {
     await navigator.clipboard.writeText(text);
-    toast(tRaw('sf.copied'), 'success');
+    toast(tText('sf.copied'), 'success');
   } catch {
-    toast(tRaw('sf.copy_failed'), 'error');
+    toast(tText('sf.copy_failed'), 'error');
   }
 }
 
 /** The codes as a text file: copying alone often made them vanish from the clipboard again. */
 function saveRecoveryCodes() {
-  const text = G('sf-codes')?.textContent || '';
+  const text = byId('sf-codes')?.textContent || '';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }));
   a.download = 'brickinventory-wiederherstellungscodes.txt';
@@ -224,9 +224,9 @@ function saveRecoveryCodes() {
 /** Admin: remove an account's second factor (phone and codes lost). */
 /** @param {string} uid @param {string} name */
 async function resetSecondFactor(uid, name) {
-  const yes = await confirmDelete(tRaw('sf.reset_title_name', { name }), tRaw('sf.reset_text', { name }), 'lock', {
+  const yes = await confirmDelete(tText('sf.reset_title_name', { name }), tText('sf.reset_text', { name }), 'lock', {
     button: 'confirm.btn.reset',
-    kind: 'bp',
+    kind: 'btn-primary',
   });
   if (!yes) return;
   const d = await withAdminStepUp(proof => api('DELETE', `/v2/auth/users/${uid}/second-factor`, proof));
@@ -236,7 +236,9 @@ async function resetSecondFactor(uid, name) {
     return;
   }
   toast(
-    d.effective_at ? tRaw('users.takeover_later', { time: fmtDate(d.effective_at, 'datetime') }) : tRaw('sf.disabled'),
+    d.effective_at
+      ? tText('users.takeover_later', { time: fmtDate(d.effective_at, 'datetime') })
+      : tText('sf.disabled'),
     'success',
   );
   emit('usersChanged');
@@ -265,6 +267,6 @@ registerActions({
 registerView('profile', {
   open: loadSecondFactor,
   reload: () => {
-    if (!G('sf-key') && !G('sf-codes')) loadSecondFactor();
+    if (!byId('sf-key') && !byId('sf-codes')) loadSecondFactor();
   },
 });

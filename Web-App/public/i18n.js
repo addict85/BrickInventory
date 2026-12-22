@@ -181,7 +181,7 @@ function pluralKey(dict, key, vars) {
 /**
  * Get translated text as markup: the values are escaped and the result is SafeHtml, so that tsc
  * reports when it ends up in textContent, toast() or a dialog text — there it would show "&amp;". For
- * plain text there is tRaw().
+ * plain text there is tText().
  * @param {string} key
  * @param {Record<string, unknown>} [vars]
  * @returns {SafeHtml}
@@ -213,7 +213,7 @@ export function t(key, vars) {
  * @param {Record<string, unknown>} [vars]
  * @returns {string}
  */
-export function tRaw(key, vars) {
+export function tText(key, vars) {
   // Both may be missing (only one language file loaded) — {} as the last level, then the fallback to
   // the key itself applies.
   const dict = I18N[LANG] || I18N.de || I18N.en || {};
@@ -257,7 +257,7 @@ function writeI18n(el) {
         Number(el.dataset.i18nAmount),
       ),
     };
-  const val = tRaw(key ?? '', vars);
+  const val = tText(key ?? '', vars);
   if (attr) el.setAttribute(attr, val);
   else if (el.dataset.ico) {
     // Icon before the text: data-ico names it, the text stays translatable.
@@ -292,7 +292,7 @@ function markNewTab(a) {
     a.appendChild(hint);
   }
   const text = hint.querySelector('.vh');
-  if (text) text.textContent = tRaw('common.new_tab');
+  if (text) text.textContent = tText('common.new_tab');
 }
 
 /**
@@ -304,7 +304,7 @@ export function translateWithin(root) {
   /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(writeI18n);
   // A second attribute per element, usually the name of a field next to its placeholder.
   /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n-aria]')).forEach(el => {
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
+    el.setAttribute('aria-label', tText(el.dataset.i18nAria ?? ''));
   });
   // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
   // the pass runs after data-i18n because that replaces the link's children.
@@ -340,9 +340,9 @@ export function applyLang(lang, persist) {
   // Re-render nav tab labels
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.ntab[data-i18n-tab]')).forEach(el => {
     const label = el.querySelector('.tab-label');
-    if (label) label.textContent = tRaw(el.dataset.i18nTab ?? '');
+    if (label) label.textContent = tText(el.dataset.i18nTab ?? '');
     // On a narrow screen with large text the bar shows icons only; the name stays the link's name.
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nTab ?? ''));
+    el.setAttribute('aria-label', tText(el.dataset.i18nTab ?? ''));
   });
 
   // Sync the language dropdown in settings (if rendered)

@@ -1,11 +1,11 @@
 import { stored, tabStored } from '../core/storage.js';
-import { LANG, applyLang, tRaw } from '../../i18n.js';
+import { LANG, applyLang, tText } from '../../i18n.js';
 import { settingsSnapshot, loggedInAccount } from '../core/state.js';
 import { subscribe } from '../core/events.js';
 import { registerActions } from '../core/registry.js';
 import { viewReady } from '../core/on-demand.js';
 import { jumpTo } from '../core/targets.js';
-import { G, queryOne } from '../generic/dom.js';
+import { byId, queryOne } from '../generic/dom.js';
 import { api } from '../generic/api.js';
 import { reportTo } from '../generic/error-capture.js';
 
@@ -20,8 +20,8 @@ const rbHintKey = () => `bim_rb_hint_dismissed:${loggedInAccount?.id ?? ''}`;
 /** Not above the setup wizard: it asks for exactly this key.
  * If it is closed with "later", the banner comes (setup.js). */
 export function showRbHint() {
-  const band = G('rb-hint');
-  if (!band || !loggedInAccount?.isAdmin || G('setup-modal')?.classList.contains('open')) return;
+  const band = byId('rb-hint');
+  if (!band || !loggedInAccount?.isAdmin || byId('setup-modal')?.classList.contains('open')) return;
   let show = !String(settingsSnapshot?.rebrickable_api_key || '').trim();
   show &&= !stored.get(rbHintKey());
   if (show) stored.set('bim_rb_band', '1');
@@ -30,7 +30,7 @@ export function showRbHint() {
 }
 
 export function hideRbHint() {
-  const b = G('rb-hint');
+  const b = byId('rb-hint');
   if (b) b.hidden = true;
 }
 
@@ -53,7 +53,7 @@ function dismissRbHint() {
   hideRbHint();
   stored.set(rbHintKey(), '1');
   stored.remove('bim_rb_band');
-  G('content')?.focus({ preventScroll: true });
+  byId('content')?.focus({ preventScroll: true });
 }
 
 // ── LANGUAGE HELPERS ────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ export async function initDefaultCondition() {
     const condition = d?.success ? d.settings?.effective_condition : undefined;
     if (condition) {
       ['add-condition', 'ap-condition', 'af-condition'].forEach(id => {
-        const el = G(id);
+        const el = byId(id);
         if (el) el.value = condition;
       });
     }
@@ -100,15 +100,15 @@ export async function initDefaultCondition() {
  * login and profile write it and a second version once went nowhere.
  */
 export function showUsernames() {
-  const el = G('ubadge');
+  const el = byId('ubadge');
   if (!el || !loggedInAccount) return;
   // "admin (Administrator)" says the same thing twice: "admin" is the common short form of the role
   // and the name of the start account.
   const name = loggedInAccount.username.toLocaleLowerCase();
-  const duplicate = name === 'admin' || name === tRaw('users.admin_badge').toLocaleLowerCase();
+  const duplicate = name === 'admin' || name === tText('users.admin_badge').toLocaleLowerCase();
   el.textContent =
     loggedInAccount.isAdmin && !duplicate
-      ? `${loggedInAccount.username} (${tRaw('users.admin_badge')})`
+      ? `${loggedInAccount.username} (${tText('users.admin_badge')})`
       : loggedInAccount.username;
 }
 
@@ -119,7 +119,7 @@ const SECTION_KEY = 'bim_account_section';
  * reload stays there. @param {string | null} id
  */
 function chooseAccountSection(id) {
-  const tab = G('tab-profile');
+  const tab = byId('tab-profile');
   if (!tab) return;
   const parts = /** @type {HTMLElement[]} */ ([...tab.querySelectorAll('[data-account-section]')]);
   const current = parts.find(p => p.dataset.accountSection === id)?.dataset.accountSection;
@@ -143,7 +143,7 @@ subscribe('templateMounted', id => {
  */
 function jumpToAccount(id, ev) {
   ev?.preventDefault();
-  const target = G(id);
+  const target = byId(id);
   if (!target) return;
   if (target.closest('#tab-profile')) chooseAccountSection(id);
   (target.closest('.ssec') ?? target).scrollIntoView({ block: 'start' });

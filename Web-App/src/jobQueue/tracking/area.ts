@@ -1,5 +1,5 @@
 /** The tracking facade: jobs an account follows by key (imports, PDFs), their progress, result and end. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../../infra/area';
 import { access, type JobsContext, type JobsDependencies } from '../context';
 import * as importAsJob from './importAsJob';
@@ -9,7 +9,7 @@ import * as own from './own';
 export function createJobTracking(a: JobsDependencies, inspect?: Inspect<JobsContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: JobsContext) => ({
       ...bindAll(k, importAsJob, ['setResult', 'setSlotError']),
       waitOnJob: bound(k)(importAsJob.waitOnJob),

@@ -1,8 +1,8 @@
 // The metrics above the collection (sets, parts, minifigs, instructions).
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { partsBreakdown } from './components.js';
-import { G, setHtml } from '../generic/dom.js';
+import { byId, setHtml } from '../generic/dom.js';
 import { html } from '../core/escaping.js';
 import { loggedInAccount, settingsSnapshot } from '../core/state.js';
 import { fmtBig } from '../generic/format.js';
@@ -16,17 +16,17 @@ import { scopeQuery } from './account-filter.js';
  * @param {number} n
  */
 function metric(id, key, n) {
-  G(id).textContent = fmtBig(n);
-  const label = G(id).parentElement?.querySelector('.bstat-l');
+  byId(id).textContent = fmtBig(n);
+  const label = byId(id).parentElement?.querySelector('.bstat-l');
   if (!(label instanceof HTMLElement)) return;
   label.dataset.i18n = key;
   label.dataset.i18nVars = JSON.stringify({ n });
-  label.textContent = tRaw(key, { n });
+  label.textContent = tText(key, { n });
 }
 
 /** @param {string} id @param {number | null | undefined} n */
 function hideWhenZero(id, n) {
-  const tile = G(id)?.closest('.bstat');
+  const tile = byId(id)?.closest('.bstat');
   if (tile instanceof HTMLElement) tile.hidden = !n;
 }
 
@@ -39,11 +39,11 @@ export async function loadStats() {
   // "x Sets · y Exemplare", always, as in the app: Sets are distinct numbers, copies count each box.
   const qty = stats.total_quantity || stats.total_sets;
   metric('bstat-sets', 'gallery.stat.sets', stats.total_sets);
-  const copies = G('bstat-sets-sub');
+  const copies = byId('bstat-sets-sub');
   if (copies) {
     copies.dataset.i18n = 'gallery.stat.copies';
     copies.dataset.i18nVars = JSON.stringify({ n: qty });
-    copies.textContent = tRaw('gallery.stat.copies', { n: qty });
+    copies.textContent = tText('gallery.stat.copies', { n: qty });
   }
   metric('bstat-parts', 'gallery.stat.parts', stats.total_parts || 0);
   showPartsHint(stats);
@@ -62,14 +62,14 @@ export async function loadStats() {
  */
 function showPartsHint(stats) {
   const noLists = !stats.total_parts && stats.total_sets > 0;
-  const explanation = noLists ? tRaw('parts.stat.without_listen', { n: stats.total_sets }) : '';
+  const explanation = noLists ? tText('parts.stat.without_listen', { n: stats.total_sets }) : '';
   // Without a Rebrickable key no list can arrive: an administrator gets the way to enter it right here.
   const keyMissing = noLists && loggedInAccount?.isAdmin && !String(settingsSnapshot?.rebrickable_api_key || '').trim();
   setHtml(
-    G('bstat-parts-sub'),
+    byId('bstat-parts-sub'),
     keyMissing
-      ? html`${explanation} <button type="button" class="text-button bstat-action" data-click="openRbHint">${tRaw('rb_key.banner_link')}</button>`
+      ? html`${explanation} <button type="button" class="text-button bstat-action" data-click="openRbHint">${tText('rb_key.banner_link')}</button>`
       : html`${explanation || partsBreakdown(stats.set_parts ?? 0, stats.manual_parts ?? 0)}`,
   );
-  G('bstat-hint').textContent = explanation;
+  byId('bstat-hint').textContent = explanation;
 }

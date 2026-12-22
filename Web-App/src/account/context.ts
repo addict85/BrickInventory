@@ -1,6 +1,6 @@
 /** What the services get; separate from area.ts so no import cycle arises. */
 import type { AppConfig } from '../infra/config';
-import type { Db, DbInterface } from '../../db/database';
+import type { Database, DbInterface } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import { asSystem, bound, buildArea, type Context, type Inspect } from '../infra/area';
 import * as setup from './repository/setup';
@@ -24,7 +24,7 @@ import type { Clock } from '../infra/clock';
 export interface AccountDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   /** State per access (token cache, session versions); createAccount creates them. */
   compartments: Compartments;
   settings: SettingsServices;
@@ -53,12 +53,12 @@ const ALL_NAMES = 'Other accounts: the runtime role sees only its own and the ho
 const SIGN_IN_NOTICES = 'New-device notices: only the owner writes them, the system roles call its function (0151)';
 
 /** The setup state of the start page: accounts at all, and whether the start password still applies. */
-const setupAccess = (db: Db) => ({
+const setupAccess = (db: Database) => ({
   setup: { accountsStatus: asSystem(db, ALL_NAMES, setup.accountsStatus) },
 });
 
 /** Accounts and log. */
-const accountAccess = (db: Db) => ({
+const accountAccess = (db: Database) => ({
   accounts: {
     accountShort: asSystem(db, ALL_NAMES, accounts.accountShort),
     accountToNames: asSystem(db, WITHOUT_ACCOUNT, accounts.accountToNames),
@@ -111,7 +111,7 @@ const accountAccess = (db: Db) => ({
 });
 
 /** Pairing, start administrator and tokens. */
-const sessionAccess = (db: Db) => ({
+const sessionAccess = (db: Database) => ({
   qrPairing: {
     cleanQrPairingsOn: asSystem(db, ALL_ACCOUNTS, qrPairing.cleanQrPairingsOn),
     createQrPairing: asSystem(db, 'The device without an account creates the pairing', qrPairing.createQrPairing),
@@ -179,7 +179,7 @@ const sessionAccess = (db: Db) => ({
 });
 
 const SEAL_ON_START = 'Start: seals the addresses and names of every account';
-const sealingAccess = (db: Db) => ({
+const sealingAccess = (db: Database) => ({
   sealing: {
     sealStoredAccounts: asSystem(db, SEAL_ON_START, sealing.sealStoredAccounts),
     sealAccountCopies: asSystem(db, SEAL_ON_START, sealing.sealAccountCopies),
@@ -187,11 +187,11 @@ const sealingAccess = (db: Db) => ({
 });
 
 const FOREIGN_ACCESS = 'Access end: shares belong to another area, their tables to the system role (0156)';
-const foreignAccess = (db: Db, endShares: AccountDependencies['endShares']) => ({
+const foreignAccess = (db: Database, endShares: AccountDependencies['endShares']) => ({
   foreignAccesses: { endShares: asSystem(db, FOREIGN_ACCESS, endShares) },
 });
 
-export const access = (db: Db, endShares: AccountDependencies['endShares']) => ({
+export const access = (db: Database, endShares: AccountDependencies['endShares']) => ({
   ...setupAccess(db),
   ...accountAccess(db),
   ...sessionAccess(db),
@@ -207,5 +207,5 @@ export function buildAccountArea<D extends object>(
   services: (k: AccountContext) => D,
   inspect?: Inspect<AccountContext>,
 ) {
-  return buildArea(a, (db: Db) => access(db, a.endShares), services, inspect);
+  return buildArea(a, (db: Database) => access(db, a.endShares), services, inspect);
 }

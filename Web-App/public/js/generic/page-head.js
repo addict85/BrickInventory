@@ -2,7 +2,7 @@
 // controls. A template names the parts in data attributes on `<div class="ph" data-page-head>`; this draws
 // the same markup for all, so a page title looks and reads alike everywhere (navigation.js, the header's
 // page name and the window title read `.ptitle`).
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { ico, insertHtml } from './dom.js';
 
@@ -18,17 +18,17 @@ import { ico, insertHtml } from './dom.js';
 
 /** The markup of one head's title block. @param {PageHead} h */
 function pageHead(h) {
-  const k = (/** @type {string} */ key) => html`<span data-i18n="${key}">${tRaw(key)}</span>`;
+  const k = (/** @type {string} */ key) => html`<span data-i18n="${key}">${tText(key)}</span>`;
   const crumb = h.crumb
-    ? html`<div class="breadcrumb" role="navigation" aria-label="${tRaw('common.path')}" data-i18n="common.path" data-i18n-attr="aria-label">${
+    ? html`<div class="breadcrumb" role="navigation" aria-label="${tText('common.path')}" data-i18n="common.path" data-i18n-attr="aria-label">${
         h.crumb === 'collection'
-          ? html`<a href="#/sammlung" data-i18n="nav.collection">${tRaw('nav.collection')}</a>`
+          ? html`<a href="#/sammlung" data-i18n="nav.collection">${tText('nav.collection')}</a>`
           : k('nav.collection')
-      } <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="${h.title}">${tRaw(h.title)}</span></div>`
+      } <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="${h.title}">${tText(h.title)}</span></div>`
     : '';
   const tab = h.tab ? html` data-tab-title="${h.tab}"` : '';
   const sub = h.sub
-    ? html`<p class="ptitle-sub"${h.subId ? html` id="${h.subId}"` : ''} data-i18n="${h.sub}">${tRaw(h.sub)}</p>`
+    ? html`<p class="ptitle-sub"${h.subId ? html` id="${h.subId}"` : ''} data-i18n="${h.sub}">${tText(h.sub)}</p>`
     : '';
   return html`<div>${crumb}<h1 class="ptitle"${tab}><span class="ptitle-icon">${h.icon ? ico(h.icon) : ''}</span>${k(h.title)}</h1>${sub}</div>`;
 }

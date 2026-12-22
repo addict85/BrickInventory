@@ -23,6 +23,7 @@ const GROUPS = {
     'check-licenses.js',
     'check-file-length.js',
     'check-comment-history.js',
+    'check-names.js',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };

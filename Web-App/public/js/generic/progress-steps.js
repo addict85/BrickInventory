@@ -1,8 +1,8 @@
 // The parts of the progress overlay that only draw: step marks, the bar, the log lines and the
 // counter of an import. progress.js decides when the overlay shows.
-import { G, ico, setHtml } from './dom.js';
+import { byId, ico, setHtml } from './dom.js';
 import { html } from '../core/escaping.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 /** @typedef {import('../components/progress.js').ImportResult} ImportResult */
 
 // Renders an import status into the UI. The source (SSE or polling) does not matter.
@@ -14,15 +14,15 @@ import { tRaw } from '../../i18n.js';
 export function importCounter(s, warnKey = 'csv.warnings_n') {
   return [
     `${s.ok || 0} ok`,
-    ...(s.warn ? [tRaw(warnKey, { n: s.warn })] : []),
-    ...(s.err ? [tRaw('csv.errors_n', { n: s.err })] : []),
+    ...(s.warn ? [tText(warnKey, { n: s.warn })] : []),
+    ...(s.err ? [tText('csv.errors_n', { n: s.err })] : []),
   ].join(', ');
 }
 
 /** A known set gets another copy; "updated" concealed that. @param {ImportResult} r */
 function bookedAs(r) {
-  if (r.action === 'added') return tRaw('common.added');
-  return r.quantity ? tRaw('csv.log_more', { n: r.quantity }) : tRaw('common.updated');
+  if (r.action === 'added') return tText('common.added');
+  return r.quantity ? tText('csv.log_more', { n: r.quantity }) : tText('common.updated');
 }
 
 /**
@@ -33,7 +33,7 @@ function bookedAs(r) {
 export function logRow(r, warnExtra = '') {
   if (!r?.set_number && !r?.row) return null;
   // With the line number one finds the spot in the file; a line without a set number otherwise has no name.
-  const wo = (r.row ? tRaw('csv.row', { n: r.row }) + (r.set_number ? ' · ' : '') : '') + (r.set_number || '');
+  const wo = (r.row ? tText('csv.row', { n: r.row }) + (r.set_number ? ' · ' : '') : '') + (r.set_number || '');
   if (r.success) {
     const was = bookedAs(r);
     // Booked, but unknown to the catalog: yellow instead of green, otherwise a typo would look like a success.
@@ -41,7 +41,7 @@ export function logRow(r, warnExtra = '') {
       return {
         ok: false,
         kind: /** @type {const} */ ('warn'),
-        text: wo + ' – ' + was + ' — ' + tRaw('csv.log_unknown'),
+        text: wo + ' – ' + was + ' — ' + tText('csv.log_unknown'),
       };
     return { ok: true, kind: /** @type {const} */ ('ok'), text: wo + ' – ' + was };
   }
@@ -54,7 +54,7 @@ export function logRow(r, warnExtra = '') {
       text: wo + ': ' + (r.error || '') + (warnExtra ? ' (' + warnExtra + ')' : ''),
     };
   }
-  return { ok: false, kind: /** @type {const} */ ('er'), text: wo + ': ' + (r.error || tRaw('settings.error')) };
+  return { ok: false, kind: /** @type {const} */ ('er'), text: wo + ': ' + (r.error || tText('settings.error')) };
 }
 
 // `extra` is gone with the parts/part image steps that had a `.step-count` field.
@@ -63,7 +63,7 @@ export function logRow(r, warnExtra = '') {
  * @param {string} state
  */
 function setStep(stepId, state) {
-  const el = G('ps-' + stepId);
+  const el = byId('ps-' + stepId);
   if (!el) return;
   el.classList.remove('active', 'done', 'err');
   el.classList.add(state);
@@ -74,8 +74,8 @@ function setStep(stepId, state) {
  */
 export function setProgBar(pct) {
   const value = Math.max(0, Math.min(100, pct));
-  G('prog-bar').style.width = value + '%';
-  G('prog-bar-wrap')?.setAttribute('aria-valuenow', String(Math.round(value)));
+  byId('prog-bar').style.width = value + '%';
+  byId('prog-bar-wrap')?.setAttribute('aria-valuenow', String(Math.round(value)));
 }
 
 /** Icon and spoken prefix per kind: colour alone does not tell success from failure (WCAG 1.4.1). */
@@ -95,7 +95,7 @@ export function csvLogLine(text, kind) {
   line.className = 'csv-log-line ' + kind;
   line.setAttribute('role', 'listitem');
   const [icon, prefix] = LOG_MARK[kind];
-  setHtml(line, html`${ico(icon)}<span class="vh">${tRaw(prefix)}: </span><span>${text}</span>`);
+  setHtml(line, html`${ico(icon)}<span class="vh">${tText(prefix)}: </span><span>${text}</span>`);
   return line;
 }
 
@@ -104,7 +104,7 @@ export function csvLogLine(text, kind) {
  * @param {'ok' | 'warn' | 'er'} kind
  */
 export function addCsvLog(text, kind) {
-  const d = G('csv-log');
+  const d = byId('csv-log');
   d.appendChild(csvLogLine(text, kind));
   d.scrollTop = d.scrollHeight;
 }
@@ -122,7 +122,7 @@ export function handleSseEvent(ev, singleSetName) {
     case 'meta':
       setStep('meta', 'active');
       setProgBar(10);
-      G('prog-set-name').textContent = ev.set || singleSetName || '';
+      byId('prog-set-name').textContent = ev.set || singleSetName || '';
       break;
     case 'image':
       setStep('meta', 'done');
@@ -135,11 +135,11 @@ export function handleSseEvent(ev, singleSetName) {
       break;
     case 'done':
       setProgBar(100);
-      G('prog-footer').textContent =
-        `${ev.action === 'added' ? tRaw('common.added_cap') : tRaw('common.updated_cap')}: ${ev.set_number ?? ''}`;
+      byId('prog-footer').textContent =
+        `${ev.action === 'added' ? tText('common.added_cap') : tText('common.updated_cap')}: ${ev.set_number ?? ''}`;
       break;
     case 'error':
-      G('prog-footer').textContent = String(ev.error ?? '');
+      byId('prog-footer').textContent = String(ev.error ?? '');
       break;
   }
 }

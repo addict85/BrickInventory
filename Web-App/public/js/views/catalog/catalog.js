@@ -2,9 +2,9 @@
 import { subscribe } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
 import { loadGuard } from '../../core/load-guard.js';
-import { locale, tRaw } from '../../../i18n.js';
+import { locale, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { reportHits, G, queryAll, setHtml, insertHtml } from '../../generic/dom.js';
+import { reportHits, byId, queryAll, setHtml, insertHtml } from '../../generic/dom.js';
 import { setScrollLabel } from '../../generic/scrollbar.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { registerView } from '../../core/view-hooks.js';
@@ -59,7 +59,7 @@ export function initCatalog() {
 }
 
 function _bindCatalogControls() {
-  const s = G('cat-search');
+  const s = byId('cat-search');
   s.addEventListener('input', () => {
     clearTimeout(s._t);
     s._t = setTimeout(() => {
@@ -72,21 +72,21 @@ function _bindCatalogControls() {
     ['cat-theme', 'theme'],
     ['cat-sort', 'sort'],
   ]))
-    G(id).addEventListener('change', () => {
-      _catState[key] = G(id).value;
+    byId(id).addEventListener('change', () => {
+      _catState[key] = byId(id).value;
       _catState.page = 1;
       loadCatalogSets();
     });
   // Year dropdowns (precise choice) -> go through the central setter. The changed field wins: the
   // other bound is pulled along if needed (same behavior as clamping the slider handles).
-  G('cat-year-from').addEventListener('change', () => {
-    const from = G('cat-year-from').value;
+  byId('cat-year-from').addEventListener('change', () => {
+    const from = byId('cat-year-from').value;
     let to = _catState.yearTo;
     if (from && to && parseInt(from, 10) > parseInt(to, 10)) to = from;
     setCatalogYearRange(from, to);
   });
-  G('cat-year-to').addEventListener('change', () => {
-    const to = G('cat-year-to').value;
+  byId('cat-year-to').addEventListener('change', () => {
+    const to = byId('cat-year-to').value;
     let from = _catState.yearFrom;
     if (to && from && parseInt(to, 10) < parseInt(from, 10)) from = to;
     setCatalogYearRange(from, to);
@@ -98,11 +98,11 @@ async function loadCatalogMeta() {
   const d = await api('GET', '/v2/catalog/meta');
   if (!d.success) return;
   // Theme dropdown: path names ("Star Wars › UCS") with set count
-  const themeEl = G('cat-theme');
+  const themeEl = byId('cat-theme');
   const cur = themeEl.value;
   setHtml(
     themeEl,
-    html`${html`<option value="">${tRaw('catalog.filter.all_themes')}</option>`}${(d.themes || []).map(th => html`<option value="${th.id}"${String(th.id) === cur ? ' selected' : ''}>${th.name} (${th.set_count})</option>`)}`,
+    html`${html`<option value="">${tText('catalog.filter.all_themes')}</option>`}${(d.themes || []).map(th => html`<option value="${th.id}"${String(th.id) === cur ? ' selected' : ''}>${th.name} (${th.set_count})</option>`)}`,
   );
   // Year dropdowns (from/to): descending from max to min
   const { year_min: first, year_max: last } = d;
@@ -114,14 +114,14 @@ async function loadCatalogMeta() {
       /** @type {string} */ cur,
     ) => {
       // "from 2015" instead of just "2015": otherwise the field shows a number when chosen that does not say which bound it is.
-      let opts = html`<option value="">${tRaw(placeholderKey)}</option>`;
+      let opts = html`<option value="">${tText(placeholderKey)}</option>`;
       for (let y = last; y >= first; y--) {
-        opts = html`${opts}${html`<option value="${y}"${String(y) === cur ? ' selected' : ''}>${tRaw(yearKey, { year: y })}</option>`}`;
+        opts = html`${opts}${html`<option value="${y}"${String(y) === cur ? ' selected' : ''}>${tText(yearKey, { year: y })}</option>`}`;
       }
       if (el) setHtml(el, opts);
     };
-    mk(G('cat-year-from'), 'catalog.filter.year_from', 'catalog.filter.ab_year', _catState.yearFrom);
-    mk(G('cat-year-to'), 'catalog.filter.year_to', 'catalog.filter.bis_year', _catState.yearTo);
+    mk(byId('cat-year-from'), 'catalog.filter.year_from', 'catalog.filter.ab_year', _catState.yearFrom);
+    mk(byId('cat-year-to'), 'catalog.filter.year_to', 'catalog.filter.bis_year', _catState.yearTo);
   }
   // Initialize the from-to slider
   catalogState.yearCounts = {};
@@ -133,8 +133,8 @@ async function loadCatalogMeta() {
 
 /** Clear search, theme and years; the sorting stays. */
 function resetCatalog() {
-  G('cat-search').value = '';
-  G('cat-theme').value = '';
+  byId('cat-search').value = '';
+  byId('cat-theme').value = '';
   _catState.q = '';
   _catState.theme = '';
   setCatalogYearRange('', '');
@@ -163,8 +163,8 @@ function setCatalogYearRange(from, to) {
 
 /** Pull the two select fields to the state. */
 function _syncYearUI() {
-  G('cat-year-from').value = _catState.yearFrom || '';
-  G('cat-year-to').value = _catState.yearTo || '';
+  byId('cat-year-from').value = _catState.yearFrom || '';
+  byId('cat-year-to').value = _catState.yearTo || '';
 }
 
 /**
@@ -207,8 +207,8 @@ function catalogPages() {
 async function loadCatalogSets() {
   loadCatalog.start();
   resetPages();
-  const grid = G('catalog-grid');
-  frameLoading(grid, { kind: 'tiles', count: 8, label: tRaw('catalog.loading') });
+  const grid = byId('catalog-grid');
+  frameLoading(grid, { kind: 'tiles', count: 8, label: tText('catalog.loading') });
   _catState.page = 1;
   catalogState.cursors = new Map();
   const d = await loadCatalog.whenCurrent(
@@ -221,13 +221,16 @@ async function loadCatalogSets() {
   catalogState.total = d.total || 0;
   catalogState.pageCount = Math.max(1, Math.ceil(catalogState.total / CAT_LIMIT));
   catalogState.items = d.sets || [];
-  G('cat-count').textContent = tRaw(catalogState.total === 1 ? 'catalog.result_count_one' : 'catalog.result_count', {
-    count: catalogState.total.toLocaleString(locale()),
-  });
+  byId('cat-count').textContent = tText(
+    catalogState.total === 1 ? 'catalog.result_count_one' : 'catalog.result_count',
+    {
+      count: catalogState.total.toLocaleString(locale()),
+    },
+  );
   reportHits(
     catalogState.total
-      ? G('cat-count').textContent
-      : tRaw('common.no_hits', { query: G('cat-search')?.value.trim() || '' }),
+      ? byId('cat-count').textContent
+      : tText('common.no_hits', { query: byId('cat-search')?.value.trim() || '' }),
   );
 
   if (!catalogState.items.length) {
@@ -284,7 +287,7 @@ subscribe('catalogSetOwned', ({ setNumber, qty }) => _patchCatalogOwned(setNumbe
 // The application draws the bar (#app-scrollbar); the catalog only supplies the year next to it. Read from
 // the topmost visible tile — estimated only where nothing is loaded yet.
 function _yearOnPosition() {
-  const grid = G('catalog-grid');
+  const grid = byId('catalog-grid');
   if (!grid) return null;
   // First choice: the topmost VISIBLE tile. As soon as the page is loaded, that is the truth and not a
   // calculation.

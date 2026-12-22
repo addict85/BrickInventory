@@ -2,7 +2,7 @@
  * old rows until the COMMIT, and an abort at any point leaves them untouched. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { dbConfigFromEnvironment, createDb, type Db } from '../../db/database';
+import { dbConfigFromEnvironment, createDb, type Database } from '../../db/database';
 import type { DbInterface } from '../../db/types';
 import { type AppConfig, databaseConnection, systemConnection } from '../infra/config';
 import { isYes } from '../infra/validate';
@@ -15,7 +15,8 @@ import type { CatalogSyncReadContract } from './readContract';
 
 export type Message = { type: 'progress'; total: number; pct: number; filename: string };
 
-const sp = (c: string[], i: number): string => c[i] ?? '';
+/** The column at `i`; a short row reads as empty. */
+const cell = (c: string[], i: number): string => c[i] ?? '';
 
 /** Rows per INSERT: large enough that a million rows take a few hundred statements, small enough that a
  * block of arrays stays a few megabytes. */
@@ -81,7 +82,7 @@ interface Swap {
 
 // One transaction holds the snapshot for the whole file. That is the price for "old state or new state,
 // nothing in between" without a session lock.
-async function importWithSwap(db: Db, report: (m: Message) => void, s: Swap): Promise<number> {
+async function importWithSwap(db: Database, report: (m: Message) => void, s: Swap): Promise<number> {
   const k = buildContext({ db }, () => ({}));
   // Reconciling rb_sets asks whether any account holds a set: across account boundaries, so
   // as system role; without an account the runtime role would see no row and delete it.
@@ -112,7 +113,7 @@ async function importWithSwap(db: Db, report: (m: Message) => void, s: Swap): Pr
 /** The import process's access, without the server's deadlines: swapping a large
  * catalog table takes longer than a request. Even without a system role, the system access is a
  * pool of its own without a pipeline, like this process's raw pool before. */
-export function createImportAccess(k: Readonly<AppConfig>): Db {
+export function createImportAccess(k: Readonly<AppConfig>): Database {
   return createDb({
     ...dbConfigFromEnvironment(k),
     pool: { max: 2 },
@@ -121,7 +122,7 @@ export function createImportAccess(k: Readonly<AppConfig>): Db {
 }
 
 export function createCatalogImports(
-  db: Db,
+  db: Database,
   report: (m: Message) => void,
   l: Pick<CatalogSyncReadContract, 'setCounts'>,
 ) {
@@ -136,7 +137,7 @@ export function createCatalogImports(
       cols: ['id', 'name', 'rgb', 'is_trans'],
       types: ['int', 'text', 'text', 'bool'],
       conflict: ['id'],
-      mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 1), sp(c, 2), isYes(sp(c, 3))],
+      mapRow: c => [parseInt(cell(c, 0), 10) || 0, cell(c, 1), cell(c, 2), isYes(cell(c, 3))],
     }),
     part_categories: swap({
       table: 'rb_part_categories',
@@ -145,7 +146,7 @@ export function createCatalogImports(
       cols: ['id', 'name'],
       types: ['int', 'text'],
       conflict: ['id'],
-      mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 1)],
+      mapRow: c => [parseInt(cell(c, 0), 10) || 0, cell(c, 1)],
     }),
     parts: swap({
       table: 'rb_parts',
@@ -154,7 +155,7 @@ export function createCatalogImports(
       cols: ['part_num', 'name', 'part_cat_id', 'part_img_url'],
       types: ['text', 'text', 'int', 'text'],
       conflict: ['part_num'],
-      mapRow: c => [sp(c, 0), sp(c, 1), parseInt(sp(c, 2), 10) || 0, sp(c, 4)],
+      mapRow: c => [cell(c, 0), cell(c, 1), parseInt(cell(c, 2), 10) || 0, cell(c, 4)],
     }),
     sets: swap({
       table: 'rb_sets',
@@ -165,12 +166,12 @@ export function createCatalogImports(
       conflict: ['set_num'],
       reconcile: (c, shadow, cols) => repo.syncSets(c, l, shadow, cols),
       mapRow: c => [
-        sp(c, 0),
-        sp(c, 1),
-        parseInt(sp(c, 2), 10) || 0,
-        parseInt(sp(c, 3), 10) || 0,
-        parseInt(sp(c, 4), 10) || 0,
-        sp(c, 5),
+        cell(c, 0),
+        cell(c, 1),
+        parseInt(cell(c, 2), 10) || 0,
+        parseInt(cell(c, 3), 10) || 0,
+        parseInt(cell(c, 4), 10) || 0,
+        cell(c, 5),
       ],
     }),
     inventories: swap({
@@ -180,7 +181,7 @@ export function createCatalogImports(
       cols: ['id', 'set_num', 'version'],
       types: ['int', 'text', 'int'],
       conflict: ['id'],
-      mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 2), parseInt(sp(c, 1), 10) || 1],
+      mapRow: c => [parseInt(cell(c, 0), 10) || 0, cell(c, 2), parseInt(cell(c, 1), 10) || 1],
     }),
     themes: swap({
       table: 'rb_themes',
@@ -189,7 +190,7 @@ export function createCatalogImports(
       cols: ['id', 'name', 'parent_id'],
       types: ['int', 'text', 'int'],
       conflict: ['id'],
-      mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 1), sp(c, 2) ? parseInt(sp(c, 2), 10) || null : null],
+      mapRow: c => [parseInt(cell(c, 0), 10) || 0, cell(c, 1), cell(c, 2) ? parseInt(cell(c, 2), 10) || null : null],
     }),
     inventory_minifigs: swap({
       table: 'rb_inventory_minifigs',
@@ -198,7 +199,7 @@ export function createCatalogImports(
       cols: ['inventory_id', 'fig_num', 'quantity'],
       types: ['int', 'text', 'int'],
       conflict: 'ignore',
-      mapRow: c => [parseInt(sp(c, 0), 10) || 0, sp(c, 1), parseInt(sp(c, 2), 10) || 1],
+      mapRow: c => [parseInt(cell(c, 0), 10) || 0, cell(c, 1), parseInt(cell(c, 2), 10) || 1],
     }),
     inventory_parts: swap({
       table: 'rb_inventory_parts',
@@ -208,12 +209,12 @@ export function createCatalogImports(
       types: ['int', 'text', 'int', 'int', 'bool', 'text'],
       // isYes(): one interpretation for 't', 'True', '1' …
       mapRow: c => [
-        parseInt(sp(c, 0), 10) || 0,
-        sp(c, 1),
-        parseInt(sp(c, 2), 10) || 0,
-        parseInt(sp(c, 3), 10) || 1,
-        isYes(sp(c, 4)),
-        sp(c, 5),
+        parseInt(cell(c, 0), 10) || 0,
+        cell(c, 1),
+        parseInt(cell(c, 2), 10) || 0,
+        parseInt(cell(c, 3), 10) || 1,
+        isYes(cell(c, 4)),
+        cell(c, 5),
       ],
     }),
   };

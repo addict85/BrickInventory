@@ -286,9 +286,9 @@
     @media (hover:hover){input[type=file]:hover{border-color:var(--b400)}}
 
     .btn{padding:var(--sp-2) var(--sp-4);border-radius:8px;font-family:var(--font);font-weight:600;font-size:var(--fs-3);cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-    .bp{background:var(--b600);color:var(--on-primary,#fff);box-shadow:0 1px 3px rgba(37,99,235,.3)}@media (hover:hover){.bp:hover{background:var(--b700)}}
-    .bs{background:var(--sur);color:var(--txt);border:1.5px solid var(--control-border)}@media (hover:hover){.bs:hover{background:var(--s100)}}
-    .bd{background:var(--sur);color:var(--r700);border:1.5px solid currentColor}@media (hover:hover){.bd:hover{background:var(--r100)}}
+    .btn-primary{background:var(--b600);color:var(--on-primary,#fff);box-shadow:0 1px 3px rgba(37,99,235,.3)}@media (hover:hover){.btn-primary:hover{background:var(--b700)}}
+    .btn-secondary{background:var(--sur);color:var(--txt);border:1.5px solid var(--control-border)}@media (hover:hover){.btn-secondary:hover{background:var(--s100)}}
+    .btn-danger{background:var(--sur);color:var(--r700);border:1.5px solid currentColor}@media (hover:hover){.btn-danger:hover{background:var(--r100)}}
     .btn-sm{padding:5px 11px;font-size:var(--fs-1)}
     /* Target size on desktop at least 24 × 24 px (WCAG 2.5.8); on the phone the 44 px rule from mobile.css applies. */
     .btn{min-height:24px;min-width:24px;justify-content:center}
@@ -820,7 +820,7 @@
 }
 @media (forced-colors: active){#app-scrollbar{display:none !important}}
 /* The main button only has a fill colour; in forced-colors mode it would disappear and with it every button edge. */
-@media (forced-colors: active){.btn.bp{border:1px solid ButtonText}}
+@media (forced-colors: active){.btn.btn-primary{border:1px solid ButtonText}}
 /* Focus never below the header or the bottom bar (WCAG 2.4.11); js/mobile.js measures the heights. */
 html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:calc(var(--bar-bottom,0px) + .5rem)}
 
@@ -1178,7 +1178,7 @@ a{color:var(--b600);text-underline-offset:2px}
   .hint-band .hint-long{display:none}
   .hint-band .hint-short{display:inline}
   /* The short sentence stays (why); button and close follow on the same line when there is room. */
-  .hint-band > .btn.bp{flex:0 1 auto;font-size:var(--fs-2);min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:auto}
+  .hint-band > .btn.btn-primary{flex:0 1 auto;font-size:var(--fs-2);min-width:0;white-space:normal;overflow-wrap:break-word;hyphens:auto}
   /* Closing fixed at the top right: in the flow it slid alone into a third line at 320 px. */
   .hint-band{position:relative;padding-right:60px}
   .hint-band > .hint-close{position:absolute;top:4px;right:8px;width:44px;min-width:44px;padding:0}
@@ -1580,7 +1580,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 /* Empty collection and empty finances: no zero cards, filters and periods without effect. */
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
-.tab.collection-empty .capture-bar > .btn.bp{display:none}
+.tab.collection-empty .capture-bar > .btn.btn-primary{display:none}
 .import-more,.only-phone{display:none}
 /* A button with the class keeps .btn's display otherwise; mobile.css shows it on the phone. */
 .empty-actions .btn.only-phone{display:none}

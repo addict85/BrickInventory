@@ -7,7 +7,7 @@ import { setOpenSet } from '../../core/state-store.js';
 import { esc, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, imgUrl, setDialogImage, thumbUrl, PLACEHOLDER_SET } from '../../generic/images.js';
-import { G, activeTab, setHtml } from '../../generic/dom.js';
+import { byId, activeTab, setHtml } from '../../generic/dom.js';
 import { fmtDate, fmtMoney } from '../../generic/format.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import { deletedWithUndo } from '../../components/trash.js';
@@ -16,7 +16,7 @@ import { loadAlert, setAlertField } from '../../components/price-alert-field.js'
 import { delSet, reimportParts } from '../../components/set-commands.js';
 import { priceChartSVG, renderMarketRows } from '../../components/charts.js';
 import { chartWidth } from '../../generic/chart-axes.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { openAcqModal, renderAcqModalBody } from '../../components/purchase-dialogs.js';
 import { summary } from '../../components/purchase-price-display.js';
 import { showInstructions } from '../../components/set-instructions.js';
@@ -46,14 +46,14 @@ function loadSetFollowups(sn, acqs) {
     if (!openSet || openSet.set_number !== sn) return;
     renderMarketRows(ph);
     if (ph?.success && ph.bricklink_access === false) alertWithoutAccess();
-    const el = G('m-sparkline-content');
+    const el = byId('m-sparkline-content');
     if (!el) return;
     // Both conditions in ONE chart — see priceChartSVG().
     setHtml(
       el,
       ph.success
         ? priceChartSVG(ph, sn.replace(/[^a-zA-Z0-9]/g, ''), chartWidth(el), multi)
-        : html`<span class="text-small">${tRaw(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
+        : html`<span class="text-small">${tText(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
     );
   });
 }
@@ -64,19 +64,19 @@ function loadSetFollowups(sn, acqs) {
  * @param {string} sn
  */
 function emptyDialog(sn) {
-  G('m-tit').textContent = sn;
-  G('m-subtitle').textContent = '';
+  byId('m-tit').textContent = sn;
+  byId('m-subtitle').textContent = '';
   const card = cardImage(gallerySets.find(x => x.set_number === sn));
-  setDialogImage(G('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
-  frameLoading(G('m-det'), { kind: 'rows', count: 4 });
+  setDialogImage(byId('m-img'), card ? imgUrl(thumbUrl(card) || card, true) : PLACEHOLDER_SET, PLACEHOLDER_SET);
+  frameLoading(byId('m-det'), { kind: 'rows', count: 4 });
   // The previous set's chart would otherwise stay visible until this set's history arrives.
-  for (const id of ['m-det-links', 'm-instr', 'm-alert']) G(id)?.replaceChildren();
+  for (const id of ['m-det-links', 'm-instr', 'm-alert']) byId(id)?.replaceChildren();
   // .chart-pending holds the curve's height until the history arrives (styles.css).
-  setHtml(G('m-sparkline-content'), html`<span class="text-small chart-pending">${tRaw('common.loading')}</span>`);
+  setHtml(byId('m-sparkline-content'), html`<span class="text-small chart-pending">${tText('common.loading')}</span>`);
   const alertFold = document.getElementById('m-alert-fold');
   if (alertFold instanceof HTMLDetailsElement) alertFold.open = false;
-  for (const id of ['m-alert-summary', 'm-instr-count']) if (G(id)) G(id).textContent = '';
-  G('set-modal').dataset.number = sn;
+  for (const id of ['m-alert-summary', 'm-instr-count']) if (byId(id)) byId(id).textContent = '';
+  byId('set-modal').dataset.number = sn;
   return card;
 }
 
@@ -87,10 +87,10 @@ function emptyDialog(sn) {
 function offlineSet(d, sn) {
   const fromCache = d?.networkError ? gallerySets.find(x => x.set_number === sn) : undefined;
   if (fromCache) {
-    toast(tRaw('detail.offline_status'), 'info');
+    toast(tText('detail.offline_status'), 'info');
     return fromCache;
   }
-  G('set-modal').classList.remove('open');
+  byId('set-modal').classList.remove('open');
   detailFailed(d, sn);
   return undefined;
 }
@@ -99,10 +99,10 @@ function offlineSet(d, sn) {
 function showSetHead(set, card) {
   setOpenSet(set);
   document.querySelector('#set-modal .more-menu')?.removeAttribute('open');
-  G('m-tit').textContent = set.name || set.set_number;
-  setHtml(G('m-subtitle'), subtitle(set));
+  byId('m-tit').textContent = set.name || set.set_number;
+  setHtml(byId('m-subtitle'), subtitle(set));
   // fullUrl(): full resolution, even when image_local points at the _thumb file
-  const img = G('m-img');
+  const img = byId('m-img');
   const source = card || cardImage(set);
   setDialogImage(img, fullUrl(source) || PLACEHOLDER_SET, PLACEHOLDER_SET);
   img.hidden = false;
@@ -117,7 +117,7 @@ async function openModal(sn) {
   const run = ++setDetailState.detailRun;
   const card = emptyDialog(sn);
   applySections();
-  G('set-modal').classList.add('open');
+  byId('set-modal').classList.add('open');
   const [d, ad, hm] = await Promise.all([
     api('GET', `/v2/sets/${sn}`),
     api('GET', `/v2/sets/${sn}/acquisitions`),
@@ -125,22 +125,22 @@ async function openModal(sn) {
   ]);
   if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.
-  if (run !== setDetailState.detailRun || !G('set-modal').classList.contains('open')) return;
+  if (run !== setDetailState.detailRun || !byId('set-modal').classList.contains('open')) return;
   const set = d?.success ? d.set : offlineSet(d, sn);
   if (!set) return;
   showSetHead(set, card);
 
   const content = setDetailHtml(sn, ad?.acquisitions || []);
-  setHtml(G('m-det-links'), content ? content.links : '');
-  setHtml(G('m-det'), content ? content.right : '');
-  setHtml(G('m-alert'), content ? content.alert : '');
+  setHtml(byId('m-det-links'), content ? content.links : '');
+  setHtml(byId('m-det'), content ? content.right : '');
+  setHtml(byId('m-alert'), content ? content.alert : '');
 
   setQuantitiesField(set.quantity);
 
   showInstructions(set.instructions || [], sn, () => run === setDetailState.detailRun);
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
-  G('set-modal').classList.add('open');
+  byId('set-modal').classList.add('open');
   ownersFields(sn, set);
 
   loadSetFollowups(sn, ad?.acquisitions || []);
@@ -153,9 +153,9 @@ function ownersFields(sn, set) {
   // The folded alert says in its summary whether one is set, so nobody has to open it to find out.
   background(
     loadAlert(sn).then(() => {
-      if (G('m-alert-no-access')) return;
-      const state = G('m-alert-state')?.textContent || '';
-      if (G('m-alert-summary')) G('m-alert-summary').textContent = state ? `· ${state}` : '';
+      if (byId('m-alert-no-access')) return;
+      const state = byId('m-alert-state')?.textContent || '';
+      if (byId('m-alert-summary')) byId('m-alert-summary').textContent = state ? `· ${state}` : '';
     }),
     'set-detail:loadAlert',
   );
@@ -176,7 +176,7 @@ function reimportOpenSetParts() {
 }
 
 // Escape closes the zoom via js/generic/dialogs.js, like every dialog.
-G('set-modal').addEventListener('click', e => e.target === e.currentTarget && closeModal());
+byId('set-modal').addEventListener('click', e => e.target === e.currentTarget && closeModal());
 
 /** Saves on close, observed rather than hooked into each close path: a change just before closing was lost. */
 function saveQuantityNow() {
@@ -186,8 +186,8 @@ function saveQuantityNow() {
 }
 if (typeof MutationObserver === 'function')
   new MutationObserver(() => {
-    if (!G('set-modal').classList.contains('open')) saveQuantityNow();
-  }).observe(G('set-modal'), { attributes: true, attributeFilter: ['class'] });
+    if (!byId('set-modal').classList.contains('open')) saveQuantityNow();
+  }).observe(byId('set-modal'), { attributes: true, attributeFilter: ['class'] });
 
 function autosaveSet() {
   if (!openSet) return;
@@ -196,8 +196,8 @@ function autosaveSet() {
   const set = openSet;
   setDetailState.pendingQuantitySave = () => {
     setDetailState.pendingQuantitySave = null;
-    const qty = parseInt(G('m-qty').value, 10) || 1;
-    changeQuantity({ quantity: qty }, qty - (set.quantity || qty), G('m-qty'), set);
+    const qty = parseInt(byId('m-qty').value, 10) || 1;
+    changeQuantity({ quantity: qty }, qty - (set.quantity || qty), byId('m-qty'), set);
   };
   setDetailState.autosaveTimer = setTimeout(saveQuantityNow, 400);
 }
@@ -226,7 +226,7 @@ async function changeQuantity(body, step, field, set = openSet) {
     return;
   }
   // Saved, but without a market price for the new acquisition: it follows with the price job.
-  if (d.degraded?.includes('purchase-price')) toast(tRaw('set.purchase_price_follows'), 'info');
+  if (d.degraded?.includes('purchase-price')) toast(tText('set.purchase_price_follows'), 'info');
   if (d.dropped?.length) reportRemovedPurchase(sn, d, body.owner_user_id);
   const ad = await refreshDetail(sn, field);
   if (step > 0 && ad) reportNewCopies(sn, ad.acquisitions, step);
@@ -244,8 +244,8 @@ function reportRemovedPurchase(sn, d, accountId) {
   const owner = accountId ? (openSet?.owners || []).find(o => o.id === accountId) : null;
   const text =
     removed.length === 1 && k
-      ? tRaw('detail.purchase_removed', { date: fmtDate(k.date || ''), price })
-      : tRaw('detail.purchases_removed', { n: removed.length });
+      ? tText('detail.purchase_removed', { date: fmtDate(k.date || ''), price })
+      : tText('detail.purchases_removed', { n: removed.length });
   const ids = typeof d.trash === 'number' ? [d.trash] : d.trash || [];
   deletedWithUndo(owner ? `${text} · ${accountName(owner)}` : text, { trash: ids }, () => {
     if (openSet?.set_number === sn) refreshDetail(sn, null);
@@ -272,18 +272,18 @@ async function refreshDetail(sn, field) {
     api('GET', `/v2/sets/${esc(sn)}`),
     api('GET', `/v2/sets/${esc(sn)}/acquisitions`),
   ]);
-  if (!d?.success || !d.set || openSet?.set_number !== sn || !G('set-modal').classList.contains('open')) return ad;
+  if (!d?.success || !d.set || openSet?.set_number !== sn || !byId('set-modal').classList.contains('open')) return ad;
   setOpenSet(d.set);
   const acqs = ad?.acquisitions || [];
   const focused = field && field === document.activeElement ? field : null;
-  const quantityEl = G('m-quantity');
+  const quantityEl = byId('m-quantity');
   if (quantityEl) setHtml(quantityEl, quantityBlock(d.set, acqs, setDetailState.writableAccounts));
-  const newField = G('m-qty');
+  const newField = byId('m-qty');
   setQuantitiesField(d.set.quantity);
-  const sumEl = G('m-acq-summary');
+  const sumEl = byId('m-acq-summary');
   if (sumEl) setHtml(sumEl, summary(acqs, sn));
-  if (G('acq-modal').classList.contains('open')) renderAcqModalBody(sn, acqs, ad?.totals);
-  setHtml(G('m-subtitle'), subtitle(d.set));
+  if (byId('acq-modal').classList.contains('open')) renderAcqModalBody(sn, acqs, ad?.totals);
+  setHtml(byId('m-subtitle'), subtitle(d.set));
   const target = field?.id === 'm-qty' ? newField : successor(field, quantityEl);
   if (focused && target instanceof HTMLElement) target.focus({ preventScroll: true });
   reportAtField(target || quantityEl?.querySelector('[data-feedback]'));
@@ -301,15 +301,15 @@ function reportNewCopies(sn, acqs, n) {
   const plural = n > 1 ? 'copies' : 'copy';
   const text =
     price != null && latest.price_estimated
-      ? tRaw(`acq.${plural}_estimated`, { n, price: fmtMoney(price, latest.currency || accountCurrency) })
+      ? tText(`acq.${plural}_estimated`, { n, price: fmtMoney(price, latest.currency || accountCurrency) })
       : price == null
-        ? tRaw(`acq.${plural}_without_price`, { n })
-        : tRaw('settings.saved');
-  toast(text, 'success', { text: tRaw('acq.change'), fn: () => openAcqModal(sn) });
+        ? tText(`acq.${plural}_without_price`, { n })
+        : tText('settings.saved');
+  toast(text, 'success', { text: tText('acq.change'), fn: () => openAcqModal(sn) });
 }
 
 // delSet() asks; the dialog closes only on an actual delete.
-G('btn-md').onclick = async () => {
+byId('btn-md').onclick = async () => {
   if (!openSet) return;
   if (await delSet(openSet.set_number)) closeModal();
 };
@@ -325,14 +325,14 @@ registerActions({
 });
 
 function mQtyDec() {
-  const n = parseInt(G('m-qty').value || '1', 10);
+  const n = parseInt(byId('m-qty').value || '1', 10);
   if (n <= 1) return;
   setQuantitiesField(n - 1);
   autosaveSet();
 }
 
 function mQtyInc() {
-  setQuantitiesField(parseInt(G('m-qty').value || '1', 10) + 1);
+  setQuantitiesField(parseInt(byId('m-qty').value || '1', 10) + 1);
   autosaveSet();
 }
 

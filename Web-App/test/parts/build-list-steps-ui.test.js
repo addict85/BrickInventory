@@ -67,7 +67,7 @@ test('setup: labels, reset not red', async () => {
     assert.equal(text(d.querySelector('label[for="pl-setnr"]')), 'Setnummern (mehrere mit Komma trennen)');
     assert.equal(text(d.querySelector('label[for="pl-bl-condition"]')), 'Zustand für BrickLink');
     assert.equal(text(d.getElementById('btn-pl-gen')), 'Neu berechnen');
-    assert.equal(d.getElementById('btn-pl-reset').classList.contains('bd'), false, 'Reset is red');
+    assert.equal(d.getElementById('btn-pl-reset').classList.contains('btn-danger'), false, 'Reset is red');
     assert.equal(d.getElementById('pl-export').hidden, true, 'Export before the first result');
   } finally {
     w.close();
@@ -84,7 +84,7 @@ test('adding computes immediately, without a second step; "recompute" only with 
   const { w, d } = o;
   try {
     await switchTab(w, 'partslist');
-    const main = () => [...d.querySelectorAll('#tab-partslist .btn.bp')].map(text);
+    const main = () => [...d.querySelectorAll('#tab-partslist .btn.btn-primary')].map(text);
     const gen = d.getElementById('btn-pl-gen');
     assert.deepEqual(main(), ['Hinzufügen'], 'without sets');
     assert.equal(gen.hidden, true, '„Neu berechnen“ visible without content');

@@ -1,8 +1,8 @@
 import { genuine, registerActions } from '../core/registry.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { colorName } from '../core/foreign-words.js';
 import { api } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
@@ -25,17 +25,17 @@ function row(e, accounts) {
   const deadline = fmtDate(e.purge_at);
   const account = accounts.get(e.user_id);
   const color = e.color_name ? colorName(e.color_name) : '';
-  const was = [e.number, e.label, color, tRaw('trash.quantity', { n: e.count }), account].filter(Boolean).join(' · ');
+  const was = [e.number, e.label, color, tText('trash.quantity', { n: e.count }), account].filter(Boolean).join(' · ');
   return html`<div class="pk-row" data-pk-id="${e.id}">
     <span aria-hidden="true">${ico(ICON[e.type] || 'delete')}</span>
     <span class="pk-name"><span class="pk-nr">${e.number}</span>
       ${e.label ? html`${' · '}${e.label}` : ''}
       ${color ? html`${' · '}${color}` : ''}
-      <span>${' · '}${tRaw('trash.quantity', { n: e.count })}</span>
+      <span>${' · '}${tText('trash.quantity', { n: e.count })}</span>
       ${account ? html`<span>${' · '}${account}</span>` : ''}</span>
-    <span class="pk-deadline">${tRaw('trash.until', { date: deadline })}</span>
-    <button class="btn bs btn-sm" data-click="restoreFromTrash" data-arg="${e.id}" aria-label="${tRaw('trash.restore_was', { was })}">${tRaw('trash.restore')}</button>
-    <button class="btn bd btn-sm" data-click="deleteFromTrashPermanently"${genuine()} data-arg="${e.id}" aria-label="${tRaw('trash.delete_final_was', { was })}">${tRaw('trash.delete_final')}</button>
+    <span class="pk-deadline">${tText('trash.until', { date: deadline })}</span>
+    <button class="btn btn-secondary btn-sm" data-click="restoreFromTrash" data-arg="${e.id}" aria-label="${tText('trash.restore_was', { was })}">${tText('trash.restore')}</button>
+    <button class="btn btn-danger btn-sm" data-click="deleteFromTrashPermanently"${genuine()} data-arg="${e.id}" aria-label="${tText('trash.delete_final_was', { was })}">${tText('trash.delete_final')}</button>
   </div>`;
 }
 
@@ -44,20 +44,20 @@ async function accountsNames() {
   const d = await api('GET', '/v2/sets/household-members');
   const m = d?.success ? d.members : [];
   return new Map(
-    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tRaw('household.me')}` : k.username]) : [],
+    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tText('household.me')}` : k.username]) : [],
   );
 }
 
 /** @param {string} [focusAfter] identifier of the entry just removed: the focus goes to its neighbor. */
 export async function loadTrash(focusAfter) {
-  const list = G('trash-list');
+  const list = byId('trash-list');
   if (!list) return;
   const before = focusAfter
     ? [...list.querySelectorAll('.pk-row')].findIndex(el => el.getAttribute('data-pk-id') === focusAfter)
     : -1;
   const [d, accounts] = await Promise.all([api('GET', '/v2/trash'), accountsNames()]);
-  const empty = G('trash-empty');
-  if (frameFailed(list, d, { again: 'loadTrash', title: tRaw('trash.load_error') })) return;
+  const empty = byId('trash-empty');
+  if (frameFailed(list, d, { again: 'loadTrash', title: tText('trash.load_error') })) return;
   const entries = d.entries || [];
   if (entries.length) setHtml(list, joinHtml(entries.map(e => row(e, accounts))));
   else frameEmpty(list, { ico: 'delete', titleKey: 'trash.empty', compact: true });
@@ -93,7 +93,7 @@ async function restoreFromTrash(id) {
   // The "undo" of the same deletion would have nothing left to restore.
   for (const t of document.querySelectorAll('#toasts [data-trash]'))
     if (t.getAttribute('data-trash')?.split(',').includes(String(id))) t.remove();
-  toast(tRaw('trash.restored'), 'success');
+  toast(tText('trash.restored'), 'success');
   loadInventoryNew();
   await loadTrash(String(id));
 }
@@ -102,9 +102,9 @@ async function restoreFromTrash(id) {
  * @param {string} id */
 async function deleteFromTrashPermanently(id) {
   const d = await withStepUp(proof => api('DELETE', `/v2/trash/${id}`, proof), 'password', 'code', {
-    title: tRaw('trash.delete_final'),
-    text: tRaw('common.delete_text'),
-    confirm: tRaw('confirm.btn.permanently_delete'),
+    title: tText('trash.delete_final'),
+    text: tText('common.delete_text'),
+    confirm: tText('confirm.btn.permanently_delete'),
   });
   if (!d) return;
   if (!d.success) {
@@ -117,9 +117,9 @@ async function deleteFromTrashPermanently(id) {
 /** Final for every entry, so the server wants a fresh proof; its dialog is the only question. */
 async function emptyTrash() {
   const d = await withStepUp(proof => api('DELETE', '/v2/trash', proof), 'password', 'code', {
-    title: tRaw('trash.clear'),
-    text: tRaw('trash.clear_confirm'),
-    confirm: tRaw('confirm.btn.trash_empty'),
+    title: tText('trash.clear'),
+    text: tText('trash.clear_confirm'),
+    confirm: tText('confirm.btn.trash_empty'),
   });
   if (!d) return;
   if (!d.success) {
@@ -160,12 +160,12 @@ export function deletedWithUndo(message, response, after, focus) {
     'success',
     ids.length
       ? {
-          text: tRaw('trash.undo'),
+          text: tText('trash.undo'),
           undo: true,
           stays: true,
           fn: async () => {
             if (!(await restore(ids))) return;
-            toast(tRaw('trash.restored'), 'success');
+            toast(tText('trash.restored'), 'success');
             loadInventoryNew();
             after?.();
             if (focus) focusIfDa(focus);

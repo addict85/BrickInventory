@@ -3,9 +3,9 @@ import { stored } from '../../core/storage.js';
 import { emit, subscribe } from '../../core/events.js';
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { locale, t, tRaw } from '../../../i18n.js';
+import { locale, t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, buttonBusy, setHtml } from '../../generic/dom.js';
+import { ico, byId, buttonBusy, setHtml } from '../../generic/dom.js';
 import { applyTheme } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import { reportSection } from '../../generic/router.js';
@@ -24,19 +24,19 @@ import { loadSmtpSettings, saveRegEnabled, saveSmtp } from './smtp-settings.js';
 function applyAccess() {
   if (!loggedInAccount) return;
   const admin = !!loggedInAccount.isAdmin;
-  for (const id of ['usermgmt', 'global-settings-grid', 'global-settings-label']) G(id).hidden = !admin;
-  for (const id of ['bl-ao', 'rb-ao', 'bs-ao']) G(id).hidden = admin;
-  const note = G('settings-no-access');
+  for (const id of ['usermgmt', 'global-settings-grid', 'global-settings-label']) byId(id).hidden = !admin;
+  for (const id of ['bl-ao', 'rb-ao', 'bs-ao']) byId(id).hidden = admin;
+  const note = byId('settings-no-access');
   note.hidden = admin;
   if (admin) note.replaceChildren();
-  else frameEmpty(note, { ico: 'lock', title: tRaw('settings.no_access'), text: tRaw('settings.no_access_text') });
+  else frameEmpty(note, { ico: 'lock', title: tText('settings.no_access'), text: tText('settings.no_access_text') });
 }
 subscribe('appShown', applyAccess);
 
 /** @param {Record<string, string>} s */
 function applyServerSettings(s) {
   const _set = (/** @type {string} */ id, /** @type {string} */ v) => {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.value = v;
   };
   _set('mon-default-currency', s.default_currency || DEFAULT_CURRENCY);
@@ -59,9 +59,9 @@ function applyServerSettings(s) {
 }
 subscribe('settingsApplied', applyServerSettings);
 
-G('btn-test-smtp')?.addEventListener('click', async () => {
-  const btn = G('btn-test-smtp');
-  const res = G('smtp-test-result');
+byId('btn-test-smtp')?.addEventListener('click', async () => {
+  const btn = byId('btn-test-smtp');
+  const res = byId('smtp-test-result');
   const release = buttonBusy(btn);
   // Save first, so the test runs with exactly these values.
   const saved = await saveSmtp();
@@ -70,7 +70,7 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
     if (saved) showError(saved);
     return;
   }
-  const to = G('smtp-test-email')?.value?.trim() || String(loggedInAccount?.email || '');
+  const to = byId('smtp-test-email')?.value?.trim() || String(loggedInAccount?.email || '');
   const d = await api('POST', '/v2/settings/smtp-test', { to });
   release();
   if (!d) return;
@@ -80,17 +80,17 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
     // The mail server's message id helps find the message in its own log.
     res.textContent =
       d.mode === 'console'
-        ? tRaw('smtp.console')
+        ? tText('smtp.console')
         : [d.message || t('smtp.ok'), d.messageId].filter(Boolean).join(' · ');
   } else {
-    res.textContent = d.error || tRaw('settings.error');
+    res.textContent = d.error || tText('settings.error');
   }
 });
 
-G('btn-sav-smtp')?.addEventListener('click', async () => {
+byId('btn-sav-smtp')?.addEventListener('click', async () => {
   const d = await saveSmtp();
   if (!d) return;
-  if (d.success) reportAtField(G('btn-sav-smtp'));
+  if (d.success) reportAtField(byId('btn-sav-smtp'));
   else showError(d);
 });
 
@@ -98,17 +98,17 @@ async function loadCacheTtl() {
   try {
     const d = await api('GET', '/v2/admin/cache-ttl');
     if (d.success) {
-      const sel = G('mon-cache-ttl');
+      const sel = byId('mon-cache-ttl');
       if (sel) sel.value = d.ttl || '24';
     }
   } catch (_) {}
   try {
     const dc = await api('GET', '/v2/settings/default-condition');
     if (dc.success) {
-      const sel = G('mon-default-condition');
+      const sel = byId('mon-default-condition');
       if (sel) sel.value = dc.condition || 'N';
       // Pre-fill user settings select with effective default (monitoring value for new users)
-      const userSel = G('s-default-condition');
+      const userSel = byId('s-default-condition');
       if (userSel && !userSel.dataset.loaded) {
         userSel.value = dc.condition || 'N';
         userSel.dataset.loaded = '1';
@@ -119,7 +119,7 @@ async function loadCacheTtl() {
 
 /** One value, one save: like every single value, saved right away, confirmed at the field (reportAtField). */
 async function saveCacheTtl() {
-  const sel = G('mon-cache-ttl');
+  const sel = byId('mon-cache-ttl');
   const d = await api('POST', '/v2/admin/cache-ttl', { ttl: sel?.value || '24' });
   if (d.success) reportAtField(sel);
   else showError(d);
@@ -127,7 +127,7 @@ async function saveCacheTtl() {
 
 /** Only accounts without an own choice follow; each account's own currency stays (0144). */
 async function saveDefaultCurrency() {
-  const sel = G('mon-default-currency');
+  const sel = byId('mon-default-currency');
   const d = await withAdminStepUp(proof =>
     api('POST', '/v2/settings', { default_currency: sel?.value || DEFAULT_CURRENCY, ...proof }),
   );
@@ -137,7 +137,7 @@ async function saveDefaultCurrency() {
 }
 
 async function saveStandardState() {
-  const sel = G('mon-default-condition');
+  const sel = byId('mon-default-condition');
   const d = await api('POST', '/v2/admin/default-condition', { condition: sel?.value || 'N' });
   if (d.success) reportAtField(sel);
   else showError(d);
@@ -150,45 +150,45 @@ async function loadRateLimitStats() {
     rl ? `${rl.count.toLocaleString(locale())} / ${rl.limit.toLocaleString(locale())}` : '—';
   for (const service of /** @type {const} */ (['bricklink', 'rebrickable', 'brickset'])) {
     const rl = d.rate_limits[service];
-    if (G('rl-' + service)) G('rl-' + service).textContent = fmt(rl);
-    const bar = G('rl-' + service + '-bar');
+    if (byId('rl-' + service)) byId('rl-' + service).textContent = fmt(rl);
+    const bar = byId('rl-' + service + '-bar');
     if (bar) bar.style.width = rl?.limit ? Math.min(100, (100 * rl.count) / rl.limit) + '%' : '0';
   }
 }
 /** How old the newest backup is, in days; a week and more says so, none at all names the script.
  * @param {string | null | undefined} at @param {number} [now] */
 function backupAge(at, now = Date.now()) {
-  if (!at) return tRaw('monitor.backup_none');
+  if (!at) return tText('monitor.backup_none');
   const days = Math.max(0, Math.floor((now - Date.parse(at)) / 86_400_000));
-  const age = days === 0 ? tRaw('monitor.backup_today') : tRaw('monitor.backup_days', { n: days });
-  return days >= 7 ? tRaw('monitor.backup_stale', { age }) : age;
+  const age = days === 0 ? tText('monitor.backup_today') : tText('monitor.backup_days', { n: days });
+  return days >= 7 ? tText('monitor.backup_stale', { age }) : age;
 }
 
 async function loadCacheStats() {
   const d = await api('GET', '/v2/admin/cache-stats');
   if (!d.success) return;
-  if (G('cs-prices')) G('cs-prices').textContent = String(d.prices || 0);
-  if (G('cs-subsets')) G('cs-subsets').textContent = String(d.subsets || 0);
-  if (G('cs-catalog')) G('cs-catalog').textContent = String(d.catalog || 0);
-  if (G('cs-backup')) G('cs-backup').textContent = backupAge(d.last_backup_at);
+  if (byId('cs-prices')) byId('cs-prices').textContent = String(d.prices || 0);
+  if (byId('cs-subsets')) byId('cs-subsets').textContent = String(d.subsets || 0);
+  if (byId('cs-catalog')) byId('cs-catalog').textContent = String(d.catalog || 0);
+  if (byId('cs-backup')) byId('cs-backup').textContent = backupAge(d.last_backup_at);
   // After a read error this shows 0; the hint says that it is not a real 0.
-  if (d.degraded?.length) toast(tRaw('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
+  if (d.degraded?.length) toast(tText('monitor.degraded', { parts: d.degraded.join(', ') }), 'info');
 }
 /** App accesses without a request key: REQUEST_PROOF_REQUIRED_FROM ends them on its day. */
 async function loadRequestBinding() {
   const d = await api('GET', '/v2/admin/request-binding');
-  if (!d.success || typeof d.unbound_families !== 'number' || !G('cs-unbound')) return;
+  if (!d.success || typeof d.unbound_families !== 'number' || !byId('cs-unbound')) return;
   const n = d.unbound_families.toLocaleString(locale());
-  G('cs-unbound').textContent = d.required_from
-    ? tRaw('monitor.unbound_due', { n, day: d.required_from })
-    : tRaw('monitor.unbound_never', { n });
+  byId('cs-unbound').textContent = d.required_from
+    ? tText('monitor.unbound_due', { n, day: d.required_from })
+    : tText('monitor.unbound_never', { n });
 }
 async function loadApiLimits() {
   const d = await api('GET', '/v2/admin/api-limits');
   if (!d.success) return;
-  G('lim-rb').value = String(d.limits.rebrickable);
-  G('lim-bl').value = String(d.limits.bricklink);
-  G('lim-bs').value = String(d.limits.brickset);
+  byId('lim-rb').value = String(d.limits.rebrickable);
+  byId('lim-bl').value = String(d.limits.bricklink);
+  byId('lim-bs').value = String(d.limits.brickset);
 }
 
 /**
@@ -202,30 +202,30 @@ async function saveApiCredential(values, service, limitId, button) {
     showError(null);
     return;
   }
-  await api('PUT', '/v2/admin/api-limits', { [service]: parseInt(G(limitId).value, 10) });
+  await api('PUT', '/v2/admin/api-limits', { [service]: parseInt(byId(limitId).value, 10) });
   const empty = Object.values(values).every(w => !String(w).trim());
-  reportAtField(G(button), empty ? tRaw('settings.access_removed') : undefined);
+  reportAtField(byId(button), empty ? tText('settings.access_removed') : undefined);
   loadRateLimitStats();
 }
-G('btn-sav-bl').onclick = () =>
+byId('btn-sav-bl').onclick = () =>
   saveApiCredential(
     {
-      bricklink_consumer_key: G('bl-ck').value,
-      bricklink_consumer_secret: G('bl-cs').value,
-      bricklink_token: G('bl-tok').value,
-      bricklink_token_secret: G('bl-ts').value,
+      bricklink_consumer_key: byId('bl-ck').value,
+      bricklink_consumer_secret: byId('bl-cs').value,
+      bricklink_token: byId('bl-tok').value,
+      bricklink_token_secret: byId('bl-ts').value,
     },
     'bricklink',
     'lim-bl',
     'btn-sav-bl',
   );
-G('btn-sav-rb').onclick = () =>
-  saveApiCredential({ rebrickable_api_key: G('rb-key').value }, 'rebrickable', 'lim-rb', 'btn-sav-rb');
-G('btn-sav-bs').onclick = () =>
-  saveApiCredential({ brickset_api_key: G('bs-key').value }, 'brickset', 'lim-bs', 'btn-sav-bs');
+byId('btn-sav-rb').onclick = () =>
+  saveApiCredential({ rebrickable_api_key: byId('rb-key').value }, 'rebrickable', 'lim-rb', 'btn-sav-rb');
+byId('btn-sav-bs').onclick = () =>
+  saveApiCredential({ brickset_api_key: byId('bs-key').value }, 'brickset', 'lim-bs', 'btn-sav-bs');
 /** Saved right away like the other single values, confirmed at the field. */
 async function saveAppDesign() {
-  const theme = G('mon-app-theme')?.value || 'classic';
+  const theme = byId('mon-app-theme')?.value || 'classic';
   const d = await api('POST', '/v2/settings/admin/theme', { theme });
   // What is applied is what holds for THIS account — an own theme stays.
   if (d.success) {
@@ -235,12 +235,12 @@ async function saveAppDesign() {
       if (settingsSnapshot) settingsSnapshot.app_theme = w.theme;
     }
   }
-  if (d.success) reportAtField(G('mon-app-theme'));
+  if (d.success) reportAtField(byId('mon-app-theme'));
   else showError(null);
 }
-G('btn-clr').onclick = async () => {
+byId('btn-clr').onclick = async () => {
   await api('POST', '/v2/admin/cache-clear');
-  toast(tRaw('settings.cache_cleared'), 'info');
+  toast(tText('settings.cache_cleared'), 'info');
   loadCacheStats();
   emit('financesLoad');
 };
@@ -254,23 +254,23 @@ async function clearCache(all) {
   // 0 prices" would wrongly promise that nothing is lost.
   const known = !!row?.success && typeof row.prices === 'number' && !row.degraded?.includes('cache');
   const n = { p: row?.prices || 0, s: row?.subsets || 0, c: row?.catalog || 0 };
-  const title = tRaw(all ? 'settings.all_cache.confirm_title' : 'settings.cache_prices.confirm_title');
+  const title = tText(all ? 'settings.all_cache.confirm_title' : 'settings.cache_prices.confirm_title');
   const text = known
-    ? tRaw(all ? 'settings.all_cache.confirm_text' : 'settings.cache_prices.confirm_text', n)
-    : tRaw(
+    ? tText(all ? 'settings.all_cache.confirm_text' : 'settings.cache_prices.confirm_text', n)
+    : tText(
         all ? 'settings.all_cache.confirm_text_without_number' : 'settings.cache_prices.confirm_text_without_number',
       );
-  if (!(await confirmDelete(title, text, 'delete', { button: 'confirm.btn.empty', kind: 'bd' }))) return;
+  if (!(await confirmDelete(title, text, 'delete', { button: 'confirm.btn.empty', kind: 'btn-danger' }))) return;
   const d = await api('POST', '/v2/admin/cache-clear', all ? { all: true } : {});
   if (!d?.success) {
     showError(d);
     return;
   }
-  toast(tRaw(all ? 'settings.all_cache.cleared' : 'settings.cache_cleared'), 'success');
+  toast(tText(all ? 'settings.all_cache.cleared' : 'settings.cache_cleared'), 'success');
   loadCacheStats();
 }
-G('btn-clr-prices').onclick = () => clearCache(false);
-G('btn-clr-all-cache').onclick = () => clearCache(true);
+byId('btn-clr-prices').onclick = () => clearCache(false);
+byId('btn-clr-all-cache').onclick = () => clearCache(true);
 const ONCE_KEY = 'bim_settings_section';
 /** Section element ↔ its path in the address; bookmarked, so the paths keep their words. */
 /** @type {Record<string, string>} */
@@ -291,7 +291,7 @@ const SECTION_PATHS = {
  */
 function settingsSection(id, ev) {
   ev?.preventDefault();
-  const grid = G('global-settings-grid');
+  const grid = byId('global-settings-grid');
   if (!grid) return;
   const sections = [...grid.querySelectorAll(':scope > .ssec')];
   const target = sections.find(a => a.id === id) || sections[0];
@@ -320,24 +320,24 @@ function sourceSettings(source) {
   const [section, field] = SOURCE_SECTION[source];
   settingsSection(section);
   reportSection(SECTION_PATHS[section] ?? '', true);
-  G(field)?.focus();
+  byId(field)?.focus();
 }
 
 /** Checks the stored credential, like the setup wizard — also later, without reopening it.
  * @this {HTMLButtonElement} @param {string} source */
 async function checkSettingsSource(source) {
-  const status = G('check-' + source);
+  const status = byId('check-' + source);
   if (!status) return;
   const release = buttonBusy(this);
   status.className = 'source-status';
-  status.textContent = tRaw('settings.access_running');
+  status.textContent = tText('settings.access_running');
   const d = await api('POST', '/v2/settings/test-source', { source: source });
   release();
   const { reason } = d?.success ? { reason: '' } : d?.code ? { reason: d.error } : clearerReason(d);
   status.classList.add(d?.success ? 'source-ok' : 'source-error');
   setHtml(
     status,
-    html`${ico(d?.success ? 'ok' : 'error')}<span>${d?.success ? tRaw('setup.test_ok') : reason || tRaw('setup.test_failed')}</span>`,
+    html`${ico(d?.success ? 'ok' : 'error')}<span>${d?.success ? tText('setup.test_ok') : reason || tText('setup.test_failed')}</span>`,
   );
 }
 

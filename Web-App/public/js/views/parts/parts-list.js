@@ -1,8 +1,8 @@
 // The parts list's state and its drawn part: colour groups, the window over the entries and the position in view.
 
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml } from '../../generic/dom.js';
 import { tablesView } from '../../components/manual-items.js';
 import { colorGroups, groupHead, observeImages, partsCard, partsTableRow } from '../../components/parts-cards.js';
 import { viewState } from '../../core/view-state.js';
@@ -52,7 +52,7 @@ function appendGroup(list, g) {
   if (last && last.color === g.color) {
     last.n += g.parts.length;
     const drawn = list.querySelector(`.group-hd[data-group="${last.id}"] .group-sub`);
-    if (drawn) drawn.textContent = tRaw('parts.group_types', { n: last.n });
+    if (drawn) drawn.textContent = tText('parts.group_types', { n: last.n });
   } else {
     partsState.lastHead = { color: g.color, hex: g.hex, n: g.parts.length, id: entries.length };
     entries.push({ head: partsState.lastHead });
@@ -67,11 +67,11 @@ function appendGroup(list, g) {
  */
 export function appendParts(parts) {
   const table = tablesView('parts-view');
-  const list = G('parts-main').querySelector(table ? 'tbody.parts-body' : '.parts-list');
+  const list = byId('parts-main').querySelector(table ? 'tbody.parts-body' : '.parts-list');
   if (!(list instanceof HTMLElement)) return;
   const entries = partsState.entries;
   const from = entries.length;
-  if (table || G('parts-order').value !== 'color') entries.push(...parts.map(part => ({ part })));
+  if (table || byId('parts-order').value !== 'color') entries.push(...parts.map(part => ({ part })));
   else for (const g of colorGroups(parts)) appendGroup(list, g);
   countParts(from);
   if (partsState.window?.connected()) partsState.window.grow(entries.length);
@@ -102,7 +102,7 @@ function countParts(from) {
 /** The parts in view as «120–180 of 20,000», counted over the whole list, not the loaded part.
  * @param {number} first @param {number} last entries; last < first: none in view */
 function partsInView(first, last) {
-  if (!G('tab-parts')?.classList.contains('active')) return;
+  if (!byId('tab-parts')?.classList.contains('active')) return;
   partsState.anchor = Math.max(0, first);
   const before = partsState.partsBefore;
   const a = (before[first] ?? 0) + 1;
@@ -112,13 +112,13 @@ function partsInView(first, last) {
 
 /** Loading hint or final row below the list. */
 export function updatePartsSentinel() {
-  const s = G('parts-sentinel');
+  const s = byId('parts-sentinel');
   if (!s) return;
   if (partsState.done) {
     setHtml(
       s,
       partsState.total
-        ? html`<div class="text-medium list-note">${tRaw('parts.entries', { n: partsState.total })}</div>`
+        ? html`<div class="text-medium list-note">${tText('parts.entries', { n: partsState.total })}</div>`
         : '',
     );
   } else {

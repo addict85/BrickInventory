@@ -1,6 +1,6 @@
 // What can be restored goes at once with "undo"; only what is gone for good asks. A question before
 // every delete trains a blind "yes".
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { confirmDelete } from '../generic/confirm-prompt.js';
 import { toast, showError } from '../generic/messages.js';
 import { deletedWithUndo } from './trash.js';
@@ -33,7 +33,7 @@ const asResponse = d => /** @type {DeleteResponse} */ (d ?? {});
  * @returns {Promise<T | null>} null if the server refused (already reported) or a dialog was cancelled
  */
 export async function deleteRestorable(o) {
-  const message = deletionState.byKey ? tRaw('trash.by_key', { message: o.message }) : o.message;
+  const message = deletionState.byKey ? tText('trash.by_key', { message: o.message }) : o.message;
   deletionState.byKey = false;
   const res = await o.request();
   if (res === null) return null;
@@ -56,12 +56,12 @@ export async function deleteRestorable(o) {
  */
 export function offerUndo(message, o) {
   toast(message, o.tone ?? 'success', {
-    text: tRaw('trash.undo'),
+    text: tText('trash.undo'),
     undo: true,
     stays: true,
     fn: async () => {
       if (!(await o.undo())) return;
-      toast(o.done ?? tRaw('trash.restored'), 'success');
+      toast(o.done ?? tText('trash.restored'), 'success');
       await o.after?.();
     },
   });

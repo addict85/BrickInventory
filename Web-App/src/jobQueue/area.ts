@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { Kinds, type JobKindRegistration } from './kinds';
@@ -32,7 +32,7 @@ function createQueue(deps: JobsDependencies, inspect?: Inspect<JobsContext>) {
   const { kinds } = deps;
   return buildArea(
     deps,
-    (db: Db) => access(db, deps.readContract),
+    (db: Database) => access(db, deps.readContract),
     (k: JobsContext) => ({
       registerKind: (registration: JobKindRegistration) => kinds.register(registration),
       registeredKinds: () => kinds.all(),

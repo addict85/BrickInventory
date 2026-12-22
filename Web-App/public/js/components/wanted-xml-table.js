@@ -1,11 +1,11 @@
 // The preview table of a BrickLink wanted list: per row what happens, and the corrections (part
 // number, color, value) the user enters before writing. Holds the state of the open file.
 import { registerActions } from '../core/registry.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { colorName } from '../core/foreign-words.js';
 import { escHex, rawHex, html, joinHtml } from '../core/escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from '../generic/images.js';
-import { G, setHtml } from '../generic/dom.js';
+import { byId, setHtml } from '../generic/dom.js';
 import { loadBrickColors } from './brick-colors.js';
 import { background } from '../generic/error-capture.js';
 /**
@@ -19,7 +19,7 @@ function outcomeTexts(p) {
   // otherwise every row would still read in future tense after writing.
   const future = !!xmlState.report?.preview;
   const outcome =
-    tRaw(p.outcome === 'created' && !future ? 'wanted.out_created_done' : `wanted.out_${p.outcome}`) || p.outcome;
+    tText(p.outcome === 'created' && !future ? 'wanted.out_created_done' : `wanted.out_${p.outcome}`) || p.outcome;
   // `reason` is a German sentence for the log; the code gives the viewer's language when there is one.
   const reason = p.reason_code ? t(`wanted.reason_${p.reason_code}`, { blColor: p.bl_color }) : p.reason || '';
   return { outcome, reason };
@@ -33,7 +33,7 @@ function defaultConditionCell(p) {
     p.condition === 'N' || p.condition === 'U' ? p.condition : xmlState.report?.default_condition || null;
   const fromDefault = p.condition !== 'N' && p.condition !== 'U';
   return conditionValue
-    ? html`<span class="cond-badge ${conditionValue === 'U' ? 'cond-used' : 'cond-new'}">${tRaw(conditionValue === 'U' ? 'common.condition_used' : 'common.condition_new')}</span>${fromDefault ? html`<div class="text-small">${tRaw('wanted.cond_default')}</div>` : ''}`
+    ? html`<span class="cond-badge ${conditionValue === 'U' ? 'cond-used' : 'cond-new'}">${tText(conditionValue === 'U' ? 'common.condition_used' : 'common.condition_new')}</span>${fromDefault ? html`<div class="text-small">${tText('wanted.cond_default')}</div>` : ''}`
     : '';
 }
 
@@ -51,7 +51,7 @@ function correctionCells(p, i) {
     width = 72,
     key = 'wanted.field_quantity',
   ) =>
-    html`<input class="xml-field xml-field-number" data-change="wantedCorrectionValue" data-field="${name}" data-i="${i}" aria-label="${tRaw(key, { id })}"
+    html`<input class="xml-field xml-field-number" data-change="wantedCorrectionValue" data-field="${name}" data-i="${i}" aria-label="${tText(key, { id })}"
        value="${value}" ${extra}
        data-width-px="${width}"
        />`;
@@ -62,7 +62,7 @@ function correctionCells(p, i) {
   const priceCell = field(
     'purchase-price',
     priceValue,
-    html`type="number" min="0" step="0.0001" placeholder="${tRaw('wanted.price_ph')}"`,
+    html`type="number" min="0" step="0.0001" placeholder="${tText('wanted.price_ph')}"`,
     96,
     'wanted.field_price',
   );
@@ -71,11 +71,11 @@ function correctionCells(p, i) {
   const conditionNow = correction.condition !== undefined ? (correction.condition ?? '') : (p.condition ?? '');
   const option = (/** @type {string} */ w, /** @type {string} */ text) =>
     html`<option value="${w}"${conditionNow === w ? ' selected' : ''}>${text}</option>`;
-  const conditionSelect = html`<select class="xml-field" data-change="wantedCorrectionValue" data-field="condition" data-i="${i}" aria-label="${tRaw('wanted.field_state', { id })}"
+  const conditionSelect = html`<select class="xml-field" data-change="wantedCorrectionValue" data-field="condition" data-i="${i}" aria-label="${tText('wanted.field_state', { id })}"
      >
-      ${option('', tRaw('wanted.cond_default_opt'))}
-      ${option('N', tRaw('common.condition_new'))}
-      ${option('U', tRaw('common.condition_used'))}
+      ${option('', tText('wanted.cond_default_opt'))}
+      ${option('N', tText('common.condition_new'))}
+      ${option('U', tText('common.condition_used'))}
     </select>`;
   return { quantityCell, priceCell, conditionSelect, conditionNow };
 }
@@ -99,23 +99,23 @@ function row(p, i) {
   return html`<tr class="bg-subtle"${p.outcome === 'open' ? html`` : ''}>
     <td>${image}</td>
     <td class="mono-1">${p.bl_id}${p.rb_id && p.rb_id !== p.bl_id ? html`<div class="text-mut">→ ${p.rb_id}</div>` : ''}</td>
-    <td class="fs-2">${p.name || ''}${p.name_guessed ? html`<div class="text-small">${tRaw('wanted.name_guessed')}</div>` : ''}</td>
+    <td class="fs-2">${p.name || ''}${p.name_guessed ? html`<div class="text-small">${tText('wanted.name_guessed')}</div>` : ''}</td>
     <td class="fs-2 nowrap">${dot}${p.color_name || ''}${p.bl_color !== null && !p.color_name ? html`<span class="text-mut">BL ${p.bl_color}</span>` : ''}</td>
     <td class="align-right">${quantityCell}</td>
     <td class="fs-1 nowrap">${conditionSelect}${conditionNow === '' && conditionCell ? html`<div class="space-top-2">${conditionCell}</div>` : ''}</td>
     <td class="align-right">${priceCell}</td>
     <td class="fs-1">${outcome}${reason ? html`<div class="text-small">${reason}</div>` : ''}</td>
-    <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" class="xml-field xml-field-id"
+    <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tText('wanted.rb_id_ph')}" aria-label="${tText('wanted.field_rb', { id })}" class="xml-field xml-field-id"
       data-change="wantedCorrectionNumber" data-i="${i}" /></td>
-    <td><select class="xml-field xml-field-select" data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tRaw('wanted.field_color', { id })}"
+    <td><select class="xml-field xml-field-select" data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tText('wanted.field_color', { id })}"
      >
-      <option value="">${tRaw('wanted.keep')}</option></select></td>
+      <option value="">${tText('wanted.keep')}</option></select></td>
   </tr>`;
 }
 
 /** @param {Report} d */
 export function drawTable(d) {
-  const el = G('wanted-xml-table');
+  const el = byId('wanted-xml-table');
   if (!el) return;
   const items = d.items || [];
   if (!items.length) {
@@ -124,17 +124,17 @@ export function drawTable(d) {
   }
   setHtml(
     el,
-    html`<table class="dt fs-2" aria-label="${tRaw('wanted.preview_title')}"><thead><tr>
-      <th>${tRaw('col.image_th')}</th>
+    html`<table class="dt fs-2" aria-label="${tText('wanted.preview_title')}"><thead><tr>
+      <th>${tText('col.image_th')}</th>
       <th>BrickLink</th>
-      <th>${tRaw('col.name')}</th>
-      <th>${tRaw('col.color')}</th>
-      <th>${tRaw('detail.qty')}</th>
-      <th>${tRaw('common.condition')}</th>
-      <th>${tRaw('detail.purchase_price')}</th>
-      <th>${tRaw('wanted.col_outcome')}</th>
-      <th>${tRaw('wanted.col_rb_id')}</th>
-      <th>${tRaw('wanted.col_set_color')}</th>
+      <th>${tText('col.name')}</th>
+      <th>${tText('col.color')}</th>
+      <th>${tText('detail.qty')}</th>
+      <th>${tText('common.condition')}</th>
+      <th>${tText('detail.purchase_price')}</th>
+      <th>${tText('wanted.col_outcome')}</th>
+      <th>${tText('wanted.col_rb_id')}</th>
+      <th>${tText('wanted.col_set_color')}</th>
     </tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table>`,
   );
   background(fillColorChoices(), 'wanted-xml-table:fillColorChoices');
@@ -146,11 +146,11 @@ async function fillColorChoices() {
   if (!colors?.length) return;
   const opts = colors.map(c => html`<option value="${c.id}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`);
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
-    G('wanted-xml-table').querySelectorAll('select[data-change="wantedCorrectionColor"]')
+    byId('wanted-xml-table').querySelectorAll('select[data-change="wantedCorrectionColor"]')
   )) {
     const i = Number(sel.dataset.i);
     const chosen = xmlState.corrections.get(i)?.rb_color;
-    setHtml(sel, html`<option value="">${tRaw('wanted.keep')}</option>${opts}`);
+    setHtml(sel, html`<option value="">${tText('wanted.keep')}</option>${opts}`);
     if (chosen !== undefined && chosen !== null) sel.value = String(chosen);
   }
 }
@@ -238,13 +238,13 @@ function wantedCorrectionValue() {
 function setCorrection(i, k) {
   if (Object.keys(k).length === 0) xmlState.corrections.delete(i);
   else xmlState.corrections.set(i, k);
-  const button = G('wanted-xml-write');
+  const button = byId('wanted-xml-write');
   if (button) {
     // The count on the button, so it's visible that corrections travel with it — otherwise it stays a
     // promise you can only check afterwards.
     button.textContent = xmlState.corrections.size
-      ? `${tRaw('settings.wanted_write')} (${xmlState.corrections.size})`
-      : tRaw('settings.wanted_write');
+      ? `${tText('settings.wanted_write')} (${xmlState.corrections.size})`
+      : tText('settings.wanted_write');
   }
 }
 

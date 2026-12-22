@@ -1,6 +1,6 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
-import { G, ico, phoneWidth, setHtml } from './dom.js';
+import { byId, ico, phoneWidth, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 // Toasts: short messages at the bottom of the screen. Identical messages count instead of stacking, so that a repeated
@@ -30,7 +30,7 @@ const _expiredSessionMessages = new Set();
  * @param {string} text @param {boolean} error
  */
 function announce(text, error) {
-  const region = G(error ? 'announcement-error' : 'announcement-status');
+  const region = byId(error ? 'announcement-error' : 'announcement-status');
   if (!region) return;
   // Emptied first: the same text again (a second identical error) is otherwise not read.
   region.textContent = '';
@@ -74,7 +74,7 @@ function toastDetails(details) {
   const more = document.createElement('details');
   more.className = 'toast-details';
   const header = document.createElement('summary');
-  header.textContent = tRaw('list.details');
+  header.textContent = tText('list.details');
   const content = document.createElement('p');
   content.textContent = details;
   more.append(header, content);
@@ -104,7 +104,7 @@ function closeButton(el) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'toast-close';
-  close.setAttribute('aria-label', tRaw('common.close'));
+  close.setAttribute('aria-label', tText('common.close'));
   setHtml(close, ico('close'));
   close.onclick = () => el.remove();
   return close;
@@ -117,7 +117,7 @@ function closeButton(el) {
  * @param {'info' | 'success' | 'error'} [type]
  */
 export function toast(msg, type = 'info', action, details) {
-  const c = G('toasts');
+  const c = byId('toasts');
   const text = String(msg ?? '');
   if (type === 'error' && afterSessionEnd(text)) return null;
   // The same message once more: count instead of stacking, and the deadline starts anew.
@@ -181,7 +181,7 @@ function countAgain(same) {
 /** On a phone the toasts move to the top while they would cover the focused control; measured at the
  * bottom position so the choice does not flip-flop. */
 function placeToasts() {
-  const c = G('toasts');
+  const c = byId('toasts');
   if (!c) return;
   c.classList.remove('toasts-top');
   const focus = document.activeElement;
@@ -194,7 +194,7 @@ function placeToasts() {
 const toastPlacement = viewState(() => ({ pending: false }));
 /** Focus and scrolling both move the control under the toasts; one measurement per frame. */
 function placeSoon() {
-  if (toastPlacement.pending || !G('toasts')?.children.length) return;
+  if (toastPlacement.pending || !byId('toasts')?.children.length) return;
   toastPlacement.pending = true;
   requestAnimationFrame(() => {
     toastPlacement.pending = false;
@@ -210,8 +210,8 @@ document.addEventListener('scroll', placeSoon, { capture: true, passive: true })
  * @param {{ error?: string | null, errorCode?: number } | null | undefined} result
  */
 export function showError(result) {
-  const code = result?.errorCode ? tRaw('api.error_code', { status: result.errorCode }) : undefined;
-  return toast(result?.error || tRaw('settings.error'), 'error', undefined, code);
+  const code = result?.errorCode ? tText('api.error_code', { status: result.errorCode }) : undefined;
+  return toast(result?.error || tText('settings.error'), 'error', undefined, code);
 }
 
 /**
@@ -219,7 +219,7 @@ export function showError(result) {
  * (undo, change) stay until the deadline.
  */
 export function discardToasts() {
-  for (const el of [...(G('toasts')?.children || [])])
+  for (const el of [...(byId('toasts')?.children || [])])
     if (!(/** @type {HTMLElement} */ (el).hasAttribute('data-stays'))) el.remove();
 }
 
@@ -237,7 +237,7 @@ const _fieldDeadlines = new WeakMap();
  * @param {Element | null | undefined} field the field or button; an ancestor with data-feedback decides the place
  * @param {string} [text]
  */
-export function reportAtField(field, text = tRaw('field.saved')) {
+export function reportAtField(field, text = tText('field.saved')) {
   if (!field) return;
   const holder = field.closest('[data-feedback]');
   let statusEl = holder ? holder.querySelector('.field-status') : field.nextElementSibling;

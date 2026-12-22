@@ -1,8 +1,8 @@
 // The wanted list as loaded and what list and detail both do with an entry; 'wantedChanged' reloads.
 import { emit } from '../core/events.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
-import { G, buttonBusy } from '../generic/dom.js';
+import { byId, buttonBusy } from '../generic/dom.js';
 import { amountFromField, quantityFromField } from '../generic/form.js';
 import { toast, showError } from '../generic/messages.js';
 import { deleteRestorable } from './deletion.js';
@@ -43,7 +43,7 @@ export async function deleteWantedItem(arg) {
   // Undo recreates the item; besides number, condition and owner it has nothing of its own.
   const d = await deleteRestorable({
     request: () => api('DELETE', `/v2/wanted/${encodeURIComponent(set_number)}/${encodeURIComponent(condition)}?${p}`),
-    message: tRaw('wanted.deleted'),
+    message: tText('wanted.deleted'),
     undo: async () => {
       const r = await api('POST', '/v2/wanted', { set_number, condition, owner_user_id });
       if (!r?.success) showError(r);
@@ -65,16 +65,16 @@ export function takeOverWantedItem(arg) {
   wantedListState.takeover = arg;
   mountView(takeTemplate);
   const w = wantedList.items.find(x => x.set_number === set_number && x.condition === condition);
-  G('mk-take-tit').textContent = w?.name || set_number;
-  G('mk-take-qty').value = '1';
-  G('mk-take-price').value = '';
-  G('mk-take-cond').value = condition === 'U' ? 'U' : 'N';
+  byId('mk-take-tit').textContent = w?.name || set_number;
+  byId('mk-take-qty').value = '1';
+  byId('mk-take-price').value = '';
+  byId('mk-take-cond').value = condition === 'U' ? 'U' : 'N';
   emptyLocationField('mk-take-storage');
-  G('mk-take-modal').classList.add('open');
+  byId('mk-take-modal').classList.add('open');
 }
 
 export function closeTakeover() {
-  G('mk-take-modal')?.classList.remove('open');
+  byId('mk-take-modal')?.classList.remove('open');
   wantedListState.takeover = null;
 }
 
@@ -88,7 +88,7 @@ export async function confirmTakeover() {
   const price = amountFromField('mk-take-price');
   const qty = quantityFromField('mk-take-qty');
   if (!price.ok || !qty.ok) return;
-  const release = buttonBusy(G('mk-take-ok'));
+  const release = buttonBusy(byId('mk-take-ok'));
   try {
     const d = await api(
       'POST',
@@ -99,14 +99,14 @@ export async function confirmTakeover() {
         // Empty means "no purchase price" — the server then inserts the market price, exactly as on the
         // normal recording path.
         purchase_price: price.value ?? undefined,
-        condition: G('mk-take-cond').value,
+        condition: byId('mk-take-cond').value,
         storage: selectedStorage('mk-take-storage'),
       },
     );
     if (!d?.success) return;
     closeTakeover();
     // 'exists': the set was already owned; the wanted item is fulfilled all the same and goes.
-    toast(tRaw(d.action === 'exists' ? 'wanted.taken_existing' : 'wanted.taken'), 'success');
+    toast(tText(d.action === 'exists' ? 'wanted.taken_existing' : 'wanted.taken'), 'success');
     emit('wantedChanged');
     emit('collectionLoad');
   } finally {

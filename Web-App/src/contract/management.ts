@@ -1,5 +1,17 @@
 import { z } from 'zod';
-import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, CALLERS } from './base';
+import {
+  type Route,
+  time,
+  whole,
+  WITHOUT_BODY,
+  TEXT,
+  YES_NO,
+  query,
+  queryField,
+  PAGE,
+  PAGES_DETAIL,
+  CALLERS,
+} from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
 import { input } from './input';
 import { GLOBAL_RULES } from './globalRules';
@@ -197,13 +209,13 @@ export const routes = {
     access: 'login',
     kind: 'stream',
     event: CsvImportStatus,
-    query: query({ language: Q.text(2) }),
+    query: query({ language: queryField.text(2) }),
   },
   'GET /api/v2/admin/logs': {
     access: 'admin',
     small: true,
     response: LogResponse,
-    query: query({ minutes: Q.number() }),
+    query: query({ minutes: queryField.number() }),
   },
   'GET /api/v2/admin/jobs': { access: 'admin', response: JobsResponse, small: true },
   'GET /api/v2/admin/brickset-queue': { access: 'admin', response: BricksetQueueResponse, query: query(PAGE) },
@@ -219,7 +231,7 @@ export const routes = {
     access: 'admin',
     small: true,
     response: JobQueueResponse,
-    query: query({ status: Q.text(60), kind: Q.text(40) }),
+    query: query({ status: queryField.text(60), kind: queryField.text(40) }),
   },
   'POST /api/v2/sets/import/csv/cancel': { access: 'login', input: WITHOUT_BODY, response: GenericAdminResponse },
   'POST /api/v2/admin/job-schedule': {

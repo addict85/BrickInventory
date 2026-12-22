@@ -1,7 +1,7 @@
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api, apiRaw } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { fmtMoney, amountForField, counted } from '../../generic/format.js';
 import { responseError, amountFromField, requiredFilled, toggleSecret } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
@@ -39,12 +39,12 @@ const el = (/** @type {string} */ id) => /** @type {Field} */ (document.getEleme
 
 /** Suggestion in the form and the sentence below it if the chosen currency differs. */
 function checkCurrency() {
-  const field = G('v-currency'),
+  const field = byId('v-currency'),
     hint = el('v-currency-hint');
   if (!field || !hint) return;
   const should = countryCurrency();
   hint.hidden = field.value === should;
-  hint.textContent = tRaw('vouchers.currency_hint', { w: should });
+  hint.textContent = tText('vouchers.currency_hint', { w: should });
 }
 
 /** Load and draw the list. */
@@ -53,21 +53,26 @@ async function loadVouchers() {
   if (!list) return;
   if (!list.childElementCount) frameLoading(list, { kind: 'rows', count: 3 });
   const d = await api('GET', '/v2/vouchers');
-  if (frameFailed(list, d, { again: 'loadVouchers', title: tRaw('vouchers.load_error') })) return;
+  if (frameFailed(list, d, { again: 'loadVouchers', title: tText('vouchers.load_error') })) return;
   setVouchers(d.vouchers || []);
   showIssuingCountry(settingsSnapshot);
-  const removeEmpty = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
+  const removeEmpty = /** @type {HTMLInputElement | null} */ (byId('vouchers-remove-empty'));
   if (removeEmpty) removeEmpty.checked = settingsSnapshot?.remove_empty_vouchers === '1';
-  const cur = G('v-currency');
-  if (cur && !vouchersState.edited && !G('v-amount')?.value) cur.value = countryCurrency();
+  const cur = byId('v-currency');
+  if (cur && !vouchersState.edited && !byId('v-amount')?.value) cur.value = countryCurrency();
   checkCurrency();
   if (vouchers().length) setHtml(list, joinHtml(vouchers().map(row)));
   else
     frameEmpty(list, {
       ico: 'voucher',
-      title: tRaw('vouchers.empty'),
-      text: tRaw('vouchers.empty_hint'),
-      button: { text: tRaw('vouchers.first'), click: 'focusField', arg: 'v-number', kind: 'bs voucher-first' },
+      title: tText('vouchers.empty'),
+      text: tText('vouchers.empty_hint'),
+      button: {
+        text: tText('vouchers.first'),
+        click: 'focusField',
+        arg: 'v-number',
+        kind: 'btn-secondary voucher-first',
+      },
     });
   // Sum, "query all" and export have nothing to do without vouchers.
   document.querySelectorAll('[data-only-with-vouchers]').forEach(e => {
@@ -87,7 +92,7 @@ async function loadVouchers() {
 
 function clearForm() {
   vouchersState.edited = null;
-  const cur = G('v-currency');
+  const cur = byId('v-currency');
   if (cur) cur.value = countryCurrency();
   checkCurrency();
   for (const id of ['v-number', 'v-pin', 'v-amount']) {
@@ -113,7 +118,7 @@ function setFormTitle(key, icon) {
   if (!title) return;
   title.dataset.i18n = key;
   title.dataset.ico = icon;
-  setHtml(title, html`${ico(icon)}<span class="ico-text">${tRaw(key)}</span>`);
+  setHtml(title, html`${ico(icon)}<span class="ico-text">${tText(key)}</span>`);
 }
 
 /** @param {string} id */
@@ -158,11 +163,11 @@ const VOUCHER_FIELDS = {
 async function updateVoucher(v) {
   const d = await api('PUT', `/v2/vouchers/${vouchersState.edited}`, v);
   if (!d?.success) {
-    responseError(d, VOUCHER_FIELDS, tRaw('vouchers.save_error'));
+    responseError(d, VOUCHER_FIELDS, tText('vouchers.save_error'));
     return;
   }
   _plaintext.delete(vouchersState.edited);
-  toast(tRaw('vouchers.saved'), 'success');
+  toast(tText('vouchers.saved'), 'success');
   clearForm();
   const pdfRow = el('v-pdf').parentElement;
   if (pdfRow) pdfRow.hidden = false;
@@ -193,23 +198,23 @@ async function uploadVoucherPdf(file, v) {
     r = await apiRaw('POST', '/v2/vouchers/pdf', { body: form });
     d = await r.json();
   } catch {
-    toast(tRaw('vouchers.save_error'), 'error');
+    toast(tText('vouchers.save_error'), 'error');
     return;
   }
   if (r.status === 422) {
     fillFromPdf(d?.parsed || {}, v);
-    toast(tRaw('vouchers.pdf_incomplete'), 'error');
+    toast(tText('vouchers.pdf_incomplete'), 'error');
     return;
   }
   if (!d?.success) {
-    responseError(d, VOUCHER_FIELDS, tRaw('vouchers.save_error'));
+    responseError(d, VOUCHER_FIELDS, tText('vouchers.save_error'));
     return;
   }
   // Whether a PDF yielded one or several vouchers is decided by the server; `multiple` says so. Then
   // the same message as for CSV imports, so that nobody reads "saved" for three vouchers and guesses.
   if (d.multiple) {
     toast(
-      tRaw('import.summary', {
+      tText('import.summary', {
         added: d.multiple.added,
         updated: d.multiple.updated,
         errors: counted('common.n_errors', Number(d.multiple.errors) || 0),
@@ -217,7 +222,7 @@ async function uploadVoucherPdf(file, v) {
       d.multiple.errors ? 'info' : 'success',
     );
   } else {
-    toast(tRaw('vouchers.saved'), 'success');
+    toast(tText('vouchers.saved'), 'success');
   }
   clearForm();
   await loadVouchers();
@@ -227,10 +232,10 @@ async function uploadVoucherPdf(file, v) {
 async function createVoucher(v) {
   const d = await api('POST', '/v2/vouchers', v);
   if (!d?.success) {
-    responseError(d, VOUCHER_FIELDS, tRaw('vouchers.save_error'));
+    responseError(d, VOUCHER_FIELDS, tText('vouchers.save_error'));
     return;
   }
-  toast(tRaw('vouchers.saved'), 'success');
+  toast(tText('vouchers.saved'), 'success');
   clearForm();
   await loadVouchers();
 }
@@ -259,19 +264,19 @@ async function deleteVoucher(id) {
   // A voucher is cash, hence the question; the server keeps the card for the undo: the toast
   // restores it with PIN and PDF, as with the wanted list (js/components/deletion.js).
   const yes = await confirmDelete(
-    tRaw('vouchers.delete_title'),
-    tRaw('vouchers.delete_confirm', { number: groupNumber(g.number) }),
+    tText('vouchers.delete_title'),
+    tText('vouchers.delete_confirm', { number: groupNumber(g.number) }),
     'delete',
-    { button: 'common.delete', kind: 'bd' },
+    { button: 'common.delete', kind: 'btn-danger' },
   );
   if (!yes) return;
   _plaintext.delete(g.id);
   await deleteRestorable({
     request: () => api('DELETE', `/v2/vouchers/${id}`),
-    message: tRaw('vouchers.deleted'),
+    message: tText('vouchers.deleted'),
     undo: async () => {
       const r = await api('POST', `/v2/vouchers/${id}/restore`);
-      if (!r?.success) toast(r?.error || tRaw('vouchers.save_error'), 'error');
+      if (!r?.success) toast(r?.error || tText('vouchers.save_error'), 'error');
       return !!r?.success;
     },
     after: loadVouchers,
@@ -293,15 +298,15 @@ async function saveVoucherCountry() {
   const field = el('voucher-country');
   if (!field) return;
   const d = await withAdminStepUp(proof => api('POST', '/v2/settings', { voucher_country: field.value, ...proof }));
-  if (d?.success && settingsSnapshot) settingsSnapshot.voucher_country = G('voucher-country')?.value;
+  if (d?.success && settingsSnapshot) settingsSnapshot.voucher_country = byId('voucher-country')?.value;
   if (!vouchersState.edited) {
-    const cur = G('v-currency');
+    const cur = byId('v-currency');
     if (cur) cur.value = countryCurrency();
   }
   checkCurrency();
   showCountryCurrency();
   await loadVouchers();
-  toast(d?.success ? tRaw('settings.saved') : d?.error || tRaw('settings.error'), d?.success ? 'success' : 'error');
+  toast(d?.success ? tText('settings.saved') : d?.error || tText('settings.error'), d?.success ? 'success' : 'error');
 }
 
 /** The name of the chosen file next to the button — the native field showed it itself. @this {HTMLInputElement | undefined} */
@@ -309,14 +314,14 @@ function voucherFileSelected() {
   const name = el('v-pdf-name');
   if (!name) return;
   const file = this?.files?.[0];
-  name.textContent = file ? file.name : tRaw('vouchers.pdf_none');
+  name.textContent = file ? file.name : tText('vouchers.pdf_none');
 }
 
 /** The saved issuing country, else the one of the account's currency. The value is not secret and
  * reaches every account; only an administrator sees and sets the field.
  * @param {Record<string, string> | null} s */
 function showIssuingCountry(s) {
-  const field = G('voucher-country');
+  const field = byId('voucher-country');
   if (field) field.value = s?.voucher_country || COUNTRY_TO_CURRENCY[accountCurrency] || 'de-CH';
   showCountryCurrency();
 }
@@ -324,7 +329,7 @@ function showIssuingCountry(s) {
 /** Below the issuing country: in which currency its cards are denominated. */
 function showCountryCurrency() {
   const row = el('voucher-country-currency');
-  if (row) row.textContent = tRaw('vouchers.country_currency', { w: countryCurrency() });
+  if (row) row.textContent = tText('vouchers.country_currency', { w: countryCurrency() });
 }
 
 registerActions({

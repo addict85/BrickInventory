@@ -2,9 +2,9 @@
 
 import { html } from '../../core/escaping.js';
 import { resetScopeModes } from '../../components/account-filter.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G, buttonBusy, setHtml } from '../../generic/dom.js';
+import { byId, buttonBusy, setHtml } from '../../generic/dom.js';
 import { fieldError, formError } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { loggedInAccount } from '../../core/state.js';
@@ -39,15 +39,15 @@ export const sessionState = viewState(() => ({
 /** Only an administrator can change the server's cookie setting; everyone else is sent to them.
  * @param {boolean | undefined} admin */
 export const cookieMissingHint = admin => ({
-  hint: tRaw('auth.cookie_missing'),
-  adminHint: admin ? tRaw('auth.cookie_missing_admin') : null,
+  hint: tText('auth.cookie_missing'),
+  adminHint: admin ? tText('auth.cookie_missing_admin') : null,
 });
 
 /** http://localhost counts as a secure context for the browser, but carries no Secure cookie from the server. */
 export const withoutHttps = () => window.isSecureContext === false || location.protocol === 'http:';
 
 export function requiredLogout() {
-  G('btn-logout')?.click();
+  byId('btn-logout')?.click();
 }
 
 /** The app's code follows only now (main.js registers it as a part): the login page stays small. */
@@ -72,9 +72,9 @@ const LOGIN_REQUIRED = [
 /** The code field is never required: whoever opened it without a factor signs in with it empty.
  * @returns {boolean} whether all are filled */
 function loginFieldsFilled() {
-  const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
-  for (const [id, key] of LOGIN_REQUIRED) fieldError(id, empty.some(([l]) => l === id) ? tRaw(key) : '');
-  if (empty.length) G(empty[0][0]).focus();
+  const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? byId(id).value : byId(id).value.trim()));
+  for (const [id, key] of LOGIN_REQUIRED) fieldError(id, empty.some(([l]) => l === id) ? tText(key) : '');
+  if (empty.length) byId(empty[0][0]).focus();
   return !empty.length;
 }
 
@@ -82,11 +82,11 @@ function loginFieldsFilled() {
  * the code as the other cause; the code row opens, focus stays on the password.
  * @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
-  G('lc').value = '';
-  G('lc-passkey').hidden = !d.passkey;
+  byId('lc').value = '';
+  byId('lc-passkey').hidden = !d.passkey;
   showCodeRow(true);
-  if (code) formError(G('lerr'), d.error || tRaw('login.refused'), ['lp', 'lc']);
-  else formError(G('lerr'), tRaw('login.code_maybe'), ['lp']);
+  if (code) formError(byId('lerr'), d.error || tText('login.refused'), ['lp', 'lc']);
+  else formError(byId('lerr'), tText('login.code_maybe'), ['lp']);
 }
 
 /** "All accounts" before showApp(), so the selects are created with the reset value.
@@ -106,8 +106,8 @@ function enterAfterLogin(d) {
     }),
   );
   resetScopeModes();
-  formError(G('lerr'), '');
-  G('login-hint').hidden = true;
+  formError(byId('lerr'), '');
+  byId('login-hint').hidden = true;
   sessionState.signedInUm = Date.now();
   sessionState.cookieSet = d.cookie_missing === false;
   openApp();
@@ -115,28 +115,28 @@ function enterAfterLogin(d) {
 
 /** Both filled: usually the password is wrong, so go there. @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
 function loginRefused(d) {
-  const err = d.error || tRaw('settings.error');
-  formError(G('lerr'), err, ['lp', 'lu']);
+  const err = d.error || tText('settings.error');
+  formError(byId('lerr'), err, ['lp', 'lu']);
   if (d.unverified || d.code === 'email_not_confirmed') {
     setHtml(
-      G('lerr'),
-      html`${err}${html` <a class="text-accent" href="#" data-click="resendConfirmation">`}${tRaw('auth.resend_mail')}${html`</a>`}`,
+      byId('lerr'),
+      html`${err}${html` <a class="text-accent" href="#" data-click="resendConfirmation">`}${tText('auth.resend_mail')}${html`</a>`}`,
     );
   }
 }
 
 export async function doLogin() {
   // The summary message at the top stays for what only the server knows (wrong credentials, lock).
-  formError(G('lerr'), '');
-  G('login-hint').hidden = true;
+  formError(byId('lerr'), '');
+  byId('login-hint').hidden = true;
   if (!loginFieldsFilled()) return;
-  const b = G('btn-login');
+  const b = byId('btn-login');
   // The login takes a second or two (password hashing): the label says that it is running.
-  const free = buttonBusy(b, tRaw('login.busy'));
-  const code = G('lc').value.trim();
+  const free = buttonBusy(b, tText('login.busy'));
+  const code = byId('lc').value.trim();
   const d = await api('POST', '/v2/auth/login', {
-    username: G('lu').value,
-    password: G('lp').value,
+    username: byId('lu').value,
+    password: byId('lp').value,
     without_token: true,
     ...(code ? { code } : {}),
   });
@@ -146,7 +146,7 @@ export async function doLogin() {
     return;
   }
   showCodeRow(false);
-  G('lc').value = '';
+  byId('lc').value = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.
   if (d.success && d.cookie_missing) showLogin({ expired: true, ...cookieMissingHint(d.user?.is_admin) });
   else if (d.success) enterAfterLogin(d);
@@ -155,14 +155,14 @@ export async function doLogin() {
 
 // Without information about the account: the server answers the same for every address.
 export async function resendConfirmation() {
-  const email = G('lu').value.trim();
+  const email = byId('lu').value.trim();
   if (!email.includes('@')) {
-    toast(tRaw('auth.resend_need_email'), 'info');
-    G('lu').focus();
+    toast(tText('auth.resend_need_email'), 'info');
+    byId('lu').focus();
     return;
   }
   const d = await api('POST', '/v2/auth/resend-confirmation', { email });
-  toast(d.message || d.error || tRaw('settings.error'), d.success ? 'success' : 'error');
+  toast(d.message || d.error || tText('settings.error'), d.success ? 'success' : 'error');
 }
 
 /**
@@ -170,7 +170,7 @@ export async function resendConfirmation() {
  * @param {string} id
  */
 export function focusField(id) {
-  const f = G(id);
+  const f = byId(id);
   const toggle = f?.closest('details');
   if (toggle) toggle.open = true;
   f?.scrollIntoView({ block: 'center' });

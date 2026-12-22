@@ -1,4 +1,4 @@
-import type { Db, DbInterface } from '../../../db/database';
+import type { Database, DbInterface } from '../../../db/database';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { requestSecret } from '../../infra/accountContext';
 import {
@@ -129,7 +129,7 @@ const flagResult = (r: FlagOutcome | undefined): { before: boolean } | typeof LA
 /** Without the lock, two concurrent revocations would each still see the other as admin
  * (READ COMMITTED), and none would remain. It holds until the end of the caller's
  * transaction; without one it would end with the query and protect nothing. */
-async function belowAdminLock<T>(tx: Db, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
+async function belowAdminLock<T>(tx: Database, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
   if (!tx.inTransaction()) throw new Error('the admin lock only holds inside a transaction (k.transact)');
   await tx.get<unknown>('SELECT pg_advisory_xact_lock($1, 0)', [LOCKS.ADMIN_INVENTORY]);
   return fn(tx);
@@ -137,7 +137,7 @@ async function belowAdminLock<T>(tx: Db, fn: (tx: DbInterface) => Promise<T>): P
 
 /** @returns the state before the change, undefined without an account, or LAST_ADMIN */
 export async function setAdmin(
-  db: Db,
+  db: Database,
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
@@ -151,7 +151,7 @@ export async function setAdmin(
 
 /** @returns the state before the change, undefined without an account, or LAST_ADMIN */
 export async function writeActive(
-  db: Db,
+  db: Database,
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
@@ -179,7 +179,11 @@ export async function accountExists(db: DbInterface, id: number): Promise<boolea
 
 /** Never the own account and never the last active admin; the copies before migrations lose it too.
  * @returns false without an account or for the own one */
-export async function deleteAccount(db: Db, id: number, own: number | null): Promise<boolean | typeof LAST_ADMIN> {
+export async function deleteAccount(
+  db: Database,
+  id: number,
+  own: number | null,
+): Promise<boolean | typeof LAST_ADMIN> {
   return belowAdminLock(db, async tx => {
     const r = await tx.get<{ r: 'deleted' | 'last_admin' | 'missing' }>('SELECT sys_account_delete($1, $2, $3) AS r', [
       requestSecret(),
@@ -191,7 +195,7 @@ export async function deleteAccount(db: Db, id: number, own: number | null): Pro
 }
 
 /** The own account; the last active admin stays. */
-export async function deleteOwnAccount(db: Db, id: number): Promise<boolean> {
+export async function deleteOwnAccount(db: Database, id: number): Promise<boolean> {
   return belowAdminLock(
     db,
     async tx => (await tx.get<{ ok: boolean }>('SELECT sys_account_delete_own($1) AS ok', [id]))?.ok === true,

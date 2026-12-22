@@ -1,4 +1,4 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { toast } from './messages.js';
 import { fmtDate } from './format.js';
 import { viewState } from '../core/view-state.js';
@@ -34,13 +34,13 @@ export function showConnection(reachable) {
     offlineSince() +
     ' ' +
     // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
-    tRaw(band.dataset.reasonKey || 'net.offline_locked');
+    tText(band.dataset.reasonKey || 'net.offline_locked');
   band.hidden = false;
   lockWrites(true);
 }
 
 function backOnline() {
-  toast(tRaw('net.back'), 'success');
+  toast(tText('net.back'), 'success');
   lockWrites(false);
   // Whatever could not load without network now loads by itself.
   document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
@@ -50,10 +50,10 @@ function backOnline() {
 
 function offlineSince() {
   const last = connectionState.lastResponse;
-  if (!last) return tRaw('net.offline');
+  if (!last) return tText('net.offline');
   const today = new Date(last).toDateString() === new Date().toDateString();
-  const since = today ? tRaw('net.today', { time: fmtDate(last, 'time') }) : fmtDate(last, 'datetime');
-  return tRaw('net.offline_since', { time: since });
+  const since = today ? tText('net.today', { time: fmtDate(last, 'time') }) : fmtDate(last, 'datetime');
+  return tText('net.offline_since', { time: since });
 }
 
 // Offline the writing controls are locked and name the banner via aria-describedby. Whether a button

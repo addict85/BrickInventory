@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, type Context } from '../infra/area';
 import * as wanted from './repository/wanted';
 import * as wantedList from './repository/wantedList';
@@ -14,7 +14,7 @@ import type { Clock } from '../infra/clock';
 
 export interface WantedDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
@@ -26,7 +26,7 @@ export interface WantedDependencies {
   sets: SetsServices;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   wanted: {
     ...bindAll(db, wanted),
   },

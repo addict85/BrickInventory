@@ -1,12 +1,12 @@
 // The collection: metrics, gallery, set CSV import and deletion; reloads on 'setsChanged' or 'stockChanged'.
 import { subscribe } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { LANG, tRaw } from '../../../i18n.js';
+import { LANG, tText } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
-import { reportHits, G, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
+import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch } from '../../generic/dom.js';
 import { replaceDrawn, windowRows } from '../../components/windowed-rows.js';
 import { addScopeParam, addLocationParam, locationMode } from '../../components/account-filter.js';
 import { gallerySets } from '../../core/state.js';
@@ -67,10 +67,10 @@ function applySetAggregate(agg) {
     return;
   }
   // A set outside the drawn window is drawn from gallerySets once it comes near.
-  const old = G('gallery')?.querySelector(`:is(.sc, tr)[data-arg="${CSS.escape(agg.set_number)}"]`);
+  const old = byId('gallery')?.querySelector(`:is(.sc, tr)[data-arg="${CSS.escape(agg.set_number)}"]`);
   if (!(old instanceof HTMLElement)) return;
   replaceDrawn(old, old.matches('.sc') ? gridCard(set) : tableRow(set));
-  observeLazyImages(G('gallery'));
+  observeLazyImages(byId('gallery'));
 }
 // The server filters and sorts; searching the loaded pages only searched those.
 const GAL_PAGE_SIZE = 60;
@@ -79,7 +79,7 @@ const galleryGuard = loadGuard();
 // The sorts the server pages by keyset (src/sets/read.ts keysetOf): a deep page then costs as much as the
 // first, and only the first one counts. A share's guest route takes no cursor: it pages by number.
 const KEYSET_SORTS = new Set(['', 'added_desc', 'added_asc', 'value_desc', 'value_asc', 'pnl_desc', 'pnl_asc']);
-const byKeyset = () => !isGuest() && KEYSET_SORTS.has(G('gsort')?.value ?? '');
+const byKeyset = () => !isGuest() && KEYSET_SORTS.has(byId('gsort')?.value ?? '');
 
 /**
  * Current filter and sort values as query parameters; `cursor` (keyset sorts) replaces the page number.
@@ -90,11 +90,11 @@ function galleryParams(page, pageSize = GAL_PAGE_SIZE, cursor = null) {
   if (cursor !== null) p.set('cursor', cursor);
   else p.set('page', String(page));
   p.set('page_size', String(pageSize));
-  const q = G('gs')?.value?.trim();
+  const q = byId('gs')?.value?.trim();
   if (q) p.set('search', q);
-  const th = G('gtheme')?.value;
+  const th = byId('gtheme')?.value;
   if (th) p.set('theme', th);
-  const so = G('gsort')?.value;
+  const so = byId('gsort')?.value;
   if (so) p.set('sort', so);
   addScopeParam(p, 'gallery');
   addLocationParam(p, 'gallery');
@@ -145,7 +145,7 @@ function appendGallery() {
 }
 
 function maybeLoadMoreGallery() {
-  if (!G('tab-gallery')?.classList.contains('active')) return;
+  if (!byId('tab-gallery')?.classList.contains('active')) return;
   loadGalleryMore();
 }
 
@@ -154,7 +154,7 @@ function maybeLoadMoreGallery() {
  * if the content beneath it is replaced, nothing loads any more until the page is scrolled up and down again.
  */
 function kickGallerySentinel() {
-  const sent = G('gallery-sentinel');
+  const sent = byId('gallery-sentinel');
   if (!sent) return;
   if (sent.getBoundingClientRect().top < window.innerHeight + 600) {
     requestAnimationFrame(maybeLoadMoreGallery);
@@ -162,7 +162,7 @@ function kickGallerySentinel() {
 }
 
 function bindGallerySentinel() {
-  const sent = G('gallery-sentinel');
+  const sent = byId('gallery-sentinel');
   if (!sent || sent._bound) return;
   sent._bound = true;
   if (typeof IntersectionObserver === 'function') {
@@ -185,12 +185,12 @@ function bindGallerySentinel() {
 
 /** The server names the themes: gallerySets only holds the pages loaded so far. @param {unknown} themes */
 function showThemes(themes) {
-  const themeEl = G('gtheme');
+  const themeEl = byId('gtheme');
   if (themeEl && Array.isArray(themes)) {
     const current = themeEl.value;
     setHtml(
       themeEl,
-      html`${html`<option value="">${tRaw('gallery.filter.all')}</option>`}${themes.map(th => html`<option value="${th}"${th === current ? ' selected' : ''}>${th}</option>`)}`,
+      html`${html`<option value="">${tText('gallery.filter.all')}</option>`}${themes.map(th => html`<option value="${th}"${th === current ? ' selected' : ''}>${th}</option>`)}`,
     );
     themeEl.value = current;
   }
@@ -229,9 +229,9 @@ async function loadGallery(opts = {}) {
   const fetchSize = Math.min(depth * GAL_PAGE_SIZE, 480);
 
   // Placeholders only without tiles, or an empty wall flashed up.
-  const gal = G('gallery');
+  const gal = byId('gallery');
   if (!gallerySets.length || !gal.querySelector('.sgrid, .tw, .empty')) {
-    frameLoading(gal, { kind: 'tiles', count: 8, label: tRaw('gallery.loading') });
+    frameLoading(gal, { kind: 'tiles', count: 8, label: tText('gallery.loading') });
   }
   galleryGuard.start();
   collectionState.page = 1;
@@ -262,12 +262,12 @@ async function loadGallery(opts = {}) {
 
 /** "120 of 400" under the loaded part: endless scrolling otherwise gives no idea how far the list goes. */
 function showCount() {
-  const el = G('gallery-count');
+  const el = byId('gallery-count');
   if (!el) return;
   const n = gallerySets.length;
   const total = Math.max(collectionState.total || 0, n);
   el.hidden = !n;
-  el.textContent = n < total ? tRaw('gallery.count_partial', { shown: n, total }) : tRaw('gallery.count_all', { n });
+  el.textContent = n < total ? tText('gallery.count_partial', { shown: n, total }) : tText('gallery.count_all', { n });
 }
 
 function renderGallery() {
@@ -275,15 +275,15 @@ function renderGallery() {
   // hide metrics and filters, and let them push the tiles down once the sets arrive.
   if (!collectionState.loaded) return;
   // The server filters and sorts (src/sets/read.ts); this only draws what is loaded.
-  const q = G('gs')?.value?.toLowerCase() || '';
+  const q = byId('gs')?.value?.toLowerCase() || '';
   const list = gallerySets;
-  const c = G('gallery');
+  const c = byId('gallery');
   // A filter without search text is a filter too, or "No sets yet" shows over a hidden collection.
-  const filtered = !!(q || G('gtheme')?.value || locationMode('gallery'));
+  const filtered = !!(q || byId('gtheme')?.value || locationMode('gallery'));
   // Without a single set, the fields filter and sort nothing (N5).
-  G('tab-gallery')?.classList.toggle('collection-empty', !list.length && !filtered);
+  byId('tab-gallery')?.classList.toggle('collection-empty', !list.length && !filtered);
   if (filtered)
-    reportHits(list.length ? tRaw('match.sets', { n: collectionState.total || list.length }) : galleryNoHits(q));
+    reportHits(list.length ? tText('match.sets', { n: collectionState.total || list.length }) : galleryNoHits(q));
   showCount();
   if (!list.length) {
     frameEmpty(c, galleryEmpty(filtered, q));
@@ -303,7 +303,7 @@ function renderGallery() {
 }
 /** @param {string} field */
 async function sortSets(field) {
-  const sel = G('gsort');
+  const sel = byId('gsort');
   const [first, second] = COLUMNS_SORT[field];
   sel.value = sel.value === first ? second : first;
   await loadGallery({ filterOnly: true });
@@ -315,23 +315,23 @@ async function sortSets(field) {
 // Add set via SSE stream
 /** On a phone the filter sits behind an icon; the number says that a filter is currently active. */
 function showFilterNumber() {
-  const num = G('gallery-filter-number');
+  const num = byId('gallery-filter-number');
   if (!num) return;
-  const n = ['gtheme', 'storage-gallery'].filter(id => /** @type {HTMLInputElement | null} */ (G(id))?.value).length;
+  const n = ['gtheme', 'storage-gallery'].filter(id => /** @type {HTMLInputElement | null} */ (byId(id))?.value).length;
   num.textContent = n ? String(n) : '';
   num.hidden = !n;
 }
 
 atPhoneSwitch(() => {
-  if (G('gallery')?.querySelector('.sgrid, .tw, .empty.empty-state:not(.error-state)')) renderGallery();
+  if (byId('gallery')?.querySelector('.sgrid, .tw, .empty.empty-state:not(.error-state)')) renderGallery();
 });
 /** The toggle shows the view in effect, also the phone's default before any click. */
 function showViewToggle() {
   const list = currentView() === 'list';
-  G('vl').classList.toggle('active', list);
-  G('vg').classList.toggle('active', !list);
-  G('vl').setAttribute('aria-pressed', String(list));
-  G('vg').setAttribute('aria-pressed', String(!list));
+  byId('vl').classList.toggle('active', list);
+  byId('vg').classList.toggle('active', !list);
+  byId('vl').setAttribute('aria-pressed', String(list));
+  byId('vg').setAttribute('aria-pressed', String(!list));
 }
 /** @param {'grid' | 'list'} view */
 function chooseGalleryView(view) {
@@ -339,19 +339,19 @@ function chooseGalleryView(view) {
   showViewToggle();
   renderGallery();
 }
-G('vg').onclick = () => chooseGalleryView('grid');
-G('vl').onclick = () => chooseGalleryView('list');
+byId('vg').onclick = () => chooseGalleryView('grid');
+byId('vl').onclick = () => chooseGalleryView('list');
 showViewToggle();
 atPhoneSwitch(showViewToggle);
 // Debounced: every keystroke reloads and rebuilds the grid.
-G('gs').addEventListener('input', () => {
-  clearTimeout(G('gs')._t);
-  G('gs')._t = setTimeout(() => loadGallery({ filterOnly: true }), 250);
+byId('gs').addEventListener('input', () => {
+  clearTimeout(byId('gs')._t);
+  byId('gs')._t = setTimeout(() => loadGallery({ filterOnly: true }), 250);
 });
-G('gsort').addEventListener('change', () => loadGallery({ filterOnly: true }));
+byId('gsort').addEventListener('change', () => loadGallery({ filterOnly: true }));
 
 // CSV template with German column names in German (the importer reads both) and examples.
-G('btn-set-csv-template').onclick = e => {
+byId('btn-set-csv-template').onclick = e => {
   e.preventDefault();
   const csv =
     LANG === 'de'

@@ -23,13 +23,13 @@ import {
 import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/foreignAddresses';
 import { log } from '../src/infra/log';
 import { downloadFile, getRbKey, httpsGetRobust, rbGet, rebrickableJson, sleep } from './rebrickableHttp';
-import type { Rb } from './rebrickableHttp';
+import type { RebrickableClient } from './rebrickableHttp';
 
 /** A part row as /lego/sets/{id}/parts returns it. */
 export type RbSetPart = z.output<typeof RbSetPartSchema>;
 const SetPartPage = rbPage(RbSetPartSchema);
 
-async function getThemeName(rb: Rb, themeId: number | string) {
+async function getThemeName(rb: RebrickableClient, themeId: number | string) {
   if (!themeId) return null;
   if (rb.themes.has(themeId)) return rb.themes.get(themeId);
   const d = await rbGet(rb, `/lego/themes/${pathSegment(themeId)}/`, RbTheme);
@@ -39,7 +39,7 @@ async function getThemeName(rb: Rb, themeId: number | string) {
 }
 
 /** The master data of a set; null if Rebrickable does not know it. */
-async function fetchSet(rb: Rb, number: string) {
+async function fetchSet(rb: RebrickableClient, number: string) {
   return rbGet(rb, `/lego/sets/${pathSegment(number)}/`, RbSet);
 }
 
@@ -47,7 +47,13 @@ async function fetchSet(rb: Rb, number: string) {
  * status, unreadable body); each cause is logged where it happens. */
 type PartsPage = { kind: 'page'; parts: RbSetPart[]; next: string | null } | { kind: 'refused' } | { kind: 'stop' };
 
-async function fetchPartsPage(rb: Rb, key: string, url: string, page: number, n: string): Promise<PartsPage> {
+async function fetchPartsPage(
+  rb: RebrickableClient,
+  key: string,
+  url: string,
+  page: number,
+  n: string,
+): Promise<PartsPage> {
   if (!(await dailyQuotaFree(rb.method))) {
     log.error(
       `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
@@ -82,7 +88,7 @@ async function fetchPartsPage(rb: Rb, key: string, url: string, page: number, n:
 
 /** The part list page by page. `refused`: Rebrickable answered 403 (set unknown or no
  * access) — the caller should notice that. */
-async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
+async function fetchSetParts(rb: RebrickableClient, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
   const key = await getRbKey(rb);
   if (!key) throw new Error('Rebrickable API key not configured.');
   const allParts: RbSetPart[] = [];
@@ -101,7 +107,7 @@ async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; r
   return { parts: allParts, refused: false };
 }
 
-async function scrapeInstructions(rb: Rb, setNumber: string) {
+async function scrapeInstructions(rb: RebrickableClient, setNumber: string) {
   const n = withVersion(setNumber);
   const { status, body } = await httpsGetRobust(
     rb,
@@ -125,7 +131,7 @@ async function scrapeInstructions(rb: Rb, setNumber: string) {
   return found;
 }
 
-async function getSetMinifigs(rb: Rb, setNumber: string) {
+async function getSetMinifigs(rb: RebrickableClient, setNumber: string) {
   const n = withVersion(setNumber);
   try {
     const key = await getRbKey(rb);
@@ -151,7 +157,7 @@ async function getSetMinifigs(rb: Rb, setNumber: string) {
   }
 }
 
-async function getMinifigInfo(rb: Rb, figNumber: string) {
+async function getMinifigInfo(rb: RebrickableClient, figNumber: string) {
   const data = await rbGet(rb, `/lego/minifigs/${pathSegment(figNumber)}/`, RbMinifig);
   if (!data) return null;
   return {
@@ -161,7 +167,7 @@ async function getMinifigInfo(rb: Rb, figNumber: string) {
   };
 }
 
-async function getBrickColors(rb: Rb) {
+async function getBrickColors(rb: RebrickableClient) {
   if (rb.colors) return rb.colors;
   const key = await getRbKey(rb);
   if (!key) return [];
@@ -179,7 +185,7 @@ async function getBrickColors(rb: Rb) {
 
 /** The parts of a minifig; null without key or answer (do not remember), an error is thrown. */
 async function fetchMinifigParts(
-  rb: Rb,
+  rb: RebrickableClient,
   figNumber: string,
 ): Promise<{ part_num: string; color_id: number; quantity: number; bl_part_num: string | null }[] | null> {
   const key = await getRbKey(rb);
@@ -210,7 +216,7 @@ async function fetchMinifigParts(
 }
 
 /** A part with its image in the chosen color; null if Rebrickable returns nothing. */
-async function lookupPart(rb: Rb, partNumber: string, colorId?: number | null) {
+async function lookupPart(rb: RebrickableClient, partNumber: string, colorId?: number | null) {
   const key = await getRbKey(rb);
   if (!key) return null;
   await rb.method.throttle.background.waitForSlot();
@@ -266,7 +272,7 @@ function carriesBlNumber(row: unknown, blId: string): boolean {
 }
 
 /** A BrickLink part number as Rebrickable number; null unless the mapping is proven. */
-async function blPartToRb(rb: Rb, blId: string): Promise<string | null> {
+async function blPartToRb(rb: RebrickableClient, blId: string): Promise<string | null> {
   // Path 1: most parts carry the same number in both services; external_ids turns that guess
   // into a mapping.
   const direct = await rbGet(rb, `/lego/parts/${pathSegment(blId)}/`, RbPart);
@@ -289,20 +295,20 @@ async function blPartToRb(rb: Rb, blId: string): Promise<string | null> {
 }
 
 /** Whether the filter has meanwhile been recognized as ineffective — for the report. */
-function blFilterIneffective(rb: Rb): boolean {
+function blFilterIneffective(rb: RebrickableClient): boolean {
   return rb.filterIneffective;
 }
 
 /** A small request with the stored key — for the test button of the setup. */
-async function checkRebrickableAccess(rb: Rb): Promise<void> {
+async function checkRebrickableAccess(rb: RebrickableClient): Promise<void> {
   await rbGet(rb, '/lego/themes/', rbPage(RbTheme), { page_size: 1 });
 }
 
 /** One client per access: what it remembers applies only to it, not to the process. */
 export function createRebrickable(method: ClientsAccess) {
-  const r: Rb = { method, themes: new Map(), colors: null, filterIneffective: false };
+  const r: RebrickableClient = { method, themes: new Map(), colors: null, filterIneffective: false };
   const bound =
-    <A extends unknown[], E>(f: (r: Rb, ...a: A) => E) =>
+    <A extends unknown[], E>(f: (r: RebrickableClient, ...a: A) => E) =>
     (...a: A) =>
       f(r, ...a);
   return {
