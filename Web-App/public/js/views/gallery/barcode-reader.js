@@ -46,6 +46,11 @@ async function takeCode(code) {
 /** @param {string[]} formats */
 async function startScan(formats) {
   if (barcodeScanState.running) return;
+  // Wired here, not at import: loading every part at once (loadAllParts) may come before the dialog.
+  byId('btn-add-scan-stop').onclick = stopScan;
+  // Closing the dialog resets the form: the camera must not keep running behind it. The same listener twice
+  // is added once.
+  byId('add-num').form?.addEventListener('reset', stopScan);
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
@@ -75,7 +80,4 @@ async function startScan(formats) {
   tick();
 }
 
-byId('btn-add-scan-stop').onclick = stopScan;
-// Closing the dialog resets the form: the camera must not keep running behind it.
-byId('add-num').form?.addEventListener('reset', stopScan);
 registerTarget({ barcodeScan: startScan });
