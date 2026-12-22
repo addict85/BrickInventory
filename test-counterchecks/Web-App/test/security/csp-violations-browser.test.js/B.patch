@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/csp-violations-browser.test.js
+Breaks: img-src 'self' without data: in startup/app.ts
+Red: no CSP violation
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index 93ad7dd3..24643006 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -182,7 +182,7 @@ const securityHeaders =
+         "font-src 'self'",
+         // No https:: foreign images go through the proxy; an injected <img> would be a channel out.
+         // data: only for the SVG icons the stylesheets inline as masks; no code draws from blob:.
+-        "img-src 'self' data:",
++        "img-src 'self'",
+         "connect-src 'self'",
+         // PDF.js loads its worker as a file from /vendor/pdfjs (js/pdfjs-boot.js), never from blob:.
+         "worker-src 'self'",

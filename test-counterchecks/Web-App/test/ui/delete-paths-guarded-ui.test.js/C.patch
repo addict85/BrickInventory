@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/ui/delete-paths-guarded-ui.test.js
+Breaks: offerAlertUndo() not called in price-alert-field.js
+Red: price alert (emptied field)
+
+diff --git a/Web-App/public/js/components/price-alert-field.js b/Web-App/public/js/components/price-alert-field.js
+index 556d9055..ad5611e9 100644
+--- a/Web-App/public/js/components/price-alert-field.js
++++ b/Web-App/public/js/components/price-alert-field.js
+@@ -181,7 +181,7 @@ async function sendAlert(sn, direction, raw) {
+   showAlertMarker(remove ? undefined : (d.alert ?? undefined));
+   const before = priceAlertFieldState.saved;
+   priceAlertFieldState.saved = remove ? null : { direction, threshold: number, condition: cond };
+-  if (remove && before) offerAlertUndo(sn, before);
++  if (remove && before) void 0;
+   // Saved without a button, so the confirmation says what and stays in view at the dialog's lower edge.
+   const state = byId(alertId('state'));
+   reportAtField(

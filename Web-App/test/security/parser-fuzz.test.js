@@ -9,7 +9,7 @@
  * Counter-checks (planned, verify in test phase):
  *   A  between() in src/wanted/wantedParser.ts back to a lazy `<ITEM>([\s\S]*?)</ITEM>` → red: “wanted XML …”
  *      (the open-tag worst case takes longer than a second)
- *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (CsvError
+ *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (the parser's
  *      `CSV_QUOTE_NOT_CLOSED` escapes)
  *   C  STREAMS_MAX check removed from pdfText() → red: “voucher PDF …” (the many-streams case over a second)
  *   D  the catch in readUploadedPdf() removed → red: “voucher PDF …” (pdf-lib's parse error escapes)

@@ -1,0 +1,22 @@
+Counter-check B of Web-App/test/collection/list-cursor-db.test.js
+Breaks: FIG_KEY_COLUMNS without m.source: a number held as set and manual figure has one key
+Red: a cursor walk
+
+diff --git a/Web-App/src/minifigs/repository/minifigsShape.ts b/Web-App/src/minifigs/repository/minifigsShape.ts
+index 58f18cf6..459ef212 100644
+--- a/Web-App/src/minifigs/repository/minifigsShape.ts
++++ b/Web-App/src/minifigs/repository/minifigsShape.ts
+@@ -7,12 +7,11 @@ import type { KeyColumn, KeyValue } from '../../infra/keyset';
+ export const FIG_KEY_COLUMNS: KeyColumn[] = [
+   { sql: `MAX(${MINIFIG.name})`, descending: false },
+   { sql: 'LOWER(TRIM(m.fig_number))', descending: false },
+-  { sql: 'm.source', descending: false },
+ ];
+ export const FIG_KEY_LENGTH = FIG_KEY_COLUMNS.length;
+ 
+ /** The sort key of a returned group; the cursor of the next page carries it. */
+ export function figSortKey(r: { fig_name?: unknown; fig_key?: unknown; source?: unknown }): KeyValue[] {
+   const text = (v: unknown) => (v == null ? null : String(v));
+-  return [text(r.fig_name), text(r.fig_key), text(r.source)];
++  return [text(r.fig_name), text(r.fig_key)];
+ }

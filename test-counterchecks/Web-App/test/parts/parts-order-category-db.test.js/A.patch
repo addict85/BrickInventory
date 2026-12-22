@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/parts-order-category-db.test.js
+Breaks: partsOrder() no longer accepts 'category' (falls back to colour)
+Red: db: by category
+
+diff --git a/Web-App/src/parts/repository/partsShape.ts b/Web-App/src/parts/repository/partsShape.ts
+index 1eb3e493..1b81a85f 100644
+--- a/Web-App/src/parts/repository/partsShape.ts
++++ b/Web-App/src/parts/repository/partsShape.ts
+@@ -19,7 +19,7 @@ export type PartsOrder = 'color' | 'name' | 'quantity' | 'category';
+ 
+ /** Fixed list, because the value goes into the query as SQL. */
+ export function partsOrder(value: unknown): PartsOrder {
+-  return value === 'name' || value === 'quantity' || value === 'category' ? value : 'color';
++  return value === 'name' || value === 'quantity' ? value : 'color';
+ }
+ 
+ export type SortParts = { color: string; name: string; quantity: string; category: string; number: [string, string] };

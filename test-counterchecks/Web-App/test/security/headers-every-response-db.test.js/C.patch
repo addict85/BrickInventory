@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/security/headers-every-response-db.test.js
+Breaks: Cross-Origin-Resource-Policy dropped from securityHeaders()
+Red: every kind of response
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index 93ad7dd3..7407792c 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -161,7 +161,6 @@ const securityHeaders =
+     // Camera only for the own origin: the barcode scan in the add-set dialog; no embedded page gets it.
+     res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+-    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+ 
+     // req.secure: Express trusts X-Forwarded-Proto only from a trusted proxy.
+     if (req.secure && hstsMaxAge !== 0) {

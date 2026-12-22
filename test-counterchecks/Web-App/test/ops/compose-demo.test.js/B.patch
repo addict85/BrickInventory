@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/ops/compose-demo.test.js
+Breaks: NODE_ENV: development removed from the service demo
+Red: the demo runs in development mode
+
+diff --git a/Web-App/compose.demo.yaml b/Web-App/compose.demo.yaml
+index c777064f..140fcf7e 100644
+--- a/Web-App/compose.demo.yaml
++++ b/Web-App/compose.demo.yaml
+@@ -43,7 +43,6 @@ services:
+     environment:
+       # Development mode on purpose: development session secret, cookie without Secure and no
+       # start refusal for missing TLS. The demo script refuses NODE_ENV=production itself.
+-      NODE_ENV: development
+       DEMO_DATABASE_URL: postgres://demo:demo@demo-db:5432/demo
+     ports:
+       - "127.0.0.1:3000:3000"

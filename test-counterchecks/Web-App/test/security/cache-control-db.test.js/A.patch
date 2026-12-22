@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/security/cache-control-db.test.js
+Breaks: revalidates() returns true for every GET
+Red: tokens, vouchers, sessions and settings stay no-store without an ETag
+
+diff --git a/Web-App/src/http/cachePolicy.ts b/Web-App/src/http/cachePolicy.ts
+index 1116316e..d73c11b1 100644
+--- a/Web-App/src/http/cachePolicy.ts
++++ b/Web-App/src/http/cachePolicy.ts
+@@ -13,6 +13,5 @@ const NEVER_STORED =
+ /** Whether a contract route answers `private, no-cache` with an ETag instead of `no-store`. */
+ export function revalidates(key: string, route: Route): boolean {
+   const [method, path = ''] = key.split(' ');
+-  if (method !== 'GET' || route.secret || route.kind || route.access !== 'login') return false;
+-  return !NEVER_STORED.test(path);
++  return method === 'GET' || !!path;
+ }

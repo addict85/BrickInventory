@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/parts/parts-position-jump-browser.test.js
+Breaks: onRange: partsInView dropped from the windowRows() spec
+Red: the position names the range
+
+diff --git a/Web-App/public/js/views/parts/parts-list.js b/Web-App/public/js/views/parts/parts-list.js
+index 80f7cad0..433ab486 100644
+--- a/Web-App/public/js/views/parts/parts-list.js
++++ b/Web-App/public/js/views/parts/parts-list.js
+@@ -85,7 +85,6 @@ export function appendParts(parts) {
+       estimate: table ? 70 : 230,
+       estimateFull: 60,
+       inserted: () => observeImages(list),
+-      onRange: partsInView,
+     });
+ }
+ 

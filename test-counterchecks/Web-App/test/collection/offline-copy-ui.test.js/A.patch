@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/offline-copy-ui.test.js
+Breaks: the x-offline-copy branch removed from api-raw.js
+Red: a list from the copy shows, writes locked
+
+diff --git a/Web-App/public/js/generic/api-raw.js b/Web-App/public/js/generic/api-raw.js
+index 923e7053..b3fdc057 100644
+--- a/Web-App/public/js/generic/api-raw.js
++++ b/Web-App/public/js/generic/api-raw.js
+@@ -62,7 +62,6 @@ async function ownCall(method, path, o = {}) {
+     throw e;
+   }
+   // A kept copy is readable, but the server was not reached: writes stay locked with the offline band.
+-  if (res.headers?.get?.('x-offline-copy') === '1') showConnection(false);
+   else receiveResponse();
+   if (res.status === 401) emit('sessionEnded', path);
+   return res;

@@ -7,6 +7,8 @@
  *   A  readMinifigs(): conditionCountsOfManualMinifigs() called once per figure → red: GET /api/v2/minifigs
  *   B  noteQuery() removed from txQueries (db/transaction.ts) → red: “every answer names its count” (0 for /sets)
  *   C  queryTally() not mounted in startup/app.ts → red: the same test (header missing)
+ *   D  loadBlNumbersBefore() not remembering a number without mapping → red: /api/v2/finance/parts-valuation
+ *      (one bl_mapping query per part)
  */
 require('../helpers/system-frame');
 const test = require('node:test');

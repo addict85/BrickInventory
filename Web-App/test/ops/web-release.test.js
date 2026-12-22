@@ -1,6 +1,6 @@
 /**
  * A release tag vX.Y.Z (docker-publish.yml, job check): release-gate.sh runs in a real Git repository
- * with a `gh` stand-in. It releases only a SemVer tag on main with green CI whose version package.json
+ * with a `gh` stand-in. It releases only a vX.Y.Z tag on main with green CI whose version package.json
  * and the CHANGELOG name, picks the image of the last commit that changed Web-App/, and moves `latest`
  * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes.
  *
@@ -11,7 +11,7 @@
  *   D  the green-CI query removed → red “without green CI no release”
  *   E  `git log … -- Web-App …` without the paths → red “a tag on main with green CI releases the image of the last commit under Web-App/”
  *   F  `latest=` always true → red “an older patch release moves neither latest nor X.Y”
- *   G  the SemVer regex loosened to `^v.+$` → red “only vX.Y.Z counts”
+ *   G  the version regex loosened to `^v.+$` → red “only vX.Y.Z counts”
  *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
  *   I  the WORKFLOW_REF check removed → red “only a run on main releases”
  *   J  the tag check (`refs/tags/$RELEASE`) removed → red “a branch of the same name is no release”

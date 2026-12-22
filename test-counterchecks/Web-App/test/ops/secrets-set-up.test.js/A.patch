@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/ops/secrets-set-up.test.js
+Breaks: chmod 700 of the secrets folder deleted
+Red: a second run
+
+diff --git a/Web-App/scripts/ops/setup-secrets.sh b/Web-App/scripts/ops/setup-secrets.sh
+index 18257a0e..d2165cfb 100644
+--- a/Web-App/scripts/ops/setup-secrets.sh
++++ b/Web-App/scripts/ops/setup-secrets.sh
+@@ -49,7 +49,6 @@ set_up() {
+ 
+ umask 077
+ mkdir -p "$FOLDER"
+-chmod 700 "$FOLDER"
+ 
+ if [ ! -s "$FOLDER/db_password" ] && [ -z "$(from_env DB_PASSWORD)" ] && [ -d "$PGDATA" ]; then
+   echo "[secrets] ERROR: $PGDATA already exists, but there is no DB_PASSWORD in $ENV_FILE." >&2

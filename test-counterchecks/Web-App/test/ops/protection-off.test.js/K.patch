@@ -1,0 +1,20 @@
+Counter-check K of Web-App/test/ops/protection-off.test.js
+Breaks: the branch on MAIL_CONSOLE_WITH_TOKEN removed in startBans()
+Red: MAIL_CONSOLE_WITH_TOKEN=1 in production
+
+diff --git a/Web-App/src/infra/configChecks.ts b/Web-App/src/infra/configChecks.ts
+index 612df4b2..c3b1f06e 100644
+--- a/Web-App/src/infra/configChecks.ts
++++ b/Web-App/src/infra/configChecks.ts
+@@ -94,11 +94,6 @@ export function startBans(raw: NodeJS.ProcessEnv = process.env, dataDir?: string
+         'service (compose.yaml does), or ROLE_COMBINED_CONFIRMED=1 for a deliberate single process ' +
+         '(docs/ops/UPGRADE.md).',
+     );
+-  if (env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1')
+-    reasons.push(
+-      '[mail] MAIL_CONSOLE_WITH_TOKEN=1 writes reset and confirmation links with their token into the log — ' +
+-        'start refused in operation. Set it only on a development machine (NODE_ENV=development).',
+-    );
+   // No confirmation: the step-up of final deletions is not an operator's choice any more.
+   if (env.APP_DELETION_STEP_UP_FROM?.trim() === 'off')
+     reasons.push(

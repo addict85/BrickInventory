@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/ui/view-frame-ui.test.js
+Breaks: drawPageHeads() dropped from prepare() in generic/templates.js
+Red: every page has the same head
+
+diff --git a/Web-App/public/js/generic/templates.js b/Web-App/public/js/generic/templates.js
+index f030b35e..af8c9268 100644
+--- a/Web-App/public/js/generic/templates.js
++++ b/Web-App/public/js/generic/templates.js
+@@ -14,7 +14,6 @@ import { drawPageHeads } from './page-head.js';
+  * @param {HTMLElement} root
+  */
+ function prepare(root) {
+-  drawPageHeads(root);
+   adoptStaticMarkup(root);
+   translateWithin(root);
+   fillCurrencySelects(root);
