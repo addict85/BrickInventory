@@ -18,7 +18,7 @@ private const val SERVER = "http://nas:3000/"
  * server's image proxy, preview with `&thumb=1`, so no device talks to the CDN itself (Cloudflare's bot
  * detection). The full resolution drops an existing `_thumb`, or detail and zoom showed the tile's preview.
  *
- * Counter-checks (moved from the app's ThumbFallbackTest; seen red again here):
+ * Counter-checks:
  *   A  the `_thumb` removal in resolveImageUrl omitted → red “the full resolution drops …” and
  *      “preview and full resolution differ …”
  *   B  `&thumb=1` omitted for the thumbnail → red “the preview goes through the proxy with thumb=1”

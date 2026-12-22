@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificateCodeTest.kt
+Breaks: check() compares only the last 12 bytes
+Red: a code that differs only in the front does not fit
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+index 1666263e..481d5dcd 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+@@ -32,7 +32,7 @@ internal object CertificateCode {
+         val scanned = parse(payload) ?: return refusal(payload)
+         val presented = runCatching { Base64.getDecoder().decode(fingerprint) }.getOrNull()
+             ?: return CodeCheck.FITS_NOT
+-        return if (MessageDigest.isEqual(scanned, presented)) CodeCheck.MATCHES else CodeCheck.FITS_NOT
++        return if (MessageDigest.isEqual(scanned.copyOfRange(20, 32), presented.copyOfRange(maxOf(0, presented.size - 12), presented.size))) CodeCheck.MATCHES else CodeCheck.FITS_NOT
+     }
+ 
+     /**

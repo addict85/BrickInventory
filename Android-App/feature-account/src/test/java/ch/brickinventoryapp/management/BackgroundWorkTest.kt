@@ -35,7 +35,7 @@ import java.io.File
  * ViewModel against a test server with the job table's answers.
  *
  * Counter-checks:
- *   A  in HintergrundAnsichten `cancellable` also true for FEHLER → red “what one may
+ *   A  in BackgroundViews `cancellable` also true for JobStatus.ERROR → red “what one may
  *      do with a job is already fixed”
  *   B  in BackgroundJobs.afterJob the reload removed → red “cancel
  *      reports success and reloads” (only one GET request)

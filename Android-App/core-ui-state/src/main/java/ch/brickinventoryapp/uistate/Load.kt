@@ -15,8 +15,12 @@ public sealed interface Load<out T> {
         public val offline: Boolean get() = state != null
     }
 
-    /** No data: [kind] chooses icon and advice, [message] is the sentence for it. */
-    public data class Failure(val kind: ErrorClass, val message: Message) : Load<Nothing>
+    /** No data: [kind] chooses icon and advice, [message] is the sentence for it, [action] the way out. */
+    public data class Failure(
+        val kind: ErrorClass,
+        val message: Message,
+        val action: ErrorAction = ErrorAction.RETRY,
+    ) : Load<Nothing>
 }
 
 public val Load<*>.loading: Boolean get() = this is Load.Loads

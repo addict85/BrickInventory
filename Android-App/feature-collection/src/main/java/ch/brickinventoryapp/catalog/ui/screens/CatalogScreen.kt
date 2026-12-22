@@ -235,12 +235,9 @@ private fun CatalogGrid(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
-            // One slot per set across the whole result — including what's
-            // not yet loaded. The key is the
-            // position, not the set number: a placeholder has
-            // none yet.
-            // The content type keeps a card's slot for cards: reusing it for a placeholder threw the card's
-            // composition away, and the next card had to build it from scratch.
+            // One slot per set of the whole result, loaded or not; keyed by position, since a placeholder has no
+            // set number yet. The content type keeps a card's slot for cards: reused for a placeholder, the
+            // next card had to build its composition from scratch.
             items(count = state.total, key = { it }, contentType = { index ->
                 if (state.setAt(index) != null) CONTENT_CARD else CONTENT_PLACEHOLDER
             }) { index ->

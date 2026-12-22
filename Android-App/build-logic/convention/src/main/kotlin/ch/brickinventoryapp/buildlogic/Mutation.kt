@@ -52,7 +52,7 @@ internal fun summarize(module: String, report: File) {
 }
 
 /**
- * Mutation testing (pitest) for the security modules: the unit tests must notice each small break.
+ * Mutation testing (pitest) for the security, data and state modules: the unit tests must notice each small break.
  * pitest runs as a JavaExec on testDebugUnitTest's classpath; the plugin needs the java plugin.
  */
 class MutationConvention : Plugin<Project> {
@@ -70,14 +70,18 @@ class MutationConvention : Plugin<Project> {
         val tests = ext.targetTests
         val unmutated = ext.excludedClasses
         val threshold = ext.threshold
-        // AGP registers testDebugUnitTest after the plugins are applied.
+        // AGP registers testDebugUnitTest after the plugins are applied. A plain Kotlin module (core-model,
+        // core-ui-state) has `test` and `compileKotlin` instead.
         target.afterEvaluate { project ->
-            val testClasspath = project.files(project.tasks.named("testDebugUnitTest", Test::class.java).map { it.classpath })
+            val android = "testDebugUnitTest" in project.tasks.names
+            val testTask = if (android) "testDebugUnitTest" else "test"
+            val compileTask = if (android) "compileDebugKotlin" else "compileKotlin"
+            val testClasspath = project.files(project.tasks.named(testTask, Test::class.java).map { it.classpath })
             // The compiler's own output directory, not a path inside AGP's intermediates that moves between versions.
-            val kotlinClasses = project.tasks.named("compileDebugKotlin", KotlinJvmCompile::class.java).flatMap { it.destinationDirectory }
+            val kotlinClasses = project.tasks.named(compileTask, KotlinJvmCompile::class.java).flatMap { it.destinationDirectory }
             project.tasks.register("pitest", JavaExec::class.java) { task ->
                 task.group = "verification"
-                task.description = "Mutation testing of the module's security code; red below mutation.threshold."
+                task.description = "Mutation testing of the module's code; red below mutation.threshold."
                 task.classpath = tool + testClasspath
                 task.mainClass.set("org.pitest.mutationtest.commandline.MutationCoverageReport")
                 task.inputs.files(testClasspath)

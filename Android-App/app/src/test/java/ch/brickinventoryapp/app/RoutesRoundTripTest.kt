@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
  * Counter-check (patch route-field-transient, measurable only in CI):
  *   ManualItemDetail.title as @Transient → red “titles with special characters arrive unchanged“
  * Counter-check (patch item-kind-fixed-off, measurable only in CI):
- *   Postenart.from() always returns SET → red “every item kind arrives as the same one“
+ *   ItemKind.from() always returns SET → red “every item kind arrives as the same one“
  * Counter-check (measurable only in CI, not performed): StateSerializer with
  *   PrimitiveKind.STRING instead of SerialKind.ENUM → red “set numbers and wishlist items
  *   arrive unchanged” (navigation finds no NavType for the field)

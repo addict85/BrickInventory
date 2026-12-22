@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultLockTest.kt
+Breaks: readPatient() stops after reporting the empty token at startup
+Red: a keystore locked for longer reports the token afterwards
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+index 8b0ec036..3f4d8ede 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/VaultFinding.kt
+@@ -182,6 +182,7 @@ public suspend fun readPatient(
+                     AppLog.warning("Vault", "Keystore locked; token kept, retrying in the background")
+                     report(old ?: "")
+                     emptyReported = true
++                    return
+                 }
+                 if (attempt >= VAULT_ATTEMPT_MS.size + VAULT_FOLLOW_UP_ATTEMPTS) return
+                 wait(VAULT_ATTEMPT_MS.getOrElse(attempt) { VAULT_FOLLOW_UP_MS })

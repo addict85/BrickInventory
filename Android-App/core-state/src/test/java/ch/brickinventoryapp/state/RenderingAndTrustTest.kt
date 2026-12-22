@@ -34,7 +34,7 @@ import java.util.Base64
 
 /**
  * AppearanceViewModel and TrustViewModel put to the test, with in-memory stores
- * instead of PreferencesManager and in virtual time.
+ * instead of the DataStore files and in virtual time.
  *
  * Counter-checks:
  *   theme-set-late        StoreAccountValues starts with the default instead of the remembered theme → red „der Zustand wird mit …“

@@ -298,6 +298,15 @@ brickinventory:
     allowed:
       # Holds the session's ViewModelStore for the activity; no screen and no state of its own.
       - 'SessionScope'
+  LongComment:
+    # A comment says why in two to five lines; the history belongs in the commit message (CLAUDE.md).
+    # Generated files take their comments from the generators in Web-App/scripts/generate.
+    active: true
+    maxLines: 5
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/contract/Contract*.kt',
+      '**/dataremote/api/*Api.kt', '**/model/api/ApiAddresses.kt', '**/model/util/PasswordRule.kt',
+      '**/uistate/ColorWords.kt', '**/uistate/CategoryWords.kt', '**/uistate/PartWords.kt',
+      '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
 
 formatting:
   NoMultipleSpaces:

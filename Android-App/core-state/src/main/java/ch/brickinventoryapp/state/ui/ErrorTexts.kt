@@ -4,6 +4,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.resources.errorCodeText
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -38,6 +39,19 @@ public fun errorClass(f: Outcome.Failure): ErrorClass = when (f) {
 }
 
 /**
+ * The way out of [f], next to its text ([errorTextId]): a `when` without `else`, so a new failure kind does not
+ * compile until it has one. A refusal (`success: false`) is answered after correcting the input, hence RETRY;
+ * plain http is the server address the user typed, hence SETTINGS.
+ */
+public fun errorAction(f: Outcome.Failure): ErrorAction = when (f) {
+    is Outcome.Failure.Rejected -> ErrorAction.LOGIN
+    Outcome.Failure.Plaintext -> ErrorAction.SETTINGS
+    is Outcome.Failure.Network, Outcome.Failure.Timeout, Outcome.Failure.Cancelled, is Outcome.Failure.EmptyResponse,
+    is Outcome.Failure.Server, is Outcome.Failure.Refusal, is Outcome.Failure.Unknown,
+    -> ErrorAction.RETRY
+}
+
+/**
  * The string's placeholder, or null: only the text for [Outcome.Failure.Server] carries
  * one (`%1$d` for the HTTP status). `getString()` doesn't reliably throw on a missing
  * argument, but silently returns a wrong text.
@@ -55,8 +69,8 @@ public fun errorMessage(f: Outcome.Failure): Message {
     return Message.Resource(errorTextId(f), listOfNotNull(errorTextArgument(f)))
 }
 
-/** A failed fetch for the state: kind for icon and advice, message for the string. */
-public fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f))
+/** A failed fetch for the state: kind for icon and advice, message for the string, action for the button. */
+public fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f), errorAction(f))
 
 /** A failed action for the state; the string is produced while drawing. */
 public fun failed(f: Outcome.Failure): Operation.Failed = Operation.Failed(errorMessage(f))

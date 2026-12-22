@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultKeySpecTest.kt
+Breaks: generateVaultKey's fallback without the unlocked condition
+Red: both attempts carry the condition
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+index aa0ce771..ffaf8b59 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TokenVault.kt
+@@ -161,7 +161,7 @@ internal fun generateVaultKey(alias: String, onlyUnlocked: Boolean, generate: (K
+     } catch (_: ProviderException) {
+         // No chip: carry on without it.
+     }
+-    return generate(vaultSpec(alias, onlyUnlocked).build())
++    return generate(vaultSpec(alias, false).build())
+ }
+ 
+ /**

@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/security/upload-path.test.js
+Breaks: belowRoot() without the startsWith check
+Red: an upload below the storage stays, everything else is rejected
+
+diff --git a/Web-App/src/http/fileUpload.ts b/Web-App/src/http/fileUpload.ts
+index a3db4cfe..aba51319 100644
+--- a/Web-App/src/http/fileUpload.ts
++++ b/Web-App/src/http/fileUpload.ts
+@@ -150,7 +150,6 @@ export async function reserveUpload(
+ export function belowRoot(root: string, file: string): string {
+   const w = path.resolve(root);
+   const d = path.resolve(file);
+-  if (!d.startsWith(w + path.sep)) throw new Error(`upload outside of ${w}`);
+   return d;
+ }
+ 

@@ -13,8 +13,8 @@ import javax.crypto.SecretKey
  * refusal stays an error, so the condition is never dropped on a lockable device.
  *
  * Counter-checks (JUnit locally):
- *   unlocked-key-without-fallback   create() without the catch → red „without a screen lock …“
- *   unlocked-key-fallback-always    the deviceSecure() check removed → red „with a screen lock …“
+ *   A  create() without the catch → red „without a screen lock …“
+ *   B  the deviceSecure() check removed → red „with a screen lock …“
  */
 class KeystoreWithoutScreenLockTest {
 

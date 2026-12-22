@@ -39,7 +39,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  * The certificates are fixed test data (valid for 100 years).
  *
  * Counter-checks:
- *   A  in check() without a pin `return kettenPruefung()` instead of asking → red
+ *   A  in decideTrust() without a pin `return TrustDecision.Trusted` instead of ask(…) → red
  *      “without a pin, nothing goes out on first contact”
  *   B  fitsToPin() only `indexOfFirst >= 0` (without a path check) → red “a
  *      foreign leaf with a real intermediate attached does not fit”
@@ -47,15 +47,15 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      key under the remembered pin is not silently accepted”
  *   D  the comparison with ownServer() removed (all hosts pinned) → red
  *      “foreign hosts are checked only by the chain”
- *   F  in check() back to `chain[0]` instead of `chain.last()` → red
+ *   F  in decideTrust() back to `chain[0]` instead of `chain.last()` → red
  *      “without a pin, nothing goes out on first contact …” (leaf instead of
  *      intermediate) and “a renewed leaf under the confirmed root …”
  *      (CHANGED after the renewal)
  *   G  fingerprintReadable() back to groups of four → red “the
  *      fingerprint is shown as in the web app”
- *   H  in check() foreign hosts back to `userCaTrust` instead of
+ *   H  in decideTrust() foreign hosts back to `userCaTrust` instead of
  *      `foreignHosts` → red “user CAs apply only to our own server …”
- *   I  in check() back to `spkiFingerprint(chain.last())` instead of the root
+ *   I  in decideTrust() back to `spkiFingerprint(chain.last())` instead of the root
  *      from the system → red “a public CA offers its root …”
  *      and “without a pin, nothing goes out on first contact …”
  *   J  in CertificateQuestion.confirm() the condition for CHANGED removed →
@@ -77,40 +77,39 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      `if (pin.isEmpty())` → red “without a host, a pinned server falls back …”
  *   Q  fingerprintStart() without `.take(11)` → red “the shown start …”
  * Counter-checks:
- *   R  in check() without a handshake session back to `with(foreignHosts)` → red “without a
+ *   R  in decideTrust() without a handshake session back to `with(foreignHosts)` → red “without a
  *      handshake session, our own server's pin applies”
  *   S  RenewableTlsFactory.erneuere() without effect → red “after renewing,
  *      a new connection checks the chain again” (the session was resumed)
  * Counter-check:
- *   T  in check() back to `if (pin != null && fitsToPin(chain, pin)) return` (also
+ *   T  in decideTrust() back to `if (pin != null && fitsToPin(chain, pin)) return` (also
  *      for a system root) → red “a pin on a system root only counts with the
  *      system check …”
  * Counter-checks for the pin from the scanned code (measured locally):
- *   U  in check() back to `if (publicPin && public) return` (without
+ *   U  in decideTrust() back to `if (publicPin && public) return` (without
  *      `!fromCode`) → red “a code with a system root must name exactly that root …”;
  *   V  in confirm() the line for CODE_MISMATCH removed → red “a code with a
  *      system root …” (confirmable once typed off)
  *   W  on a deviating pin always CHANGED → red “a code with its own CA …”;
- * Counter-checks for the public pin (12.11.2026, kotlinc against ServerTrust.kt):
- *   X  carriesPin() back to `situation.public && (!fromCode || …)` (any public chain) →
+ * Counter-checks for the public pin:
+ *   X  carries() back to `situation.public && (!fromCode || …)` (any public chain) →
  *      red “a public pin holds onto a chain under a foreign root …”;
- *   Y  in carriesPin() and withoutHost() without sameOperator() → red “a new root
+ *   Y  in carries() and decideWithoutHost() without sameOperator() → red “a new root
  *      of the same operator …” and “without a host, a public pin applies …”;
- *   Z  withoutHost() back to `pin in systemRoots → system()` → red “without a host, a
+ *   Z  decideWithoutHost() back to `pin in systemRoots → system()` → red “without a host, a
  *      public pin applies …”
  * Counter-checks for the transcript (12.11.2026, kotlinc):
  *   AA in Abschrift.of() too short back to FITS_NOT → red “a transcript with
  *      colons is too short …”
  *   (The colons while typing are checked by core-ui, TranscriptShapeTest.)
- * Counter-checks for the second pin and the CA families (14.11.2026, kotlinc against
- * ServerTrust.kt, local JUnit):
- *   AB in check() back to `if (carriesPin(…)) return` without checkSheet() → red “a new
+ * Counter-checks for the second pin and the CA families:
+ *   AB in decideTrust() back to `if (carries(…)) return Trusted` without leafUnderPublicPin() → red “a new
  *      server key under the same public root …”;
  *   AC sameOperator() back to the O= in the subject → red “the same O= in the subject
  *      does not yet make a family …”
  *   AD in confirm() the transcript not checked on first contact → red “on first contact
  *      a tap is not enough …”
- *   AE in checkSheet() `|| fromCode` removed → red “a code from the signed-in screen
+ *   AE in leafUnderPublicPin() `|| fromCode` removed → red “a code from the signed-in screen
  *      swaps the server key …”
  * Counter-checks for the new server key and the first contact (local JUnit):
  *   AF transcriptNeeded for KEY_NEW back to `false` → red “a new server key
@@ -118,24 +117,24 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   AH transcriptNeeded for FIRST_CONTACT back to `false` → red “on first contact a tap is
  *      not enough …”
  * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
- *   AI in check() the call of checkCodeLeaf() removed → red “a code's server key that the
+ *   AI in decideTrust() the call of checkCodeLeaf() removed → red “a code's server key that the
  *      server does not show stops the first contact …” and “… even under the code's own root”;
  * Counter-checks for a new key under the intermediate seen before (17.12.2026, not yet run):
- *   AL checkSheet() accepting a key signed by the leaf's previous intermediate (the rule of 16.12.2026) → red
+ *   AL leafUnderPublicPin() accepting a key signed by the leaf's previous intermediate (the rule of 16.12.2026) → red
  *      “a new server key asks even from the intermediate seen before …” (no KEY_NEW for PUB3_SHEET2);
- *   AM withoutHost() without the leaf comparison (`sheetFits = true`) → red “without a host a new server key
+ *   AM decideWithoutHost() without the leaf comparison (`leafFits = true`) → red “without a host a new server key
  *      under the public pin is refused”;
  *   AN adopt() storing under `f.key` instead of `f.storeKey` → red “a new server key asks …” (“The root pin stays”)
  * Counter-checks for the review date of CA_FAMILIES (18.12.2026, not yet run):
  *   AO currentCaFamilies() returning CA_FAMILIES regardless of the date → red “the family list stops counting …”
- *   AP withoutHost() without a pin skipping system() → red “without a host and without a pin the system decides”
- * Branches of check() and the test that runs each: no host → withoutHost() (“without a handshake session …”);
+ *   AP decideWithoutHost() without a pin skipping system() → red “without a host and without a pin the system decides”
+ * Branches of decideTrust() and the test that runs each: no host → decideWithoutHost() (“without a handshake session …”);
  * another host (“foreign hosts are checked only by the chain”, “user CAs apply only to the own server …”); a code's
  * server key not shown (“a code's server key that the server does not show …”); no pin (“without a pin nothing goes
  * out …”, “via a user CA a tap is not enough …”, “without a known CA a tap is not enough …”); own pin fits (“after
- * confirmation …”); public pin with checkSheet() (“a new server key under the same public root …”, “without a
+ * confirmation …”); public pin with leafUnderPublicPin() (“a new server key under the same public root …”, “without a
  * remembered server key …”); family switch (“a new root of the same operator …”); deviation as CHANGED (“a different
- * key under the remembered pin …”) or CODE_MISMATCH (“a code with its own CA aborts …”). Branches of withoutHost(): no
+ * key under the remembered pin …”) or CODE_MISMATCH (“a code with its own CA aborts …”). Branches of decideWithoutHost(): no
  * pin (“without a host and without a pin …”), public pin by root, family and leaf (“without a host a public pin …”,
  * “without a host a new server key under the public pin is refused”), own pin (“without a host a pinned server …”).
  * An empty chain to the own server never comes from a handshake and stays without a test.

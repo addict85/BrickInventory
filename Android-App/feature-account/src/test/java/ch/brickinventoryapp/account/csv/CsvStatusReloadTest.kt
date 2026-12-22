@@ -4,36 +4,14 @@ import ch.brickinventoryapp.model.domain.RunStatus
 import org.junit.Test
 
 /**
- * A finished CSV import reloads the data EXACTLY ONCE.
+ * A finished CSV import reloads the data EXACTLY ONCE. [csvSequence] holds the decision without a
+ * `Context`, so the test runs the whole transition table; the order in CsvImportCoordinator (decide,
+ * then overwrite the state) and the reload itself are checked by CsvImportViewModelTest.
  *
- * ── Why this test looks different now ───────────────────────────────────────
- * Until here the check stood as a text search in the source of
- * `MainViewModel.kt`: searched was the string
- * `if (!running && wasBeforeActive`. That records the wording, not the
- * behavior. An equivalent rewrite would have broken the test, and —
- * worse — a condition that happens to look the same but is fed a
- * wrong `wasBeforeActive` would have stayed green.
- *
- * Since the decision stands as [csvSequence] in its own file, it needs
- * no `Context` — the test executes it and goes through the whole
- * transition table. The order in `handleCsvStatus()` (first
- * decide, then overwrite the state) and the reloading are checked by
- * CsvImportViewModelTest on the executed ViewModel.
- *
- * ── Counter-check ───────────────────────────────
- * In the counter-check commit `csvSequence()` always returned NACHLADEN in the case
- * „finished“, i.e. without `wasBeforeActive`.
- * Result: `351 tests completed, 1 failed`, namely
- * `an import finished hours ago does not reload` (line 74).
- *
- * Two things are thus settled. First, the check applies. Second — and
- * that was what the whole rework was about — the earlier text search would have stayed silent: it
- * looked in MainViewModel.kt, and there the call of `csvSequence()`
- * stands unchanged and correct. The error lay one file further.
- *
- * Only ONE test turned red, not several: `only the transition reloads` stayed
- * green because the breakage fulfils exactly its expectation. A test that
- * fires on every breakage checks too coarsely — here the table separates cleanly.
+ * Counter-checks:
+ *   A  csvSequence() returns RELOAD for a finished status regardless of `wasBeforeActive` → red
+ *      “an import finished hours ago does not reload” (only that one: “only the transition reloads”
+ *      expects exactly this answer)
  */
 class CsvStatusReloadTest {
 

@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustDecisionMatrixTest.kt
+Breaks: a user-CA pin counts without the chain being anchored
+Red: private pin via user CA, no anchor
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+index 126cec9c..2535b0fe 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+@@ -101,7 +101,7 @@ private fun carries(f: TrustFacts, chain: ChainState, pin: String): Boolean =
+     if (f.publicPin) {
+         chain.public && (chain.fingerprint == pin || !f.fromCode && f.sameOperator(pin, chain.fingerprint))
+     } else {
+-        chain.viaUserCa && chain.anchored && chain.fingerprint == pin
++        chain.viaUserCa && chain.fingerprint == pin
+     }
+ 
+ /**

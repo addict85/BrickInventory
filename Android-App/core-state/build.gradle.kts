@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -67,3 +68,13 @@ val legacyShareLinksGate = tasks.register("legacyShareLinksGate") {
     }
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(legacyShareLinksGate) }
+
+// pitest (build-logic, Mutation.kt): the session, scope and error rules every area builds on.
+// Tests on the test server stay out: pitest's minions do not run it (docs/CI.md).
+mutation {
+    targetClasses.add("ch.brickinventoryapp.state.*")
+    excludedTests.addAll(
+        listOf("RepoCacheFallbackTest", "ScopeTest", "ServerGuardTest", "BrickRepositoryErrorMappingTest").map { "ch.brickinventoryapp.state.$it" },
+    )
+    threshold.set(80)
+}

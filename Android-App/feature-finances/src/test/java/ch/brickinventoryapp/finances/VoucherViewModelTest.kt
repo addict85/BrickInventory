@@ -32,10 +32,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The voucher ViewModel, in step against answers in a fixed order.
- *
- * Possible since it was separated out of MainViewModel and gets its
- * texts through an interface instead of through the Context.
+ * The voucher ViewModel, in step against answers in a fixed order; its texts come through an
+ * interface instead of the Context.
  *
  * Counter-checks:
  *  - In VoucherEditing.persist() the 422 takeover removed (message only): "what was read from the PDF ends up in the form" red — number empty.

@@ -4,6 +4,7 @@
 plugins {
     alias(libs.plugins.brickinventory.jvm.library)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.brickinventory.mutation)
     // The app's lint (checkDependencies) includes the module only with this plugin.
     alias(libs.plugins.android.lint)
 }
@@ -11,4 +12,10 @@ plugins {
 dependencies {
     api(project(":core-model"))
     testImplementation(libs.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the UI state rules (Load, Operation, colour and part names).
+mutation {
+    targetClasses.add("ch.brickinventoryapp.uistate.*")
+    threshold.set(80)
 }

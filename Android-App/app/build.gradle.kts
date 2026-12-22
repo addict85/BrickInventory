@@ -72,7 +72,6 @@ android {
         }
         release {
             isMinifyEnabled = true
-            // Removes unused resources (icons, layouts) from the APK
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

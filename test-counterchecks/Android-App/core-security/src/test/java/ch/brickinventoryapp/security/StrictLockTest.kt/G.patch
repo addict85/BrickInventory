@@ -1,0 +1,17 @@
+Counter-check G of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: settleDefault() turns strict on despite an existing store key
+Red: an existing install keeps its choice and is offered once
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index 55543bd4..3460e2f6 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -96,7 +96,7 @@ public class StrictLock(
+     public fun settleDefault(freshInstall: Boolean, deviceSecure: Boolean, storeExists: Boolean) {
+         if (choice.isFile || !deviceSecure && !enabled()) return
+         // The Keystore throws provider errors of several kinds while creating; any of them means: offer instead.
+-        val started = enabled() || freshInstall && !storeExists && catchUnlessCancelled {
++        val started = enabled() || freshInstall && catchUnlessCancelled {
+             key.create()
+             flag.parentFile?.mkdirs()
+             flag.writeText("1")

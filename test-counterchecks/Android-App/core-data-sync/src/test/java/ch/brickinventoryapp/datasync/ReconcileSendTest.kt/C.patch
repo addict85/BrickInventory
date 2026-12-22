@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileSendTest.kt
+Breaks: a final refusal is held and a retryable one discarded
+Red: a refusal another attempt may overcome is held, a final one not
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+index 5af76979..ef97e6f6 100644
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+@@ -265,7 +265,7 @@ internal class Reconcile @Inject constructor(
+         // Hint, held edit and removal in one step: no death in between loses the hint or sends the edit twice.
+         val hint = DiscardedItem(p.itemKey(), p.editing.target, message, code)
+         // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
+-        val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code in RETRYABLE }
++        val held = HeldItem(0, p.editing, p.created, conflict = false, message, code).takeIf { code == null || code !in RETRYABLE }
+         outbox.settle(area, p.id, held, hint)
+         // The local list still carries the edit; reloading restores the server state.
+         store.unconfirmed(area, p, affected)

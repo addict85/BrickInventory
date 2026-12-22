@@ -15,7 +15,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
    (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
@@ -30,6 +30,16 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    Robolectric-Tests; ihre Gegenproben stehen im Kopf. In core-data-remote mutiert pitest nur `safeCall`
    (bis zur Abspaltung Teil von `data.repository`) und führt nur `SafeCallTest` aus; die übrigen Tests
    des Moduls brauchen Robolectric oder den Testserver.
+   In core-state, core-data-collection, core-data-share und core-ui-state mutiert pitest das ganze
+   Modul mit der Schwelle 80 %; Tests mit Robolectric oder Testserver stehen dort unter `excludedTests`.
+
+Der Job `incremental-build` misst daneben einen inkrementellen Debug-Build nach einer Änderung in
+`core-ui`, die dessen ABI nicht berührt (`.github/scripts/android/incremental-build-time.sh`): Der zweite
+Lauf muss den Konfigurations-Cache wiederverwenden und unter der Grenze im Workflow bleiben (90 s,
+ein erster Wert, nach den ersten Läufen auf den gemessenen Wert mit Reserve zu setzen). Lokal misst
+dasselbe `gradle-profiler --benchmark --scenario-file tools/performance/incremental-core-ui.scenarios`.
+Konfigurations- und Build-Cache sind in `gradle.properties` an; ein Problem mit dem Konfigurations-Cache
+bricht den Build ab (`problems=fail`), nur `resolveLockedClasspaths` ist ausdrücklich ausgenommen.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ops/ci-scripts.test.js und
@@ -150,10 +160,9 @@ Reisst eine Schwelle, ist Paging für die Teileliste der nächste Schritt.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
   Test rot war. `core-security`, `core-network`, `core-offline`, `core-data-sync`,
-  `core-auth`, `core-data` (`data.repository`, `data.session`) und `core-data-remote` (`safeCall`) prüft zusätzlich pitest
-  mit einer Schwelle. Die Repositories der Bereiche (`core-data-collection`) haben
-  keine eigene pitest-Aufgabe: ihre Regeln für Abruf, Konflikt und
-  Reihenfolge liegen in `data.repository` und werden dort mutiert.
+  `core-auth`, `core-data` (`data.repository`, `data.session`), `core-data-remote` (`safeCall`),
+  `core-data-collection`, `core-data-share`, `core-state` und `core-ui-state` prüft zusätzlich pitest
+  mit einer Schwelle (in den vier zuletzt genannten 80 %).
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.
 

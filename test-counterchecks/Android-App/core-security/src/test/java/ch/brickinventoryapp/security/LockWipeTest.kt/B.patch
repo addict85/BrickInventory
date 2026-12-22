@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/LockWipeTest.kt
+Breaks: StoreKey.fetch() hands out the cached array instead of a copy
+Red: a key handed out before the wipe stays intact
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+index 115fb1a2..c9bd7170 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+@@ -27,7 +27,7 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
+     // running at that moment must not end up under an all-zero key. Whoever takes it
+     // zeroes it after use, or the master key lingers on the heap until GC.
+     @Synchronized
+-    public fun fetch(): ByteArray = (known ?: load()).copyOf()
++    public fun fetch(): ByteArray = (known ?: load())
+ 
+     private fun load(): ByteArray {
+         if (file.isFile) {

@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificateCodeTest.kt
+Breaks: parse() without the version check
+Red: a different version is refused as unknown
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+index 1666263e..b03d6960 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/CertificateCode.kt
+@@ -75,7 +75,7 @@ internal object CertificateCode {
+      */
+     private fun hexOf(payload: String?): String? {
+         val parts = versionAndHash(payload) ?: return null
+-        if (!parts[0].equals(VERSION, ignoreCase = true) || !parts[1].equals(HASH, ignoreCase = true)) return null
++        if (!parts[1].equals(HASH, ignoreCase = true)) return null
+         val hex = parts[2].filterNot { it == ':' || it.isWhitespace() }.lowercase()
+         return hex.takeIf { it.length == HASH_BYTES * 2 && it.all { c -> c in "0123456789abcdef" } }
+     }

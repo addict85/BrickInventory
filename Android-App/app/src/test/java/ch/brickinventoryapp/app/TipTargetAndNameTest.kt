@@ -77,7 +77,6 @@ import java.util.Locale
  * (text, description or field); a role alone only says „Schaltfläche“, not which one.
  * On top, the Accessibility Test Framework (Espresso's AccessibilityChecks for Compose)
  * runs over the whole screen: contrast, touch targets, duplicate descriptions, speakable text.
- * Replaces the source search for small IconButtons (TouchTargetSizeTest).
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   tap-target-small         “Sign out” in settings without heightIn, Material button 40 dp → red “settings”

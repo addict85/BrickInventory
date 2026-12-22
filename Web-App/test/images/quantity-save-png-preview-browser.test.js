@@ -3,7 +3,7 @@
  * closing, and the preview of a transparent PNG stays transparent (dark mode).
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle or dist rebuilt):
- *   A  the pending save again with `if (!offenesSet) return` (state before the addendum) → red: “quantity
+ *   A  saveQuantityNow() without `pendingQuantitySave?.()`, only the timer cleared → red: “quantity
  *      saved on immediate close” (mQtyInc lost). Without the observer alone it stays green:
  *      the save then comes 400 ms later, it only makes it immediate.
  *   B  deliverImage() without the type from previewType() → red: “preview of a transparent PNG …” (image/jpeg)

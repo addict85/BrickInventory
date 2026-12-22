@@ -4,12 +4,12 @@
  * connection: in the LAN the same server runs over http, and a browser that
  * has seen the rule once would lock it out for a year afterwards.
  *
- * Counter-checks (measured 05.11.2026, each alone, dist rebuilt):
- *   A  in securityHeaders() `if (viaTls && …)` → `if (hstsAlter !== 0)` →
+ * Counter-checks (each alone, dist rebuilt):
+ *   A  in securityHeaders() (startup/app.ts) `if (req.secure && …)` → `if (hstsMaxAge !== 0)` →
  *      red: “without TLS no header”, “a raw header …”
- *   B  `const viaTls = req.secure || req.headers['x-forwarded-proto'] ===
- *      'https'` → red: “a raw header without a trusted proxy sets nothing”
- *   C  `&& hstsAlter !== 0` deleted → red: “HSTS_MAX_AGE=0 switches it off”
+ *   B  `req.secure` → `(req.secure || req.headers['x-forwarded-proto'] === 'https')` → red: “a raw
+ *      header without a trusted proxy sets nothing”
+ *   C  `&& hstsMaxAge !== 0` deleted → red: “HSTS_MAX_AGE=0 switches it off”
  *   D  the line with Strict-Transport-Security deleted → red: “over TLS
  *      one year, without subdomains”
  *   E  (30.11.2026) includeSubDomains always set again → red: “over TLS one year, without
