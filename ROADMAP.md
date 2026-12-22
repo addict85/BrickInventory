@@ -52,6 +52,9 @@ These are known and documented; changing them is welcome but needs a design disc
 - The first pairing of the own CA in a browser relies on comparing the fingerprint by hand.
 - The Android app does not check revocation under a private certificate pin; without the strict
   lock the app lock only covers the UI.
+- Instructions from brickinstructions.com (scans of LEGO's instructions) are fetched as a fallback
+  and are not covered by `LEGO_COM_REQUESTS`; whether to keep them, or put them behind a switch of
+  their own, is open ([THIRD-PARTY-DATA.md](docs/THIRD-PARTY-DATA.md)).
 - Full list with compensating controls: [`docs/SICHERHEIT.md` → Bekannte Restrisiken](docs/SICHERHEIT.md#bekannte-restrisiken)
   and [`Android-App/INVARIANTEN.md` → Bewusst getragen](Android-App/INVARIANTEN.md#bewusst-getragen).
 

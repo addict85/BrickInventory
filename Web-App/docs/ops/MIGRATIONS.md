@@ -35,6 +35,23 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
   gelaufen: `db/migrate.ts` spielt zwar jede fehlende Datei ein, aber eine nachträglich
   eingeschobene Migration ändert ein Schema, auf das jüngere schon gebaut haben.
 
+<a id="je-fassung"></a>
+## Je Fassung gebündelt
+
+Jedes Image von `main` ist veröffentlicht (`latest`); eine Migration auf `main` gilt deshalb als
+eingespielt und wird nicht mehr zusammengelegt. Gebündelt wird vorher und danach:
+
+- **Im Zweig:** Ein Pull-Request bringt je Thema höchstens eine Migration (dazu höchstens eine
+  Datei für [Indizes ohne Sperre](#indizes-ohne-sperre)). Was im Zweig mehrmals am selben Objekt
+  dreht (anlegen, umbenennen, wieder löschen), wird vor dem Merge zu einer Datei.
+- **Je Fassung:** Die Migrationen zwischen zwei Fassungen bilden einen Block. Der Eintrag der
+  Fassung in [UPGRADE.md](UPGRADE.md#brechende-schritte-je-fassung) und im CHANGELOG nennt die
+  Nummern (etwa „Migrationen 0250–0256“), die langsamen darunter (grosse Tabellen, Indizes) und ob
+  eine davon von Hand etwas verlangt.
+- **Kein Rückbau zwischen Fassungen:** Eine Spalte, die eine Fassung entfernt, ist schon in der
+  vorigen ungenutzt; das Entfernen selbst kommt frühestens mit der nächsten Fassung, damit ein
+  Web-Prozess der alten Fassung während des Updates weiterläuft.
+
 <a id="indizes-ohne-sperre"></a>
 ## Indizes ohne Sperre
 
