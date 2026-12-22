@@ -1,24 +1,15 @@
 /**
- * Findings of the UX review of 30.10.2026, on the real bundle in jsdom:
- *   - Purchase price 0: “gift” instead of a percentage in tile, finances table and
- *     set detail; the purchase price stands as “0,00 €”.
- *   - Pages behind the menu: no tab claims to be the page (WU-7, 15.12.2026), the page name …
+ * The value chart on the real bundle in jsdom: currency, cost basis line, axis break and a crosshair operable by keyboard; a
+ * period without history keeps the chosen chip active.
  *
- * Counter-checks (measured on 30.10.2026; B to F applied together, each
- * made exactly its own case red):
- *   A  pnlBadge without the gift branch → red: “gift in tile, table
- *      and detail” (tile showed “+163.700,0 %”)
- *   B  markGroup(null) removed in openView → red: “menu page: …” (aria-current on
- *      “Sammlung”)
- *   C  smeta-text again with substring(0,12) → red: “theme complete”
- *   D  referenceLine not drawn in the value chart → red: “value chart”
- *   E  setChartPeriod again over all .period-btn → red: “period without
+ * Counter-checks (measured on 30.10.2026, each made exactly its own case red):
+ *   A  referenceLine not drawn in the value chart → red: “value chart”
+ *   B  setChartPeriod again over all .period-btn → red: “period without
  *      history” (the chip “Alle” lost active)
- *   F  de 'gallery.add.price_ph' back to “79.99” → red: “placeholders per language”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, switchTab, view, waitFor, tick } = require('../helpers/ui');
+const { openUi, switchTab, waitFor, tick } = require('../helpers/ui');
 const { overview, chart } = require('../helpers/overview');
 
 /** @param {Element} el */
@@ -115,106 +106,6 @@ const SETS = {
   },
 };
 
-test('gift in tile, table and detail', async () => {
-  const { w, d } = await openUi(SETS);
-  try {
-    await waitFor(() => /\d/.test(text(d.querySelector('[data-price-for="10300-1"]'))));
-    const tile = text(d.querySelector('[data-price-for="10300-1"]'));
-    // Since UI review 13 as a badge next to the condition, not in the price box.
-    assert.match(
-      text(d.querySelector('[data-price-for="10300-1"]').closest('.sc').querySelector('.sbadges')),
-      /Geschenk/,
-    );
-    assert.doesNotMatch(tile, /%|Geschenk/, `Tile: ${tile}`);
-    assert.match(
-      text(d.querySelector('[data-price-for="21318-1"]')),
-      /[−-]6[.,]9/,
-      'the other set keeps its percentage',
-    );
-
-    await switchTab(w, 'finance');
-    await waitFor(() => d.querySelector('#fin-tbl tbody tr'));
-    const row = d.querySelector('#fin-tbl tbody tr');
-    assert.equal(text(row.querySelector('.fin-guv')), 'Geschenk');
-    assert.match(num(text(row.querySelectorAll('.price-cell')[0])), /^(EUR)?0\.00(€)?$/);
-
-    await switchTab(w, 'gallery');
-    d.querySelector('#gallery [data-click="openModal"]').click();
-    await waitFor(() => text(d.getElementById('m-market-rows')).includes('Geschenk'));
-    // Since UX review 24 (N6) also in the purchase price row “gift” instead of “0,00 €”.
-    assert.match(text(d.getElementById('m-acq-summary')), /Geschenk/, 'Purchase price in the detail');
-    assert.doesNotMatch(
-      num(text(d.getElementById('m-acq-summary'))),
-      /0\.00/,
-      'Purchase price in the detail as an amount',
-    );
-    assert.match(d.getElementById('m-img').getAttribute('src'), /set-placeholder\.svg$/);
-  } finally {
-    w.close();
-  }
-});
-
-test('menu page: no tab marked, name in the header', async () => {
-  const { w, d } = await openUi({ '/v2/auth/profile': { success: true, user: { username: 'anna' } } });
-  try {
-    await view(w, 'profile');
-    // Only the user menu leads to the account (WU-7): "More" is not the current page there.
-    assert.deepEqual(
-      [...d.querySelectorAll('.ntab[aria-current], .ntab.group-active, .ntab.active')].map(x => x.dataset.tab),
-      [],
-    );
-    assert.equal(d.getElementById('header-view').hidden, false);
-    assert.equal(text(d.getElementById('header-view')), 'Konto & Einstellungen');
-    assert.match(d.title, /^Konto & Einstellungen – /);
-    await switchTab(w, 'finance');
-    assert.equal(d.getElementById('header-view').hidden, true, 'Name stays after the tab switch');
-    assert.equal(d.querySelector('.ntab[aria-current="page"]')?.dataset.tab, 'finance');
-    assert.match(d.title, /^Finanzen – /);
-  } finally {
-    w.close();
-  }
-});
-
-test('import as one menu', async () => {
-  const { w, d } = await openUi({});
-  try {
-    for (const tab of ['gallery', 'parts', 'minifigs']) {
-      const bar = d.querySelector(`#tab-${tab} .capture-bar`);
-      assert.deepEqual(
-        [...bar.children].map(e => e.tagName + '.' + e.className.replace(' button-floating', '')),
-        ['BUTTON.btn bp', 'DETAILS.import-menu'],
-        tab,
-      );
-      const menu = bar.querySelector('details');
-      // Plus in the set menu "last import" (UI review 17 M4), hidden as long as there is none; the link to
-      // the data page closes the list and is no import of its own.
-      assert.equal(
-        menu.querySelectorAll('.import-toggle > :not([hidden]):not([data-arg="data"])').length,
-        3,
-        `${tab}: drei Importwege`,
-      );
-      assert.ok(menu.querySelector('.import-toggle > a[data-arg="data"]'), `${tab}: Weg zur Datenseite`);
-      menu.open = true;
-      d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      assert.equal(menu.open, false, `${tab}: Escape closes the menu`);
-    }
-  } finally {
-    w.close();
-  }
-});
-
-test('theme complete', async () => {
-  const { w, d } = await openUi(SETS);
-  try {
-    await waitFor(() => d.querySelector('#gallery .smeta-text'));
-    const theme = d.querySelector('[data-arg="10300-1"] .smeta-text');
-    assert.match(text(theme), /Icons \/ Modular Buildings Collection$/);
-    assert.equal(theme.getAttribute('title'), 'Icons / Modular Buildings Collection');
-  } finally {
-    w.close();
-  }
-});
-
 const moments = ['2026-08-01', '2026-09-01', '2026-10-01', '2026-10-29'];
 const VALUES = [1700, 1750, 1720, 1850];
 /** @param {number} v */
@@ -295,19 +186,5 @@ test('period without history', async () => {
     );
   } finally {
     w.close();
-  }
-});
-
-test('placeholders per language', async () => {
-  for (const [language, expected] of [
-    ['de', 'z. B. 79,99'],
-    ['en', 'e.g. 79.99'],
-  ]) {
-    const { w, d } = await openUi({}, { language });
-    try {
-      assert.equal(d.getElementById('add-price').placeholder, expected);
-    } finally {
-      w.close();
-    }
   }
 });

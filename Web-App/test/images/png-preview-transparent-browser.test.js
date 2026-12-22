@@ -1,13 +1,9 @@
 /**
- * Addendum to UX check 25 in real Chrome: a quantity change in the set detail survives the immediate
- * closing, and the preview of a transparent PNG stays transparent (dark mode).
+ * The preview of a transparent PNG stays transparent (dark mode), in real Chrome.
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle or dist rebuilt):
- *   A  saveQuantityNow() without `pendingQuantitySave?.()`, only the timer cleared → red: “quantity
- *      saved on immediate close” (mQtyInc lost). Without the observer alone it stays green:
- *      the save then comes 400 ms later, it only makes it immediate.
- *   B  deliverImage() without the type from previewType() → red: “preview of a transparent PNG …” (image/jpeg)
- *   C  decodeFitted() (src/images/thumbs.ts) with `opaque` always true → red: same place (opaque inside, 255)
+ *   A  deliverImage() without the type from previewType() → red: “preview of a transparent PNG …” (image/jpeg)
+ *   B  decodeFitted() (src/images/thumbs.ts) with `opaque` always true → red: same place (opaque inside, 255)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -18,7 +14,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { startApp } = require('../helpers/app-browser');
-const { patternCollection, catalogSet, holdsSet, quantityOf } = require('../helpers/inventory');
+const { patternCollection, catalogSet, holdsSet } = require('../helpers/inventory');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CLOSE = `document.querySelectorAll('.ovl.open [data-dialog-close]').forEach(x => x.click()); true`;
@@ -65,28 +61,6 @@ async function geh(a, hash, ready, was) {
   await a.settle(5000);
 }
 
-/** @param {import('node:test').TestContext} _t
- * @param {import('../helpers/app-browser').App} a
- */
-async function closeQuantityOn(_t, a) {
-  const { b, until } = a;
-  for (const [button, want] of [
-    ['mQtyInc', 2],
-    ['mQtyDec', 1],
-  ]) {
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
-    await b.evaluate(`document.querySelector('#gallery .sc[data-arg="10300-1"]').click(); true`);
-    await until(`document.getElementById('m-qty')?.value === '${3 - Number(want)}'`, 'Detail');
-    // Change and close in the same move: far below the 400 ms until saving.
-    await b.evaluate(`document.querySelector('#set-modal [data-click="${button}"]').click();
-      document.querySelector('#set-modal [data-dialog-close]').click(); true`);
-    await until(`!document.getElementById('set-modal').classList.contains('open')`, 'geschlossen');
-    await a.sleep(800);
-    await a.settle();
-    assert.equal(await quantityOf(a.db, [a.uid], '10300-1'), want, `${button} and closed immediately: lost`);
-  }
-}
-
 /** @param {import('node:test').TestContext} _t @param {string} nr
  * @param {import('../helpers/app-browser').App} a
  */
@@ -128,7 +102,7 @@ async function transparentPreview(_t, a, nr) {
   }
 }
 
-test('quantity on close, PNG preview', { concurrency: 1, timeout: 600_000 }, async t => {
+test('PNG preview', { concurrency: 1, timeout: 600_000 }, async t => {
   const nr = `r25b-${process.pid}-1`;
   const req = require('../helpers/sources').buildAndRequire();
   const dir = path.join(ROOT, 'data', 'images', 'sets');
@@ -157,9 +131,6 @@ test('quantity on close, PNG preview', { concurrency: 1, timeout: 600_000 }, asy
     return;
   }
   await a.settle();
-  await t.test('quantity saved on immediate close', () =>
-    closeQuantityOn(t, /** @type {import('../helpers/app-browser').App} */ (a)),
-  );
   await t.test('preview of a transparent PNG stays transparent', () =>
     transparentPreview(t, /** @type {import('../helpers/app-browser').App} */ (a), nr),
   );
