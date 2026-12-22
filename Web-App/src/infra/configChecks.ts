@@ -198,7 +198,7 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
     off.push({
       name: 'DATA_KEY_FILE',
       risk:
-        `[secret] ${keyInData.join(', ')} lies in the data volume: every backup of data/ carries the key next to ` +
+        `[secret] DATA_KEY_FILE: ${keyInData.join(', ')} lies in the data volume: every backup of data/ carries the key next to ` +
         'what it locks. Keep it as the Docker secret data_key (docs/ops/UPGRADE.md#datenschluessel-secret).',
     });
   return off;
