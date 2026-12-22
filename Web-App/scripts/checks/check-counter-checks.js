@@ -128,6 +128,23 @@ function testFiles(dir) {
     .sort();
 }
 
+/**
+ * A header names another file by its name alone, so a name may stand only once in the tree.
+ * @param {string[]} files
+ */
+function namesOnce(files) {
+  /** @type {string[]} */
+  const out = [];
+  /** @type {Map<string, string>} */
+  const byName = new Map();
+  for (const f of files) {
+    const seen = byName.get(path.posix.basename(f));
+    if (seen) out.push(`${f}: the name is taken by ${seen}; a counter-check could not tell them apart`);
+    else byName.set(path.posix.basename(f), f);
+  }
+  return { byName, out };
+}
+
 /** @param {string} dir @returns {string[]} one line per quote that names nothing */
 function staleQuotes(dir = TEST_DIR) {
   /** @type {Map<string, string[]>} */
@@ -149,16 +166,8 @@ function staleQuotes(dir = TEST_DIR) {
     }
     return k;
   };
-  const out = [];
   const files = testFiles(dir);
-  // A header names another file by its name alone, so a name may stand only once in the tree.
-  /** @type {Map<string, string>} */
-  const byName = new Map();
-  for (const f of files) {
-    const seen = byName.get(path.posix.basename(f));
-    if (seen) out.push(`${f}: the name is taken by ${seen}; a counter-check could not tell them apart`);
-    else byName.set(path.posix.basename(f), f);
-  }
+  const { byName, out } = namesOnce(files);
   for (const f of files) {
     for (const q of echoedParts(header(read(f))))
       out.push(`${f}: “${q}” is both the broken value and the red part; name what was broken`);

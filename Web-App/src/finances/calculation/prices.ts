@@ -171,6 +171,18 @@ export async function fetchPriceWithFallback(
     pd = await fetchCached(q, condition);
     if (hasPrice(pd)) return fromRow(pd!, { from_cache: false, condition_used: condition });
   }
+  return otherCondition(k, q, other, ttl, { knownEmpty, pd });
+}
+
+/** The price of the other condition, as a marked fallback, when the asked one has none. */
+async function otherCondition(
+  k: FinancesContext,
+  q: PriceSource,
+  other: string,
+  ttl: number,
+  first: { knownEmpty: boolean; pd: CacheRow | null },
+): Promise<PriceData> {
+  const { knownEmpty, pd } = first;
   const zf = await q.read(other);
   if (hasPrice(zf)) return fromRow(zf!, { condition_used: other, is_fallback: true });
   if (knownEmpty && cacheUsable(zf, ttl, k.clock.now())) return { ...WITHOUT_PRICE, from_cache: true, no_price: true };

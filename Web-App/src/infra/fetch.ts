@@ -151,6 +151,46 @@ function redirectHop(
   };
 }
 
+/** A redirect to follow or a refusal; null for a response to hand on. */
+function notTaken(
+  r: IncomingMessage,
+  u: string,
+  header: Record<string, string>,
+  o: FetchOptions,
+  rest: number,
+  start: string,
+): ReturnType<typeof redirectHop> {
+  const hop = redirectHop(r, u, header, o, rest, start);
+  if (hop) return hop;
+  if (Number(r.headers?.['content-length']) > o.maxBytes)
+    return { error: new FetchError('too-large', `response over ${o.maxBytes} bytes: ${addressShort(u)}`) };
+  return null;
+}
+
+function openRequest(
+  u: string,
+  header: Record<string, string>,
+  o: FetchOptions,
+  atResponse: (r: IncomingMessage) => void,
+): ClientRequest {
+  // Always publicLookup, also with the pool: an agent of the caller would bring its own resolution
+  // and reach private addresses.
+  const connection = o.keepAlive ? { agent: keepAlivePool(), lookup: publicLookup } : { lookup: publicLookup };
+  return o.method === 'POST'
+    ? https.request(u, { method: 'POST', family: 4, headers: header, ...connection }, atResponse)
+    : https.get(u, { family: 4, headers: header, ...connection }, atResponse);
+}
+
+function requestError(e: Error, u: string): FetchError {
+  if (e instanceof FetchError) return e;
+  const code = (e as NodeJS.ErrnoException).code;
+  return new FetchError(
+    code === 'ETARGETLOCKED' ? 'address' : 'network',
+    `${code || e.message}: ${addressShort(u)}`,
+    e,
+  );
+}
+
 function run(start: string, o: FetchOptions): Promise<Run> {
   return new Promise((finished, fail) => {
     let req: ClientRequest | null = null;
@@ -183,39 +223,17 @@ function run(start: string, o: FetchOptions): Promise<Run> {
             r.resume?.();
             return;
           }
-          const hop = redirectHop(r, u, header, o, rest, start);
-          if (hop) {
+          const step = notTaken(r, u, header, o, rest, start);
+          if (step) {
             r.resume?.();
-            return 'error' in hop ? abort(hop.error) : follow(hop.next.url, hop.next.headers, rest - 1);
-          }
-          const length = Number(r.headers?.['content-length']);
-          if (length > o.maxBytes) {
-            r.resume?.();
-            return abort(new FetchError('too-large', `response over ${o.maxBytes} bytes: ${addressShort(u)}`));
+            return 'error' in step ? abort(step.error) : follow(step.next.url, step.next.headers, rest - 1);
           }
           reply = r;
           done = true;
           finished({ response: r, url: u, deadline, abort });
         };
-        // Always publicLookup, also with the pool: an agent of the caller would bring its own resolution
-        // and reach private addresses.
-        const connection = o.keepAlive ? { agent: keepAlivePool(), lookup: publicLookup } : { lookup: publicLookup };
-        req =
-          o.method === 'POST'
-            ? https.request(u, { method: 'POST', family: 4, headers: header, ...connection }, atResponse)
-            : https.get(u, { family: 4, headers: header, ...connection }, atResponse);
-        req.on('error', (e: Error) => {
-          const code = (e as NodeJS.ErrnoException).code;
-          abort(
-            e instanceof FetchError
-              ? e
-              : new FetchError(
-                  code === 'ETARGETLOCKED' ? 'address' : 'network',
-                  `${code || e.message}: ${addressShort(u)}`,
-                  e,
-                ),
-          );
-        });
+        req = openRequest(u, header, o, atResponse);
+        req.on('error', (e: Error) => abort(requestError(e, u)));
         if (o.method === 'POST') req.end(o.bodyText);
       } catch (e) {
         abort(new FetchError('address', `fetch not possible: ${addressShort(u)}`, e));

@@ -1,7 +1,7 @@
 // How the catalog draws: a set's card and the empty state (with or without a filter, by role
 // and key). The catalog view decides when.
 import { tileName, tileOpen } from './components.js';
-import { locale, tRaw } from '../../i18n.js';
+import { locale, tText } from '../../i18n.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
 import { emptyState, ico, resetButton } from '../generic/dom.js';
 import { loggedInAccount, settingsSnapshot } from '../core/state.js';
@@ -14,25 +14,25 @@ export function catalogEmptyState(filtered) {
   if (filtered)
     return emptyState({
       ico: 'search',
-      title: tRaw('catalog.no_results'),
-      text: tRaw('catalog.no_results_hint'),
+      title: tText('catalog.no_results'),
+      text: tText('catalog.no_results_hint'),
       button: resetButton('catalog'),
     });
-  const title = tRaw('catalog.empty_title');
+  const title = tText('catalog.empty_title');
   if (!loggedInAccount?.isAdmin)
-    return emptyState({ ico: 'catalog', title, text: tRaw('catalog.empty_hint_account'), button: undefined });
+    return emptyState({ ico: 'catalog', title, text: tText('catalog.empty_hint_account'), button: undefined });
   if (!String(settingsSnapshot?.rebrickable_api_key || '').trim())
     return emptyState({
       ico: 'catalog',
       title,
-      text: tRaw('catalog.empty_without_key'),
-      button: { text: tRaw('rb_key.banner_link'), click: 'openRbHint', ico: 'key' },
+      text: tText('catalog.empty_without_key'),
+      button: { text: tText('rb_key.banner_link'), click: 'openRbHint', ico: 'key' },
     });
   return emptyState({
     ico: 'catalog',
     title,
-    text: tRaw('catalog.empty_hint'),
-    button: { text: tRaw('catalog.to_sync'), click: 'openTab', arg: 'monitor', ico: 'refresh' },
+    text: tText('catalog.empty_hint'),
+    button: { text: tText('catalog.to_sync'), click: 'openTab', arg: 'monitor', ico: 'refresh' },
   });
 }
 
@@ -46,7 +46,7 @@ export function catCard(s) {
     : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
   const themeShort = s.theme_name ? s.theme_name.split(' › ').pop() : '';
   const ownedBadge = s.owned
-    ? html`<span class="ibadge owned-badge">${ico('ok')}${s.owned_quantity > 1 ? tRaw('catalog.owned_badge_n', { n: s.owned_quantity }) : tRaw('catalog.owned_badge')}</span>`
+    ? html`<span class="ibadge owned-badge">${ico('ok')}${s.owned_quantity > 1 ? tText('catalog.owned_badge_n', { n: s.owned_quantity }) : tText('catalog.owned_badge')}</span>`
     : '';
   // The theme tone for the design "farbfaecher" (--fan-hue), always set: checking the active design here
   // would be a second place that knows it. Without a theme number the stripe stays empty.
@@ -69,12 +69,12 @@ export function catCard(s) {
       <div class="smeta"${k.part(0)}>
         <span class="smeta-text"${themeShort ? html` title="${themeShort}"` : ''}>${s.year || '—'}${themeShort ? html`${' · '}${themeShort}` : ''}</span>
         <div class="sbadges">
-          ${s.num_parts ? html`<span class="parts-number">${tRaw('catalog.pieces_n', { n: s.num_parts.toLocaleString(locale()) })}</span>` : ''}
+          ${s.num_parts ? html`<span class="parts-number">${tText('catalog.pieces_n', { n: s.num_parts.toLocaleString(locale()) })}</span>` : ''}
           ${ownedBadge}
         </div>
       </div>
     </div>
     <div class="ca"><button type="button" class="delbtn addbtn" tabindex="-1" data-click="quickAddCatalogSet" data-arg="${s.set_number}"
-         data-key-hint="${tRaw('catalog.add_key')}" title="${tRaw('catalog.add_to_gallery')}" aria-label="${tRaw('catalog.add_named', { name: s.set_number })}">${ico('plus')}</button></div>
+         data-key-hint="${tText('catalog.add_key')}" title="${tText('catalog.add_to_gallery')}" aria-label="${tText('catalog.add_named', { name: s.set_number })}">${ico('plus')}</button></div>
   </div>`;
 }

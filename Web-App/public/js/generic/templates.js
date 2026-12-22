@@ -6,7 +6,7 @@ import { emit } from '../core/events.js';
 import { adoptStaticMarkup } from '../core/static-markup.js';
 import { loggedInAccount } from '../core/state.js';
 import { fillCurrencySelects } from './currencies.js';
-import { G, setHtml } from './dom.js';
+import { byId, setHtml } from './dom.js';
 import { drawPageHeads } from './page-head.js';
 
 /**
@@ -28,7 +28,7 @@ function prepare(root) {
  * @param {ViewTemplate} template
  */
 export function mountTemplate(id, template) {
-  const slot = G(id);
+  const slot = byId(id);
   if (!slot || slot.childElementCount) return;
   setHtml(slot, templateHtml(template));
   prepare(slot);
@@ -46,7 +46,7 @@ export function mountView(template) {
   const box = document.createElement('div');
   setHtml(box, templateHtml(template));
   const root = /** @type {HTMLElement} */ (box.firstElementChild);
-  const slot = G(root.id);
+  const slot = byId(root.id);
   if (slot?.childElementCount) return slot;
   prepare(root);
   if (slot) {

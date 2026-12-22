@@ -1,17 +1,16 @@
-// The import bar in the page header is a closed subject: to the outside importBarCheckOnLoad() and the
-// 'loggedOut' event count, the rest is internals.
-import { html } from '../core/escaping.js';
 import { registerActions } from '../core/registry.js';
 import { apiRaw, api, apiData, stream } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, elementById, queryOne } from '../generic/dom.js';
 import { fmtPct } from '../generic/format.js';
 import { toast } from '../generic/messages.js';
 import { emit, subscribe } from '../core/events.js';
-import { LANG, tRaw } from '../../i18n.js';
+import { LANG, tText } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
 import { abortStream } from '../generic/import-stream.js';
 import { addCsvLog, csvLogLine, importCounter, logRow, setProgBar } from '../generic/progress-steps.js';
 import { viewState } from '../core/view-state.js';
+import { importBarDetails, importBarOverlay, showImportCompletion } from './import-dialog.js';
+export { showImportCompletion } from './import-dialog.js';
 
 const progressState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -35,53 +34,15 @@ const progressState = viewState(() => ({
 
 /** The header bar. @param {ImportStatus} s @param {ImportBarProgress} p */
 function importBarHeader(s, p) {
-  const barEl = G('global-import-bar');
+  const barEl = byId('global-import-bar');
   if (!barEl) return;
   if (p.running) barEl.hidden = false;
-  G('import-bar-fill').style.width = p.pct + '%';
-  G('import-bar-progress').setAttribute('aria-valuenow', String(p.pct));
+  byId('import-bar-fill').style.width = p.pct + '%';
+  byId('import-bar-progress').setAttribute('aria-valuenow', String(p.pct));
   importBarExpanded();
-  G('import-bar-text').textContent = p.running
+  byId('import-bar-text').textContent = p.running
     ? `${p.done}/${p.total} (${fmtPct(p.pct, { sign: false, places: 0 })})`
     : importCounter(s);
-}
-
-/** The overlay while it is open (also in the second window or after minimizing). @param {ImportStatus} s
- * @param {ImportBarProgress} p */
-function importBarOverlay(s, p) {
-  if (!G('progress-overlay')?.classList.contains('open')) return;
-  const { done, total } = p;
-  G('prog-title-txt').textContent = tRaw('csv.import_title');
-  setProgBar(p.pct);
-  if (!p.running) {
-    G('prog-footer').textContent = `${tRaw('csv.finished')} ${importCounter(s)}`;
-    G('prog-set-name').textContent = '';
-    return;
-  }
-  G('prog-footer').textContent = `${tRaw('csv.items_progress', { done, total })} (${importCounter(s)})`;
-  const waiting = done === 0 ? tRaw('csv.waiting') : '';
-  G('prog-set-name').textContent = s.current ? tRaw('csv.processing', { set: s.current, done, total }) : waiting;
-}
-
-/** The detail area. @param {ImportStatus} s @param {ImportBarProgress} p */
-function importBarDetails(s, p) {
-  const { done, total } = p;
-  setHtml(
-    G('import-bar-stats'),
-    html`${Number(s.ok) || 0} ${ico('ok')} · ${Number(s.warn) || 0} ${ico('warning')} · ${Number(s.err) || 0} ${ico('error')}`,
-  );
-  const gpw = G('import-bar-prog-wrap');
-  if (gpw && p.running) {
-    G('import-bar-panel-fill').style.width = p.pct + '%';
-    G('import-bar-panel-footer').textContent =
-      `${tRaw('csv.items_progress', { done, total })} (${fmtPct(p.pct, { sign: false, places: 0 })})`;
-    if (s.current) G('import-bar-panel-set').textContent = tRaw('csv.processing', { set: s.current, done, total });
-  }
-  G('import-bar-stats').textContent = [
-    `${s.ok || 0} ok`,
-    tRaw('csv.warnings_n', { n: s.warn || 0 }),
-    tRaw('csv.errors_n', { n: s.err || 0 }),
-  ].join(' · ');
 }
 
 /** Import finished: only hide the header bar, never close the overlay by itself — the user may still be
@@ -89,8 +50,8 @@ function importBarDetails(s, p) {
 function importBarFinished(s) {
   rememberLastImport(s);
   setTimeout(() => {
-    G('global-import-bar').hidden = true;
-    G('import-detail-panel').classList.remove('open');
+    byId('global-import-bar').hidden = true;
+    byId('import-detail-panel').classList.remove('open');
   }, 5000);
   showImportCompletion();
   emit('setsChanged');
@@ -136,12 +97,15 @@ async function importBarPoll() {
 
 /** The header button says whether the progress dialog it controls is open. */
 function importBarExpanded() {
-  G('import-bar-button')?.setAttribute('aria-expanded', String(!!G('progress-overlay')?.classList.contains('open')));
+  byId('import-bar-button')?.setAttribute(
+    'aria-expanded',
+    String(!!byId('progress-overlay')?.classList.contains('open')),
+  );
 }
 
 function importBarToggle() {
   if (!loggedInAccount) return;
-  const overlay = G('progress-overlay');
+  const overlay = byId('progress-overlay');
   if (overlay?.classList.contains('open')) {
     // Already open — minimize back to header bar
     hideProgress();
@@ -149,7 +113,7 @@ function importBarToggle() {
     // Opening from header bar click — initialize overlay in CSV mode so importBarPoll() can write into it (needed
     // if this is a second browser window)
     if (!progressState.csvPollActive) {
-      showProgress(tRaw('csv.import_title'), true);
+      showProgress(tText('csv.import_title'), true);
       // Immediately fill with whatever importBarPoll already knows
       importBarPoll();
     } else {
@@ -167,7 +131,7 @@ function importBarToggle() {
 function importBarAddLog(text, kind) {
   // Write into the overlay's CSV log AND into the detail log
   for (const logId of ['csv-log', 'import-bar-log']) {
-    const log = G(logId);
+    const log = byId(logId);
     if (!log) continue;
     log.appendChild(csvLogLine(text, kind));
     log.scrollTop = log.scrollHeight;
@@ -179,11 +143,11 @@ function importBarAddLog(text, kind) {
 export function importBarStart() {
   if (progressState.importBarSse || progressState.importBarTimer) return; // already running
   progressState.importBarLastCount = 0;
-  G('import-bar-log').replaceChildren();
-  G('global-import-bar').hidden = false;
-  G('import-bar-text').textContent = tRaw('csv.running_text');
-  G('import-bar-fill').style.width = '0%';
-  G('import-bar-progress').setAttribute('aria-valuenow', '0');
+  byId('import-bar-log').replaceChildren();
+  byId('global-import-bar').hidden = false;
+  byId('import-bar-text').textContent = tText('csv.running_text');
+  byId('import-bar-fill').style.width = '0%';
+  byId('import-bar-progress').setAttribute('aria-valuenow', '0');
 
   // No token in the address: with withCredentials EventSource sends the session cookie, and a ?token=
   // would appear in the proxy log and in the history.
@@ -218,6 +182,16 @@ function importBarStop() {
   }
 }
 
+/** A running import found by polling takes over the bar; the poll ends.
+ * @param {ImportStatus} s */
+function foundImport(s) {
+  rememberLastImport(s);
+  if (!s.success || (s.status !== 'running' && s.status !== 'pending')) return;
+  clearInterval(progressState.importBarCheckTimer);
+  progressState.importBarCheckTimer = null;
+  importBarStart();
+}
+
 // Start polling on load (finds an import from any window)
 export async function importBarCheckOnLoad() {
   if (progressState.importBarCheckTimer) return;
@@ -250,13 +224,7 @@ export async function importBarCheckOnLoad() {
         return;
       }
       failures = 0;
-      const s = await r.json();
-      rememberLastImport(s);
-      if (s.success && (s.status === 'running' || s.status === 'pending')) {
-        clearInterval(progressState.importBarCheckTimer);
-        progressState.importBarCheckTimer = null;
-        importBarStart();
-      }
+      foundImport(await r.json());
     } catch {
       if (++failures === 3) console.warn('[importBarCheck] unreachable — polling slowed down');
     }
@@ -277,11 +245,13 @@ function rememberLastImport(s) {
   const done = !!s?.success && (s.status === 'done' || s.status === 'cancelled') && (s.results?.length ?? 0) > 0;
   const alter = s?.finished_at ? Date.now() - Date.parse(String(s.finished_at)) : Infinity;
   progressState.lastImport = done && alter < LAST_IMPORT_MS ? /** @type {ImportStatus} */ (s) : null;
-  const button = /** @type {HTMLButtonElement | null} */ (document.getElementById('last-import'));
+  const button = elementById('last-import', HTMLButtonElement);
   if (!button) return;
   button.hidden = !progressState.lastImport;
   if (progressState.lastImport)
-    G('last-import-text').textContent = tRaw('csv.last_import', { counter: importCounter(progressState.lastImport) });
+    byId('last-import-text').textContent = tText('csv.last_import', {
+      counter: importCounter(progressState.lastImport),
+    });
 }
 
 /** Opens the progress dialog with the stored result. */
@@ -290,47 +260,16 @@ function showLastImport() {
   if (!s) return;
   const menu = document.querySelector('#tab-gallery details.import-menu');
   if (menu instanceof HTMLDetailsElement) menu.open = false;
-  showProgress(tRaw('csv.import_title'), true);
+  showProgress(tText('csv.import_title'), true);
   setProgBar(100);
   for (const r of s.results || []) {
     const row = logRow(r);
     if (row) addCsvLog(row.text, row.kind);
   }
-  G('prog-footer').textContent = `${tRaw('csv.rows_read', { n: s.total ?? 0 })} · ${importCounter(s)}`;
+  byId('prog-footer').textContent = `${tText('csv.rows_read', { n: s.total ?? 0 })} · ${importCounter(s)}`;
   showImportCompletion(s);
 }
 
-/** "✓ 3 übernommen · ⚠ 1 Warnung · ✕ 2 Fehler" above the list: the result at a glance, the lines below.
- * @param {ImportStatus} s */
-function showImportSummary(s) {
-  const part = (/** @type {string} */ icon, /** @type {string} */ kind, /** @type {string} */ text) =>
-    html`<span class="csv-summary-${kind}">${ico(icon)}${text}</span>`;
-  const parts = [
-    part('ok', 'ok', tRaw('csv.summary_ok', { n: s.ok ?? 0 })),
-    ...(s.warn ? [part('warning', 'warn', tRaw('csv.warnings_n', { n: s.warn }))] : []),
-    ...(s.err ? [part('error', 'er', tRaw('csv.errors_n', { n: s.err }))] : []),
-  ];
-  const box = G('csv-summary');
-  setHtml(box, html`${parts.map((p, i) => (i ? html` · ${p}` : p))}`);
-  box.hidden = false;
-  // Something was booked: it can be taken back as long as the server keeps the run (24 h).
-  G('btn-undo-import').hidden = !(s.results || []).some(r => r.success);
-}
-
-/** Finished: "close" instead of "minimize" — a finished import does not keep running in the background; the
- * title no longer shows the turning arrows of a running job. With the set import's state, its summary.
- * @param {ImportStatus} [s] */
-export function showImportCompletion(s) {
-  setHtml(G('prog-title-icon'), ico('ok'));
-  if (s) showImportSummary(s);
-  const close = G('btn-close-import');
-  if (close) close.hidden = false;
-  const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
-  // The end hides "cancel" and "minimize"; whoever stood on one would otherwise fall out of the modal dialog onto <body>.
-  const active = document.activeElement;
-  if (active === small || active === G('btn-cancel-import') || !G('progress-overlay')?.contains(active)) close?.focus();
-  if (small) small.hidden = true;
-}
 /**
  * Sets the bar to "nothing running". A function instead of lines at logout: whoever resets from outside
  * would otherwise have to know the internals of this file and keep every new variable in mind.
@@ -339,7 +278,7 @@ export function showImportCompletion(s) {
 subscribe('loggedOut', () => resetImportBar());
 
 function resetImportBar() {
-  const bar = G('global-import-bar');
+  const bar = byId('global-import-bar');
   if (bar) bar.hidden = true;
   importBarStop();
   if (progressState.importBarCheckTimer) {
@@ -347,7 +286,7 @@ function resetImportBar() {
     progressState.importBarCheckTimer = null;
   }
   progressState.importBarLastCount = 0;
-  const log = G('import-bar-log');
+  const log = byId('import-bar-log');
   if (log) log.replaceChildren();
 }
 
@@ -355,7 +294,7 @@ function resetImportBar() {
 // The handler belongs to the module that implements it.
 function closeImportProgress() {
   hideProgress();
-  const b = G('btn-close-import');
+  const b = byId('btn-close-import');
   if (b) b.hidden = true;
 }
 
@@ -372,38 +311,38 @@ registerActions({
  * @param {boolean} csvMode
  */
 export function showProgress(title, csvMode) {
-  G('prog-title-txt').textContent = title;
+  byId('prog-title-txt').textContent = title;
   setProgBar(0);
-  G('prog-footer').textContent = tRaw('common.please_wait');
-  G('prog-set-name').textContent = '';
-  G('csv-log').hidden = !csvMode;
-  G('csv-log').replaceChildren();
-  setHtml(G('prog-title-icon'), ico('refresh'));
-  G('csv-summary').hidden = true;
-  G('btn-undo-import').hidden = true;
-  G('prog-steps').hidden = csvMode;
+  byId('prog-footer').textContent = tText('common.please_wait');
+  byId('prog-set-name').textContent = '';
+  byId('csv-log').hidden = !csvMode;
+  byId('csv-log').replaceChildren();
+  setHtml(byId('prog-title-icon'), ico('refresh'));
+  byId('csv-summary').hidden = true;
+  byId('btn-undo-import').hidden = true;
+  byId('prog-steps').hidden = csvMode;
   // The background hint only applies to capturing a single set. In the CSV import the step list is
   // hidden anyway, there the log (`csv-log`) shows a real result per row.
-  if (G('prog-hint')) G('prog-hint').hidden = csvMode;
+  if (byId('prog-hint')) byId('prog-hint').hidden = csvMode;
   ['ps-meta', 'ps-image'].forEach(id => {
-    const el = G(id);
+    const el = byId(id);
     el.classList.remove('active', 'done', 'err');
   });
-  G('progress-overlay').classList.add('open');
+  byId('progress-overlay').classList.add('open');
   // Reset buttons for new import
-  G('btn-cancel-import').hidden = true;
-  const btnClose = G('btn-close-import');
+  byId('btn-cancel-import').hidden = true;
+  const btnClose = byId('btn-close-import');
   if (btnClose) btnClose.hidden = true;
-  const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
+  const small = queryOne('#progress-overlay .prog-minimize');
   if (small) small.hidden = false;
 }
 
 export function hideProgress() {
-  G('progress-overlay').classList.remove('open');
-  G('prog-steps').hidden = false;
+  byId('progress-overlay').classList.remove('open');
+  byId('prog-steps').hidden = false;
   // When minimizing, show the header bar if an import is running
   if ((progressState.importBarTimer || progressState.importBarSse) && loggedInAccount) {
-    G('global-import-bar').hidden = false;
+    byId('global-import-bar').hidden = false;
   }
   importBarExpanded();
 }
@@ -421,10 +360,10 @@ function cancelImport() {
   progressState.csvPollActive = false;
   abortStream();
   api('POST', '/v2/sets/import/csv/cancel');
-  G('btn-cancel-import').hidden = true;
+  byId('btn-cancel-import').hidden = true;
   hideProgress();
-  toast(tRaw('csv.cancelled'), 'info');
+  toast(tText('csv.cancelled'), 'info');
   emit('setsChanged');
 }
 
-G('btn-cancel-import').onclick = cancelImport;
+byId('btn-cancel-import').onclick = cancelImport;

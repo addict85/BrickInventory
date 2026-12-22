@@ -286,11 +286,7 @@ export async function catalogPart(
   const row = await k.catalogMaster.partFromCatalog(partNumber, colorId, forUser);
   if (!row) return null;
 
-  const source: CatalogPart['imageSource'] =
-    row.color_file || row.color_url ? 'color' : colorId === null && row.image_generic ? 'generic' : null;
-  const url = source === 'color' ? row.color_url : source === 'generic' ? row.image_generic : null;
-  const file = source === 'color' ? row.color_file : null;
-
+  const { source, url, file } = imageOf(row, colorId);
   return {
     name: row.name ?? null,
     category: row.category ?? null,
@@ -299,6 +295,17 @@ export async function catalogPart(
     imageSource: source,
     imageFile: file ?? null,
   };
+}
+
+type CatalogPartRow = NonNullable<Awaited<ReturnType<CatalogContext['catalogMaster']['partFromCatalog']>>>;
+
+/** The colour's own image first; the generic one only when no colour was asked for. */
+function imageOf(row: CatalogPartRow, colorId: number | null) {
+  if (row.color_file || row.color_url)
+    return { source: 'color' as CatalogPart['imageSource'], url: row.color_url, file: row.color_file };
+  if (colorId === null && row.image_generic)
+    return { source: 'generic' as CatalogPart['imageSource'], url: row.image_generic, file: null };
+  return { source: null as CatalogPart['imageSource'], url: null, file: null };
 }
 
 export async function catalogMinifig(

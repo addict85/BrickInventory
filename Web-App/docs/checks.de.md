@@ -57,6 +57,10 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | Gegenproben als Patches unter `test-counterchecks/`: neue und geänderte Tests haben einen, jeder Patch passt und macht seinen Test rot (Ablauf in `CONTRIBUTING.md`) | ein geänderter Test ohne `test-counterchecks/<Pfad>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
+| `scripts/checks/check-comment-history.js` | `npm run lint` | Kommentare sagen das Warum, nicht die Geschichte: keine Daten, Runden, «used to», «previously» und keine Messwerte; ein fachliches Datum steht mit Grund in der Ausnahmeliste | `// fixed before round 30` in `src/infra/clock.ts` |
+| `scripts/checks/check-names.js` | `npm run lint` | kein exportierter Name unter drei Zeichen (ausser `t` und den Sprachcodes), kein deutscher deklarierter Name; Objektschlüssel und Eigenschaften zählen nicht, dort stehen gespeicherte Werte und Leitungsnamen | `export const xy` oder `const anzahlTeile` in `src/infra/clock.ts` |
+| `scripts/checks/check-frontend-types.js` | `npm run typecheck:frontend` | kein `any` in einem JSDoc-Typ der Oberfläche; JSDoc-Casts `/** @type {X} */ (…)` höchstens bis zur Obergrenze, die nur sinkt (Wächter wie `instanceof`, `elementById`, `queryOne` statt Cast) | ein `/** @type {any} */ (x)` in `public/js` |
+| `scripts/checks/check-file-length.js` | `npm run lint` | keine Quelldatei über 400 Zeilen, in Server, Skripten und Oberfläche; ausgenommen nur Erzeugtes und Fremdcode, je mit dem Befehl, der es schreibt | eine 401. Zeile in `src/infra/config.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
 | `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
@@ -64,7 +68,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
 | `scripts/generate/contract-naming.js` | `npm run contract` | Leitungsnamen snake_case, Aufzählungswerte nicht deutsch | ein Feld `setNummer` |
 | `scripts/generate/contract-opaque.js` | `npm run contract` | kein Vertragsfeld ohne Schema | `z.unknown()` in einer Antwort |
-| `scripts/build-frontend.js` | `npm run build` | jeder Handler im Markup ist registriert | `data-action="x"` ohne Eintrag |
+| `scripts/frontend-checks.js` | `npm run build` | jeder Handler im Markup ist registriert | `data-action="x"` ohne Eintrag |
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | Freigabe-Eigenschaften, die zizmor nicht prüft | ein Release-Workflow ohne Pflichteigenschaft |
 | **Leistung** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, Job `perf-budget`) | p95 von Galerie (auch nach Wert), GuV, Finanzübersicht (auch mit Teilen und Figuren), Wertkurve und Datenexport bei 5000 Sets und 100 000 Teilen | eine Wertsortierung, die wieder jede Seite neu bewertet |
@@ -102,6 +106,10 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-test-names.js` | liest Dateinamen und Testköpfe; Biome sieht weder Dateinamen noch den Text von Kommentaren |
 | `check-deprecated.js` | kennt die als veraltet markierten Vertragsfelder; tsc meldet `@deprecated` nicht als Fehler |
 | `check-facade-width.js` | zählt Dienste je `area.ts` (auch in Teilbereichen) gegen die feste Grenze; Grit zählt nicht |
+| `check-comment-history.js` | Biome-Grit sieht Kommentare nicht (sie sind Trivia, kein Knoten); das Skript liest sie mit einem kleinen Lexer |
+| `check-names.js` | Biomes `useNamingConvention` prüft die Schreibweise, nicht Länge und Sprache; das Skript liest die Deklarationen mit swc |
+| `check-frontend-types.js` | tsc kennt kein Verbot für `any` in JSDoc und zählt keine Casts; das Skript zählt beide |
+| `check-file-length.js` | eine Grenze für alle Verzeichnisse samt `scripts/`, mit einer Ausnahmeliste, die je Eintrag den erzeugenden Befehl nennt |
 | `check-licenses.js` | liest die Lizenzfelder aller ausgelieferten Pakete; Biome und knip kennen keine Lizenzen |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |

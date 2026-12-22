@@ -1,10 +1,10 @@
 import { registerActions } from '../../core/registry.js';
-import { colorName, locale, tRaw } from '../../../i18n.js';
-import { counted } from '../../generic/format.js';
-import { escHex, esc, html } from '../../core/escaping.js';
+import { locale, tText } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
+import { escHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { ico, G, buttonBusy, queryAll, setHtml } from '../../generic/dom.js';
+import { ico, byId, buttonBusy, setHtml, elementById } from '../../generic/dom.js';
 import { fieldError, isSetNumber } from '../../generic/form.js';
 import { showError } from '../../generic/messages.js';
 import { subscribe } from '../../core/events.js';
@@ -14,6 +14,7 @@ import { viewState } from '../../core/view-state.js';
 import { mountView } from '../../generic/templates.js';
 import partslistTemplate from '../../../../views/partslist/partslist.html';
 import { frameEmpty } from '../../components/view-frame.js';
+import { plAddSetFigs, plAddSetParts, plColorMap, plSummary } from './build-list-parts.js';
 
 mountView(partslistTemplate);
 
@@ -30,9 +31,9 @@ const buildListView = viewState(() => ({
 
 /** Adding recomputes the list right away: a second step "create" was regularly forgotten. */
 async function plAddSet() {
-  const raw = G('pl-setnr').value.trim();
+  const raw = byId('pl-setnr').value.trim();
   if (!raw) {
-    fieldError('pl-setnr', tRaw('common.enter_set_number'));
+    fieldError('pl-setnr', tText('common.enter_set_number'));
     return;
   }
   // Support comma-separated input
@@ -42,7 +43,7 @@ async function plAddSet() {
     .filter(Boolean);
   const wrong = nrs.filter(nr => !isSetNumber(nr));
   if (wrong.length) {
-    fieldError('pl-setnr', tRaw('gallery.add.number_invalid', { num: wrong.join(', ') }));
+    fieldError('pl-setnr', tText('gallery.add.number_invalid', { num: wrong.join(', ') }));
     return;
   }
   fieldError('pl-setnr', '');
@@ -61,22 +62,22 @@ async function plAddSet() {
       })
       .catch(reportTo('init'));
   });
-  G('pl-setnr').value = '';
-  G('pl-setnr').focus();
+  byId('pl-setnr').value = '';
+  byId('pl-setnr').focus();
   plRenderSets();
   await Promise.all(names);
   await plGenerate();
 }
 
-G('pl-setnr')?.addEventListener('keydown', e => e.key === 'Enter' && plAddSet());
+byId('pl-setnr')?.addEventListener('keydown', e => e.key === 'Enter' && plAddSet());
 
 function plRenderSets() {
-  const c = G('pl-sets');
+  const c = byId('pl-sets');
   if (!c) return;
   // Resetting only has something to do once there are sets or a finished list.
-  G('btn-pl-reset').disabled = !buildList.sets.length && !buildList.parts;
+  byId('btn-pl-reset').disabled = !buildList.sets.length && !buildList.parts;
   // Without a set there is nothing to recompute; what to do is said once by the empty state.
-  G('btn-pl-gen').hidden = !buildList.sets.length;
+  byId('btn-pl-gen').hidden = !buildList.sets.length;
   if (!buildList.sets.length) {
     frameEmpty(c, { ico: 'list', titleKey: 'pl.no_sets', textKey: 'pl.empty_like' });
     return;
@@ -87,8 +88,8 @@ function plRenderSets() {
       (s, i) => html`
     <div class="pl-chip${s.unknown ? ' unknown' : ''}">
       <span class="pl-chip-nr">${s.set_number}</span>
-      <span class="pl-chip-name">${s.unknown ? html`${'— '}${tRaw('pl.not_in_catalog')}` : s.name !== s.set_number ? html`${'— '}${s.name}` : ''}</span>
-      <button type="button" class="pl-chip-remove" data-click="plRemoveSet" data-arg="${i}" aria-label="${tRaw('pl.remove', { set: s.set_number })}">${ico('close')}</button>
+      <span class="pl-chip-name">${s.unknown ? html`${'— '}${tText('pl.not_in_catalog')}` : s.name !== s.set_number ? html`${'— '}${s.name}` : ''}</span>
+      <button type="button" class="pl-chip-remove" data-click="plRemoveSet" data-arg="${i}" aria-label="${tText('pl.remove', { set: s.set_number })}">${ico('close')}</button>
     </div>`,
     ),
   );
@@ -101,107 +102,28 @@ function plRenderSets() {
 function plRemoveSet(i) {
   buildList.sets.splice(i, 1);
   buildList.parts = null;
-  G('pl-result').replaceChildren();
-  G('pl-status').textContent = '';
+  byId('pl-result').replaceChildren();
+  byId('pl-status').textContent = '';
   plExportStatus();
   plRenderSets();
   if (buildList.sets.length) plGenerate();
 }
 
-/** Merged by Rebrickable number like the inventory query; by BrickLink number mold variants counted twice.
- * @param {Record<string, PlPart>} combined @param {string} setNumber @param {Record<string, number>} rbToBlColor
- * @returns {Promise<boolean>} false when the list could not be read */
-async function plAddSetParts(combined, setNumber, rbToBlColor) {
-  const d = await api('GET', `/v2/sets/${encodeURIComponent(setNumber)}/parts-list`);
-  if (!d.success) return false;
-  for (const p of d.parts || []) {
-    const key = `${p.part_number}|${p.color_id || 0}`;
-    const quantity = parseInt(String(p.total_quantity || 1), 10);
-    if (combined[key]) {
-      combined[key].quantity += quantity;
-      continue;
-    }
-    combined[key] = {
-      part_number: p.part_number,
-      bl_part_number: p.bl_part_number || p.part_number,
-      part_name: p.part_name || p.part_number,
-      color_name: p.color_name || '–',
-      color_hex: p.color_hex || null,
-      color_id: p.color_id || 0,
-      bl_color_id: p.bl_color_id ?? rbToBlColor[p.color_id] ?? null,
-      quantity,
-      image_local: null,
-      image_url: p.image_url || null,
-    };
-  }
-  return true;
-}
-
-/** @param {Record<string, PlPart>} combined @param {string} setNumber */
-async function plAddSetFigs(combined, setNumber) {
-  const dm = await api('GET', `/v2/sets/${encodeURIComponent(setNumber)}/minifigs-list`);
-  if (!dm?.success) return;
-  for (const f of dm.figs || []) {
-    const figQty = parseInt(String(f.quantity || 1), 10);
-    const key = `fig:${esc(f.fig_number)}`;
-    if (combined[key]) {
-      combined[key].quantity += figQty;
-      continue;
-    }
-    combined[key] = {
-      part_number: f.fig_number,
-      bl_part_number: f.fig_number,
-      part_name: f.fig_name || f.fig_number,
-      color_name: tRaw('detail.minifigs'),
-      color_hex: 'f5a800',
-      color_id: 0,
-      quantity: figQty,
-      image_url: f.image_url || null,
-      is_fig: true,
-    };
-  }
-}
-
-/** The RB→BL color mapping from the server (rb_colors.bl_color_id); without it the BL color stays open. */
-async function plColorMap() {
-  try {
-    const cm = await api('GET', '/v2/parts/bl-color-map');
-    // The values are color numbers; the contract only names the map as open (Record<string, unknown>).
-    if (cm?.success) return /** @type {Record<string, number>} */ (cm.map);
-  } catch (_) {}
-  return /** @type {Record<string, number>} */ ({});
-}
-
-/** @param {number} errors @param {{ set_number: string }[]} known @param {{ set_number: string }[]} unknown */
-function plSummary(errors, known, unknown) {
-  const parts = counted(
-    'common.n_parts',
-    (buildList.parts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0),
-  );
-  return (
-    `${tRaw('pl.summary_parts', { n: (buildList.parts || []).length, parts })} ${tRaw('pl.summary_sets', { n: known.length })}` +
-    (errors ? ` (${tRaw('monitor.errors_n', { n: errors })})` : '') +
-    (unknown.length
-      ? ` · ${tRaw('pl.unknown_n', { n: unknown.length, numbers: unknown.map(s => s.set_number).join(', ') })}`
-      : '')
-  );
-}
-
 async function plGenerate() {
   // A typed number not yet added counts too: "create" should not fail because of a forgotten click.
-  if (G('pl-setnr')?.value.trim()) {
+  if (byId('pl-setnr')?.value.trim()) {
     // plAddSet computes by itself; if the number is still in the field afterwards, it was invalid (said at the field).
     await plAddSet();
     return;
   }
   if (!buildList.sets.length) {
-    fieldError('pl-setnr', tRaw('pl.first_set'));
+    fieldError('pl-setnr', tText('pl.first_set'));
     return;
   }
   const run = ++buildListView.plRun;
-  G('pl-status').textContent = tRaw('pl.loading_lists');
-  G('btn-pl-gen').disabled = true;
-  G('pl-result').replaceChildren();
+  byId('pl-status').textContent = tText('pl.loading_lists');
+  byId('btn-pl-gen').disabled = true;
+  byId('pl-result').replaceChildren();
   buildList.parts = null;
   plExportStatus();
 
@@ -214,7 +136,7 @@ async function plGenerate() {
   const known = buildList.sets.filter(s => !s.unknown),
     unknown = buildList.sets.filter(s => s.unknown);
   for (const s of known) {
-    G('pl-status').textContent = tRaw('pl.loading_set', { set: s.set_number });
+    byId('pl-status').textContent = tText('pl.loading_set', { set: s.set_number });
     // Use user-independent CSV endpoints (work for all users regardless of import history)
     try {
       if (!(await plAddSetParts(combined, s.set_number, rbToBlColor))) errors++;
@@ -231,8 +153,8 @@ async function plGenerate() {
 
   if (run !== buildListView.plRun) return;
   buildList.parts = Object.values(combined);
-  G('pl-status').textContent = plSummary(errors, known, unknown);
-  G('btn-pl-gen').disabled = false;
+  byId('pl-status').textContent = plSummary(errors, known, unknown);
+  byId('btn-pl-gen').disabled = false;
   plRenderTable(errors);
   plExportStatus();
 }
@@ -265,9 +187,9 @@ function plApplyHoldings(fields, holding, onlyLose) {
  * two tables would be two places where the calculation drifts apart. The number overwrites manual inputs.
  */
 async function plFillStock() {
-  const fields = /** @type {HTMLInputElement[]} */ (queryAll('.pl-have-input'));
+  const fields = [...document.querySelectorAll('.pl-have-input')].filter(e => e instanceof HTMLInputElement);
   if (!fields.length) return;
-  const onlyLose = !!G('pl-stock-lose')?.checked;
+  const onlyLose = !!byId('pl-stock-lose')?.checked;
 
   // `data-key` is `<rbPartNum>__<rbColorId>` like the own parts table; the BrickLink number is for the export.
   const parts = fields
@@ -277,10 +199,10 @@ async function plFillStock() {
     })
     .filter(t => t.part_number);
 
-  const b = G('btn-pl-stock');
+  const b = byId('btn-pl-stock');
   const free = buttonBusy(b);
   // The scope comes from this view; `own` and `all` are the server's names (scopeIds).
-  const withSubs = !!G('pl-stock-subs')?.checked;
+  const withSubs = !!byId('pl-stock-subs')?.checked;
   const d = await api('POST', `/v2/parts/owned${withSubs ? '' : '?accounts=own'}`, { parts: parts });
   free();
   if (!d?.success) {
@@ -290,22 +212,22 @@ async function plFillStock() {
 
   const { hit, missing, missingKinds } = plApplyHoldings(fields, d.holding, onlyLose);
 
-  const status = G('pl-status');
+  const status = byId('pl-status');
   if (!status) return;
-  if (!hit) status.textContent = tRaw('pl.owned_none');
-  else if (!missingKinds) status.textContent = tRaw('pl.owned_complete');
+  if (!hit) status.textContent = tText('pl.owned_none');
+  else if (!missingKinds) status.textContent = tText('pl.owned_complete');
   else
     status.textContent =
-      tRaw('pl.owned_filled', { n: hit, m: fields.length }) +
+      tText('pl.owned_filled', { n: hit, m: fields.length }) +
       ' ' +
-      tRaw('pl.owned_missing', { n: missing, m: missingKinds });
+      tText('pl.owned_missing', { n: missing, m: missingKinds });
 }
 
 /** Export and inventory only once the list has parts: an empty file helps nobody.
  * On the phone collapsed the first time, so that the result comes first. */
 function plExportStatus() {
-  const box = G('pl-export'),
-    options = /** @type {HTMLDetailsElement | null} */ (document.getElementById('pl-options'));
+  const box = byId('pl-export'),
+    options = elementById('pl-options', HTMLDetailsElement);
   if (!box) return;
   const empty = !buildList.parts?.length;
   box.hidden = empty;
@@ -316,7 +238,7 @@ function plExportStatus() {
       options.open = !window.matchMedia?.('(max-width: 640px)').matches;
     }
   }
-  for (const id of ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition']) G(id).disabled = empty;
+  for (const id of ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition']) byId(id).disabled = empty;
 }
 
 /** One row of the parts list. @param {PlPart} p */
@@ -330,17 +252,17 @@ function plPartRow(p) {
   // No fallback to the Rebrickable color number: that would yield a valid file with the wrong color.
   // Empty means unknown; plExportBricklink leaves such items out and names them.
   const blColorId = p.bl_color_id ?? buildList.rbToBl[p.color_id] ?? '';
-  return html`<div class="pl-row">${img}<span class="pl-col-number pl-number" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span class="grow fs-3">${p.part_name}</span><span class="pl-col-total">×${p.quantity.toLocaleString(locale())}</span><span class="pl-col"><input inputmode="numeric" type="number" min="0" value="0" data-key="${pkey}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input pl-qty-field" aria-label="${tRaw('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" /></span></div>`;
+  return html`<div class="pl-row">${img}<span class="pl-col-number pl-number" title="Rebrickable: ${p.part_number}">${p.bl_part_number || p.part_number}</span><span class="grow fs-3">${p.part_name}</span><span class="pl-col-total">×${p.quantity.toLocaleString(locale())}</span><span class="pl-col"><input inputmode="numeric" type="number" min="0" value="0" data-key="${pkey}" data-need="${p.quantity}" data-part="${p.bl_part_number || p.part_number}" data-color="${blColorId}" data-rb-color="${p.color_id || 0}" data-color-name="${p.color_name || ''}" data-type="${(p.bl_part_number || p.part_number || 'P').startsWith('fig-') ? 'M' : 'P'}" class="pl-have-input pl-qty-field" aria-label="${tText('pl.col_have')}: ${p.bl_part_number || p.part_number} ${p.color_name || ''}" /></span></div>`;
 }
 
 function plRenderTable(error = 0) {
   if (!buildList.parts?.length) {
     // Name the cause: missing parts lists come from the Rebrickable catalog, not from the input.
-    frameEmpty(G('pl-result'), {
+    frameEmpty(byId('pl-result'), {
       ico: 'warning',
       titleKey: error ? 'pl.empty_error_title' : 'pl.empty_title',
       textKey: error ? 'pl.empty_error_text' : 'pl.empty_text',
-      button: { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'bs' },
+      button: { textKey: 'list.again', click: 'plGenerate', ico: 'refresh', kind: 'btn-secondary' },
     });
     return;
   }
@@ -360,8 +282,8 @@ function plRenderTable(error = 0) {
     const colorDot = grp.color_hex
       ? html`<span class="color-dot dot-14 dot-gap-6" data-color-hex="${escHex(grp.color_hex, 'var(--s300)')}"></span>`
       : '';
-    markup = html`${markup}${html`<div class="space-bottom-15"><div class="pl-group-title">${colorDot}${colorName(grp.color_name)} <span class="text-3-mut fw-normal">${tRaw('pl.types', { n: grp.parts.length })}</span></div><div>`}`;
-    markup = html`${markup}${html`<div class="pl-row pl-head"><span class="pl-col-image"></span><span class="pl-col-number">${tRaw('col.nr')}</span><span class="grow">${tRaw('pl.col_name')}</span><span class="pl-col-amount">${tRaw('pl.col_needed')}</span><span class="pl-col nowrap">${tRaw('pl.col_have')}</span></div>`}`;
+    markup = html`${markup}${html`<div class="space-bottom-15"><div class="pl-group-title">${colorDot}${colorName(grp.color_name)} <span class="text-3-mut fw-normal">${tText('pl.types', { n: grp.parts.length })}</span></div><div>`}`;
+    markup = html`${markup}${html`<div class="pl-row pl-head"><span class="pl-col-image"></span><span class="pl-col-number">${tText('col.nr')}</span><span class="grow">${tText('pl.col_name')}</span><span class="pl-col-amount">${tText('pl.col_needed')}</span><span class="pl-col nowrap">${tText('pl.col_have')}</span></div>`}`;
     for (const p of grp.parts.sort((a, b) =>
       (a.bl_part_number || a.part_number).localeCompare(b.bl_part_number || b.part_number, undefined, {
         numeric: true,
@@ -371,7 +293,7 @@ function plRenderTable(error = 0) {
     markup = html`${markup}</div></div>`;
   }
   // Summary shown in status bar above table
-  setHtml(G('pl-result'), markup);
+  setHtml(byId('pl-result'), markup);
 }
 
 function plInit() {
@@ -381,8 +303,8 @@ function plInit() {
 function plReset() {
   buildList.sets = [];
   buildList.parts = null;
-  G('pl-result').replaceChildren();
-  G('pl-status').textContent = '';
+  byId('pl-result').replaceChildren();
+  byId('pl-status').textContent = '';
   plExportStatus();
   plRenderSets();
 }
@@ -399,14 +321,14 @@ registerActions({
 /** An expired session shows the login above the page: the build list is hidden from whoever sits there. */
 subscribe('loggedOut', () => {
   resetPartsList();
-  const plResult = G('pl-result');
+  const plResult = byId('pl-result');
   if (plResult) plResult.replaceChildren();
-  const plSetsEl = G('pl-sets');
+  const plSetsEl = byId('pl-sets');
   if (plSetsEl) plSetsEl.replaceChildren();
-  const plStatus = G('pl-status');
+  const plStatus = byId('pl-status');
   if (plStatus) plStatus.textContent = '';
   ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition', 'pl-stock-row'].forEach(id => {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.hidden = true;
   });
 });

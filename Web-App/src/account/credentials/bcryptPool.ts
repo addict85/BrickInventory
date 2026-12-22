@@ -106,14 +106,15 @@ export function newPool(size: number, file = path.join(__dirname, 'bcryptWorker.
         mainThread = true;
         log.warn(NO_WORKER, reason?.message ?? 'ended');
       }
-      if (l)
-        void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt worker ended'))).then(
-          l.o.ok,
-          l.o.error,
-        );
+      if (l) rerun(l.o, reason);
       for (const o of queue.splice(0)) void job(o.job).then(o.ok, o.error);
     });
     return w;
+  };
+  /** The job of a worker that ended: in the main thread once workers are given up, else refused. */
+  const rerun = (o: Pending, reason: Error | null) => {
+    const again = mainThread ? inMainThread(o.job) : Promise.reject(reason ?? new Error('bcrypt worker ended'));
+    void again.then(o.ok, o.error);
   };
   const job = (a: Job): Promise<unknown> => {
     if (mainThread) return inMainThread(a);

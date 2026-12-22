@@ -4,7 +4,7 @@
  * only the new password. Real bundle in jsdom.
  *
  * Counter-checks (measured 26.11.2026, each on its own, bundle rebuilt):
- *   A  in session.js `current: G('lp').value` sent along again → red:
+ *   A  in session.js `current: byId('lp').value` sent along again → red:
  *      “one request with only the new password”
  *   B  the field `required-alt` back into index.html → red: “no field for
  *      the old password”

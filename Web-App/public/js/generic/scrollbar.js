@@ -1,6 +1,6 @@
-// Own scroll bar for the whole application; from outside it only needs G().
+// Own scroll bar for the whole application; from outside it only needs byId().
 import { html } from '../core/escaping.js';
-import { G, setHtml } from './dom.js';
+import { byId, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 const scrollbarState = viewState(() => ({
@@ -24,8 +24,8 @@ function _scrollableArea() {
 
 /** Handle size and position from the scroll state — as with a real bar. */
 function drawScrollbar() {
-  const bar = G('app-scrollbar'),
-    thumb = G('app-scrollbar-thumb');
+  const bar = byId('app-scrollbar'),
+    thumb = byId('app-scrollbar-thumb');
   if (!bar || !thumb) return;
   const rollbar = _scrollableArea();
   // If everything fits into the window, there is nothing to scroll — then no bar either.
@@ -49,7 +49,7 @@ function drawScrollbar() {
  */
 function _createScrollbar() {
   /** @type {HTMLElement} */
-  let bar = G('app-scrollbar');
+  let bar = byId('app-scrollbar');
   if (!bar) {
     bar = document.createElement('div');
     bar.id = 'app-scrollbar';
@@ -62,8 +62,8 @@ function _createScrollbar() {
 
 export function initScrollbar() {
   const bar = _createScrollbar();
-  const thumb = G('app-scrollbar-thumb'),
-    label = G('app-scrollbar-label');
+  const thumb = byId('app-scrollbar-thumb'),
+    label = byId('app-scrollbar-label');
   if (!bar || !thumb) return;
   let drag = false,
     grabOffset = 0;

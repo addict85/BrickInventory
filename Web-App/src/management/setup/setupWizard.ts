@@ -2,7 +2,7 @@ import { failDomain } from '../../infra/errorTexts';
 import { emailValid } from '../../infra/validate';
 import type { ManagementContext } from '../context';
 
-/** Stored key (German like all values from before round 30). */
+/** Stored key: values already in the database keep their German names, only code is English. */
 const SETUP_DONE = 'einrichtung_erledigt';
 const BRICKLINK_KEYS = [
   'bricklink_consumer_key',

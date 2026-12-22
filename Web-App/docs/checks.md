@@ -54,6 +54,10 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-system-frames.js` | `npm run lint` | every call of `asSystem`, `inSystemContext` and `inSystemFrame` (row security lifted) is listed with a reason in `scripts/checks/system-frames.json` | a new `asSystem(db, '…', accounts.foo)` without an entry → lint red |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | every counter-check in a test header names an existing test | `→ red: “a test that does not exist”` |
 | `scripts/checks/check-test-names.js` | `npm run lint` | test files are named after what they check: no name and no header names a review round, wave, block or finding number; domain words such as bcrypt "rounds" stay allowed | `test/ui/ux-wave2-browser.test.js` or "UX review 30 (N4)" in the test header |
+| `scripts/checks/check-comment-history.js` | `npm run lint` | comments say why, not the history: no dates, rounds, "used to", "previously" and no measured values; a domain date stands with its reason in the exception list | `// fixed before round 30` in `src/infra/clock.ts` |
+| `scripts/checks/check-names.js` | `npm run lint` | no exported name under three characters (except `t` and the language codes), no German declared name; object keys and properties do not count, they hold stored values and wire names | `export const xy` or `const anzahlTeile` in `src/infra/clock.ts` |
+| `scripts/checks/check-frontend-types.js` | `npm run typecheck:frontend` | no `any` in a JSDoc type of the frontend; JSDoc casts `/** @type {X} */ (…)` only up to a ceiling that only goes down (guards such as `instanceof`, `elementById`, `queryOne` instead of a cast) | a `/** @type {any} */ (x)` in `public/js` |
+| `scripts/checks/check-file-length.js` | `npm run lint` | no source file over 400 lines, in server, scripts and frontend; only generated and third-party code is exempt, each with the command that writes it | a 401st line in `src/infra/config.ts` |
 | `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | counter-checks as patches under `test-counterchecks/`: new and changed tests have one, every patch applies and turns its test red (procedure in `CONTRIBUTING.md`) | a changed test without `test-counterchecks/<path>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | the interface reads no deprecated contract field | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | a facade (`area.ts`) has at most 30 services, without an exception list; a wider area splits into sub-areas | five more services in `src/account/login/area.ts` |
@@ -64,7 +68,7 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | no unused files and exports | an export that nobody imports |
 | `scripts/generate/contract-naming.js` | `npm run contract` | wire names snake_case, enum values not German | a field `setNummer` |
 | `scripts/generate/contract-opaque.js` | `npm run contract` | no contract field without a schema | `z.unknown()` in a response |
-| `scripts/build-frontend.js` | `npm run build` | every handler in the markup is registered | `data-action="x"` without an entry |
+| `scripts/frontend-checks.js` | `npm run build` | every handler in the markup is registered | `data-action="x"` without an entry |
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | release properties that zizmor does not check | a release workflow without a mandatory property |
 | **Performance** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, job `perf-budget`) | p95 of gallery (also by value), profit and loss, finance overview (also with parts and figures), value curve and data export with 5000 sets and 100,000 parts | a value sort that again revalues every page |
@@ -100,6 +104,10 @@ dependency-cruiser. None could be replaced without loss:
 | `check-contrast.js` | computes contrast ratios from the colour tokens |
 | `check-counter-checks.js` | checks that test names in the test header exist as tests (across files) |
 | `check-test-names.js` | reads file names and test headers; Biome sees neither file names nor the text of comments |
+| `check-comment-history.js` | Biome Grit does not see comments (they are trivia, not a node); the script reads them with a small lexer |
+| `check-names.js` | Biome's `useNamingConvention` checks the casing, not length and language; the script reads the declarations with swc |
+| `check-frontend-types.js` | tsc has no ban on `any` in JSDoc and does not count casts; the script counts both |
+| `check-file-length.js` | one limit for all directories including `scripts/`, with an exception list that names the generating command for each entry |
 | `check-deprecated.js` | knows the contract fields marked as deprecated; tsc does not report `@deprecated` as an error |
 | `check-facade-width.js` | counts services per `area.ts` (also in sub-areas) against the fixed limit; Grit does not count |
 | `check-licenses.js` | reads the licence fields of all delivered packages; Biome and knip know no licences |

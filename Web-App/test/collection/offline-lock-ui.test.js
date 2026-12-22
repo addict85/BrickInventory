@@ -41,7 +41,11 @@ test('offline: writing buttons locked', async t => {
       assert.equal(import_.getAttribute('aria-disabled'), 'true', 'Importieren');
       import_.click();
       assert.equal(import_.parentElement.open, false, 'import opens anyway');
-      assert.equal(d.querySelector('#rb-hint .btn.bp').disabled, false, 'entering the key only leads to the settings');
+      assert.equal(
+        d.querySelector('#rb-hint .btn.btn-primary').disabled,
+        false,
+        'entering the key only leads to the settings',
+      );
       assert.equal(d.querySelector('#rb-hint .hint-close').disabled, false, 'close the hint');
       const files = [...d.querySelectorAll('input[type=file]')];
       assert.ok(files.length >= 3 && files.every(f => f.disabled), 'Datei-Wahl');
@@ -63,7 +67,7 @@ test('offline: writing buttons locked', async t => {
     });
     await t.test('redrawn buttons too', async () => {
       const div = d.createElement('div');
-      div.innerHTML = '<button class="btn bp" data-click="saveAlert">Speichern</button>';
+      div.innerHTML = '<button class="btn btn-primary" data-click="saveAlert">Speichern</button>';
       d.body.appendChild(div);
       await tick(10);
       assert.equal(div.querySelector('button').disabled, true);

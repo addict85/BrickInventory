@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, query, Q, PAGE, outdated } from './base';
+import { type Route, query, queryField, PAGE, outdated } from './base';
 import { BrickLinkRef } from './shared';
 
 export const CatalogTheme = z.looseObject({
@@ -85,18 +85,18 @@ export const routes = {
     access: 'login',
     response: CatalogSetsResponse,
     query: query({
-      q: Q.text(),
-      theme_id: Q.numberOrEmpty,
-      year_from: Q.numberOrEmpty,
-      year_to: Q.numberOrEmpty,
-      sort: Q.text(40),
+      q: queryField.text(),
+      theme_id: queryField.numberOrEmpty,
+      year_from: queryField.numberOrEmpty,
+      year_to: queryField.numberOrEmpty,
+      sort: queryField.text(40),
       ...PAGE,
       // compat: contract-outdated-fields
-      limit: outdated(Q.number(), 'page_size'),
+      limit: outdated(queryField.number(), 'page_size'),
       /** Keyset pages: empty for the first page, then next_cursor of the previous one. */
-      cursor: Q.text(2000),
+      cursor: queryField.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
-      with_total: Q.toggle,
+      with_total: queryField.toggle,
     }),
   },
   'GET /api/v2/catalog/sets/:setNumber': { access: 'login', response: CatalogSetDetailResponse },
@@ -104,12 +104,12 @@ export const routes = {
     access: 'login',
     small: true,
     response: CatalogYearDistributionResponse,
-    query: query({ q: Q.text(), theme_id: Q.numberOrEmpty, sort: Q.text(40) }),
+    query: query({ q: queryField.text(), theme_id: queryField.numberOrEmpty, sort: queryField.text(40) }),
   },
   'GET /api/v2/catalog/bricklink': {
     access: 'login',
     response: BricklinkLinks,
-    query: query({ sets: Q.text(4000) }),
+    query: query({ sets: queryField.text(4000) }),
     deprecated: 'No client calls it: every set row carries its `bricklink` link. Dropped with API version 3.',
     // compat: catalog-bricklink-route
     legacy: { entry: 'catalog-bricklink-route' },

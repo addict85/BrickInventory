@@ -1,9 +1,9 @@
 import { loadDisplay, clearerReason, pnlBadge } from './components.js';
 import { registerActions } from '../core/registry.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml, queryAll, queryOne } from '../generic/dom.js';
 import { fmtDate, fmtN } from '../generic/format.js';
 import { scopeMode } from './account-filter.js';
 import { chartWidth } from '../generic/chart-axes.js';
@@ -41,8 +41,8 @@ function setChartPeriod(period) {
 
 /** Only the period buttons: the filter chips below share the same class. */
 function markPeriod() {
-  document.querySelectorAll('.period-choice .period-btn').forEach(b => {
-    const on = /** @type {HTMLElement} */ (b).dataset.period === valueCurveState.chartPeriod;
+  queryAll('.period-choice .period-btn').forEach(b => {
+    const on = b.dataset.period === valueCurveState.chartPeriod;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
@@ -61,7 +61,7 @@ export const hasCurve = () => !!valueCurveState.last?.chart.enough_history;
 
 /** Hidden (width 0) it stays as it is: drawn at the fallback width the font came back half size. */
 function redrawCurve() {
-  const el = G('portfolio-chart');
+  const el = byId('portfolio-chart');
   if (!valueCurveState.last?.chart.enough_history || !el?.querySelector('svg') || !el.clientWidth) return;
   const b = chartWidth(el);
   if (Math.abs(b - valueCurveState.curveWidth) < 24) return;
@@ -70,7 +70,7 @@ function redrawCurve() {
 }
 window.addEventListener('resize', redrawCurve);
 {
-  const el = G('portfolio-chart');
+  const el = byId('portfolio-chart');
   // Only on the next frame: redrawing changes the height of the observed element, and in the same pass
   // Chrome reported a "ResizeObserver loop …" for it.
   if (el && typeof ResizeObserver === 'function')
@@ -80,20 +80,19 @@ window.addEventListener('resize', redrawCurve);
 /** A notice like a list's error state, when the snapshot could not be fetched.
  * @param {boolean} offline @param {{ networkError?: boolean, status?: number, error?: unknown } | null | undefined} d */
 function chartUnavailable(offline, d) {
-  const { reason, details } = offline ? { reason: tRaw('api.unreachable') } : clearerReason(d);
-  return html`${html`<div class="empty empty-state small error-state" role="status"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${tRaw('chart.unavailable')}</h2><p>${reason}</p>`}${details ? html`<details class="error-details"><summary>${tRaw('list.details')}</summary><code>${details}</code></details>` : ''}${html`<button type="button" class="btn bs" data-reading data-click="loadPortfolioChart">${ico('refresh')}<span>${tRaw('list.again')}</span></button></div>`}`;
+  const { reason, details } = offline ? { reason: tText('api.unreachable') } : clearerReason(d);
+  return html`${html`<div class="empty empty-state small error-state" role="status"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${tText('chart.unavailable')}</h2><p>${reason}</p>`}${details ? html`<details class="error-details"><summary>${tText('list.details')}</summary><code>${details}</code></details>` : ''}${html`<button type="button" class="btn btn-secondary" data-reading data-click="loadPortfolioChart">${ico('refresh')}<span>${tText('list.again')}</span></button></div>`}`;
 }
 
 /** @param {boolean} disabled */
 function setPeriodButtons(disabled) {
-  /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.period-choice .period-btn')).forEach(b => {
-    b.disabled = disabled;
-  });
+  for (const b of document.querySelectorAll('.period-choice .period-btn'))
+    if (b instanceof HTMLButtonElement) b.disabled = disabled;
 }
 
 /** The change over the period, against the curve's first point ("since 4 Sept"). @param {Overview} o */
 function showPeriodChange(o) {
-  const el = G('portfolio-pnl');
+  const el = byId('portfolio-pnl');
   if (!el) return;
   const c = o.chart.change;
   if (!c || !o.chart.enough_history) {
@@ -103,26 +102,26 @@ function showPeriodChange(o) {
   setHtml(
     el,
     // Label first: the percentage is the market value's change, not the profit next to the hero figure.
-    html`<span class="pnl-period">${tRaw('finance.change.since', { date: fmtDate(c.since) })}</span> ${pnlBadge(c.percent)}`,
+    html`<span class="pnl-period">${tText('finance.change.since', { date: fmtDate(c.since) })}</span> ${pnlBadge(c.percent)}`,
   );
 }
 
 /** Header value, curve and change of one snapshot. @param {Overview} o */
 export function showChart(o) {
-  const el = G('portfolio-chart');
+  const el = byId('portfolio-chart');
   if (!el) return;
   valueCurveState.last = o;
-  G('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
+  byId('portfolio-current').textContent = o.cards.market_value > 0 ? fmtN(o.cards.market_value, o.currency) : '—';
   // The curve covers the comparable positions; when that is not all of them, its header says so
   // instead of showing a second "Marktwert" next to the headline card.
-  G('portfolio-current-label').textContent = o.cards.value_partial
-    ? tRaw('finance.comparable', { n: o.positions.valued, of: o.positions.total })
-    : tRaw('finance.market_label');
+  byId('portfolio-current-label').textContent = o.cards.value_partial
+    ? tText('finance.comparable', { n: o.positions.valued, of: o.positions.total })
+    : tText('finance.market_label');
   // With no history at all ("Max" empty) there is no period to choose from.
   const noHistory = !o.chart.enough_history && valueCurveState.chartPeriod === 'max';
   setPeriodButtons(noHistory);
   // Without any history the periods offer nothing to pick; disabled chips only looked broken.
-  const choice = /** @type {HTMLElement | null} */ (document.querySelector('.period-choice'));
+  const choice = queryOne('.period-choice');
   if (choice) choice.hidden = noHistory;
   showPeriodChange(o);
   if (!o.chart.enough_history) {
@@ -138,7 +137,7 @@ export function showChart(o) {
 export function showChartFailure(d) {
   valueCurveState.last = null;
   setPeriodButtons(true);
-  setHtml(G('portfolio-chart'), chartUnavailable(!!d?.networkError, d));
+  setHtml(byId('portfolio-chart'), chartUnavailable(!!d?.networkError, d));
 }
 
 /** @param {(o: Overview) => void} show */
@@ -150,9 +149,9 @@ export function onSnapshot(show) {
  * keep showing one calculation. Without a snapshot yet (or as a guest, whose share has no such route) the
  * whole overview. */
 async function loadPortfolioChart() {
-  const el = G('portfolio-chart');
+  const el = byId('portfolio-chart');
   if (!el) return;
-  setHtml(el, loadDisplay(tRaw('common.loading'), { small: true }));
+  setHtml(el, loadDisplay(tText('common.loading'), { small: true }));
   const last = valueCurveState.last;
   if (last && !isGuest()) {
     const d = await api('GET', `/v2/finance/curve?${overviewQuery()}`);

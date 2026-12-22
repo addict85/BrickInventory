@@ -51,12 +51,18 @@ function closing(s, from, open, close) {
     quote = '',
     j = from;
   for (; j < s.length && depth; j++) {
-    const c = s[j];
-    if (quote) quote = c === quote ? '' : quote;
-    else if (c === '"' || c === "'") quote = c;
+    const c = s[j] ?? '';
+    const q = quoteStep(quote, c);
+    if (quote || q) quote = q;
     else depth += c === open ? 1 : c === close ? -1 : 0;
   }
   return j;
+}
+
+/** Inside quotes brackets do not count. @param {string} quote the open quote or '' @param {string} c */
+function quoteStep(quote, c) {
+  if (quote) return c === quote ? '' : quote;
+  return c === '"' || c === "'" ? c : '';
 }
 
 /** Top-level rules only: @media blocks hold layout, not the colour tokens. @param {string} css */
@@ -79,9 +85,9 @@ function splitTop(s, sep) {
     quote = '',
     start = 0;
   for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (quote) quote = c === quote ? '' : quote;
-    else if (c === '"' || c === "'") quote = c;
+    const c = s[i] ?? '';
+    const q = quoteStep(quote, c);
+    if (quote || q) quote = q;
     else if (c === '(' || c === '[') depth++;
     else if (c === ')' || c === ']') depth--;
     else if (c === sep && !depth) {
@@ -100,6 +106,17 @@ const rootAttributes = state => ({
 });
 
 /**
+ * @param {RegExpExecArray} attr @param {Parameters<typeof rootAttributes>[0]} state
+ */
+function attributeSelector(attr, state) {
+  const attrs = rootAttributes(state);
+  const value = attr[2] ?? attr[3] ?? attr[4];
+  const name = attr[1] ?? '';
+  const hit = name in attrs && (value === undefined || attrs[name] === value);
+  return hit ? { length: attr[0].length, spec: 1000 } : null;
+}
+
+/**
  * The first simple selector of `rest`: its length and specificity, or null when it does not match <html>.
  * @param {string} rest @param {{ theme: string, dark: boolean }} state @returns {{ length: number, spec: number } | null}
  */
@@ -107,13 +124,7 @@ function simpleSelector(rest, state) {
   const root = /^(:root|html)/.exec(rest);
   if (root) return { length: root[0].length, spec: root[1] === 'html' ? 1 : 1000 };
   const attr = /^\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([\w-]+)))?\]/.exec(rest);
-  if (attr) {
-    const attrs = rootAttributes(state);
-    const value = attr[2] ?? attr[3] ?? attr[4];
-    const name = attr[1] ?? '';
-    const hit = name in attrs && (value === undefined || attrs[name] === value);
-    return hit ? { length: attr[0].length, spec: 1000 } : null;
-  }
+  if (attr) return attributeSelector(attr, state);
   const fn = /^:(is|where|not)\(/.exec(rest);
   if (!fn) return null;
   const end = closing(rest, fn[0].length, '(', ')');
@@ -141,6 +152,25 @@ function matchRoot(sel, state) {
   return spec;
 }
 
+/**
+ * The later declaration wins at equal specificity, as in the cascade. @returns the new order counter
+ * @param {Map<string, { value: string, spec: number, order: number }>} props
+ * @param {string} body @param {number} spec @param {number} order
+ */
+function declare(props, body, spec, order) {
+  let next = order;
+  for (const decl of splitTop(body, ';')) {
+    const m = /^(--[\w-]+)\s*:\s*([\s\S]+)$/.exec(decl);
+    if (!m) continue;
+    const [, name = '', value = ''] = m;
+    next++;
+    const old = props.get(name);
+    if (!old || spec >= old.spec)
+      props.set(name, { value: value.replace(/!important\s*$/, '').trim(), spec, order: next });
+  }
+  return next;
+}
+
 /** The custom properties on <html> in one state. @param {{ theme: string, dark: boolean }} state */
 function properties(state) {
   /** @type {Map<string, { value: string, spec: number, order: number }>} */
@@ -152,16 +182,7 @@ function properties(state) {
         .map(s => matchRoot(s, state))
         .filter(x => x !== null);
       if (!specs.length) continue;
-      const spec = Math.max(...specs);
-      for (const decl of splitTop(r.body, ';')) {
-        const m = /^(--[\w-]+)\s*:\s*([\s\S]+)$/.exec(decl);
-        if (!m) continue;
-        const [, name = '', value = ''] = m;
-        order++;
-        const old = props.get(name);
-        if (!old || spec >= old.spec)
-          props.set(name, { value: value.replace(/!important\s*$/, '').trim(), spec, order });
-      }
+      order = declare(props, r.body, Math.max(...specs), order);
     }
   return new Map([...props].map(([k, v]) => [k, v.value]));
 }
@@ -185,12 +206,7 @@ function color(v) {
   if (s === 'white') return { r: 255, g: 255, b: 255, a: 1 };
   if (s === 'black') return { r: 0, g: 0, b: 0, a: 1 };
   let m = /^#([0-9a-f]{3,8})$/.exec(s);
-  if (m) {
-    const hex = m[1] ?? '';
-    const h = hex.length <= 4 ? [...hex].map(c => c + c).join('') : hex;
-    const n = (/** @type {number} */ i) => parseInt(h.slice(i, i + 2), 16);
-    return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
-  }
+  if (m) return hexColor(m[1] ?? '');
   m = /^rgba?\(([^)]*)\)$/.exec(s);
   if (m) {
     const [r = 0, g = 0, b = 0, a = 1] = (m[1] ?? '')
@@ -200,17 +216,27 @@ function color(v) {
     return { r, g, b, a };
   }
   m = /^color-mix\(\s*in srgb\s*,([\s\S]*)\)$/.exec(s);
-  if (m) {
-    const [x, y] = splitTop(m[1] ?? '', ',').map(p => {
-      const pm = /^([\s\S]*?)\s+([\d.]+)%$/.exec(p);
-      return { c: color(pm?.[1] ?? p), p: pm ? Number(pm[2]) / 100 : null };
-    });
-    if (!x || !y) throw new Error(`color-mix() needs two colours: ${v}`);
-    const px = x.p ?? (y.p === null ? 0.5 : 1 - y.p);
-    const mix = (/** @type {'r'|'g'|'b'|'a'} */ k) => x.c[k] * px + y.c[k] * (1 - px);
-    return { r: mix('r'), g: mix('g'), b: mix('b'), a: mix('a') };
-  }
+  if (m) return mixedColor(m[1] ?? '', v);
   throw new Error(`colour not understood: ${v}`);
+}
+
+/** @param {string} hex */
+function hexColor(hex) {
+  const h = hex.length <= 4 ? [...hex].map(c => c + c).join('') : hex;
+  const n = (/** @type {number} */ i) => parseInt(h.slice(i, i + 2), 16);
+  return { r: n(0), g: n(2), b: n(4), a: h.length === 8 ? n(6) / 255 : 1 };
+}
+
+/** @param {string} args @param {string} v @returns {{ r: number, g: number, b: number, a: number }} */
+function mixedColor(args, v) {
+  const [x, y] = splitTop(args, ',').map(p => {
+    const pm = /^([\s\S]*?)\s+([\d.]+)%$/.exec(p);
+    return { c: color(pm?.[1] ?? p), p: pm ? Number(pm[2]) / 100 : null };
+  });
+  if (!x || !y) throw new Error(`color-mix() needs two colours: ${v}`);
+  const px = x.p ?? (y.p === null ? 0.5 : 1 - y.p);
+  const mix = (/** @type {'r'|'g'|'b'|'a'} */ k) => x.c[k] * px + y.c[k] * (1 - px);
+  return { r: mix('r'), g: mix('g'), b: mix('b'), a: mix('a') };
 }
 
 /** @param {Rgba} fg @param {Rgba} bg @returns {Rgba} */

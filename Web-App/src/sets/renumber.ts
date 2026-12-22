@@ -1,7 +1,7 @@
 /** Moving holdings from a Brickset number to Rebrickable's (src/sets/setNumbers.ts): per set
  * one transaction, quantities merge, the old number stays as alias. Used by the follow-up of a
  * capture and by the one-time repair of existing data. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { inSystemContext } from '../infra/accountContext';
 import { rebrickableSetImage } from '../images';
 import { log } from '../infra/log';
@@ -21,7 +21,7 @@ interface RenumberOptions {
 /** The wanted list sits above the sets: it registers its part of a renumbering (startup/wiring.ts),
  * which then runs over the renumbering's own connection, as the catalog sync listens to the images. */
 export type AccountRenumberer = (
-  db: Db,
+  db: Database,
   uid: number,
   from: string,
   to: string,
@@ -32,6 +32,34 @@ const above = (sk: SetsContext) =>
 
 export function atAccountRenumbered(sk: SetsContext, fn: AccountRenumberer): void {
   above(sk).wanted = fn;
+}
+
+type Tx = Parameters<Parameters<SetsContext['transact']>[0]>[0];
+
+/** Every owner moves its own rows; the set row goes once nothing points at it. */
+async function renumberAccount(
+  t: Tx,
+  uid: number,
+  move: { from: string; to: string; via: Resolution['via'] },
+  o: { wanted: AccountRenumberer; rework: boolean },
+): Promise<void> {
+  const { from, to } = move;
+  const n = await t.inventory.renumberHoldings(uid, from, to);
+  await repo.renumberInstructions(t.db, uid, from, to);
+  const w = await o.wanted(t.db, uid, from, to);
+  const a = await t.priceAlerts.renumberAlerts(uid, from, to);
+  await t.inventory.dropRenumberedSet(uid, from);
+  log.info(
+    `[set-number] account ${uid}: ${from} renumbered to ${to} (${move.via}; sets ${n.sets}, merged ${n.merged_sets}, ` +
+      `acquisitions ${n.acquisitions}, merged ${n.merged_acquisitions}, wanted ${w.moved}, alerts ${a.moved}` +
+      `${w.kept || a.kept ? `; kept under ${from}: wanted ${w.kept}, alerts ${a.kept}` : ''})`,
+  );
+  if (o.rework && (n.sets || n.merged_sets))
+    await t.jobQueue.enqueueOwn(
+      'rework',
+      { set_number: to, user_id: uid, kind: 'ergaenzen' },
+      { userId: uid, key: `rework:${uid}:${to}`, maxAttempts: 5 },
+    );
 }
 
 /** In one transaction; nothing is deleted that is not merged into the target first. Every owner moves
@@ -51,22 +79,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
     await t.catalog.rememberCatalogPlaceholder(to, rebrickableSetImage(to));
     const done: number[] = [];
     for (const uid of accounts) {
-      const n = await t.inventory.renumberHoldings(uid, from, to);
-      await repo.renumberInstructions(t.db, uid, from, to);
-      const w = await wanted(t.db, uid, from, to);
-      const a = await t.priceAlerts.renumberAlerts(uid, from, to);
-      await t.inventory.dropRenumberedSet(uid, from);
-      log.info(
-        `[set-number] account ${uid}: ${from} renumbered to ${to} (${r.via}; sets ${n.sets}, merged ${n.merged_sets}, ` +
-          `acquisitions ${n.acquisitions}, merged ${n.merged_acquisitions}, wanted ${w.moved}, alerts ${a.moved}` +
-          `${w.kept || a.kept ? `; kept under ${from}: wanted ${w.kept}, alerts ${a.kept}` : ''})`,
-      );
-      if (o.rework && (n.sets || n.merged_sets))
-        await t.jobQueue.enqueueOwn(
-          'rework',
-          { set_number: to, user_id: uid, kind: 'ergaenzen' },
-          { userId: uid, key: `rework:${uid}:${to}`, maxAttempts: 5 },
-        );
+      await renumberAccount(t, uid, { from, to, via: r.via }, { wanted, rework: o.rework });
       done.push(uid);
     }
     await t.finances.renumberPriceCaches(from, to);
@@ -93,6 +106,26 @@ export async function settleCapturedNumber(sk: SetsContext, raw: string, account
 
 const REPAIR_STATE = 'set_number_repair';
 
+async function repairNumber(sk: SetsContext, sn: string): Promise<'paused' | 'renumbered' | 'kept'> {
+  let quotaUsedUp = false;
+  const brickset = async () => {
+    quotaUsedUp = !(await sk.externalSources.quotaFree('brickset')).allowed;
+    return quotaUsedUp ? null : sk.externalSources.sources.brickset.setDetails(sn);
+  };
+  const r = await rebrickableNumber(sk, sn, brickset);
+  if (r.disrupted || quotaUsedUp) {
+    log.info(
+      `[set-number] repair paused at ${sn}: ${quotaUsedUp ? 'Brickset daily quota used up' : 'Rebrickable did not answer'}`,
+    );
+    return 'paused';
+  }
+  if (r.ambiguous) log.warn(`[set-number] repair skipped ${sn}: ambiguous at Rebrickable`);
+  if (r.set_number === sn) return 'kept';
+  const accounts = await renumberSet(sk, r, { rework: true });
+  log.info(`[set-number] ${sn} → ${r.set_number} for ${accounts.length} account(s); ${sn} stays findable`);
+  return 'renumbered';
+}
+
 /** One-time and idempotent: numbers already settled have an alias and are no longer held. Stops at the
  * Brickset quota or when Rebrickable is disrupted, and is marked done only after a complete pass. */
 export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: number; complete: boolean }> {
@@ -105,24 +138,12 @@ export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: n
     let renumbered = 0;
     let complete = true;
     for (const sn of await repo.unlistedNumbers(sk.db, sk.readContract)) {
-      let quotaUsedUp = false;
-      const brickset = async () => {
-        quotaUsedUp = !(await sk.externalSources.quotaFree('brickset')).allowed;
-        return quotaUsedUp ? null : sk.externalSources.sources.brickset.setDetails(sn);
-      };
-      const r = await rebrickableNumber(sk, sn, brickset);
-      if (r.disrupted || quotaUsedUp) {
+      const step = await repairNumber(sk, sn);
+      if (step === 'paused') {
         complete = false;
-        log.info(
-          `[set-number] repair paused at ${sn}: ${quotaUsedUp ? 'Brickset daily quota used up' : 'Rebrickable did not answer'}`,
-        );
         break;
       }
-      if (r.ambiguous) log.warn(`[set-number] repair skipped ${sn}: ambiguous at Rebrickable`);
-      if (r.set_number === sn) continue;
-      const accounts = await renumberSet(sk, r, { rework: true });
-      log.info(`[set-number] ${sn} → ${r.set_number} for ${accounts.length} account(s); ${sn} stays findable`);
-      renumbered++;
+      if (step === 'renumbered') renumbered++;
     }
     if (complete) await sk.jobState.setState(REPAIR_STATE, 'done');
     return { renumbered, complete };

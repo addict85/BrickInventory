@@ -3,7 +3,7 @@
  * starts with the name.
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle or dist rebuilt):
- *   A  delUser again with tRaw('users.delete.title') and the button
+ *   A  delUser again with tText('users.delete.title') and the button
  *      confirm.btn.account_delete → red: “delete dialog names the account”
  *   B  .user-tbl rules removed in mobile.css → red: “user card starts
  *      with the name”

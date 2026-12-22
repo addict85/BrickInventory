@@ -120,6 +120,22 @@ function copyAssets(dir, out) {
 // branch would otherwise stay in dist/ and run along. Only what the inversion
 // of copyAssets() identifies as sourceless is deleted.
 /**
+ * A built file or copied asset whose source is gone.
+ * @param {string} out @param {string} abs
+ */
+function orphaned(out, abs) {
+  const ext = path.extname(abs);
+  const compiled = ext === '.js';
+  if (!compiled && !ASSET_EXT.includes(ext)) return false;
+  // Inversion of copyAssets(): dst = out + (abs - ROOT)
+  const source = path.join(ROOT, path.relative(out, abs));
+  // A module moved into a folder of the same name would otherwise be shadowed by its old .js:
+  // require('./x') prefers x.js over x/index.js.
+  const sources = compiled ? [source.slice(0, -3) + '.ts', source] : [source];
+  return !sources.some(f => fs.existsSync(f));
+}
+
+/**
  * Remove orphaned copies.
  * @param {string} out root of the build target
  * @returns {string[]} the removed paths, relative to ROOT
@@ -136,18 +152,9 @@ function removeOrphaned(out) {
         goBy(abs);
         continue;
       }
-      const ext = path.extname(entry.name);
-      const compiled = ext === '.js';
-      if (!compiled && !ASSET_EXT.includes(ext)) continue;
-      // Inversion of copyAssets(): dst = out + (abs - ROOT)
-      const source = path.join(ROOT, path.relative(out, abs));
-      // A module moved into a folder of the same name would otherwise be shadowed by its old .js:
-      // require('./x') prefers x.js over x/index.js.
-      const sources = compiled ? [source.slice(0, -3) + '.ts', source] : [source];
-      if (!sources.some(f => fs.existsSync(f))) {
-        fs.unlinkSync(abs);
-        route.push(path.relative(out, abs));
-      }
+      if (!orphaned(out, abs)) continue;
+      fs.unlinkSync(abs);
+      route.push(path.relative(out, abs));
     }
   }
   for (const dir of SRC_DIRS) goBy(path.join(out, dir));

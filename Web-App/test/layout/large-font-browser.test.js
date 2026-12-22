@@ -53,7 +53,7 @@ const MEASUREMENT = `(() => {
   }
   const tops = [...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => Math.round(t.getBoundingClientRect().top));
   if (new Set(tops).size > 1) findings.push('Leiste: zweizeilig');
-  const button = document.querySelector('#tab-gallery .capture-bar .btn.bp');
+  const button = document.querySelector('#tab-gallery .capture-bar .btn.btn-primary');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   if (button && parseFloat(getComputedStyle(button).fontSize) < rem * 0.8) findings.push('Knopfschrift ' + getComputedStyle(button).fontSize + ' bei ' + rem + ' px Grundschrift');
   const columns = getComputedStyle(document.querySelector('#gallery .sgrid')).gridTemplateColumns.split(' ').length;

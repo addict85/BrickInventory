@@ -2,11 +2,10 @@
  * source, the browser never tells a CDN who looks, and each image is fetched once for all. */
 import { log } from '../../infra/log';
 import path from 'node:path';
-import { WEB_DIR, SET_IMAGES_DIR, IMG_PROXY_CACHE_DIR, dirReady } from '../../infra/appPaths';
+import { WEB_DIR, IMG_PROXY_CACHE_DIR, dirReady } from '../../infra/appPaths';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
-import type { AccountServices } from '../../account';
 import { imageBudgetKey, imageUser } from './imageUser';
 import { textBefore, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
@@ -20,16 +19,11 @@ import type { Readable } from 'node:stream';
 import { FetchError, type FetchStream } from '../../infra/fetch';
 import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../externalSources';
 import zlib from 'node:zlib';
-import { setImageComplete } from '../setImages';
-import { urlOrNull } from '../../infra/validate';
-import type { ImageMissesServices, ImagesServices } from '../area';
+import { fromSetImages, setImageFromCache, setImagePlan } from './setImageSource';
+import type { ImageServices } from './setImageSource';
+export { setNumberFromImageAddress } from './setImageSource';
+export type { ImageServices } from './setImageSource';
 
-/** What the proxy needs from the application: catalog (cache, preview, reservation) and account (login, tick). */
-export interface ImageServices {
-  images: ImagesServices;
-  imageMisses: ImageMissesServices;
-  account: AccountServices;
-}
 /** 20 MB, because large set images would otherwise never land in memory completely. */
 const PROXY_CACHE_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -52,6 +46,16 @@ async function sendPlaceholder(res: Response) {
   // The server asks the CDN again only after days (imageMisses.ts); a day here spares the scroll the round trip.
   res.setHeader('Cache-Control', 'private, max-age=86400');
   return res.status(200).end(placeholder);
+}
+
+async function cdnUnreachable(e: unknown, res: Response, spare: () => Promise<boolean>): Promise<void> {
+  const time = e instanceof FetchError && e.reason === 'time_limit';
+  if (time) imgProxyFailures.timeout++;
+  else imgProxyFailures.error++;
+  imgProxyFailures.lastError = errorMessage(e);
+  log.error(`[img-proxy] ${time ? 'timeout after 25 s' : 'connection error'}: ${errorMessage(e)}`);
+  if (await spare()) return;
+  if (!res.headersSent) res.status(time ? 504 : 502).end();
 }
 
 /** First with referer, then without; a 404 is remembered. `spare` answers instead of
@@ -82,13 +86,7 @@ async function fromCdn(
       r = await openCdn(HEADER_SETS[1]);
     }
   } catch (e) {
-    const time = e instanceof FetchError && e.reason === 'time_limit';
-    if (time) imgProxyFailures.timeout++;
-    else imgProxyFailures.error++;
-    imgProxyFailures.lastError = errorMessage(e);
-    log.error(`[img-proxy] ${time ? 'timeout after 25 s' : 'connection error'}: ${errorMessage(e)}`);
-    if (await spare()) return null;
-    if (!res.headersSent) res.status(time ? 504 : 502).end();
+    await cdnUnreachable(e, res, spare);
     return null;
   }
   if (r.status === 200) return r;
@@ -109,17 +107,6 @@ function noteCdnRefusal(d: ImageServices, status: number, url: string, cacheKey:
   const message = `[img-proxy] CDN answered ${status} (also without Referer): ${url}`;
   if (status === 404) log.info(message);
   else log.error(message);
-}
-
-/** What the proxy has completely becomes the set image: a second fetch from the CDN
- * failed where the first worked. The preview is created by the job image_demand. */
-async function storeAsSetImage(d: ImageServices, cacheFile: string, setNumber: string): Promise<void> {
-  const target = path.join(SET_IMAGES_DIR, `${setNumber.replace(/[^a-z0-9-]/gi, '_')}.jpg`);
-  const part = `${target}.${process.pid}-${randomUUID()}.teil`;
-  await fs.promises.mkdir(SET_IMAGES_DIR, { recursive: true });
-  await fs.promises.copyFile(cacheFile, part);
-  await fs.promises.rename(part, target);
-  d.images.rememberCacheGrowth((await fs.promises.stat(target)).size);
 }
 
 /** The decompressed stream goes into the cache on the side — first into .tmp, then atomically. */
@@ -228,70 +215,21 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
   return body;
 }
 
-const readable = (file: string) =>
-  fs.promises.access(file).then(
-    () => true,
-    () => false,
-  );
-
-/** @returns true if image or preview are still missing under images/sets */
-async function setImageMissing(d: ImageServices, setNumber: string, source: string): Promise<boolean> {
-  if (!(await setImageComplete(setNumber))) return true;
-  // If both are already there, often only the entry is missing: afterwards the UI no longer
-  // asks here. Without waiting — a write error must not hold up delivery.
-  void d.images.reportSetImageLoaded(setNumber, source).then(ok => {
-    if (!ok) countProxyError('img-proxy:set-image-local', new Error('storing the set image failed'));
-  });
-  return false;
-}
-
-/** Only what the proxy has as an image (cache or throttled fetch) is reserved,
- * and once per set within a period (imageOnceReserve): otherwise an account with
- * invented set numbers would fill the image job's notes. */
-function reserveOnce(d: ImageServices, url: string, setNumber: string): void {
-  d.images.imageOnceReserve(url, setNumber);
-}
-
-function fromSetImages(
-  d: ImageServices,
-  req: Request,
-  res: Response,
-  setNumber: string,
-  wantThumb: boolean,
-): Promise<boolean> {
-  const master = path.join(SET_IMAGES_DIR, setNumber.replace(/[^a-z0-9-]/gi, '_'));
-  return deliverFromCache(d.images, {
-    res,
-    req,
-    cacheFile: `${master}.jpg`,
-    thumbFile: `${master}_thumb.jpg`,
-    wantThumb,
-    createMay: false,
-    note: () => {},
-    streamFileToResponse,
-  });
-}
-
-/** From the proxy's cache to images/sets, then reserve; without a cache file nothing. */
-async function setImageFromCache(d: ImageServices, url: string, setNumber: string, cacheFile: string): Promise<void> {
-  try {
-    await storeAsSetImage(d, cacheFile, setNumber);
-  } catch (e) {
-    return withoutMissingFile('img-proxy:set-image')(e);
+/** A slot in the CDN queue and the account's fetch budget; false once the response is settled. */
+async function cdnTurn(d: ImageServices, res: Response, proxyUserId: number, spare: () => Promise<boolean>) {
+  const release = await queueForCdnFetch(proxyUserId);
+  if (!release) {
+    if (!res.closed && !(await spare())) retryLater(res, 503, CDN_RETRY_SEC);
+    return false;
   }
-  reserveOnce(d, url, setNumber);
-}
-
-/** Set images and previews go to images/sets for all accounts without a cap, so only sets in the
- * account's scope are stored, or invented numbers would fill the disk. With only the preview left the
- * proxy fetches the original again, since the CDN rejects the image job's identifier. */
-async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFile: string) {
-  const setNumber = setNumberFromImageAddress(String(url || ''));
-  const setMissing = setNumber ? await setImageMissing(d, setNumber, url) : false;
-  const store = setMissing && !!setNumber && (await d.images.setNumberInScope(uid, setNumber));
-  const originalMissing = store && !(await readable(cacheFile));
-  if (store && setNumber && !originalMissing) await setImageFromCache(d, url, setNumber, cacheFile);
-  return { setNumber, setMissing, store, originalMissing };
+  whenClosed(res, release);
+  // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
+  if (res.closed) return false;
+  // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
+  const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
+  if (tick.count <= d.images.imageLimits().fetchesPerMinute) return true;
+  if (!(await spare())) retryLater(res, 429, tick.waitSec);
+  return false;
 }
 
 export async function passThroughImage(d: ImageServices, req: Request, res: Response) {
@@ -336,23 +274,8 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (!originalMissing && (await fromCache())) return;
 
   // The flag (one hour) spares the CDN the question on every page view.
-  if (d.imageMisses.isKnownMissing(cacheKey) && (await spare())) return;
-  if (d.imageMisses.isKnownMissing(cacheKey)) return sendPlaceholder(res);
-
-  const release = await queueForCdnFetch(proxyUserId);
-  if (!release) {
-    if (res.closed || (await spare())) return;
-    return retryLater(res, 503, CDN_RETRY_SEC);
-  }
-  whenClosed(res, release);
-  // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
-  if (res.closed) return;
-  // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
-  const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
-  if (tick.count > d.images.imageLimits().fetchesPerMinute) {
-    if (await spare()) return;
-    return retryLater(res, 429, tick.waitSec);
-  }
+  if (d.imageMisses.isKnownMissing(cacheKey)) return (await spare()) ? undefined : sendPlaceholder(res);
+  if (!(await cdnTurn(d, res, proxyUserId, spare))) return;
 
   const r = await fromCdn(d, url, cacheKey, res, spare);
   if (!r) return;
@@ -441,16 +364,4 @@ function forward(
   });
 
   body.pipe(res);
-}
-
-/** The image is stored under this number for all accounts; that is why only
- * the whole path without the query part counts, otherwise `…/parts/x.png?/media/sets/10294-1.jpg`
- * would store a foreign image as a set. */
-export function setNumberFromImageAddress(address: string): string | null {
-  const u = urlOrNull(address);
-  if (u?.protocol !== 'https:' || u.hostname !== 'cdn.rebrickable.com' || u.search || u.hash) return null;
-  // Only the main image: under /media/sets/<set>/<n>.jpg there are additional images; the first one requested
-  // would otherwise become the set image for all accounts.
-  const m = /^\/media\/sets\/([A-Za-z0-9-]{1,40})\.jpg$/.exec(u.pathname);
-  return m?.[1] ?? null;
 }

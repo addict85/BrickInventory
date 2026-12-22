@@ -1,9 +1,9 @@
 // Its own part (main.js): the page's markup first, so the fields exist when this module runs.
 import './markup.js';
 import { genuine, registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { fieldError, responseError } from '../../generic/form.js';
 import { html, joinHtml } from '../../core/escaping.js';
@@ -28,9 +28,9 @@ export async function loadHousehold() {
  * @param {import('../../../../frontend-types/contract').HouseholdStatusResponse} d
  */
 function renderHousehold(d) {
-  const stateEl = G('household-state');
-  const inviteEl = G('household-invite-box');
-  const redeemEl = G('household-redeem-box');
+  const stateEl = byId('household-state');
+  const inviteEl = byId('household-invite-box');
+  const redeemEl = byId('household-redeem-box');
   if (!stateEl) return;
 
   // A grid with rows as display:contents: names and buttons share two columns; the icon marks accounts.
@@ -49,19 +49,19 @@ function renderHousehold(d) {
   const parent = d.parents || (d.linked_to ? [d.linked_to] : []);
   if (parent.length) {
     parts.push(
-      html`<div>${tRaw('household.state_parents', { n: parent.length })}${list(
+      html`<div>${tText('household.state_parents', { n: parent.length })}${list(
         parent,
         a =>
-          html`<button class="btn bs btn-sm" data-click="unlinkFromParent"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_self')}</button>`,
+          html`<button class="btn btn-secondary btn-sm" data-click="unlinkFromParent"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_self')}</button>`,
       )}</div>`,
     );
   }
   if (d.sub_accounts?.length) {
     parts.push(
-      html`${parent.length ? html`<div class="space-top-06">` : html`<div>`}${tRaw('household.state_main', { n: d.sub_accounts.length })}${list(
+      html`${parent.length ? html`<div class="space-top-06">` : html`<div>`}${tText('household.state_main', { n: d.sub_accounts.length })}${list(
         d.sub_accounts,
         a =>
-          html`<button class="btn bs btn-sm" data-click="unlinkHousehold"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_sub')}</button>`,
+          html`<button class="btn btn-secondary btn-sm" data-click="unlinkHousehold"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_sub')}</button>`,
       )}</div>`,
     );
   }
@@ -70,10 +70,10 @@ function renderHousehold(d) {
   }
   if (d.former_links?.length) {
     parts.push(html`<div class="info-note" role="note">
-      ${tRaw('household.former_intro')}${list(
+      ${tText('household.former_intro')}${list(
         d.former_links,
         a => html`<span class="text-mut">${a.via ? t('household.former_via', { via: a.via }) : ''}</span>
-              <button class="btn bs btn-sm" data-click="dismissFormerLink" data-arg="${a.id}">${t('household.former_dismiss')}</button>`,
+              <button class="btn btn-secondary btn-sm" data-click="dismissFormerLink" data-arg="${a.id}">${t('household.former_dismiss')}</button>`,
       )}
     </div>`);
   }
@@ -90,22 +90,22 @@ async function createHouseholdInvite() {
     showError(d);
     return;
   }
-  const out = G('household-invite-out');
-  G('household-invite-code').value = d.code ?? '';
+  const out = byId('household-invite-out');
+  byId('household-invite-code').value = d.code ?? '';
   if (out) out.hidden = false;
-  toast(tRaw('household.invite_created'), 'success');
+  toast(tText('household.invite_created'), 'success');
 }
 
 async function copyHouseholdInvite() {
-  const el = G('household-invite-code');
+  const el = byId('household-invite-code');
   if (!el?.value) return;
   // The clipboard can fail (no HTTPS, permission denied): then select instead of failing silently.
   try {
     await navigator.clipboard.writeText(el.value);
-    toast(tRaw('household.invite_copied'), 'success');
+    toast(tText('household.invite_copied'), 'success');
   } catch (_) {
     el.select();
-    toast(tRaw('household.invite_copy_manual'), 'info');
+    toast(tText('household.invite_copy_manual'), 'info');
   }
 }
 
@@ -119,15 +119,15 @@ const INVITE_FIELDS = {
 };
 
 async function redeemHouseholdInvite() {
-  const code = (G('household-redeem-code')?.value || '').trim();
+  const code = (byId('household-redeem-code')?.value || '').trim();
   if (!code) {
-    fieldError('household-redeem-code', tRaw('household.redeem_empty'));
+    fieldError('household-redeem-code', tText('household.redeem_empty'));
     return;
   }
   // Resolve the code first: whoever agrees should know whom they are giving access.
   const p = await api('POST', '/v2/settings/household/redeem/check', { code });
   if (!p.success) {
-    responseError(p, INVITE_FIELDS, tRaw('settings.error'));
+    responseError(p, INVITE_FIELDS, tText('settings.error'));
     return;
   }
   const name = p.inviter.username;
@@ -138,20 +138,20 @@ async function redeemHouseholdInvite() {
     'password',
     'factor_code',
     {
-      title: tRaw('household.redeem_question', { name }),
-      text: tRaw('household.redeem_confirm_text', { name }),
-      confirm: tRaw('household.redeem_submit'),
+      title: tText('household.redeem_question', { name }),
+      text: tText('household.redeem_confirm_text', { name }),
+      confirm: tText('household.redeem_submit'),
     },
   );
   if (!d) return;
   if (!d.success) {
-    responseError(d, INVITE_FIELDS, tRaw('settings.error'));
+    responseError(d, INVITE_FIELDS, tText('settings.error'));
     return;
   }
-  G('household-redeem-code').value = '';
-  // tRaw + raw name: the toast sets text, so esc() would show "Brickfan &amp; Co".
+  byId('household-redeem-code').value = '';
+  // tText + raw name: the toast sets text, so esc() would show "Brickfan &amp; Co".
   const linked = /** @type {{ linked_to?: { username?: string } }} */ (d).linked_to;
-  toast(tRaw('household.redeem_ok', { name: linked?.username || '' }), 'success');
+  toast(tText('household.redeem_ok', { name: linked?.username || '' }), 'success');
   loadHousehold();
 }
 
@@ -162,10 +162,10 @@ async function redeemHouseholdInvite() {
 async function unlinkFromParent(mainUserId, name) {
   if (
     !(await confirmDelete(
-      tRaw('household.unlink_confirm_title', { name }),
-      tRaw('household.unlink_confirm_text_parent', { name }),
+      tText('household.unlink_confirm_title', { name }),
+      tText('household.unlink_confirm_text_parent', { name }),
       'link',
-      { button: 'confirm.btn.link_unlink', kind: 'bp' },
+      { button: 'confirm.btn.link_unlink', kind: 'btn-primary' },
     ))
   )
     return;
@@ -174,7 +174,7 @@ async function unlinkFromParent(mainUserId, name) {
     showError(d);
     return;
   }
-  toast(tRaw('household.unlink_ok'), 'success');
+  toast(tText('household.unlink_ok'), 'success');
   loadHousehold();
 }
 
@@ -197,10 +197,10 @@ async function dismissFormerLink(subUserId) {
 async function unlinkHousehold(subUserId, name) {
   if (
     !(await confirmDelete(
-      tRaw('household.unlink_confirm_title', { name }),
-      tRaw('household.unlink_confirm_text', { name }),
+      tText('household.unlink_confirm_title', { name }),
+      tText('household.unlink_confirm_text', { name }),
       'link',
-      { button: 'confirm.btn.link_unlink', kind: 'bp' },
+      { button: 'confirm.btn.link_unlink', kind: 'btn-primary' },
     ))
   )
     return;
@@ -213,7 +213,7 @@ async function unlinkHousehold(subUserId, name) {
     showError(d);
     return;
   }
-  toast(tRaw('household.unlink_ok'), 'success');
+  toast(tText('household.unlink_ok'), 'success');
   loadHousehold();
 }
 

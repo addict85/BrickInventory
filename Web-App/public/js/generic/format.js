@@ -1,4 +1,4 @@
-import { LANG, languageLocale, locale, tRaw } from '../../i18n.js';
+import { LANG, languageLocale, locale, tText } from '../../i18n.js';
 import { accountCurrency } from '../core/state.js';
 
 // Numbers, amounts and dates in the notation of the UI language, one version for all views.
@@ -174,8 +174,8 @@ function whenText(d) {
   const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
   const time = fmtDate(d, 'time');
   if (days === 0) return time;
-  if (days === 1) return tRaw('time.morgen', { time });
-  if (days === -1) return tRaw('time.yesterday', { time });
+  if (days === 1) return tText('time.morgen', { time });
+  if (days === -1) return tText('time.yesterday', { time });
   return fmtDate(d, 'datetime');
 }
 
@@ -225,5 +225,5 @@ export function todayIso() {
  * @param {number} n
  */
 export function counted(key, n) {
-  return tRaw(key, { n, shown: n.toLocaleString(locale()) });
+  return tText(key, { n, shown: n.toLocaleString(locale()) });
 }

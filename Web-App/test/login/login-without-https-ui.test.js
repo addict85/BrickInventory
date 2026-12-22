@@ -6,9 +6,9 @@
  *   A  auth.without_https again with COOKIE_SECURE=0 → red: “without HTTPS: up front …” (operator hint
  *      up front)
  *   B  operatorNote() without <details> (admin text inline) → red: “without HTTPS: an administrator …”
- *   C  login() again with tRaw('auth.cookie_missing_admin') for everyone → red: “without HTTPS: up
+ *   C  login() again with tText('auth.cookie_missing_admin') for everyone → red: “without HTTPS: up
  *      front …” (COOKIE_SECURE shown to an account that is no administrator); the reverse,
- *      tRaw('auth.cookie_missing') for everyone → red: “without HTTPS: an administrator gets the server
+ *      tText('auth.cookie_missing') for everyone → red: “without HTTPS: an administrator gets the server
  *      setting”
  */
 const test = require('node:test');

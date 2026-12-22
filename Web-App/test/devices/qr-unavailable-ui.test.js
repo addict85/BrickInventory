@@ -7,7 +7,7 @@
  *   A  showPairingAvailability() not called in loadTls() → red “without the address the button …”
  *   B  the admin text passed for everyone → red “a standard account …” (operator variable for every user)
  *   C  `unavailable` read as `!d?.pairing_available` → red “an older server …” (button locked without the field)
- *   D  `tRaw('toast.error') + ': '` back in front of the QR error → red “a refused QR code …”
+ *   D  `tText('toast.error') + ': '` back in front of the QR error → red “a refused QR code …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

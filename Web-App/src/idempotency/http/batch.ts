@@ -47,6 +47,16 @@ function placeholders(key: string, pathname: string): Record<string, string> {
   return out;
 }
 
+/** The version an If-Match names; null without one, undefined for a tag that names none. */
+function precondition(route: NonNullable<ReturnType<typeof routeFor>>, item: Item): string | null | undefined {
+  if (!route.precondition || item.if_match === undefined) return null;
+  return versionOfTag(item.if_match) ?? undefined;
+}
+
+function issueField(first: { path?: PropertyKey[] } | undefined): string {
+  return (first?.path ?? []).join('.').slice(0, 40) || '$';
+}
+
 /** The checked sub-request: on the batch request's prototype, so account, language and headers are the same. */
 function subRequest(req: Request, key: string, item: Item, url: URL): { sub: Request } | { refused: ItemAnswer } {
   const refuse = (code: ErrorCode, vars?: Record<string, string>) => ({ refused: refusal(req, 'invalid', code, vars) });
@@ -57,15 +67,9 @@ function subRequest(req: Request, key: string, item: Item, url: URL): { sub: Req
   const query = route.query ? route.query.safeParse(Object.fromEntries(url.searchParams)) : null;
   if (query && !query.success) return refuse('input_invalid', { field: 'query' });
   const input = route.input?.safeParse(item.body ?? {});
-  if (input && !input.success) {
-    const first = input.error.issues[0];
-    return refuse('input_invalid', { field: (first?.path ?? []).join('.').slice(0, 40) || '$' });
-  }
-  let ifMatch: string | null = null;
-  if (route.precondition && item.if_match !== undefined) {
-    ifMatch = versionOfTag(item.if_match);
-    if (ifMatch === null) return refuse('precondition_invalid');
-  }
+  if (input && !input.success) return refuse('input_invalid', { field: issueField(input.error.issues[0]) });
+  const ifMatch = precondition(route, item);
+  if (ifMatch === undefined) return refuse('precondition_invalid');
   const sub = Object.assign(Object.create(req) as Request, {
     input: input?.data ?? {},
     queryArgs: query?.data ?? {},

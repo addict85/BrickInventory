@@ -99,11 +99,11 @@
 [data-theme="brick"] .btn{border-radius:10px}
 /* Petrol stays the same in dark mode, so the text on it is fixed white instead of --on-primary, which is dark
    there for the lightened brand colour. */
-[data-theme="brick"] .bp{
+[data-theme="brick"] .btn-primary{
   background:var(--brick-petrol);box-shadow:0 2px 0 var(--brick-petrol-dk);color:#fff;
 }
 @media (hover:hover){
-[data-theme="brick"] .bp:hover{background:#3a7080;box-shadow:0 1px 0 var(--brick-petrol-dk)}
+[data-theme="brick"] .btn-primary:hover{background:#3a7080;box-shadow:0 1px 0 var(--brick-petrol-dk)}
 }
 
 /* ── Panels/cards a bit chunkier ────────────────────────────────────────── */
@@ -221,15 +221,15 @@
   outline-offset:0;
 }
 [data-theme="brick"] .lcard .btn{border-radius:10px}
-[data-theme="brick"] .lcard .bp{
+[data-theme="brick"] .lcard .btn-primary{
   background:var(--b600);
   box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);
 }
 @media (hover:hover){
-[data-theme="brick"] .lcard .bp:hover{background:var(--b700)}
+[data-theme="brick"] .lcard .btn-primary:hover{background:var(--b700)}
 }
 /* In dark mode --b600 is light: the text on it is then dark (--on-primary). */
-[data-theme="brick"][data-dark] .lcard .bp{color:var(--on-primary)}
+[data-theme="brick"][data-dark] .lcard .btn-primary{color:var(--on-primary)}
 [data-theme="brick"] .lcard a{color:var(--b600)}
 
 /* Startup screen: progress indicator in the theme's primary colour */

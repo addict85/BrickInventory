@@ -1,5 +1,5 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { JobsReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
@@ -12,7 +12,7 @@ import type { Kinds } from './kinds';
 
 export interface JobsDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   compartments: Compartments;
   settings: SettingsServices;
   /** The registered kinds; shared across all sets of this access. */
@@ -25,7 +25,7 @@ export interface JobsDependencies {
 const QUEUE = 'Job process and enqueuing: jobs of all accounts and those without one';
 const MANAGEMENT = 'Administration: overview of the jobs of all accounts';
 
-export const access = (db: Db, l: JobsReadContract) => ({
+export const access = (db: Database, l: JobsReadContract) => ({
   jobs: {
     addJob: asSystem(db, QUEUE, jobs.addJob),
     addOwnJob: bound(db)(jobs.addOwnJob),

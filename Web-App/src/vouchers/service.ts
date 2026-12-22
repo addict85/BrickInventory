@@ -175,13 +175,18 @@ export async function voucherFromPdf(
   };
   const w = checkValues(raw);
   if (w.ok) return { kind: 'created', row: await createVoucherWithPdf(k, uid, w, pdf), parsed: read };
-  // Three rejections, because the user has to do something different for each.
+  // 422: the request was fine, only the PDF did not give up everything; `gelesen` prefills the fields.
+  throw new DomainError('unprocessable', rejection(reading.single === 'error', typed, read, w.code), undefined, {
+    parsed: readAs(read),
+  });
+}
+
+/** Three rejections, because the user has to do something different for each. */
+function rejection(unreadable: boolean, typed: VoucherChange, read: typeof NOTHING_READ, code: ErrorCode): ErrorCode {
+  if (unreadable) return 'pdf_unreadable';
   const nothingTyped = !typed.number && !typed.pin && !typed.amount;
   const nothingRead = read.number == null && read.amount == null;
-  const code: ErrorCode =
-    reading.single === 'error' ? 'pdf_unreadable' : nothingRead && nothingTyped ? 'no_voucher_in_pdf' : w.code;
-  // 422: the request was fine, only the PDF did not give up everything; `gelesen` prefills the fields.
-  throw new DomainError('unprocessable', code, undefined, { parsed: readAs(read) });
+  return nothingRead && nothingTyped ? 'no_voucher_in_pdf' : code;
 }
 
 interface VoucherChange {

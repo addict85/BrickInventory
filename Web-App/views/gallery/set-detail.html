@@ -1,6 +1,6 @@
 <div class="ovl" id="set-modal" role="dialog" aria-modal="true" aria-labelledby="m-tit">
   <div class="modal">
-    <div class="mhd"><div><h2 class="mtit" id="m-tit">Set</h2><div class="msubtitle" id="m-subtitle"></div></div><button class="btn bs btn-sm" data-click="closeModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="mhd"><div><h2 class="mtit" id="m-tit">Set</h2><div class="msubtitle" id="m-subtitle"></div></div><button class="btn btn-secondary btn-sm" data-click="closeModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- Overview, prices and instructions as three sections that fold away, so the dialog stays readable
          (js/set-detail.js remembers which are open). -->
     <details class="m-section" id="m-sec-overview" data-section="overview" open>
@@ -34,10 +34,10 @@
       <!-- Deleting waits behind "More actions" with the re-import, as in the app: a page that is mostly
            read should not show it as its only action. -->
       <details class="more-menu v-more open-up">
-        <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
+        <summary class="btn btn-secondary" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
         <div class="more-list">
-      <button class="btn bs" type="button" data-click="reimportOpenSetParts"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="detail.reimport_parts">Teile neu importieren</span></button>
-      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
+      <button class="btn btn-secondary" type="button" data-click="reimportOpenSetParts"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="detail.reimport_parts">Teile neu importieren</span></button>
+      <button class="btn btn-danger" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
         </div>
       </details>
     </div>

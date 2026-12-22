@@ -1,7 +1,7 @@
 /** Axes, labels and reference lines shared by every chart: tick division, amounts, wrapped
  * legends. One place, so the price history and the value curve measure alike. */
 import { accountCurrency } from '../core/state.js';
-import { locale, tRaw } from '../../i18n.js';
+import { locale, tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 
 /**
@@ -134,7 +134,7 @@ export function axesAmount(v, step, cur, short = false) {
       new Intl.NumberFormat(locale(), { style: 'currency', currency: cur || accountCurrency || 'EUR' })
         .formatToParts(0)
         .find(p => p.type === 'currency')?.value || cur;
-    return tRaw('chart.thousand', {
+    return tText('chart.thousand', {
       number: new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(v / 1000),
       cur: char,
     });

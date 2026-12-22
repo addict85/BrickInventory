@@ -1,9 +1,9 @@
 // The own account's settings; admin-only settings are in server-admin.js.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { I18N, LANG, applyLang, tRaw } from '../../../i18n.js';
+import { I18N, LANG, applyLang, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml, elementById } from '../../generic/dom.js';
 import { responseError, fieldError, passwordRuleText, toggleSecret } from '../../generic/form.js';
 import { _updateLangSelect, applyTheme, initDefaultCondition, showUsernames } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
@@ -19,41 +19,41 @@ import profileTemplate from '../../../../views/profile/profile.html';
 
 mountView(profileTemplate);
 async function loadProfile() {
-  const dw = G('dark-choice');
+  const dw = byId('dark-choice');
   if (dw && window.__bimDarkValue) dw.value = window.__bimDarkValue();
   loadOwnTheme();
   const d = await api('GET', '/v2/auth/profile');
   const u = d.success ? d.user : null;
   if (!u) return;
-  G('prof-first').value = u.first_name || '';
-  G('prof-last').value = u.last_name || '';
-  G('prof-user').value = u.username || '';
-  G('prof-email').value = u.email || '';
-  G('prof-email').dataset.soFar = u.email || '';
+  byId('prof-first').value = u.first_name || '';
+  byId('prof-last').value = u.last_name || '';
+  byId('prof-user').value = u.username || '';
+  byId('prof-email').value = u.email || '';
+  byId('prof-email').dataset.soFar = u.email || '';
   showEmailState(u);
 }
 
 /** @param {{ email?: string | null, email_verified?: boolean, new_email?: string | null }} u */
 function showEmailState(u) {
   // Without an address there is nothing to confirm — "verified" next to an empty field would contradict itself.
-  const vEl = G('prof-email-verified');
+  const vEl = byId('prof-email-verified');
   if (vEl)
     setHtml(
       vEl,
       !u.email
         ? ''
         : u.email_verified
-          ? html`<span class="email-ok">${tRaw('profile.verified')}</span>`
-          : html`<span class="email-open">${tRaw('profile.not_verified')}</span>`,
+          ? html`<span class="email-ok">${tText('profile.verified')}</span>`
+          : html`<span class="email-open">${tText('profile.not_verified')}</span>`,
     );
   // The new address only takes effect after the confirmation link; until then it only shows here.
-  const hint = G('prof-email-hint');
-  if (hint) hint.textContent = u.new_email ? tRaw('profile.email_pending', { email: u.new_email }) : '';
+  const hint = byId('prof-email-hint');
+  if (hint) hint.textContent = u.new_email ? tText('profile.email_pending', { email: u.new_email }) : '';
 }
 
 /** Account theme choice: own theme or the admin's default. */
 async function loadOwnTheme() {
-  const sel = G('design-choice');
+  const sel = byId('design-choice');
   if (!sel) return;
   const d = await api('GET', '/v2/settings/theme');
   if (!d.success) return;
@@ -62,7 +62,8 @@ async function loadOwnTheme() {
 
 /** @param {import('../../../../frontend-types/contract').AppThemeResponse} d */
 function showThemeChoice(d) {
-  const sel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ (G('design-choice')));
+  const sel = elementById('design-choice', HTMLSelectElement);
+  if (!sel) return;
   const NAMES = {
     classic: 'settings.theme_classic',
     brick: 'settings.theme_brick',
@@ -71,12 +72,12 @@ function showThemeChoice(d) {
     noppe: 'settings.theme_noppe',
     hochglanz: 'settings.theme_hochglanz',
   };
-  const defaultName = tRaw(/** @type {Record<string, string>} */ (NAMES)[d.preset ?? ''] || NAMES.classic);
-  sel.options[0].textContent = tRaw('settings.own_theme_default', { name: defaultName });
+  const defaultName = tText(/** @type {Record<string, string>} */ (NAMES)[d.preset ?? ''] || NAMES.classic);
+  sel.options[0].textContent = tText('settings.own_theme_default', { name: defaultName });
   sel.value = d.own || '';
   // A sentence about the chosen theme: theme names alone don't say what it looks like.
   // Werkbank has no light variant; that is noted here too.
-  const hint = G('design-hint');
+  const hint = byId('design-hint');
   const active = d.own || d.preset || 'classic';
   const DESCRIPTIONS = {
     classic: 'settings.theme_desc.classic',
@@ -87,17 +88,17 @@ function showThemeChoice(d) {
     hochglanz: 'settings.theme_desc.hochglanz',
   };
   const description = /** @type {Record<string, string>} */ (DESCRIPTIONS)[active];
-  if (hint) hint.textContent = description ? tRaw(description) : '';
+  if (hint) hint.textContent = description ? tText(description) : '';
   // For a theme with no light variant, the choice below has no effect; the note shows right where it is made.
   const darkOnly = !!window.__bimOnlyDark?.(active),
-    dw = G('dark-choice'),
-    dh = G('dark-hint');
+    dw = byId('dark-choice'),
+    dh = byId('dark-hint');
   if (dw) dw.disabled = darkOnly;
   if (dh) dh.hidden = !darkOnly;
 }
 
 async function setOwnDesign() {
-  const theme = G('design-choice').value;
+  const theme = byId('design-choice').value;
   const d = await api('POST', '/v2/settings/user/theme', { theme });
   if (!d.success) {
     showError(d);
@@ -106,24 +107,24 @@ async function setOwnDesign() {
   applyTheme(d.theme);
   if (settingsSnapshot) settingsSnapshot.app_theme = d.theme;
   showThemeChoice(d);
-  reportAtField(G('design-choice'));
+  reportAtField(byId('design-choice'));
 }
 
 // Display settings take effect right away: currency and default condition save on selection.
 async function saveCurrency() {
-  const value = G('s-cur').value;
+  const value = byId('s-cur').value;
   // Market prices exist per currency; after a switch they're missing until the price job fetches them. Without
   // this confirmation it looked as if all values had been lost.
   if (
     value !== accountCurrency &&
     !(await confirmDelete(
-      tRaw('account.currency_change_title'),
-      tRaw('account.currency_change_text', { alt: accountCurrency, new: value }),
+      tText('account.currency_change_title'),
+      tText('account.currency_change_text', { alt: accountCurrency, new: value }),
       'finances',
-      { button: 'account.currency_change_button', kind: 'bp' },
+      { button: 'account.currency_change_button', kind: 'btn-primary' },
     ))
   ) {
-    G('s-cur').value = accountCurrency;
+    byId('s-cur').value = accountCurrency;
     return;
   }
   const d = await api('PUT', '/v2/settings', { currency: value });
@@ -136,19 +137,19 @@ async function saveCurrency() {
   emit('householdChanged');
   emit('metricsLoad');
   if (document.getElementById('tab-gallery')?.classList.contains('active')) emit('collectionLoad');
-  reportAtField(G('s-cur'));
-  toast(tRaw('account.currency_saved_market', { w: value }), 'success');
+  reportAtField(byId('s-cur'));
+  toast(tText('account.currency_saved_market', { w: value }), 'success');
 }
 
 async function saveState() {
-  const condVal = G('s-default-condition')?.value || 'N';
+  const condVal = byId('s-default-condition')?.value || 'N';
   const d = await api('POST', '/v2/settings/user/default-condition', { condition: condVal });
   if (!d?.success) {
     showError(d);
     return;
   }
   initDefaultCondition();
-  reportAtField(G('s-default-condition'));
+  reportAtField(byId('s-default-condition'));
 }
 
 /** Refusals that name one field of the profile form. */
@@ -158,16 +159,16 @@ const PROFILE_FIELDS = {
   email_invalid: 'prof-email',
   name_invalid: 'prof-first',
 };
-G('btn-sav-prof').onclick = async () => {
-  const first_name = G('prof-first').value.trim();
-  const last_name = G('prof-last').value.trim();
-  const username = G('prof-user').value.trim();
-  const email = G('prof-email').value.trim();
+byId('btn-sav-prof').onclick = async () => {
+  const first_name = byId('prof-first').value.trim();
+  const last_name = byId('prof-last').value.trim();
+  const username = byId('prof-user').value.trim();
+  const email = byId('prof-email').value.trim();
   if (!username) {
-    fieldError('prof-user', tRaw('profile.username_empty'));
+    fieldError('prof-user', tText('profile.username_empty'));
     return;
   }
-  const btn = G('btn-sav-prof');
+  const btn = byId('btn-sav-prof');
   btn.disabled = true;
   try {
     const d = await withStepUp(
@@ -176,7 +177,7 @@ G('btn-sav-prof').onclick = async () => {
     );
     if (!d) return;
     if (!d.success) {
-      responseError(d, PROFILE_FIELDS, tRaw('profile.save_error'));
+      responseError(d, PROFILE_FIELDS, tText('profile.save_error'));
       return;
     }
     await loadProfile();
@@ -185,34 +186,34 @@ G('btn-sav-prof').onclick = async () => {
       loggedInAccount.username = username;
       showUsernames();
     }
-    if (d.emailChanged && !d.emailSent) toast(tRaw('profile.mail_not_sent'), 'error');
-    else if (d.emailChanged) toast(tRaw('profile.saved_mail'), 'success');
+    if (d.emailChanged && !d.emailSent) toast(tText('profile.mail_not_sent'), 'error');
+    else if (d.emailChanged) toast(tText('profile.saved_mail'), 'success');
     else reportAtField(btn);
   } finally {
     btn.disabled = false;
   }
 };
 
-G('btn-sav-pw').onclick = async () => {
-  const pwN = G('pw-n').value,
-    pwR = G('pw-r').value;
+byId('btn-sav-pw').onclick = async () => {
+  const pwN = byId('pw-n').value,
+    pwR = byId('pw-r').value;
   // All field errors at once: shown one at a time, fixing the length only then revealed the mismatch.
-  const errorN = pwN ? (passwordRuleText(pwN) ?? '') : tRaw('settings.password.fill_all');
-  const errorR = pwN && pwN !== pwR ? tRaw('settings.password.mismatch') : '';
+  const errorN = pwN ? (passwordRuleText(pwN) ?? '') : tText('settings.password.fill_all');
+  const errorR = pwN && pwN !== pwR ? tText('settings.password.mismatch') : '';
   fieldError('pw-n', errorN);
   fieldError('pw-r', errorR);
   if (errorN || errorR) {
-    G(errorN ? 'pw-n' : 'pw-r').focus();
+    byId(errorN ? 'pw-n' : 'pw-r').focus();
     return;
   }
-  const btn = G('btn-sav-pw');
+  const btn = byId('btn-sav-pw');
   btn.disabled = true;
   try {
     const dPw = await withStepUp(
       proof =>
         api('POST', '/v2/auth/change-password', {
           newPassword: pwN,
-          passkeys_revoked: !!G('pw-pk')?.checked,
+          passkeys_revoked: !!byId('pw-pk')?.checked,
           ...proof,
         }),
       'current',
@@ -227,15 +228,15 @@ G('btn-sav-pw').onclick = async () => {
           password_too_long: 'pw-n',
           password_too_common: 'pw-n',
         },
-        tRaw('settings.error'),
+        tText('settings.error'),
       );
       return;
     }
-    G('pw-n').value = G('pw-r').value = '';
+    byId('pw-n').value = byId('pw-r').value = '';
     // A revealed field would show the next password typed here in plain text.
-    for (const id of ['pw-n', 'pw-r']) if (G(id).type !== 'password') toggleSecret(id);
-    if (G('pw-pk')) G('pw-pk').checked = true;
-    toast(tRaw('account.password_changed'), 'success');
+    for (const id of ['pw-n', 'pw-r']) if (byId(id).type !== 'password') toggleSecret(id);
+    if (byId('pw-pk')) byId('pw-pk').checked = true;
+    toast(tText('account.password_changed'), 'success');
   } finally {
     btn.disabled = false;
   }
@@ -244,13 +245,13 @@ G('btn-sav-pw').onclick = async () => {
 /** @param {Record<string, string>} s */
 function applySettings(s) {
   // Only apply when the profile's fields are actually in the DOM
-  if (!G('s-cur')) return;
+  if (!byId('s-cur')) return;
   setAccountCurrency(s.currency || DEFAULT_CURRENCY);
   // Apply language preference from server only if explicitly set
   if (s.language && I18N[s.language] && s.language !== LANG) applyLang(s.language, false);
   _updateLangSelect();
   const _set = (/** @type {string} */ id, /** @type {string} */ v) => {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.value = v;
   };
   _set('s-cur', accountCurrency);
@@ -267,13 +268,13 @@ async function loadSettings() {
   applySettings(d.settings);
 }
 
-G('btn-dall').onclick = async () => {
+byId('btn-dall').onclick = async () => {
   // Everything into the trash at once: a stolen session must not suffice, so the server wants a
   // fresh proof and its dialog is the only question. Only the OWN account (server-side).
   const d = await withStepUp(proof => api('DELETE', '/v2/inventory', proof), 'password', 'code', {
-    title: tRaw('settings.delete_all.title'),
-    text: tRaw('settings.delete_all.text'),
-    confirm: tRaw('confirm.btn.all_delete'),
+    title: tText('settings.delete_all.title'),
+    text: tText('settings.delete_all.text'),
+    confirm: tText('confirm.btn.all_delete'),
   });
   if (!d) return;
   if (!d.success) {
@@ -285,16 +286,16 @@ G('btn-dall').onclick = async () => {
     emit('stockChanged');
     emit('metricsLoad');
   };
-  deletedWithUndo(tRaw('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), d, reload);
+  deletedWithUndo(tText('settings.delete_all.done', { n: d.sets + d.parts + d.minifigs }), d, reload);
   reload();
 };
-G('btn-account-delete').onclick = async () => {
+byId('btn-account-delete').onclick = async () => {
   // Final and without a trash, hence the question; the server then wants the step-up proof.
   const yes = await confirmDelete(
-    tRaw('settings.delete_account.title'),
-    tRaw('settings.delete_account.text'),
+    tText('settings.delete_account.title'),
+    tText('settings.delete_account.text'),
     'delete',
-    { button: 'confirm.btn.account_delete', kind: 'bd' },
+    { button: 'confirm.btn.account_delete', kind: 'btn-danger' },
   );
   if (!yes) return;
   const d = await withStepUp(proof => api('DELETE', '/v2/auth/account', proof));

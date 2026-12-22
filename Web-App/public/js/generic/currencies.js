@@ -1,4 +1,4 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 
 // One currency list for every picker, the same the server checks (src/contract/currencies.ts).
 
@@ -23,7 +23,7 @@ export function fillCurrencySelects(root = document) {
       ...CURRENCIES.map(code => {
         const o = document.createElement('option');
         o.value = code;
-        o.textContent = long ? tRaw(`currency.${code.toLowerCase()}`) : code;
+        o.textContent = long ? tText(`currency.${code.toLowerCase()}`) : code;
         if (long) o.dataset.i18n = `currency.${code.toLowerCase()}`;
         return o;
       }),

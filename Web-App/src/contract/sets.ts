@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { LARGEST_ID } from '../infra/validate';
 import { input } from './input';
 import {
   AccountName,
@@ -11,7 +10,7 @@ import {
   CONDITION,
   TEXT,
   query,
-  Q,
+  queryField,
   CALLERS,
 } from './base';
 import {
@@ -24,6 +23,26 @@ import {
   MovedToTrash,
   TILE_VALUES,
 } from './shared';
+import {
+  Instruction,
+  InstructionFetch,
+  InstructionUploaded,
+  InstructionsLoaded,
+  PdfInput,
+  PdfJob,
+  PdfState,
+} from './setsInstructions';
+import { PendingAlertsResponse, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
+export { PendingAlertsResponse, PriceAlert, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
+export {
+  Instruction,
+  InstructionFetch,
+  InstructionUploaded,
+  InstructionsLoaded,
+  PdfInput,
+  PdfJob,
+  PdfState,
+} from './setsInstructions';
 
 export { GenericResponse, SetMinifigsResponse, SetPartsResponse };
 
@@ -53,18 +72,6 @@ export const BarcodeResponse = z.looseObject({
   uncertain: z.boolean(),
 });
 
-export const Instruction = z.looseObject({
-  downloaded_at: time.nullable().optional(),
-  fetched_at: time.nullable().optional(),
-  set_number: z.string(),
-  user_id: z.number().int().nullable().optional(),
-  id: z.number().int(),
-  url: z.string(),
-  description: z.string().nullable(),
-  local_path: z.string().nullable(),
-  is_manual: z.boolean(),
-});
-
 export const MoveSetResponse = z.looseObject({
   success: z.boolean(),
   set_number: z.string(),
@@ -77,39 +84,6 @@ export const MoveSetResponse = z.looseObject({
   source_emptied: z.boolean(),
   from_user_id: z.number().int(),
   to_user_id: z.number().int(),
-});
-
-export const PriceAlert = z.looseObject({
-  set_number: z.string(),
-  condition: z.string(),
-  direction: z.string(),
-  threshold: z.number(),
-  currency_code: z.string(),
-  triggered: z.boolean(),
-  last_triggered_at: time.nullable(),
-  last_price: z.number().nullable(),
-  name: z.string().nullable().optional(),
-  image_local: z.string().nullable().optional(),
-  image_url: z.string().nullable().optional(),
-  set_img_url: z.string().nullable().optional(),
-  owns: z.boolean(),
-});
-
-export const PendingAlertsResponse = z.looseObject({
-  success: z.boolean(),
-  alerts: z.array(PriceAlert),
-  now: time.nullable(),
-});
-
-export const PriceAlertResponse = z.looseObject({
-  success: z.boolean(),
-  alert: PriceAlert.nullable().optional(),
-  removed: z.number().int().optional(),
-});
-
-export const PriceAlertsResponse = z.looseObject({
-  success: z.boolean(),
-  alerts: z.array(PriceAlert),
 });
 
 export const SetItem = z.looseObject({
@@ -174,13 +148,6 @@ export const SetResponse = z.looseObject({
   set: SetItem.nullable(),
 });
 
-/** Why a set has no automatic instructions: still searching, source unreachable, or none. A route of its
- * own, so the set detail stays the same for the app. */
-export const InstructionFetch = z.looseObject({
-  success: z.literal(true),
-  state: z.enum(['none', 'pending', 'unreachable']),
-});
-
 export const SetsResponse = z.looseObject({
   success: z.boolean(),
   /** The rows of this response, not the matching sets: that is `total`. */
@@ -209,52 +176,6 @@ export const SetsChangesResponse = z.looseObject({
   sets: z.array(SetItem),
   /** Set numbers that left the list. */
   removed: z.array(z.string()),
-});
-
-/** 202: loading happens in the job process (job `instructions`); the list is the state before loading. */
-export const InstructionsLoaded = z.looseObject({
-  success: z.literal(true),
-  count: whole,
-  instructions: z.array(Instruction),
-  job_id: z.string().nullable(),
-});
-export const PdfJob = z.looseObject({ success: z.literal(true), jobId: z.string() });
-
-const textOrNull = (max: number) => z.string().max(max).nullish();
-/** The job draws every row and loads images: number and size are limited. */
-export const PdfInput = z.strictObject({
-  sets: z
-    .array(z.object({ set_number: z.string().trim().min(1).max(32), name: textOrNull(500) }))
-    .max(1000)
-    .optional(),
-  parts: z
-    .array(
-      z.object({
-        part_number: z.string().trim().min(1).max(64),
-        bl_part_number: textOrNull(64),
-        part_name: textOrNull(500),
-        color_name: textOrNull(100),
-        color_hex: z
-          .string()
-          .regex(/^#?[0-9A-Fa-f]{0,8}$/)
-          .nullish(),
-        color_id: z.number().int().min(-1).max(LARGEST_ID).nullish(),
-        quantity: z.union([z.number().int().min(1).max(9999), z.string().regex(/^[1-9]\d{0,3}$/)]),
-        is_fig: z.union([z.boolean(), z.number()]).nullish(),
-        image_url: textOrNull(2048),
-        image_local: textOrNull(512),
-      }),
-    )
-    .max(5000)
-    .optional(),
-});
-/** The state of a PDF job; the app polls it until it is finished. */
-export const PdfState = z.looseObject({
-  success: z.literal(true),
-  status: z.string(),
-  error: z.string().nullable(),
-  etaSeconds: z.number().nullable(),
-  missingImages: z.number().int().nullable(),
 });
 
 /** The set import runs in the background; right away it is known how many rows and which sets already exist. */
@@ -286,10 +207,6 @@ export const SetCsvImportUndone = GenericResponse.extend({ sets_removed: whole, 
 
 /** `count` part kinds, `pieces` their total quantity. */
 export const PartsLoaded = z.looseObject({ success: z.literal(true), count: whole, pieces: whole });
-
-export const InstructionUploaded = GenericResponse.extend({
-  instruction: z.looseObject({ url: z.string(), description: z.string().nullable(), local_path: z.string() }),
-});
 
 /** What a reduction removed; the UI names the purchase and offers undo via `papierkorb`. */
 export const QuantityChanged = GenericResponse.extend({
@@ -340,28 +257,32 @@ export const routes = {
     conditional: true,
     response: SetsResponse,
     query: query({
-      accounts: Q.accounts,
-      search: Q.text(),
-      theme: Q.text(),
-      sort: Q.text(40),
-      page: Q.number(),
-      page_size: Q.number(),
-      storage: Q.text(),
+      accounts: queryField.accounts,
+      search: queryField.text(),
+      theme: queryField.text(),
+      sort: queryField.text(40),
+      page: queryField.number(),
+      page_size: queryField.number(),
+      storage: queryField.text(),
       /** Keyset pages in the order of the added date or a value sort: empty for the first page, then next_cursor. */
-      cursor: Q.text(2000),
+      cursor: queryField.text(2000),
       /** With a cursor: count again instead of carrying the first page's total. */
-      with_total: Q.toggle,
+      with_total: queryField.toggle,
       /** Also answer `changes_cursor`, the start for GET /sets/changes (the app's offline list). */
-      changes: Q.toggle,
+      changes: queryField.toggle,
     }),
   },
   'GET /api/v2/sets/changes': {
     access: 'login',
     clients: CALLERS.appOfflineSync,
     response: SetsChangesResponse,
-    query: query({ accounts: Q.accounts, since: Q.text(200) }),
+    query: query({ accounts: queryField.accounts, since: queryField.text(200) }),
   },
-  'GET /api/v2/sets/:setNumber': { access: 'login', response: SetResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/sets/:setNumber': {
+    access: 'login',
+    response: SetResponse,
+    query: query({ accounts: queryField.accounts }),
+  },
   'GET /api/v2/sets/:setNumber/instructions/fetch': {
     access: 'login',
     clients: CALLERS.webFeature,
@@ -372,7 +293,7 @@ export const routes = {
     access: 'login',
     small: true,
     response: PendingAlertsResponse,
-    query: query({ since: Q.text(40) }),
+    query: query({ since: queryField.text(40) }),
   },
   'GET /api/v2/alerts': { access: 'login', small: true, response: PriceAlertsResponse },
   'GET /api/v2/sets/:setNumber/alert': {
@@ -412,7 +333,7 @@ export const routes = {
     access: 'login',
     input: WITHOUT_BODY,
     response: MovedToTrash,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'PUT /api/v2/sets/:setNumber/alert': {
     access: 'login',
@@ -443,7 +364,7 @@ export const routes = {
     access: 'login',
     form: true,
     response: SetCsvImportStarted,
-    query: query({ check: Q.toggle }),
+    query: query({ check: queryField.toggle }),
   },
   'POST /api/v2/sets/import/csv/undo': {
     access: 'login',

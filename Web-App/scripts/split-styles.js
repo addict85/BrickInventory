@@ -45,15 +45,21 @@ function required(selector) {
  */
 function closing(css, open) {
   let depth = 0;
-  let quote = '';
   for (let j = open; j < css.length; j++) {
     const c = css[j];
-    if (quote) {
-      if (c === '\\') j++;
-      else if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") quote = c;
+    if (c === '"' || c === "'") j = stringEnd(css, j);
     else if (c === '{') depth++;
     else if (c === '}' && --depth === 0) return j;
+  }
+  return css.length;
+}
+
+/** The quote closing the string at `start`; an escaped character never ends it.
+ * @param {string} css @param {number} start */
+function stringEnd(css, start) {
+  for (let j = start + 1; j < css.length; j++) {
+    if (css[j] === '\\') j++;
+    else if (css[j] === css[start]) return j;
   }
   return css.length;
 }

@@ -78,7 +78,7 @@ export function quotaCores(root = '/sys/fs/cgroup'): number | null {
   return quote > 0 && period > 0 ? Math.max(1, Math.ceil(quote / period)) : null;
 }
 
-/** Every worker takes a good 12 MB; the host's cores say nothing about the
+/** Every worker holds memory of its own; the host's cores say nothing about the
  * container's memory limit. BCRYPT_WORKERS raises the default of 4. */
 export function bcryptWorkers(
   assigned: number | null,

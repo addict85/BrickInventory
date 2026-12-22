@@ -11,7 +11,7 @@
       </p>
       <p class="hint-paragraph text-mut" id="data-export-empty" role="status" data-i18n="settings.data_export_empty" hidden>Noch nichts zu exportieren: Sammlung, Merkliste und Preisalarme sind leer.</p>
       <div class="row gap-10 flex-wrap items-center space-bottom-1" id="data-export-zip">
-        <a class="btn bs" href="/api/v2/settings/export/data" data-i18n="settings.data_zip_btn" data-ico="export">Sets, Teile, Minifiguren, Merkliste &amp; Alarme exportieren (ZIP)</a>
+        <a class="btn btn-secondary" href="/api/v2/settings/export/data" data-i18n="settings.data_zip_btn" data-ico="export">Sets, Teile, Minifiguren, Merkliste &amp; Alarme exportieren (ZIP)</a>
       </div>
 
       <!-- ── The BrickLink wanted list has MOVED ── … -->
@@ -20,7 +20,7 @@
         <span data-i18n="settings.rb_list_hint">Alle Sets im Rebrickable-Listenformat exportieren (Spalten «Set Number,Quantity»), um sie unter «My Sets → Add via List» bei Rebrickable zu importieren.</span>
       </p>
       <div class="row gap-10 flex-wrap items-center" data-export-sets>
-        <a class="btn bs" href="/api/v2/sets/export/rebrickable" data-i18n="settings.export_rb" data-ico="export">Sets für Rebrickable exportieren</a>
+        <a class="btn btn-secondary" href="/api/v2/sets/export/rebrickable" data-i18n="settings.export_rb" data-ico="export">Sets für Rebrickable exportieren</a>
       </div>
     </div>
   </div>
@@ -30,14 +30,14 @@
       <h2 class="stit" data-i18n="data.import_title" data-ico="import">Daten importieren</h2>
       <p class="hint-paragraph" data-i18n="data.import_hint">Eine CSV-Datei liest du auf der Seite ein, zu der sie gehört. Dort gibt es auch eine Vorlage mit den passenden Spalten.</p>
       <div class="row gap-10 flex-wrap items-center">
-        <button type="button" class="btn bs" data-click="importInto" data-arg="gallery" data-i18n="data.import_sets" data-ico="set">Sets importieren</button>
-        <button type="button" class="btn bs" data-click="importInto" data-arg="parts" data-i18n="data.import_parts" data-ico="import">Teile importieren</button>
-        <button type="button" class="btn bs" data-click="importInto" data-arg="minifigs" data-i18n="data.import_minifigs" data-ico="import">Minifiguren importieren</button>
-        <button type="button" class="btn bs" data-click="importInto" data-arg="wanted" data-i18n="data.import_wanted" data-ico="import">Merkliste importieren</button>
+        <button type="button" class="btn btn-secondary" data-click="importInto" data-arg="gallery" data-i18n="data.import_sets" data-ico="set">Sets importieren</button>
+        <button type="button" class="btn btn-secondary" data-click="importInto" data-arg="parts" data-i18n="data.import_parts" data-ico="import">Teile importieren</button>
+        <button type="button" class="btn btn-secondary" data-click="importInto" data-arg="minifigs" data-i18n="data.import_minifigs" data-ico="import">Minifiguren importieren</button>
+        <button type="button" class="btn btn-secondary" data-click="importInto" data-arg="wanted" data-i18n="data.import_wanted" data-ico="import">Merkliste importieren</button>
       </div>
       <p class="hint-paragraph space-top-06" data-i18n="data.import_xml_hint">Eine Wanted-Liste aus BrickLink (XML) liest du hier direkt ein. Vor dem Import zeigt eine Vorschau jede Position; sie landen in der Merkliste.</p>
       <div class="row gap-10 flex-wrap items-center">
-        <label class="btn bs cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-data" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" /></label>
+        <label class="btn btn-secondary cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-data" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" /></label>
       </div>
     </div>
   </div>

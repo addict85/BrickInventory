@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import { ConcurrentRateLimiter } from '../externalSources';
@@ -20,7 +20,7 @@ export function createCatalogSync(
   const cdnThrottle = new ConcurrentRateLimiter(2, 1000, a.clock);
   return buildArea(
     { ...a, cdnThrottle, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     catalogSyncServices,
     inspect,
   );

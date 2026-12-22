@@ -1,6 +1,6 @@
 // Zoom by Ctrl/Cmd + wheel and by two fingers on a container that renders its content itself (the
 // PDF viewer): the page is zoomed and re-rendered instead of the browser scaling the viewport.
-import { G } from './dom.js';
+import { byId } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 /** @typedef {{ zoom: () => number, setZoom: (value: number, anchorX: number, anchorY: number) => void, step: number }} Zoom */
@@ -20,7 +20,7 @@ const zoomGesturesState = viewState(() => ({
 function wheel(ev) {
   if (!ev.ctrlKey && !ev.metaKey) return;
   ev.preventDefault();
-  const container = G('pdf-viewer-pages');
+  const container = byId('pdf-viewer-pages');
   if (!container) return;
   const r = container.getBoundingClientRect();
   // Depending on the device deltaY is pixels, lines or pages — only the sign is reliable everywhere, the
@@ -50,7 +50,7 @@ function touchStart(ev) {
 function touchMove(ev) {
   if (ev.touches.length !== 2 || !zoomGesturesState.pinchGap) return;
   ev.preventDefault();
-  const container = G('pdf-viewer-pages');
+  const container = byId('pdf-viewer-pages');
   if (!container) return;
   const r = container.getBoundingClientRect();
   const now = fingerGap(ev.touches[0], ev.touches[1]);

@@ -1,8 +1,8 @@
 // The collection as a table: sortable column headers and one row per set. The tiles live in collection.js.
-import { tRaw, locale } from '../../i18n.js';
+import { tText, locale } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
-import { G, ico, TRASH_ICON_SVG } from '../generic/dom.js';
+import { byId, ico, TRASH_ICON_SVG } from '../generic/dom.js';
 import { fmtDate, fmtMoney, fmtN, isGift } from '../generic/format.js';
 import { estimatedPurchase, pnlBadge, rowsButton } from './components.js';
 import { genuine } from '../core/registry.js';
@@ -24,14 +24,14 @@ export const COLUMNS_SORT = /** @type {Record<string, [string, string]>} */ ({
 });
 /** @param {string} field @param {string} text @param {string} [cls] */
 function sortHead(field, text, cls = '') {
-  const so = G('gsort')?.value || '';
+  const so = byId('gsort')?.value || '';
   const state = COLUMNS_SORT[field].includes(so) ? (so.endsWith('_desc') ? 'descending' : 'ascending') : 'none';
   return html`<th aria-sort="${state}"${cls ? html` class="${cls}"` : ''}><button type="button" class="sort-button" data-click="sortSets" data-arg="${field}">${text}</button></th>`;
 }
 
 /** @param {Tile[]} list */
 export function setsTable(list) {
-  return html`<div class="tw"><table class="dt" aria-label="${tRaw('nav.collection')}"><thead><tr><th>${tRaw('col.image_th')}</th>${sortHead('num', tRaw('col.nr'))}${sortHead('name', tRaw('col.name'))}${sortHead('year', tRaw('detail.year'))}<th>${tRaw('detail.theme')}</th><th>${tRaw('detail.pieces')}</th><th>${tRaw('detail.minifigs')}</th>${sortHead('qty', tRaw('detail.qty'))}${sortHead('purchase', tRaw('gallery.card.bought'))}${sortHead('cost', tRaw('finance.col.purchase'), 'number')}${sortHead('value', tRaw('finance.stat.value'), 'number')}${sortHead('pnl', tRaw('finance.total_pnl'), 'number')}<th>${tRaw('detail.instructions')}</th>${isGuest() ? '' : html`<th><span class="vh">${tRaw('common.actions')}</span></th>`}</tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt" aria-label="${tText('nav.collection')}"><thead><tr><th>${tText('col.image_th')}</th>${sortHead('num', tText('col.nr'))}${sortHead('name', tText('col.name'))}${sortHead('year', tText('detail.year'))}<th>${tText('detail.theme')}</th><th>${tText('detail.pieces')}</th><th>${tText('detail.minifigs')}</th>${sortHead('qty', tText('detail.qty'))}${sortHead('purchase', tText('gallery.card.bought'))}${sortHead('cost', tText('finance.col.purchase'), 'number')}${sortHead('value', tText('finance.stat.value'), 'number')}${sortHead('pnl', tText('finance.total_pnl'), 'number')}<th>${tText('detail.instructions')}</th>${isGuest() ? '' : html`<th><span class="vh">${tText('common.actions')}</span></th>`}</tr></thead><tbody>${list.map(tableRow)}</tbody></table></div>`;
 }
 
 /** Amount for the whole quantity (the server's), with the unit price underneath: as in Finances.
@@ -39,7 +39,7 @@ export function setsTable(list) {
 function withUnit(total, unit, qty) {
   const amount = fmtMoney(total, accountCurrency);
   return qty > 1
-    ? html`${amount}<span class="fin-per">${tRaw('finance.per', { price: fmtMoney(unit, accountCurrency) })}</span>`
+    ? html`${amount}<span class="fin-per">${tText('finance.per', { price: fmtMoney(unit, accountCurrency) })}</span>`
     : amount;
 }
 
@@ -47,7 +47,7 @@ function withUnit(total, unit, qty) {
 function purchaseCell(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   if (buy == null || s.purchase_total == null) return html`<span class="text-mut">—</span>`;
-  if (isGift(buy)) return html`<span class="gift-badge">${tRaw('finance.gift')}</span>`;
+  if (isGift(buy)) return html`<span class="gift-badge">${tText('finance.gift')}</span>`;
   const amount = withUnit(s.purchase_total, Number(buy), s.quantity || 1);
   return s.purchase_price_estimated ? estimatedPurchase(amount) : amount;
 }
@@ -56,7 +56,7 @@ function purchaseCell(s) {
 function valueCell(s) {
   if (s.tile_value_total == null || !s.tile_price) return html`<span class="text-mut">—</span>`;
   const qty = s.quantity || 1;
-  return html`${fmtN(s.tile_value_total, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tRaw('finance.per', { price: fmtN(s.tile_price, accountCurrency) })}</span>` : ''}`;
+  return html`${fmtN(s.tile_value_total, accountCurrency)}${qty > 1 ? html`<span class="fin-per">${tText('finance.per', { price: fmtN(s.tile_price, accountCurrency) })}</span>` : ''}`;
 }
 
 /** The development against the purchase price, in its own column so that it sorts. @param {Tile} s */
@@ -64,7 +64,7 @@ function pnlCell(s) {
   const buy = s.avg_purchase_price ?? s.max_purchase_price;
   const pnl = s.tile_value_total == null || isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
   return pnl
-    ? html`<span title="${tRaw('gallery.card.pnl_hint')}">${pnl}</span>`
+    ? html`<span title="${tText('gallery.card.pnl_hint')}">${pnl}</span>`
     : html`<span class="text-mut">—</span>`;
 }
 
@@ -74,7 +74,7 @@ export function tableRow(s) {
   const name = s.name || s.set_number;
   return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
     <td>${src ? imageTag({ src: imgUrl(thumbUrl(src) || src, true), alt: '', ph: 'set' }) : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`}</td>
-    <td>${rowsButton({ click: 'openModal', arg: s.set_number }, html`<span class="item-number-small nowrap">${s.set_number}</span>`, tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}</td>
+    <td>${rowsButton({ click: 'openModal', arg: s.set_number }, html`<span class="item-number-small nowrap">${s.set_number}</span>`, tText('row.open', { name: s.name || s.set_number, nr: s.set_number }))}</td>
     <td>${s.name || '—'}</td><td>${s.year || '—'}</td><td>${s.theme || '—'}</td>
     <td>${s.pieces ? s.pieces.toLocaleString(locale()) : '—'}</td><td>${s.minifigs || '—'}</td>
     <td><span class="qbadge">×${s.quantity}</span></td>
@@ -87,5 +87,5 @@ export function tableRow(s) {
 
 /** Re-import and delete: the owner's, never a share's guest's. @param {Tile} s @param {string} name */
 function rowActions(s, name) {
-  return html`<td class="rows-actions" data-click="stopEvent"><button class="btn bs btn-sm" data-click="reimportParts" data-arg="${s.set_number}" title="${tRaw('detail.reimport_parts')}" aria-label="${tRaw('gallery.row.reimport', { name })}">${ico('refresh')}</button><button class="btn bs btn-sm" data-click="delSet"${genuine()} data-arg="${s.set_number}" title="${tRaw('detail.delete')}" aria-label="${tRaw('gallery.row.delete', { name })}">${TRASH_ICON_SVG}</button></td>`;
+  return html`<td class="rows-actions" data-click="stopEvent"><button class="btn btn-secondary btn-sm" data-click="reimportParts" data-arg="${s.set_number}" title="${tText('detail.reimport_parts')}" aria-label="${tText('gallery.row.reimport', { name })}">${ico('refresh')}</button><button class="btn btn-secondary btn-sm" data-click="delSet"${genuine()} data-arg="${s.set_number}" title="${tText('detail.delete')}" aria-label="${tText('gallery.row.delete', { name })}">${TRASH_ICON_SVG}</button></td>`;
 }

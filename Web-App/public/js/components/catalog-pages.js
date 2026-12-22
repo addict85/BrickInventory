@@ -2,7 +2,7 @@
 // the height of pages not yet loaded.
 import { clearerReason } from './components.js';
 import { toast } from '../generic/messages.js';
-import { G, queryAll, queryOne, setHtml } from '../generic/dom.js';
+import { byId, queryAll, queryOne, setHtml } from '../generic/dom.js';
 import { joinHtml } from '../core/escaping.js';
 import { catCard } from './catalog-card.js';
 import { loadNearView } from '../generic/images.js';
@@ -88,7 +88,7 @@ function _setPlaceholderHeight() {
  * same spot, and all 400 of them would count as "in view" at once.
  */
 function _catalogShown() {
-  const grid = G('catalog-grid');
+  const grid = byId('catalog-grid');
   return document.visibilityState === 'visible' && !!grid && grid.getClientRects().length > 0;
 }
 

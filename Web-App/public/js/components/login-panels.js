@@ -2,9 +2,9 @@
 // factor) and what decides which login methods it offers. session.js runs the login itself.
 import { tabStored } from '../core/storage.js';
 import { emit } from '../core/events.js';
-import { LANG, tRaw } from '../../i18n.js';
+import { LANG, tText } from '../../i18n.js';
 import { api, emptyCache } from '../generic/api.js';
-import { G, buttonBusy, operatorNote, setHtml } from '../generic/dom.js';
+import { byId, buttonBusy, operatorNote, setHtml } from '../generic/dom.js';
 import { formError, passwordRuleText } from '../generic/form.js';
 import { loggedInAccount } from '../core/state.js';
 import { setGallerySets } from '../core/state-store.js';
@@ -23,7 +23,7 @@ const parkState = viewState(() => ({
 /** After a login the form leaves the page (its 170 elements weigh on every later change); a comment keeps
  * its place. */
 export function parkLoginScreen() {
-  const screen = G('login-screen');
+  const screen = byId('login-screen');
   if (!screen || parkState.parked) return;
   screen.hidden = true;
   const mark = document.createComment('login-screen');
@@ -38,7 +38,7 @@ export function loginScreen() {
     parked.mark.replaceWith(parked.screen);
     parkState.parked = null;
   }
-  return G('login-screen');
+  return byId('login-screen');
 }
 
 /**
@@ -48,18 +48,18 @@ export function loginScreen() {
 export function showPanel(name, focus = false) {
   ['login', 'register', 'forgot', 'reset', 'verify', 'maillink', 'required-change', 'second-factor-required'].forEach(
     p => {
-      const el = G('panel-' + p);
+      const el = byId('panel-' + p);
       if (el) el.hidden = p !== name;
     },
   );
-  const panel = G('panel-' + name);
+  const panel = byId('panel-' + name);
   const title = panel?.querySelector('h1')?.textContent?.trim();
   if (title) document.title = `${title} – BrickInventory`;
   if (!focus || !panel) return;
   const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
     e => !e.closest('[hidden]'),
   );
-  /** @type {HTMLElement | undefined} */ (field)?.focus();
+  if (field instanceof HTMLElement) field.focus();
 }
 
 // With the start password the server only allows the change (403 password_change_required); the application would
@@ -68,54 +68,54 @@ export function showPanel(name, focus = false) {
 export function showRequiredSwitch() {
   loginScreen().hidden = false;
   removeStartupScaffold();
-  G('app').hidden = true;
+  byId('app').hidden = true;
   showPanel('required-change');
   // Only the first administrator's start password lives in a file; anyone else got theirs from an admin.
-  const hint = G('required-hint');
+  const hint = byId('required-hint');
   hint.dataset.i18n = loggedInAccount?.isAdmin ? 'required.hint_admin' : 'required.hint';
-  hint.textContent = tRaw(hint.dataset.i18n);
-  G('lp').value = '';
-  G('required-new').focus();
+  hint.textContent = tText(hint.dataset.i18n);
+  byId('lp').value = '';
+  byId('required-new').focus();
 }
 // Admin without a second factor: the server only allows its setup (403 second_factor_mandatory);
 // js/views/profile/second-factor.js draws it into the field.
 export function showSecondRequired() {
   loginScreen().hidden = false;
   removeStartupScaffold();
-  G('app').hidden = true;
+  byId('app').hidden = true;
   showPanel('second-factor-required');
   document.dispatchEvent(new CustomEvent('second-factor-required'));
 }
-G('link-register')?.addEventListener('click', e => {
+byId('link-register')?.addEventListener('click', e => {
   e.preventDefault();
   showPanel('register', true);
-  const rl = G('reg-lang');
+  const rl = byId('reg-lang');
   if (rl && [...rl.options].some(o => o.value === LANG)) rl.value = LANG;
 });
-G('link-forgot')?.addEventListener('click', e => {
+byId('link-forgot')?.addEventListener('click', e => {
   e.preventDefault();
   showPanel('forgot', true);
 });
-G('link-to-login')?.addEventListener('click', e => {
+byId('link-to-login')?.addEventListener('click', e => {
   e.preventDefault();
   showPanel('login', true);
 });
-G('link-forgot-to-login')?.addEventListener('click', e => {
+byId('link-forgot-to-login')?.addEventListener('click', e => {
   e.preventDefault();
   showPanel('login', true);
 });
 
-G('btn-register')?.addEventListener('click', async () => {
-  const u = G('reg-user').value.trim(),
-    e = G('reg-email').value.trim();
-  const p = G('reg-pass').value,
-    p2 = G('reg-pass2').value;
-  const err = G('reg-err');
+byId('btn-register')?.addEventListener('click', async () => {
+  const u = byId('reg-user').value.trim(),
+    e = byId('reg-email').value.trim();
+  const p = byId('reg-pass').value,
+    p2 = byId('reg-pass2').value;
+  const err = byId('reg-err');
   formError(err, '');
   if (!u || !e || !p) {
     formError(
       err,
-      tRaw('register.req_fields'),
+      tText('register.req_fields'),
       [!u && 'reg-user', !e && 'reg-email', !p && 'reg-pass'].filter(x => typeof x === 'string'),
     );
     return;
@@ -127,48 +127,48 @@ G('btn-register')?.addEventListener('click', async () => {
     return;
   }
   if (p !== p2) {
-    formError(err, tRaw('settings.password.mismatch'), ['reg-pass2']);
+    formError(err, tText('settings.password.mismatch'), ['reg-pass2']);
     return;
   }
-  const btn = G('btn-register');
+  const btn = byId('btn-register');
   const free = buttonBusy(btn);
   const d = await api('POST', '/v2/auth/register', {
     username: u,
     email: e,
-    first_name: G('reg-first').value.trim() || null,
-    last_name: G('reg-last').value.trim() || null,
+    first_name: byId('reg-first').value.trim() || null,
+    last_name: byId('reg-last').value.trim() || null,
     password: p,
-    language: G('reg-lang')?.value || LANG || 'de',
+    language: byId('reg-lang')?.value || LANG || 'de',
   });
   free();
   if (d.success) {
-    G('reg-form').hidden = true;
-    G('reg-success').hidden = false;
-    G('reg-success').textContent = tRaw(d.email_sent === false ? 'register.not_sent' : 'register.sent');
+    byId('reg-form').hidden = true;
+    byId('reg-success').hidden = false;
+    byId('reg-success').textContent = tText(d.email_sent === false ? 'register.not_sent' : 'register.sent');
   } else {
-    formError(err, d.error || tRaw('settings.error'));
+    formError(err, d.error || tText('settings.error'));
   }
 });
 
-G('btn-forgot')?.addEventListener('click', async () => {
-  const email = G('forgot-email').value.trim();
-  const err = G('forgot-err');
+byId('btn-forgot')?.addEventListener('click', async () => {
+  const email = byId('forgot-email').value.trim();
+  const err = byId('forgot-err');
   formError(err, '');
   if (!email) {
-    formError(err, tRaw('register.email_required'), ['forgot-email']);
+    formError(err, tText('register.email_required'), ['forgot-email']);
     return;
   }
-  const btn = G('btn-forgot');
+  const btn = byId('btn-forgot');
   const free = buttonBusy(btn);
   const d = await api('POST', '/v2/auth/forgot-password', { email });
   free();
   if (d && d.success === false) {
-    formError(err, d.error || tRaw('common.network_error'), ['forgot-email']);
+    formError(err, d.error || tText('common.network_error'), ['forgot-email']);
     return;
   }
-  G('forgot-form').hidden = true;
-  G('forgot-success').hidden = false;
-  G('forgot-success').textContent = d.message || tRaw('reset.link_sent');
+  byId('forgot-form').hidden = true;
+  byId('forgot-success').hidden = false;
+  byId('forgot-success').textContent = d.message || tText('reset.link_sent');
 });
 /**
  * The code row offers "Passkey statt Code verwenden" itself; a second passkey button below the form
@@ -176,9 +176,9 @@ G('btn-forgot')?.addEventListener('click', async () => {
  * @param {boolean} shown
  */
 export function showCodeRow(shown) {
-  G('lc-row').hidden = !shown;
-  G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
-  G('lc-open').hidden = shown;
+  byId('lc-row').hidden = !shown;
+  byId('btn-passkey')?.toggleAttribute('data-code-asked', shown);
+  byId('lc-open').hidden = shown;
 }
 
 /**
@@ -188,36 +188,36 @@ export function showCodeRow(shown) {
  */
 export function showLogin(o = {}) {
   const screen = loginScreen();
-  G('lp').value = '';
-  G('lc').value = '';
+  byId('lp').value = '';
+  byId('lc').value = '';
   showCodeRow(false);
   // A shown password does not stay visible for the next login.
-  if (G('lp').type !== 'password') {
-    G('lp').type = 'password';
+  if (byId('lp').type !== 'password') {
+    byId('lp').type = 'password';
     const k = document.querySelector('[data-click="toggleSecret"][data-arg="lp"]');
     k?.setAttribute('aria-pressed', 'false');
     k?.querySelector('use')?.setAttribute('href', '#i-eye');
   }
-  if (!o.expired) G('lu').value = '';
-  const hint = G('login-hint');
+  if (!o.expired) byId('lu').value = '';
+  const hint = byId('login-hint');
   if (hint) {
     hint.hidden = !o.expired;
-    setHtml(hint, o.expired ? operatorNote(o.hint || tRaw('auth.session_expired'), o.adminHint) : '');
+    setHtml(hint, o.expired ? operatorNote(o.hint || tText('auth.session_expired'), o.adminHint) : '');
   }
-  formError(G('lerr'), '');
+  formError(byId('lerr'), '');
   tabStored.remove('webToken');
   emptyCache();
   // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it
   // carries header and period choice, which would otherwise be missing after the next login.
   ['fin-tbl', 'portfolio-chart', 'portfolio-pnl', 'gallery-grid', 'parts-main', 'monitor-content'].forEach(id => {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.replaceChildren();
   });
   setGallerySets([]);
   emit('loggedOut');
   screen.hidden = false;
   removeStartupScaffold();
-  G('app').hidden = true;
+  byId('app').hidden = true;
   showPanel('login');
   checkRegistrationEnabled();
 }
@@ -232,28 +232,28 @@ export async function checkRegistrationEnabled() {
   setupCheckButton();
   const run = ++loginPanelsState.loginMethodsRun;
   // Only stands again once the most recent answer is entered (browser tests wait for it).
-  delete G('login-screen').dataset.loginMethods;
+  delete byId('login-screen').dataset.loginMethods;
   try {
     const d = await api('GET', '/v2/auth/registration-status');
     if (run !== loginPanelsState.loginMethodsRun || d.success === false) return;
-    const wrap = G('link-register-wrap');
+    const wrap = byId('link-register-wrap');
     if (wrap) wrap.hidden = !d.enabled;
     // Only offer methods the server supports; if the information is missing (older server), everything stays as it was.
-    if (d.passkey === false && G('btn-passkey')) G('btn-passkey').hidden = true;
-    if (G('link-forgot')) G('link-forgot').hidden = d.forgot_password === false;
-    if (G('forgot-admin')) G('forgot-admin').hidden = d.forgot_password !== false;
-    G('login-screen').dataset.loginMethods = 'loaded';
+    if (d.passkey === false && byId('btn-passkey')) byId('btn-passkey').hidden = true;
+    if (byId('link-forgot')) byId('link-forgot').hidden = d.forgot_password === false;
+    if (byId('forgot-admin')) byId('forgot-admin').hidden = d.forgot_password !== false;
+    byId('login-screen').dataset.loginMethods = 'loaded';
   } catch (_) {}
 }
 
 /** The button belongs to the initial setup: once Rebrickable or BrickLink is configured, it
  * disappears. Without a response it stays visible — in that case the check itself is what helps. */
 async function setupCheckButton() {
-  const button = G('btn-setup-check');
+  const button = byId('btn-setup-check');
   if (!button) return;
   const d = await api('GET', '/v2/setup/state');
   button.hidden = !!(d?.success && d.configured === true);
-  const hint = G('setup-check-hint');
+  const hint = byId('setup-check-hint');
   if (hint) hint.hidden = button.hidden;
 }
 

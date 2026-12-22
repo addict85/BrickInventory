@@ -1,5 +1,5 @@
 /** What the services get; kept apart from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { Compartments } from '../infra/cache';
 import * as repository from './repository/values';
@@ -8,7 +8,7 @@ import type { Clock } from '../infra/clock';
 
 export interface SettingsDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   /** Who listens for changes to global values; createSettings sets it up. */
   compartments: Compartments;
   throttle: ThrottleServices;
@@ -17,7 +17,7 @@ export interface SettingsDependencies {
 /** Mail server, registration, keys: none of these redirect an injected query (0117). */
 const GLOBAL = 'global settings: only the system role writes them';
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   repository: {
     ...bindAll(db, repository, [
       'userValue',

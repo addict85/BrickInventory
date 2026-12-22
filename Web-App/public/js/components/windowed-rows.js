@@ -5,9 +5,10 @@
 import { insertHtml } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { cappedRows, entriesInBand } from './window-band.js';
+import { columns, cssPx, drawn, measure, offset, rowAt, rowCount, rowFrom } from './window-rows-geometry.js';
+import { active, countRows, heights, labelTable, layout, spacers, tag, visibleBand } from './window-rows-parts.js';
+export { WINDOW_FROM } from './window-rows-parts.js';
 
-/** Entries from which a list is windowed. */
-export const WINDOW_FROM = 150;
 /** Drawn beyond the visible band on each side (px): Tab, arrows and fast scrolling land on rows already there. */
 const BUFFER = 900;
 /** Entries drawn before anything can be measured (hidden tab, no layout). */
@@ -76,64 +77,6 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** @param {Win} w */
-const active = w => !w.all && w.count >= WINDOW_FROM;
-/** @param {Win} w */
-const drawn = w => /** @type {HTMLElement[]} */ ([...w.container.children].filter(e => e.hasAttribute('data-win')));
-
-/** The band of the viewport the element can show: every clipping ancestor narrows it. @param {Element} el */
-function visibleBand(el) {
-  let lo = 0;
-  let hi = window.innerHeight;
-  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-    if (getComputedStyle(p).overflowY === 'visible') continue;
-    const r = p.getBoundingClientRect();
-    lo = Math.max(lo, r.top);
-    hi = Math.min(hi, r.bottom);
-  }
-  return { lo, hi };
-}
-
-/** Table rows before each entry, for aria-rowindex. @param {Win} w */
-function countRows(w) {
-  w.before = [0];
-  for (let i = 0; i < w.count; i++) w.before.push(/** @type {number} */ (w.before[i]) + w.rowsOf(i));
-}
-
-/** aria-rowcount and -rowindex: a screen reader names a row's place in the whole table, not in the drawn part.
- * @param {Win} w */
-function labelTable(w) {
-  const table = w.table;
-  if (!table || !active(w)) return;
-  const head = table.tHead?.rows.length ?? 0;
-  const body = /** @type {number} */ (w.before[w.count]);
-  table.setAttribute('aria-rowcount', String(head + body + (table.tFoot?.rows.length ?? 0)));
-  [...(table.tHead?.rows ?? [])].forEach((r, k) => {
-    r.setAttribute('aria-rowindex', String(k + 1));
-  });
-  [...(table.tFoot?.rows ?? [])].forEach((r, k) => {
-    r.setAttribute('aria-rowindex', String(head + body + k + 1));
-  });
-  for (const r of drawn(w)) label(w, r);
-}
-/** @param {Win} w @param {HTMLElement} r */
-function label(w, r) {
-  if (!w.table || !active(w)) return;
-  const head = w.table.tHead?.rows.length ?? 0;
-  const before = /** @type {number} */ (w.before[Number(r.dataset.win)]);
-  r.setAttribute('aria-rowindex', String(head + before + Number(r.dataset.winPart || 0) + 1));
-}
-
-/** Marks the elements of entries [a, b) from `el` on with their entry. @param {Win} w @param {HTMLElement | null} el @param {number} a @param {number} b */
-function tag(w, el, a, b) {
-  for (let i = a; i < b; i++)
-    for (let k = 0, n = w.rowsOf(i); k < n && el; k++, el = /** @type {HTMLElement | null} */ (el.nextElementSibling)) {
-      el.dataset.win = String(i);
-      if (k) el.dataset.winPart = String(k);
-      label(w, el);
-    }
-}
-
 /** Draws entries [a, b) at the start or the end of what is drawn. @param {Win} w @param {number} a @param {number} b @param {boolean} atStart */
 function insert(w, a, b, atStart) {
   if (a >= b) return;
@@ -155,93 +98,6 @@ function remove(w, a, b) {
   }
 }
 
-/** Built as nodes: a spacer carries no markup, only a measured height. @param {Win} w */
-function spacer(w) {
-  const el = document.createElement(w.asRows ? 'tr' : 'div');
-  el.className = 'win-spacer';
-  el.setAttribute('aria-hidden', 'true');
-  if (w.asRows) {
-    const cell = document.createElement('td');
-    cell.colSpan = [...(w.table?.tHead?.rows[0]?.cells ?? [])].reduce((n, c) => n + c.colSpan, 0) || 1;
-    el.append(cell);
-  }
-  return el;
-}
-
-/** @param {Win} w */
-function spacers(w) {
-  if (w.top) return;
-  w.top = spacer(w);
-  w.bottom = spacer(w);
-  w.container.prepend(w.top);
-  w.container.append(w.bottom);
-}
-
-/** @param {Win} w @param {HTMLElement | null} el @param {number} px */
-function height(w, el, px) {
-  if (!el) return;
-  const target = /** @type {HTMLElement} */ (w.asRows ? el.firstElementChild : el);
-  const v = `${Math.max(0, Math.round(px))}px`;
-  if (target.style.height !== v) target.style.height = v;
-  el.hidden = v === '0px';
-}
-
-/** Visual rows as the grid lays them out: a full-width entry takes a row of its own and the tiles after it
- * start a new one (sparse auto-placement never fills the gap before it). @param {Win} w */
-function layout(w) {
-  const full = w.asRows ? null : w.spec.fullWidth;
-  w.rowOf = [];
-  w.rowStart = [];
-  w.fullBefore = [0];
-  let col = w.cols;
-  for (let i = 0; i < w.count; i++) {
-    const wide = !!full?.(i);
-    if (wide || col >= w.cols) {
-      w.rowStart.push(i);
-      w.fullBefore.push(/** @type {number} */ (w.fullBefore.at(-1)) + (wide ? 1 : 0));
-      col = wide ? w.cols : 0;
-    }
-    if (!wide) col++;
-    w.rowOf.push(w.rowStart.length - 1);
-  }
-  w.rowStart.push(w.count);
-}
-
-/** @param {Win} w */
-const rowCount = w => w.rowStart.length - 1;
-/** The row entry i starts or lies in; `count` maps past the last row. @param {Win} w @param {number} i */
-const rowFrom = (w, i) => (i >= w.count ? rowCount(w) : /** @type {number} */ (w.rowOf[i]));
-/** The row after the last of entries [.., i). @param {Win} w @param {number} i */
-const rowAfter = (w, i) => (i <= 0 ? 0 : /** @type {number} */ (w.rowOf[i - 1]) + 1);
-/** px from the first row to the top of row u. @param {Win} w @param {number} u */
-function offset(w, u) {
-  const full = /** @type {number} */ (w.fullBefore[u]);
-  return full * w.unitFull + (u - full) * w.unit;
-}
-/** The row lying at px from the first row's top. @param {Win} w @param {number} px */
-function rowAt(w, px) {
-  let lo = 0;
-  let hi = rowCount(w);
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (offset(w, mid) <= px) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
-
-/** @param {Win} w */
-function heights(w) {
-  height(w, w.top, offset(w, rowFrom(w, w.from)));
-  height(w, w.bottom, offset(w, rowCount(w)) - offset(w, rowAfter(w, w.to)));
-}
-
-/** Tiles per visual row as laid out now; a table has one entry per row. @param {Win} w */
-function columns(w) {
-  if (w.asRows) return 1;
-  return Math.max(1, getComputedStyle(w.container).gridTemplateColumns.split(' ').filter(Boolean).length);
-}
-
 /** Draws exactly entries [nf, nt), touching only the edges that change. @param {Win} w @param {number} nf @param {number} nt */
 function apply(w, nf, nt) {
   if (nt <= w.from || nf >= w.to) {
@@ -257,37 +113,6 @@ function apply(w, nf, nt) {
   w.from = nf;
   w.to = nt;
   heights(w);
-}
-
-/** @param {Element} el @param {'marginTop' | 'marginBottom' | 'rowGap'} prop */
-const cssPx = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
-
-/** Average heights of a tile row and of a full-width row, from what is drawn. @param {Win} w */
-function measure(w) {
-  const d = drawn(w);
-  const first = d[0];
-  const last = d.at(-1);
-  if (!first || !last) return;
-  // The gap after the last drawn row belongs to it as well (grid gap, or the cards' margin on a phone).
-  const gap = w.asRows ? cssPx(first, 'marginBottom') : cssPx(w.container, 'rowGap');
-  const margins = (/** @type {Element} */ el) => (w.asRows ? 0 : cssPx(el, 'marginTop') + cssPx(el, 'marginBottom'));
-  const r0 = rowFrom(w, w.from);
-  const r1 = rowAfter(w, w.to);
-  const fullRows = /** @type {number} */ (w.fullBefore[r1]) - /** @type {number} */ (w.fullBefore[r0]);
-  let fullPx = 0;
-  if (fullRows) {
-    const wide = d.filter(el => w.spec.fullWidth?.(Number(el.dataset.win)));
-    for (const el of wide) fullPx += el.getBoundingClientRect().height + margins(el) + gap;
-    if (wide.length) w.unitFull = fullPx / wide.length;
-    fullPx = fullRows * w.unitFull;
-  }
-  const h =
-    last.getBoundingClientRect().bottom +
-    (w.asRows ? 0 : cssPx(last, 'marginBottom')) -
-    (first.getBoundingClientRect().top - (w.asRows ? 0 : cssPx(first, 'marginTop'))) +
-    gap;
-  const rows = r1 - r0 - fullRows;
-  if (h - fullPx > 0 && rows > 0) w.unit = (h - fullPx) / rows;
 }
 
 /** Where the first row would stand on screen, from the first drawn entry. @param {Win} w */
@@ -308,8 +133,8 @@ function wanted(w) {
   let u0 = clamp(rowAt(w, lo - BUFFER - origin));
   let u1 = clamp(rowAt(w, hi + BUFFER - origin) + 1);
   if (hi + BUFFER - origin < 0) u1 = u0;
-  while (u1 < rows && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u1++;
-  while (u0 > 0 && /** @type {number} */ (w.rowStart[u1]) - /** @type {number} */ (w.rowStart[u0]) < FIRST) u0--;
+  while (u1 < rows && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u1++;
+  while (u0 > 0 && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u0--;
   const band = keepFocus(w, u0, u1);
   return cappedRows(w.rowStart, band.u0, band.u1, rowAt(w, (lo + hi) / 2 - origin), MAX_DRAWN);
 }
@@ -322,8 +147,8 @@ function inView(w) {
   const { lo, hi } = visibleBand(w.container);
   const top = rowAt(w, Math.max(0, Math.max(lo, coveredTop()) - origin));
   const bottom = rowAt(w, Math.max(0, hi - origin - 1));
-  const last = Math.min(w.count, /** @type {number} */ (w.rowStart[Math.min(rowCount(w), bottom + 1)])) - 1;
-  return [/** @type {number} */ (w.rowStart[top]) ?? 0, Math.max(0, last)];
+  const last = Math.min(w.count, w.rowStart[Math.min(rowCount(w), bottom + 1)] ?? 0) - 1;
+  return [w.rowStart[top] ?? 0, Math.max(0, last)];
 }
 
 /** Where the sticky header and a bar below it end: what lies above is covered, not in view. */
@@ -370,12 +195,12 @@ function update(w) {
     // Another column count moves every tile: start over from the row holding the entry at the top.
     w.cols = c;
     layout(w);
-    const keep = /** @type {number} */ (w.rowStart[rowFrom(w, w.from)]);
+    const keep = w.rowStart[rowFrom(w, w.from)] ?? 0;
     apply(w, keep, Math.min(w.count, keep + FIRST));
   }
   measure(w);
   const { u0, u1 } = wanted(w);
-  apply(w, /** @type {number} */ (w.rowStart[u0]), /** @type {number} */ (w.rowStart[u1]));
+  apply(w, w.rowStart[u0] ?? 0, w.rowStart[u1] ?? 0);
   if (w.spec.onRange) w.spec.onRange(...inView(w));
 }
 
@@ -434,7 +259,7 @@ export function windowRows(spec) {
 function edge(w, side) {
   if (!active(w) || windowsState.printing) return;
   const rows = rowCount(w);
-  const start = (/** @type {number} */ u) => /** @type {number} */ (w.rowStart[u]);
+  const start = (/** @type {number} */ u) => w.rowStart[u] ?? 0;
   let u0 = side === 'first' ? 0 : rows;
   let u1 = u0;
   while (u1 < rows && start(u1) - start(u0) < FIRST) u1++;

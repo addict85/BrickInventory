@@ -16,7 +16,7 @@ test('import as one menu', async () => {
       const bar = d.querySelector(`#tab-${tab} .capture-bar`);
       assert.deepEqual(
         [...bar.children].map(e => e.tagName + '.' + e.className.replace(' button-floating', '')),
-        ['BUTTON.btn bp', 'DETAILS.import-menu'],
+        ['BUTTON.btn btn-primary', 'DETAILS.import-menu'],
         tab,
       );
       const menu = bar.querySelector('details');

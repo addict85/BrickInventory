@@ -1,11 +1,11 @@
 // BrickLink wanted lists: a preview to correct, then the import for sets, parts and figures.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { counted } from '../../generic/format.js';
 import { html } from '../../core/escaping.js';
 import { apiRaw } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { drawTable, xmlState } from '../../components/wanted-xml-table.js';
 import { viewState } from '../../core/view-state.js';
@@ -35,8 +35,8 @@ const wantedXmlState = viewState(() => ({
  * same button would overwrite each other once the release-after-run came in.
  */
 function updateButtons() {
-  const write = G('wanted-xml-write');
-  const reload = G('wanted-xml-new');
+  const write = byId('wanted-xml-write');
+  const reload = byId('wanted-xml-new');
   // Write only once a preview is showing: after writing, `preview` is
   // false, and a second click would be a second import.
   if (write) write.disabled = wantedXmlState.busy || !xmlState.report?.preview;
@@ -52,7 +52,7 @@ async function wantedXmlSelected() {
   if (!el?.files?.[0]) return;
   // No new file while an import runs; the <label> button cannot be disabled, so it is refused here.
   if (wantedXmlState.busy) {
-    toast(tRaw('import.running'), 'info');
+    toast(tText('import.running'), 'info');
     el.value = '';
     return;
   }
@@ -61,12 +61,12 @@ async function wantedXmlSelected() {
   // wouldn't reopen.
   el.value = '';
   xmlState.corrections = new Map();
-  G('wanted-xml-modal').classList.add('open');
+  byId('wanted-xml-modal').classList.add('open');
   await read(false);
 }
 
 function closeWantedXml() {
-  G('wanted-xml-modal').classList.remove('open');
+  byId('wanted-xml-modal').classList.remove('open');
   xmlState.file = null;
   xmlState.report = null;
   xmlState.corrections = new Map();
@@ -107,7 +107,7 @@ async function read(write) {
  * @param {{phase:string,done:number,total:number}|null} state null hides it
  */
 function drawProgress(state) {
-  const box = G('wanted-xml-progress');
+  const box = byId('wanted-xml-progress');
   if (!box) return;
   if (!state?.total) {
     box.hidden = true;
@@ -115,15 +115,15 @@ function drawProgress(state) {
   }
   const share = Math.max(0, Math.min(100, Math.round((state.done / state.total) * 100)));
   box.hidden = false;
-  const bar = G('wanted-xml-bar');
+  const bar = byId('wanted-xml-bar');
   if (bar) bar.style.width = share + '%';
   // The same number for screen readers too: a bar that only grows wider is no information for them.
-  G('wanted-xml-bar-wrap')?.setAttribute('aria-valuenow', String(share));
-  const txt = G('wanted-xml-progress-text');
+  byId('wanted-xml-bar-wrap')?.setAttribute('aria-valuenow', String(share));
+  const txt = byId('wanted-xml-progress-text');
   if (txt) {
-    // tRaw, not t: the target is textContent, and t() escapes for HTML — the escaping would show up as
+    // tText, not t: the target is textContent, and t() escapes for HTML — the escaping would show up as
     // literal characters (test/ui/frontend-escaping.test.js).
-    txt.textContent = tRaw(state.phase === 'rebrickable' ? 'wanted.progress_rb' : 'wanted.progress_write', {
+    txt.textContent = tText(state.phase === 'rebrickable' ? 'wanted.progress_rb' : 'wanted.progress_write', {
       done: state.done,
       total: state.total,
     });
@@ -150,29 +150,27 @@ async function readStream(r) {
     // this, a report spanning two TCP packets would break mid-JSON.
     const lines = rest.split('\n');
     rest = lines.pop() ?? '';
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      let o;
-      try {
-        o = JSON.parse(line);
-      } catch {
-        continue;
-      }
-      if (o.progress) {
-        drawProgress(o.progress);
-        continue;
-      }
-      last = o;
-    }
+    for (const line of lines) last = reportLine(line) ?? last;
   }
-  if (rest.trim()) {
-    try {
-      last = JSON.parse(rest);
-    } catch {
-      /* incomplete */
-    }
+  return parsedLine(rest) ?? last ?? {};
+}
+
+/** A progress line draws the bar; any other line is the newest report. @param {string} line */
+function reportLine(line) {
+  const o = parsedLine(line);
+  if (!o?.progress) return o;
+  drawProgress(o.progress);
+  return null;
+}
+
+/** null for an empty or incomplete line. @param {string} line */
+function parsedLine(line) {
+  if (!line.trim()) return null;
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
   }
-  return last ?? {};
 }
 
 /** The index travels WITH it: a list may contain the same item twice, and a key built from number and
@@ -192,7 +190,7 @@ function correctionsJson() {
  * button it came from: a wanted list may mix parts, figures AND sets. @param {Report} d the report */
 function afterWrite(d) {
   toast(
-    tRaw('import.summary', {
+    tText('import.summary', {
       added: d.created,
       updated: d.topped_up,
       errors: counted('common.n_errors', Number(d.failed) || 0),
@@ -212,9 +210,9 @@ function afterWrite(d) {
  * @param {boolean} write
  */
 async function readReally(write) {
-  const tab = G('wanted-xml-table');
-  const report = G('wanted-xml-report');
-  if (report) report.textContent = tRaw('import.running');
+  const tab = byId('wanted-xml-table');
+  const report = byId('wanted-xml-report');
+  if (report) report.textContent = tText('import.running');
   if (!write && tab) tab.replaceChildren();
 
   const fd = new FormData();
@@ -222,7 +220,7 @@ async function readReally(write) {
   if (write && xmlState.corrections.size) fd.append('corrections', correctionsJson());
   const p = new URLSearchParams();
   if (write) p.set('write', '1');
-  if (G('wanted-rb')?.checked) p.set('rebrickable', '1');
+  if (byId('wanted-rb')?.checked) p.set('rebrickable', '1');
   // Progress costs nothing when nobody's watching — but here somebody is, so always.
   p.set('stream', '1');
 
@@ -248,47 +246,57 @@ async function readReally(write) {
   if (write) afterWrite(resultReport);
 }
 
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function openPoints(d) {
+  const foreign = Object.entries(d.foreign_types ?? {});
+  return html`${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tText('settings.wanted_open')}</div>` : ''}
+      ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tText('settings.wanted_color_open')}</div>` : ''}
+      ${foreign.length ? html`<div>${ico('warning')} ${tText('settings.wanted_other_kinds')}: ${foreign.map(([k, n]) => `${k}=${n}`).join(', ')}</div>` : ''}`;
+}
+
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function warnings(d) {
+  return html`${d.rebrickable?.aborted ? html`<div>${ico('warning')} ${tText(RB_CANCEL_REASON[d.rebrickable.aborted])}</div>` : ''}
+      ${d.corrections?.rejected?.length ? html`<div>${ico('warning')} <strong>${d.corrections.rejected.length}</strong> ${tText('wanted.corrections_rejected')}</div>` : ''}
+      ${d.aborted ? html`<div>${ico('warning')} ${tText('wanted.cancelled')}</div>` : ''}`;
+}
+
+/** @param {Parameters<typeof drawSummary>[0]} d */
+function written(d) {
+  return html`<div class="space-top-04"><strong>${d.created}</strong> ${tText('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tText('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tText('settings.wanted_errors')}` : ''}</div>`;
+}
+
 /** The summary above the table. */
 /** @param {Report} d */
 function drawSummary(d) {
-  const el = G('wanted-xml-report');
+  const el = byId('wanted-xml-report');
   if (!el) return;
   // The stages separately and in words rather than colors: red and green are hard to tell apart for
   // some, and "probably" has to be said, not implied.
   const stage = (/** @type {string} */ k, /** @type {string} */ text) =>
     d.levels?.[k] ? html`<div>• ${text}: <strong>${d.levels[k]}</strong></div>` : '';
-  G('wanted-xml-sub').textContent = xmlState.file?.name || '';
+  byId('wanted-xml-sub').textContent = xmlState.file?.name || '';
   // Button state comes from updateButtons() — see its reasoning there.
   updateButtons();
   setHtml(
     el,
     html`
     <div class="framed-box">
-      <div><strong>${d.parsed}</strong> ${tRaw('settings.wanted_read')}${d.preview ? html` — ${tRaw('settings.wanted_preview_only')}` : ''}</div>
-      ${stage('mapped', tRaw('settings.wanted_s1'))}
-      ${stage('same_number', tRaw('settings.wanted_s2'))}
-      ${stage('catalog_match', tRaw('settings.wanted_s3'))}
-      ${stage('rebrickable', tRaw('settings.wanted_s4'))}
-      ${stage('corrected', tRaw('wanted.s_corrected'))}
-      ${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tRaw('settings.wanted_open')}</div>` : ''}
-      ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
-      ${
-        Object.keys(d.foreign_types || {}).length
-          ? html`<div>${ico('warning')} ${tRaw('settings.wanted_other_kinds')}: ${Object.entries(d.foreign_types ?? {})
-              .map(([k, n]) => `${k}=${n}`)
-              .join(', ')}</div>`
-          : ''
-      }
-      ${d.rebrickable ? html`<div>${tRaw('settings.wanted_rb_asked')}: ${d.rebrickable.asked} → ${d.rebrickable.found}</div>` : ''}
-      ${d.rebrickable?.aborted ? html`<div>${ico('warning')} ${tRaw(RB_CANCEL_REASON[d.rebrickable.aborted])}</div>` : ''}
-      ${d.corrections?.rejected?.length ? html`<div>${ico('warning')} <strong>${d.corrections.rejected.length}</strong> ${tRaw('wanted.corrections_rejected')}</div>` : ''}
-      ${d.aborted ? html`<div>${ico('warning')} ${tRaw('wanted.cancelled')}</div>` : ''}
-      ${!d.preview ? html`<div class="space-top-04"><strong>${d.created}</strong> ${tRaw('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tRaw('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tRaw('settings.wanted_errors')}` : ''}</div>` : ''}
+      <div><strong>${d.parsed}</strong> ${tText('settings.wanted_read')}${d.preview ? html` — ${tText('settings.wanted_preview_only')}` : ''}</div>
+      ${stage('mapped', tText('settings.wanted_s1'))}
+      ${stage('same_number', tText('settings.wanted_s2'))}
+      ${stage('catalog_match', tText('settings.wanted_s3'))}
+      ${stage('rebrickable', tText('settings.wanted_s4'))}
+      ${stage('corrected', tText('wanted.s_corrected'))}
+      ${openPoints(d)}
+      ${d.rebrickable ? html`<div>${tText('settings.wanted_rb_asked')}: ${d.rebrickable.asked} → ${d.rebrickable.found}</div>` : ''}
+      ${warnings(d)}
+      ${!d.preview ? written(d) : ''}
     </div>`,
   );
 }
 
-G('wanted-xml-modal')?.addEventListener('click', e => e.target === e.currentTarget && closeWantedXml());
+byId('wanted-xml-modal')?.addEventListener('click', e => e.target === e.currentTarget && closeWantedXml());
 
 // Names below are registry-exposed (data-click/data-change in index.html) — kept unchanged.
 registerActions({

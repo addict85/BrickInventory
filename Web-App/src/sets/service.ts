@@ -63,47 +63,37 @@ async function alignEntriesToQuantity(
     setNumber,
   );
   const current = rows.reduce((sum: number, r: { quantity?: number | null }) => sum + (r.quantity || 0), 0);
-  let delta = newTotalQty - current;
+  const delta = newTotalQty - current;
   if (delta === 0) return [];
   if (delta > 0) {
-    if (rows.length) {
-      {
-        // Topping up or a new daily row is decided by addPurchaseAtTag(), so that the rule exists
-        // only once.
-        const plan = pricePlan ?? (await priceForNewEntry(sk, userId, setNumber));
-        await bookEntry(sk, {
-          account: userId,
-          setNumber,
-          quantity: delta,
-          purchasePrice: plan.price,
-          condition: plan.condition,
-          estimated: !!plan.estimated,
-          currency: plan.currency ?? null,
-        });
-      }
-    } else {
-      const plan = pricePlan ?? (await priceForNewEntry(sk, userId, setNumber));
-      await bookEntry(sk, {
-        account: userId,
-        setNumber,
-        quantity: newTotalQty,
-        purchasePrice: plan.price,
-        condition: plan.condition || 'N',
-        estimated: !!plan.estimated,
-        currency: plan.currency ?? null,
-      });
-    }
+    // Topping up or a new daily row is decided by addPurchaseAtTag(), so that the rule exists only once.
+    const plan = pricePlan ?? (await priceForNewEntry(sk, userId, setNumber));
+    await bookEntry(sk, {
+      account: userId,
+      setNumber,
+      quantity: rows.length ? delta : newTotalQty,
+      purchasePrice: plan.price,
+      condition: rows.length ? plan.condition : plan.condition || 'N',
+      estimated: !!plan.estimated,
+      currency: plan.currency ?? null,
+    });
     return [];
   }
+  return dropNewest(sk, userId, rows, -delta);
+}
+
+/** Takes the surplus off the newest entries first; @returns what was taken, for the undo. */
+async function dropNewest(sk: SetsContext, userId: number, rows: { id: number; quantity: number }[], surplus: number) {
+  let rest = surplus;
   const dropped: Record<string, unknown>[] = [];
   for (const r of rows) {
-    if (delta === 0) break;
-    const take = Math.min(r.quantity, -delta);
+    if (rest === 0) break;
+    const take = Math.min(r.quantity, rest);
     const row = await repo.setEntryAsJson(sk.db, r.id);
     if (row) dropped.push({ ...row, quantity: take });
     if (take >= r.quantity) await sk.inventory.acquisition.remove('set', r.id, userId);
     else await sk.inventory.acquisition.change('set', r.id, [userId], { quantity: r.quantity - take });
-    delta += take;
+    rest -= take;
   }
   return dropped;
 }

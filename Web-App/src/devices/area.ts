@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, buildArea, type Inspect } from '../infra/area';
 import * as deviceChallenge from './deviceChallenge';
 import * as requestProof from './requestProof';
@@ -9,7 +9,7 @@ export type { DevicesDependencies, DevicesContext } from './context';
 export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db),
+    (db: Database) => access(db),
     (k: DevicesContext) => ({
       ...bindAll(k, deviceChallenge, [
         'newNonce',

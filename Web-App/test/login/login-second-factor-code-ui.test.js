@@ -8,7 +8,7 @@
  *   B  the lc-open click handler without lc.focus() → red: ““I have a code” opens …”
  *   C  (17.12.2026) askSecondFactor() back to the blue hint in #login-hint without formError() → red:
  *      “a missing code …” (no error in #lerr, the password not marked)
- *   D  askSecondFactor() with G('lc').focus() after showCodeRow(true) → red: “a missing code …”
+ *   D  askSecondFactor() with byId('lc').focus() after showCodeRow(true) → red: “a missing code …”
  *      (the focus left the password)
  *   E  #lc-open hidden again in views/login/login.html → red: “a missing code …” (not offered
  *      from the start)

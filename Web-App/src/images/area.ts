@@ -1,6 +1,6 @@
 /** The images' factory. Their state (buffers, queues, counters) lives in the compartments
  * of this set of services, not in the module: two sets in one process share nothing. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as imageDemandService from './imageDemand';
@@ -41,7 +41,7 @@ export function createImages(
 function createImagesCore(deps: ImagesDependencies, inspect?: Inspect<ImagesContext>) {
   return buildArea(
     deps,
-    (db: Db) => access(db, deps.readContract),
+    (db: Database) => access(db, deps.readContract),
     (k: ImagesContext) => ({
       /** Limits of the image proxy and the cache from the passed configuration. */
       imageLimits: () => ({

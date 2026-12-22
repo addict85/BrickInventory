@@ -75,18 +75,22 @@ async function bookRow(sk: SetsContext, row: CsvRow, userId: number, run: string
       ...(r.action === 'added' && r.catalog_pending ? { catalog_pending: true } : {}),
     };
   } catch (e) {
-    const msg = errorMessage(e);
-    const isWarning = msg.includes('Timeout');
-    log[isWarning ? 'warn' : 'error'](`CSV: ${row.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
-    const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;
-    return {
-      set_number: row.sn,
-      success: false,
-      error: msg,
-      isWarning,
-      ...(code ? { code, ...(e instanceof DomainError && e.vars ? { vars: e.vars } : {}) } : {}),
-    };
+    return rowFailed(row, e);
   }
+}
+
+function rowFailed(row: CsvRow, e: unknown): ImportResult {
+  const msg = errorMessage(e);
+  const isWarning = msg.includes('Timeout');
+  log[isWarning ? 'warn' : 'error'](`CSV: ${row.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
+  const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;
+  return {
+    set_number: row.sn,
+    success: false,
+    error: msg,
+    isWarning,
+    ...(code ? { code, ...(e instanceof DomainError && e.vars ? { vars: e.vars } : {}) } : {}),
+  };
 }
 
 async function runCsvImportFrom(sk: SetsContext, n: CsvPayload, k: JobContext): Promise<void> {

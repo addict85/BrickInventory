@@ -124,19 +124,25 @@ class Lexer {
     let prev = '';
     while (this.i < this.src.length) {
       const c = this.src[this.i] ?? '';
-      const next = this.src[this.i + 1];
-      if (c === '/' && (next === '/' || next === '*')) this.comment();
-      else if (c === "'" || c === '"') this.quoted();
-      else if (c === '`') this.template();
-      else if (c === '/' && BEFORE_REGEX.test(prev)) this.regex();
-      else {
-        if (!/\s/.test(c)) prev = (prev + c).slice(-8);
-        this.advance(1);
+      if (this.skipped(c, prev)) {
+        prev = 'x';
         continue;
       }
-      prev = 'x';
+      if (!/\s/.test(c)) prev = (prev + c).slice(-8);
+      this.advance(1);
     }
     return this.out;
+  }
+
+  /** Comments, strings, templates and regexes are read as a whole. @param {string} c @param {string} prev */
+  skipped(c, prev) {
+    const next = this.src[this.i + 1];
+    if (c === '/' && (next === '/' || next === '*')) this.comment();
+    else if (c === "'" || c === '"') this.quoted();
+    else if (c === '`') this.template();
+    else if (c === '/' && BEFORE_REGEX.test(prev)) this.regex();
+    else return false;
+    return true;
   }
 }
 
@@ -213,21 +219,18 @@ const listed = (list, file, table) => list.some(e => e.file === file && e.tables
  * @param {string} rel @param {Literal} literal @param {Set<string>} used @param {string[]} findings */
 function checkLiteral(map, owner, rel, { text, line }, used, findings) {
   const area = areaOf(rel);
-  for (const m of text.matchAll(WRITE)) {
-    const t = m[1] ?? '';
-    const o = owner.get(t);
-    if (!o || o === area) continue;
-    if (listed(map.WRITE_EXCEPTIONS, rel, t)) used.add(`write ${rel} ${t}`);
-    else findings.push(`${rel}:${line}: writes ${t}, which ${o} owns (call its service)`);
-  }
-  const readPort = /^src\/[^/]+\/readPort\.ts$/.test(rel);
-  for (const m of text.matchAll(READ)) {
-    const t = m[1] ?? '';
-    const o = owner.get(t);
-    if (!o || o === area || readPort) continue;
-    if (listed(map.READ_EXCEPTIONS, rel, t)) used.add(`read ${rel} ${t}`);
-    else findings.push(`${rel}:${line}: reads ${t}, which ${o} owns (its service or readPort.ts)`);
-  }
+  /** @param {RegExp} pattern @param {'write' | 'read'} kind @param {Listed[]} exceptions @param {string} says */
+  const foreign = (pattern, kind, exceptions, says) => {
+    for (const m of text.matchAll(pattern)) {
+      const t = m[1] ?? '';
+      const o = owner.get(t);
+      if (!o || o === area) continue;
+      if (listed(exceptions, rel, t)) used.add(`${kind} ${rel} ${t}`);
+      else findings.push(`${rel}:${line}: ${kind === 'write' ? 'writes' : 'reads'} ${t}, which ${o} owns (${says})`);
+    }
+  };
+  foreign(WRITE, 'write', map.WRITE_EXCEPTIONS, 'call its service');
+  if (!/^src\/[^/]+\/readPort\.ts$/.test(rel)) foreign(READ, 'read', map.READ_EXCEPTIONS, 'its service or readPort.ts');
   for (const m of text.matchAll(DYNAMIC)) {
     if (map.DYNAMIC_WRITES.some(e => e.file === rel)) used.add(`dynamic ${rel}`);
     else findings.push(`${rel}:${line}: writes a table named by a variable (${m[0]}); list it in DYNAMIC_WRITES`);

@@ -33,7 +33,7 @@
         <option value="2m" data-i18n="qr.validity_2m">2 Monate</option>
       </select>
     </div>
-    <div><button type="submit" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
+    <div><button type="submit" class="btn btn-primary" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
     </form>
     <div class="text-small hint-warning" id="qr-unavailable" role="note" hidden></div>
     <div id="qr-code"></div>
@@ -49,7 +49,7 @@
         <label for="qr-compare-nonce" data-i18n="qr.compare_nonce">Zahl aus der App</label>
         <input type="text" id="qr-compare-nonce" inputmode="numeric" autocomplete="off" maxlength="7">
       </div>
-      <button type="button" class="btn bs btn-sm" data-click="showCompareCode" data-i18n="qr.compare_show">Vergleichscode zeigen</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-click="showCompareCode" data-i18n="qr.compare_show">Vergleichscode zeigen</button>
       <p class="space-top-075" id="qr-compare-result" role="status" aria-live="polite"></p>
     </div>
     <div class="space-top-075" id="qr-pairing" role="status" aria-live="polite" hidden>
@@ -59,8 +59,8 @@
         <input type="text" id="qr-pairing-code" inputmode="numeric" autocomplete="off" maxlength="7">
       </div>
       <div class="row gap-10 flex-wrap" id="qr-pairing-buttons">
-        <button type="button" class="btn bp" data-click="confirmQrPairing" data-i18n="qr.pairing_confirm">Gerät koppeln</button>
-        <button type="button" class="btn bd" data-click="rejectQrPairing" data-i18n="qr.pairing_reject">Ablehnen</button>
+        <button type="button" class="btn btn-primary" data-click="confirmQrPairing" data-i18n="qr.pairing_confirm">Gerät koppeln</button>
+        <button type="button" class="btn btn-danger" data-click="rejectQrPairing" data-i18n="qr.pairing_reject">Ablehnen</button>
       </div>
     </div>
   </div>
@@ -76,5 +76,5 @@
 <div class="ssec space-bottom-125">
   <h2 class="stit" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
   <p class="text-medium space-bottom-075" data-i18n="tokens.moved">Angemeldete Geräte findest du unter Konto &amp; Einstellungen → Geräte.</p>
-  <a href="#/konto" class="btn bs btn-sm" data-click="openDevices" data-i18n="tokens.moved_link">Zu den Geräten</a>
+  <a href="#/konto" class="btn btn-secondary btn-sm" data-click="openDevices" data-i18n="tokens.moved_link">Zu den Geräten</a>
 </div>

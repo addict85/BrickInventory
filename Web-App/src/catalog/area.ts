@@ -1,5 +1,5 @@
 /** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). Whoever holds a lock connection of their own calls the repository directly with it. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as service from './service';
@@ -22,7 +22,7 @@ type InspectFacade = (facade: string) => Inspect<CatalogContext> | undefined;
 export function createCatalog(a: Omit<CatalogDependencies, 'compartments'>, inspect?: InspectFacade) {
   const deps: CatalogDependencies = { ...a, compartments: new Compartments() };
   return {
-    catalog: buildArea(deps, (db: Db) => access(db, deps.readContract), catalogServices, inspect?.('catalog')),
+    catalog: buildArea(deps, (db: Database) => access(db, deps.readContract), catalogServices, inspect?.('catalog')),
     bricklink: createBricklink(deps, inspect?.('bricklink')),
     catalogPieces: createCatalogPieces(deps, inspect?.('catalogPieces')),
   };

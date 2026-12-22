@@ -2,7 +2,7 @@
 import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { CatalogReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
@@ -16,7 +16,7 @@ import type { Clock } from '../infra/clock';
 
 export interface CatalogDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   compartments: Compartments;
   /** Clients, quota and throttles of this set of services (src/externalSources). */
   externalSources: ExternalSourcesServices;
@@ -27,7 +27,7 @@ export interface CatalogDependencies {
 }
 
 /** BrickLink mapping and the fetch cache. */
-const mappingAccess = (db: Db) => ({
+const mappingAccess = (db: Database) => ({
   blMapping: {
     ...bindAll(db, blMapping, [
       'writeBlNumber',
@@ -45,7 +45,7 @@ const mappingAccess = (db: Db) => ({
 });
 
 /** Master data, search, cache and contents of the sets. */
-const masterAccess = (db: Db, l: CatalogReadContract) => ({
+const masterAccess = (db: Database, l: CatalogReadContract) => ({
   catalogMaster: {
     ...bindAll(db, catalogMaster, [
       'inventoryAfterCandidates',
@@ -67,7 +67,7 @@ const masterAccess = (db: Db, l: CatalogReadContract) => ({
   },
 });
 
-export const access = (db: Db, l: CatalogReadContract) => ({
+export const access = (db: Database, l: CatalogReadContract) => ({
   ...mappingAccess(db),
   ...masterAccess(db, l),
 });

@@ -1,7 +1,7 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { AppConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { asSystem, bound, type Context } from '../infra/area';
 import type { JobsServices, JobStateServices } from '../jobQueue';
 import * as deviceKey from './repository/deviceKeys';
@@ -9,7 +9,7 @@ import * as requestKey from './repository/requestKeys';
 
 export interface DevicesDependencies {
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   clock: Clock;
   /** The run state holds the attestation's revocation list (catalog/revocationList.ts loads it). */
   jobQueue: JobsServices;
@@ -19,7 +19,7 @@ export interface DevicesDependencies {
 /** Keys and approvals are under row security; checking happens before the request carries an account. */
 const WITHOUT_ACCOUNT = 'Sign-in or token check: there is no account yet for row security to apply to';
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   deviceKeys: {
     familyOfTokens: asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyOfTokens),
     familyKey: asSystem(db, WITHOUT_ACCOUNT, deviceKey.familyKey),

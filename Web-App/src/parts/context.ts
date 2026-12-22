@@ -1,5 +1,5 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { Compartments } from '../infra/cache';
 import { bindAll, bound, type Context } from '../infra/area';
 import * as manualParts from './repository/manualParts';
@@ -18,7 +18,7 @@ import type { Clock } from '../infra/clock';
 
 export interface PartsDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   /** State per access (rebuilding the parts summary); createParts sets it up. */
   compartments: Compartments;
   settings: SettingsServices;
@@ -34,7 +34,7 @@ export interface PartsDependencies {
   storageLocations: StorageLocationsServices;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   manualParts: {
     ...bindAll(db, manualParts),
   },

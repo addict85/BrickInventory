@@ -1,0 +1,115 @@
+// The schemas of the finance overview: cards, sections and the value curve.
+import { z } from 'zod';
+import { time, whole } from './base';
+import { FigValuationItem, PartValuationItem } from './shared';
+
+const MONEY = z.number();
+
+const FRACTION = z.number().min(0).max(1);
+
+const CALENDAR_DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** The four cards over one basis: cost basis + P/L is exactly the market value shown. */
+export const OverviewCards = z.looseObject({
+  cost_basis: MONEY.nullable(),
+  market_value: MONEY,
+  pnl_amount: MONEY.nullable(),
+  pnl_percent: z.number().nullable(),
+  total_paid: MONEY,
+  total_market_value: MONEY,
+  cost_partial: z.boolean(),
+  value_partial: z.boolean(),
+});
+
+export const OverviewPositions = z.looseObject({
+  total: whole,
+  valued: whole,
+  without_market_price: whole,
+  without_purchase_price: whole,
+  estimated_purchase_prices: whole,
+  foreign_currency_purchases: whole,
+});
+
+export const OverviewExcluded = z.looseObject({
+  without_market_price_cost: MONEY,
+  without_purchase_price_value: MONEY,
+});
+
+export const OverviewSection = z.looseObject({ purchase: MONEY, value: MONEY });
+
+export const OverviewSections = z.looseObject({
+  sets: OverviewSection,
+  parts: OverviewSection,
+  figs: OverviewSection,
+});
+
+/** Over exactly the positions of the cards: `avg` is the market value. */
+export const OverviewPriceRange = z.looseObject({ min: MONEY, avg: MONEY, max: MONEY });
+
+export const OverviewChartPoint = z.looseObject({
+  date: CALENDAR_DAY,
+  value: MONEY,
+  x_frac: FRACTION,
+  y_frac: FRACTION,
+});
+
+export const OverviewXTick = z.looseObject({
+  date: CALENDAR_DAY,
+  x_frac: FRACTION,
+  label_kind: z.enum(['day', 'month']),
+});
+
+export const OverviewYTick = z.looseObject({ value: MONEY, frac: FRACTION });
+
+export const OverviewReferenceLine = z.looseObject({ value: MONEY, frac: FRACTION });
+
+export const OverviewChange = z.looseObject({
+  percent: z.number(),
+  since: CALENDAR_DAY,
+  from: MONEY,
+  to: MONEY,
+});
+
+/** Today's market value against the last recorded day before it, whatever the chart's period. */
+export const OverviewDayChange = z.looseObject({
+  amount: MONEY,
+  percent: z.number().nullable(),
+  since: CALENDAR_DAY,
+});
+
+/** Placed by fractions of the drawing area (0 left/bottom, 1 right/top); the clients only draw. */
+export const OverviewChart = z.looseObject({
+  period: z.enum(['week', 'month', 'year', 'max']),
+  resolution: z.enum(['day', 'month']),
+  enough_history: z.boolean(),
+  points: z.array(OverviewChartPoint),
+  x_ticks: z.array(OverviewXTick),
+  y_ticks: z.array(OverviewYTick),
+  reference_line: OverviewReferenceLine.nullable(),
+  change: OverviewChange.nullable(),
+});
+
+export const FinanceOverviewResponse = z.looseObject({
+  success: z.boolean(),
+  as_of: time,
+  currency: z.string(),
+  prices_oldest_at: time.nullable(),
+  cards: OverviewCards,
+  positions: OverviewPositions,
+  excluded: OverviewExcluded,
+  sections: OverviewSections,
+  price_range: OverviewPriceRange.nullable(),
+  day_change: OverviewDayChange.nullable(),
+  chart: OverviewChart,
+  /** Only with `pieces=1`: the valued manual parts and figures of the same snapshot, so the web's finance
+   * table needs no second valuation of them. */
+  pieces: z.looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) }).optional(),
+});
+
+/** A period change: only the chart, from the same basis as the last overview's cards. */
+export const FinanceCurveResponse = z.looseObject({
+  success: z.boolean(),
+  as_of: time,
+  currency: z.string(),
+  chart: OverviewChart,
+});

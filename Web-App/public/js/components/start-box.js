@@ -1,24 +1,24 @@
 // The startup box in front of the app: server startup progress and whether the session is still valid. Both
 // show their reason in the same box above the startup scaffold.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { apiRaw } from '../generic/api.js';
-import { G } from '../generic/dom.js';
+import { byId } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { textFromParts } from './text-parts.js';
 import { fmtPct } from '../generic/format.js';
 
 /** The static startup scaffold from index.html gives way once login, app or startup progress show up. */
 export function removeStartupScaffold() {
-  G('start-skeleton')?.remove();
+  byId('start-skeleton')?.remove();
 }
 
 /** Main bar of the startup screen. @param {NonNullable<Awaited<ReturnType<typeof startupStatus>>>} s the startup status */
 function showStartupMain(s) {
   const pct = s.total > 0 ? Math.round((s.progress / s.total) * 100) : 0;
-  const stepEl = G('startup-step');
-  const barEl = G('startup-bar');
-  const pctEl = G('startup-pct');
-  if (stepEl) stepEl.textContent = textFromParts(s.step_parts) || tRaw('startup.loading');
+  const stepEl = byId('startup-step');
+  const barEl = byId('startup-bar');
+  const pctEl = byId('startup-pct');
+  if (stepEl) stepEl.textContent = textFromParts(s.step_parts) || tText('startup.loading');
   if (barEl) barEl.style.width = pct + '%';
   if (pctEl) pctEl.textContent = fmtPct(pct, { sign: false, places: 0 });
 }
@@ -27,15 +27,15 @@ function showStartupMain(s) {
  * @param {{ step_parts?: { code: string, values?: Record<string, string | number> }[], sub?: string | null }} s */
 function showStartupSub(s) {
   const subVal = s.sub || '';
-  const subWrap = G('startup-sub-wrap');
-  const subLabel = G('startup-sub-label');
+  const subWrap = byId('startup-sub-wrap');
+  const subLabel = byId('startup-sub-label');
   if (!subWrap) return;
   subWrap.hidden = !subVal;
   if (subLabel) subLabel.hidden = !subVal;
   if (!subVal) return;
-  const subBar = G('startup-sub-bar');
-  const subPctEl = G('startup-sub-pct');
-  const subEl = G('startup-sub');
+  const subBar = byId('startup-sub-bar');
+  const subPctEl = byId('startup-sub-pct');
+  const subEl = byId('startup-sub');
   // The server writes "42%" or "42 %" depending on its sentence; the number is shown in the UI's form.
   const subPct = subVal.match(/(\d+)\s*%/);
   if (subBar) subBar.style.width = subPct ? subPct[1] + '%' : '0%';
@@ -61,18 +61,41 @@ function showStartupScreen(ss) {
   }
 }
 
+/**
+ * Shows the state; @returns whether waiting ends (ready, or stalled).
+ * @param {NonNullable<Awaited<ReturnType<typeof startupStatus>>>} s
+ * @param {HTMLElement | null} ss
+ * @param {{ sig: string, changedAt: number }} progress
+ * @param {number} stallMs
+ */
+function startupOver(s, ss, progress, stallMs) {
+  showStartupMain(s);
+  showStartupSub(s);
+  // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
+  // timer resets.
+  const sig = `${JSON.stringify(s.step_parts)}|${s.progress}|${s.total}|${s.sub || ''}`;
+  if (sig !== progress.sig) {
+    progress.sig = sig;
+    progress.changedAt = Date.now();
+  }
+  if (s.ready) return true;
+  showStartupScreen(ss);
+  if (Date.now() - progress.changedAt <= stallMs) return false;
+  console.warn('[startup] stalled — no progress');
+  return true;
+}
+
 export async function waitForStartup() {
-  const ss = G('startup-screen');
+  const ss = byId('startup-screen');
   // No overall timeout: a fresh import can take many minutes. Give up only when progress stops changing.
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
-  let lastChangeAt = Date.now();
-  let lastSig = '';
+  const progress = { sig: '', changedAt: Date.now() };
   // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
   // a grey scaffold forever; the poll keeps running regardless.
   let errorSince = 0;
   /** @type {() => void} */
   let retryNow = () => {};
-  const button = G('start-again');
+  const button = byId('start-again');
   if (button) button.onclick = () => retryNow();
   const onOnline = () => retryNow();
   addEventListener('online', onOnline);
@@ -85,21 +108,7 @@ export async function waitForStartup() {
         await new Promise(r => setTimeout(r, 600));
         continue;
       }
-      showStartupMain(s);
-      showStartupSub(s);
-      // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
-      // timer resets.
-      const sig = `${JSON.stringify(s.step_parts)}|${s.progress}|${s.total}|${s.sub || ''}`;
-      if (sig !== lastSig) {
-        lastSig = sig;
-        lastChangeAt = Date.now();
-      }
-      if (s.ready) break;
-      showStartupScreen(ss);
-      if (Date.now() - lastChangeAt > STALL_TIMEOUT) {
-        console.warn('[startup] stalled — no progress');
-        break;
-      }
+      if (startupOver(s, ss, progress, STALL_TIMEOUT)) break;
     } catch (e) {
       console.warn('[startup] poll error:', e instanceof Error ? e.message : e);
       errorSince ||= Date.now();
@@ -130,18 +139,18 @@ function deviceOffline() {
 /** Offline the worker only holds the signed-out start page: collection data is not kept on the device
  * (a shared or lost device would hand it out unencrypted), so the card says so instead of an empty app. */
 function deviceOfflineTexts() {
-  return { title: tRaw('startup.device_offline_title'), text: tRaw('startup.device_offline_text') };
+  return { title: tText('startup.device_offline_title'), text: tText('startup.device_offline_text') };
 }
 /**
  * Startup progress and the unresolved session share the box, so each caller sets its own texts.
  * @param {boolean} on @param {{ title?: string, text?: string }} [o]
  */
 export function showOffline(on, o = {}) {
-  const el = G('start-offline');
+  const el = byId('start-offline');
   if (!el) return;
   if (on) {
-    G('start-offline-title').textContent = o.title || tRaw('startup.offline_title');
-    G('start-offline-text').textContent = o.text || tRaw('startup.offline_text');
+    byId('start-offline-title').textContent = o.title || tText('startup.offline_title');
+    byId('start-offline-text').textContent = o.text || tText('startup.offline_text');
   }
   if (el.hidden === on) el.hidden = !on;
 }
@@ -157,10 +166,10 @@ export async function checkSession() {
     } catch (_) {
       console.warn('[auth/me] response is not JSON (status ' + r.status + ')');
     }
-    const error = r.ok ? '' : tRaw('api.server_error', { status: r.status });
+    const error = r.ok ? '' : tText('api.server_error', { status: r.status });
     return { d: { error, ...d, status: r.status }, waitSec: Number(r.headers.get('Retry-After')) || 0 };
   } catch (_) {
-    return { d: { success: false, error: tRaw('api.unreachable'), networkError: true, status: 0 }, waitSec: 0 };
+    return { d: { success: false, error: tText('api.unreachable'), networkError: true, status: 0 }, waitSec: 0 };
   }
 }
 
@@ -184,18 +193,18 @@ export function sessionUnresolved(d, waitSec, retry) {
   const throttled = d.status === 429;
   // One sentence and the countdown; the status code only as a small detail for whoever reports it.
   const title = throttled ? 'startup.throttled_title' : d.status ? 'startup.session_open' : 'startup.offline_title';
-  const code = !throttled && d.status ? ` ${tRaw('startup.error_code', { code: d.status })}` : '';
+  const code = !throttled && d.status ? ` ${tText('startup.error_code', { code: d.status })}` : '';
   const render = () => {
     if (!d.status && deviceOffline()) {
       const o = deviceOfflineTexts();
-      showOffline(true, { ...o, text: `${o.text} ${tRaw('startup.next_attempt', { seconds: remaining })}` });
+      showOffline(true, { ...o, text: `${o.text} ${tText('startup.next_attempt', { seconds: remaining })}` });
       return;
     }
     showOffline(true, {
-      title: tRaw(title),
+      title: tText(title),
       text: throttled
-        ? tRaw('startup.throttled_text', { seconds: remaining })
-        : `${tRaw('startup.session_open_text')} ${tRaw('startup.next_attempt', { seconds: remaining })}${code}`,
+        ? tText('startup.throttled_text', { seconds: remaining })
+        : `${tText('startup.session_open_text')} ${tText('startup.next_attempt', { seconds: remaining })}${code}`,
     });
   };
   // The returning network answers sooner than the countdown; timer, button and event share one attempt.
@@ -207,7 +216,7 @@ export function sessionUnresolved(d, waitSec, retry) {
   startBoxState.onOnline = retryAgain;
   addEventListener('online', retryAgain);
   render();
-  G('start-again').onclick = retryAgain;
+  byId('start-again').onclick = retryAgain;
   startBoxState.sessionTimer = setInterval(() => {
     if (--remaining <= 0) retryAgain();
     else render();

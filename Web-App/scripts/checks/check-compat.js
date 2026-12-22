@@ -99,6 +99,20 @@ function sunsetProblems(e, today) {
   return out;
 }
 
+/**
+ * @param {{ id: string, removeAfter: string }} e
+ * @param {NonNullable<ReturnType<typeof semver>>} current
+ * @param {string} version
+ * @returns {string[]}
+ */
+function dueProblems(e, current, version) {
+  const due = semver(e.removeAfter);
+  if (!due) return [`compat.json: ${e.id} removeAfter ${e.removeAfter} is no semantic version`];
+  if (compare(current, due) >= 0)
+    return [`compat.json: ${e.id} was due with ${e.removeAfter} (now ${version}); remove the fallback`];
+  return [];
+}
+
 /** @param {string} root @param {string} [today] YYYY-MM-DD, for the promised end dates @returns {string[]} findings */
 function check(root, today = new Date().toISOString().slice(0, 10)) {
   const version = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
@@ -114,11 +128,7 @@ function check(root, today = new Date().toISOString().slice(0, 10)) {
   for (const e of registry.entries) {
     if (ids.has(e.id)) findings.push(`compat.json: ${e.id} is listed twice`);
     ids.add(e.id);
-    const due = semver(e.removeAfter);
-    if (!due) findings.push(`compat.json: ${e.id} removeAfter ${e.removeAfter} is no semantic version`);
-    else if (compare(current, due) >= 0)
-      findings.push(`compat.json: ${e.id} was due with ${e.removeAfter} (now ${version}); remove the fallback`);
-    findings.push(...promiseEnded(e, today), ...sunsetProblems(e, today));
+    findings.push(...dueProblems(e, current, version), ...promiseEnded(e, today), ...sunsetProblems(e, today));
     if (!e.why?.trim()) findings.push(`compat.json: ${e.id} says no why`);
     if (!found.has(e.id)) findings.push(`compat.json: ${e.id} has no \`compat: ${e.id}\` marker in the code`);
   }

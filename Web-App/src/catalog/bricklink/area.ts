@@ -1,6 +1,6 @@
 /** The BrickLink facade: number and color mapping, links, catalog entries and the price guide with their
  * caches. The link resolver stays at the root, the catalog detail names the link of a set too. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../../infra/area';
 import * as bricklinkLink from '../bricklinkLink';
 import { access, type CatalogContext, type CatalogDependencies } from '../context';
@@ -10,7 +10,7 @@ import * as bricklinkPrices from './bricklinkPrices';
 export function createBricklink(a: CatalogDependencies, inspect?: Inspect<CatalogContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: CatalogContext) => ({
       ...bindAll(k, blMappingService),
       resolveBlLinks: bound(k)(bricklinkLink.resolveMany),

@@ -1,9 +1,9 @@
 // The guest's viewer: the owner's views on share.html, loaded as a chunk once the share is open; reads
 // through guest-api.js, no writes, no writing controls (read-only.js).
 import { emit, subscribe } from './core/events.js';
-import { tRaw } from '../i18n.js';
+import { tText } from '../i18n.js';
 import { fmtDate } from './generic/format.js';
-import { G } from './generic/dom.js';
+import { byId } from './generic/dom.js';
 import { setAccountCurrency } from './core/state-store.js';
 import { guestSeesPrices, guestShows, setGuestShare } from './core/share-mode.js';
 import { useGuestRoutes } from './generic/guest-api.js';
@@ -47,8 +47,8 @@ function markShared() {
 
 /** Banner and validity in the current language. @param {import('./core/share-mode.js').GuestShare} share */
 function labels(share) {
-  G('share-banner-text').textContent = tRaw('share.banner', { name: share.owner_name });
-  G('share-until').textContent = tRaw('share.until', { date: fmtDate(share.expires_at) });
+  byId('share-banner-text').textContent = tText('share.banner', { name: share.owner_name });
+  byId('share-until').textContent = tText('share.until', { date: fmtDate(share.expires_at) });
 }
 
 /**

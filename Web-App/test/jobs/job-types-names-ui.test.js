@@ -7,7 +7,7 @@
  *   A  in job-names.js the entry catalog_followup deleted from KIND_NAMES → red: “catalog_followup”
  *      stands as a key in the table (de and en)
  *   B  in en.js monitor.kind.catalog_catch_up deleted → red: i18n.test.js (key sets); green here
- *      because tRaw falls back to the German text — that test catches the gap.
+ *      because tText falls back to the German text — that test catches the gap.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

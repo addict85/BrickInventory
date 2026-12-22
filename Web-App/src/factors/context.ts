@@ -1,6 +1,6 @@
 /** What the services get; kept apart from area.ts so no import cycle forms. */
 import type { AppConfig } from '../infra/config';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { Clock } from '../infra/clock';
 import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import type { SettingsServices } from '../settings';
@@ -11,7 +11,7 @@ import * as secondFactor from './repository/secondFactor';
 export interface FactorsDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
 }
 
@@ -22,7 +22,7 @@ const BEFORE_LOGIN = 'Login check: asks before the account is logged in';
 const CODE_BEFORE_LOGIN = 'Login: checks the code before the account is logged in';
 const REENCRYPT_ON_START = 'Start: re-encrypts every account’s secrets';
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   legacySecrets: {
     legacyFactorSecrets: asSystem(db, REENCRYPT_ON_START, legacySecrets.legacyFactorSecrets),
     replaceFactorSecret: asSystem(db, REENCRYPT_ON_START, legacySecrets.replaceFactorSecret),

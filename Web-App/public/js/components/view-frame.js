@@ -1,7 +1,7 @@
 // What stands in a view's place while its content cannot: loading, empty, failed. Every view sets these
 // three through here (the head is generic/page-head.js), so a reader meets one spinner, one "nothing here"
 // and one "try again" everywhere, and a screen reader hears each the same way.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { SafeHtml, html } from '../core/escaping.js';
 import { emptyState, setHtml } from '../generic/dom.js';
 import { listLoadError, loadDisplay, skeletonRows, skeletonTiles } from './components.js';
@@ -18,7 +18,7 @@ import { listLoadError, loadDisplay, skeletonRows, skeletonTiles } from './compo
 /** Placeholders in the shape of what comes. @param {Element | null | undefined} target @param {Loading} [o] */
 export function frameLoading(target, o = {}) {
   if (!target) return;
-  const label = o.label || tRaw('common.loading');
+  const label = o.label || tText('common.loading');
   const kind = o.kind ?? 'block';
   if (kind === 'tiles' || kind === 'part-tiles')
     setHtml(target, skeletonTiles(o.count ?? 8, label, kind === 'tiles' ? 'set' : 'part'));

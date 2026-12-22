@@ -33,6 +33,17 @@ const SHAPE = ['type', '$ref', 'anyOf', 'oneOf', 'allOf', 'enum', 'const', 'prop
 const opaque = s => !!s && typeof s === 'object' && !Array.isArray(s) && !SHAPE.some(k => k in s);
 
 /**
+ * A loose object carries `additionalProperties: {}` beside its fields; only a bare record is opaque.
+ * @param {any} node @returns {string[]}
+ */
+function opaqueParts(node) {
+  return [
+    ...(opaque(node.items) ? ['[]'] : []),
+    ...(!node.properties && opaque(node.additionalProperties) ? ['*'] : []),
+  ];
+}
+
+/**
  * Every opaque place in the document as `<route or schema> <path>`.
  * @param {Record<string, any>} doc the OpenAPI document
  * @returns {Set<string>}
@@ -48,9 +59,7 @@ function opaquePlaces(doc) {
       if (opaque(field)) found.add(`${where} ${join(name)}`);
       else walk(field, where, join(name));
     }
-    if (opaque(node.items)) found.add(`${where} ${join('[]')}`);
-    // A loose object carries `additionalProperties: {}` beside its fields; only a bare record is opaque.
-    if (!node.properties && opaque(node.additionalProperties)) found.add(`${where} ${join('*')}`);
+    for (const place of opaqueParts(node)) found.add(`${where} ${join(place)}`);
     for (const [key, value] of Object.entries(node)) if (key !== 'properties') walk(value, where, at);
   };
   for (const [route, ops] of Object.entries(doc.paths ?? {}))

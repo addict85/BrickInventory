@@ -1,9 +1,9 @@
 // Building blocks for views, so what should look the same is built in one place.
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml } from '../generic/dom.js';
 import { fmtBig, fmtPct, isGift, todayIso } from '../generic/format.js';
 import { toast } from '../generic/messages.js';
 import { echoDate } from '../generic/form.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { registerActions, resolveAction } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { loggedInAccount, accountCurrency } from '../core/state.js';
@@ -41,7 +41,7 @@ export function loadDisplay(text, o = {}) {
   const content = o.small
     ? html`<div class="skeleton-surface"></div>`
     : html`<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div>`;
-  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}${o.class ? ` ${o.class}` : ''}" role="status" aria-busy="true">`}${html`<span class="vh">${text || tRaw('common.loading')}</span>${content}</div>`}`;
+  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}${o.class ? ` ${o.class}` : ''}" role="status" aria-busy="true">`}${html`<span class="vh">${text || tText('common.loading')}</span>${content}</div>`}`;
 }
 
 /**
@@ -83,9 +83,9 @@ export function orStroke(value) {
 function errorState(o) {
   const arg = o.arg ? html` data-arg="${o.arg}"` : '';
   const details = o.details
-    ? html`<details class="error-details"><summary>${tRaw('list.details')}</summary><code>${o.details}</code></details>`
+    ? html`<details class="error-details"><summary>${tText('list.details')}</summary><code>${o.details}</code></details>`
     : '';
-  return html`${html`<div class="empty empty-state error-state" role="alert"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${o.title || tRaw('list.error_title')}</h2><p>${o.reason || tRaw('common.unknown_error')}</p>${details}`}${html`<button type="button" class="btn bp" data-reading data-click="${o.again}"${arg}>${ico('refresh')}<span>${tRaw('list.again')}</span></button></div>`}`;
+  return html`${html`<div class="empty empty-state error-state" role="alert"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${o.title || tText('list.error_title')}</h2><p>${o.reason || tText('common.unknown_error')}</p>${details}`}${html`<button type="button" class="btn btn-primary" data-reading data-click="${o.again}"${arg}>${ico('refresh')}<span>${tText('list.again')}</span></button></div>`}`;
 }
 
 /**
@@ -114,9 +114,9 @@ export function listLoadError(target, d, o) {
   const throttled = a?.status === 429;
   if (alterStatus)
     toast(
-      throttled ? reason : tRaw('list.alter_status_short'),
+      throttled ? reason : tText('list.alter_status_short'),
       'error',
-      { text: tRaw('list.again'), fn: again },
+      { text: tText('list.again'), fn: again },
       throttled ? undefined : [reason, details].filter(Boolean).join(' — '),
     );
   else if (target) setHtml(target, errorState({ reason: reason, details, again: o.again, arg: o.arg, title: o.title }));
@@ -130,13 +130,13 @@ export function listLoadError(target, d, o) {
  * @returns {{ reason: string, details?: string }}
  */
 export function clearerReason(d) {
-  if (d?.networkError) return { reason: tRaw('net.list_offline') };
+  if (d?.networkError) return { reason: tText('net.list_offline') };
   if (d?.status === 429)
-    return { reason: tRaw('list.throttled', { minutes: Math.max(1, Math.ceil((Number(d.waitSec) || 60) / 60)) }) };
+    return { reason: tText('list.throttled', { minutes: Math.max(1, Math.ceil((Number(d.waitSec) || 60) / 60)) }) };
   if (!d || (d.status ?? 0) >= 500 || !d.error)
     return {
-      reason: tRaw(loggedInAccount?.isAdmin ? 'list.server_error_admin' : 'list.server_error'),
-      details: d?.errorCode ? tRaw('api.error_code', { status: d.errorCode }) : d?.error ? String(d.error) : undefined,
+      reason: tText(loggedInAccount?.isAdmin ? 'list.server_error_admin' : 'list.server_error'),
+      details: d?.errorCode ? tText('api.error_code', { status: d.errorCode }) : d?.error ? String(d.error) : undefined,
     };
   return { reason: String(d.error) };
 }
@@ -148,7 +148,7 @@ export function clearerReason(d) {
  */
 export function partsBreakdown(fromSets, single) {
   if (!fromSets || !single) return '';
-  return tRaw('parts.stat.breakdown', { sets: fmtBig(fromSets), single: fmtBig(single) });
+  return tText('parts.stat.breakdown', { sets: fmtBig(fromSets), single: fmtBig(single) });
 }
 
 /**
@@ -192,7 +192,7 @@ export function tileName(parts = 1) {
 /** "≈" before a purchase price that is an inserted market price; otherwise it would read as paid.
  * @param {string | import('../core/escaping.js').SafeHtml} content text (escaped here) or markup from html`` */
 export function estimatedPurchase(content) {
-  const hint = tRaw('acq.estimated');
+  const hint = tText('acq.estimated');
   return html`<span class="purchase-estimated" title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${content}</span>`;
 }
 
@@ -203,7 +203,7 @@ export function estimatedPurchase(content) {
  * @param {unknown} [purchase]
  */
 export function pnlBadge(pct, purchase) {
-  if (isGift(purchase)) return html`<span class="pnl-gift">${tRaw('finance.gift')}</span>`;
+  if (isGift(purchase)) return html`<span class="pnl-gift">${tText('finance.gift')}</span>`;
   if (pct === null || pct === undefined) return '';
   const v = parseFloat(String(pct));
   const cls = v > 0 ? 'pnl-pos' : v < 0 ? 'pnl-neg' : 'pnl-new';
@@ -216,7 +216,7 @@ export function pnlBadge(pct, purchase) {
  * @param {{ id: number, username: string }} o
  */
 export function accountDisplay(o) {
-  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tRaw('household.me')}` : o.username;
+  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tText('household.me')}` : o.username;
 }
 
 /**
@@ -238,18 +238,18 @@ export function condBadges(item, always = false) {
   const list =
     Array.isArray(item?.conditions) && item.conditions.length ? item.conditions : [item?.condition === 'U' ? 'U' : 'N'];
   if (!always && list.every(c => c !== 'U'))
-    return html`<span class="vh">${tRaw('common.condition')}: ${tRaw('common.condition_badge_new')}</span>`;
+    return html`<span class="vh">${tText('common.condition')}: ${tText('common.condition_badge_new')}</span>`;
   return html`${list.map((/** @type {string} */ c) =>
     c === 'U'
-      ? html`<span class="cond-badge cond-used"><span class="vh">${tRaw('common.condition')}: </span>${tRaw('common.condition_used')}</span>`
-      : html`<span class="cond-badge cond-new"><span class="vh">${tRaw('common.condition')}: </span>${tRaw('common.condition_badge_new')}</span>`,
+      ? html`<span class="cond-badge cond-used"><span class="vh">${tText('common.condition')}: </span>${tText('common.condition_used')}</span>`
+      : html`<span class="cond-badge cond-new"><span class="vh">${tText('common.condition')}: </span>${tText('common.condition_badge_new')}</span>`,
   )}`;
 }
 
 /** Capture dialogs of the collection: set, part, fig — built the same way (initial focus: data-first-focus). */
 // Without data-arg the dispatcher passes the event as the first argument.
 const kindOf = (/** @type {unknown} */ kind) => (typeof kind === 'string' ? kind : 'set');
-const addDialog = (/** @type {unknown} */ kind) => G(`add-${kindOf(kind)}-modal`);
+const addDialog = (/** @type {unknown} */ kind) => byId(`add-${kindOf(kind)}-modal`);
 
 /** @type {Record<string, () => unknown>} */
 const _captureMounts = {};
@@ -278,9 +278,9 @@ export function openCapture(kind) {
   dialog?.querySelectorAll('input[data-date-echo]').forEach(f => {
     if (f instanceof HTMLInputElement) echoDate(f);
   });
-  const w = /** @type {HTMLSelectElement | null} */ (dialog?.querySelector('#add-currency') ?? null);
-  if (w && !(/** @type {HTMLInputElement | null} */ (dialog?.querySelector('#add-price'))?.value))
-    w.value = accountCurrency;
+  const w = dialog?.querySelector('#add-currency');
+  const price = dialog?.querySelector('#add-price');
+  if (w instanceof HTMLSelectElement && !(price instanceof HTMLInputElement && price.value)) w.value = accountCurrency;
   dialog?.classList.add('open');
 }
 

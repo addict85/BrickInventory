@@ -4,7 +4,7 @@
  *
  * Counter-checks (measured 13.11.2026, each alone, bundle rebuilt):
  *   A  financeFailed() again with “Keine Verbindung” in the cards → red: “finances without connection”;
- *      `G('fin-sum').hidden = true` removed → red: same place (“cards without number”)
+ *      `byId('fin-sum').hidden = true` removed → red: same place (“cards without number”)
  *   B  financeFailed() without locking the period buttons → red: same place (buttons operable)
  *   C  belowPurchase() returns '' → red: “finances on the phone” (no purchase price below the name)
  *   D  the value cell without the withoutMarket note → red: same place (value without “no market price”)

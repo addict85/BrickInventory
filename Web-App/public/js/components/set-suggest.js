@@ -1,6 +1,6 @@
 // Catalog suggestions by number or name (few know a number by heart), as an ARIA combobox: focus stays
 // in the field, arrows move aria-activedescendant, Enter takes, Escape closes.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { html } from '../core/escaping.js';
 import { setHtml } from '../generic/dom.js';
@@ -32,7 +32,7 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
   field.setAttribute('aria-controls', list.id);
   field.setAttribute('aria-expanded', 'false');
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', tRaw('gallery.add.suggestions'));
+  list.setAttribute('aria-label', tText('gallery.add.suggestions'));
   list.hidden = true;
 
   const close = () => {
@@ -106,32 +106,31 @@ export function attachSetSuggest(field, list, onPick = () => {}, onFound = () =>
     const next = active + step;
     mark(next >= items.length ? -1 : next < -1 ? items.length - 1 : next);
   };
+  /** @param {KeyboardEvent} ev @returns {boolean} whether the key was taken */
+  const listKey = ev => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') move(ev.key === 'ArrowDown' ? 1 : -1);
+    // Takes the option instead of submitting the form (actions.js skips a prevented Enter).
+    else if (ev.key === 'Enter' && active >= 0) pick(active);
+    // Only the list closes; dialogs.js leaves an expanded combobox's Escape to this handler.
+    else if (ev.key === 'Escape') close();
+    else return false;
+    return true;
+  };
   field.addEventListener('keydown', ev => {
-    if (list.hidden) {
-      if (ev.key === 'ArrowDown' && field.value.trim().length >= MIN_CHARS) {
-        ev.preventDefault();
-        search();
-      }
+    if (!list.hidden) {
+      if (listKey(ev)) ev.preventDefault();
       return;
     }
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if (ev.key === 'ArrowDown' && field.value.trim().length >= MIN_CHARS) {
       ev.preventDefault();
-      move(ev.key === 'ArrowDown' ? 1 : -1);
-    } else if (ev.key === 'Enter' && active >= 0) {
-      // Takes the option instead of submitting the form (actions.js skips a prevented Enter).
-      ev.preventDefault();
-      pick(active);
-    } else if (ev.key === 'Escape') {
-      // Only the list closes; dialogs.js leaves an expanded combobox's Escape to this handler.
-      ev.preventDefault();
-      close();
+      search();
     }
   });
   field.addEventListener('blur', () => setTimeout(close, 150));
   // mousedown, not click: a click would blur the field first and the list would be gone.
   list.addEventListener('mousedown', ev => {
-    const li = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-index]'));
-    if (!li) return;
+    const li = ev.target instanceof Element ? ev.target.closest('[data-index]') : null;
+    if (!(li instanceof HTMLElement)) return;
     ev.preventDefault();
     pick(Number(li.dataset.index));
   });

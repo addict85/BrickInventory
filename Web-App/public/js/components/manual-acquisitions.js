@@ -2,10 +2,10 @@
 // sets): list, edit, delete, with market rows and table reloaded after each write.
 import { emit } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { ico, G, setHtml } from '../generic/dom.js';
+import { ico, byId, setHtml } from '../generic/dom.js';
 import { amountForField } from '../generic/format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from '../generic/form.js';
 import { toast, showError } from '../generic/messages.js';
@@ -29,12 +29,12 @@ function openManAcqModal() {
     type === 'fig'
       ? manualMinifigs().find(f => f.fig_number === id)?.fig_name || id
       : manualParts().find(p => p.part_number === id)?.part_name || id;
-  G('acq-modal-tit').textContent = tRaw('detail.edit_prices');
-  G('acq-modal-sub').textContent = title;
-  setHtml(G('acq-modal-body'), html`<div class="text-medium">${tRaw('common.loading')}</div>`);
-  G('man-detail-modal').classList.remove('open');
+  byId('acq-modal-tit').textContent = tText('detail.edit_prices');
+  byId('acq-modal-sub').textContent = title;
+  setHtml(byId('acq-modal-body'), html`<div class="text-medium">${tText('common.loading')}</div>`);
+  byId('man-detail-modal').classList.remove('open');
   saved.clear();
-  G('acq-modal').classList.add('open');
+  byId('acq-modal').classList.add('open');
   // Closing leads back to this dialog instead of to the set.
   acquisition.sn = null;
   const mi = manualItem.current;
@@ -77,16 +77,16 @@ async function loadManAcqModal(type, id, colorId) {
 export function renderManAcqBody(type, id, colorId, acqs, totals) {
   // Same table builder, with save and delete per kind
   if (!acqs.length) {
-    setHtml(G('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
+    setHtml(byId('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
   }
-  let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">
+  let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tText('detail.purchase_price')}">
     <thead><tr>
-      <th>${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>
-      <th>${tRaw('common.condition')}</th>
-      <th class="number">${tRaw('figs.price_label')}</th>
-      ${acquisition.members.length > 1 ? html`<th>${tRaw('household.owner')}</th>` : ''}
-      <th><span class="vh">${tRaw('common.actions')}</span></th>
+      <th>${tText('detail.qty')}</th><th>${tText('detail.added')}</th>
+      <th>${tText('common.condition')}</th>
+      <th class="number">${tText('figs.price_label')}</th>
+      ${acquisition.members.length > 1 ? html`<th>${tText('household.owner')}</th>` : ''}
+      <th><span class="vh">${tText('common.actions')}</span></th>
     </tr></thead><tbody>`;
 
   acqs.forEach(a => {
@@ -98,26 +98,26 @@ export function renderManAcqBody(type, id, colorId, acqs, totals) {
     const args = html`data-arg="${t_}" data-arg2="${i_}" data-arg3="${c_}" data-arg4="${ai_}"`;
     markup = html`${markup}${html`<tr id="acq-row-${ai_}">
       <td>
-        <input class="acq-field acq-quantity" id="acq-quantity-${ai_}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tRaw('detail.qty')}"
+        <input class="acq-field acq-quantity" id="acq-quantity-${ai_}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tText('detail.qty')}"
           data-blur="manAcqSave" ${args} data-arg5="qty" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
       <td>${dateField(html`id="acq-date-field-${ai_}" data-change="manAcqSave" ${args} data-arg5="date" data-val="1"`, dateIso, `acq-date-${ai_}`)}</td>
       <td>
-        <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="manAcqSave" ${args} data-arg5="cond" data-val="1">
-          <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tRaw('common.condition_new')}</option>
-          <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tRaw('common.condition_used')}</option>
+        <select class="acq-field" aria-label="${tText('common.condition')}" data-change="manAcqSave" ${args} data-arg5="cond" data-val="1">
+          <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tText('common.condition_new')}</option>
+          <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tText('common.condition_used')}</option>
         </select>
       </td>
       <td class="number">
-        <input class="acq-field acq-price" id="acq-price-${ai_}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.unit_price)}" aria-label="${tRaw('detail.purchase_price')}"
+        <input class="acq-field acq-price" id="acq-price-${ai_}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.unit_price)}" aria-label="${tText('detail.purchase_price')}"
           data-blur="manAcqSave" ${args} data-arg5="price" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
       ${
         acquisition.members.length > 1
           ? html`<td>
-        <select class="acq-field" aria-label="${tRaw('household.owner')}" data-change="manAcqSave" ${args} data-arg5="owner" data-val="1">
+        <select class="acq-field" aria-label="${tText('household.owner')}" data-change="manAcqSave" ${args} data-arg5="owner" data-val="1">
           ${acquisition.members.map(m => html`<option value="${m.id}"${m.id === (a.owner_user_id ?? acquisition.owner) ? ' selected' : ''}>${m.username}</option>`)}
         </select>
       </td>`
@@ -126,14 +126,14 @@ export function renderManAcqBody(type, id, colorId, acqs, totals) {
       <td class="acq-action">
         ${savedBrand(ai_)}
         <button class="acq-delete" data-click="manAcqDelete"${genuine()} ${args}
-          title="${tRaw('gallery.delete.title')}" aria-label="${tRaw('gallery.delete.title')}">${ico('delete')}</button>
+          title="${tText('gallery.delete.title')}" aria-label="${tText('gallery.delete.title')}">${ico('delete')}</button>
       </td>
     </tr>`}`;
   });
 
   markup = html`${markup}${html`</tbody></table></div>`}`;
   markup = html`${markup}${acqSummary(totals)}`;
-  setWithFocus(G('acq-modal-body'), markup);
+  setWithFocus(byId('acq-modal-body'), markup);
 }
 
 /** The request body for one field; null if the field's value is not valid (the field says why).
@@ -197,7 +197,7 @@ async function manAcqWrite(type, id, colorId, acqId, field, value) {
   if (field === 'owner') {
     // After this almost nothing on screen still matches: quantities, totals, owner badges. Easier to
     // reload than to update four spots by hand.
-    toast(tRaw('household.owner_moved_manual'), 'success');
+    toast(tText('household.owner_moved_manual'), 'success');
     // Without this, closing would lead back into the detail, which no longer matches either.
     acquisition.back = null;
     closeAcqModal();
@@ -248,19 +248,19 @@ async function manAcqDelete(type, id, colorId, acqId) {
       ? `/v2/minifigs/${encodeURIComponent(id)}/acquisitions`
       : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions`;
   const d = await deleteFinal({
-    title: tRaw('acq.delete_title'),
-    text: tRaw('acq.delete_text'),
+    title: tText('acq.delete_title'),
+    text: tText('acq.delete_text'),
     icon: 'delete',
     request: () => api('DELETE', delUrl),
   });
   if (!d) return;
   // Update the quantity field in the detail dialog
-  const qEl = G('man-det-qty');
+  const qEl = byId('man-det-qty');
   if (qEl && d.new_quantity !== undefined) qEl.value = d.new_quantity;
   const ad = await api('GET', listUrl);
   const acqs = ad?.acquisitions || [];
   // Refresh the summary in the detail dialog
-  const sumEl = G('man-acq-summary');
+  const sumEl = byId('man-acq-summary');
   if (sumEl) setHtml(sumEl, summaryMan(acqs, type, id, colorId));
   if (!acqs.length) {
     closeAcqModal();

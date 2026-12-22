@@ -46,7 +46,7 @@
 
   /* Capture bar: main button and import menu side by side; the menu opens across the full width of the bar. */
   .capture-bar { flex-wrap: wrap; position: relative; }
-  .capture-bar .btn.bp { flex: 1 1 auto; justify-content: center; }
+  .capture-bar .btn.btn-primary { flex: 1 1 auto; justify-content: center; }
   .capture-bar .import-menu { flex: 0 0 auto; position: static; }
   .import-toggle { left: 0; right: 0; min-width: 0; }
 
@@ -307,7 +307,7 @@
   /* Wanted detail: the menu shrinks to its icon so the primary action keeps one line next to it. */
   .wanted-detail-footer .more-word { display: none; }
   .wanted-detail-links a { min-height: 44px; }
-  .wanted-detail-footer > .btn.bp { flex: 1 1 auto; justify-content: center; }
+  .wanted-detail-footer > .btn.btn-primary { flex: 1 1 auto; justify-content: center; }
   /* Devices: two lines per device (name, last use) and the logout button; the rest behind "Details". */
   .dt-devices tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
   .dt-devices td.device-name { grid-column: 1; justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: .25rem .4rem; border: none; padding-bottom: 0; }
@@ -616,7 +616,7 @@
     position: fixed; z-index: 90; right: 16px; bottom: var(--floating-bottom);
     min-height: var(--floating-height); padding: 0 20px 0 16px; border-radius: 999px; box-shadow: var(--sh2), 0 6px 16px rgba(15, 23, 42, .18);
   }
-  .capture-bar .btn.bp.button-floating { flex: none; }
+  .capture-bar .btn.btn-primary.button-floating { flex: none; }
   /* Catalog expanded: both years side by side, they belong together. */
   #tab-catalog .filter-bar.open > :is(#cat-year-from, #cat-year-to) { flex: 1 1 40%; width: auto; }
   /* Add set: price and currency need the width of the whole row; in half a column nothing was left for the example. */
@@ -700,14 +700,14 @@
   main :is(.account-nav, #global-settings-grid > .settings-nav) .settings-link { flex: 1 1 auto; white-space: normal; }
   main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::after,
   main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::before { content: none; }
-  .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
+  .capture-bar .btn.btn-primary.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
 }
 /* Little height (200 % zoom on 1280 × 900): floating, the button covered part of every third card at 450 px
    height. It then also stands at the title. */
 @media (max-width: 640px) and (max-height: 500px) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { min-height: 96px; }
-  .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
+  .capture-bar .btn.btn-primary.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
   .capture-bar .button-floating > span { display: none; }
 }

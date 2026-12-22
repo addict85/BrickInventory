@@ -68,6 +68,19 @@ function object(s, indent) {
   return rows.length ? `{\n${rows.join('\n')}\n${indent}}` : 'Record<string, never>';
 }
 
+/** @param {string} path @param {Record<string, any>} ops */
+function routeLines(path, ops) {
+  const pattern = path.replace(/^\/api/, '').replace(/\{[^}]+\}/g, '${string}');
+  const p = pattern.includes('${') ? '`' + pattern + '`' : `'${pattern}'`;
+  /** @type {string[]} */
+  const lines = [];
+  for (const [method, op] of Object.entries(ops)) {
+    const schema = op.responses?.['200']?.content?.['application/json']?.schema;
+    if (schema) lines.push(`  | { m: '${method.toUpperCase()}'; p: ${p}; a: ${type(schema, '  ')} }`);
+  }
+  return lines;
+}
+
 /** The content of contract.d.ts. @param {any} doc @returns {string} */
 function create(doc) {
   const from = [
@@ -82,16 +95,7 @@ function create(doc) {
     '/** Per route: method, path (placeholders as ${string}) and response on success. */',
     'export type Route =',
   );
-  const routes = [];
-  for (const [path, ops] of Object.entries(doc.paths || {})) {
-    const pattern = path.replace(/^\/api/, '').replace(/\{[^}]+\}/g, '${string}');
-    for (const [method, op] of Object.entries(/** @type {Record<string, any>} */ (ops))) {
-      const schema = op.responses?.['200']?.content?.['application/json']?.schema;
-      if (!schema) continue;
-      const p = pattern.includes('${') ? '`' + pattern + '`' : `'${pattern}'`;
-      routes.push(`  | { m: '${method.toUpperCase()}'; p: ${p}; a: ${type(schema, '  ')} }`);
-    }
-  }
+  const routes = Object.entries(doc.paths || {}).flatMap(([path, ops]) => routeLines(path, ops));
   from.push(...routes.map((line, i) => (i === routes.length - 1 ? line + ';' : line)), '');
   const streams = [];
   for (const [path, ops] of Object.entries(doc.paths || {})) {

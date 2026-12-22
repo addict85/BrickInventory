@@ -2,7 +2,7 @@
 import { config } from './startup/checkConfig';
 import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
 import http, { type Server } from 'node:http';
-import type { Db } from './db/database';
+import type { Database } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
 import { confirmedExceptions, sessionSecretRule, startBans } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
@@ -56,7 +56,7 @@ async function shutdown(
   signal: string,
   httpServer: Server | null,
   jobs: boolean,
-  access: Db,
+  access: Database,
   services: Services,
 ): Promise<void> {
   if (run.ending) return;

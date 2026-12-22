@@ -149,7 +149,7 @@
   box-shadow:0 3px 0 var(--control-border);font-weight:800;
 }
 [data-theme="noppe"] .btn:active,[data-theme="hochglanz"] .btn:active{transform:translateY(3px);box-shadow:none}
-[data-theme="noppe"] .btn.bp,[data-theme="hochglanz"] .btn.bp{background:var(--b600);color:var(--on-primary,#fff)}
+[data-theme="noppe"] .btn.btn-primary,[data-theme="hochglanz"] .btn.btn-primary{background:var(--b600);color:var(--on-primary,#fff)}
 
 [data-theme="noppe"] input,[data-theme="hochglanz"] input,
 [data-theme="noppe"] select,[data-theme="hochglanz"] select,

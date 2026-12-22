@@ -45,6 +45,20 @@ function fontIsSafe(doc: PdfLibDocument, resources: PDFDict | undefined, name: s
   return SAFE_ENCODINGS.has(raw.slice(1));
 }
 
+/** The ACTIVE font is the last `/Name <size> Tf` before the operator; unknown means: leave it alone.
+ * The returned lookup expects ascending positions. */
+function activeFonts(content: string): (at: number) => string | undefined {
+  const tfs = [...content.matchAll(/\bTf\b/g)].map(m => m.index ?? 0);
+  const names = new Map<number, string>();
+  for (const m of content.matchAll(/\/([^\s/<>\][(){}]+)\s+[\d.+-]+\s+Tf/g))
+    names.set((m.index ?? 0) + m[0].length - 2, m[1] ?? '');
+  let n = 0;
+  return at => {
+    while (n < tfs.length && (tfs[n] ?? 0) < at) n++;
+    return n > 0 ? names.get(tfs[n - 1] ?? -1) : undefined;
+  };
+}
+
 /** Kerning of a TJ field is lost; the amount is still there in full. */
 function replaceInStream(
   content: string,
@@ -54,19 +68,12 @@ function replaceInStream(
 ): { out: string; hits: number; rejected: number } {
   let hits = 0,
     rejected = 0;
-  // The ACTIVE font is the last `/Name <size> Tf` before the operator;
-  // unknown means: leave it alone.
-  const tfs = [...content.matchAll(/\bTf\b/g)].map(m => m.index ?? 0);
-  const names = new Map<number, string>();
-  for (const m of content.matchAll(/\/([^\s/<>\][(){}]+)\s+[\d.+-]+\s+Tf/g))
-    names.set((m.index ?? 0) + m[0].length - 2, m[1] ?? '');
+  const fontAt = activeFonts(content);
   let out = '',
-    sofar = 0,
-    n = 0;
+    sofar = 0;
   for (const t of textOperators(content)) {
     if (!t.text.includes(search)) continue;
-    while (n < tfs.length && (tfs[n] ?? 0) < t.from) n++;
-    const font = n > 0 ? names.get(tfs[n - 1] ?? -1) : undefined;
+    const font = fontAt(t.from);
     if (font === undefined || !safe(font)) {
       rejected++;
       continue;
@@ -101,6 +108,45 @@ interface ReplaceResult {
   reason: string | null;
 }
 
+function replaceInPages(doc: PdfLibDocument, written: string, newWritten: string) {
+  let hits = 0,
+    rejected = 0;
+  for (const page of doc.getPages()) {
+    const resources = page.node.Resources();
+    const safe = (name: string) => fontIsSafe(doc, resources, name);
+    for (const stream of streamsOf(doc, page)) {
+      const r = replaceInRawStream(doc, stream, safe, [written, newWritten]);
+      hits += r.hits;
+      rejected += r.rejected;
+    }
+  }
+  return { hits, rejected };
+}
+
+function replaceInRawStream(
+  doc: PdfLibDocument,
+  stream: PDFRawStream,
+  safe: (font: string) => boolean,
+  [written, newWritten]: [string, string],
+): { hits: number; rejected: number } {
+  let raw: Uint8Array;
+  try {
+    raw = decodePDFRawStream(stream).decode();
+  } catch {
+    // A stream with an unknown filter cannot hold the amount we can replace; the check after
+    // saving reports a PDF where nothing was replaced.
+    return { hits: 0, rejected: 0 };
+  }
+  const r = replaceInStream(Buffer.from(raw).toString('latin1'), written, newWritten, safe);
+  if (!r.hits) return r;
+  stream.contents = Buffer.from(r.out, 'latin1');
+  stream.dict.set(PDFName.of('Length'), doc.context.obj(stream.contents.length));
+  // The stream now sits UNCOMPRESSED; with /Filter, every reader would try to unpack plain text.
+  stream.dict.delete(PDFName.of('Filter'));
+  stream.dict.delete(PDFName.of('DecodeParms'));
+  return r;
+}
+
 export async function replaceAmount(data: Buffer, newAmount: number): Promise<ReplaceResult> {
   const before = await valuesFromPdf(data);
   if (before.amount === null) {
@@ -124,34 +170,7 @@ export async function replaceAmount(data: Buffer, newAmount: number): Promise<Re
     .replace(/’/g, "'");
 
   const doc = await PdfLibDocument.load(data);
-  let hits = 0,
-    rejected = 0;
-  for (const page of doc.getPages()) {
-    const resources = page.node.Resources();
-    const safe = (name: string) => fontIsSafe(doc, resources, name);
-    for (const stream of streamsOf(doc, page)) {
-      let raw: Uint8Array;
-      try {
-        raw = decodePDFRawStream(stream).decode();
-      } catch {
-        // A stream with an unknown filter cannot hold the amount we can replace; the check after
-        // saving reports a PDF where nothing was replaced.
-        continue;
-      }
-      const content = Buffer.from(raw).toString('latin1');
-      const r = replaceInStream(content, written, newWritten, safe);
-      hits += r.hits;
-      rejected += r.rejected;
-      if (!r.hits) continue;
-      stream.contents = Buffer.from(r.out, 'latin1');
-      stream.dict.set(PDFName.of('Length'), doc.context.obj(stream.contents.length));
-      // The stream now sits UNCOMPRESSED; with /Filter, every reader would try
-      // to unpack plain text.
-      stream.dict.delete(PDFName.of('Filter'));
-      stream.dict.delete(PDFName.of('DecodeParms'));
-    }
-  }
-
+  const { hits, rejected } = replaceInPages(doc, written, newWritten);
   if (!hits) {
     return {
       data: null,

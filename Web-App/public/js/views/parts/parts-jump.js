@@ -1,8 +1,9 @@
 // A jump to a colour or a category of the parts list ordered by it: the list pages by cursor, so a group far
 // down may not be loaded yet; the jump loads on until it is there.
-import { categoryName, colorName, tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
+import { categoryName, colorName } from '../../core/foreign-words.js';
 import { html } from '../../core/escaping.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { categoryLabels } from '../../components/parts-filter.js';
 
@@ -14,7 +15,7 @@ import { categoryLabels } from '../../components/parts-filter.js';
 const KINDS = {
   color: {
     choices: () =>
-      [...(G('parts-color')?.options ?? [])]
+      [...(byId('parts-color')?.options ?? [])]
         .map(o => o.value)
         .filter(Boolean)
         .map(c => ({ value: c, text: colorName(c) })),
@@ -37,8 +38,8 @@ const KINDS = {
  * @param {JumpKind} kind @param {boolean} grouped the list is ordered by `kind` and not filtered to one group
  */
 export function offerJump(kind, grouped) {
-  const box = G('parts-jump-box');
-  const sel = G('parts-jump');
+  const box = byId('parts-jump-box');
+  const sel = byId('parts-jump');
   if (!box || !sel) return;
   const choices = KINDS[kind].choices();
   box.hidden = !grouped || choices.length < 2;
@@ -48,11 +49,11 @@ export function offerJump(kind, grouped) {
   const labelKey = kind === 'category' ? 'parts.jump_label_category' : 'parts.jump_label';
   if (label) {
     label.setAttribute('data-i18n', labelKey);
-    label.textContent = tRaw(labelKey);
+    label.textContent = tText(labelKey);
   }
   setHtml(
     sel,
-    html`<option value="">${tRaw(kind === 'category' ? 'parts.jump_choose_category' : 'parts.jump_choose')}</option>${choices.map(c => html`<option value="${c.value}">${c.text}</option>`)}`,
+    html`<option value="">${tText(kind === 'category' ? 'parts.jump_choose_category' : 'parts.jump_choose')}</option>${choices.map(c => html`<option value="${c.value}">${c.text}</option>`)}`,
   );
 }
 
@@ -74,7 +75,7 @@ export async function jumpTo(sel, list) {
       await next;
       i = list.entries().findIndex(e => kind.of(e) === value);
     }
-    if (i < 0) toast(tRaw('parts.jump_missing', { name: kind.show(value) }), 'info');
+    if (i < 0) toast(tText('parts.jump_missing', { name: kind.show(value) }), 'info');
     else list.show(i);
   } finally {
     sel.disabled = false;

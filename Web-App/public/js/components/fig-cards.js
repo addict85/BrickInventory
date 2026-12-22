@@ -1,7 +1,7 @@
 // How the minifigs tab draws a figure from a set: the card with its sets, quantity and price.
 import { genuine } from '../core/registry.js';
 import { condBadges, ownerBadges, tileName, tileOpen } from './components.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from '../generic/images.js';
 import { TRASH_ICON_SVG } from '../generic/dom.js';
@@ -13,7 +13,7 @@ function figTileExtras(f) {
   // Trash at the top right, as on the set tile (.ca in styles.css fades it in on hover).
   const delBtn =
     f.source === 'manual'
-      ? html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${tRaw('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>`
+      ? html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tText('tile.delete_key')}" title="${tText('figs.delete')}" aria-label="${tText('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>`
       : '';
   // Condition only for manual figures (set figures have none); the owner badge always.
   const condBadge = f.source === 'manual' ? html`<div class="tag-row-center">${condBadges(f)}</div>` : '';
@@ -46,7 +46,7 @@ export function figCard(f) {
     <div class="part-qty">×${f.total_quantity || f.quantity}</div>
     ${condBadge}
     ${owner}
-    ${captured ? html`<div class="text-tiny">${tRaw('gallery.card.bought')} ${captured}</div>` : ''}
+    ${captured ? html`<div class="text-tiny">${tText('gallery.card.bought')} ${captured}</div>` : ''}
     </div>
     ${delBtn}
   </div>`;

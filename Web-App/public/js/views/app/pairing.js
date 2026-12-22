@@ -2,9 +2,9 @@
 // Its own part (main.js); the device list it refreshes lives in the account (accesses.js).
 import './markup.js';
 import { registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { errorMessage, api } from '../../generic/api.js';
-import { G, buttonBusy, operatorNote, setHtml, setTone } from '../../generic/dom.js';
+import { byId, buttonBusy, operatorNote, setHtml, setTone } from '../../generic/dom.js';
 import { showError } from '../../generic/messages.js';
 import { html, safeUrl } from '../../core/escaping.js';
 import { withStepUp } from '../../generic/confirm-prompt.js';
@@ -31,11 +31,11 @@ function endPairing() {
 
 /** @param {string} text @param {boolean} withField */
 function showPairing(text, withField) {
-  const box = G('qr-pairing');
+  const box = byId('qr-pairing');
   if (!box) return;
   box.hidden = false;
-  G('qr-pairing-text').textContent = text;
-  G('qr-pairing-field').hidden = G('qr-pairing-buttons').hidden = !withField;
+  byId('qr-pairing-text').textContent = text;
+  byId('qr-pairing-field').hidden = byId('qr-pairing-buttons').hidden = !withField;
 }
 
 async function checkPairing() {
@@ -46,25 +46,25 @@ async function checkPairing() {
   const device = d.device || '—';
   if (d.state === 'waiting') {
     // The code is used up; otherwise only an image would remain that opens nothing anymore.
-    G('qr-code').replaceChildren();
-    if (G('qr-pairing').hidden || G('qr-pairing-field').hidden)
-      showPairing(tRaw('qr.pairing_question', { device: device, network: d.ip_range || '—' }), true);
-  } else if (d.state === 'confirmed') showPairing(tRaw('qr.pairing_confirmed', { device: device }), false);
+    byId('qr-code').replaceChildren();
+    if (byId('qr-pairing').hidden || byId('qr-pairing-field').hidden)
+      showPairing(tText('qr.pairing_question', { device: device, network: d.ip_range || '—' }), true);
+  } else if (d.state === 'confirmed') showPairing(tText('qr.pairing_confirmed', { device: device }), false);
   else if (d.state === 'collected') {
     endPairing();
-    G('qr-code').replaceChildren();
-    showPairing(tRaw('qr.pairing_done', { device: device }), false);
+    byId('qr-code').replaceChildren();
+    showPairing(tText('qr.pairing_done', { device: device }), false);
     loadTokens();
   } else if (d.state === 'rejected' || d.state === 'expired') {
     endPairing();
-    G('qr-code').replaceChildren();
-    showPairing(tRaw('qr.pairing_rejected'), false);
+    byId('qr-code').replaceChildren();
+    showPairing(tText('qr.pairing_rejected'), false);
   }
 }
 
 async function confirmQrPairing() {
   const k = accessesState.pairing;
-  const field = G('qr-pairing-code');
+  const field = byId('qr-pairing-code');
   if (!k || !field) return;
   const d = await api('POST', `/v2/auth/qr-pairing/${k.id}/confirm`, { code: field.value.trim() });
   field.value = '';
@@ -85,12 +85,12 @@ async function rejectQrPairing() {
  */
 async function showCompareCode() {
   const k = accessesState.pairing;
-  const field = G('qr-compare-nonce');
-  const out = G('qr-compare-result');
+  const field = byId('qr-compare-nonce');
+  const out = byId('qr-compare-result');
   if (!k || !field || !out) return;
   const nonce = field.value.replace(/\s+/g, '');
   if (!/^\d{6}$/.test(nonce)) {
-    out.textContent = tRaw('qr.compare_nonce_invalid');
+    out.textContent = tText('qr.compare_nonce_invalid');
     return;
   }
   const d = await api('POST', `/v2/auth/qr-pairing/${k.id}/compare-code`, { nonce });
@@ -99,7 +99,7 @@ async function showCompareCode() {
     showError(d);
     return;
   }
-  out.textContent = tRaw('qr.compare_result', { code: `${d.code.slice(0, 3)} ${d.code.slice(3)}` });
+  out.textContent = tText('qr.compare_result', { code: `${d.code.slice(0, 3)} ${d.code.slice(3)}` });
 }
 
 // QR code via QRCode.js, loaded on first use (qr-loader.js); until then and without it the content shows as text.
@@ -112,29 +112,33 @@ function drawQr(container, qrData) {
 function showQrHints(d, serverUrl) {
   // The lifetime from the server's response, not from the selection (unknown values get the default).
   // 0 means unlimited, null nothing chosen; a truthiness check would lump both together.
-  const caFp = G('qr-ca-fp');
+  const caFp = byId('qr-ca-fp');
   if (caFp) {
     caFp.hidden = !d.cert_sha256;
-    caFp.textContent = d.cert_sha256 ? tRaw('qr.ca_fp', { fp: d.cert_sha256 }) : '';
+    caFp.textContent = d.cert_sha256 ? tText('qr.ca_fp', { fp: d.cert_sha256 }) : '';
   }
-  const plainHint = G('qr-tls-hint');
+  const plainHint = byId('qr-tls-hint');
   if (plainHint) {
     plainHint.hidden = !/^http:\/\//i.test(serverUrl || '');
     setHtml(
       plainHint,
       plainHint.hidden
         ? ''
-        : operatorNote(tRaw('qr.plain_text_hint'), loggedInAccount?.isAdmin ? tRaw('qr.plain_text_hint_admin') : null),
+        : operatorNote(
+            tText('qr.plain_text_hint'),
+            loggedInAccount?.isAdmin ? tText('qr.plain_text_hint_admin') : null,
+          ),
     );
   }
-  const access = G('qr-access-hint');
-  if (access)
-    access.textContent =
-      d.token_days === 0
-        ? tRaw('qr.access_unlimited')
-        : (d.token_days ?? 0) > 0
-          ? tRaw('qr.access_days', { n: d.token_days })
-          : tRaw('qr.access_default');
+  const access = byId('qr-access-hint');
+  if (access) access.textContent = accessText(d.token_days);
+}
+
+/** 0 means unlimited, null nothing chosen; a truthiness check would lump both together.
+ * @param {number | null | undefined} days */
+function accessText(days) {
+  if (days === 0) return tText('qr.access_unlimited');
+  return (days ?? 0) > 0 ? tText('qr.access_days', { n: days }) : tText('qr.access_default');
 }
 
 /** The duration comes from the server (expires_in): a fixed value would drift past the code's actual end.
@@ -145,28 +149,28 @@ function startQrCountdown(hint, container, secs) {
   setTone(hint, '');
   accessesState.expiry = setInterval(() => {
     left--;
-    hint.textContent = tRaw('qr.valid_for', { t: fmt(left) });
+    hint.textContent = tText('qr.valid_for', { t: fmt(left) });
     if (left <= 0) {
       clearInterval(accessesState.expiry);
-      hint.textContent = tRaw('qr.expired');
+      hint.textContent = tText('qr.expired');
       container.replaceChildren();
     }
   }, 1000);
-  hint.textContent = tRaw('qr.valid_for', { t: fmt(left) });
+  hint.textContent = tText('qr.valid_for', { t: fmt(left) });
 }
 
 async function generateQrCode() {
-  const btn = G('btn-gen-qr');
-  const hint = G('qr-hint');
-  const container = G('qr-code');
+  const btn = byId('btn-gen-qr');
+  const hint = byId('qr-hint');
+  const container = byId('qr-code');
   const release = buttonBusy(btn);
   try {
     // POST, because the call creates a nonce a foreign page could trigger as a GET (SameSite=lax).
     // The lifetime travels along, otherwise whoever finds a code would pick the longest one.
-    const validity = G('qr-validity')?.value || '';
+    const validity = byId('qr-validity')?.value || '';
     endPairing();
     clearInterval(accessesState.expiry);
-    if (G('qr-pairing')) G('qr-pairing').hidden = true;
+    if (byId('qr-pairing')) byId('qr-pairing').hidden = true;
     // A new device access outlives the session: the server asks for a fresh proof first.
     const d = await withStepUp(proof => api('POST', '/v2/auth/qr-token', { validity, ...proof }));
     if (!d) {
@@ -175,7 +179,7 @@ async function generateQrCode() {
     }
     if (!d.success) {
       // Colour and the region say it is an error; a leading „Fehler:“ only repeated that.
-      showQrError(hint, d.error || tRaw('common.unknown'));
+      showQrError(hint, d.error || tText('common.unknown'));
       // A code next to an error message would look as if it still worked.
       container.replaceChildren();
       release();
@@ -197,11 +201,11 @@ async function generateQrCode() {
     accessesState.pairing = { id: d.pairing, timer: setInterval(checkPairing, 2000) };
     showQrHints(d, serverUrl);
     // Only a code with `fp` can make the app ask for the comparison.
-    const compare = G('qr-compare');
+    const compare = byId('qr-compare');
     if (compare) compare.hidden = !d.fp;
-    if (G('qr-compare-result')) G('qr-compare-result').textContent = '';
+    if (byId('qr-compare-result')) byId('qr-compare-result').textContent = '';
     // After the first generation the button reads "regenerate": the one deliberate label change.
-    release(tRaw('qr.regenerate'));
+    release(tText('qr.regenerate'));
   } catch (e) {
     showQrError(hint, errorMessage(e));
     release();
@@ -221,21 +225,24 @@ function showQrError(hint, text) {
  */
 function showPairingAvailability(d) {
   const unavailable = d?.pairing_available === false;
-  const note = G('qr-unavailable');
-  const btn = G('btn-gen-qr');
+  const note = byId('qr-unavailable');
+  const btn = byId('btn-gen-qr');
   btn.disabled = unavailable;
   if (unavailable) {
     btn.setAttribute('aria-describedby', 'qr-unavailable');
-    setHtml(note, operatorNote(tRaw('qr.unavailable'), loggedInAccount?.isAdmin ? tRaw('qr.unavailable_admin') : null));
+    setHtml(
+      note,
+      operatorNote(tText('qr.unavailable'), loggedInAccount?.isAdmin ? tText('qr.unavailable_admin') : null),
+    );
   } else btn.removeAttribute('aria-describedby');
   note.hidden = !unavailable;
 }
 
-G('btn-gen-qr').onclick = generateQrCode;
+byId('btn-gen-qr').onclick = generateQrCode;
 
 /** The same value as `fp` in the sign-in QR code; without an internal CA only whether HTTPS applies. */
 async function loadTls() {
-  const target = G('tls-surface');
+  const target = byId('tls-surface');
   if (!target) return;
   const d = await api('GET', '/v2/settings/tls');
   showPairingAvailability(d);
@@ -247,27 +254,27 @@ async function loadTls() {
     setHtml(
       target,
       // Only the administrator can set up HTTPS; the README pointer means nothing to anyone else.
-      html`<div class="hint-paragraph">${d.https ? tRaw('tls.without_ca') : operatorNote(tRaw('tls.without_https_user'), loggedInAccount?.isAdmin ? tRaw('tls.without_https') : null)}</div>`,
+      html`<div class="hint-paragraph">${d.https ? tText('tls.without_ca') : operatorNote(tText('tls.without_https_user'), loggedInAccount?.isAdmin ? tText('tls.without_https') : null)}</div>`,
     );
     return;
   }
   setHtml(
     target,
-    html`<p class="hint-paragraph">${tRaw('tls.hint')}</p>
-    <div class="text-small">${tRaw('tls.subject')}: ${d.subject}<br>${tRaw('tls.valid_until')}: ${tokenDate(d.valid_until)}</div>
-    <div class="text-small space-top-075">${tRaw('tls.zert_sha256')}</div>
+    html`<p class="hint-paragraph">${tText('tls.hint')}</p>
+    <div class="text-small">${tText('tls.subject')}: ${d.subject}<br>${tText('tls.valid_until')}: ${tokenDate(d.valid_until)}</div>
+    <div class="text-small space-top-075">${tText('tls.zert_sha256')}</div>
     <code class="copy-code" id="tls-zert-sha256">${d.cert_sha256 || ''}</code>
-    <div class="text-small space-top-075">${tRaw('tls.check_code')}</div>
+    <div class="text-small space-top-075">${tText('tls.check_code')}</div>
     <code id="tls-check-code" class="check-code">${checkCode(d.fp_hex)}</code>
-    <div class="text-small space-top-075">${tRaw('tls.fp_sha256')}</div>
+    <div class="text-small space-top-075">${tText('tls.fp_sha256')}</div>
     <code class="copy-code" id="tls-fp-hex">${d.fp_hex}</code>
-    <div class="text-small space-top-075">${tRaw('tls.fp_base64')}</div>
+    <div class="text-small space-top-075">${tText('tls.fp_base64')}</div>
     <code class="copy-code" id="tls-fp">${d.fp}</code>
-    <div class="text-small space-top-075">${tRaw('tls.qr_hint')}</div>
+    <div class="text-small space-top-075">${tText('tls.qr_hint')}</div>
     <div id="tls-cert-qr" class="qr-box"></div>
-    <div class="space-top-075"><a class="btn bs btn-sm" href="${safeUrl(d.download)}" download>${tRaw('tls.download')}</a></div>`,
+    <div class="space-top-075"><a class="btn btn-secondary btn-sm" href="${safeUrl(d.download)}" download>${tText('tls.download')}</a></div>`,
   );
-  const qr = G('tls-cert-qr');
+  const qr = byId('tls-cert-qr');
   const code = certificateCode(d.fp_hex);
   if (qr && code) drawQr(qr, code);
 }
@@ -291,7 +298,7 @@ function certificateCode(fpHex) {
   return /^[0-9a-f]{64}$/.test(hex) ? `brickinventory-cert:v1:spki-sha256:${hex}` : null;
 }
 
-/** From the Android-App page, where the list used to be, to its place in the account. @param {Event} [ev] */
+/** The Android-App page links to the device list, which lives in the account. @param {Event} [ev] */
 function openDevices(ev) {
   ev?.preventDefault();
   openAccountSection('account-t-devices');

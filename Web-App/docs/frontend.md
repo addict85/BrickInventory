@@ -124,7 +124,7 @@ owner only with `guest-app.js`, which no other module loads (`ui-app-no-guest-ap
   into the page (`biome/ui-markup.grit`). Visibility via the `hidden` attribute,
   appearance via classes (`biome/ui-inline-style.grit`); only runtime values (width,
   colour from the catalogue) come via `data-width` & co. (`styles.js`).
-- **Texts:** `t()` escapes inserted values, `tRaw()` does not (for `textContent`).
+- **Texts:** `t()` escapes inserted values, `tText()` does not (for `textContent`).
 - **Testing:** jsdom tests via the real bundle (`test/helpers/ui.js`) or real
   modules (`moduleWindow()` in `test/helpers/bundle.js`), Chrome tests via
   `test/helpers/app-browser.js`.

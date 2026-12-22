@@ -3,9 +3,9 @@
 import './markup.js';
 import { registerActions } from '../../core/registry.js';
 import { viewState } from '../../core/view-state.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { staticJson } from '../../generic/api-raw.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { closeMenu } from '../../generic/menus.js';
 
 /** @typedef {{ name: string, version: string, license: string, homepage?: string }} LicenseEntry */
@@ -31,22 +31,22 @@ function row(e) {
 
 async function openLicenses() {
   closeMenu();
-  G('licenses-modal')?.classList.add('open');
+  byId('licenses-modal')?.classList.add('open');
   if (licensesState.shown) return;
-  const status = G('lic-status');
-  if (status) status.textContent = tRaw('licenses.loading');
+  const status = byId('lic-status');
+  if (status) status.textContent = tText('licenses.loading');
   try {
     const entries = /** @type {LicenseEntry[]} */ (await staticJson('/third-party-licenses.json'));
-    G('lic-list')?.replaceChildren(...entries.map(row));
-    if (status) status.textContent = tRaw('licenses.count', { n: entries.length });
+    byId('lic-list')?.replaceChildren(...entries.map(row));
+    if (status) status.textContent = tText('licenses.count', { n: entries.length });
     licensesState.shown = true;
   } catch {
-    if (status) status.textContent = tRaw('licenses.error');
+    if (status) status.textContent = tText('licenses.error');
   }
 }
 
 function closeLicenses() {
-  G('licenses-modal')?.classList.remove('open');
+  byId('licenses-modal')?.classList.remove('open');
 }
 
 registerActions({ openLicenses, closeLicenses });

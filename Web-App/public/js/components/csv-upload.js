@@ -1,10 +1,10 @@
 // The CSV uploads of parts, minifigures, wishlist and price alerts: one message with „Rückgängig“ for all four.
 // Apart from components.js, because the undo comes from deletion.js, which reaches back to components.js.
 import { api } from '../generic/api.js';
-import { G } from '../generic/dom.js';
+import { byId } from '../generic/dom.js';
 import { counted } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { offerUndo } from './deletion.js';
 
 /**
@@ -17,7 +17,7 @@ import { offerUndo } from './deletion.js';
  * @returns {Promise<CsvResult | null>} the response on success, otherwise null
  */
 export async function uploadCsv(o) {
-  const fi = G(o.field);
+  const fi = byId(o.field);
   if (!fi?.files?.[0]) return null;
   const fd = new FormData();
   fd.append('file', fi.files[0]);
@@ -34,7 +34,7 @@ export async function uploadCsv(o) {
   const extra = (o.hints?.(d) ?? []).filter(Boolean);
   const extraText = [d.skipped_hint, ...extra].filter(Boolean).join(' — ');
   const message =
-    tRaw('import.summary', {
+    tText('import.summary', {
       added: d.added,
       updated: d.updated,
       errors: counted('common.n_errors', Number(d.errors) || 0),
@@ -43,7 +43,7 @@ export async function uploadCsv(o) {
   // The server journals the run, so the import starts without a question and is taken back from here.
   const importId = d.import_id;
   if (typeof importId === 'string')
-    offerUndo(message, { tone, undo: () => undoImport(importId), after: o.after, done: tRaw('import.undone') });
+    offerUndo(message, { tone, undo: () => undoImport(importId), after: o.after, done: tText('import.undone') });
   else toast(message, tone);
   return d;
 }

@@ -1,4 +1,4 @@
-import type { Db, DbInterface } from '../../../db/database';
+import type { Database, DbInterface } from '../../../db/database';
 import type { PoolClient } from 'pg';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { attemptsKeyLock, giveKeyLockFree } from '../../../db/txLock';
@@ -104,7 +104,7 @@ export function localImagesWithAddress(db: DbInterface) {
 
 /** Locking and releasing must run on the same session; via the pool
  * they would end up on different ones. */
-export function lockConnection(db: Db): Promise<PoolClient> {
+export function lockConnection(db: Database): Promise<PoolClient> {
   return db.pool.connect();
 }
 

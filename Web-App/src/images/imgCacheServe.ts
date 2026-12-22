@@ -102,7 +102,7 @@ export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<
   const cacheDir = CACHE_DIR();
   const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('image-cache:read', [] as string[]));
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
-  const groups = new Map<string, { files: string[]; bytes: number; lastUsed: number }>();
+  const groups = new Map<string, CacheGroup>();
   let route = 0,
     sum = 0;
   for (const f of files) {
@@ -110,14 +110,7 @@ export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<
     const st = await fs.promises.stat(p).catch(withoutMissingFile('img-cache:stat', null));
     if (!st?.isFile()) continue;
     // atime AND mtime: under noatime atime stays at the creation time.
-    if (
-      st.atimeMs < cutoff &&
-      st.mtimeMs < cutoff &&
-      (await fs.promises.unlink(p).then(
-        () => true,
-        () => false,
-      ))
-    ) {
+    if (st.atimeMs < cutoff && st.mtimeMs < cutoff && (await removed(p))) {
       route++;
       continue;
     }
@@ -128,29 +121,42 @@ export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<
     groups.set(f.slice(0, 40), g);
     sum += st.size;
   }
-  // images/sets counts but is not cleared: the set images apply permanently, the cap
-  // applies to everything the proxy puts on disk.
+  sum += await setImagesBytes();
+  if (sum <= maxBytes) return route;
+  return route + (await dropOldest(groups, sum, maxBytes));
+}
+
+type CacheGroup = { files: string[]; bytes: number; lastUsed: number };
+
+const removed = (file: string): Promise<boolean> =>
+  fs.promises.unlink(file).then(
+    () => true,
+    () => false,
+  );
+
+/** images/sets counts but is not cleared: the set images apply permanently, the cap applies to
+ * everything the proxy puts on disk. */
+async function setImagesBytes(): Promise<number> {
+  let sum = 0;
   for (const f of await fs.promises
     .readdir(SET_IMAGES_DIR)
     .catch(withoutMissingFile('image-cache:sets', [] as string[]))) {
     const st = await fs.promises.stat(path.join(SET_IMAGES_DIR, f)).catch(withoutMissingFile('img-cache:stat', null));
     if (st?.isFile()) sum += st.size;
   }
-  if (sum <= maxBytes) return route;
-  // Down to 90 % instead of just below the limit: otherwise it would start again right away.
+  return sum;
+}
+
+/** Down to 90 % instead of just below the limit: otherwise it would start again right away. */
+async function dropOldest(groups: Map<string, CacheGroup>, total: number, maxBytes: number): Promise<number> {
+  let sum = total,
+    count = 0;
   for (const g of [...groups.values()].sort((a, b) => a.lastUsed - b.lastUsed)) {
     if (sum <= maxBytes * 0.9) break;
-    for (const d of g.files)
-      if (
-        await fs.promises.unlink(d).then(
-          () => true,
-          () => false,
-        )
-      )
-        route++;
+    for (const d of g.files) if (await removed(d)) count++;
     sum -= g.bytes;
   }
-  return route;
+  return count;
 }
 
 /** Between two daily runs the cache can grow quickly; after every tenth of the limit

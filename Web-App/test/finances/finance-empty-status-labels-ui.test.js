@@ -4,7 +4,7 @@
  * the purchase price and the market value's change carry distinct labels.
  *
  * Counter-checks (measured 08.12.2026, each alone, bundle rebuilt):
- *   A  in finances.js `G('fin-more').hidden = empty;` removed → red: “finances without data: no fold-out”
+ *   A  in finances.js `byId('fin-more').hidden = empty;` removed → red: “finances without data: no fold-out”
  *   B  priceStatusBadge again returns the check mark for a normal price → red: “status column only for deviations, …”
  *   C  in value-curve.js the badge again before the period label → red:
  *      “status column only for deviations, percentages labelled apart”

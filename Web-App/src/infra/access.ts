@@ -1,5 +1,5 @@
 /** What the areas need from database access, as an interface of the lowest level:
- * db/database.ts fulfills it (Db), src/infra/area.ts builds on it without depending on db/. */
+ * db/database.ts fulfills it (Database), src/infra/area.ts builds on it without depending on db/. */
 
 /** An inventory lock: account (always the owner) and key (inventoryKey). */
 export interface HoldingLock {

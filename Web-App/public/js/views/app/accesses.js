@@ -1,9 +1,9 @@
 // The signed-in devices in the account: browser sessions and app tokens, and signing them out.
 import { genuine, registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { fmtDate } from '../../generic/format.js';
 import { api } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html } from '../../core/escaping.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
@@ -33,7 +33,7 @@ async function signedInDevices() {
 }
 
 /** @param {boolean} current */
-const currentBadge = current => (current ? html` <span class="rb ra">${tRaw('tokens.current')}</span>` : '');
+const currentBadge = current => (current ? html` <span class="rb ra">${tText('tokens.current')}</span>` : '');
 
 /**
  * The phone's second line: last use plus a toggle for the rest. Fifteen devices with eight labelled lines
@@ -41,21 +41,21 @@ const currentBadge = current => (current ? html` <span class="rb ra">${tRaw('tok
  * @param {string | null | undefined} lastUsed
  */
 const deviceSummary = lastUsed =>
-  html`<td class="device-summary" data-label=""><span>${tRaw('tokens.last_used_short', { when: tokenDate(lastUsed) })}</span>
-      <button type="button" class="close-view" data-click="toggleDeviceDetails" data-self="1" aria-expanded="false">${tRaw('tokens.details')}</button></td>`;
+  html`<td class="device-summary" data-label=""><span>${tText('tokens.last_used_short', { when: tokenDate(lastUsed) })}</span>
+      <button type="button" class="close-view" data-click="toggleDeviceDetails" data-self="1" aria-expanded="false">${tText('tokens.details')}</button></td>`;
 
 /** @param {import('../../../../frontend-types/contract').BrowserSession} s @param {boolean} withNetwork */
 function sessionRow(s, withNetwork) {
-  const name = s.device || tRaw('tokens.kind.browser');
+  const name = s.device || tText('tokens.kind.browser');
   return html`<tr>
-      <td class="device-name"><strong>${name}</strong> <span class="rb ru">${tRaw('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
+      <td class="device-name"><strong>${name}</strong> <span class="rb ru">${tText('tokens.kind.browser')}</span>${currentBadge(s.current)}</td>
       ${deviceSummary(s.last_used)}
       <td class="device-detail">${tokenDate(s.signed_in_at)}</td>
       <td class="device-detail">${tokenDate(s.last_used)}</td>
-      <td class="device-detail">${tRaw('tokens.scope.full')}</td>
+      <td class="device-detail">${tText('tokens.scope.full')}</td>
       ${withNetwork ? html`<td class="device-detail">—</td>` : ''}
       <td class="device-detail">${tokenDate(s.expires_at)}</td>
-      <td class="device-action">${s.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tRaw('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
+      <td class="device-action">${s.current ? '' : html`<button class="btn btn-danger btn-sm" data-click="revokeSession"${genuine()} data-arg="${s.session_id}" data-arg2="${name}" aria-label="${tText('confirm.btn.device_logout')}: ${name}">${ico('logout')}</button>`}</td>
     </tr>`;
 }
 
@@ -63,20 +63,20 @@ function sessionRow(s, withNetwork) {
  * @param {boolean | undefined} bound */
 const boundBadge = bound =>
   bound
-    ? html` <span class="rb ra" title="${tRaw('tokens.bound_hint')}">${tRaw('tokens.bound')}</span>`
-    : html` <span class="rb ru" title="${tRaw('tokens.unbound_hint')}">${tRaw('tokens.unbound')}</span>`;
+    ? html` <span class="rb ra" title="${tText('tokens.bound_hint')}">${tText('tokens.bound')}</span>`
+    : html` <span class="rb ru" title="${tText('tokens.unbound_hint')}">${tText('tokens.unbound')}</span>`;
 
 /** @param {import('../../../../frontend-types/contract').AppToken} tk @param {boolean} withNetwork */
 function tokenRow(tk, withNetwork) {
   return html`<tr>
-      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${boundBadge(tk.request_bound)}${currentBadge(tk.current)}</td>
+      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tText('tokens.kind.app')}</span>${boundBadge(tk.request_bound)}${currentBadge(tk.current)}</td>
       ${deviceSummary(tk.last_used)}
       <td class="device-detail">${tokenDate(tk.created_at)}</td>
       <td class="device-detail">${tokenDate(tk.last_used)}</td>
-      <td class="device-detail">${tk.scope === 'voll' ? tRaw('tokens.scope.full') : tRaw('tokens.scope.app')}</td>
+      <td class="device-detail">${tk.scope === 'voll' ? tText('tokens.scope.full') : tText('tokens.scope.app')}</td>
       ${withNetwork ? html`<td class="device-detail">${tk.ip_range || '—'}</td>` : ''}
-      <td class="device-detail">${tk.never_expires ? tRaw('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tRaw('tokens.fixed')}</span>` : ''}</td>
-      <td class="device-action">${tk.current ? '' : html`<button class="btn bd btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tRaw('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
+      <td class="device-detail">${tk.never_expires ? tText('tokens.never') : tokenDate(tk.expires_at)}${tk.hard_expires_at ? html` <span class="rb ra" title="${tokenDate(tk.hard_expires_at)}">${tText('tokens.fixed')}</span>` : ''}</td>
+      <td class="device-action">${tk.current ? '' : html`<button class="btn btn-danger btn-sm" data-click="revokeToken"${genuine()} data-arg="${tk.token_id}" data-arg2="${tk.label || ''}" aria-label="${tText('confirm.btn.device_logout')}: ${tk.label || '—'}">${ico('logout')}</button>`}</td>
     </tr>`;
 }
 
@@ -87,7 +87,7 @@ function toggleDeviceDetails(button) {
 }
 
 export async function loadTokens() {
-  const target = G('tokens-tbl');
+  const target = byId('tokens-tbl');
   if (!target) return;
   const d = await signedInDevices();
   if (d.error) {
@@ -106,13 +106,13 @@ export async function loadTokens() {
     html`${
       rows.length
         ? // In the narrower account column the table scrolls sideways: keyboard users need a stop on it.
-          html`<div class="tw" tabindex="0" role="region" aria-label="${tRaw('tokens.title')}"><table class="dt dt-devices" aria-label="${tRaw('tokens.title')}"><thead><tr>
-      <th>${tRaw('tokens.col.label')}</th><th class="device-summary"></th><th>${tRaw('tokens.col.created')}</th>
-      <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('tokens.col.scope')}</th>${withNetwork ? html`<th>${tRaw('tokens.col.ip')}</th>` : ''}
-      <th>${tRaw('tokens.col.expires')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+          html`<div class="tw" tabindex="0" role="region" aria-label="${tText('tokens.title')}"><table class="dt dt-devices" aria-label="${tText('tokens.title')}"><thead><tr>
+      <th>${tText('tokens.col.label')}</th><th class="device-summary"></th><th>${tText('tokens.col.created')}</th>
+      <th>${tText('tokens.col.last_used')}</th><th>${tText('tokens.col.scope')}</th>${withNetwork ? html`<th>${tText('tokens.col.ip')}</th>` : ''}
+      <th>${tText('tokens.col.expires')}</th><th>${tText('users.col.actions')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : ''
     }
-    ${onlyThis ? html`<p class="text-mut space-top-075">${tRaw('tokens.none')}</p>` : ''}`,
+    ${onlyThis ? html`<p class="text-mut space-top-075">${tText('tokens.none')}</p>` : ''}`,
   );
 }
 
@@ -124,15 +124,15 @@ export async function loadTokens() {
  */
 async function revokeToken(tokenId, label) {
   const yes = await confirmDelete(
-    tRaw('tokens.revoke.title'),
-    tRaw('tokens.revoke.text', { name: label || '—' }),
+    tText('tokens.revoke.title'),
+    tText('tokens.revoke.text', { name: label || '—' }),
     'key',
-    { button: 'confirm.btn.device_logout', kind: 'bp' },
+    { button: 'confirm.btn.device_logout', kind: 'btn-primary' },
   );
   if (!yes) return;
   const d = await api('DELETE', `/v2/settings/tokens/${encodeURIComponent(tokenId)}`);
   if (d.success) {
-    toast(tRaw('tokens.revoked'), 'success');
+    toast(tText('tokens.revoked'), 'success');
     loadTokens();
   } else showError(d);
 }
@@ -144,15 +144,15 @@ async function revokeToken(tokenId, label) {
  */
 async function revokeSession(sessionId, label) {
   const yes = await confirmDelete(
-    tRaw('tokens.revoke.title'),
-    tRaw('tokens.revoke.text', { name: label || '—' }),
+    tText('tokens.revoke.title'),
+    tText('tokens.revoke.text', { name: label || '—' }),
     'key',
-    { button: 'confirm.btn.device_logout', kind: 'bp' },
+    { button: 'confirm.btn.device_logout', kind: 'btn-primary' },
   );
   if (!yes) return;
   const d = await api('DELETE', `/v2/settings/sessions/${encodeURIComponent(sessionId)}`);
   if (d.success) {
-    toast(tRaw('tokens.revoked'), 'success');
+    toast(tText('tokens.revoked'), 'success');
     loadTokens();
   } else showError(d);
 }
@@ -166,10 +166,10 @@ async function revokeOtherTokens() {
   }
   const others = [...d.tokens, ...d.sessions].filter(x => !x.current);
   const yes = await confirmDelete(
-    tRaw('tokens.revoke_others.title'),
-    tRaw('tokens.revoke_others.text', { n: others.length }),
+    tText('tokens.revoke_others.title'),
+    tText('tokens.revoke_others.text', { n: others.length }),
     'logout',
-    { button: 'confirm.btn.logout', kind: 'bp' },
+    { button: 'confirm.btn.logout', kind: 'btn-primary' },
   );
   if (!yes) return;
   const s = await api('POST', '/v2/settings/sessions/end-others', { accesses: true });
@@ -177,7 +177,7 @@ async function revokeOtherTokens() {
     showError(s);
     return;
   }
-  toast(tRaw('tokens.revoked_n', { n: (s.accesses || 0) + (s.deleted || 0) }), 'success');
+  toast(tText('tokens.revoked_n', { n: (s.accesses || 0) + (s.deleted || 0) }), 'success');
   loadTokens();
 }
 

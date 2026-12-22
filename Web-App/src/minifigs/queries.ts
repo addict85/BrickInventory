@@ -26,6 +26,18 @@ type MinifigsQuery = {
   /** Also answer `changes_cursor`, where GET /minifigs/changes continues. */
   changes?: boolean | undefined;
 };
+
+function figFilter(search: string | undefined, source: string | undefined, setNumber: string | undefined) {
+  return {
+    search: search ?? null,
+    source: source ?? null,
+    setNumber: setNumber ? withVersion(setNumber) : null,
+  };
+}
+
+const figPage = (size: number | null, page: number | null | undefined) =>
+  size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 };
+
 export async function readMinifigs(
   k: MinifigsContext,
   userIdChoice: Viewer | number | number[],
@@ -39,14 +51,10 @@ export async function readMinifigs(
   const keyset = keysetRequest(cursor, FIG_KEY_LENGTH, with_total);
   // A cursor without page_size still pages: otherwise its next page would be the whole rest.
   const size = page_size || keyset ? clampPageSize(page_size ?? 60, 60) : null;
-  const filter = {
-    search: search ?? null,
-    source: source ?? null,
-    setNumber: set_number ? withVersion(set_number) : null,
-  };
+  const filter = figFilter(search, source, set_number);
   const listed = await k.minifigsList.groupedMinifigs(uids, {
     ...filter,
-    page: size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 },
+    page: figPage(size, page),
     count: !!size && keyset?.knownTotal == null,
     after: keyset?.after ?? null,
   });

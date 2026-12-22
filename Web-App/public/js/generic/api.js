@@ -1,5 +1,5 @@
 import { tabStored } from '../core/storage.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { emit } from '../core/events.js';
 import { rememberSessionEnd } from './messages.js';
 import { apiRaw } from './api-raw.js';
@@ -32,7 +32,7 @@ function failedBody(data, status) {
     ...data,
     success: false,
     status,
-    error: String(data.error || tRaw('api.server_error', { status })),
+    error: String(data.error || tText('api.server_error', { status })),
     ...(data.error ? {} : { errorCode: status }),
   };
 }
@@ -40,8 +40,8 @@ function failedBody(data, status) {
 /** A proxy's error page or an empty body: only the status is known, and it goes behind "Details".
  * @param {boolean} ok @param {number} status */
 function notJson(ok, status) {
-  if (ok) return { success: false, status, error: tRaw('api.unexpected') };
-  return { success: false, status, error: tRaw('api.server_error', { status }), errorCode: status };
+  if (ok) return { success: false, status, error: tText('api.unexpected') };
+  return { success: false, status, error: tText('api.server_error', { status }), errorCode: status };
 }
 
 /** What the session reacts to: an ended session, a password change or a second factor that is due.
@@ -50,6 +50,15 @@ function afterResponse(status, path, data) {
   if (status === 401 && data?.error && !/^\/v2\/auth\/(me|login)/.test(path)) rememberSessionEnd(String(data.error));
   if (status === 403 && data?.code === 'password_change_required') emit('passwordChangeRequired');
   if (status === 403 && data?.code === 'second_factor_mandatory') emit('secondFactorRequired');
+}
+
+/** A failure without `success` becomes one like the server's; every body learns its status.
+ * @param {Response} res @param {Record<string, unknown>} data */
+function stampStatus(res, data) {
+  if (res.status === 429) data.waitSec = Number(res.headers.get('Retry-After')) || 0;
+  if (!res.ok && data.success === undefined) return failedBody(data, res.status);
+  data.status = res.status;
+  return null;
 }
 
 /**
@@ -70,7 +79,7 @@ export async function api(method, path, body, o = {}) {
   } catch (_) {
     const alt = method === 'GET' ? offCache(path) : null;
     if (alt) return { ...alt, offCache: true };
-    return { success: false, error: tRaw('api.unreachable'), networkError: true, status: 0 };
+    return { success: false, error: tText('api.unreachable'), networkError: true, status: 0 };
   }
   /** @type {Record<string, unknown> | null} */
   let data = null;
@@ -80,10 +89,8 @@ export async function api(method, path, body, o = {}) {
     console.warn('[api]', method, path, 'response is not JSON (status ' + res.status + ')');
     return notJson(res.ok, res.status);
   }
-  const isObject = !!data && typeof data === 'object';
-  if (res.status === 429 && data && isObject) data.waitSec = Number(res.headers.get('Retry-After')) || 0;
-  if (!res.ok && data && isObject && data.success === undefined) return failedBody(data, res.status);
-  if (data && typeof data === 'object') data.status = res.status;
+  const failed = data && typeof data === 'object' ? stampStatus(res, data) : null;
+  if (failed) return failed;
   if (method === 'GET' && res.ok && data?.success !== false) inCache(path, data);
   afterResponse(res.status, path, data);
   return /** @type {import('../../../frontend-types/api').ApiResponse<M, P>} */ (/** @type {unknown} */ (data));
@@ -136,8 +143,8 @@ export function errorMessage(e) {
     /^(?:failed to fetch|networkerror\b|load failed$|network request failed$)/i.test(text) ||
     (typeof navigator !== 'undefined' && navigator.onLine === false)
   )
-    return tRaw('api.unreachable');
-  return text || tRaw('common.unknown_error');
+    return tText('api.unreachable');
+  return text || tText('common.unknown_error');
 }
 
 // Offline, lists show this tab's last state instead of an error; sessionStorage ends with the tab or logout.

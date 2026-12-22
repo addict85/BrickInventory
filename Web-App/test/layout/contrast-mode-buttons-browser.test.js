@@ -2,7 +2,7 @@
  * In contrast mode the primary buttons keep a visible border, in real Chrome, in the household with a sub-account.
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle rebuilt):
- *   A  .btn.bp in contrast mode without a border → red: “contrast mode” (0px)
+ *   A  .btn.btn-primary in contrast mode without a border → red: “contrast mode” (0px)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -33,7 +33,7 @@ async function contrastMode(_t, a) {
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
   try {
-    const rand = await b.evaluate(`getComputedStyle(document.querySelector('#tab-gallery .btn.bp')).borderTopWidth`);
+    const rand = await b.evaluate(`getComputedStyle(document.querySelector('#tab-gallery .btn.btn-primary')).borderTopWidth`);
     assert.ok(parseFloat(rand) >= 1, `main button without border: ${rand}`);
   } finally {
     await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

@@ -1,7 +1,7 @@
 /** What the services receive; separate from area.ts so that no import cycle arises. */
 import type { MailServices } from '../mail';
 import type { VoucherServices } from '../vouchers';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, asSystem, type Context } from '../infra/area';
 import * as management from './repository/management';
 import type { SettingsServices } from '../settings';
@@ -22,7 +22,7 @@ import type { Clock } from '../infra/clock';
 
 export interface ManagementDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   jobQueue: JobsServices;
   jobAdmin: JobAdminServices;
@@ -48,7 +48,7 @@ export interface ManagementDependencies {
   mail: MailServices;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   // Diagnostics and counts span all accounts; the routes themselves run without a system frame.
   management: {
     holdingMinifigImagesOpen: asSystem(db, 'management', management.holdingMinifigImagesOpen),

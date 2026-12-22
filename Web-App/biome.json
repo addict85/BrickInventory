@@ -39,6 +39,7 @@
         "clients/**",
         "db/**",
         "!db/database.ts",
+        "!db/pools.ts",
         "!db/migrate.ts",
         "!db/schemaStart.ts",
         "!src/*/repository/**",
@@ -298,7 +299,7 @@
             "noExcessiveCognitiveComplexity": {
               "level": "error",
               "options": {
-                "maxAllowedComplexity": 20
+                "maxAllowedComplexity": 15
               }
             }
           }
@@ -336,14 +337,6 @@
                 "maxLines": 100
               }
             }
-          },
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 550
-              }
-            }
           }
         }
       }
@@ -364,16 +357,6 @@
       }
     },
     {
-      "includes": ["db/rows.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["public/js/**"],
       "linter": {
         "rules": {
@@ -382,14 +365,6 @@
               "level": "error",
               "options": {
                 "maxLines": 100
-              }
-            }
-          },
-          "style": {
-            "noExcessiveLinesPerFile": {
-              "level": "error",
-              "options": {
-                "maxLines": 450
               }
             }
           }
