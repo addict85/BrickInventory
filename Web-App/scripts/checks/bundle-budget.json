@@ -1,10 +1,12 @@
 {
-  "$comment": "Gzip bytes the browser loads (scripts/checks/check-bundle-size.js, run by npm run lint). Each entry is the measured size plus about 7 % (rounded up to 512 bytes), so a small change does not need a budget commit. Raise an entry beyond that only on purpose, with the reason in the commit message; lower it when a change makes room.",
-  "page": 26624,
-  "startupJs": 114176,
-  "largestChunk": 19456,
-  "shareBundle": 14848,
-  "guestViewer": 71680,
-  "styles": 54784,
-  "largestLocale": 28672
+  "$comment": "Gzip bytes the browser loads (scripts/checks/check-bundle-size.js, run by npm run lint). Each entry is the measured size plus about 7 % (rounded up to 512 bytes), so a small change does not need a budget commit. signedOutJs and styles are also a ceiling of their own: the login page loads at most 50 KB of script and 25 KB of stylesheets. Raise an entry beyond that only on purpose, with the reason in the commit message; lower it when a change makes room.",
+  "page": 12800,
+  "startupJs": 41984,
+  "signedOutJs": 51200,
+  "largestChunk": 19968,
+  "localeRest": 23040,
+  "shareBundle": 16384,
+  "guestViewer": 84480,
+  "styles": 15872,
+  "largestLocale": 7680
 }

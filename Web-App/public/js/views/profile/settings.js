@@ -13,6 +13,10 @@ import { html } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { registerView } from '../../core/view-hooks.js';
+import { mountView } from '../../generic/templates.js';
+import profileTemplate from '../../../../views/profile/profile.html';
+
+mountView(profileTemplate);
 async function loadProfile() {
   const dw = G('dark-choice');
   if (dw && window.__bimDarkValue) dw.value = window.__bimDarkValue();
@@ -305,7 +309,6 @@ registerActions({
   saveCurrency,
   saveState,
   setOwnDesign,
-  toggleSecret,
 });
 registerView('settings', {
   open: loadSettings,

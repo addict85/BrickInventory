@@ -20,6 +20,11 @@ import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
 import { isGuest } from '../../core/share-mode.js';
+import { registerView } from '../../core/view-hooks.js';
+import { mountView } from '../../generic/templates.js';
+import galleryTemplate from '../../../../views/gallery/gallery.html';
+
+mountView(galleryTemplate);
 
 /** @typedef {import('../../core/state.js').Tile} Tile */
 const collectionState = viewState(() => ({
@@ -355,6 +360,8 @@ G('btn-set-csv-template').onclick = e => {
 subscribe('setsChanged', () => loadGallery());
 subscribe('stockChanged', () => loadGallery());
 subscribe('collectionLoad', o => loadGallery(o));
+// The first opening arrives before this module subscribed to 'collectionLoad' (on-demand.js).
+registerView('gallery', { open: () => loadGallery() });
 subscribe('metricsLoad', () => loadStats());
 subscribe('collectionDraw', () => renderGallery());
 subscribe('setAggregate', agg => applySetAggregate(/** @type {Partial<Tile> | null | undefined} */ (agg)));

@@ -13,6 +13,10 @@ import { catCard, catalogEmptyState } from '../../components/catalog-card.js';
 import { loadNearView } from '../../generic/images.js';
 import { viewState } from '../../core/view-state.js';
 import { CAT_LIMIT, resetPages, watchPages } from '../../components/catalog-pages.js';
+import { mountView } from '../../generic/templates.js';
+import catalogTemplate from '../../../../views/catalog/catalog.html';
+
+mountView(catalogTemplate);
 
 // The data source is /api/v2/catalog/* (local rb_* tables from the daily CSV sync) — paginated
 // on the server side, since the catalog comprises ~25k sets.

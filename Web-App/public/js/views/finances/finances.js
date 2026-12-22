@@ -12,6 +12,10 @@ import { legend, pmRows, setRow, totalCells, totalsTable } from '../../component
 import { viewState } from '../../core/view-state.js';
 import { registerView } from '../../core/view-hooks.js';
 import { financeRequests, sumsFrom } from './finance-requests.js';
+import { mountView } from '../../generic/templates.js';
+import financesTemplate from '../../../../views/finances/finances.html';
+
+mountView(financesTemplate);
 /** @typedef {import('../../components/finance-rows.js').RowContext} RowContext */
 /** @typedef {import('../../components/finance-rows.js').ValuedSet} ValuedSet */
 

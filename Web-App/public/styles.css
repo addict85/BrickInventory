@@ -48,6 +48,8 @@
     /* Scripts show and hide through the hidden attribute only; !important so that a component's own
        display (flex, grid, .btn) cannot keep a hidden element on screen. */
     [hidden]{display:none !important}
+    /* A part's stylesheet that has not applied yet (core/part-styles.js): its page waits instead of showing unstyled. */
+    html:has(link[data-loading][data-part="app"]) #app,html:has(link[data-loading]) main>.tab.active{visibility:hidden}
     /* Plus Jakarta Sans has tight word spacing (0.14 em at 600): a two-word button label read like one word; +0.08 em
        brings it to the usual measure. The size follows the browser's font size instead of a fixed px value. */
     body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:calc(var(--fs-4) * .9375);line-height:1.5;min-height:100vh;word-spacing:.08em;overflow-wrap:break-word}

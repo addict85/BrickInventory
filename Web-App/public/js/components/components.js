@@ -249,12 +249,25 @@ export function condBadges(item, always = false) {
 
 /** Capture dialogs of the collection: set, part, fig — built the same way (initial focus: data-first-focus). */
 // Without data-arg the dispatcher passes the event as the first argument.
-const addDialog = (/** @type {unknown} */ kind) => G(`add-${typeof kind === 'string' ? kind : 'set'}-modal`);
+const kindOf = (/** @type {unknown} */ kind) => (typeof kind === 'string' ? kind : 'set');
+const addDialog = (/** @type {unknown} */ kind) => G(`add-${kindOf(kind)}-modal`);
+
+/** @type {Record<string, () => unknown>} */
+const _captureMounts = {};
+/**
+ * The view that owns a capture dialog says how it mounts (generic/templates.js mountView): the dialog then
+ * joins the page with its first opening, not with the view.
+ * @param {string} kind @param {() => unknown} mount
+ */
+export function registerCapture(kind, mount) {
+  _captureMounts[kind] = mount;
+}
 
 /**
  * @param {string} [kind]
  */
 export function openCapture(kind) {
+  _captureMounts[kindOf(kind)]?.();
   const dialog = addDialog(kind);
   // The purchase date is today and the currency that of the account, as long as nobody chooses otherwise.
   dialog?.querySelectorAll('input[data-today]').forEach(f => {

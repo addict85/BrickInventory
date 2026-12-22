@@ -7,7 +7,7 @@ import { colorName, partSearch, t, tRaw } from '../../i18n.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
-import { G, TRASH_ICON_SVG, activeTab, phoneWidth } from '../generic/dom.js';
+import { G, TRASH_ICON_SVG, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
 import { fmtMoney } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { addLocationParam, addScopeParam } from './account-filter.js';
@@ -364,4 +364,22 @@ function deleteManualPartStop(partNumber, colorId, owner, ev) {
   deleteManualPart(partNumber, parseInt(colorId, 10) || 0, owner);
 }
 
-registerActions({ saveManualFigBl, deleteManualFigStop, deleteManualPartStop });
+/**
+ * View choice cards/table for parts and minifigures: the same buttons as for the sets. The value still lives
+ * in the (hidden) select field on which the load and draw logic depends.
+ * @param {string} id
+ * @param {string} value
+ */
+function chooseView(id, value) {
+  const field = G(id);
+  if (!field || field.value === value) return;
+  field.value = value;
+  queryAll(`[data-click="chooseView"][data-arg="${id}"]`).forEach(b => {
+    const on = b.dataset.arg2 === value;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+registerActions({ saveManualFigBl, deleteManualFigStop, deleteManualPartStop, chooseView });

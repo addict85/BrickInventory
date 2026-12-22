@@ -11,6 +11,10 @@ import { subscribe } from '../../core/events.js';
 import { buildList } from '../../components/build-list-state.js';
 import { reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import partslistTemplate from '../../../../views/partslist/partslist.html';
+
+mountView(partslistTemplate);
 
 /** @typedef {import('../../components/build-list-state.js').PlSet} PlSet */
 /** @typedef {import('../../components/build-list-state.js').PlPart} PlPart */
@@ -386,26 +390,7 @@ function plReset() {
 }
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ─────────────
-/**
- * View choice cards/table for parts and minifigures: the same buttons as for the sets. The value still lives
- * in the (hidden) select field on which the load and draw logic depends.
- * @param {string} id
- * @param {string} value
- */
-function chooseView(id, value) {
-  const field = G(id);
-  if (!field || field.value === value) return;
-  field.value = value;
-  queryAll(`[data-click="chooseView"][data-arg="${id}"]`).forEach(b => {
-    const on = b.dataset.arg2 === value;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-  field.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
 registerActions({
-  chooseView,
   plAddSet,
   plFillStock,
   plGenerate,
@@ -427,8 +412,8 @@ subscribe('loggedOut', () => {
     if (el) el.hidden = true;
   });
 });
-subscribe('appStart', () => plRenderSets());
-subscribe('appShown', () => plInit());
+// The page arrives with its first opening, long after the app started: draw it now.
+plInit();
 
 function resetPartsList() {
   buildList.parts = null;

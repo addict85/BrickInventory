@@ -37,6 +37,10 @@ import { colorGroups, loadPartsStats, observeImages, partsCard, partsTableRow } 
 import { viewState } from '../../core/view-state.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import partsTemplate from '../../../../views/parts/parts.html';
+
+mountView(partsTemplate);
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 /** @typedef {{ color: string, hex: string | null | undefined, n: number, id: number }} GroupHead */
 /** @typedef {{ part: PartRow, head?: undefined } | { head: GroupHead, part?: undefined }} PartsEntry */

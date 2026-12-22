@@ -33,6 +33,10 @@ import {
 import { subscribe } from '../../core/events.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
 import { isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import wantedTemplate from '../../../../views/wanted/wanted.html';
+
+mountView(wantedTemplate);
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 
 /** A list, not tiles: a wanted list is worked through, and the note matters as much as the image. */

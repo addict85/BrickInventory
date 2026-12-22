@@ -12,6 +12,10 @@ import { registerActions } from '../../core/registry.js';
 import { emit } from '../../core/events.js';
 import { background } from '../../generic/error-capture.js';
 import { guestHides, isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import setItemTemplate from '../../../../views/gallery/set-item.html';
+
+mountView(setItemTemplate);
 // Detail of parts and minifigs from sets: no market price, quantity from the inventories.
 /** The sets a part or minifig occurs in, as a clickable list. @param {{ set_number: string, name?: string | null, set_name?: string | null, image_local?: string | null, image_url?: string | null, quantity?: number | null }[]} sets */
 function usedInList(sets) {

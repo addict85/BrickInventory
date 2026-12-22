@@ -4,6 +4,7 @@ import { registerActions } from '../../core/registry.js';
 import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
 import { lastImportAt, loggedInAccount } from '../../core/state.js';
 import { registerView, runView } from '../../core/view-hooks.js';
+import { pendingPartOf } from '../../core/on-demand.js';
 import { reportView } from '../../generic/router.js';
 import { setScrollLabel } from '../../generic/scrollbar.js';
 import { tRaw } from '../../../i18n.js';
@@ -101,7 +102,8 @@ const afterImportAgain = load => {
  * @param {string} tab */
 function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  if (tab === 'gallery') emit('collectionLoad');
+  // A view whose part has not arrived yet loads it and opens through its 'open' hook.
+  if (tab === 'gallery' && !pendingPartOf('gallery')) emit('collectionLoad');
   else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }

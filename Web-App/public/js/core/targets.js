@@ -1,4 +1,6 @@
 // A lower module opens a view above it through a target the view registers; an import would be a cycle.
+// A target whose part has not loaded yet loads it first (on-demand.js), so the caller never waits itself.
+import { loadPart, partOfTarget } from './on-demand.js';
 
 /**
  * @typedef {object} Targets
@@ -10,6 +12,7 @@
  * @property {() => unknown} setupWizard                     Setup wizard, opens only on a fresh installation
  * @property {() => unknown} setupStatus                     Status dialog of the setup, from the login page
  * @property {(formats: string[]) => unknown} barcodeScan    Camera scan into the add-set dialog
+ * @property {() => unknown} showApp                         The app after a login (components/app-shell.js)
  */
 
 /** @type {Partial<Targets>} */
@@ -27,9 +30,15 @@ export function registerTarget(part) {
  */
 export function jumpTo(name, ...args) {
   const target = /** @type {((...a: Parameters<Targets[K]>) => unknown) | undefined} */ (_targets[name]);
-  if (!target) {
+  if (target) return target(...args);
+  const part = partOfTarget(name);
+  if (!part) {
     console.warn('[targets] not registered:', name);
     return undefined;
   }
-  return target(...args);
+  return loadPart(part).then(() => {
+    const loaded = /** @type {((...a: Parameters<Targets[K]>) => unknown) | undefined} */ (_targets[name]);
+    if (!loaded) throw new Error(`[targets] part ${part} did not register ${name}`);
+    return loaded(...args);
+  });
 }

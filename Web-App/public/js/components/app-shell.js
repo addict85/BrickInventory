@@ -10,23 +10,28 @@ import { loggedInAccount } from '../core/state.js';
 import { setSettingsSnapshot, setAccountCurrency } from '../core/state-store.js';
 import { routeOnStart } from '../generic/router.js';
 import { removeStartupScaffold } from './start-box.js';
+import { parkLoginScreen } from './login-panels.js';
 import { importBarCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
-import { loadPart } from '../core/on-demand.js';
-import { jumpTo } from '../core/targets.js';
+import { loadPart, viewReady } from '../core/on-demand.js';
+import { jumpTo, registerTarget } from '../core/targets.js';
 import { DEFAULT_CURRENCY } from '../generic/currencies.js';
 import { reportTo } from '../generic/error-capture.js';
 
-export function showApp() {
+function showApp() {
   emit('appShown');
   setTimeout(() => {
     importBarCheckOnLoad();
   }, 1000);
-  G('login-screen').hidden = true;
+  parkLoginScreen();
   G('app').hidden = false;
   // The wizard is for a fresh installation and only for administrators; others never load it.
-  if (loggedInAccount?.isAdmin) loadPart('setup').then(() => jumpTo('setupWizard'), reportTo('app-shell'));
+  // Its part (markup and code) loads only while the setup is open, not on every administrator's login.
+  if (loggedInAccount?.isAdmin)
+    api('GET', '/v2/settings/setup')
+      .then(d => (d?.success && d.open ? loadPart('setup').then(() => jumpTo('setupWizard')) : undefined))
+      .catch(reportTo('app-shell'));
   showUsernames();
   initDefaultCondition();
   // Account selection when capturing — stays hidden if there is nothing to choose.
@@ -76,7 +81,7 @@ export function showApp() {
   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
   const bandDecided = settings.catch(reportTo('app-shell')).finally(() => {
     if (loggedInAccount?.isAdmin) showRbHint();
-    emit('collectionLoad');
+    if (collectionShown()) viewReady('gallery').then(() => emit('collectionLoad'), reportTo('app-shell'));
   });
   // The skeleton covers the app until banner and account filter are settled: otherwise the header slid down by the
   // banner while loading and the search field shrank by the account selection. If the server does not answer, after 2.5 s.
@@ -85,4 +90,11 @@ export function showApp() {
   );
   routeOnStart();
   emit('appRouted');
+  // The collection's page and code load at once; its sets wait for the settings above.
+  if (collectionShown()) viewReady('gallery').catch(reportTo('app-shell'));
 }
+
+/** The address may have opened another view; then the collection loads only when someone opens it. */
+const collectionShown = () => !!G('tab-gallery')?.classList.contains('active');
+
+registerTarget({ showApp });

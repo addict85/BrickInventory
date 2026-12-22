@@ -25,6 +25,19 @@ for (const [lang, name] of Object.entries(GLOBALS)) if (window[name]) I18N[lang]
  */
 const _areaTexts = { load: null, areas: new Map() };
 
+/**
+ * The texts the delivered dictionary leaves out: the build keeps in <lang>.js only what the signed-out pages
+ * use and names a hashed module with the rest (scripts/build-frontend.js splitLocales). A dictionary read
+ * from the sources is whole and names none. Pages load it as the area 'app' before the app's code.
+ * @param {string} lang
+ * @returns {Promise<{ default: Record<string, string> }>}
+ */
+export function restOfLanguage(lang) {
+  const name = GLOBALS[/** @type {keyof typeof GLOBALS} */ (lang)];
+  const url = name ? /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (window))[`${name}_REST`] : null;
+  return typeof url === 'string' ? import(url) : Promise.resolve({ default: {} });
+}
+
 /** @param {(area: string, lang: string) => Promise<{ default: Record<string, string> }>} load */
 export function registerAreaTexts(load) {
   _areaTexts.load = load;

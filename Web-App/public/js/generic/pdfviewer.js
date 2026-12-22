@@ -6,6 +6,8 @@ import { html } from '../core/escaping.js';
 import { attachZoomGestures } from './zoom-gestures.js';
 import { viewState } from '../core/view-state.js';
 import { fmtPct } from './format.js';
+import { mountView } from './templates.js';
+import viewerTemplate from '../../../views/shell/pdf-viewer.html';
 
 const pdfviewerState = viewState(() => ({
   /** @type {PdfDocument | null} */
@@ -54,8 +56,7 @@ async function loadPdfjs() {
  * a one-time ticket: a second fetch would fail), `url` then only serves the download.
  * @param {string} url @param {string} title */
 export async function openPdfViewer(url, title, opt = {}) {
-  const modal = G('pdf-viewer-modal');
-  if (!modal) return;
+  const modal = mountView(viewerTemplate);
   const loading = G('pdf-viewer-loading'),
     pages = G('pdf-viewer-pages'),
     dl = G('pdf-viewer-download');

@@ -31,6 +31,10 @@ import { background } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { stored } from '../../core/storage.js';
 import { guestHides, guestSeesPrices, isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import setDetailTemplate from '../../../../views/gallery/set-detail.html';
+
+mountView(setDetailTemplate);
 
 const setDetailState = viewState(() => ({
   // Moving only per acquisition: one set's acquisitions may belong to different accounts.

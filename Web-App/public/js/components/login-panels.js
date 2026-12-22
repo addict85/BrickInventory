@@ -9,12 +9,37 @@ import { formError, passwordRuleText } from '../generic/form.js';
 import { loggedInAccount } from '../core/state.js';
 import { setGallerySets } from '../core/state-store.js';
 import { removeStartupScaffold } from './start-box.js';
-import { resetImportBar } from './progress.js';
 import { loadPart } from '../core/on-demand.js';
 import { jumpTo } from '../core/targets.js';
 import { viewState } from '../core/view-state.js';
 import { registerActions } from '../core/registry.js';
 import { reportTo } from '../generic/error-capture.js';
+
+const parkState = viewState(() => ({
+  /** The login screen while the app is open, and the comment that holds its place. @type {{ screen: HTMLElement, mark: Comment } | null} */
+  parked: /** @type {{ screen: HTMLElement, mark: Comment } | null} */ (null),
+}));
+
+/** After a login the form leaves the page (its 170 elements weigh on every later change); a comment keeps
+ * its place. */
+export function parkLoginScreen() {
+  const screen = G('login-screen');
+  if (!screen || parkState.parked) return;
+  screen.hidden = true;
+  const mark = document.createComment('login-screen');
+  screen.replaceWith(mark);
+  parkState.parked = { screen, mark };
+}
+
+/** The login screen, back in its place if a login had parked it. */
+export function loginScreen() {
+  const parked = parkState.parked;
+  if (parked) {
+    parked.mark.replaceWith(parked.screen);
+    parkState.parked = null;
+  }
+  return G('login-screen');
+}
 
 /**
  * @param {string} name
@@ -41,7 +66,7 @@ export function showPanel(name, focus = false) {
 // otherwise come up with nothing but errors.
 
 export function showRequiredSwitch() {
-  G('login-screen').hidden = false;
+  loginScreen().hidden = false;
   removeStartupScaffold();
   G('app').hidden = true;
   showPanel('required-change');
@@ -55,7 +80,7 @@ export function showRequiredSwitch() {
 // Admin without a second factor: the server only allows its setup (403 second_factor_mandatory);
 // js/views/profile/second-factor.js draws it into the field.
 export function showSecondRequired() {
-  G('login-screen').hidden = false;
+  loginScreen().hidden = false;
   removeStartupScaffold();
   G('app').hidden = true;
   showPanel('second-factor-required');
@@ -162,6 +187,7 @@ export function showCodeRow(shown) {
  *   would be enough for the next person at the device.
  */
 export function showLogin(o = {}) {
+  const screen = loginScreen();
   G('lp').value = '';
   G('lc').value = '';
   showCodeRow(false);
@@ -179,8 +205,6 @@ export function showLogin(o = {}) {
     setHtml(hint, o.expired ? operatorNote(o.hint || tRaw('auth.session_expired'), o.adminHint) : '');
   }
   formError(G('lerr'), '');
-  // What "reset" means for the progress bar is decided in js/components/progress.js.
-  resetImportBar();
   tabStored.remove('webToken');
   emptyCache();
   // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it
@@ -191,7 +215,7 @@ export function showLogin(o = {}) {
   });
   setGallerySets([]);
   emit('loggedOut');
-  G('login-screen').hidden = false;
+  screen.hidden = false;
   removeStartupScaffold();
   G('app').hidden = true;
   showPanel('login');

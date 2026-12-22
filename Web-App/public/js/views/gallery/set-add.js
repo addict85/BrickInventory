@@ -1,7 +1,7 @@
 // Add a set: the dialog, confirmation on an unknown number, and the stream that creates it. The
 // collection reloads afterwards via the 'collectionLoad' event.
-import { emit } from '../../core/events.js';
-import { closeCapture } from '../../components/components.js';
+import { emit, subscribe } from '../../core/events.js';
+import { closeCapture, registerCapture } from '../../components/components.js';
 import { registerActions, resolveAction } from '../../core/registry.js';
 import { tRaw } from '../../../i18n.js';
 import { errorMessage, api } from '../../generic/api.js';
@@ -17,22 +17,33 @@ import { jumpTo } from '../../core/targets.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { attachSetSuggest } from '../../components/set-suggest.js';
 import { PLACEHOLDER_SET, fullUrl, setDialogImage } from '../../generic/images.js';
+import { mountView } from '../../generic/templates.js';
+import addSetTemplate from '../../../../views/gallery/add-set.html';
 
-G('btn-add').onclick = addSet;
-G('add-num').addEventListener('input', resetUnknown);
-attachSetSuggest(
-  G('add-num'),
-  G('add-num-list'),
-  (_nr, item) => {
-    resetUnknown();
-    showPreview(item);
-  },
-  showPreview,
-);
-// The placeholder behind the image only stands in while it loads; a transparent image must not show it.
-G('add-preview-img').addEventListener('load', ev => /** @type {HTMLElement} */ (ev.target).classList.add('is-loaded'));
-// Enter from any field submits natively: btn-add is the form's submit button.
-G('add-num').form?.addEventListener('reset', resetUnknown);
+registerCapture('set', () => mountView(addSetTemplate));
+// The dialog joins the page with its first opening; its controls are bound then.
+subscribe('templateMounted', id => {
+  if (id === 'add-set-modal') bindDialog();
+});
+function bindDialog() {
+  G('btn-add').onclick = addSet;
+  G('add-num').addEventListener('input', resetUnknown);
+  attachSetSuggest(
+    G('add-num'),
+    G('add-num-list'),
+    (_nr, item) => {
+      resetUnknown();
+      showPreview(item);
+    },
+    showPreview,
+  );
+  // The placeholder behind the image only stands in while it loads; a transparent image must not show it.
+  G('add-preview-img').addEventListener('load', ev =>
+    /** @type {HTMLElement} */ (ev.target).classList.add('is-loaded'),
+  );
+  // Enter from any field submits natively: btn-add is the form's submit button.
+  G('add-num').form?.addEventListener('reset', resetUnknown);
+}
 /**
  * A number the catalog doesn't know is only created after confirmation: otherwise a typo would create a
  * set with no name and no image. The confirmation sits in the dialog; a second click creates it.

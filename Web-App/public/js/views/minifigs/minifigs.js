@@ -41,6 +41,10 @@ import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { viewState } from '../../core/view-state.js';
 import { isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import minifigsTemplate from '../../../../views/minifigs/minifigs.html';
+
+mountView(minifigsTemplate);
 
 const minifigsState = viewState(() => ({
   /**
