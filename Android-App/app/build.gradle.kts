@@ -69,6 +69,8 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "application_id", "ch.brickinventoryapp.debug")
+            // en-XA (long, accented) and ar-XB (mirrored) for the overflow tests and by hand; never in the release.
+            isPseudoLocalesEnabled = true
         }
         release {
             isMinifyEnabled = true
