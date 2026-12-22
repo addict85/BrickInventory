@@ -13,12 +13,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import ch.brickinventoryapp.collection.ui.screens.ScanStatus
 import ch.brickinventoryapp.collection.ui.screens.rememberScanStatus
 import ch.brickinventoryapp.collection.ui.screens.text
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

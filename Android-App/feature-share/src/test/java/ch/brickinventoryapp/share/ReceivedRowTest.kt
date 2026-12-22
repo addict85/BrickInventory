@@ -5,7 +5,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -13,6 +12,7 @@ import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.screens.ReceivedScreen
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.core.net.toUri
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -23,6 +22,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.state.ui.LinkInbox
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import org.junit.After

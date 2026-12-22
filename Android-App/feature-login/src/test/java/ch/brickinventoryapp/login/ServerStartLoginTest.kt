@@ -5,13 +5,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.login.ui.LoginOrServerStart
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

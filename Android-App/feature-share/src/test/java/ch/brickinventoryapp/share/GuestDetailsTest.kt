@@ -3,7 +3,6 @@ package ch.brickinventoryapp.share
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +15,7 @@ import ch.brickinventoryapp.share.ui.screens.GuestSetItem
 import ch.brickinventoryapp.share.ui.screens.GuestWantedRoute
 import ch.brickinventoryapp.share.ui.viewmodel.ComponentLoads
 import ch.brickinventoryapp.share.ui.viewmodel.SharedWantedViewModel
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

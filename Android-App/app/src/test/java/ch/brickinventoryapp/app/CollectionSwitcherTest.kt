@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -29,6 +28,7 @@ import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.components.Tab
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

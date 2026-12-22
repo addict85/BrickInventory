@@ -3,7 +3,6 @@ package ch.brickinventoryapp.collection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
@@ -11,6 +10,7 @@ import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Assert.assertTrue

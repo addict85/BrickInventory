@@ -41,7 +41,8 @@ public class BrickInventoryRules : RuleSetProvider {
             LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config),
             InjectedDispatchers(config), SystemTime(config), AlertDialogSurface(config), RememberedResource(config),
             LifecycleCollect(config), MutableStateExposed(config), NavControllerInGraph(config),
-            RawLog(config), OwnMessageHost(config), ClickSemantics(config))
+            RawLog(config), OwnMessageHost(config), ClickSemantics(config),
+            ComposeRuleWithChecks(config))
             + architectureRules(config) + invariantRules(config))
 }
 
@@ -543,5 +544,36 @@ public class ClickSemantics(config: Config = Config.empty) : Rule(config) {
         const val PACKAGE = "androidx.compose.foundation"
         val NAMES = setOf("clickable", "combinedClickable")
         val REQUIRED = listOf("role", "onClickLabel")
+    }
+}
+
+/**
+ * Screen tests take their compose rule from core-ui's test fixtures, which switch the Accessibility Test Framework
+ * on: a test built on the plain rule would tap through a screen without anyone checking names, targets or contrast.
+ * Switching the checks off or muting a finding is reported as well; a finding is fixed in the screen.
+ */
+public class ComposeRuleWithChecks(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "Screen tests use the compose rules with accessibility checks.", Debt.FIVE_MINS)
+
+    override fun visitImportDirective(importDirective: KtImportDirective) {
+        super.visitImportDirective(importDirective)
+        val path = importDirective.importPath?.pathStr ?: return
+        if (path in PLAIN_RULES) {
+            report(CodeSmell(issue, Entity.from(importDirective),
+                "import $path: use ch.brickinventoryapp.ui.testing.${path.substringAfterLast('.')}, which checks accessibility."))
+        }
+    }
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text ?: return
+        if (name in MUTING) report(CodeSmell(issue, Entity.from(expression), "$name(): fix the finding instead of muting it."))
+    }
+
+    private companion object {
+        val PLAIN_RULES = listOf("androidx.compose.ui.test.junit4", "androidx.compose.ui.test.junit4.v2")
+            .flatMap { pkg -> listOf("createComposeRule", "createAndroidComposeRule").map { "$pkg.$it" } }.toSet()
+        val MUTING = setOf("disableAccessibilityChecks", "setSuppressingResultMatcher")
     }
 }

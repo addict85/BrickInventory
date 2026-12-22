@@ -3,7 +3,6 @@ package ch.brickinventoryapp.share
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.screens.ReceivedScreen
 import ch.brickinventoryapp.share.ui.viewmodel.ReceivedViewModel
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

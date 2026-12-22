@@ -304,6 +304,11 @@ untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTe
 Jedes `clickable`/`combinedClickable` nennt `role` und `onClickLabel`, damit TalkBack sagt, was
 passiert. Test: `TipTargetAndNameTest` · Prüfung: detekt `brickinventory: ClickSemantics`
 
+**Jeder Bildschirmtest prüft die Bedienbarkeit.** Die Compose-Regeln der Tests kommen aus
+`core-ui` (`ui/testing/AccessibleCompose.kt`) und schalten das Accessibility Test Framework
+ein; jede Aktion prüft das ganze Fenster. Befunde werden behoben, nicht stummgeschaltet.
+Prüfung: detekt `brickinventory: ComposeRuleWithChecks`
+
 ## Darstellung von Zahlen
 
 **Preisverlauf.** Eine `0` vor `firstRealIndex` heisst „kein Wert“; die x-Position kommt

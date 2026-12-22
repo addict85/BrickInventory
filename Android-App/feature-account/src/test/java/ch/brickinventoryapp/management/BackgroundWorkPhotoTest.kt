@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.management
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
@@ -16,6 +15,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.ui.testing.PhotoStudio
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import kotlinx.coroutines.runBlocking
 import org.junit.After

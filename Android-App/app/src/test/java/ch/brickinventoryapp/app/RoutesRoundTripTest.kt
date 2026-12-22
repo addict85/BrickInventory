@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.app
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -14,6 +13,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.parts.ui.PartsTarget
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Rule

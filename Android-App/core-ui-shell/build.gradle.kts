@@ -29,5 +29,7 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
+    // The compose rules with the accessibility checks (AccessibleCompose.kt).
+    testImplementation(testFixtures(project(":core-ui")))
     debugImplementation(libs.androidx.ui.test.manifest)
 }

@@ -53,6 +53,8 @@ dependencies {
     testFixturesImplementation(platform(libs.androidx.compose.bom))
     testFixturesImplementation(libs.bundles.compose)
     testFixturesImplementation(libs.androidx.ui.test.junit4)
+    // Every screen test runs with the Accessibility Test Framework (AccessibleCompose.kt); api, so the tests see it.
+    testFixturesApi(libs.androidx.ui.test.junit4.accessibility)
     testFixturesImplementation(libs.robolectric)
     testFixturesImplementation(libs.androidx.test.ext.junit)
     testFixturesImplementation(libs.roborazzi)

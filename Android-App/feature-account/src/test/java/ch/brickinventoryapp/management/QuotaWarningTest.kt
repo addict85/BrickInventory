@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.management
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import ch.brickinventoryapp.management.ui.screens.CacheEvents
 import ch.brickinventoryapp.management.ui.screens.QuotaSection
@@ -10,6 +9,7 @@ import ch.brickinventoryapp.model.domain.CacheMetricsView
 import ch.brickinventoryapp.model.domain.QuotaView
 import ch.brickinventoryapp.model.domain.QuotasView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

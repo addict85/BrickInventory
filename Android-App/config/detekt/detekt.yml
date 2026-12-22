@@ -213,6 +213,10 @@ brickinventory:
     # Every Compose clickable names role and action for TalkBack (INVARIANTEN.md, „Bedienung“).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  ComposeRuleWithChecks:
+    # Screen tests run with the Accessibility Test Framework; the rules come from core-ui's test fixtures.
+    active: true
+    includes: ['**/src/test/**']
   OwnMessageHost:
     # The app's one host lives in AppNavigation; rememberMessages gives previews and tests one of their own.
     # The guest screens (feature-share) still keep theirs: their ViewModels report nothing to the app's host.
