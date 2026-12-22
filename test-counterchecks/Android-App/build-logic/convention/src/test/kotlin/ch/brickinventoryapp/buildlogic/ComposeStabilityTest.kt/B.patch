@@ -1,0 +1,17 @@
+Counter-check B of Android-App/build-logic/convention/src/test/kotlin/ch/brickinventoryapp/buildlogic/ComposeStabilityTest.kt
+Breaks: a restartable composable that cannot skip is no longer reported
+Red: a restartable composable that cannot skip is reported
+
+diff --git a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/ComposeStability.kt b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/ComposeStability.kt
+index b6cedbce..6b43cc7d 100644
+--- a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/ComposeStability.kt
++++ b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/ComposeStability.kt
+@@ -55,7 +55,7 @@ internal fun stabilityViolations(module: String, report: String, exceptions: Lis
+         .map { it.split(Regex("\\s+")) }.filter { it.size >= 2 }
+     fun excused(subject: String) = allowed.any { (m, what) -> matches(m, module) && matches(what, subject) }
+     return composablesOf(report).flatMap { c ->
+-        val skip = if (c.restartable && !c.skippable && !excused(c.name)) listOf("$module ${c.name}: not skippable") else emptyList()
++        val skip = if (false && c.restartable && !c.skippable && !excused(c.name)) listOf("$module ${c.name}: not skippable") else emptyList()
+         skip + c.unstable.filterNot { excused("${c.name}.$it") }.map { "$module ${c.name}.$it: unstable" }
+     }
+ }

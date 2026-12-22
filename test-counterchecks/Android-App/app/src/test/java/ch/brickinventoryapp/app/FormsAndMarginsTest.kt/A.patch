@@ -1,0 +1,17 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/FormsAndMarginsTest.kt
+Breaks: list and detail never stand side by side
+Red: on the tablet gallery and set detail stand side by side at the same time
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
+index 77930ea2..c4566428 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
+@@ -42,7 +42,7 @@ internal const val LARGE_WIDTH_DP = 840f
+  * the tablet, whoever compares three sets should not go back three times. The window is
+  * measured, not the device.
+  */
+-public fun listAndDetail(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP
++public fun listAndDetail(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP * 100
+ 
+ /** From „expanded" onward, a detail page spreads across two columns. */
+ public fun twoColumn(windowWidthDp: Float): Boolean = windowWidthDp >= LARGE_WIDTH_DP

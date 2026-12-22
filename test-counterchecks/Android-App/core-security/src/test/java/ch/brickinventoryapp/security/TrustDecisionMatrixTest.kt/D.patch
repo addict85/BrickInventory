@@ -3,15 +3,15 @@ Breaks: leafUnderPublicPin() asks about a new leaf even when the pin came from a
 Red: public pin from code, new leaf
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-index 126cec9c..b9813467 100644
+index f45366e6..ba3265db 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-@@ -112,7 +112,7 @@ private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
+@@ -117,7 +117,7 @@ private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
      val wanted = f.leafPin()
      return when {
          wanted == f.leaf -> TrustDecision.Trusted
 -        wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
 +        wanted == null -> TrustDecision.TrustedRecordingLeaf(f.leaf)
-         else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted)
+         f.leaf in f.announcedLeaves() -> TrustDecision.TrustedRecordingLeaf(f.leaf)
+         else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null)
      }
- }

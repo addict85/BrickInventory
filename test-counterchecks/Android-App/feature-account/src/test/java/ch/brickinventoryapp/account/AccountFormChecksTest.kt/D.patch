@@ -1,0 +1,17 @@
+Counter-check D of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/AccountFormChecksTest.kt
+Breaks: the profile button saves without profileChecks.submit()
+Red: an emptied name is not saved and takes the focus
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
+index fcdbafdb..6300919a 100644
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
+@@ -87,7 +87,7 @@ internal fun AccountCard(
+         if (profile != null) {
+             ProfileFields(profile, profileChecks, draft = draft, onEdit = onMessageRoute)
+             ProfileSaveButton(nothingChanged = profileChecks.tried && !changed, saves = accountUiState.save.running) {
+-                val complete = profileChecks.submit() && profileError(draft.username, draft.email).isEmpty()
++                val complete = profileError(draft.username, draft.email).isEmpty()
+                 if (complete && changed) onSave(draft.username, draft.email, draft.firstName, draft.lastName)
+             }
+         }

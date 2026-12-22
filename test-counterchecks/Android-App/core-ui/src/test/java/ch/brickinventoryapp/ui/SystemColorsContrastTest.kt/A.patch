@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/SystemColorsContrastTest.kt
+Breaks: systemStatusColors() hands out the seed tones without readableOn()
+Red: status colors stay readable on the wallpaper's surfaces
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
+index 3c6ba352..b74ff02d 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/theme/Theme.kt
+@@ -316,7 +316,7 @@ private fun systemSchema(context: android.content.Context, dark: Boolean): Color
+  */
+ internal fun systemStatusColors(theme: Design, dark: Boolean, scheme: ColorScheme): StatusColors {
+     val base = if (dark && !hasDarkVersion(theme)) statusColorsFor(Design.CLASSIC, true) else statusColorsFor(theme, dark)
+-    return readableOn(base, scheme)
++    return readableOn(base, scheme).let { base }
+ }
+ 
+ /**

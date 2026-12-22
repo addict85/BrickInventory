@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/PdfExportTest.kt
+Breaks: a finished export schedules no PartListsCleaner
+Red: a finished export lands in the vault, schedules the cleaner and posts the tap notification
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
+index 506ad1d0..51c102b7 100644
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
+@@ -134,7 +134,7 @@ internal class PdfExportManager @Inject constructor(
+                 is Outcome.Success -> {
+                     val file = partListVault.put(context.filesDir, context.getExternalFilesDir(null), r.data)
+                     // Even encrypted, the inventory only stays as long as someone wants to open it.
+-                    catchUnlessCancelled { PartListsCleaner.scheduleWork(context) }
++                    Unit
+                     publish(jobId, PdfExportState.Done(file))
+                 }
+                 is Outcome.Failure -> publish(jobId, PdfExportState.Error(PdfFailure.Fetch(r)))

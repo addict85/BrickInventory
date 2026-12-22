@@ -1,0 +1,19 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/PieceAddressesTest.kt
+Breaks: addPart keeps the colour name and code for a part without colour
+Red: a part without color sends no color, a coloured one its name
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/parts/PartsRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/parts/PartsRepositoryImpl.kt
+index 3864b95d..f80c0c35 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/parts/PartsRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/parts/PartsRepositoryImpl.kt
+@@ -237,8 +237,8 @@ internal class PartsRepositoryImpl @Inject constructor(
+     ): Outcome<Recorded> {
+         val without = colorId == NO_COLOR
+         val entry = PartEntry(
+-            number = partNumber, colorId = colorId, colorName = colorName.takeUnless { without },
+-            colorHex = colorHex.takeUnless { without }, quantity = quantity, unitPrice = unitPrice, condition = condition,
++            number = partNumber, colorId = colorId, colorName = colorName,
++            colorHex = colorHex, quantity = quantity, unitPrice = unitPrice, condition = condition,
+             owner = ownerUserId,
+             storageLocation = storage
+         )

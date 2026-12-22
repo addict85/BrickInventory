@@ -1,0 +1,17 @@
+Counter-check B of Android-App/feature-finances/src/test/java/ch/brickinventoryapp/finances/VoucherFormChecksTest.kt
+Breaks: saving a voucher skips checks.submit()
+Red: Speichern stays tappable, the focus goes into the number and nothing is saved
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+index c4bb89d3..d1ec0aa1 100644
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+@@ -94,7 +94,7 @@ internal fun VoucherFormSheet(
+             ButtonRow(
+                 confirm = stringResource(R.string.settings_save),
+                 onConfirm = {
+-                    if (checks.submit() && voucherError(uiState.number, uiState.amount, pdfSelected).isEmpty()) onSave()
++                    if (voucherError(uiState.number, uiState.amount, pdfSelected).isEmpty()) onSave()
+                 },
+                 onCancel = onClose,
+                 running = uiState.save.running,

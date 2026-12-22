@@ -1,0 +1,17 @@
+Counter-check B of Android-App/feature-share/src/test/java/ch/brickinventoryapp/share/ReceivedUndoTest.kt
+Breaks: the shares flow keeps the share marked for removal
+Red: undo brings a removed share back and ends nothing
+
+diff --git a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/ReceivedViewModel.kt b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/ReceivedViewModel.kt
+index a98a6cdc..879975f0 100644
+--- a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/ReceivedViewModel.kt
++++ b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/viewmodel/ReceivedViewModel.kt
+@@ -28,7 +28,7 @@ public class ReceivedViewModel @Inject constructor(
+     public val removal: DeletionMark<ReceivedShare> = pending.mark(REMOVAL, viewModelScope) { repository.remove(it.id) }
+ 
+     public val shares: StateFlow<List<ReceivedShare>> =
+-        combine(repository.shares, removal.value) { list, gone -> list.filterNot { it.id == gone?.id } }
++        combine(repository.shares, removal.value) { list, _ -> list }
+             .stateIn(viewModelScope, WHILE_SHOWN, repository.shares.value)
+ 
+     /** From the list or the open share: the row leaves at once, the list's snackbar offers „undo“. */

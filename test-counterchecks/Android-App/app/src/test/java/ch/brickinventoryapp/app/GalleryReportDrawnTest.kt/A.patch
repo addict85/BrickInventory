@@ -1,0 +1,17 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/GalleryReportDrawnTest.kt
+Breaks: the gallery reports drawn only once tiles stand
+Red: an empty collection reports drawn once its list is loaded
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryScreen.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryScreen.kt
+index d619ceb2..a9c0f288 100644
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryScreen.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/GalleryScreen.kt
+@@ -141,7 +141,7 @@ public fun GalleryRoute(
+     val gallery by vm.galleryState.collectAsStateWithLifecycle()
+     // Fully drawn once tiles stand or the loaded list is empty: the start benchmark measures time to full
+     // display up to here, and an empty collection draws its first steps instead of tiles.
+-    ReportDrawnWhen { gallery.sets.isNotEmpty() || gallery.fetch is Load.Data }
++    ReportDrawnWhen { gallery.sets.isNotEmpty() }
+     val prices by vm.prices.collectAsStateWithLifecycle()
+     val barcodeState by entryVm.barcodeState.collectAsStateWithLifecycle()
+     val storageState by vm.storageState.collectAsStateWithLifecycle()

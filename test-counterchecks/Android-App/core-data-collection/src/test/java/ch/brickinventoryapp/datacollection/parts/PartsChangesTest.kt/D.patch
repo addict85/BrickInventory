@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/PartsChangesTest.kt
+Breaks: Slots.PARTS keyed with isSpare again, so the server's removed group names no row
+Red: a removed group leaves the list
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+index 2bcbbcff..90e053aa 100644
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -88,7 +88,7 @@ public object Slots {
+     public val PARTS: Domain<PartView> = Domain(
+         StockKind.PARTS,
+         StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
+-        { partKey(it.blPartNumber ?: it.partNumber, it.colorId) },
++        { partKey(it.blPartNumber ?: it.partNumber, it.colorId) + "|${it.isSpare}" },
+         columns = {
+             FilterColumns(
+                 searchText(it.partNumber, it.partName, it.blPartNumber),

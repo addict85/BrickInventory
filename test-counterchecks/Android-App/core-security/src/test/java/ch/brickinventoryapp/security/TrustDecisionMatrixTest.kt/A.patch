@@ -3,19 +3,19 @@ Breaks: decideTrust() compares the code's leaf only after a fitting own pin
 Red: a code's leaf beats a fitting pin
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-index 126cec9c..aa782f2b 100644
+index f45366e6..8fc4139c 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-@@ -82,11 +82,11 @@ internal interface TrustFacts {
+@@ -86,11 +86,11 @@ internal interface TrustFacts {
   * platform enforces there, unproven on this path) plus the leaf pin. Everything else asks.
   */
  internal fun decideTrust(f: TrustFacts): TrustDecision {
-+    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
++    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
 +    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
      if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
-         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf)
+         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
      }
--    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
+-    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
 -    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
      val chain = f.chain()
      if (!carries(f, chain, pin)) {

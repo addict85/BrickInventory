@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/ShareLinkTest.kt
+Breaks: HANDOFF accepts any text
+Red: bad handoffs and fingerprints open nothing
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ShareLink.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ShareLink.kt
+index f453dce7..61973a3f 100644
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ShareLink.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ShareLink.kt
+@@ -8,7 +8,7 @@ import java.net.UnknownHostException
+ private const val SHARE_PREFIX = "$APP_LINK_SCHEME://share/"
+ 
+ /** The guest page's sealed handoff (base64url of the server's v2 cookie seal); it stands in for the token. */
+-private val HANDOFF = Regex("^[A-Za-z0-9_-]{40,400}$")
++private val HANDOFF = Regex("^.+$")
+ 
+ /** SHA-256 of a public key, standard Base64 (the QR code's `fp`). */
+ private val FINGERPRINT = Regex("^[A-Za-z0-9+/]{43}=$")

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/build-logic/convention/src/test/kotlin/ch/brickinventoryapp/buildlogic/MutationSummaryTest.kt
+Breaks: summarize no longer demands every mutant killed in the fully killed files
+Red: one surviving mutant in a fully killed file fails the run
+
+diff --git a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Mutation.kt b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Mutation.kt
+index 013987e1..46fd626b 100644
+--- a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Mutation.kt
++++ b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Mutation.kt
+@@ -40,7 +40,6 @@ internal fun summarize(module: String, report: File, fullyKilled: List<String> =
+     val all = (0 until mutations.length).map { mutations.item(it) as Element }
+     // No mutant passes every threshold: pitest found none of the module's classes (moved build output, wrong targets).
+     if (all.isEmpty()) throw GradleException("$module: pitest created no mutants; check mutation.targetClasses and the classes path")
+-    for (source in fullyKilled) requireAllKilled(module, source, all)
+     val killed = all.count { it.getAttribute("detected") == "true" }
+     val covered = all.count { it.getAttribute("status") != "NO_COVERAGE" }
+     val line = "| $module | $killed | $covered | ${all.size} | ${100 * killed / maxOf(covered, 1)} % | ${100 * killed / maxOf(all.size, 1)} % |"

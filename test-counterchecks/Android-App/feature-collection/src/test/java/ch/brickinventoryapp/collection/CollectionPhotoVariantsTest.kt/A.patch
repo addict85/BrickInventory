@@ -1,0 +1,17 @@
+Counter-check A of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/CollectionPhotoVariantsTest.kt
+Breaks: TabletopSplit ignores the fold and always lays out flat
+Red: a tabletop layout
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Posture.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Posture.kt
+index 775627c9..f3b3c161 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Posture.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Posture.kt
+@@ -49,7 +49,7 @@ public fun TabletopSplit(
+     bottom: @Composable ColumnScope.() -> Unit,
+     flat: @Composable () -> Unit,
+ ) {
+-    if (fold == null) {
++    if (fold == null || fold > -1f) {
+         Box(modifier) { flat() }
+         return
+     }
