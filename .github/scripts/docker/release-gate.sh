@@ -1,18 +1,28 @@
 #!/bin/bash
 # A tag vX.Y.Z releases the image main already built, checked and signed, instead of building again:
 # the same digest keeps its signature (identity …@refs/heads/main, so check-image.sh needs no change)
-# and its attestations. The tagged commit must lie on main with green CI, package.json and the
-# CHANGELOG must name the version, and the image comes from the last commit that changed Web-App/.
-# Run in the full checkout of the tagged commit; REF, REPO and GH_TOKEN via env. Writes release,
-# source (short commit of the image), latest and minor (whether the version is the newest overall
-# and within X.Y, so an older patch release never moves `latest` or `X.Y` back).
+# and its attestations. The run must be docker-publish.yml on main, RELEASE a tag (not a branch) on a
+# commit of main with green CI, package.json and the CHANGELOG must name the version, and the image
+# comes from the last commit that changed Web-App/. Run in the full checkout of the tag; RELEASE,
+# WORKFLOW_REF, REPO and GH_TOKEN via env. Writes release, tag_name, source (short commit of the image),
+# latest and minor (whether the version is the newest overall and within X.Y, so an older patch
+# release never moves `latest` or `X.Y` back).
 set -euo pipefail
-if ! [[ "$REF" =~ ^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-  echo "::error::$REF is not a release tag vX.Y.Z — no release."
+if [ "$WORKFLOW_REF" != refs/heads/main ]; then
+  echo "::error::A release runs only from main ($WORKFLOW_REF) — only there the environment docker-hub opens."
   exit 1
 fi
-VERSION="${REF#refs/tags/v}"
+if ! [[ "$RELEASE" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  echo "::error::$RELEASE is not a release tag vX.Y.Z — no release."
+  exit 1
+fi
+VERSION="${RELEASE#v}"
 SHA=$(git rev-parse HEAD)
+# A branch of the same name would check out as well; only the tag counts.
+if [ "$(git rev-parse -q --verify "refs/tags/$RELEASE^{commit}" || true)" != "$SHA" ]; then
+  echo "::error::$RELEASE is no tag on the checked-out commit $SHA — no release."
+  exit 1
+fi
 PACKAGE=$(jq -r .version Web-App/package.json)
 if [ "$PACKAGE" != "$VERSION" ]; then
   echo "::error::Web-App/package.json says $PACKAGE, the tag says $VERSION — bump the version on main first (docs/RELEASING.md)."
@@ -45,6 +55,7 @@ ALL=$(printf '%s\nv%s\n' "$TAGS" "$VERSION" | grep . | newest)
 MINOR=$(printf '%s\nv%s\n' "$TAGS" "$VERSION" | grep -F "v${VERSION%.*}." | newest)
 {
   echo "release=$VERSION"
+  echo "tag_name=$RELEASE"
   echo "source=$SOURCE"
   echo "latest=$([ "$ALL" = "v$VERSION" ] && echo true || echo false)"
   echo "minor=$([ "$MINOR" = "v$VERSION" ] && echo true || echo false)"

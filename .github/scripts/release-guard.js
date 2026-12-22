@@ -42,9 +42,13 @@ must(tagInput.length === 1 && /\/env\/\w+$/.test(tagInput[0]), `docker-publish: 
 for (const [id, j] of Object.entries(docker.jobs))
   must(!json(j).includes('secrets.DOCKERHUB_') || j.environment === 'docker-hub', `${id} reads DOCKERHUB_* outside docker-hub`);
 
-// A release tag builds nothing: it tags the digest main signed, after checking that signature, and only
-// a job without secrets writes the release record.
+// A release tag builds nothing: the tag push only starts the run on main, which tags the digest main
+// signed after checking that signature; only a job without secrets writes the release record.
 must(json(docker.on.push) === json({ tags: ['v[0-9]+.[0-9]+.[0-9]+'] }), 'docker-publish reacts to a push other than a release tag');
+const dispatch = docker.jobs['release-dispatch'];
+must(json(dispatch.permissions) === json({ actions: 'write' }) && !dispatch.environment && !json(dispatch).includes('secrets.'), 'release-dispatch holds more than actions: write');
+must(/--ref main -f release=/.test(read('.github/scripts/docker/release-dispatch.sh')), 'release-dispatch.sh does not start the run on main');
+must(/WORKFLOW_REF" != refs\/heads\/main/.test(read('.github/scripts/docker/release-gate.sh')), 'release-gate.sh releases from a run outside main');
 const promote = docker.jobs.promote;
 must(!json(promote).includes('build-push-action'), 'docker-publish promote builds an image');
 must(index(promote, 'verify') >= 0 && index(promote, 'verify') < index(promote, 'tags'), 'promote tags before checking the signature');

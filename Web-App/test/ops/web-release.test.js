@@ -11,8 +11,10 @@
  *   D  the green-CI query removed → red “without green CI no release”
  *   E  `git log … -- Web-App …` without the paths → red “the image comes from the last commit under Web-App/”
  *   F  `latest=` always true → red “an older patch release moves neither latest nor X.Y”
- *   G  the SemVer regex loosened to `^refs/tags/v.+$` → red “only vX.Y.Z counts”
+ *   G  the SemVer regex loosened to `^v.+$` → red “only vX.Y.Z counts”
  *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
+ *   I  the WORKFLOW_REF check removed → red “only a run on main releases”
+ *   J  the tag check (`refs/tags/$RELEASE`) removed → red “a branch of the same name is no release”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,9 +56,9 @@ function git(cwd, ...args) {
 /**
  * A repository whose last commit only touches docs/, so the image commit differs from HEAD.
  * @param {import('node:test').TestContext} t
- * @param {{ version?: string, changelog?: string, tags?: string[] }} [o]
+ * @param {{ version?: string, changelog?: string, tags?: string[], release?: string }} [o]
  */
-function repo(t, { version = '1.2.0', changelog = CHANGELOG, tags = [] } = {}) {
+function repo(t, { version = '1.2.0', changelog = CHANGELOG, tags = [], release = 'v1.2.0' } = {}) {
   const dir = W.scratch(t, 'web-release-');
   git(dir, 'init', '-q');
   git(dir, 'config', 'user.email', 'test@example.org');
@@ -72,24 +74,26 @@ function repo(t, { version = '1.2.0', changelog = CHANGELOG, tags = [] } = {}) {
   fs.writeFileSync(path.join(dir, 'docs', 'x.md'), 'x');
   git(dir, 'add', '.');
   git(dir, 'commit', '-qm', 'docs');
+  if (release) git(dir, 'tag', release);
   return { dir, image };
 }
 
 /**
  * @param {import('node:test').TestContext} t
  * @param {string} dir
- * @param {{ ref?: string, onMain?: string, green?: string }} [o]
+ * @param {{ release?: string, workflowRef?: string, onMain?: string, green?: string }} [o]
  */
-function gate(t, dir, { ref = 'refs/tags/v1.2.0', onMain = 'behind', green = '1' } = {}) {
+function gate(t, dir, { release = 'v1.2.0', workflowRef = 'refs/heads/main', onMain = 'behind', green = '1' } = {}) {
   const bin = W.ghAnswering(t, { 'compare/main...': onMain, 'web-ci.yml/runs': green });
-  return W.runScript(t, 'docker/release-gate.sh', { cwd: dir, bin, env: { REF: ref, REPO: 'o/r', GH_TOKEN: 'x' } });
+  const env = { RELEASE: release, WORKFLOW_REF: workflowRef, REPO: 'o/r', GH_TOKEN: 'x' };
+  return W.runScript(t, 'docker/release-gate.sh', { cwd: dir, bin, env });
 }
 
 test('a tag on main with green CI releases the image of the last commit under Web-App/', t => {
   const { dir, image } = repo(t);
   const r = gate(t, dir);
   assert.equal(r.status, 0, r.log);
-  assert.deepEqual(r.out, { release: '1.2.0', source: image, latest: 'true', minor: 'true' });
+  assert.deepEqual(r.out, { release: '1.2.0', tag_name: 'v1.2.0', source: image, latest: 'true', minor: 'true' });
 });
 
 test('package.json must name the version', t => {
@@ -121,14 +125,22 @@ test('without green CI no release', t => {
 
 test('only vX.Y.Z counts', t => {
   const { dir } = repo(t);
-  for (const ref of [
-    'refs/tags/v1.2',
-    'refs/tags/v01.2.0',
-    'refs/tags/v1.2.0-rc.1',
-    'refs/heads/v1.2.0',
-    'refs/tags/android-v1.2.0',
-  ])
-    assert.notEqual(gate(t, dir, { ref }).status, 0, ref);
+  for (const release of ['v1.2', 'v01.2.0', 'v1.2.0-rc.1', 'android-v1.2.0', '1.2.0'])
+    assert.notEqual(gate(t, dir, { release }).status, 0, release);
+});
+
+test('only a run on main releases', t => {
+  const r = gate(t, repo(t).dir, { workflowRef: 'refs/heads/feature' });
+  assert.notEqual(r.status, 0);
+  assert.equal(r.out.release, undefined);
+});
+
+test('a branch of the same name is no release', t => {
+  const { dir } = repo(t, { release: '' });
+  git(dir, 'branch', 'v1.2.0');
+  const r = gate(t, dir);
+  assert.notEqual(r.status, 0);
+  assert.match(r.log, /no tag on the checked-out commit/);
 });
 
 test('an older patch release moves neither latest nor X.Y', t => {

@@ -4,8 +4,9 @@ name: Web-App
 # …/brickinventory-postgres (Dockerfile.postgres), one job per architecture on a native runner; `merge` joins the digests per image, checks, signs,
 # attests and only then tags them. Only after green CI on exactly this commit on main; upload and
 # signing run in the environment `docker-hub` (docs/SICHERHEIT.md). Steps: .github/scripts/docker/.
-# A tag vX.Y.Z builds nothing: `promote` gives the signed image of that commit the tags X.Y.Z, X.Y and
-# latest, `github-release` records it with its CHANGELOG section (docs/RELEASING.md).
+# A tag vX.Y.Z builds nothing: `release-dispatch` starts this workflow on main with that tag (the
+# environment docker-hub admits main only), `promote` gives the signed image of the tagged commit the tags
+# X.Y.Z, X.Y and latest, `github-release` records it with its CHANGELOG section (docs/RELEASING.md).
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -17,6 +18,10 @@ on:
     inputs:
       tag:
         description: "Zusaetzlicher Tag (optional, z. B. 2026.08.29)"
+        type: string
+        required: false
+      release:
+        description: "Release-Etikett vX.Y.Z freigeben (setzt release-dispatch; nichts wird gebaut)"
         type: string
         required: false
 
@@ -40,7 +45,6 @@ jobs:
     # matches it too and would otherwise build with our secrets.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
       (github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
@@ -59,24 +63,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ inputs.release || github.event.workflow_run.head_sha || github.sha }}
           # A release looks for the last commit with an image and for the other version tags.
-          fetch-depth: ${{ github.event_name == 'push' && 0 || 2 }}
+          fetch-depth: ${{ inputs.release != '' && '0' || '2' }}
           persist-credentials: false
       - id: r
-        if: github.event_name == 'push'
+        if: inputs.release != ''
         env:
-          REF: ${{ github.ref }}
+          RELEASE: ${{ inputs.release }}
+          WORKFLOW_REF: ${{ github.ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/docker/release-gate.sh
       # A release tag on a commit only counts while tags cannot be set or moved by anyone with write access.
       - name: Etiketten sind geschützt
-        if: github.event_name == 'push'
-        env: { TAG: '${{ github.ref_name }}', GH_TOKEN: '${{ github.token }}' }
+        if: inputs.release != ''
+        env: { TAG: '${{ steps.r.outputs.tag_name }}', GH_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/release/repo-protected.sh
       - id: p
-        if: github.event_name != 'push'
+        if: inputs.release == ''
         env:
           EVENT: ${{ github.event_name }}
           RESULT: ${{ github.event.workflow_run.conclusion }}
@@ -85,6 +90,23 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/docker/gate.sh
+
+  # The tag push itself holds no secret and builds nothing: it only asks for the run on main.
+  release-dispatch:
+    name: Release ${{ github.ref_name }} auf main anstossen
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts/docker
+          persist-credentials: false
+      - name: Lauf auf main starten
+        env: { TAG: '${{ github.ref_name }}', REPO: '${{ github.repository }}', GH_TOKEN: '${{ github.token }}' }
+        run: bash .github/scripts/docker/release-dispatch.sh
 
   build:
     name: ${{ matrix.image.name }} ${{ matrix.platform.name }}
