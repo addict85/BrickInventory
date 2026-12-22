@@ -257,6 +257,8 @@ class PhotoStudio(
             "landscape" to "w891dp-h411dp-land-xxhdpi",
             // A book-style foldable's inner screen turned so the hinge runs across ([halfOpened]).
             "tabletop" to "w701dp-h841dp-port-xhdpi",
+            // The same inner screen opened flat, held the usual way round.
+            "foldable" to "w841dp-h701dp-land-xhdpi",
             // Store listing (PlayStorePhotoTest): Play takes 9:16 and sides at most twice the other.
             "store-phone" to "w411dp-h731dp-port-xxhdpi",
             "store-tablet7" to "w600dp-h960dp-port-xhdpi",

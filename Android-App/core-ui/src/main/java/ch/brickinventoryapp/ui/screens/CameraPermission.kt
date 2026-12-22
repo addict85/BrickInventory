@@ -40,6 +40,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.TabletopSplit
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -148,7 +149,8 @@ public fun CameraPermissionHint(
 /**
  * The overlay over the camera image: a frame in the middle, below it a dark banner with the hint text — one
  * design for barcode scanner and QR setup (weight 0.2 / 0.8, so the frame sits slightly above center; black
- * at 72% opacity, Shapes.tile, white text at 13 sp).
+ * at 72% opacity, Shapes.tile, white text at 13 sp). In tabletop posture frame and hint sit above the fold, where
+ * one looks, and the buttons below it, where the hand is.
  */
 @Composable
 public fun CameraOverlay(
@@ -156,24 +158,46 @@ public fun CameraOverlay(
     bottom: @Composable ColumnScope.() -> Unit = {},
     frame: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
+    TabletopSplit(
         Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        top = {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                frame()
+                Spacer(Modifier.height(Spacing.large))
+                HintBadge(hint)
+            }
+        },
+        bottom = {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                bottom()
+            }
+        },
     ) {
-        Spacer(Modifier.weight(0.2f))
-        frame()
-        Spacer(Modifier.height(Spacing.large))
-        Surface(color = Color.Black.copy(alpha = 0.72f), shape = Shapes.tile) {
-            Text(
-                hint,
-                Modifier.padding(horizontal = 18.dp, vertical = 10.dp).announce(),
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Spacer(Modifier.weight(0.2f))
+            frame()
+            Spacer(Modifier.height(Spacing.large))
+            HintBadge(hint)
+            bottom()
+            Spacer(Modifier.weight(0.8f))
         }
-        bottom()
-        Spacer(Modifier.weight(0.8f))
+    }
+}
+
+/** The dark banner with the scanner's hint; read out when it changes. */
+@Composable
+private fun HintBadge(hint: String) {
+    Surface(color = Color.Black.copy(alpha = 0.72f), shape = Shapes.tile) {
+        Text(
+            hint,
+            Modifier.padding(horizontal = 18.dp, vertical = 10.dp).announce(),
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }

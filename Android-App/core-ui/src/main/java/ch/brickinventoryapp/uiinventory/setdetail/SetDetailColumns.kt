@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.ui.components.TabletopSplit
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.twoColumn
@@ -23,11 +24,24 @@ import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 /**
  * Two columns from "expanded" on — image and prices on the left, details, alert and manuals on the right:
  * single-column, a row's label and value sat an arm's length apart on the tablet. Single-column, the prices
- * come before the details: the value is the first question about a set, not the entry date.
+ * come before the details: the value is the first question about a set, not the entry date. In tabletop posture
+ * the left column (image and prices, read) sits above the fold, the right one (fields, touched) below it.
  */
 @Composable
 public fun SetDetailColumns(modifier: Modifier, left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val edge = PaddingValues(bottom = Spacing.veryLarge)
+    CompositionLocalProvider(LocalColumnMap provides true) {
+        TabletopSplit(
+            modifier.fillMaxSize(),
+            top = { LazyColumn(Modifier.fillMaxSize(), contentPadding = edge) { left() } },
+            bottom = { LazyColumn(Modifier.fillMaxSize(), contentPadding = edge) { right() } },
+        ) { FlatColumns(left, right) }
+    }
+}
+
+@Composable
+private fun FlatColumns(left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val edge = PaddingValues(bottom = Spacing.veryLarge)
         if (twoColumn(maxWidth.value)) {
             Row(Modifier.fillMaxSize()) {
