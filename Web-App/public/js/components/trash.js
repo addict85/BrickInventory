@@ -5,7 +5,7 @@ import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
-import { confirmDelete, withStepUp } from '../generic/confirm-prompt.js';
+import { withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
 
 // Trash: the server keeps a snapshot on deletion (src/inventory/trash/trash.ts); shown, restored or removed here.
@@ -103,16 +103,16 @@ async function restoreFromTrash(id) {
   await loadTrash(String(id));
 }
 
-// Permanently means irreversibly: hence the question before.
-/** @param {string} id */
+/** Irreversible, so the server wants a fresh proof as for emptying; its dialog is the only question.
+ * @param {string} id */
 async function deleteFromTrashPermanently(id) {
-  const yes = await confirmDelete(tRaw('trash.delete_final'), tRaw('common.delete_text'), 'delete', {
-    button: 'confirm.btn.permanently_delete',
-    kind: 'bd',
+  const d = await withStepUp(proof => api('DELETE', `/v2/trash/${id}`, proof), 'password', 'code', {
+    title: tRaw('trash.delete_final'),
+    text: tRaw('common.delete_text'),
+    confirm: tRaw('confirm.btn.permanently_delete'),
   });
-  if (!yes) return;
-  const d = await api('DELETE', `/v2/trash/${id}`);
-  if (!d?.success) {
+  if (!d) return;
+  if (!d.success) {
     showError(d);
     return;
   }

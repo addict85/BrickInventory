@@ -1,16 +1,17 @@
 /**
  * A login is enough: apart from the takeover steps, the steps that create lasting access
- * (test/login/step-up-db.test.js), the two mass deletions (mass-deletion-step-up-db), revealing vouchers
+ * (test/login/step-up-db.test.js), the final deletions from the trash (mass-deletion-step-up-db), revealing vouchers
  * (test/vouchers/voucher-release-db.test.js) and the administrator steps (test/account/admin-step-up-db.test.js)
  * no route in the signed-in area asks again for the password or the
  * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
  *
- * Counter-checks (measured 26.11.2026, each alone):
- *   A  a password check back into DELETE /api/v2/trash/:id (routes/api/trash.ts) → red:
- *      “DELETE /api/v2/trash/:id runs without password and code” (400 second_factor_required)
- *   B  stepUpProof() on DELETE /api/v2/trash/:id in the contract → red: “a route outside the four
+ * Counter-checks (measured 26.11.2026, each alone; A and B planned again on DELETE /api/v2/vouchers/:id since
+ * the trash entry needs the step-up, verify in test phase):
+ *   A  a password check back into DELETE /api/v2/vouchers/:id → red:
+ *      “DELETE /api/v2/vouchers/:id runs without password and code” (400 second_factor_required)
+ *   B  stepUpProof() on DELETE /api/v2/vouchers/:id in the contract → red: “a route outside the four
  *      takeover steps asks for no proof”
  *   C  the router's `login` guard left out (guardSteps() in contractRouter.ts) → stays green: the login
  *      guard in front of the API routers answers 401 already
@@ -54,7 +55,6 @@ const ROUTES = {
   'PUT /api/v2/auth/profile': { username: `le_chef_${process.pid}`, first_name: 'Erika' },
   'POST /api/v2/settings/smtp-test': { to: 'fremd@le.example' },
   'DELETE /api/v2/settings/tokens/:tokenId': {},
-  'DELETE /api/v2/trash/:id': {},
   'DELETE /api/v2/vouchers/:id': {},
   'POST /api/v2/settings/sessions/end-others': { accesses: true },
 };

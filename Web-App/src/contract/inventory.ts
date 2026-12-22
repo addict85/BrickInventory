@@ -5,7 +5,6 @@ import {
   time,
   Success,
   whole,
-  legacyConfirmation,
   stepUpProof,
   WITHOUT_BODY,
   IDENTIFIER,
@@ -301,7 +300,7 @@ export const routes = {
     legacy: { entry: 'trash-kinds-old-app', appBelow: ENGLISH_TRASH_KINDS_FROM },
   },
   'POST /api/v2/trash/:id/restore': { access: 'login', input: WITHOUT_BODY, response: Restored },
-  'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...legacyConfirmation() },
+  'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...stepUpProof() },
   'DELETE /api/v2/trash': { access: 'login', response: TrashEmptied, ...stepUpProof() },
   'DELETE /api/v2/inventory': { access: 'login', response: HoldingCleared, ...stepUpProof() },
 } satisfies Record<string, Route>;
