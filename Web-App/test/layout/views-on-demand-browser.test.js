@@ -5,14 +5,15 @@
  * A view opened later arrives with its markup, its head (generic/page-head.js) and its stylesheet
  * (core/part-styles.js).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  loadPartStyles() not called in on-demand.js loadPart() → red: “parts open with their page, head and
+ *      stylesheet” (no link[data-part="parts"])
  * Counter-checks (planned, verify in test phase):
  *   A  `<!-- include parts/parts.html -->` back into views/index.html (mountView keeps a filled placeholder)
  *      → red: “the page's structure stays small” and “parts open with their page …” (#tab-parts filled at once)
  *   B  parkLoginScreen() not called in app-shell.js → red: “the login form left the page”
  *   C  registerCapture('set', …) replaced by mountView(addSetTemplate) at the top of set-add.js → red: “a
  *      dialog joins with its first opening”
- *   D  loadPartStyles() not called in on-demand.js loadPart() → red: “parts open with their page, head and
- *      stylesheet” (no link[data-part="parts"])
  *   E  drawPageHeads() dropped from prepare() in generic/templates.js → red: same place (no .ptitle)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).

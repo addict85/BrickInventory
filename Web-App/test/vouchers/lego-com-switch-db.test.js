@@ -4,9 +4,10 @@
  * refuses, and a LEGO-hosted instruction PDF is not downloaded while other hosts still are.
  * Switched back on, the button queries LEGO again. LEGO is replaced at the wiring (testSources).
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  the legoComRequests() check removed from checkBalance() (src/vouchers/service.ts) → red:
  *      “switched off: the balance button refuses …” (200 and a lookup at LEGO)
+ * Counter-checks (planned, verify in test phase):
  *   B  the early return removed from nightlyBalances() (src/vouchers/nightlyBalances.ts) → red:
  *      “switched off: the nightly run …” (cards checked)
  *   C  gatedDownload in buildSources() (src/externalSources/sources.ts) replaced by downloadFile → red:

@@ -87,7 +87,7 @@ export function manualParts(
            -- Text: the token is opaque to clients and outgrows a 32-bit integer.
            t.version::text AS version
     FROM ${partsTable()} t
-    ${quantityJoin('t', 'part')}
+    ${quantityJoin('t', 'part', 'tm', '= ANY($1)')}
     ${blJoin('t.part_number', 'part', 't.user_id')}
     ${partViewJoin('t.user_id', 't.part_number', 't.color_id')}
     LEFT JOIN ${storages()} lo ON lo.id = t.storage_id
@@ -122,7 +122,7 @@ export function ownedParts(db: DbInterface, uids: number[], numbers: string[], c
                               THEN ${subsetFrom('p', 'part')} ELSE 0 END), 0)::int AS loose
        FROM ${partsTable()} p
        ${setQuantityJoin('p', 'sm', '= ANY($1)')}
-       ${quantityJoin('p', 'part')}
+       ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}
        JOIN unnest($2::text[], $3::int[]) AS g(part_number, color_id)
          ON g.part_number = p.part_number AND g.color_id = p.color_id
       WHERE p.user_id = ANY($1)
@@ -142,7 +142,7 @@ export function ownedMinifigs(db: DbInterface, uids: number[], numbers: string[]
                               THEN ${subsetFrom('m', 'fig')} ELSE 0 END), 0)::int AS loose
        FROM ${minifigsTable()} m
        ${setQuantityJoin('m', 'sm', '= ANY($1)')}
-       ${quantityJoin('m', 'fig')}
+       ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
        JOIN unnest($2::text[]) AS g(fig_number)
          ON g.fig_number = m.fig_number
       WHERE m.user_id = ANY($1)

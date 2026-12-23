@@ -6,12 +6,13 @@
  * without a path here is red. Real bundle in jsdom; the handlers run as the dispatcher calls them, with all
  * parts loaded.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  in price-alert-field.js offerAlertUndo() not called → red: “price alert (emptied field)”
  * Counter-checks (planned, verify in test phase):
  *   A  in set-commands.js deleteRestorable() replaced by a bare api('DELETE') → red: “set (gallery)”
  *      (no undo in the toast)
  *   B  in storage-locations.js deleteFinal() replaced by a bare api('DELETE') → red: “storage location”
  *      (deleted before any question)
- *   C  in price-alert-field.js offerAlertUndo() not called → red: “price alert (emptied field)”
  *   D  in settings.js „delete everything“ back to a plain toast → red: “everything (into the trash)”
  *   E  a path removed from PATHS below → red: “every DELETE route of the web app has a path”
  *   F  uploadCsv (components.js) asking before the upload again → red: “delete path: CSV import of parts” and the
@@ -238,7 +239,8 @@ const PATHS = [
   {
     name: 'trash entry for good',
     path: '/v2/trash/4',
-    guard: 'confirm',
+    // Final like emptying: the server wants a fresh proof, its dialog is the only question.
+    guard: 'step-up',
     run: o => act(o, 'deleteFromTrashPermanently', '4'),
   },
   { name: 'empty the trash', path: '/v2/trash', guard: 'step-up', run: o => act(o, 'emptyTrash') },

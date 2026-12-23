@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/ui/router-open-dialog-browser.test.js
+Breaks: closeDialogsExcept(dlg) removed from applyOn()
+Red: back closes the dialog
+
+diff --git a/Web-App/public/js/generic/router.js b/Web-App/public/js/generic/router.js
+index 8587b9e6..ad6d561e 100644
+--- a/Web-App/public/js/generic/router.js
++++ b/Web-App/public/js/generic/router.js
+@@ -290,7 +290,6 @@ function closeDialogsExcept(keep) {
+  * @param {NonNullable<ReturnType<typeof readAddress>>} target @param {string[]} dlg
+  * @returns {boolean} true if the view was rejected (admin page) */
+ function applyOn(target, dlg) {
+-  closeDialogsExcept(dlg);
+   const rejected = showView(target.view, target.sub ?? '');
+   if (rejected) return true;
+   routerState.pendingFilter = null;

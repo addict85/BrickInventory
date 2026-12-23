@@ -22,6 +22,6 @@
   "reporters": ["clear-text", "progress-append-only", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
-  "ignorePatterns": ["dist", "coverage", "reports", "data"],
+  "ignorePatterns": ["/dist", "/coverage", "/reports", "/data"],
   "tempDirName": ".stryker-tmp"
 }

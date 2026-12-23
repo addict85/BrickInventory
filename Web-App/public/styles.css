@@ -282,6 +282,8 @@
        than a bare class. */
     select.alert-field,input.alert-field{width:auto;padding:3px 8px;font-size:var(--fs-2);border:1px solid var(--field-border);border-radius:6px;background:var(--sur);color:var(--txt)}
     input.alert-field[inputmode=decimal]{width:5.5em;text-align:right}
+    /* A location list as wide as its longest name must not reach into the next field (catalog detail). */
+    .fg select.alert-field{max-width:100%}
     input[type=file]{background:var(--b50);border:2px dashed var(--b200);color:var(--txt);padding:14px;border-radius:8px;width:100%;cursor:pointer;font-size:var(--fs-3)}
     @media (hover:hover){input[type=file]:hover{border-color:var(--b400)}}
 

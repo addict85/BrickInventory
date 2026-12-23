@@ -10,26 +10,13 @@ import {
 } from '../../inventory/readPort';
 import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
-import { afterKey, type KeyColumn, type KeyValue } from '../../infra/keyset';
+import { afterKey, type KeyValue } from '../../infra/keyset';
+import { FIG_KEY_COLUMNS } from './minifigsShape';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
 // One search for both minifig lists; it searches the number shown on the tile.
 function minifigSearch(number: string, name: string, pi: number) {
   return `(${number} ILIKE $${pi}${E} OR ${name} ILIKE $${pi}${E})`;
-}
-
-/** Name, number and source make the order of the groups unique, so a keyset can continue after any group. */
-const FIG_KEY_COLUMNS: KeyColumn[] = [
-  { sql: `MAX(${MINIFIG.name})`, descending: false },
-  { sql: 'LOWER(TRIM(m.fig_number))', descending: false },
-  { sql: 'm.source', descending: false },
-];
-export const FIG_KEY_LENGTH = FIG_KEY_COLUMNS.length;
-
-/** The sort key of a returned group; the cursor of the next page carries it. */
-export function figSortKey(r: { fig_name?: unknown; fig_key?: unknown; source?: unknown }): KeyValue[] {
-  const text = (v: unknown) => (v == null ? null : String(v));
-  return [text(r.fig_name), text(r.fig_key), text(r.source)];
 }
 
 /** Groups are counted, or a minifig from five sets would count five times. */
@@ -118,8 +105,8 @@ export async function groupedMinifigs(
            NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage,
            MAX(s.added_at) AS set_added_at
     FROM ${minifigsTable()} m
-    ${setQuantityJoin('m')}
-    ${quantityJoin('m', 'fig')}
+    ${setQuantityJoin('m', 'sm', '= ANY($1)')}
+    ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
     -- The sets row only for added_at; the quantity comes from setQuantityJoin().
     LEFT JOIN ${setHoldings()} s ON s.user_id = m.user_id AND s.set_number = m.set_number
     -- LEFT JOIN, so a minifig without a location doesn't fall out of the list.
@@ -192,7 +179,7 @@ export async function manualMinifigsList(
             -- Text: the token is opaque to clients and outgrows a 32-bit integer.
             m.version::text AS version
        FROM ${minifigsTable()} m
-       ${quantityJoin('m', 'fig')}
+       ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}
        ${minifigViewJoin('m.user_id', 'm.fig_number')}
        LEFT JOIN ${storages()} lo ON lo.id = m.storage_id
@@ -232,7 +219,7 @@ export function minifigStats(db: DbInterface, uids: number[]) {
         SELECT m.source, SUM(${subsetFrom('m', 'fig')} * ${quantityFrom('sm', 1)}) AS quantity
           FROM ${minifigsTable()} m
           ${setQuantityJoin('m', 'sm', '= ANY($1)')}
-          ${quantityJoin('m', 'fig')}
+          ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
          WHERE m.user_id = ANY($1)
          GROUP BY LOWER(TRIM(m.fig_number)), m.source
       ) g`,

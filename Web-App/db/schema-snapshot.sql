@@ -335,6 +335,7 @@ CREATE TABLE import_journal (
   CONSTRAINT import_journal_source CHECK ((source = ANY (ARRAY['parts_csv'::text, 'minifigs_csv'::text, 'wanted_csv'::text, 'alerts_csv'::text]))),
   CONSTRAINT import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE INDEX import_journal_owner ON import_journal USING btree (owner_id);
 CREATE INDEX import_journal_run ON import_journal USING btree (user_id, run_id);
 ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;
@@ -2377,12 +2378,13 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_account()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
   keys text[];
 BEGIN
-  EXECUTE format('SELECT array_agg(r.user_id), array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
      INTO users, keys;
   PERFORM list_changes_note(TG_ARGV[0], users, keys);
   RETURN NULL;
@@ -2391,6 +2393,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_catalog()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   keys text[];
@@ -2398,7 +2401,7 @@ BEGIN
   IF TG_OP = 'TRUNCATE' THEN
     keys := ARRAY['*'];
   ELSE
-    EXECUTE format('SELECT array_agg(%s) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
+    EXECUTE format('SELECT array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
   END IF;
   PERFORM list_changes_note_global(TG_ARGV[0], keys);
   RETURN NULL;
@@ -2407,6 +2410,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_currency()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2422,6 +2426,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_location()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2443,6 +2448,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_note(p_area text, p_users integer[], p_keys text[])
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
@@ -2462,6 +2468,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION list_changes_note_global(p_area text, p_keys text[])
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
@@ -2479,6 +2486,7 @@ CREATE OR REPLACE FUNCTION list_changes_rows(op text)
  RETURNS text
  LANGUAGE sql
  IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
   SELECT CASE op WHEN 'INSERT' THEN 'SELECT * FROM neu'
                  WHEN 'DELETE' THEN 'SELECT * FROM alt'
@@ -2488,6 +2496,7 @@ $function$;
 CREATE OR REPLACE FUNCTION list_changes_set_holding()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   users integer[];
@@ -2560,6 +2569,7 @@ $function$;
 CREATE OR REPLACE FUNCTION parts_summary_gone()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
   INSERT INTO parts_summary_removed (user_id, part_key, color_id, changed_xid)
@@ -2572,6 +2582,7 @@ END $function$;
 CREATE OR REPLACE FUNCTION parts_summary_revived()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
   DELETE FROM parts_summary_removed r USING neu n

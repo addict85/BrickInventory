@@ -121,12 +121,26 @@ test('root sets up ./data only in the service data-permissions, app and jobs run
 // Counter-checks (measured 01.11.2026): DATA_KEY_FILE deleted for jobs → red
 // “jobs: DATA_KEY_FILE missing”; path to /app/data/.datenschluessel → red “… ./data”.
 test('the data key lies outside of ./data for app and jobs', t => {
-  const services = composeConfig(t)?.services;
+  const config = composeConfig(t);
+  const services = config?.services;
   if (!services) return;
   for (const serviceFn of ['app', 'jobs']) {
     const service = services[serviceFn];
     const file = service.environment?.DATA_KEY_FILE;
     assert.ok(file, `${serviceFn}: DATA_KEY_FILE is missing`);
+    // As a Docker secret: read-only under /run/secrets, its file on the host must not lie in ./data.
+    if (file.startsWith('/run/secrets/')) {
+      const name = path.basename(file);
+      assert.ok(
+        (service.secrets ?? []).some((/** @type {{ source: string }} */ s) => s.source === name),
+        `${serviceFn}: secret ${name} is not mounted`,
+      );
+      const source = config.secrets?.[name]?.file;
+      assert.ok(source, `${serviceFn}: secret ${name} has no file`);
+      const inData = path.relative(path.join(ROOT, 'data'), source);
+      assert.ok(inData.startsWith('..') || path.isAbsolute(inData), `${serviceFn}: the key is in ./data`);
+      continue;
+    }
     const dir = (service.volumes ?? []).find(
       (/** @type {{ type: string; target: string; }} */ v) => v.type === 'bind' && file.startsWith(v.target + '/'),
     );
@@ -280,12 +294,12 @@ test('only postgres, db-roles and db-grants know the superuser, only migration t
   );
   assert.deepEqual(
     secretNames(d.app),
-    ['db_app_password', 'db_system_web_password', 'session_secret'],
+    ['data_key', 'db_app_password', 'db_system_web_password', 'session_secret'],
     'app knows more than the web system role',
   );
   assert.deepEqual(
     secretNames(d.jobs),
-    ['db_jobs_password', 'db_system_jobs_password'],
+    ['data_key', 'db_jobs_password', 'db_system_jobs_password'],
     'jobs knows the superuser password',
   );
   for (const n of ['app', 'jobs']) {

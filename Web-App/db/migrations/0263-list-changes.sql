@@ -30,10 +30,13 @@ CREATE TABLE list_changes_global (
 );
 CREATE INDEX idx_list_changes_global_changed ON list_changes_global (area, changed_xid);
 
+-- Every function names its search_path: the triggers also fire inside SECURITY DEFINER functions whose
+-- path is pg_catalog, pg_temp only, and would not find these functions and tables there.
+
 -- Above this many keys per statement a single '*' is cheaper for writer and reader than the keys
 -- (an import, a price run, a catalog load); the client then fetches the list whole once.
 CREATE FUNCTION list_changes_note(p_area text, p_users integer[], p_keys text[]) RETURNS void
-  LANGUAGE plpgsql AS $$
+  LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
   many boolean;
@@ -50,7 +53,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION list_changes_note_global(p_area text, p_keys text[]) RETURNS void
-  LANGUAGE plpgsql AS $$
+  LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   xid bigint := pg_current_xact_id()::text::bigint;
 BEGIN
@@ -64,14 +67,14 @@ BEGIN
 END $$;
 
 -- The rows a statement touched, old and new: an update that moves a key changes both lists' rows.
-CREATE FUNCTION list_changes_rows(op text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+CREATE FUNCTION list_changes_rows(op text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT CASE op WHEN 'INSERT' THEN 'SELECT * FROM neu'
                  WHEN 'DELETE' THEN 'SELECT * FROM alt'
                  ELSE 'SELECT * FROM neu UNION ALL SELECT * FROM alt' END
 $$;
 
 -- An account table: TG_ARGV[0] the list, TG_ARGV[1] the key as an expression over the row `r`.
-CREATE FUNCTION list_changes_account() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION list_changes_account() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   users integer[];
   keys text[];
@@ -83,7 +86,7 @@ BEGIN
 END $$;
 
 -- A set's row or purchases: the set's tile, and the quantity and date of every minifigure that came with it.
-CREATE FUNCTION list_changes_set_holding() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION list_changes_set_holding() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   users integer[];
   keys text[];
@@ -101,7 +104,7 @@ BEGIN
 END $$;
 
 -- A renamed location shows in the row of every set and minifigure stored there.
-CREATE FUNCTION list_changes_location() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION list_changes_location() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   users integer[];
   keys text[];
@@ -120,7 +123,7 @@ BEGIN
 END $$;
 
 -- The account currency prices every purchase and market value of the set list.
-CREATE FUNCTION list_changes_currency() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION list_changes_currency() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   users integer[];
 BEGIN
@@ -133,7 +136,7 @@ BEGIN
 END $$;
 
 -- A table without an account: TG_ARGV[0] the list, TG_ARGV[1] the key as an expression over `r`.
-CREATE FUNCTION list_changes_catalog() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION list_changes_catalog() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
   keys text[];
 BEGIN

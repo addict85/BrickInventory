@@ -121,7 +121,7 @@ export async function setsWithComponent(
             c.image_url          AS set_image_url,
             ${HEADER_FIELDS[table]}
        FROM ${table} x
-       ${l.quantityJoin('x', KIND[table])}
+       ${l.quantityJoin('x', KIND[table], 'tm', '= ANY($1)')}
        -- Name and image depend on the set number only, not on the account.
        LEFT JOIN ${setCatalogTable()} c ON c.set_number = x.set_number
        ${setMasterJoin('x.set_number')}

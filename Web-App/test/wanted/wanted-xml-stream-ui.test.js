@@ -80,6 +80,13 @@ async function open(answer) {
   };
   // The field of the import page, which comes with its own part.
   await viewMounted(o.w, 'data');
+  // The dialog joins with its part; an action of the part loads it, as the dispatcher does for any button.
+  const loader = o.d.createElement('button');
+  loader.dataset.click = 'closeWantedXml';
+  o.d.body.append(loader);
+  loader.click();
+  await waitFor(() => !!o.d.getElementById('wanted-xml-bar'));
+  loader.remove();
   const field = o.d.getElementById('wanted-xml-data');
   Object.defineProperty(field, 'files', { configurable: true, value: [new o.w.File(['<INVENTORY/>'], 'liste.xml')] });
   return { ...o, urls, choose: () => field.dispatchEvent(new o.w.Event('change', { bubbles: true })) };

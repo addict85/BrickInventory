@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/contract/contract-openapi.test.js
+Breaks: small: true removed from 'GET /api/v2/storage'
+Red: every long list takes pages
+
+diff --git a/Web-App/src/contract/inventory.ts b/Web-App/src/contract/inventory.ts
+index 6ec25183..44ea2bcf 100644
+--- a/Web-App/src/contract/inventory.ts
++++ b/Web-App/src/contract/inventory.ts
+@@ -230,7 +230,6 @@ export const routes = {
+   },
+   'GET /api/v2/storage': {
+     access: 'login',
+-    small: true,
+     response: StoragesResponse,
+     query: query({ accounts: queryField.accounts }),
+   },

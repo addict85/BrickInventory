@@ -30,15 +30,17 @@ function hooksOf(view, hook) {
 export function runView(view, hook) {
   const fns = hooksOf(view, hook);
   const part = hook === 'open' || hook === 'reload' ? pendingPartOf(view) : undefined;
+  // The part brings the view's markup: a hook registered earlier (e.g. the device list in the profile) would
+  // find no element yet, so every hook waits for it.
   if (part) {
-    const before = new Set(fns);
     loadPart(part).then(
       () => {
-        for (const fn of hooksOf(view, hook)) if (!before.has(fn)) fn();
+        for (const fn of hooksOf(view, hook)) fn();
       },
       e => console.warn('[view-hooks] part not loaded:', part, e),
     );
+    return true;
   }
   for (const fn of fns) fn();
-  return fns.length > 0 || !!part;
+  return fns.length > 0;
 }

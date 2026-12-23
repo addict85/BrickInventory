@@ -8391,6 +8391,7 @@
             }
           }
         },
+        "x-small": true,
         "x-clients": [
           "android"
         ]
@@ -10285,6 +10286,7 @@
             }
           }
         },
+        "x-small": true,
         "x-clients": [
           "android"
         ]
@@ -12837,6 +12839,7 @@
             }
           }
         },
+        "x-small": true,
         "x-clients": [
           "android"
         ]

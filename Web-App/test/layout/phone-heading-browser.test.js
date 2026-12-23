@@ -2,9 +2,10 @@
  * On the phone every view names itself: at 320 and 390 px each route of route-paths.js shows its page
  * heading, visible and on the first screen. A switch with aria-current is no heading.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  mobile.css again `> .ph h1 { position: absolute; opacity: 0 }` for sets, parts and minifigures →
  *      red: “320 px: gallery”, “parts”, “minifigs” (heading invisible)
+ * Counter-checks (planned, verify in test phase):
  *   B  `.ph h1` of the trash view given `hidden` → red: “320 px: trash” (no visible heading)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).

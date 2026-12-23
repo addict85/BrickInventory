@@ -3,11 +3,12 @@
  * file, a file under /data, the image proxy, an error answer of the error handler, 404 (API and file),
  * 421 of the host filter. Behind a trusted proxy that says https, HSTS as well; without it none.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  Cross-Origin-Resource-Policy dropped from securityHeaders() → red: the same test for every row
  * Counter-checks (planned, verify in test phase):
  *   A  securityHeaders() moved below the static files in startup/app.ts → red: “… every kind of response”
  *      (manifest without CSP/COOP)
  *   B  securityHeaders() moved below onlyOwnHost() → red: the same test (421 without headers)
- *   C  Cross-Origin-Resource-Policy dropped from securityHeaders() → red: the same test for every row
  *   D  the HSTS condition `req.secure` replaced by true → red: “without https from the proxy no HSTS”
  *   E  the no-store middleware for /api in startup/app.ts removed → red: “… every kind of response” (API JSON:
  *      cache-control)
@@ -76,6 +77,7 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
   /** @type {Record<string, () => Promise<Answer>>} */
   const kinds = {
     'API JSON': () => ask('GET', '/api/v2/sets'),
+    'API secrets': () => ask('GET', '/api/v2/vouchers'),
     'static file': () => ask('GET', '/manifest.webmanifest'),
     '/data file': () => ask('GET', `/data/uploads/${uid}/rechnung.pdf`),
     'image proxy': () => ask('GET', `/api/v2/img-proxy?url=${encodeURIComponent('ftp://example.org/x.png')}`),
@@ -93,6 +95,7 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
   /** @type {Record<string, number | undefined>} */
   const expected = {
     'API JSON': 200,
+    'API secrets': 200,
     'static file': 200,
     '/data file': 200,
     'error answer': 400,
@@ -101,8 +104,15 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
     '421 foreign host': 421,
   };
 
-  /** Answers that carry an account's data. */
-  const PRIVATE = new Set(['API JSON', '/data file', '404 API']);
+  /** Answers that carry an account's data: never in a shared cache. A pure read of the collection may be
+   * kept by the browser if it asks again each time (src/http/cachePolicy.ts); secrets are never stored. */
+  const PRIVATE = new Set(['API JSON', 'API secrets', '/data file', '404 API']);
+  const NEVER_STORED = new Set(['API secrets', '/data file', '404 API']);
+  /** @param {string} kind @param {string} value */
+  const cacheOk = (kind, value) =>
+    !PRIVATE.has(kind) ||
+    /no-store/.test(value) ||
+    (!NEVER_STORED.has(kind) && /\bprivate\b/.test(value) && /\bno-cache\b/.test(value));
 
   await t.test('every kind of response', async () => {
     /** @type {string[]} */
@@ -118,7 +128,7 @@ test('security headers on every kind of response', { concurrency: 1 }, async t =
         'cross-origin-resource-policy': h['cross-origin-resource-policy'] === 'same-origin',
         'referrer-policy': ['same-origin', 'no-referrer'].includes(String(h['referrer-policy'])),
         // Account data never lands in a shared or disk cache.
-        'cache-control': !PRIVATE.has(kind) || /no-store/.test(String(h['cache-control'] ?? '')),
+        'cache-control': cacheOk(kind, String(h['cache-control'] ?? '')),
       };
       for (const [header, ok] of Object.entries(checks)) if (!ok) missing.push(`${kind} (${status}): ${header}`);
     }

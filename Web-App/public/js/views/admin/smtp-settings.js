@@ -43,7 +43,8 @@ async function registrationMailHint() {
   if (!box || !hint) return;
   const d = await api('GET', '/v2/auth/registration-status');
   const none = d?.mail_delivery === false;
-  box.disabled = none && !box.checked;
+  // An answer arriving after the page went offline must not lift the offline lock (connection.js).
+  box.disabled = (none && !box.checked) || !!box.dataset.offlineLocked;
   hint.hidden = !none;
   hint.textContent = none ? tText(box.checked ? 'settings.reg_paused' : 'settings.reg_needs_mail') : '';
 }

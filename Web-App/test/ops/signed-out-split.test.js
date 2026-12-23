@@ -4,8 +4,9 @@
  * names its classes, else with the app; the delivered dictionary keeps the login page's texts and names a
  * hashed module with the rest, which together hold every text once.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  required() keeps the classes inside :not(…) → red: “what only narrows a match does not count”
+ * Counter-checks (planned, verify in test phase):
  *   B  vocabulary() without the '-' prefixes → red: “a class built from a prefix counts as named”
  *   C  splitStyles() puts every @media block in 'boot' → red: “a media query splits by its rules”
  *   D  ruleBucket() takes the first selector's bucket instead of any 'boot' → red: “one selector the login
@@ -60,8 +61,8 @@ test('one selector the login page can use keeps the rule there', () => {
 });
 
 test('a media query splits by its rules, in source order', () => {
-  const b = split(`@media (max-width:640px){.lcard{a:1}.figs-grid{a:2}.lcard .x{a:3}}@keyframes spin{to{b:1}}`);
-  assert.match(b.boot, /@media \(max-width:640px\)\{\.lcard\{a:1\}\.lcard \.x\{a:3\}\}/);
+  const b = split(`@media (max-width:640px){.lcard{a:1}.figs-grid{a:2}.lcard .open{a:3}}@keyframes spin{to{b:1}}`);
+  assert.match(b.boot, /@media \(max-width:640px\)\{\.lcard\{a:1\}\.lcard \.open\{a:3\}\}/);
   assert.match(b.minifigs, /@media \(max-width:640px\)\{\.figs-grid\{a:2\}\}/);
   assert.match(b.boot, /@keyframes spin\{to\{b:1\}\}/);
 });

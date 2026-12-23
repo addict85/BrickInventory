@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ops/signed-out-split.test.js
+Breaks: required() keeps the classes inside :not/:is/:where/:has
+Red: what only narrows a match does not count
+
+diff --git a/Web-App/scripts/split-styles.js b/Web-App/scripts/split-styles.js
+index f477e85e..7af23279 100644
+--- a/Web-App/scripts/split-styles.js
++++ b/Web-App/scripts/split-styles.js
+@@ -34,7 +34,7 @@ function required(selector) {
+   let before;
+   do {
+     before = s;
+-    s = s.replace(/:(?:not|is|where|has)\([^()]*\)/g, '');
++    s = s.replace(/:(?:not|is|where|has)\(([^()]*)\)/g, ' $1');
+   } while (s !== before);
+   return [...s.matchAll(/[.#](-?[_a-zA-Z][\w-]*)/g)].map(m => m[1] ?? '');
+ }

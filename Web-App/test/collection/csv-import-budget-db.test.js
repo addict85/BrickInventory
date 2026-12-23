@@ -7,11 +7,12 @@
  * Time is held to the same share of 60 s. Memory is held to the full 300 MB: the file is read as a stream
  * and written in blocks, so the peak must not grow with the file — a reduced limit would only measure Node.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  catalog_swap_finish() drops the rows instead of swapping (the table stays empty) → red: row count
  * Counter-checks (planned, verify in test phase):
  *   A  BLOCK_ROWS = 50 (the former INSERT of 50 rows) → red: “the import of … rows stays within …” (time)
  *   B  csvFileRows() reads the whole file with fs.readFileSync and parses it at once → red: the same test
  *      (peak RSS over the limit with FULL_ROWS in the fixture; with the tenth only when RSS_LIMIT is lowered)
- *   C  catalog_swap_finish() drops the rows instead of swapping (the table stays empty) → red: row count
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

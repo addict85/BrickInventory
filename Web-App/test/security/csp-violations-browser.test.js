@@ -4,11 +4,12 @@
  * uploaded instruction shows in the PDF viewer (PDF.js with its worker). None may occur, and the
  * policy itself carries neither `blob:` for workers nor for images.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  `img-src 'self'` without `data:` in startup/app.ts → red: “no CSP violation …” (the SVG masks of
+ *      styles.css)
  * Counter-checks (planned, verify in test phase):
  *   A  in js/pdfjs-boot.js the worker built from a blob: address (fetch the file, new Blob, createObjectURL)
  *      → red: “no CSP violation …” (worker-src) and the PDF does not render
- *   B  `img-src 'self'` without `data:` in startup/app.ts → red: “no CSP violation …” (the SVG masks of
- *      styles.css)
  *   C  `worker-src 'self' blob:` back in startup/app.ts → red: “the policy names no blob: …”
  */
 const test = require('node:test');

@@ -3,8 +3,9 @@
  * fails, a devDependency does not count, an SPDX choice passes when one branch is allowed, a package
  * without a license fails unless an override names it, and a vendored file needs its license text.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  `!meta.dev` dropped from the filter in collect() → red “a devDependency does not count”
+ * Counter-checks (planned, verify in test phase):
  *   B  `or.some(…)` turned into `or.every(…)` → red “one allowed branch of an OR is enough”
  *   C  `and.every(…)` turned into `and.some(…)` → red “every part of an AND must be allowed”
  *   D  the override lookup removed from npmEntry() → red “an override names the license of a package without one”

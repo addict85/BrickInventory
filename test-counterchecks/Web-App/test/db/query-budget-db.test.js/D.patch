@@ -1,0 +1,15 @@
+Counter-check D of Web-App/test/db/query-budget-db.test.js
+Breaks: loadBlNumbersBefore() no longer remembers a number without mapping: each part asks again
+Red: /api/v2/finance/parts-valuation?page_size=50
+
+diff --git a/Web-App/src/finances/calculation/blLookup.ts b/Web-App/src/finances/calculation/blLookup.ts
+index c28ee597..3715cd67 100644
+--- a/Web-App/src/finances/calculation/blLookup.ts
++++ b/Web-App/src/finances/calculation/blLookup.ts
+@@ -115,6 +115,5 @@ export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: strin
+   for (const n of open) {
+     const bl = found.get(n);
+     if (bl != null) blPart(k).remember(n, bl);
+-    else blPart(k).rememberMiss(n);
+   }
+ }

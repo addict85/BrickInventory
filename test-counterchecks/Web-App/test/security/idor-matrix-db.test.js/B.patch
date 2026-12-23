@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/idor-matrix-db.test.js
+Breaks: routes/dataFiles.ts without the seesAccount() check
+Red: 403 or 404, never a 2xx with the victim’s object
+Red: no response carries the victim's data
+
+diff --git a/Web-App/routes/dataFiles.ts b/Web-App/routes/dataFiles.ts
+index 6e086abd..525d0225 100644
+--- a/Web-App/routes/dataFiles.ts
++++ b/Web-App/routes/dataFiles.ts
+@@ -43,7 +43,6 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
+       const owner = Number(segments[0]);
+       // Even administrators do not read foreign uploads (own instructions; vouchers lie encrypted
+       // under data/vouchers). Foreign answers like missing, so one cannot tell which accounts have files.
+-      if (!(await d.household.seesAccount(userId, owner))) return fileMissing(res);
+       asAttachment(res, filePath);
+       deliverFile(res, filePath);
+     },

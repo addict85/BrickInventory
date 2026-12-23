@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ops/check-licenses.test.js
+Breaks: !meta.dev dropped from the filter in collect()
+Red: a devDependency does not count
+
+diff --git a/Web-App/scripts/checks/check-licenses.js b/Web-App/scripts/checks/check-licenses.js
+index 70258e14..3134b48c 100644
+--- a/Web-App/scripts/checks/check-licenses.js
++++ b/Web-App/scripts/checks/check-licenses.js
+@@ -91,7 +91,7 @@ function vendorEntry(root, v) {
+  */
+ function collect(root, policy = POLICY) {
+   const lock = readJson(path.join(root, 'package-lock.json'));
+-  const shipped = Object.entries(lock.packages ?? {}).filter(([where, meta]) => where && !meta.dev && !meta.link);
++  const shipped = Object.entries(lock.packages ?? {}).filter(([where, meta]) => where && !meta.link);
+   const entries = shipped.map(([where, meta]) => npmEntry(root, where, meta, policy));
+   const problems = entries
+     .filter(e => !acceptable(e.license, policy.allowed))

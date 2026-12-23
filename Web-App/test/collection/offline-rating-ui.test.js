@@ -110,6 +110,7 @@ const DATA = {
     ],
   },
   '/v2/settings/tokens': { success: true, tokens: [{ token_id: 't1', label: 'Telefon', current: false }] },
+  '/v2/settings/sessions': { success: true, sessions: /** @type {unknown[]} */ ([]) },
   '/v2/vouchers': {
     success: true,
     vouchers: [{ id: 3, number: '…9012', pin: '•••', amount: 50, currency: 'CHF', has_pdf: false }],
@@ -225,6 +226,8 @@ test('index.html and templates: exactly the writing ones locked offline', async 
       await view(w, name);
       assert.ok(await waitFor(() => d.querySelector(chars)), `${name}: ${chars} not marked`);
     }
+    // Views and dialogs join the page with their part (views on demand): every template is there once all are.
+    await w.__rating.loadAllParts();
     const prior = new Set([...d.querySelectorAll(SERVED)].filter(k => k.disabled));
     await offline(w);
     // What is drawn afterwards is locked by the observer.
@@ -291,6 +294,12 @@ test('index.html and templates: exactly the writing ones locked offline', async 
 test('buttons wired by id: data-writing locks, otherwise free', async () => {
   const { w, d } = await openUi();
   try {
+    // The add-set dialog joins the page with its first opening; opened once, its #btn-add is there.
+    const open = '[data-click="openCapture"][data-arg="set"]';
+    assert.ok(await waitFor(() => d.querySelector(open)), 'the gallery offers adding a set');
+    /** @type {HTMLElement} */ (d.querySelector(open)).click();
+    assert.ok(await waitFor(() => d.getElementById('btn-add')), 'the add-set dialog mounts');
+    /** @type {HTMLElement} */ (d.querySelector('[data-click="closeCapture"][data-arg="set"]')).click();
     await offline(w);
     // The monitor's buttons arrive with the admin part, after the page went offline.
     await w.__rating.loadAllParts();
@@ -308,8 +317,20 @@ test('buttons wired by id: data-writing locks, otherwise free', async () => {
       assert.equal(d.getElementById(id).disabled, true, id);
     for (const id of ['btn-cfg-export', 'btn-logout', 'vg', 'cd-cancel'])
       assert.equal(d.getElementById(id).disabled, false, id);
-    assert.equal(d.getElementById('btn-login').disabled, false, 'login stays free');
   } finally {
     w.close();
+  }
+  // The sign-in page is no longer part of the signed-in one: it is opened signed out.
+  const out = await openUi({}, { loggedIn: false });
+  try {
+    await offline(out.w);
+    assert.ok(await waitFor(() => out.d.getElementById('btn-login')), 'the sign-in page is shown');
+    assert.equal(
+      /** @type {HTMLButtonElement} */ (out.d.getElementById('btn-login')).disabled,
+      false,
+      'login stays free',
+    );
+  } finally {
+    out.w.close();
   }
 });

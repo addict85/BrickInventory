@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ops/build-version.test.js
+Breaks: buildTime() always takes the clock
+Red: with SOURCE_DATE_EPOCH the build time is the commit time
+
+diff --git a/Web-App/scripts/version.js b/Web-App/scripts/version.js
+index 77bca0e3..5a79bcdc 100644
+--- a/Web-App/scripts/version.js
++++ b/Web-App/scripts/version.js
+@@ -46,7 +46,7 @@ function release() {
+  * commit then write the same file (docs/REPRODUCIBLE-BUILDS.md). @param {Record<string, string | undefined>} env */
+ function buildTime(env = process.env) {
+   const epoch = Number(env.SOURCE_DATE_EPOCH);
+-  return new Date(Number.isInteger(epoch) && epoch > 0 ? epoch * 1000 : Date.now()).toISOString();
++  return new Date(Date.now()).toISOString();
+ }
+ 
+ /** @param {string} outdir @param {string} version */

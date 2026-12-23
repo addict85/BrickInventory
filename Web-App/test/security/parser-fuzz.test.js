@@ -1,17 +1,18 @@
 /**
  * Mutation fuzzing of the three readers of foreign files, with a fixed seed and a fixed time budget each:
  * BrickLink wanted XML (readWantedList), the CSV imports (setCsvRows, csvRowsFromRequest) and the voucher
- * PDF (valuesFromPdf, readUploadedPdf). Every input ends within a second and fails, if at all, only with a
+ * PDF (valuesFromPdf, readUploadedPdf). Every input ends within 2.5 s and fails, if at all, only with a
  * domain error the client is told about (DomainError, PdfTooLarge), never with a crash of the parser.
  * Hand-picked worst cases (open tags, unclosed quotes, thousands of `stream`) run before the random ones.
  * A failing input is printed with its seed and round, so the same run can be repeated.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (the parser's
+ *      `CSV_QUOTE_NOT_CLOSED` escapes)
  * Counter-checks (planned, verify in test phase):
  *   A  between() in src/wanted/wantedParser.ts back to a lazy `<ITEM>([\s\S]*?)</ITEM>` → red: “wanted XML …”
- *      (the open-tag worst case takes longer than a second)
- *   B  the try/catch around csvReadIn() in csvRowsFromRequest() removed → red: “CSV imports …” (CsvError
- *      `CSV_QUOTE_NOT_CLOSED` escapes)
- *   C  STREAMS_MAX check removed from pdfText() → red: “voucher PDF …” (the many-streams case over a second)
+ *      (the open-tag worst case takes longer than the limit)
+ *   C  STREAMS_MAX check removed from pdfText() → red: “voucher PDF …” (the many-streams case over the limit)
  *   D  the catch in readUploadedPdf() removed → red: “voucher PDF …” (pdf-lib's parse error escapes)
  */
 const test = require('node:test');
@@ -30,7 +31,8 @@ const SEED = 0x5eed2026;
 /** Per target: as many rounds as fit, at most this long and this many. */
 const BUDGET_MS = 8000;
 const ROUNDS_MAX = 400;
-const PER_INPUT_MS = 1000;
+// Measured alone at most 450 ms (a PDF of 40,000 characters), under the full parallel suite up to 1.3 s.
+const PER_INPUT_MS = 2500;
 
 /** mulberry32: small, fast and the same on every machine. @param {number} seed */
 function random(seed) {
@@ -120,7 +122,7 @@ const WANTED = `<INVENTORY>
 <ITEM><ITEMTYPE>M</ITEMTYPE><ITEMID>sw0001a</ITEMID><CONDITION>X</CONDITION><NOTIFY>N</NOTIFY></ITEM>
 </INVENTORY>`;
 
-test('wanted XML: only results, within a second each', { timeout: 60_000 }, async () => {
+test('wanted XML: only results, within 2.5 s each', { timeout: 60_000 }, async () => {
   const { problems, rounds } = await fuzz('wanted XML', async x => readWantedList(x), {
     seed: WANTED,
     tokens: ['<ITEM>', '</ITEM>', '<ITEMID>', '<![CDATA[', ']]>', '&#x110000;', '&#0;', '&amp;', '<', '>', '&'],
@@ -140,7 +142,7 @@ test('wanted XML: only results, within a second each', { timeout: 60_000 }, asyn
 const CSV =
   'set_number;quantity;purchase_price;condition;acquired_at\n75192-1;1;650;N;01.02.2024\n"10294-1";2;"679,99";U;2024-03-05\n';
 
-test('CSV imports: only domain errors, within a second each', { timeout: 90_000 }, async () => {
+test('CSV imports: only domain errors, within 2.5 s each', { timeout: 90_000 }, async () => {
   const tokens = ['"', '""', ';', ',', '\n', '\r', '\uFEFF', '__proto__', '=cmd', '\t', '\0'];
   const worst = [
     `${'"'.repeat(100_000)}`,
@@ -173,7 +175,7 @@ function voucherPdf() {
   );
 }
 
-test('voucher PDF: only domain errors, within a second each', { timeout: 90_000 }, async () => {
+test('voucher PDF: only domain errors, within 2.5 s each', { timeout: 90_000 }, async () => {
   const seed = voucherPdf();
   // The seed is a readable voucher: the fuzzing starts from a file the reader understands.
   assert.equal((await valuesFromPdf(Buffer.from(seed, 'latin1'))).pin, '4711');

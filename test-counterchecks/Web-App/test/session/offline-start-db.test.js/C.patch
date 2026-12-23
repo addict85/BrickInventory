@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/session/offline-start-db.test.js
+Breaks: the activate handler deleting nothing
+Red: a new version clears the old cache, not the caches of others
+
+diff --git a/Web-App/src/profile/serviceWorker.ts b/Web-App/src/profile/serviceWorker.ts
+index 042dc4a8..c70d81c7 100644
+--- a/Web-App/src/profile/serviceWorker.ts
++++ b/Web-App/src/profile/serviceWorker.ts
+@@ -98,7 +98,7 @@ self.addEventListener('install', e => {
+ self.addEventListener('activate', e => {
+   e.waitUntil(
+     caches.keys()
+-      .then(keys => Promise.all(keys.filter(k => k.startsWith('${PREFIX}') && k !== CACHE).map(k => caches.delete(k))))
++      .then(() => undefined)
+       .then(() => self.clients.claim()),
+   );
+ });

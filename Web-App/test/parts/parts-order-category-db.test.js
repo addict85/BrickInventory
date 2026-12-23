@@ -3,9 +3,10 @@
  * else the catalog's via rb_parts), parts without a category last, and says that name in `category_label`;
  * on the live path and from the summary alike.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  partsOrder() not accepting 'category' (falls back to colour) → red: “db: by category” (no label, colour
  *      order)
+ * Counter-checks (planned, verify in test phase):
  *   B  categoryLabel() without the rp_cat fallback → red: “db: by category” and “summary: by category” (the part
  *      with only a catalog category sorts last, label null)
  *   C  pageFromSummary() without the category joins → red: “summary: by category” (SQL error, falls back to the

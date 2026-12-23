@@ -93,6 +93,8 @@ const EXPECTED = {
   valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',
+  // A price or catalog row the web process writes notes its key for the app's offline lists (0263).
+  list_changes_global: 'SELECT, INSERT, UPDATE',
 };
 
 const freePort = () =>

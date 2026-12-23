@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/db/db-role-db.test.js
+Breaks: app-role.sql gives the runtime roles SUPERUSER instead of NOSUPERUSER
+Red: new installation
+
+diff --git a/Web-App/postgres/app-role.sql b/Web-App/postgres/app-role.sql
+index 6fa8bb7a..22e70877 100644
+--- a/Web-App/postgres/app-role.sql
++++ b/Web-App/postgres/app-role.sql
+@@ -271,7 +271,7 @@ BEGIN
+       EXECUTE pg_catalog.format('CREATE ROLE %I LOGIN', acct.name);
+       RAISE NOTICE '[app-role] role % created', acct.name;
+     END IF;
+-    EXECUTE pg_catalog.format('ALTER ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION %s',
++    EXECUTE pg_catalog.format('ALTER ROLE %I LOGIN PASSWORD %L SUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION %s',
+                    acct.name, acct.pw, acct.rls);
+     EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', acct.name);
+     EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', acct.name, db);

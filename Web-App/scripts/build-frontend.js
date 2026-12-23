@@ -57,7 +57,8 @@ function syncStatic(target = WEB) {
     copied++;
   }
   const known = new Set(sources);
-  for (const rel of filesUnder(target)) if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel));
+  for (const rel of filesUnder(target))
+    if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel), { force: true });
   return copied;
 }
 
@@ -235,7 +236,10 @@ function writeLicenses(target = WEB) {
   if (!fs.existsSync(path.join(ROOT, 'node_modules'))) return;
   const { entries } = require('./checks/check-licenses').collect(ROOT);
   fs.mkdirSync(target, { recursive: true });
-  fs.writeFileSync(path.join(target, 'third-party-licenses.json'), `${JSON.stringify(entries)}\n`);
+  // Parallel test processes write it at once; a rename never leaves a half file to a reading server.
+  const file = path.join(target, 'third-party-licenses.json');
+  fs.writeFileSync(`${file}.${process.pid}.tmp`, `${JSON.stringify(entries)}\n`);
+  fs.renameSync(`${file}.${process.pid}.tmp`, file);
 }
 
 /** The whole web root: copies of public/, both pages, the bundles. */

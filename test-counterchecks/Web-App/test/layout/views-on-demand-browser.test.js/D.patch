@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/layout/views-on-demand-browser.test.js
+Breaks: loadPartStyles() not called in loadPart()
+Red: parts open with their page, head and stylesheet
+
+diff --git a/Web-App/public/js/core/on-demand.js b/Web-App/public/js/core/on-demand.js
+index 5431a935..33896b53 100644
+--- a/Web-App/public/js/core/on-demand.js
++++ b/Web-App/public/js/core/on-demand.js
+@@ -47,7 +47,6 @@ export function loadPart(name) {
+   const running = _loading.get(name);
+   if (running) return running;
+   const load = _loaders.get(name);
+-  loadPartStyles(name);
+   const p = (load ? load() : Promise.resolve()).then(
+     () => {
+       _loaded.add(name);

@@ -62,6 +62,9 @@ async function clearWithoutNumber(_t, a) {
     },
   ]);
   try {
+    // The button is on the administration page, which comes with its part.
+    await a.openView('settings', 'verwaltung');
+    await until(`!!document.getElementById('btn-clr-prices')`, 'Verwaltung');
     await b.evaluate(`document.getElementById('btn-clr-prices').click(); true`);
     await until(`getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`, 'Rückfrage');
     const msg = await b.evaluate(text('#cd-msg'));

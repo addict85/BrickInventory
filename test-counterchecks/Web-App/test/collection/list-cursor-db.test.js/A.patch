@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/collection/list-cursor-db.test.js
+Breaks: groupedMinifigs() without HAVING afterKey(): every page starts at the top
+Red: a cursor walk
+
+diff --git a/Web-App/src/minifigs/repository/minifigsList.ts b/Web-App/src/minifigs/repository/minifigsList.ts
+index 91f261df..1f790c2c 100644
+--- a/Web-App/src/minifigs/repository/minifigsList.ts
++++ b/Web-App/src/minifigs/repository/minifigsList.ts
+@@ -58,7 +58,7 @@ export async function groupedMinifigs(
+     pi++;
+   }
+   const figParams = [...params];
+-  const having = f.after ? ` HAVING ${afterKey(FIG_KEY_COLUMNS, f.after, figParams)}` : '';
++  const having = '';
+   let figLimit = '';
+   if (f.page) {
+     figParams.push(f.page.size, f.after ? 0 : f.page.offset);

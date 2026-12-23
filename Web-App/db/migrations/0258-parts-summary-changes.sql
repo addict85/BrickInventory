@@ -30,8 +30,9 @@ END $$;
 CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary
   FOR EACH ROW EXECUTE FUNCTION parts_summary_stamp();
 
--- A group that comes back is a changed row again, never a row and a tombstone at once.
-CREATE FUNCTION parts_summary_revived() RETURNS trigger LANGUAGE plpgsql AS $$
+-- A group that comes back is a changed row again, never a row and a tombstone at once. The trigger also
+-- fires inside the SECURITY DEFINER functions, whose search_path lacks public: hence its own.
+CREATE FUNCTION parts_summary_revived() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   DELETE FROM parts_summary_removed r USING neu n
    WHERE r.user_id = n.user_id AND r.part_key = n.part_key AND r.color_id = n.color_id;
@@ -40,7 +41,7 @@ END $$;
 CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary
   REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_revived();
 
-CREATE FUNCTION parts_summary_gone() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION parts_summary_gone() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   INSERT INTO parts_summary_removed (user_id, part_key, color_id, changed_xid)
   SELECT a.user_id, a.part_key, a.color_id, pg_current_xact_id()::text::bigint

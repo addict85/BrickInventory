@@ -113,6 +113,8 @@ export const routes = {
   'GET /api/v2/minifigs/changes': {
     access: 'login',
     clients: CALLERS.appOfflineSync,
+    // Bounded without pages: above the cap in changes.ts the answer is a reset and the app fetches the list.
+    small: true,
     response: MinifigsChangesResponse,
     query: query({ accounts: queryField.accounts, since: queryField.text(200), source: queryField.text(20) }),
   },

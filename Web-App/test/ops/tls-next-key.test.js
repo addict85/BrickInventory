@@ -2,8 +2,9 @@
  * The announced next TLS key (TLS_NEXT_SPKI): the Android app reads it from the header on /api over the
  * pinned connection and later accepts that key without asking; the well-known document shows it to the operator.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  the header line in startup/app.ts removed → red: “an announced key goes out on every API answer”
+ * Counter-checks (planned, verify in test phase):
  *   B  the 32-byte check in the spkiList rule (src/infra/config.ts) removed → red:
  *      “a value that is no SPKI hash is a startup error with a name”
  *   C  the length guard in routes/wellKnown.ts dropped (always 200) → red: “without an announcement …”

@@ -3,9 +3,10 @@
  * keys written since the cursor of their last fetch (migration 0263), read again through the list's own query.
  * A price of a held set counts as a change of its row; too many keys at once or a cursor of another scope start over.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  trigger trg_list_changes_ins_x on set_acquisitions dropped (0263) → red: “a purchase, a removal and a price”
  *      (S1 missing from `sets`)
+ * Counter-checks (planned, verify in test phase):
  *   B  trg_list_changes_ins_sets on price_cache dropped → red: the same test (S3 missing)
  *   C  changedListKeys() without the HELD_KEYS filter → red: the same test (the foreign set in `removed`)
  *   D  setsChangesQuery() not reporting absent keys as removed → red: the same test (`removed` empty)
@@ -27,6 +28,7 @@ const _req = sources.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { holdsSet, holdsMinifig, record, catalogSet } = require('../helpers/inventory');
+const { contractTo } = require('../helpers/contract');
 
 test('set and minifigure list changes since a cursor', { concurrency: 1 }, async t => {
   const db = await dataOrSkip(t, _req);
@@ -58,10 +60,14 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
     await db.pool.end().catch(() => {});
   });
   const { base } = testServer(_req, { session: { userId: U, username: NAME }, t });
+  // contract-read-db.test.js has no cursor for the feeds: their answers are checked against the contract here.
   const get = async (/** @type {string} */ path) => {
     const r = await fetch(`${base}${path}`);
     assert.equal(r.status, 200, path);
-    return /** @type {any} */ (await r.json());
+    const body = await r.json();
+    const checked = contractTo(_req, 'GET', path.split('?')[0])?.response?.safeParse(body);
+    assert.ok(checked?.success, `${path}: ${JSON.stringify(checked?.error?.issues ?? 'no contract')}`);
+    return /** @type {any} */ (body);
   };
   const setChanges = (/** @type {string} */ since) => get(`/api/v2/sets/changes?since=${encodeURIComponent(since)}`);
   const figChanges = (/** @type {string} */ since) =>
@@ -104,8 +110,15 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
     assert.equal(r.sets.find((/** @type {any} */ s) => s.set_number === S(1)).quantity, 3);
     assert.equal(typeof r.sets.find((/** @type {any} */ s) => s.set_number === S(3)).tile_price, 'number');
     assert.deepEqual(r.removed, [S(2)], 'the price of a set not held is no change of this list');
+    // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
+    // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
     next = r.cursor;
-    const again = await setChanges(next);
+    let again = await setChanges(next);
+    for (let i = 0; i < 40 && (again.sets.length || again.removed.length); i++) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      next = (await setChanges(start)).cursor;
+      again = await setChanges(next);
+    }
     assert.deepEqual([again.sets, again.removed], [[], []], 'the new cursor starts after them');
   });
 

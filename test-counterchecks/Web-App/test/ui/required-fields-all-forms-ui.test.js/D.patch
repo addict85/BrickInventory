@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/ui/required-fields-all-forms-ui.test.js
+Breaks: the focusout listener of form.js no longer listens
+Red: leaving an emptied field reports it
+
+diff --git a/Web-App/public/js/generic/form.js b/Web-App/public/js/generic/form.js
+index 2f3d49cd..131f7845 100644
+--- a/Web-App/public/js/generic/form.js
++++ b/Web-App/public/js/generic/form.js
+@@ -103,7 +103,7 @@ if (typeof window !== 'undefined') {
+     if (ev.target instanceof HTMLElement && ev.target.matches(REQUIRED)) ev.target.dataset.touched = '1';
+   });
+   document.addEventListener(
+-    'focusout',
++    'focusout-off',
+     ev => {
+       const f = /** @type {HTMLInputElement} */ (ev.target);
+       if (!(f instanceof HTMLElement) || !f.matches(REQUIRED) || f.dataset.touched !== '1') return;

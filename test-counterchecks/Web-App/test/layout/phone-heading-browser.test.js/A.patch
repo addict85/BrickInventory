@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/layout/phone-heading-browser.test.js
+Breaks: mobile.css hides the heading of sets, parts and minifigures again (position: absolute; opacity: 0)
+Red: 320 px: gallery
+
+diff --git a/Web-App/public/mobile.css b/Web-App/public/mobile.css
+index 49d5b9a9..be18aae6 100644
+--- a/Web-App/public/mobile.css
++++ b/Web-App/public/mobile.css
+@@ -599,7 +599,7 @@
+      it is, but a switch is no heading. The title shares its line with the import button at the top right. */
+   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph > div:first-child { flex: 1 1 100%; min-width: 0; }
+-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { padding-right: 52px; min-height: 44px; }
++  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { padding-right: 52px; min-height: 44px; position: absolute; opacity: 0; }
+   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph :is(.ptitle-sub, .breadcrumb) { display: none; }
+   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: 100%; flex: 1 1 100%; }
+   .capture-bar { margin: 0; position: static; }

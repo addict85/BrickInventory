@@ -92,11 +92,15 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
     assert.equal((await list.json()).vouchers[0].pin, '•••');
     assert.equal(list.headers.get('cache-control'), 'no-store', '/api/v2/vouchers');
     assert.equal(login.headers.get('cache-control'), 'no-store', 'POST /api/v2/auth/login');
-    for (const path of ['/api/v2/stats', '/reset-password?token=x', '/verify?token=x']) {
+    for (const path of ['/reset-password?token=x', '/verify?token=x']) {
       const r = await fetchIt(path);
       await r.arrayBuffer();
       assert.equal(r.headers.get('cache-control'), 'no-store', path);
     }
+    // A pure read of the collection may stay in the browser, asking again each time (src/http/cachePolicy.ts).
+    const stats = await fetchIt('/api/v2/stats');
+    await stats.arrayBuffer();
+    assert.equal(stats.headers.get('cache-control'), 'private, no-cache', '/api/v2/stats');
     const staticPart = await fetchIt('/js/app.bundle.js');
     await staticPart.arrayBuffer();
     assert.equal(staticPart.status, 200);

@@ -463,6 +463,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     {
       m: 'DELETE',
       p: '/api/v2/trash/{id}',
+      body: { password: PASS },
       before: async () => {
         w.id = (
           await erst(`SELECT id FROM trash WHERE user_id = $1 AND number = $2 ORDER BY id DESC LIMIT 1`, [uid, SET])

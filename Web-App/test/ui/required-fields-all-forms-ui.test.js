@@ -4,13 +4,14 @@
  * the focus stands on the first. Leaving a field the user emptied reports it without taking the focus.
  * Real bundle in jsdom, signed in (every tab, view and capture dialog) and signed out (every login panel).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  the focusout listener removed → red: “leaving an emptied field reports it”
  * Counter-checks (planned, verify in test phase):
  *   A  in form.js the window click listener removed → red: “signed in: every form checks before sending”
  *      (the capture forms send, the fields stay unmarked)
  *   B  requiredFilled() focuses the last missing field instead of the first → red: the same test
  *      (“focus on the first”)
  *   C  in fieldError() the aria-describedby update removed → red: both tests (“not described”)
- *   D  the focusout listener removed → red: “leaving an emptied field reports it”
  *   E  aria-required removed from #share-email → red: “the known forms are all found” (shares missing)
  */
 const test = require('node:test');
@@ -49,6 +50,9 @@ function reveal(scope) {
   for (let e = scope.closest('[hidden]'); e; e = e.closest('[hidden]')) e.removeAttribute('hidden');
 }
 
+/** With mail delivery the share form is enabled; without it the whole form is disabled and checks nothing. */
+const MAIL_READY = { '/v2/shares': { success: true, shares: /** @type {unknown[]} */ ([]), mail_ready: true } };
+
 /** @param {import('../helpers/ui').UiDocument} d @param {string} id */
 function atField(d, id) {
   const f = d.getElementById(id);
@@ -85,7 +89,7 @@ async function submitAllEmpty(o) {
 }
 
 test('signed in: every form checks before sending', async () => {
-  const o = await openUi();
+  const o = await openUi(MAIL_READY);
   try {
     for (const tab of TABS) await switchTab(o.w, tab);
     for (const v of VIEWS) await view(o.w, v);
@@ -121,7 +125,7 @@ test('signed out: every login panel checks before sending', async () => {
 });
 
 test('leaving an emptied field reports it, without taking the focus', async () => {
-  const o = await openUi();
+  const o = await openUi(MAIL_READY);
   try {
     await view(o.w, 'shares');
     assert.ok(await waitFor(() => o.d.getElementById('share-email')), 'share form');

@@ -191,14 +191,14 @@ function switchedOff(env: NodeJS.ProcessEnv, dataDir: string | undefined): Prote
       risk:
         '[database] The database is on another machine, but the connection checks no certificate: password ' +
         'and data cross the network unprotected. Set PGSSLMODE=verify-full (or sslmode=verify-full in ' +
-        'DATABASE_URL), README.md “Externe Datenbank”.',
+        'DATABASE_URL), README.md “External database”.',
     });
   const keyInData = dataDir ? keyFilesIn(env, dataDir) : [];
   if (keyInData.length)
     off.push({
       name: 'DATA_KEY_FILE',
       risk:
-        `[secret] ${keyInData.join(', ')} lies in the data volume: every backup of data/ carries the key next to ` +
+        `[secret] DATA_KEY_FILE: ${keyInData.join(', ')} lies in the data volume: every backup of data/ carries the key next to ` +
         'what it locks. Keep it as the Docker secret data_key (docs/ops/UPGRADE.md#datenschluessel-secret).',
     });
   return off;

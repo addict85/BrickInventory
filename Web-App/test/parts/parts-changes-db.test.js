@@ -2,11 +2,12 @@
  * GET /api/v2/parts/changes: the app's offline parts list catches up with the groups written or removed since
  * the cursor of its last fetch, instead of every page again. A cursor of another scope or none starts over.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  parts_summary_revived without its DELETE → red: “a group that comes back is no longer removed”
  * Counter-checks (planned, verify in test phase):
  *   A  trigger trg_parts_summary_stamp dropped (migration 0258) → red: “a rebuild names only the changed groups”
  *      (pa3 and pa4 missing, their rows keep changed_xid 0)
  *   B  trigger trg_parts_summary_gone dropped → red: the same test (pa2 not in `removed`)
- *   C  parts_summary_revived without its DELETE → red: “a group that comes back is no longer removed”
  *   D  changesCursor() taken after the rows in readParts → red: “a write during the fetch comes again”
  *   E  parsedCursor() ignoring the scope tag → red: “a cursor of another scope starts over”
  *   F  partsChangesQuery() without the MAX_CHANGES check → red: “too many changes start over”
@@ -88,8 +89,15 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
     assert.deepEqual(keys(r), ['pc3|5', 'pc4|5']);
     assert.equal(r.parts.find((/** @type {any} */ p) => p.bl_part_number === 'pc3').total_quantity, 6);
     assert.deepEqual(r.removed, [{ bl_part_number: 'pc2', color_id: 1 }]);
+    // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
+    // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
     next = r.cursor;
-    const again = await changes(next);
+    let again = await changes(next);
+    for (let i = 0; i < 40 && (keys(again).length || again.removed.length); i++) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      next = (await changes(start)).cursor;
+      again = await changes(next);
+    }
     assert.deepEqual([keys(again), again.removed], [[], []], 'the new cursor starts after them');
   });
 

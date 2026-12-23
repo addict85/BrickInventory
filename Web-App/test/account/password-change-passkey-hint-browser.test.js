@@ -17,7 +17,10 @@ const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { ke
  * @param {import('../helpers/app-browser').App} a
  */
 async function passwordChange(_t, a) {
-  const { b } = a;
+  const { b, until } = a;
+  // The form is in the profile, which comes with its part.
+  await b.evaluate(`document.querySelector('#umenu-pop [data-arg="profile"]').click(); true`);
+  await until(`!!document.getElementById('pw-pk')`, 'Profil');
   const p = await b.evaluate(`(() => { const k = document.getElementById('pw-pk');
     const ids = (k.getAttribute('aria-describedby') || '').split(/\\s+/).filter(Boolean);
     return { label: k.closest('label').textContent.replace(/\\s+/g, ' ').trim(),

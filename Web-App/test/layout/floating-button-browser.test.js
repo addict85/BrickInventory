@@ -46,10 +46,7 @@ async function go(a, hash, ready, was) {
  * @param {import('../helpers/app-browser').App} a
  */
 async function language(a, lang) {
-  await a.b.evaluate(`(() => { const s = document.getElementById('lang-select'); s.value = '${lang}';
-    s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-  await a.until(`document.documentElement.lang === '${lang}'`, `Sprache ${lang}`);
-  await a.settle();
+  await a.setLanguage(lang);
 }
 
 /** A PNG with an alpha channel; `farbe(x, y, border)` returns [r, g, b, a]. The red border shows whether something is cut off.

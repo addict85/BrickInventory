@@ -2,10 +2,11 @@
  * The account menu opens “Open-Source-Lizenzen”: the dialog loads the list the build wrote
  * (scripts/checks/check-licenses.js) and shows every shipped package with its license, PDF.js among them.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  registerPart('licenses', …) removed from main.js → red “the menu entry opens the dialog”
  * Counter-checks (planned, verify in test phase):
  *   A  writeLicenses() call removed from buildWebRoot()/placeDeliverySafe() → red “the dialog lists …”
  *      (status shows the error text, no rows)
- *   B  registerPart('licenses', …) removed from main.js → red “the menu entry opens the dialog”
  *   C  vendored pdfjs-dist entry removed from scripts/checks/licenses.json → red “… PDF.js among them”
  */
 const test = require('node:test');

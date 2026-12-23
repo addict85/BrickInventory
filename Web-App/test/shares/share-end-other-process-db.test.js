@@ -3,9 +3,10 @@
  * rotates (“Erneut senden”) or lets it expire in this process, and the guest's very next request to a
  * separately started real server (dist/server.js) is refused. Nothing may hold the guest in a process cache.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  rotateToken() in src/shares/repository/shares.ts without the DELETE of share_sessions → red:
  *      “rotating the link ends the guest session in the other process” (200 instead of 401)
+ * Counter-checks (planned, verify in test phase):
  *   B  guestSession() in src/shares/guest.ts without refuseIfEnded() → red: “expiry ends …” (the database's
  *      proof answers 401 instead of 410 share_expired)
  *   C  revoke() without the DELETE of share_sessions and refuseIfEnded() removed → red: “revoking ends …”

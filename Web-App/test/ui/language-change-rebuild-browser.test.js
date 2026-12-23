@@ -58,11 +58,7 @@ test('language change', {
   };
   /** @param {string} l */
   const language = async l => {
-    await b.evaluate(
-      `(() => { const s = document.getElementById('lang-select'); s.value = '${l}'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
-    );
-    await until(`document.documentElement.lang === '${l}'`, `Language ${l}`);
-    await settle();
+    await app.setLanguage(l);
   };
 
   await geh('finanzen');

@@ -30,7 +30,11 @@ const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textConten
 async function pathTilesAxis(_t, a) {
   const { b, until, settle } = a;
   await b.evaluate(`document.querySelector('.ntab[data-tab="parts"]').click(); true`);
-  await until(`document.getElementById('tab-parts').classList.contains('active')`, 'Teile');
+  // The parts page comes with its part: active first, its markup a moment later.
+  await until(
+    `document.getElementById('tab-parts').classList.contains('active') && !!document.querySelector('#tab-parts .breadcrumb')`,
+    'Teile',
+  );
   assert.equal(await b.evaluate(text('#tab-parts .breadcrumb')), 'Sammlung › Teile');
   assert.ok(await b.evaluate(`document.querySelector('#tab-parts .breadcrumb').checkVisibility()`), 'path invisible');
   await b.evaluate(`document.querySelector('#tab-parts .breadcrumb a').click(); true`);

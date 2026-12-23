@@ -1,0 +1,17 @@
+Counter-check G of Web-App/test/account/personal-data-sealed-db.test.js
+Breaks: changeNames() writes the plain value instead of the sealed one
+Red: a changed name is stored sealed
+
+diff --git a/Web-App/src/account/repository/accounts.ts b/Web-App/src/account/repository/accounts.ts
+index 7cb975a2..6757f6c8 100644
+--- a/Web-App/src/account/repository/accounts.ts
++++ b/Web-App/src/account/repository/accounts.ts
+@@ -80,7 +80,7 @@ export async function changeNames(db: DbInterface, id: number, fields: Record<st
+     seal(fields[s] as string | null | undefined, accountNameContext(id, s as 'first_name' | 'last_name'));
+   await db.run(
+     `UPDATE users SET ${columns.map((s, i) => `${s}=$${i + 1}`).join(',')} WHERE id=$${columns.length + 1}`,
+-    [...columns.map(sealed), id],
++    [...columns.map(s => fields[s]), id],
+   );
+ }
+ 

@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/account/email-new-db.test.js
+Breaks: assertLoginAllowed() without the condition registration_pending
+Red: a foreign registration does not block the address
+
+diff --git a/Web-App/src/account/login/loginCheck.ts b/Web-App/src/account/login/loginCheck.ts
+index 33cc90d8..598c9126 100644
+--- a/Web-App/src/account/login/loginCheck.ts
++++ b/Web-App/src/account/login/loginCheck.ts
+@@ -74,8 +74,6 @@ export function assertLoginAllowed(
+   user: AccountState,
+ ): { kind: ErrorKind; code: ErrorCode; unverified?: boolean } | null {
+   if (!user.is_active) return { kind: 'forbidden', code: 'account_deactivated' };
+-  if (user.registration_pending === true && !user.is_admin)
+-    return { kind: 'forbidden', code: 'email_not_confirmed', unverified: true };
+   return null;
+ }
+ 

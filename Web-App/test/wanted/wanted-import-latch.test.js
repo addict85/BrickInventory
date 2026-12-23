@@ -53,7 +53,16 @@ async function withImport(response) {
   };
   /** @param {string} id */
   const button = id => o.d.getElementById(id);
-  return { ...o, importList, choose, button };
+  // The dialog joins with its part; an action of the part loads it, as the dispatcher does for any button.
+  const mountDialog = async () => {
+    const b = o.d.createElement('button');
+    b.dataset.click = 'closeWantedXml';
+    o.d.body.append(b);
+    b.click();
+    assert.ok(await waitFor(() => !!o.d.getElementById('wanted-xml-progress')), 'the import dialog joins');
+    b.remove();
+  };
+  return { ...o, importList, choose, button, mountDialog };
 }
 
 const asJson = (/** @type {unknown} */ d) => ({
@@ -134,7 +143,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
   /** @type {(value: any) => void} */
   /** @type {((v?: unknown) => void) | undefined} */
   let next;
-  const { w, d, importList, choose } = await withImport(async () => ({
+  const { w, d, importList, choose, mountDialog } = await withImport(async () => ({
     ok: true,
     status: 200,
     headers: { get: () => 'application/x-ndjson' },
@@ -154,6 +163,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
     },
   }));
   try {
+    await mountDialog();
     const box = d.getElementById('wanted-xml-progress');
     const wrap = d.getElementById('wanted-xml-bar-wrap');
     assert.equal(box.hidden, true, 'The bar is shown empty before the run');

@@ -51,10 +51,13 @@ test('wishlist on the phone', { timeout: 300_000 }, async t => {
 
   await t.test('wishlist on the phone: collapsed not taller than the title', async () => {
     await b.tab('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await b.evaluate(
-      `document.querySelector('.ntab[data-tab="wanted"]').click(); document.getElementById('mk-box').open = false; true`,
+    await b.evaluate(`document.querySelector('.ntab[data-tab="wanted"]').click(); true`);
+    // The wishlist page comes with its part.
+    await until(
+      `document.getElementById('tab-wanted').classList.contains('active') && !!document.getElementById('mk-box')`,
+      'Merkliste',
     );
-    await until(`document.getElementById('tab-wanted').classList.contains('active')`, 'Merkliste');
+    await b.evaluate(`document.getElementById('mk-box').open = false; true`);
     const m = await b.evaluate(`(() => { const k = document.getElementById('mk-box'), s = k.querySelector('summary');
       return { box: k.getBoundingClientRect().height, title: s.getBoundingClientRect().height }; })()`);
     assert.ok(m.box <= m.title + 20, `collapsed ${m.box} px with ${m.title} px title`);

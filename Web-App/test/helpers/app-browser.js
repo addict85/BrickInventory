@@ -479,12 +479,32 @@ async function startApp(t, opt = {}) {
     for (let still = 0; still < 2 && Date.now() < end; await sleep(50)) still = running.size ? 0 : still + 1;
     await b.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
   };
+  /** Opens a view by its address and waits until its page joined (views on demand); `path` as in the address,
+   * German or English. @param {string} view @param {string} path */
+  const openView = async (view, path) => {
+    await b.evaluate(`location.hash = ${JSON.stringify(`#/${path}`)}; true`);
+    await until(`!!document.querySelector('#tab-${view} > *')`, `page ${view}`);
+  };
+  /** The interface language, chosen in the profile like a user does (the field comes with the profile's page).
+   * @param {string} lang */
+  const setLanguage = async lang => {
+    const back = await b.evaluate('location.hash');
+    await openView('profile', 'konto');
+    await until(`!!document.getElementById('lang-select')`, 'language field');
+    await b.evaluate(`(() => { const s = document.getElementById('lang-select'); s.value = '${lang}';
+      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await until(`document.documentElement.lang === '${lang}'`, `language ${lang}`);
+    await b.evaluate(`location.hash = ${JSON.stringify(back || '#/sammlung')}; true`);
+    await settle();
+  };
   return {
     reason: /** @type {undefined} */ (undefined),
     b,
     until,
     sleep,
     settle,
+    openView,
+    setLanguage,
     port,
     uid,
     db,

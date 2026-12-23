@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/ops/web-release.test.js
+Breaks: changelog-section.js without the link-reference stop
+Red: a section ends at the next version or the links
+
+diff --git a/.github/scripts/docker/changelog-section.js b/.github/scripts/docker/changelog-section.js
+index 174ff346..bbea4461 100644
+--- a/.github/scripts/docker/changelog-section.js
++++ b/.github/scripts/docker/changelog-section.js
+@@ -12,7 +12,7 @@ function section(text, version) {
+   const start = lines.findIndex(l => l.startsWith(`## [${version}]`));
+   if (start < 0) return null;
+   const rest = lines.slice(start + 1);
+-  const end = rest.findIndex(l => l.startsWith('## [') || /^\[[^\]]+\]:\s/.test(l));
++  const end = rest.findIndex(l => l.startsWith('## ['));
+   const body = (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
+   return body || null;
+ }

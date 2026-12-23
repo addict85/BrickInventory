@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/ui/keyboard-flows-browser.test.js
+Breaks: the Delete shortcut (cornerShortcut) in actions.js removed
+Red: delete and undo
+
+diff --git a/Web-App/public/js/generic/actions.js b/Web-App/public/js/generic/actions.js
+index 3bfd43b3..5549dda9 100644
+--- a/Web-App/public/js/generic/actions.js
++++ b/Web-App/public/js/generic/actions.js
+@@ -142,7 +142,6 @@ function keyboardActivation(ev) {
+     !el.hasAttribute('tabindex')
+   )
+     return;
+-  if (cornerShortcut(ev, el)) return;
+   const space = ev.key === ' ' && el.getAttribute('role') === 'button';
+   if (ev.key !== 'Enter' && !space) return;
+   ev.preventDefault();

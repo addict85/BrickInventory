@@ -3,6 +3,9 @@
  * three items as for one of thirty, and no more than an upper limit. An endpoint that asks once per row (N+1)
  * grows with the collection and turns red here. The count comes from X-Query-Count (src/http/queryTally.ts).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  loadBlNumbersBefore() not remembering a number without mapping → red: /api/v2/finance/parts-valuation
+ *      (one bl_mapping query per part)
  * Counter-checks (planned, verify in test phase):
  *   A  readMinifigs(): conditionCountsOfManualMinifigs() called once per figure → red: GET /api/v2/minifigs
  *   B  noteQuery() removed from txQueries (db/transaction.ts) → red: “every answer names its count” (0 for /sets)

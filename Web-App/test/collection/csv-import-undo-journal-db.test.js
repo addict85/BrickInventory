@@ -4,12 +4,13 @@
  * imported quantity, an overwritten alert gets its old threshold back. Only the account's newest run can be
  * taken back, once, and only by the account that ran it.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  forgetRun() not called after the undo → red: “a second undo is refused” (200 instead of 409)
  * Counter-checks (planned, verify in test phase):
  *   A  importPartRow() without its journal() call → red: “parts: the run is taken back” (409, no import_id)
  *   B  undoHolding() always withdrawing instead of trashing → red: “parts: the run is taken back” (the created
  *      part stays as a row, no trash entry)
  *   C  alertsFromCsv() journalling `previous: null` → red: “alerts: overwritten alert restored” (deleted instead)
- *   D  forgetRun() not called after the undo → red: “a second undo is refused” (200 instead of 409)
  *   E  journalledRun() without forgetOtherRuns() → red: “a newer import replaces the older one” (200)
  *   F  journalOfRun() without `user_id = $1` → red: “another account cannot take the run back” (200)
  *

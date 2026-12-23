@@ -40,6 +40,27 @@ function required(selector) {
 }
 
 /**
+ * The selectors of a list: split at the commas outside parentheses, so `:is(.a,.b)` stays one selector.
+ * @param {string} prelude
+ */
+function selectorList(prelude) {
+  const out = [];
+  let depth = 0,
+    start = 0;
+  for (let j = 0; j < prelude.length; j++) {
+    const c = prelude[j];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(prelude.slice(start, j));
+      start = j + 1;
+    }
+  }
+  out.push(prelude.slice(start));
+  return out;
+}
+
+/**
  * The brace that closes the block opening at `open`; braces inside strings do not count.
  * @param {string} css @param {number} open
  */
@@ -105,7 +126,7 @@ function splitStyles(css, sources) {
   };
   /** @param {string} prelude */
   const ruleBucket = prelude => {
-    const found = new Set(prelude.split(',').map(bucketOf));
+    const found = new Set(selectorList(prelude).map(bucketOf));
     if (found.has('boot')) return 'boot';
     return found.size === 1 ? ([...found][0] ?? 'app') : 'app';
   };

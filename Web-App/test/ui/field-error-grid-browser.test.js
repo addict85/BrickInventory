@@ -55,14 +55,22 @@ test('field errors in the grid', { concurrency: 1, timeout: 420_000 }, async t =
     await closed('#/sammlung');
     await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
     await until(`document.getElementById('add-set-modal').classList.contains('open')`, 'Dialog open');
-    await b.evaluate(`document.getElementById('add-qty').value = '0'; document.getElementById('add-price').value = 'abc';
-      document.getElementById('btn-add').click(); true`);
-    await until(`!document.getElementById('add-price-error')?.hidden`, 'Feldfehler');
-    const m = await b.evaluate(`['add-num', 'add-qty', 'add-price'].map(id => {
+    // The required number is checked first and alone; with it filled, quantity and price show their errors.
+    /** @param {string[]} ids */
+    const measure = ids =>
+      b.evaluate(`${JSON.stringify(ids)}.map(id => {
       const f = (document.getElementById(id).closest('.price-with-currency') ?? document.getElementById(id)).getBoundingClientRect();
       const e = document.getElementById(id + '-error').getBoundingClientRect();
       return { id, links: Math.round(e.left - f.left), abstand: Math.round(e.top - f.bottom), breiter: e.width > f.width + 1 };
     })`);
+    const visible = (/** @type {string} */ id) => `(e => !!e && !e.hidden)(document.getElementById('${id}-error'))`;
+    await b.evaluate(`document.getElementById('btn-add').click(); true`);
+    await until(visible('add-num'), 'Feldfehler Nummer');
+    const m = await measure(['add-num']);
+    await b.evaluate(`document.getElementById('add-num').value = '10294-1'; document.getElementById('add-qty').value = '0';
+      document.getElementById('add-price').value = 'abc'; document.getElementById('btn-add').click(); true`);
+    await until(visible('add-price'), 'Feldfehler Preis');
+    m.push(...(await measure(['add-qty', 'add-price'])));
     for (const x of m) {
       assert.equal(x.links, 0, `${x.id}: message not below its field (${x.links} px offset)`);
       assert.ok(x.abstand >= 0 && x.abstand < 12, `${x.id}: ${x.abstand} px below the field`);

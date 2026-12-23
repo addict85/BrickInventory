@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/wanted/wanted-import-latch.test.js
+Breaks: readStream() drops the unfinished last line (rest = '')
+Red: the progress arrives piece by piece and fills the bar
+
+diff --git a/Web-App/public/js/views/wanted/wanted-xml.js b/Web-App/public/js/views/wanted/wanted-xml.js
+index 7b0c9580..0b5734a7 100644
+--- a/Web-App/public/js/views/wanted/wanted-xml.js
++++ b/Web-App/public/js/views/wanted/wanted-xml.js
+@@ -149,7 +149,7 @@ async function readStream(r) {
+     // The last line of a chunk is often cut off — it stays in `rest` until its newline arrives. Without
+     // this, a report spanning two TCP packets would break mid-JSON.
+     const lines = rest.split('\n');
+-    rest = lines.pop() ?? '';
++    rest = '';
+     for (const line of lines) last = reportLine(line) ?? last;
+   }
+   return parsedLine(rest) ?? last ?? {};

@@ -18,6 +18,8 @@ CREATE TABLE import_journal (
   created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX import_journal_run ON import_journal (user_id, run_id);
+-- Deleting an account cascades over owner_id too: without an index every deletion would read the journal.
+CREATE INDEX import_journal_owner ON import_journal (owner_id);
 ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON import_journal TO pg_database_owner USING (true) WITH CHECK (true);
