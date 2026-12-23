@@ -146,6 +146,13 @@ export async function checkInvitation(k: HouseholdContext, uid: number, code: st
   return { inviter: { id: mainId, username: (await k.repository.inviterName(mainId)) || String(mainId) } };
 }
 
+/** A refusal of sys_household_link as the code the apps already know from the checks before the lock. */
+const LINK_REFUSALS = {
+  no_invite: 'invite_code_expired',
+  already_linked: 'account_already_linked',
+  cycle: 'link_creates_cycle',
+} as const satisfies Record<Exclude<repo.LinkOutcome, 'linked'>, string>;
+
 // One transaction claims the code and writes the link: a refusal rolls the claim back, and a second
 // join with the same code finds it used. Used, expired and unknown codes answer alike.
 export async function redeemInvitation(k: HouseholdContext, uid: number, code: string) {
@@ -156,8 +163,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   const inviter = await k.repository.inviterToCode(th);
   if (inviter === null) failDomain('conflict', 'invite_code_expired');
   if (inviter === subId) failDomain('conflict', 'account_with_itself');
-  // Fresh: a five-minute-old state could let through a cycle that
-  // a concurrent redemption has only just made possible.
+  // Early answers without the lock; the link re-checks both under it.
   const [alreadyThere, reverse] = await Promise.all([
     k.repository.isLinked(inviter, subId),
     k.repository.isLinked(subId, inviter),
@@ -181,7 +187,9 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
       ]);
       const [cm, cs] = [curMain ?? DEFAULT_CURRENCY, curSub ?? DEFAULT_CURRENCY];
       if (cm !== cs) failDomain('conflict', 'currency_mismatch', { main: cm, sub: cs });
-      if (!(await t.repository.link(th, main, subId))) failDomain('conflict', 'invite_code_expired');
+      // The checks above ran without the lock; only this answer decides, and a refusal rolls the claim back.
+      const outcome = await t.repository.link(th, main, subId);
+      if (outcome !== 'linked') failDomain('conflict', LINK_REFUSALS[outcome]);
       return main;
     }),
   );

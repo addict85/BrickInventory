@@ -22,6 +22,10 @@
  *      code” (both win; the lookup before the lock lets both through)
  *   I  redeemInvitation() claiming the code in its own statement before the transaction → red: “linking
  *      needs both sides …” (the code refused for currency_mismatch stays used)
+ *   J  sys_household_link() (0273) without the reverse-link check → red: “two mutual joins at once …”
+ *      (both win, account_links holds the pair both ways)
+ *   K  redeemInvitation() treating the link's `cycle` answer as linked → red: “two mutual joins at once …”
+ *      (the loser answers 200 and its code stays used)
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL,
  * default postgres://tester:test@localhost/cattest. Without DB: skip.
@@ -333,6 +337,69 @@ test('household against a real database', async t => {
     // The refusal did not use up the code.
     await household.redeemInvitation(U.stranger, inv.code);
     await household.unlinkAccounts(U.stranger);
+  });
+
+  await t.test('two mutual joins at once: one wins, the other is a cycle and keeps its code', async () => {
+    /** @type {number[]} */
+    const pair = [];
+    for (const name of [`mutual_a_${process.pid}`, `mutual_b_${process.pid}`]) {
+      const id = (await db.get(`INSERT INTO users (username, password_hash) VALUES ($1,'x') RETURNING id`, [name])).id;
+      await db.run(`INSERT INTO user_settings (user_id,key,value) VALUES ($1,'currency','CHF')`, [id]);
+      pair.push(id);
+    }
+    const [a, b] = pair;
+    const links = () =>
+      db.all(
+        'SELECT main_user_id AS main, sub_user_id AS sub FROM account_links WHERE main_user_id = ANY($1) OR sub_user_id = ANY($1)',
+        [pair],
+      );
+    try {
+      // Rounds, because which side wins is up to the database; each must hold.
+      for (let round = 0; round < 5; round++) {
+        const [codeA, codeB] = [await household.createInvitation(a), await household.createInvitation(b)];
+        // The test holds the household lock until both joins wait for it: both have then passed the checks
+        // before the lock, which is the window two mutual joins race through.
+        const holder = await db.pool.connect();
+        let results;
+        try {
+          await holder.query('BEGIN');
+          await holder.query('SELECT pg_advisory_xact_lock(62, 0)');
+          const joins = Promise.allSettled([
+            household.redeemInvitation(b, codeA.code),
+            household.redeemInvitation(a, codeB.code),
+          ]);
+          for (let i = 0, waiting = 0; waiting < 2; i++) {
+            assert.ok(i < 1000, `round ${round}: the joins never both waited for the lock`);
+            await new Promise(f => setTimeout(f, 10));
+            waiting = (
+              await holder.query(
+                `SELECT COUNT(*)::int AS n FROM pg_locks
+                  WHERE locktype = 'advisory' AND classid = 62 AND objid = 0 AND objsubid = 2 AND NOT granted`,
+              )
+            ).rows[0].n;
+          }
+          await holder.query('COMMIT');
+          results = await joins;
+        } finally {
+          holder.release();
+        }
+        const won = results.filter(r => r.status === 'fulfilled');
+        const lost = /** @type {PromiseRejectedResult[]} */ (results.filter(r => r.status === 'rejected'));
+        assert.equal(won.length, 1, `round ${round}: ${JSON.stringify(results)}`);
+        assert.equal(lost[0].reason.code, 'link_creates_cycle', `round ${round}`);
+        const now = await links();
+        assert.equal(now.length, 1, `round ${round}: ${JSON.stringify(now)}`);
+
+        // The loser's code was not used up: a third account joins with it.
+        const loserCode = results[0].status === 'rejected' ? codeA.code : codeB.code;
+        const owner = results[0].status === 'rejected' ? a : b;
+        assert.equal((await household.redeemInvitation(U.stranger, loserCode)).linked_to.id, owner);
+        await household.unlinkAccounts(U.stranger);
+        await db.run('DELETE FROM account_links WHERE main_user_id = ANY($1)', [pair]);
+      }
+    } finally {
+      await db.run('DELETE FROM users WHERE id = ANY($1)', [pair]);
+    }
   });
 
   await t.test('two joins at once with one code: exactly one wins', async () => {

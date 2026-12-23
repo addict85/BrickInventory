@@ -1,0 +1,17 @@
+Counter-check K of Web-App/test/household/household-db.test.js
+Breaks: redeemInvitation() treating the link's `cycle` answer as linked
+Red: two mutual joins at once: one wins, the other is a cycle and keeps its code
+
+diff --git a/Web-App/src/household/household.ts b/Web-App/src/household/household.ts
+index 318e33fd..3c2f1525 100644
+--- a/Web-App/src/household/household.ts
++++ b/Web-App/src/household/household.ts
+@@ -189,7 +189,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
+       if (cm !== cs) failDomain('conflict', 'currency_mismatch', { main: cm, sub: cs });
+       // The checks above ran without the lock; only this answer decides, and a refusal rolls the claim back.
+       const outcome = await t.repository.link(th, main, subId);
+-      if (outcome !== 'linked') failDomain('conflict', LINK_REFUSALS[outcome]);
++      if (outcome !== 'linked' && outcome !== 'cycle') failDomain('conflict', LINK_REFUSALS[outcome]);
+       return main;
+     }),
+   );

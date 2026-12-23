@@ -101,12 +101,17 @@ export async function inviterToCode(db: DbInterface, tokenHash: string): Promise
   return r?.main == null ? null : number(r.main);
 }
 
-/** Link and delete the note about an earlier separation of the same chain; only with the invitation `sub`
- * just redeemed from `main`. @returns false without such an invitation */
-export async function link(tx: DbInterface, tokenHash: string, main: number, sub: number): Promise<boolean> {
-  return (
-    (await tx.get<{ ok: boolean }>('SELECT sys_household_link($1, $2, $3) AS ok', [tokenHash, main, sub]))?.ok === true
-  );
+export type LinkOutcome = 'linked' | 'no_invite' | 'already_linked' | 'cycle';
+
+/** Link and delete the note about an earlier separation of the same pair; only with the invitation `sub`
+ * just redeemed from `main`, and re-checked under the household lock. */
+export async function link(tx: DbInterface, tokenHash: string, main: number, sub: number): Promise<LinkOutcome> {
+  const r = await tx.get<{ outcome: LinkOutcome }>('SELECT sys_household_link($1, $2, $3) AS outcome', [
+    tokenHash,
+    main,
+    sub,
+  ]);
+  return r?.outcome ?? 'no_invite';
 }
 
 /** Unlink; without `main` all parent accounts of `sub`. @returns count */
