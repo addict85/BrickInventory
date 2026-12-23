@@ -1,0 +1,16 @@
+Counter-check B of Android-App/app/src/test/java/ch/brickinventoryapp/app/TalkBackOrderTest.kt
+Breaks: section titles are no headings for TalkBack
+Red: TalkBack order changed
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
+index fcb256df..3eadb28a 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
+@@ -32,7 +32,6 @@ public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: Ima
+     Row(
+         // The text is read out as written, not spelled out letter by letter in caps.
+         modifier.clearAndSetSemantics {
+-            heading()
+             this.text = announced
+         },
+         verticalAlignment = Alignment.CenterVertically,

@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/screens/ZxingFrameReadersTest.kt
+Breaks: decodeLuma() tries the frame only as it lies, not turned
+Red: a barcode across the frame is read too
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/ZxingFrameReaders.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/ZxingFrameReaders.kt
+index d7a00de2..f589d0e8 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/ZxingFrameReaders.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/ZxingFrameReaders.kt
+@@ -54,7 +54,7 @@ internal fun zxingReader(formats: Set<CodeFormat>): MultiFormatReader = MultiFor
+ internal fun MultiFormatReader.decodeLuma(plane: ByteArray, width: Int, height: Int, rowStride: Int): String? {
+     val luma = ByteArray(width * height)
+     for (row in 0 until height) System.arraycopy(plane, row * rowStride, luma, row * width, width)
+-    return decodeOrNull(luma, width, height) ?: decodeOrNull(turned(luma, width, height), height, width)
++    return decodeOrNull(luma, width, height) ?: decodeOrNull(luma, width, height)
+ }
+ 
+ private fun MultiFormatReader.decodeOrNull(luma: ByteArray, width: Int, height: Int): String? = try {

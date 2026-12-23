@@ -1,0 +1,19 @@
+Counter-check A of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/PartTileRecompositionTest.kt
+Breaks: PartsScreen builds PartTiles anew on every recomposition
+Red: one changed part recomposes its tile alone
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
+index cf7f473e..9d3db693 100644
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/PartsScreen.kt
+@@ -171,9 +171,7 @@ internal fun PartsScreen(
+             OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
+             // One instance while its inputs stay: a new one per list change made every tile's click lambda new,
+             // and every visible tile recomposed for a single changed part.
+-            val tiles = remember(uiState.state, imageLoader, onOpenDetail, actions) {
+-                PartTiles(uiState.state, imageLoader, onOpenDetail, actions)
+-            }
++            val tiles = PartTiles(uiState.state, imageLoader, onOpenDetail, actions)
+             PartsContent(
+                 display,
+                 partsState,

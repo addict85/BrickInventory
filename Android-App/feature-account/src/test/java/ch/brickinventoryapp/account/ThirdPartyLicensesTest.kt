@@ -3,7 +3,6 @@ package ch.brickinventoryapp.account
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.account.ui.screens.LICENSES_LIST
 import ch.brickinventoryapp.account.ui.screens.ThirdPartyLicensesDialog
 import ch.brickinventoryapp.account.ui.screens.parseShippedLibraries
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -25,9 +25,11 @@ import org.robolectric.annotation.Config
  * license, Google's own terms by name instead of a LicenseRef id, a project page only for https, and a sentence
  * instead of an empty list when a local build carries no report.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the https filter on `url` removed → red there (the http page survives)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  parseShippedLibraries() keeping LicenseRef ids → red "the report reads as libraries with their licenses"
- *   B  the https filter on `url` removed → red there (the http page survives)
  *   C  the `libraries.isEmpty()` item removed → red "without a report the dialog says so"
  */
 @RunWith(RobolectricTestRunner::class)

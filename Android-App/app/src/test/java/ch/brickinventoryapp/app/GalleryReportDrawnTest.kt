@@ -26,8 +26,10 @@ import java.util.concurrent.Executor
  * The gallery reports itself fully drawn once its list is loaded, also when the collection is empty: the start
  * benchmark otherwise waited for tiles that never come. While the list is still loading it reports nothing.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  ReportDrawnWhen back to `gallery.sets.isNotEmpty()` → red “an empty collection reports drawn”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the gallery's initial state back to fetch = Data → red “nothing is reported while the list loads”
  */
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +49,8 @@ class GalleryReportDrawnTest {
     fun tearDown() = world.close()
 
     private fun show() {
-        val vm = world.gallery()
+        // The sample session names no server, so nothing triggers the first fetch: the page's pull does (as MainScreens).
+        val vm = world.gallery().also { it.loadSets() }
         compose.setContent {
             CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) {
                 GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = SampleImages.loader(ctx), onScanBarcode = {}, onSetClick = {})

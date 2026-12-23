@@ -58,8 +58,8 @@ internal fun YearScrubber(
     modifier: Modifier = Modifier
 ) {
     var dragging by remember { mutableStateOf(false) }
-    var dragShare by remember { mutableStateOf(0f) }
-    var heightPx by rememberSaveable { mutableStateOf(1) }
+    var dragShare by remember { mutableFloatStateOf(0f) }
+    var heightPx by rememberSaveable { mutableIntStateOf(1) }
     var jumpMenu by rememberSaveable { mutableStateOf(false) }
     val thumbHeightPx = with(LocalDensity.current) { HANDLE_HEIGHT.roundToPx() }
 

@@ -55,7 +55,7 @@ import org.robolectric.annotation.Config
  *   removePasskeyConfirm() with `asked = false` → red "a passkey is removed only after the question and the
  *     proof" (DELETE before the step-up dialog, without a password)
  *   the passkeys hint shown only when `available == false` → red "the card says where new passkeys are set up"
- *   DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
+ *   A  DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
  *   DeleteAllDataRoute without its StepUpRoute → red "once the server demands it, emptying the collection takes …"
  *   PasskeyRow / DeviceRow gluing „noch nie“ / „nie“ into the dated template again → red "rows say never used …"
  *   PasswordCard sending `false` instead of the ticked box → red "with passkeys the password change removes them …";

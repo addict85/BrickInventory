@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
@@ -56,11 +57,13 @@ import java.util.Locale
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
  *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
  *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)
- *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
  *   E  the threshold field without checked() → red “… the focus goes to the threshold”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
  *   price-alarm-state-equal      the badge always says „Aktiv“ → red “a row opens …”
@@ -155,6 +158,8 @@ class PriceAlertsDisplayTest {
         assertEquals("a tap on the bin already deletes", emptyList<String>(), requests("DELETE"))
         compose.onNodeWithText(ctx.getString(R.string.alerts_deleted, "Millennium Falcon")).fetchSemanticsNode()
         host.currentSnackbarData?.dismiss()
+        // The snackbar's end reaches UndoMessage on the composition's clock, not on the main looper alone.
+        compose.waitForIdle()
         wait("delete") { requests("DELETE").isNotEmpty() }
         assertTrue(requests("DELETE").single().startsWith("DELETE /api/v2/sets/75192-1/alert"))
     }
@@ -239,7 +244,7 @@ class PriceAlertsDisplayTest {
             all[all.fetchSemanticsNodes().size - 1]
         }
         field(R.string.gallery_set_number).performTextReplacement("10294")
-        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performClick()
+        compose.onNode(hasText(ctx.getString(R.string.alerts_create)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         field(R.string.alerts_threshold).assertIsFocused()
         val error = field(R.string.alerts_threshold).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)

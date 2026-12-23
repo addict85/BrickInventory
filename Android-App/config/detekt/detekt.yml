@@ -270,6 +270,8 @@ brickinventory:
       - 'LocalAppLock'
       # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
       - 'LocalStrictMode'
+      # Activity-scoped like the strict mode, beside it in the same settings group; the lock screen covers the window.
+      - 'LocalAppPin'
       # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
       # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
       - 'LocalFrameReaders'

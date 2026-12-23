@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
  *
  * Counter-checks (JUnit locally):
  *   A  create() without the catch → red „without a screen lock …“
- *   B  the deviceSecure() check removed → red „with a screen lock …“
+ *   B  with a screen lock the write key made without the unlocked condition → red „with a screen lock …“
  */
 class KeystoreWithoutScreenLockTest {
 

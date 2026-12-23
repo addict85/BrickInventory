@@ -36,9 +36,11 @@ import org.robolectric.annotation.Config
  * is missing, „Passwort ändern“ stays tappable, puts the focus into the new password with its error in the
  * semantics and changes nothing; an emptied name keeps „Profil speichern“ from saving.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  PasswordSwitchFields' new field without checked() → red “leaving the empty new password marks it”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  the username field without checked() → red “leaving the emptied name marks it”
- *   B  PasswordSwitchFields' new field without checked() → red “leaving the empty new password marks it”
  *   C  PasswordSwitchCheck.submit() calling next without form.submit() → red “… the password is not changed”
  *   D  the profile button saving without profileChecks.submit() → red “an emptied name is not saved”
  */

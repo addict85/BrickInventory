@@ -123,27 +123,41 @@ private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
     }
 }
 
+/** What [decideWithoutHost] knows without a handshake session; as in [TrustFacts], the costly facts are functions. */
+internal interface HostlessFacts {
+    /** The remembered root pin of the own server, or null. */
+    val pin: String?
+
+    /** The pin is a system root; the caller has run the system check before deciding. */
+    val publicPin: Boolean
+
+    /** SPKI fingerprint of the leaf, null for an empty chain. */
+    val leaf: String?
+
+    /** The chain carries the pin, validly signed below it. */
+    fun fitsPin(): Boolean
+
+    /** The anchor the system check found, else the topmost sent certificate. */
+    fun root(): String
+
+    fun leafPin(): String?
+
+    fun announcedLeaves(): Set<String>
+
+    fun sameOperator(a: String, b: String): Boolean
+}
+
 /**
  * Without a host (no handshake session) it is unknown whether this is the own server. With an own pin the chain
- * must carry it all the same, or a system CA would do where the pin demands one authority. For a public [pin] the
- * caller runs the system check first; [root] is then the anchor it found.
+ * must carry it all the same, or a system CA would do where the pin demands one authority.
  */
-internal fun decideWithoutHost(
-    pin: String?,
-    publicPin: Boolean,
-    fitsPin: () -> Boolean,
-    root: () -> String,
-    leaf: String?,
-    leafPin: () -> String?,
-    sameOperator: (String, String) -> Boolean,
-    announcedLeaves: () -> Set<String>,
-): TrustDecision {
-    if (pin == null) return TrustDecision.SystemOnly
-    if (!publicPin) return if (fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
-    val anchor = root()
-    val wanted = leafPin()
-    val leafFits = wanted == null || leaf == wanted || leaf in announcedLeaves()
-    return if ((anchor == pin || sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
+    val pin = f.pin ?: return TrustDecision.SystemOnly
+    if (!f.publicPin) return if (f.fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
+    val anchor = f.root()
+    val wanted = f.leafPin()
+    val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
+    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
 }
 
 private fun ask(

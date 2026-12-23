@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import kotlin.random.Random
@@ -41,7 +42,8 @@ class EncryptedFileFormatTest {
         folder.deleteRecursively()
     }
 
-    private fun write(name: String, bytes: ByteArray) = fs.sink(root / name).buffer().use { it.write(bytes) }
+    /** One write of the whole content, as a caller with its own buffer does: no 8 KiB segments in between. */
+    private fun write(name: String, bytes: ByteArray) = fs.sink(root / name).use { it.write(Buffer().write(bytes), bytes.size.toLong()) }
 
     private fun read(name: String): ByteArray = fs.source(root / name).buffer().use { it.readByteArray() }
 
@@ -71,7 +73,8 @@ class EncryptedFileFormatTest {
         for (length in listOf(0, -1, Int.MAX_VALUE)) {
             File(folder, "broken").writeBytes(Buffer().writeInt(length).write(raw.copyOfRange(4, raw.size)).readByteArray())
             val error = runCatching { read("broken") }.exceptionOrNull()
-            assertTrue("length $length: $error", error is IOException)
+            // Refused by the check, not by running out of bytes (EOFException) after trusting the length.
+            assertTrue("length $length: $error", error is IOException && error !is EOFException)
         }
     }
 

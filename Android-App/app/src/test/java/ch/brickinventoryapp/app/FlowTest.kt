@@ -88,7 +88,6 @@ class FlowTest {
 
     private val ctx get() = compose.activity
 
-
     private var world: Examples.World? = null
 
     @After

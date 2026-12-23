@@ -1,16 +1,18 @@
 Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
-Breaks: StrictVault.stale() never reports a wrapping of the other mode
-Red: turning off unwraps
+Breaks: StrictVault.stale() always false
+Red: a strict wrapping left by a crash after the mode went is renewed on the next read
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
-index 55543bd4..b8b16df5 100644
+index ff9545f3..88f19804 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
-@@ -232,7 +232,6 @@ public class StrictVault(
+@@ -232,8 +232,7 @@ public class StrictVault(
      // A wrapping in the other mode counts as stale: StoreKey re-wraps it on the next readable access.
      override fun stale(saved: String): Boolean {
          val sealed = saved.startsWith(StrictLock.PREFIX)
 -        if (sealed != strict.enabled()) return true
-         return !sealed && inner.stale(saved)
+-        return !sealed && inner.stale(saved)
++        return sealed && !sealed
      }
  
+     override fun forgetLegacyStock(): Unit = inner.forgetLegacyStock()

@@ -113,17 +113,17 @@ public class PinTrust(
         val pin = server?.let(pins::pin)
         val publicPin = pin != null && pin in systemRoots
         if (publicPin) system()
-        val decision = decideWithoutHost(
-            pin = pin,
-            publicPin = publicPin,
-            fitsPin = { pin != null && fitsToPin(chain, pin) },
-            root = { spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last()) },
-            leaf = chain.firstOrNull()?.let(::spkiFingerprint),
-            leafPin = { server?.let { pins.pin(sheetPinKey(it)) } },
-            sameOperator = ::sameOperator,
-            announcedLeaves = { server?.let { announcedLeavesOf(pins, it) }.orEmpty() },
-        )
-        carryOut(decision, null, system)
+        val facts = object : HostlessFacts {
+            override val pin = pin
+            override val publicPin = publicPin
+            override val leaf = chain.firstOrNull()?.let(::spkiFingerprint)
+            override fun fitsPin() = pin != null && fitsToPin(chain, pin)
+            override fun root() = spkiFingerprint(anchor(chain, foreignHosts.acceptedIssuers) ?: chain.last())
+            override fun leafPin() = server?.let { pins.pin(sheetPinKey(it)) }
+            override fun announcedLeaves() = server?.let { announcedLeavesOf(pins, it) }.orEmpty()
+            override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
+        }
+        carryOut(decideWithoutHost(facts), null, system)
     }
 
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =

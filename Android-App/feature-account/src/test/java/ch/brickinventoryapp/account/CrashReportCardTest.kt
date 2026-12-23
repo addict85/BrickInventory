@@ -28,9 +28,11 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (seen red): CrashReportCard without its `?: return` (shown with an empty report)
  *   → red “without a report there is no entry”; CrashReportViewModel.delete() without `changed.request()`
  *   → red “deleted, the entry is gone”.
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  latest without the removal filter → red “a kept report shows …” (card stays while marked)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  delete() deletes the file right away → red “undo brings the report back …” (file gone)
- *   B  latest without the removal filter → red “a kept report shows …” (card stays while marked)
  */
 @RunWith(RobolectricTestRunner::class)
 class CrashReportCardTest {

@@ -71,6 +71,9 @@ import java.util.Locale
  * LoginPhotoGridTest). The dialogs at 200 % also check that the font reaches the dialog window
  * (dialog-font-local-only: without setFontScale → red “dialogSetAddFont200”); location-field-narrow
  * → red “addDialogSet”.
+ *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   A  TabletopSplit lays out flat whatever the fold → red “a tabletop layout” (scannerTabletop, detailTabletop)
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

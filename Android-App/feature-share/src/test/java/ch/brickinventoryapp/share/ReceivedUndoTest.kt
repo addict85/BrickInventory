@@ -29,9 +29,11 @@ import org.robolectric.annotation.Config
  * Removing a received share takes its row away at once; „Rückgängig“ brings it back and nothing is ended, without
  * „Rückgängig“ the share is ended when the message closes.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the shares flow without the removal filter → red “undo brings …” (row still there while marked)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  removeReserve() calls repository.remove directly → red “undo brings …” (remove s1 in calls)
- *   B  the shares flow without the removal filter → red “undo brings …” (row still there while marked)
  *   C  ReceivedScreen without UndoMessage → red both (no „Rückgängig“, nothing removed)
  * Counter-checks (planned, verify in test phase):
  *   D  ReceivedViewModel with its own DeletionMark again instead of PendingDeletions.mark → red “a share removed
@@ -55,8 +57,15 @@ class ReceivedUndoTest {
             val list by vm.shares.collectAsStateWithLifecycle()
             val removed by vm.removal.value.collectAsStateWithLifecycle()
             BrickInventoryManagerTheme {
-                ReceivedScreen(list, onOpen = {}, onRemove = vm::removeReserve, onBack = {}, removed = removed,
-                    onUndo = vm.removal::undo, onRemoveDone = vm.removal::execute)
+                ReceivedScreen(
+                    list,
+                    onOpen = {},
+                    onRemove = vm::removeReserve,
+                    onBack = {},
+                    removed = removed,
+                    onUndo = vm.removal::undo,
+                    onRemoveDone = vm.removal::execute
+                )
             }
         }
         return vm

@@ -1,0 +1,17 @@
+Counter-check B of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/AccountFormChecksTest.kt
+Breaks: the new password field without checked()
+Red: leaving the empty new password marks it
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/PasswordSwitch.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/PasswordSwitch.kt
+index 4cd8a757..49ca07b4 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/PasswordSwitch.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/PasswordSwitch.kt
+@@ -81,7 +81,7 @@ public fun PasswordSwitchFields(
+     }
+     PasswordField(
+         newValue, onNew, stringResource(R.string.account_password_new),
+-        Modifier.fillMaxWidth().checked(newField),
++        Modifier.fillMaxWidth(),
+         kind = PasswordKind.NEW,
+         hint = if (newWrong) {
+             stringResource(R.string.register_password_short)

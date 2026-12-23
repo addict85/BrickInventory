@@ -31,11 +31,13 @@ internal fun composablesOf(report: String): List<ReportedComposable> {
         unstable.clear()
     }
     for (line in report.lines()) {
-        val at = line.indexOf(" fun ")
+        // A composable that is neither restartable nor skippable (a remember helper) starts with `fun` itself.
+        val at = if (line.startsWith("fun ")) 0 else line.indexOf(" fun ").let { if (it >= 0) it + 1 else -1 }
         when {
             !line.startsWith(" ") && at >= 0 -> {
                 close()
-                header = line.substring(0, at) to line.substring(at + " fun ".length).substringBefore('(').trim()
+                // Kotlin 2.4's report names the function with its package; the exceptions name it alone.
+                header = line.substring(0, at).trim() to line.substring(at + "fun ".length).substringBefore('(').trim().substringAfterLast('.')
                 if (line.trimEnd().endsWith(")")) close()
             }
             line.startsWith("  unstable ") -> unstable += line.removePrefix("  unstable ").substringBefore(':').trim()
@@ -77,7 +79,9 @@ abstract class ComposeStabilityCheck : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val files = reports.get().asFile.listFiles { f -> f.name.endsWith("-composables.txt") && "release" in f.name }.orEmpty()
+        // Older Compose compilers put the variant into the name; the one in Kotlin 2.4 names the module only.
+        val all = reports.get().asFile.listFiles { f -> f.name.endsWith("-composables.txt") }.orEmpty().toList()
+        val files = all.filter { "release" in it.name }.ifEmpty { all }
         if (files.isEmpty()) throw GradleException("${module.get()}: no Compose compiler report; run with -PcomposeCompilerReports=true")
         val allowed = exceptions.get().asFile.readLines()
         val violations = files.flatMap { stabilityViolations(module.get(), it.readText(), allowed) }

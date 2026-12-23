@@ -37,7 +37,6 @@ class QrCompareAccessibilityTest {
 
     private val ctx get() = compose.activity
 
-
     private fun show(fontScale: Float) {
         compose.setContent {
             val density = LocalDensity.current

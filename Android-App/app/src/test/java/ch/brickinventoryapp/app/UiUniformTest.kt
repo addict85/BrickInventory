@@ -105,7 +105,7 @@ import java.util.Locale
  *   purchase-prices-full-width       purchase prices without centeredUntil → red “purchase prices stand in form width on the tablet …”
  *   background-full-width      background work without centeredUntil → red “background work stands …”
  *   gallery-tile-at-130        list row again only via largeFont() → red “gallery shows list rows at 130 …”
- *   year-bar-28dp             track again 28 dp → red “year bar is 48 dp wide …”
+ *   A  year-bar-28dp          track again 28 dp → red “year bar is 48 dp wide …”
  *   year-bar-without-jump      TalkBack tap opens no menu → red “year bar jumps …”
  *   theme-blue-again             theme of the tile again in primary → red “theme and numbers …”
  *   part-capture-title           parts_add_title again „Teil erfassen“ → red “texts say add …”

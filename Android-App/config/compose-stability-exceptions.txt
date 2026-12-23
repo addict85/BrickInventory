@@ -6,3 +6,22 @@
 feature-* *.vm  # ViewModel, compared by instance
 feature-* *.*Vm  # ViewModel, compared by instance
 feature-* *.*ViewModel  # ViewModel, compared by instance
+
+# Navigation hands out one entry and one controller per destination; strong skipping compares them by instance,
+# and neither can be @Immutable.
+feature-* *.entry  # NavBackStackEntry, compared by instance
+feature-* *.galleryEntry  # NavBackStackEntry, compared by instance
+feature-* *.navController  # NavHostController, compared by instance
+feature-* *.backStack  # the destination's back stack entries, compared by instance
+# Services from Hilt or the activity: one instance per process or screen, compared by instance.
+feature-account SettingsRoute.trust  # TrustViewModel
+feature-account PriceAlertToggleRoute.device  # DevicesSettingsViewModel
+feature-management MonitoringRoute.device  # DevicesSettingsViewModel
+feature-finances PdfViewerRoute.shared  # the shared PDF's state holder, one per route
+# Owned and mutated by the composable itself (remember), never passed down from a state.
+feature-finances PdfPages.anchor  # ZoomAnchor
+# Declared stable in compose-stability.conf, yet the compiler of these modules still infers them unstable:
+# OwnShare and ShareAccess are data classes of vals, Load<*> a sealed state; nothing mutates them after emission.
+feature-account *.share  # OwnShare (core-data-api)
+feature-account accessLine.access  # ShareAccess (core-data-api)
+feature-collection SetDetailMissing.fetch  # Load<*>, star-projected

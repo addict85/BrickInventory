@@ -53,8 +53,11 @@ class ShareLinkTest {
     fun `a plaintext token never opens, alone or beside a handoff`() {
         val base = "brickinventory://share/server.example"
         for (raw in listOf(
-            "$base?t=$token", "$base?t=$token&fp=${fp.replace("=", "%3D")}", "$base?h=$handoff&t=$token",
-            "$base?t=$token&h=$handoff", "brickinventory://share/192.168.1.20:3000?t=$token&fp=${fp.replace("=", "%3D")}",
+            "$base?t=$token",
+            "$base?t=$token&fp=${fp.replace("=", "%3D")}",
+            "$base?h=$handoff&t=$token",
+            "$base?t=$token&h=$handoff",
+            "brickinventory://share/192.168.1.20:3000?t=$token&fp=${fp.replace("=", "%3D")}",
         ))
             assertNull(raw, parse(raw))
     }

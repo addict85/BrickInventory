@@ -154,15 +154,7 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?, act
                 textAlign = TextAlign.Center
             )
         }
-        val wayOut = LocalErrorWayOut.current
-        val label = when (action) {
-            ErrorAction.RETRY -> R.string.common_retry
-            ErrorAction.LOGIN -> R.string.login_button
-            ErrorAction.SETTINGS -> R.string.error_action_settings
-        }
-        Button(onClick = { if (action == ErrorAction.RETRY || wayOut == null) onAgain() else wayOut(action) }) {
-            Text(stringResource(label))
-        }
+        WayOutButton(action, onAgain)
         code?.let {
             Text(
                 stringResource(R.string.error_code_detail, it),
@@ -171,6 +163,20 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?, act
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+/** Retry runs [onAgain]; sign-in and settings leave through [LocalErrorWayOut] when the app provides it. */
+@Composable
+private fun WayOutButton(action: ErrorAction, onAgain: () -> Unit) {
+    val wayOut = LocalErrorWayOut.current
+    val label = when (action) {
+        ErrorAction.RETRY -> R.string.common_retry
+        ErrorAction.LOGIN -> R.string.login_button
+        ErrorAction.SETTINGS -> R.string.error_action_settings
+    }
+    Button(onClick = { if (action == ErrorAction.RETRY || wayOut == null) onAgain() else wayOut(action) }) {
+        Text(stringResource(label))
     }
 }
 

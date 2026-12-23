@@ -1,0 +1,19 @@
+Counter-check E of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/NavigationModeTest.kt
+Breaks: navigationMode() ignores the window height
+Red: a phone held sideways has the compact rail
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
+index 77930ea2..c4cd1bab 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/NavigationMode.kt
+@@ -15,9 +15,7 @@ public enum class NavigationMode { BAR_BOTTOM, SIDEBAR }
+  * The font size does not decide: a phone keeps its labelled bottom bar (TabBar caps the labels).
+  */
+ public fun navigationMode(size: WindowSizeClass): NavigationMode =
+-    if (size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) ||
+-        !size.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+-    ) {
++    if (size.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)) {
+         NavigationMode.SIDEBAR
+     } else {
+         NavigationMode.BAR_BOTTOM

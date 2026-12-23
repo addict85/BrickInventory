@@ -12,9 +12,11 @@ import java.util.Base64
  * The server's announcement of its next leaf key: stored only when the connection showed the pinned leaf, read
  * back as the set [decideTrust] accepts silently.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the SPKI form check (isSpki) removed → red “a malformed announcement is ignored as a whole”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  the leaf-pin comparison in adoptAnnouncement() removed → red “an announcement over another leaf is ignored”
- *   B  the SPKI form check (isSpki) removed → red “a malformed announcement is ignored as a whole”
  *   C  MAX_ANNOUNCED raised past five → red “a malformed announcement …” (five values)
  *   D  announcedLeavesOf() without the split → red “an announcement over the pinned leaf is remembered”
  */

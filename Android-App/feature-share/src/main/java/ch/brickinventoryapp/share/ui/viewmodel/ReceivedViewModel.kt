@@ -6,8 +6,8 @@ import ch.brickinventoryapp.dataapi.share.ReceivedShare
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.PendingDeletions
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -29,7 +29,7 @@ public class ReceivedViewModel @Inject constructor(
 
     public val shares: StateFlow<List<ReceivedShare>> =
         combine(repository.shares, removal.value) { list, gone -> list.filterNot { it.id == gone?.id } }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, repository.shares.value)
+            .stateIn(viewModelScope, WHILE_SHOWN, repository.shares.value)
 
     /** From the list or the open share: the row leaves at once, the list's snackbar offers „undo“. */
     public fun removeReserve(id: String) {

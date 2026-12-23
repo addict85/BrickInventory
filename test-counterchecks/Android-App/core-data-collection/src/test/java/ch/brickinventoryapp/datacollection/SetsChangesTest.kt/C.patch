@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/SetsChangesTest.kt
+Breaks: setsChangedSince() drops the removed sets of the answer
+Red: a removed set leaves the gallery
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
+index 67d6eace..b0239014 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
+@@ -141,7 +141,7 @@ internal class SetsRepositoryImpl @Inject constructor(
+         store.refreshByChanges(Slots.SETS, retry, ::setsChangedSince, ::wholeSetList)
+ 
+     private suspend fun setsChangedSince(since: String): Outcome<ListChanges<SetView>> =
+-        safeCall { api.getSetsChanges(since) }.mapData { r -> ListChanges(r.reset, r.cursor, r.sets.map { it.asView() }, r.removed) }
++        safeCall { api.getSetsChanges(since) }.mapData { r -> ListChanges(r.reset, r.cursor, r.sets.map { it.asView() }, emptyList()) }
+ 
+     private suspend fun wholeSetList(): Outcome<WholeList<SetView>> {
+         var cursor: String? = null

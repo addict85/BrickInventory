@@ -10,8 +10,9 @@ import org.junit.Test
  * The CSV worker starts with the upload, while the server still reports “idle”: an idle answer in
  * the first seconds is the startup, after them or after a running state it is the end.
  *
- * Counter-checks (run here): `!sawRunning &&` removed → red “after a running state …”;
- * the window to 0 → red “an idle answer at the start …”.
+ * Counter-checks (run here):
+ *   A  `!sawRunning &&` removed → red “after a running state …”
+ *   B  the window to 0 → red “an idle answer at the start …”
  */
 class CsvStartupGraceTest {
 

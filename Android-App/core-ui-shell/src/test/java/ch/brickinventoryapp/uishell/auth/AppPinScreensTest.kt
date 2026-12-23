@@ -6,7 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -14,6 +13,7 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.model.util.PinOutcome
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,8 +26,11 @@ import org.robolectric.RobolectricTestRunner
  * The app PIN's screens: the lock screen sends what was typed (digits only) and words the outcome, guards its
  * window, and settings offer the PIN where no screen lock exists (Robolectric's default).
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  PinField without the digit filter → red “the lock screen sends only digits …”
+ *   F  AppPinDialog turning off with the empty second field → red “turning off asks for the current PIN …”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  pinMessage() returning null for Wrong → red “… and says how many tries are left”
  *   C  PrivacyShield removed from AppPinLockScreen → red “the lock screen guards its window”
  *   D  AppLockChoice without the AppPinChoice line → red “without a screen lock settings offer the PIN”
@@ -44,11 +47,12 @@ class AppPinScreensTest {
     private class FakePin(private val answer: PinOutcome) : AppPinMode {
         val tried = mutableListOf<String>()
         val turnedOn = mutableListOf<Pair<String, String>>()
+        val turnedOff = mutableListOf<String>()
         override val enabled = MutableStateFlow(false)
         override val locked = MutableStateFlow(true)
         override suspend fun unlock(pin: String): PinOutcome = answer.also { tried += pin }
         override suspend fun turnOn(pin: String, repeated: String): PinOutcome = PinOutcome.Ok.also { turnedOn += pin to repeated }
-        override suspend fun turnOff(pin: String): PinOutcome = PinOutcome.Ok
+        override suspend fun turnOff(pin: String): PinOutcome = PinOutcome.Ok.also { turnedOff += pin }
         override fun lockNow() = Unit
     }
 
@@ -86,6 +90,20 @@ class AppPinScreensTest {
         compose.onNode(hasText(text(R.string.app_pin_set)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(listOf("482913" to "482914"), pin.turnedOn)
+    }
+
+    @Test
+    fun `turning off asks for the current PIN and sends it`() {
+        val pin = FakePin(PinOutcome.Ok).apply { enabled.value = true }
+        compose.setContent {
+            CompositionLocalProvider(LocalAppPin provides pin) { AppLockChoice(AppLock({ 0L }, Minutes())) }
+        }
+        compose.onNode(hasText(text(R.string.app_pin_title)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("482913")
+        compose.onNode(hasText(text(R.string.app_pin_remove)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("482913"), pin.turnedOff)
     }
 
     /** An app lock store that keeps everything in memory. */

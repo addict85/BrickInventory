@@ -9,8 +9,10 @@ import org.junit.Test
  * the usual names map to SPDX, a free license passes in both distributions, Google's terms only in play and only
  * for Play services, and an unknown or missing license fails.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  `playOnly` true for every group → red "Google's terms ship only with Play services, only in play"
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the `null in ids` check removed → red "an unknown license fails"
  *   C  `ids.any` turned into `ids.all` → red "one free license of several is enough"
  *   D  the Apache pattern without `\b` after the version → red "the names in POMs map to SPDX" (Apache 2 with an x)

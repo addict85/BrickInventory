@@ -83,6 +83,7 @@ public object Slots {
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
+
     /** Keyed like the server's groups (BrickLink number and color), so a removed group names its row. */
     public val PARTS: Domain<PartView> = Domain(
         StockKind.PARTS,
@@ -97,6 +98,7 @@ public object Slots {
             )
         }
     )
+
     /** Keyed like the server's groups (the number trimmed, in lower case), so a removed group names its row. */
     public val FIGURES: Domain<FigureView> =
         Domain(
@@ -413,15 +415,11 @@ public class OfflineStore(
         }
     }.map { }
 
-    public suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
-        val areaId = area() ?: return null
-        return lists.decode(domain, stock.read(areaId, domain.kind))
-    }
-
     /** The local list, only with the rows [filter] matches; null if nobody is signed in. */
-    public suspend fun <T : Any> filter(domain: Domain<T>, filter: FilterColumns): Local<T>? {
+    public suspend fun <T : Any> read(domain: Domain<T>, filter: FilterColumns = FilterColumns()): Local<T>? {
         val areaId = area() ?: return null
-        return lists.decode(domain, stock.filter(areaId, domain.kind, filter))
+        val rows = if (filter == FilterColumns()) stock.read(areaId, domain.kind) else stock.filter(areaId, domain.kind, filter)
+        return lists.decode(domain, rows)
     }
 
     /**

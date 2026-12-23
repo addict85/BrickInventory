@@ -1,0 +1,17 @@
+Counter-check B of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetDetailViewModelTest.kt
+Breaks: setQuantity ignores the quantity the server answers
+Red: a changed quantity is shown immediately and in the store
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
+index 67d6eace..4cae90c5 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/SetsRepositoryImpl.kt
+@@ -94,7 +94,7 @@ internal class SetsRepositoryImpl @Inject constructor(
+ 
+     override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?): Outcome<Int?> =
+         // The server may cap (foreign copies stay): its number applies.
+-        store.caughtUp({ r -> FollowUp.SetQuantitySet(setNumber, r.quantity ?: quantity).takeIf { r.success } }) {
++        store.caughtUp({ r -> FollowUp.SetQuantitySet(setNumber, quantity).takeIf { r.success } }) {
+             safeCall {
+                 api.updateSetQuantity(
+                     setNumber,

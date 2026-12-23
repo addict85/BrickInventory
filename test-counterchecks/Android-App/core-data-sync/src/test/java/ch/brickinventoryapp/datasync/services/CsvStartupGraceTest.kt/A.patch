@@ -1,0 +1,14 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/CsvStartupGraceTest.kt
+Breaks: importGoesOn() keeps watching after a running state was seen
+Red: after a running state an idle answer is the end, also within the window
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/CsvImportWorker.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/CsvImportWorker.kt
+index 62d18c26..6661acad 100644
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/CsvImportWorker.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/CsvImportWorker.kt
+@@ -184,4 +184,4 @@ internal const val CSV_GRACE_MS = 10_000L
+  * until the import job exists the server says "idle"; without this window the first idle answer
+  * would end the watch before any progress came in. After a running state, idle is the end.
+  */
+-internal fun importGoesOn(sawRunning: Boolean, sinceStartMs: Long): Boolean = !sawRunning && sinceStartMs < CSV_GRACE_MS
++internal fun importGoesOn(sawRunning: Boolean, sinceStartMs: Long): Boolean = sinceStartMs < CSV_GRACE_MS

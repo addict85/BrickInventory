@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.ui
 
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
@@ -29,7 +29,7 @@ public fun sizeClass(widthDp: Float, heightDp: Float): WindowSizeClass =
 
 /** The window decides, not the device: a tablet in split screen is narrow, a phone held sideways is low. */
 @Composable
-public fun currentNavigationMode(): NavigationMode = navigationMode(currentWindowAdaptiveInfo().windowSizeClass)
+public fun currentNavigationMode(): NavigationMode = navigationMode(currentWindowAdaptiveInfoV2().windowSizeClass)
 
 /** Lower bound of the width class „medium" per Material Design. */
 public const val MIDDLE_WIDTH_DP: Float = 600f

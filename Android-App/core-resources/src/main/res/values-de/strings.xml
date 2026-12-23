@@ -1081,7 +1081,7 @@
     <string name="cert_trust">Diesem Zertifikat vertrauen</string>
     <string name="cert_trust_new">Neues Zertifikat annehmen</string>
     <string name="cert_title_key_new">Der Server hat ein neues Zertifikat</string>
-    <string name="cert_text_key_new">%1$s zeigt einen neuen Serverschlüssel, den der Server vorher nicht angekündigt hat; es wurde nichts gesendet. Ein angekündigter Wechsel geht ohne Frage durch. Ohne Ankündigung kann es eine Erneuerung sein – oder jemand anderes antwortet. Bestätige ihn darum mit einem neuen QR-Code aus der Web-Oberfläche.</string>
+    <string name="cert_text_key_new">%1$s zeigt einen neuen, nicht angekündigten Serverschlüssel; es wurde nichts gesendet. Bestätige ihn mit einem neuen QR-Code aus der Web-Oberfläche.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
     <string name="cert_changed_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der «Prüfcode für die App» (32 Zeichen in Viererblöcken, z. B. 3FA2 81C0 …). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_key_new_input">Ohne Kamera: Der Browser am Computer zeigt in den Zertifikatdetails dieser Seite beim untersten Zertifikat (dem des Servers) den «Öffentlichen Schlüssel (SHA-256)». Die letzten 32 Zeichen hier abtippen; Doppelpunkte und Leerzeichen sind egal.</string>

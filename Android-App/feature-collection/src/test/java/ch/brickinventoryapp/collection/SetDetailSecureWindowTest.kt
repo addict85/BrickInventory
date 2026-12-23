@@ -4,7 +4,6 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
 import ch.brickinventoryapp.collection.ui.screens.SetDetailScreen
 import ch.brickinventoryapp.collection.ui.screens.SetDetailState
@@ -18,6 +17,7 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import org.junit.Assert.assertTrue
@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * The set detail shows the purchase price: its window carries FLAG_SECURE without the „hide preview“ switch.
  *
- * Counter-check (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  PrivacyShield() removed from SetDetailScreen → red “the set detail secures its window”
  */
 @RunWith(RobolectricTestRunner::class)

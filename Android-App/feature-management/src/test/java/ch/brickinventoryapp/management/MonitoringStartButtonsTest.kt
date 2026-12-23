@@ -40,9 +40,11 @@ import org.junit.Test
  *   reports …”, “a failed removal names …” and “a failed save names …” (not locally runnable,
  *   to be checked in CI).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  withoutQueueEntry returns the state unchanged → red “undo keeps …” (entry still listed while marked)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  remove() calls queue.remove directly again → red “undo keeps a queue entry …” (DELETE sent)
- *   B  withoutQueueEntry returns the state unchanged → red “undo keeps …” (entry still listed while marked)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MonitoringStartButtonsTest {

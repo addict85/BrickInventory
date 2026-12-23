@@ -9,7 +9,7 @@ import org.junit.Test
  * stay in [CertificatePinTest]; this pins every row of the pure decision, including the rare ones.
  *
  * Counter-checks:
- *   A  in decideTrust() the code-leaf comparison moved behind the pin check → red “a code's leaf beats a fitting pin”
+ *   A  in decideTrust() the code-leaf comparison only without a pin → red “a code's leaf beats a fitting pin”
  *   B  `!f.fromCode &&` dropped from the family switch in carries() → red “public pin from code, family root”
  *   C  `chain.anchored &&` dropped for a user-CA pin → red “private pin via user CA, no anchor”
  *   D  in leafUnderPublicPin() `|| f.fromCode` dropped → red “public pin from code, new leaf”
@@ -209,7 +209,18 @@ class TrustDecisionMatrixTest {
             root: String = ROOT,
             leafPin: String? = null,
             announced: Set<String> = emptySet(),
-        ) = decideWithoutHost(pin, pin == ROOT, { fits }, { root }, LEAF, { leafPin }, ::family) { announced }
+        ) = decideWithoutHost(
+            object : HostlessFacts {
+                override val pin = pin
+                override val publicPin = pin == ROOT
+                override val leaf = LEAF
+                override fun fitsPin() = fits
+                override fun root() = root
+                override fun leafPin() = leafPin
+                override fun announcedLeaves() = announced
+                override fun sameOperator(a: String, b: String) = family(a, b)
+            },
+        )
         val table = listOf(
             Triple("hostless, no pin", hostless(null), TrustDecision.SystemOnly),
             Triple("hostless, private pin fits", hostless(OWN_CA, fits = true), TrustDecision.Trusted),

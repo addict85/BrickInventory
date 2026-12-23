@@ -33,9 +33,11 @@ import org.robolectric.annotation.Config
  * The storage location's name dialog is never locked for an empty name: „Add“ stays tappable, marks the field,
  * puts the focus there with its error in the semantics, and creates nothing.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  onConfirm without checks.submit() → red “nothing is created” (an empty name sent)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  confirmEnabled = name.isNotBlank() back in LocationNameDialog → red “Add stays tappable”
- *   B  onConfirm without checks.submit() → red “nothing is created” (an empty name sent)
  *   C  the field without checked() → red “the focus goes into the empty name”
  */
 @RunWith(RobolectricTestRunner::class)

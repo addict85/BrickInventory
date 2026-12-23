@@ -22,10 +22,12 @@ import org.junit.Test
  * server costs one call to /minifigs/changes, and only the changed and removed rows are written. The server names a
  * removed group by its key (number trimmed, lower case), the stored row by its number as shown.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  Slots.FIGURES keyed by figNumber again → red "a removed group leaves the list" (" SW0003 " stays)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  refreshMinifigs() back on refreshTagged → red "one change costs one request" (the whole list again)
  *   B  wholeFigureList() without changes = "1" → red "the first refresh holds a cursor"
- *   C  Slots.FIGURES keyed by figNumber again → red "a removed group leaves the list" (" SW0003 " stays)
  *   D  figuresChangedSince() without source = "set" → red "one change costs one request" (request without source)
  */
 class FiguresChangesTest {

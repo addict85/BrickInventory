@@ -1,0 +1,18 @@
+Button | action: Seite öffnen | Abmelden
+heading | Preise und Gutscheine
+Button | action: Seite öffnen | Preisalarme
+Button | action: Seite öffnen | Gutscheine
+Button | action: Seite öffnen | Preisvergleich
+heading | Bestand und Werkzeuge
+Button | action: Seite öffnen | Papierkorb
+Button | action: Seite öffnen | Lagerorte
+Button | action: Seite öffnen | Import und Export
+Button | action: Seite öffnen | Bauliste
+heading | Konto
+Button | action: Seite öffnen | Konto & Einstellungen
+Button | action: Seite öffnen | Haushalt
+Button | action: Seite öffnen | Mit mir geteilt
+Button | action: Seite öffnen | Freigaben
+heading | Verwaltung
+Button | action: Seite öffnen | Server-Verwaltung · Öffnet die Web-App im Browser
+Button | action: Seite öffnen | Hintergrundarbeiten

@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppPinMode
@@ -61,16 +63,20 @@ internal fun pinMessage(outcome: PinOutcome?): String? = when (outcome) {
     PinOutcome.Invalid -> stringResource(R.string.app_pin_invalid)
 }
 
-/** Digits only, never in the Bundle: remember, not rememberSaveable. */
+/** Digits only, at most [PIN_MAX]: a pasted or typed mix keeps its digits instead of being rejected whole. */
+private val digitsOnly = InputTransformation {
+    val digits = asCharSequence().filter(Char::isDigit).take(PIN_MAX)
+    if (digits.length != length) replace(0, length, digits)
+}
+
+/** A secure field: no copy, obfuscated in semantics and the IME. Its state lives in remember, never in the Bundle. */
 @Composable
-private fun PinField(value: String, onValue: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { typed -> onValue(typed.filter(Char::isDigit).take(PIN_MAX)) },
+private fun PinField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
+    OutlinedSecureTextField(
+        state = state,
         label = { Text(label) },
-        singleLine = true,
+        inputTransformation = digitsOnly,
         shape = Shapes.field,
-        visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         modifier = modifier.fillMaxWidth(),
     )
@@ -82,7 +88,7 @@ public fun AppPinLockScreen(mode: AppPinMode) {
     OverlayGuard()
     PrivacyShield(coverage = false)
     val scope = rememberCoroutineScope()
-    var pin by remember { mutableStateOf("") }
+    val pin = remember { TextFieldState() }
     var outcome by remember { mutableStateOf<PinOutcome?>(null) }
     var busy by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -97,18 +103,18 @@ public fun AppPinLockScreen(mode: AppPinMode) {
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() },
                 )
-                PinField(pin, { pin = it }, stringResource(R.string.app_pin_title))
+                PinField(pin, stringResource(R.string.app_pin_title))
                 pinMessage(outcome)?.let { ErrorMessage(it) }
                 Button(
                     onClick = {
                         busy = true
                         scope.launch {
-                            outcome = mode.unlock(pin)
-                            pin = ""
+                            outcome = mode.unlock(pin.text.toString())
+                            pin.clearText()
                             busy = false
                         }
                     },
-                    enabled = pin.isNotEmpty() && !busy,
+                    enabled = pin.text.isNotEmpty() && !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.app_pin_unlock)) }
             }
@@ -133,8 +139,8 @@ public fun AppPinChoice(mode: AppPinMode) {
 @Composable
 private fun AppPinDialog(mode: AppPinMode, turningOn: Boolean, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var first by remember { mutableStateOf("") }
-    var second by remember { mutableStateOf("") }
+    val first = remember { TextFieldState() }
+    val second = remember { TextFieldState() }
     var outcome by remember { mutableStateOf<PinOutcome?>(null) }
     var failed by remember { mutableStateOf(false) }
     val title = stringResource(if (turningOn) R.string.app_pin_set else R.string.app_pin_remove)
@@ -148,10 +154,10 @@ private fun AppPinDialog(mode: AppPinMode, turningOn: Boolean, onClose: () -> Un
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 if (turningOn) {
                     Text(stringResource(R.string.app_pin_hint), style = MaterialTheme.typography.bodySmall)
-                    PinField(first, { first = it }, stringResource(R.string.app_pin_new))
-                    PinField(second, { second = it }, stringResource(R.string.app_pin_repeat))
+                    PinField(first, stringResource(R.string.app_pin_new))
+                    PinField(second, stringResource(R.string.app_pin_repeat))
                 } else {
-                    PinField(first, { first = it }, stringResource(R.string.app_pin_current))
+                    PinField(first, stringResource(R.string.app_pin_current))
                 }
                 pinMessage(outcome)?.let { ErrorMessage(it) }
                 if (failed) ErrorMessage(stringResource(R.string.app_pin_failed))
@@ -163,18 +169,22 @@ private fun AppPinDialog(mode: AppPinMode, turningOn: Boolean, onClose: () -> Un
                     scope.launch {
                         failed = false
                         val result = try {
-                            if (turningOn) mode.turnOn(first, second) else mode.turnOff(first)
+                            if (turningOn) {
+                                mode.turnOn(first.text.toString(), second.text.toString())
+                            } else {
+                                mode.turnOff(first.text.toString())
+                            }
                         } catch (_: IOException) {
                             failed = true
                             null
                         }
-                        first = ""
-                        second = ""
+                        first.clearText()
+                        second.clearText()
                         outcome = result
                         if (result == PinOutcome.Ok || result == PinOutcome.Exhausted) onClose()
                     }
                 },
-                enabled = first.isNotEmpty(),
+                enabled = first.text.isNotEmpty(),
             ) { Text(title) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) } },

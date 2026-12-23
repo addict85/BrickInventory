@@ -21,12 +21,14 @@ import org.junit.Test
  * The parts list of 20,000 rows catches up with one request per refresh once it holds a cursor: a change at the
  * server costs one call to /parts/changes, and only the changed and removed rows are written.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  Slots.PARTS keyed with isSpare again → red "a removed group leaves the list" (the row stays)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  refreshParts() back on refreshTagged (pages of 500) → red "one change costs one request" (40 page requests)
  *   B  wholePartsList() without changes=1 (no cursor held) → red "the first refresh fetches the pages and holds a
  *      cursor" (no cursor) and "one change costs one request" (pages again)
  *   C  OfflineStore.adoptChanges() through adopt() with the whole list → red "only the changed rows are written"
- *   D  Slots.PARTS keyed with isSpare again → red "a removed group leaves the list" (the row stays)
  *   E  refreshByChanges() ignoring reset → red "a reset fetches the list whole again"
  */
 class PartsChangesTest {
@@ -37,12 +39,13 @@ class PartsChangesTest {
     private var replaces = 0
     private val stock = object : LocalInventory by inner {
         override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) {
-            upserts++
+            if (kind == StockKind.PARTS) upserts++
             inner.upsertOne(area, kind, key, row, replaces, state)
         }
 
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {
-            replaces++
+            // The manual parts list (its own slot, a few rows) is fetched whole beside it on every refresh.
+            if (kind == StockKind.PARTS) replaces++
             inner.replace(area, kind, rows, state)
         }
     }

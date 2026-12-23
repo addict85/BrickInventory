@@ -106,7 +106,7 @@ fun BrickInventoryRoute(
     if (!loginKnown) return
     // A refused session leads to a new sign-in, a wrong address to the settings with „Server wechseln“.
     val wayOut: (ErrorAction) -> Unit = remember(navController, vm) {
-        { action ->
+        fun(action: ErrorAction) {
             when (action) {
                 ErrorAction.RETRY -> Unit
                 ErrorAction.LOGIN -> vm.logout()

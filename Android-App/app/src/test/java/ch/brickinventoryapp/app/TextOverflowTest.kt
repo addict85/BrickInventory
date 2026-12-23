@@ -48,6 +48,9 @@ import java.util.Locale
  *   B  isPseudoLocalesEnabled removed from the debug build → red “en-XA is not pseudo-localized”
  *   C  a fixed width(120.dp) on the gallery's sum label → red “gallery … cut” at en-XA
  *   D  the ar qualifier dropped from the rtl variant → red “layout runs right to left”
+ *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   E  SectionTitle limited to one line without ellipsis → red “more (font200-large-display): cut text”
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -113,6 +116,14 @@ class TextOverflowTest(private val variant: Variant) {
         return outcome.firstOrNull()
     }
 
+    /**
+     * Lines cut off (more than maxLines, or too low) or drawn wider than the text got. Not didOverflowWidth: the
+     * paragraph is laid out across the whole width it may take, so a short label in a narrower node counted as cut.
+     */
+    private fun overflows(t: TextLayoutResult): Boolean =
+        t.didOverflowHeight ||
+            (0 until t.lineCount).any { t.getLineRight(it) - t.getLineLeft(it) > t.size.width + 1 }
+
     private fun inHorizontalScroller(node: SemanticsNode): Boolean {
         var n: SemanticsNode? = node.parent
         while (n != null) {
@@ -134,7 +145,7 @@ class TextOverflowTest(private val variant: Variant) {
                 val sideways = !inHorizontalScroller(node) && bounds.width > 0 &&
                     (bounds.width < node.size.width - 1 || bounds.left < root.left - 1 || bounds.right > root.right + 1)
                 when {
-                    t.hasVisualOverflow && !ellipsis -> "„${text.take(30)}“ overflows"
+                    overflows(t) && !ellipsis -> "„${text.take(30)}“ overflows"
                     sideways -> "„${text.take(30)}“ clipped by the window"
                     else -> null
                 }

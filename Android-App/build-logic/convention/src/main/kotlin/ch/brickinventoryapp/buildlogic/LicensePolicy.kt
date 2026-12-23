@@ -24,15 +24,23 @@ internal val FREE_LICENSES: Set<String> = setOf(
     "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "GPL-3.0-or-later", "AGPL-3.0-or-later",
 )
 
-/** Google's non-free terms: allowed only in `play`, and only for Google Play services and ML Kit. */
+/** Google's non-free terms: allowed only in `play`, and only for Play services, ML Kit and Sign in with Google. */
 private val PLAY_ONLY = setOf("LicenseRef-Android-SDK", "LicenseRef-MLKit-Terms")
-private val PLAY_GROUPS = listOf("com.google.android.gms", "com.google.mlkit", "com.google.android.datatransport", "com.google.android.odml")
+private val PLAY_GROUPS = listOf(
+    "com.google.android.gms", "com.google.mlkit", "com.google.android.datatransport", "com.google.android.odml",
+    "com.google.android.libraries.identity.googleid",
+)
 
 /**
  * Modules whose POM names no license or a wrong one, checked by reading the project's LICENSE file at that
  * version; the key includes the version, so an update is read again.
  */
-private val OVERRIDES: Map<String, String> = emptyMap()
+private val OVERRIDES: Map<String, String> = mapOf(
+    // The POM carries only the Apache header in a comment; the project's LICENSE is Apache 2.0.
+    "com.google.zxing:core:3.6.0" to "Apache-2.0",
+    // The POM links zetetic.net/sqlcipher/license: the Community Edition's three-clause BSD text.
+    "net.zetetic:sqlcipher-android:4.22.0" to "BSD-3-Clause",
+)
 
 /** Maps the free-text names and addresses in POM files to SPDX ids; null when nothing fits. */
 internal fun spdxOf(name: String, url: String?): String? {
@@ -74,9 +82,15 @@ internal fun licenseProblems(module: ShippedModule, distribution: Distribution):
     return if (ok) emptyList() else listOf("$coordinates: ${ids.joinToString(" OR ")} may not ship in ${distribution.id}")
 }
 
+/** What the screen names for [module]: an override replaces what the POM says, keeping the POM's address. */
+private fun shownLicenses(module: ShippedModule): List<PomLicense> =
+    OVERRIDES["${module.group}:${module.artifact}:${module.version}"]
+        ?.let { listOf(PomLicense(it, module.licenses.firstOrNull()?.url)) }
+        ?: module.licenses
+
 /** The report the app's “Open-Source-Lizenzen” screen reads; plain JSON without a library. */
 internal fun licenseJson(modules: List<ShippedModule>): String = modules.joinToString(",\n", "[\n", "\n]\n") { m ->
-    val licenses = m.licenses.joinToString(",") { l ->
+    val licenses = shownLicenses(m).joinToString(",") { l ->
         """{"id":${quoted(l.spdx ?: "")},"name":${quoted(l.name)},"url":${quoted(l.url ?: "")}}"""
     }
     """{"name":${quoted(m.name)},"module":${quoted("${m.group}:${m.artifact}")},"version":${quoted(m.version)},""" +

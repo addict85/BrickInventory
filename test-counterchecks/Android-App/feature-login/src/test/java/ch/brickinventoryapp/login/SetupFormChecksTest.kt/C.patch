@@ -1,0 +1,17 @@
+Counter-check C of Android-App/feature-login/src/test/java/ch/brickinventoryapp/login/SetupFormChecksTest.kt
+Breaks: save() skips checks.submit()
+Red: Weiter stays tappable, the focus goes into the address and nothing is asked
+
+diff --git a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt
+index 33f295ec..e77eadb3 100644
+--- a/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt
++++ b/Android-App/feature-login/src/main/java/ch/brickinventoryapp/login/ui/screens/SetupScreen.kt
+@@ -80,7 +80,7 @@ public fun SetupScreen(
+ 
+     // Reads the state, not [error]: the keyboard's Done may hold a closure from before the last keystroke.
+     fun save() {
+-        val complete = checks.submit()
++        val complete = true
+         if (!complete || url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
+         keyboard?.hide()
+         onSave(addresses.normalize(url))

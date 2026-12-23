@@ -35,9 +35,11 @@ import java.util.Locale
  *
  * Besides the snapshot: no two neighbouring stops say the same (a double stop reads as a stutter).
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  heading() removed from SectionCard titles → red snapshot diff (“heading” gone) on finances and set-detail
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  the set detail's hero image moved after the details (SetDetailColumns) → red “set-detail” (snapshot diff)
- *   B  heading() removed from SectionCard titles → red snapshot diff (“heading” gone) on finances and set-detail
  *   C  the sort uses only the tree order, not top/left → red on every page with side-by-side tiles
  */
 @RunWith(RobolectricTestRunner::class)
@@ -80,7 +82,7 @@ class TalkBackOrderTest {
         val reference = File("src/test/talkback/$name.txt")
         val actual = stops.joinToString("\n", postfix = "\n")
         if (!reference.isFile) {
-            reference.parentFile.mkdirs()
+            reference.parentFile?.mkdirs()
             reference.writeText(actual)
             throw AssertionError("$name: reference recorded in ${reference.path}; review it and run again")
         }

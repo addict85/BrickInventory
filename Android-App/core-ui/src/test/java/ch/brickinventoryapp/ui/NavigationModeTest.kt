@@ -12,8 +12,10 @@ import org.junit.Test
  *   B  threshold set to 840 → red: the same check and „ein kleines Tablet“
  *   C  LARGE_WIDTH_DP at 600 → red „two columns only from 840 dp“
  *   D  `>` instead of `>=` in listAndDetail() → red „Liste und Detail nebeneinander ab 840 dp“
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   E  the height check dropped from navigationMode() → red “a phone held sideways …”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   F  the height check without `!` → red “a phone in portrait …” and “a small tablet …”
  */
 class NavigationModeTest {

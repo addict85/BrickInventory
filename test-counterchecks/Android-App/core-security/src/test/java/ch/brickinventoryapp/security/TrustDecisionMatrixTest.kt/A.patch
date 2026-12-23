@@ -1,22 +1,17 @@
 Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustDecisionMatrixTest.kt
-Breaks: decideTrust() compares the code's leaf only after a fitting own pin
+Breaks: decideTrust() compares the code's leaf only when no pin is held
 Red: a code's leaf beats a fitting pin
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-index 126cec9c..aa782f2b 100644
+index f45366e6..55069b8f 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-@@ -82,11 +82,11 @@ internal interface TrustFacts {
+@@ -86,7 +86,7 @@ internal interface TrustFacts {
   * platform enforces there, unproven on this path) plus the leaf pin. Everything else asks.
   */
  internal fun decideTrust(f: TrustFacts): TrustDecision {
-+    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
-+    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
-     if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
-         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf)
+-    if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
++    if (f.codeLeaf != null && f.pin == null && f.leaf != f.codeLeaf) {
+         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
      }
--    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
--    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
-     val chain = f.chain()
-     if (!carries(f, chain, pin)) {
-         val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
+     val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
