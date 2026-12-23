@@ -31,11 +31,12 @@ internal fun composablesOf(report: String): List<ReportedComposable> {
         unstable.clear()
     }
     for (line in report.lines()) {
-        val at = line.indexOf(" fun ")
+        // A composable that is neither restartable nor skippable (a remember helper) starts with `fun` itself.
+        val at = if (line.startsWith("fun ")) 0 else line.indexOf(" fun ").let { if (it >= 0) it + 1 else -1 }
         when {
             !line.startsWith(" ") && at >= 0 -> {
                 close()
-                header = line.substring(0, at) to line.substring(at + " fun ".length).substringBefore('(').trim()
+                header = line.substring(0, at).trim() to line.substring(at + "fun ".length).substringBefore('(').trim()
                 if (line.trimEnd().endsWith(")")) close()
             }
             line.startsWith("  unstable ") -> unstable += line.removePrefix("  unstable ").substringBefore(':').trim()
