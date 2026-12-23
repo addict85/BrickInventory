@@ -1,0 +1,19 @@
+Counter-check B of Web-App/test/parts/parts-position-jump-browser.test.js
+Breaks: cappedRows() returns the band unchanged (no MAX_DRAWN)
+Red: at most 300 entries on a tall screen
+
+diff --git a/Web-App/public/js/components/window-band.js b/Web-App/public/js/components/window-band.js
+index bcf8e022..15c47239 100644
+--- a/Web-App/public/js/components/window-band.js
++++ b/Web-App/public/js/components/window-band.js
+@@ -10,10 +10,6 @@
+  */
+ export function cappedRows(rowStart, u0, u1, middle, max) {
+   const start = (/** @type {number} */ u) => rowStart[u] ?? 0;
+-  while (start(u1) - start(u0) > max && u1 - u0 > 1) {
+-    if (middle - u0 > u1 - 1 - middle) u0++;
+-    else u1--;
+-  }
+   return { u0, u1 };
+ }
+ 

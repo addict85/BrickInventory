@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/parts/parts-position-jump-browser.test.js
+Breaks: partsState.cursor not taken from next_cursor
+Red: the jump loads the colour's page
+
+diff --git a/Web-App/public/js/views/parts/parts.js b/Web-App/public/js/views/parts/parts.js
+index 4ab0abeb..e8355798 100644
+--- a/Web-App/public/js/views/parts/parts.js
++++ b/Web-App/public/js/views/parts/parts.js
+@@ -185,7 +185,7 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
+   const parts = d.parts || [];
+   partsState.total = d.total ?? partsState.total;
+   partsState.page = page;
+-  if (!isGuest()) partsState.cursor = d.next_cursor ?? null;
++  if (!isGuest()) partsState.cursor = null;
+ 
+   if (isFirst && !parts.length) {
+     partsEmpty.sets = true;

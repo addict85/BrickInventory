@@ -4,12 +4,13 @@
  * (windowed-rows.js MAX_DRAWN), jumps to a colour group of the page not loaded yet (parts-jump.js) and keeps
  * the reader's place after a detail and «back» as after a visit to another tab.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured, patches under test-counterchecks/):
  *   A  `onRange: partsInView` dropped from the windowRows() spec → red: “the position names the range …”
  *   B  cappedRows() returns the band unchanged (no MAX_DRAWN) → red: “at most 300 entries on a tall screen”
  *   C  jumpTo() without the loop over list.more() → red: “the jump loads the colour's page …” (toast
  *      “Keine Teile …” instead of the group)
- *   D  openParts() always calls loadBothLists() → red: “after another tab” (the list starts at its top)
+ *   D  openParts() always calls loadBothLists() → red: “back from a detail and from another tab …” (the
+ *      list loaded again)
  *   E  partsState.cursor not taken from next_cursor → red: “the jump …” (the second page never asked)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -88,6 +89,19 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     assert.ok(m && Number(String(m[1]).replace(/\D/g, '')) > 1, `further down: ${lower}`);
   });
 
+  // Before the tall screen: that one reaches the end of the first page and loads the second.
+  await t.test("the jump loads the colour's page and shows its group", async () => {
+    await until(`[...document.querySelectorAll('#parts-jump option')].length > 2`, 'the colours of the jump');
+    await b.evaluate(`(() => { const s = document.getElementById('parts-jump'); s.value = ${JSON.stringify(LATE)};
+      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await until(
+      `(() => { const h = [...document.querySelectorAll('#parts-main .group-hd')].find(h =>
+        h.querySelector('.group-title').textContent.trim() === ${JSON.stringify(LATE)});
+        if (!h) return false; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`,
+      'the group of the late colour in view',
+    );
+  });
+
   await t.test('at most 300 entries on a tall screen', async () => {
     await b.evaluate(
       `document.querySelector('[data-click="chooseView"][data-arg="parts-view"][data-arg2="table"]').click(); true`,
@@ -108,18 +122,6 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await settle();
   });
 
-  await t.test("the jump loads the colour's page and shows its group", async () => {
-    await until(`[...document.querySelectorAll('#parts-jump option')].length > 2`, 'the colours of the jump');
-    await b.evaluate(`(() => { const s = document.getElementById('parts-jump'); s.value = ${JSON.stringify(LATE)};
-      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-    await until(
-      `(() => { const h = [...document.querySelectorAll('#parts-main .group-hd')].find(h =>
-        h.querySelector('.group-title').textContent.trim() === ${JSON.stringify(LATE)});
-        if (!h) return false; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`,
-      'the group of the late colour in view',
-    );
-  });
-
   await t.test('back from a detail and from another tab, the place stays', async () => {
     await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight / 3); true`);
     await settle();
@@ -131,6 +133,8 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await until(`!document.getElementById('setitem-modal')?.classList.contains('open')`, 'the detail closed');
     await settle();
     assert.equal(await settled(FIRST_IN_VIEW), before, 'after the detail');
+    const fetched = `performance.getEntriesByType('resource').filter(e => e.name.includes('/v2/parts?')).length`;
+    const pagesBefore = await b.evaluate(fetched);
     await b.evaluate(`location.hash = '#/sammlung'; true`);
     await until(`document.getElementById('tab-gallery')?.classList.contains('active')`, 'the collection');
     await settle();
@@ -138,5 +142,7 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await until(`document.getElementById('tab-parts')?.classList.contains('active')`, 'the parts again');
     await settle();
     assert.equal(await settled(FIRST_IN_VIEW), before, 'after another tab');
+    // Nothing changed meanwhile: the list stays as it was instead of loading again from its top.
+    assert.equal(await b.evaluate(fetched), pagesBefore, 'after another tab the list loaded again');
   });
 });
