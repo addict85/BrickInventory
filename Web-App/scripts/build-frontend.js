@@ -57,7 +57,8 @@ function syncStatic(target = WEB) {
     copied++;
   }
   const known = new Set(sources);
-  for (const rel of filesUnder(target)) if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel), { force: true });
+  for (const rel of filesUnder(target))
+    if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel), { force: true });
   return copied;
 }
 
