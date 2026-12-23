@@ -17,6 +17,11 @@
  *      “the day change …” (190 instead of 100)
  *   F  (01.12.2026) readSets() without the tile spread, or purchase_total from MAX() instead
  *      of the weighted average → red: “the same set in two accounts becomes ONE row”
+ * Counter-checks (measured 23.12.2026, patches under test-counterchecks/):
+ *   H  sys_household_invite_redeem() (0224) without `used_at IS NULL` → red: “two joins at once with one
+ *      code” (both win; the lookup before the lock lets both through)
+ *   I  redeemInvitation() claiming the code in its own statement before the transaction → red: “linking
+ *      needs both sides …” (the code refused for currency_mismatch stays used)
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL,
  * default postgres://tester:test@localhost/cattest. Without DB: skip.
@@ -328,6 +333,28 @@ test('household against a real database', async t => {
     // The refusal did not use up the code.
     await household.redeemInvitation(U.stranger, inv.code);
     await household.unlinkAccounts(U.stranger);
+  });
+
+  await t.test('two joins at once with one code: exactly one wins', async () => {
+    const inv = await household.createInvitation(U.kindB);
+    const results = await Promise.allSettled([
+      household.redeemInvitation(U.stranger, inv.code),
+      household.redeemInvitation(U.grandchild, inv.code),
+    ]);
+    const won = results.filter(r => r.status === 'fulfilled');
+    const lost = results.filter(r => r.status === 'rejected');
+    assert.equal(won.length, 1, JSON.stringify(results));
+    assert.equal(/** @type {PromiseRejectedResult} */ (lost[0]).reason.code, 'invite_code_expired');
+    const links = await db.get('SELECT COUNT(*)::int AS n FROM account_links WHERE main_user_id = $1', [U.kindB]);
+    assert.equal(links.n, 1, 'one code linked more than one account');
+    assert.equal((await household.householdStatus(U.kindB)).open_invites, 0);
+
+    // The owner's next code works for the account that lost.
+    const loser = results[0].status === 'rejected' ? U.stranger : U.grandchild;
+    const next = await household.createInvitation(U.kindB);
+    assert.equal((await household.redeemInvitation(loser, next.code)).linked_to.id, U.kindB);
+    await household.unlinkAccounts(U.kindB, U.stranger);
+    await household.unlinkAccounts(U.kindB, U.grandchild);
   });
 
   await t.test('the hint of a separated chain names the account in between', async () => {

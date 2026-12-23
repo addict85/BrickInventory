@@ -95,7 +95,7 @@ export const FR: Record<keyof typeof DE, string> = {
   no_account_access: 'Pas d’accès à ce compte',
   invite_code_invalid: 'Code d’invitation invalide.',
   too_many_invites: 'Il y a déjà {n} invitations ouvertes. Fais-en utiliser une ou attends jusqu’à 24 heures.',
-  invite_code_expired: 'Code d’invitation invalide ou expiré.',
+  invite_code_expired: 'Code d’invitation invalide, expiré ou déjà utilisé. Demande un nouveau code.',
   account_with_itself: 'Un compte ne peut pas être lié à lui-même.',
   account_already_linked: 'Ce compte est déjà lié au compte qui invite.',
   link_creates_cycle:

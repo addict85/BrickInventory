@@ -1409,6 +1409,7 @@
     <string name="alerts_create">Alarm anlegen</string>
     <string name="household_invite_share">Teilen</string>
     <string name="household_invite_valid_until">Gültig bis %1$s</string>
+    <string name="household_invite_single_use">Der Code verbindet genau ein Konto und ist danach verbraucht. Für ein weiteres Konto einen neuen Code erzeugen.</string>
     <string name="household_redeem_lock_reason">Code eingeben, dann Einladung annehmen.</string>
     <string name="parts_quantity_hint">Anzahl gleicher Teile</string>
     <string name="minifigs_quantity_hint">Anzahl gleicher Minifiguren</string>

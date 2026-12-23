@@ -34,5 +34,5 @@ device tests run in `android.yml` (jobs `device-tests` on API 34, `device-matrix
 | PLATFORM-3 | Visible password | Password | Protection while visible | `feature-login/src/test/java/ch/brickinventoryapp/login/LoginProtectionTest.kt` |
 
 Deliberately open: the household invitation code can still be handed to other apps via “Share”, because it has
-to reach another person's device; a captured code alone connects nobody, because it expires, the
-accepting person sees who is inviting, and confirms with their own step-up (`SettingsHousehold.kt`, `InviteHandOver`).
+to reach another person's device; a captured code alone connects nobody, because it expires, the first
+join uses it up, the accepting person sees who is inviting, and confirms with their own step-up (`SettingsHousehold.kt`, `InviteHandOver`).

@@ -1,5 +1,4 @@
 // Here alone: whose data a request sees.
-import { logAndContinue } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { Cache } from '../infra/cache';
 import { processEvent } from '../infra/event';
@@ -7,7 +6,7 @@ import { lockHouseholdCurrency } from '../../db/txLock';
 import type { HouseholdContext } from './context';
 import * as repo from './repository/household';
 import type { AcquisitionKind } from './repository/household';
-import { failDomain, type ErrorCode } from '../infra/errorTexts';
+import { failDomain } from '../infra/errorTexts';
 import { inSystemContext, checkRequester } from '../infra/accountContext';
 import {
   HOUSEHOLD_CHANNEL,
@@ -147,52 +146,45 @@ export async function checkInvitation(k: HouseholdContext, uid: number, code: st
   return { inviter: { id: mainId, username: (await k.repository.inviterName(mainId)) || String(mainId) } };
 }
 
-// Invalidated atomically, free again on failure.
+// One transaction claims the code and writes the link: a refusal rolls the claim back, and a second
+// join with the same code finds it used. Used, expired and unknown codes answer alike.
 export async function redeemInvitation(k: HouseholdContext, uid: number, code: string) {
   const subId = parseInt(String(uid), 10);
   if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
   const th = invitationHash(code);
 
-  // A read error is not an expired code: it propagates.
-  const mainId = await k.repository.receiptsInvitation(th, subId);
-  if (mainId === null) failDomain('conflict', 'invite_code_expired');
-
-  /** A refusal frees the code again. */
-  const refusal = async (code: ErrorCode, vars?: Record<string, string>): Promise<never> => {
-    await k.repository.giveInvitationFree(th).catch(logAndContinue('household:release'));
-    return failDomain('conflict', code, vars);
-  };
-
-  if (mainId === subId) await refusal('account_with_itself');
-
+  const inviter = await k.repository.inviterToCode(th);
+  if (inviter === null) failDomain('conflict', 'invite_code_expired');
+  if (inviter === subId) failDomain('conflict', 'account_with_itself');
   // Fresh: a five-minute-old state could let through a cycle that
   // a concurrent redemption has only just made possible.
   const [alreadyThere, reverse] = await Promise.all([
-    k.repository.isLinked(mainId, subId),
-    k.repository.isLinked(subId, mainId),
+    k.repository.isLinked(inviter, subId),
+    k.repository.isLinked(subId, inviter),
   ]);
-  if (alreadyThere) await refusal('account_already_linked');
+  if (alreadyThere) failDomain('conflict', 'account_already_linked');
   // Linked mutually there would be no sub-account any more, only two main accounts
   // that may write for each other.
-  if (reverse) await refusal('link_creates_cycle');
+  if (reverse) failDomain('conflict', 'link_creates_cycle');
 
-  // Two currencies would yield a sum whose error cannot be seen. Under
-  // the same lock as a currency change, so that nothing slips in between. In
-  // the system frame, because the main account is not (yet) in the redeemer's scope.
-  const unequal = await inSystemContext('household join', () =>
+  // Two currencies would yield a sum whose error cannot be seen. Under the same lock as a currency
+  // change, so that nothing slips in between. In the system frame, because the main account is not
+  // (yet) in the redeemer's scope.
+  const mainId = await inSystemContext('household join', () =>
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
+      const main = await t.repository.receiptsInvitation(th, subId);
+      if (main !== inviter) return failDomain('conflict', 'invite_code_expired');
       const [curMain, curSub] = await Promise.all([
-        t.settings.foreignUserValue(mainId, 'currency'),
+        t.settings.foreignUserValue(main, 'currency'),
         t.settings.foreignUserValue(subId, 'currency'),
       ]);
-      const [main, sub] = [curMain ?? DEFAULT_CURRENCY, curSub ?? DEFAULT_CURRENCY];
-      if (main !== sub) return { main, sub };
-      if (!(await t.repository.link(th, mainId, subId))) failDomain('conflict', 'invite_code_expired');
-      return null;
+      const [cm, cs] = [curMain ?? DEFAULT_CURRENCY, curSub ?? DEFAULT_CURRENCY];
+      if (cm !== cs) failDomain('conflict', 'currency_mismatch', { main: cm, sub: cs });
+      if (!(await t.repository.link(th, main, subId))) failDomain('conflict', 'invite_code_expired');
+      return main;
     }),
   );
-  if (unequal) await refusal('currency_mismatch', unequal);
   reportHouseholdChange(k);
   // The link already exists; if only the name is missing, the response carries the ID and says so.
   const ab = new Degradations();

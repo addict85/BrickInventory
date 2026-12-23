@@ -821,6 +821,10 @@ betreibt, setzt beides ebenso.
   — `security-across-cut-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
   `household-join-db`.
+- Ein Haushaltscode verbindet genau ein Konto: Einlösen, Währungsprüfung und Verknüpfung laufen in einer
+  Transaktion unter der Haushaltssperre; von zwei gleichzeitigen Beitritten gewinnt einer, eine Ablehnung
+  lässt den Code gültig, und ein verbrauchter Code antwortet wie ein unbekannter — `household-db`,
+  `household-join-db`.
 - Jede angemeldete Anfrage zählt in ein Budget je Konto: 1200<!-- = BUDGET --> Einheiten je
   5 Minuten, ein Leseaufruf 1, ein Abruf bei einem Dienst ohne Tageskontingent 5, ein
   Auftragsstart (PDF, Import, Export) 25 und zusätzlich höchstens 20<!-- = JOB_BUDGET -->

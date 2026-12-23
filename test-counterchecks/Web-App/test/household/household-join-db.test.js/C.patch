@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/household/household-join-db.test.js
+Breaks: sys_household_inviter() (0224) without `used_at IS NULL`: a used code still names its inviter
+Red: a used code answers like an unknown one
+
+diff --git a/Web-App/db/migrations/0224-household-and-setting-functions.sql b/Web-App/db/migrations/0224-household-and-setting-functions.sql
+index 71d7d7de..e2aedf59 100644
+--- a/Web-App/db/migrations/0224-household-and-setting-functions.sql
++++ b/Web-App/db/migrations/0224-household-and-setting-functions.sql
+@@ -67,7 +67,7 @@ CREATE FUNCTION sys_household_inviter(p_hash text) RETURNS integer
+   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+   AS $$
+   SELECT i.main_user_id FROM public.account_link_invites i
+-   WHERE i.token_hash = p_hash AND i.used_at IS NULL AND i.expires_at > now()
++   WHERE i.token_hash = p_hash AND i.expires_at > now()
+ $$;
+ 
+ -- Claims a valid invitation for `p_sub`; returns the inviting account.

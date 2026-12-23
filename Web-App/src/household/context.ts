@@ -29,7 +29,6 @@ export const access = (db: Database, l: HouseholdReadContract) => ({
     createInvitation: bound(db)(repository.insertInvitation),
     receiptsInvitation: asSystem(db, FOREIGN_INVITATION, repository.receiptsInvitation),
     inviterToCode: asSystem(db, FOREIGN_INVITATION, repository.inviterToCode),
-    giveInvitationFree: asSystem(db, FOREIGN_INVITATION, repository.giveInvitationFree),
     link: asSystem(db, 'Joining: the main account is not yet in the redeemer’s scope', repository.link),
     separate: bound(db)(repository.separate),
     resolveSubAccountAndInvitations: asSystem(

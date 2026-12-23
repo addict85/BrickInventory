@@ -91,7 +91,7 @@ export const DE = {
   no_account_access: 'Kein Zugriff auf dieses Konto',
   invite_code_invalid: 'Ungültiger Einladungscode.',
   too_many_invites: 'Es sind schon {n} Einladungen offen. Eine davon einlösen lassen oder bis zu 24 Stunden warten.',
-  invite_code_expired: 'Ungültiger oder abgelaufener Einladungscode.',
+  invite_code_expired: 'Ungültiger, abgelaufener oder schon verwendeter Einladungscode. Bitte um einen neuen Code.',
   account_with_itself: 'Ein Konto kann sich nicht mit sich selbst verknüpfen.',
   account_already_linked: 'Dieses Konto ist mit dem einladenden Konto bereits verknüpft.',
   link_creates_cycle:

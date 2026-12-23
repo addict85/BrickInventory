@@ -1461,6 +1461,7 @@
     <string name="alerts_create">Crea avviso</string>
     <string name="household_invite_share">Condividi</string>
     <string name="household_invite_valid_until">Valido fino al %1$s</string>
+    <string name="household_invite_single_use">Il codice collega un solo account e poi non vale più. Per un altro account crea un nuovo codice.</string>
     <string name="household_redeem_lock_reason">Inserisci il codice, poi accetta l’invito.</string>
     <string name="parts_quantity_hint">Numero di pezzi identici</string>
     <string name="minifigs_quantity_hint">Numero di minifigure identiche</string>

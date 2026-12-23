@@ -1086,6 +1086,8 @@ window.I18N_EN = {
   'household.invite_created': 'Invitation code created — valid for 24 hours.',
   'household.invite_copied': 'Code copied.',
   'household.invite_copy_manual': 'Code selected — please copy it manually.',
+  'household.invite_single_use':
+    'The code links exactly one account and is used up afterwards. Create a new code for another account.',
   'household.redeem_title': 'Accept an invitation',
   'household.redeem_hint':
     'Enter the code from the main account. The main account will then see and edit your collection; you can remove the link at any time.',
