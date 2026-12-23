@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/ChoicesAtLargeFontTest.kt
+Breaks: SegmentChoice ignores the font scale and stays a row
+Red: at large font the segments stack
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+index d455d5c6..36ea6bec 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+@@ -80,7 +80,7 @@ public fun <T> SegmentChoice(
+     /** Off, when the choice currently has no effect; the caller says why next to it. */
+     enabled: Boolean = true,
+ ) {
+-    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE_MIN) {
++    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE_MIN && options.isEmpty()) {
+         SegmentColumn(options, chosen, onChoice, modifier, enabled)
+         return
+     }

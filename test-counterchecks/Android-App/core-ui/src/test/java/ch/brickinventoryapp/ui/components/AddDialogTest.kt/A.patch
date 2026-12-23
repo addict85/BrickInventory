@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/AddDialogTest.kt
+Breaks: AddDialog closes without asking when changed
+Red: a filled-in form asks before it discards
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
+index 45b4f70f..663cf830 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
+@@ -108,7 +108,7 @@ public fun AddDialog(
+ ) {
+     var discardAsk by rememberSaveable { mutableStateOf(false) }
+     // Back, tapping outside, Cancel and the X all end up here: whichever way out, typed input is not lost silently.
+-    val close: () -> Unit = { if (changed) { discardAsk = true } else { onCancel() } }
++    val close: () -> Unit = { onCancel() }
+     if (discardAsk) {
+         Prompt(
+             title = stringResource(R.string.record_discard_title),

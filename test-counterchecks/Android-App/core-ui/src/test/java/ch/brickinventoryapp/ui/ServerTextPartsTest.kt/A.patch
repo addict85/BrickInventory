@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/ServerTextPartsTest.kt
+Breaks: partText() lacks the branch for cloudflare_wait
+Red: every code the server sends becomes a sentence
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+index f8a3d1fb..64d49a70 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+@@ -67,7 +67,6 @@ public fun partText(res: Resources, p: TextPartView): String {
+         "image_without_number" -> res.getString(R.string.mgmt_part_image_without_number, s("n"))
+         "image_set_aside" -> res.getString(R.string.mgmt_part_image_set_aside, s("n"))
+         "image_without_entry" -> res.getString(R.string.mgmt_part_image_without_entry, s("n"))
+-        "cloudflare_wait" -> res.getString(R.string.mgmt_part_cloudflare_wait, s("min"), s("attempt"))
+         "cloudflare_tomorrow" -> res.getString(R.string.mgmt_part_cloudflare_tomorrow)
+         "csv_colors" -> res.getString(R.string.startup_step_csv_colors)
+         "csv_part_categories" -> res.getString(R.string.startup_step_csv_part_categories)

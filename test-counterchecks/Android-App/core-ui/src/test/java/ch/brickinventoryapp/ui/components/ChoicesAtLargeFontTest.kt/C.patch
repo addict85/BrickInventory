@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/ChoicesAtLargeFontTest.kt
+Breaks: SortMenu reports the order already chosen
+Red: the sort menu reports only a different order
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+index d455d5c6..7c5666b4 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+@@ -342,7 +342,7 @@ public fun <T> SortMenu(
+                     text = { Text(text) },
+                     onClick = {
+                         open = false
+-                        if (value != chosen) onChoice(value)
++                        onChoice(value)
+                     },
+                     leadingIcon = {
+                         if (value == chosen) {
