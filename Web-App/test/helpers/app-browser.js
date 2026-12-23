@@ -93,6 +93,11 @@ const isAppBundle = (/** @type {string} */ url) => /^\/js\/app\.bundle\.js$/.tes
 const coreLocale = url => /^\/locales\/([a-z]{2})\.js$/.exec(new URL(url).pathname)?.[1] ?? null;
 const isLocale = (/** @type {string} */ url) => new URL(url).pathname.startsWith('/locales/');
 let coverageFiles = 0;
+const PART_STYLES_AT_ONCE = `document.addEventListener('readystatechange', () => {
+  if (document.readyState !== 'interactive') return;
+  for (const t of document.querySelectorAll('template.part-styles'))
+    for (const l of t.content.querySelectorAll('link[data-part]')) t.before(document.importNode(l, true));
+}, { once: true });`;
 
 /**
  * Writes Chrome's precise coverage as a V8 file next to Node's (NODE_V8_COVERAGE), the bundle's URL
@@ -377,6 +382,9 @@ async function startApp(t, opt = {}) {
     await b.tab('Profiler.enable');
     await b.tab('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
     takeCoverage = () => b.tab('Profiler.takePreciseCoverage');
+    // Its eager views never pass the part loader that adds their stylesheets (part-styles.js): every
+    // part's sheet joins the page before the scripts run, where the loader would have put it.
+    await b.tab('Page.addScriptToEvaluateOnNewDocument', { source: PART_STYLES_AT_ONCE });
   }
   if (intercept.length || measure) {
     await b.tab('Fetch.enable', {
