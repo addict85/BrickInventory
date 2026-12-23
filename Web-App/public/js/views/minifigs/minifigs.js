@@ -339,12 +339,6 @@ function renderManualFigsTable() {
   );
 }
 
-// Its labels and filters are drawn by script: a hidden tab redraws in the new language when next opened
-// (the open one reloads at once, view-filters.js).
-subscribe('languageChanged', ({ realSwitch }) => {
-  if (realSwitch && !byId('tab-minifigs')?.classList.contains('active')) minifigsState.stale = true;
-});
-
 // A hidden tab only notes the change and loads afresh with its next opening.
 subscribe('stockChanged', () => {
   if (!byId('tab-minifigs')?.classList.contains('active')) {
