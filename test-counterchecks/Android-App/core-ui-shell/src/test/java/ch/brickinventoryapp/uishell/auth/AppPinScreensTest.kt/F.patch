@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-ui-shell/src/test/java/ch/brickinventoryapp/uishell/auth/AppPinScreensTest.kt
+Breaks: turning off sends the empty second field instead of the current PIN
+Red: turning off asks for the current PIN and sends it
+
+diff --git a/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt b/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
+index 81be3f44..cc8d3649 100644
+--- a/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
++++ b/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
+@@ -172,7 +172,7 @@ private fun AppPinDialog(mode: AppPinMode, turningOn: Boolean, onClose: () -> Un
+                             if (turningOn) {
+                                 mode.turnOn(first.text.toString(), second.text.toString())
+                             } else {
+-                                mode.turnOff(first.text.toString())
++                                mode.turnOff(second.text.toString())
+                             }
+                         } catch (_: IOException) {
+                             failed = true
