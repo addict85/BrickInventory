@@ -566,6 +566,9 @@
   .header-remove nav { top: var(--band-h, 0px); }
 }
 @media (max-height: 500px) and (max-width: 640px) {
+  /* The collection's title is drawn in the header and leaves with it. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: transform .2s ease; }
+  .header-remove :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transform: translateY(calc(-100% - 1px)); }
   .ntab { padding: 10px 2px; gap: 0; }
   main:not(#login-screen) { padding-bottom: 3.5rem; }
 }
@@ -584,24 +587,39 @@
   .text-large header, .text-large nav:not(.settings-nav) { transition: transform .2s ease; }
   .text-large.header-remove header { transform: translateY(-100%); }
   .text-large.header-remove nav:not(.settings-nav) { transform: translateY(100%); }
+  .text-large :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: transform .2s ease; }
+  .text-large.header-remove :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transform: translateY(calc(-100% - 1px)); }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-  .text-large header, .text-large nav:not(.settings-nav) { transition: none; }
+  .text-large header, .text-large nav:not(.settings-nav),
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1,
+  .text-large :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: none; }
 }
 
 
 /* ── Collection on the phone: the first card above the fold ──
    At 320 × 640 hint, switch, figures, two buttons and two filter rows filled the first screen. Capture becomes
-   a floating button, import an overflow menu next to the title, figures and filters one line each. */
+   a floating button, import an overflow menu next to the switch, figures and filters one line each. */
 @media (max-width: 640px) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) { position: relative; }
-  /* Every page names itself where the eye lands first; the switch below says which part of the collection
-     it is, but a switch is no heading. The title shares its line with the import button at the top right. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph { gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph > div:first-child { flex: 1 1 100%; min-width: 0; }
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { padding-right: 52px; min-height: 44px; }
+  /* Every page names itself where the eye lands first, but a row of its own pushed the first card out of
+     view. The h1 stays first in the content for readers and focus, and is drawn in the header in place of
+     the brand: the page name costs no height. pointer-events: none keeps the account button clickable. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph { margin-bottom: var(--sp-3); }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph > div:first-child { display: contents; }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 {
+    position: fixed; z-index: 100; top: var(--band-h, 0px); left: calc(.75rem + 37px); right: calc(1.25rem + 4.25rem);
+    height: calc(var(--bar-top, 53px) - var(--band-h, 0px) - 1px); display: flex; align-items: center;
+    font-size: var(--fs-4); line-height: 1.2; pointer-events: none;
+  }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 .ptitle-icon { display: none; }
+  /* At 200 % font a long name gets an ellipsis instead of being cut off at the account button. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  :root:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) header .logo :is(.brand, .header-view) { display: none; }
+  /* While the import status fills the header the name gives way; opacity keeps it for screen readers. */
+  :root:has(#global-import-bar:not([hidden])) :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { opacity: 0; }
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph :is(.ptitle-sub, .breadcrumb) { display: none; }
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: 100%; flex: 1 1 100%; }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: auto; flex: 1 1 auto; margin-right: 52px; }
   .capture-bar { margin: 0; position: static; }
   .capture-bar .import-menu { position: absolute; top: 0; right: 0; flex: none; }
   .capture-bar .import-menu > summary { width: 44px; min-width: 44px; padding: 0; justify-content: center; }

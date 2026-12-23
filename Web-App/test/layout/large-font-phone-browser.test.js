@@ -229,7 +229,7 @@ async function emptyCollection(_t, a, kid) {
     await go(a, '#/sammlung', `!!document.querySelector('#gallery .empty p')`, 'leere Sammlung');
     const m =
       await b.evaluate(`(() => { const s = document.querySelector('#tab-gallery .import-menu > summary').getBoundingClientRect();
-      const w = document.querySelector('#tab-gallery .ph h1').getBoundingClientRect();
+      const w = document.querySelector('#tab-gallery .collection-choice').getBoundingClientRect();
       const imp = document.querySelector('#gallery .empty [data-click="importInto"]');
       return { text: ${text('#gallery .empty p')}, button: imp?.checkVisibility() ? imp.textContent.trim() : '', right: innerWidth - s.right, upper: s.top - w.top,
         title: document.querySelector('#tab-gallery .ph h1').checkVisibility({ opacityProperty: true }) }; })()`);
