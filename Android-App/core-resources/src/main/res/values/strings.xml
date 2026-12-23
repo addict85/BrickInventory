@@ -1435,6 +1435,7 @@
     <string name="alerts_create">Create alert</string>
     <string name="household_invite_share">Share</string>
     <string name="household_invite_valid_until">Valid until %1$s</string>
+    <string name="household_invite_single_use">The code links exactly one account and is used up afterwards. Create a new code for another account.</string>
     <string name="household_redeem_lock_reason">Enter the code, then accept the invitation.</string>
     <string name="parts_quantity_hint">Number of identical parts</string>
     <string name="minifigs_quantity_hint">Number of identical minifigures</string>
