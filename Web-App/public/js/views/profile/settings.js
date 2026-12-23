@@ -1,7 +1,7 @@
 // The own account's settings; admin-only settings are in server-admin.js.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { I18N, LANG, applyLang, tText } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { byId, setHtml, elementById } from '../../generic/dom.js';
 import { responseError, fieldError, passwordRuleText, toggleSecret } from '../../generic/form.js';
@@ -247,8 +247,8 @@ function applySettings(s) {
   // Only apply when the profile's fields are actually in the DOM
   if (!byId('s-cur')) return;
   setAccountCurrency(s.currency || DEFAULT_CURRENCY);
-  // Apply language preference from server only if explicitly set
-  if (s.language && I18N[s.language] && s.language !== LANG) applyLang(s.language, false);
+  // The account's language is adopted at login (app-shell.js). Here a reload after a switch could
+  // still carry the previous language (cached snapshot, or a read that overtook the save) and undo it.
   _updateLangSelect();
   const _set = (/** @type {string} */ id, /** @type {string} */ v) => {
     const el = byId(id);

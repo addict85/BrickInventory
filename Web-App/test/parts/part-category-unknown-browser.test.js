@@ -4,6 +4,8 @@
  *
  * Counter-checks (measured 04.11.2026, each on its own, bundle rebuilt):
  *   A  category in the SQL again COALESCE(…, 'Unbekannt') → red: “category in table and filter”
+ *   B  (measured) parts.js without marking the hidden list stale on languageChanged → red: the same
+ *      test (back on the parts page the filter stays German)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -90,7 +92,8 @@ test('part categories', { timeout: 300_000 }, async t => {
         'englisch',
         50,
       );
-      assert.equal(await b.evaluate(text('#link-register')), 'Register');
+      // Signed in, the sign-in mask is off the page (parkLoginScreen); the page's static texts follow too.
+      assert.equal(await b.evaluate(text('#tab-parts [data-i18n="parts.stat.total_label"]')), 'Parts in total');
     } finally {
       await app.setLanguage('de');
     }

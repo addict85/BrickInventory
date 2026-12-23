@@ -7,6 +7,8 @@
  *   B  the listener on languageChanged in account-locations.js deleted → red:
  *      “a language change rebuilds generated select fields, aria-label and placeholders”
  *   C  data-i18n-aria not evaluated → red: the same test
+ *   D  (measured) applySettings() in settings.js adopts the language of the cached settings again
+ *      → red: the same test (the profile's reload undoes the switch back to German)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,6 +63,14 @@ test('language change', {
     await app.setLanguage(l);
   };
 
+  // The add-set dialog joins the page with its first opening; afterwards it stays and is retranslated closed.
+  await until(`!!document.querySelector('[data-click="openCapture"][data-arg="set"]')`, 'add button');
+  await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
+  await until(
+    `!!document.getElementById('add-price') && document.querySelectorAll('#add-storage-sel option').length > 1`,
+    'add-set dialog',
+  );
+  await b.evaluate(`document.querySelectorAll('.ovl.open [data-dialog-close]').forEach(x => x.click()); true`);
   await geh('finanzen');
   await until(
     `document.querySelectorAll('[data-fin-kind="sets"] tbody tr').length >= 4 && document.getElementById('fin-sum').dataset.loaded === '1'`,
