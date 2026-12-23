@@ -64,6 +64,11 @@ internal abstract class LicenseReport : DefaultTask() {
             .mapNotNull { it.id as? ModuleComponentIdentifier }
         val poms = Poms(project)
         val modules = ids.map { poms.module(it.group, it.module, it.version) }.sortedBy { "${it.group}:${it.artifact}" }
+        // A POM that did not resolve (offline, a blocked repository) would silently drop names, addresses and
+        // licenses, and the report would depend on the machine that wrote it.
+        if (poms.unresolved.isNotEmpty()) {
+            throw GradleException("Licenses (${d.id}): POM not resolved, run online:\n" + poms.unresolved.sorted().joinToString("\n"))
+        }
         val json = licenseJson(modules)
         output.get().asFile.apply { parentFile.mkdirs() }.writeText(json)
         val problems = modules.flatMap { licenseProblems(it, d) }.toMutableList()
@@ -81,6 +86,9 @@ private class Poms(private val project: Project) {
     private class Pom(val name: String?, val url: String?, val licenses: List<PomLicense>, val parent: Triple<String, String, String>?)
 
     private val cache = mutableMapOf<String, Pom?>()
+
+    /** Coordinates whose POM, or a parent POM, could not be fetched. */
+    val unresolved = mutableSetOf<String>()
 
     fun module(group: String, artifact: String, version: String): ShippedModule {
         val chain = generateSequence(pom(group, artifact, version)) { p -> p.parent?.let { (g, a, v) -> pom(g, a, v) } }
@@ -104,6 +112,7 @@ private class Poms(private val project: Project) {
             .execute()
         val file = result.resolvedComponents.flatMap { it.getArtifacts(MavenPomArtifact::class.java) }
             .filterIsInstance<ResolvedArtifactResult>().firstOrNull()?.file
+        if (file == null) unresolved += "$group:$artifact:$version"
         file?.let(::parse)
     }
 
