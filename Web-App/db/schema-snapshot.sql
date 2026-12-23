@@ -3924,20 +3924,27 @@ CREATE OR REPLACE FUNCTION sys_household_is_sub(p_uid integer)
 AS $function$ SELECT EXISTS (SELECT 1 FROM account_links l WHERE l.sub_user_id = p_uid) $function$;
 
 CREATE OR REPLACE FUNCTION sys_household_link(p_hash text, p_main integer, p_sub integer)
- RETURNS boolean
+ RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 BEGIN
+  PERFORM pg_advisory_xact_lock(62, 0);
   IF NOT EXISTS (SELECT 1 FROM account_link_invites i
                   WHERE i.token_hash = p_hash AND i.main_user_id = p_main AND i.used_by = p_sub
                     AND i.used_at > now() - interval '1 hour') THEN
-    RETURN false;
+    RETURN 'no_invite';
   END IF;
-  INSERT INTO account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub) ON CONFLICT DO NOTHING;
+  IF EXISTS (SELECT 1 FROM account_links l WHERE l.main_user_id = p_main AND l.sub_user_id = p_sub) THEN
+    RETURN 'already_linked';
+  END IF;
+  IF EXISTS (SELECT 1 FROM account_links l WHERE l.main_user_id = p_sub AND l.sub_user_id = p_main) THEN
+    RETURN 'cycle';
+  END IF;
+  INSERT INTO account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub);
   DELETE FROM household_former_links f WHERE f.main_user_id = p_main AND f.sub_user_id = p_sub;
-  RETURN true;
+  RETURN 'linked';
 END $function$;
 
 CREATE OR REPLACE FUNCTION sys_household_parent_names(p_uid integer)

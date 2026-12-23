@@ -7,7 +7,8 @@ export const LOCKS = {
   IMAGE_DOWNLOAD: 42,
   /** Second value: hashtext(art). Appears as a number in the trigger from migration 0099. */
   JOB_EXCLUSIVE: 59,
-  /** Household currency and linking check the same rule; second value 0. */
+  /** Household currency and linking check the same rule; second value 0. Appears as a number in
+   * sys_household_link (migration 0273). */
   HOUSEHOLD_CURRENCY: 62,
   /** Second value: hashtext(process identifier); held by every job process as long as it lives. */
   JOB_PROCESS: 63,
