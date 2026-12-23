@@ -11,6 +11,8 @@
  *      (pages far from the view)
  *   D  loadPage() without _loadVisiblePages after a filled block → red: “a jump loads only what is in view”
  *      (the pages beyond the first two stay empty)
+ *   E  (measured) _releaseFarPages() releases pages within the loading window again → red: “a jump loads
+ *      only what is in view, two at a time” (five pages in view, four kept: one is never filled)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
