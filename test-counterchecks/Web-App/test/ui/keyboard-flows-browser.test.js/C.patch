@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/ui/keyboard-flows-browser.test.js
+Breaks: tabindex="1" on #add-price
+Red: add a set
+
+diff --git a/Web-App/views/gallery/add-set.html b/Web-App/views/gallery/add-set.html
+index 8243f150..05754569 100644
+--- a/Web-App/views/gallery/add-set.html
++++ b/Web-App/views/gallery/add-set.html
+@@ -11,7 +11,7 @@
+       <div class="add-preview" id="add-preview" hidden><img id="add-preview-img" alt="" data-orig="/assets/set-placeholder.svg" /></div>
+       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
+       <div class="fg"><label for="add-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label>
+-        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
++        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" tabindex="1" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
+         <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span>
+         <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
+       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>

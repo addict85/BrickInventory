@@ -5,11 +5,11 @@
  * that its target is reachable by Tab, that the order inside a dialog follows the page (one wrap back to
  * the start, nothing else jumps back) and where the focus goes when the dialog closes.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured, patches under test-counterchecks/):
  *   A  in dialogs.js the focus return on closing removed → red: “add a set”, “edit a part” (focus on body)
  *   B  the Ctrl+Z listener in deletion.js removed → red: “delete and undo” (the set stays deleted)
- *   C  tabindex="1" on #add-price → red: “add a set” (the order jumps back inside the dialog)
- *   D  the Delete shortcut in actions.js (cornerShortcut) removed → red: “delete and undo” (nothing deleted)
+ *   C  tabindex="1" on #add-price → red: “add a set” (the price field is skipped inside the dialog)
+ *   D  the Delete shortcut of a tile (roving-grid.js) removed → red: “delete and undo” (nothing deleted)
  *   E  #csv-file back to display:none → red: “import a CSV” (the file field is not reachable by Tab)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -68,6 +68,10 @@ async function orderInDialog(b, dialog, n = 30) {
     for (let i = 1; i < stops.length; i++)
       if (stops[i - 1].compareDocumentPosition(stops[i]) & Node.DOCUMENT_POSITION_PRECEDING && stops[i] !== first)
         out.push('back to ' + (stops[i].id || stops[i].className || stops[i].tagName));
+    // Every stop of the dialog comes in turn: one with its own tabindex would be skipped, not jumped back to.
+    const reachable = [...d.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(e =>
+      e.tabIndex >= 0 && !e.disabled && !e.closest('[inert], details:not([open]) > :not(summary)') && e.checkVisibility());
+    if (l.length > reachable.length + 1) for (const e of reachable) if (!l.includes(e)) out.push('skipped: ' + (e.id || e.className || e.tagName));
     return [...new Set(out)]; })()`);
 }
 
