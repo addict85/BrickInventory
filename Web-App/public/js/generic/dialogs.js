@@ -71,6 +71,8 @@ function focusPanel(dialog) {
 }
 
 const _before = new WeakMap();
+/** Where the trigger's entry stands (location()), for when a change in the dialog redrew the list under it. */
+const _beforeAt = new WeakMap();
 const dialogsState = viewState(() => ({
   /**
    * The element that last lost focus to nowhere. A choice in "More actions" collapses the menu, and Chrome
@@ -124,29 +126,39 @@ function stateChanged(dialog) {
   updateInert();
   for (const h of _listeners) h(dialog, open);
   if (open) {
-    if (trigger && trigger !== document.body && !dialog.contains(trigger)) _before.set(dialog, trigger);
+    if (trigger && trigger !== document.body && !dialog.contains(trigger)) {
+      _before.set(dialog, trigger);
+      _beforeAt.set(dialog, location(trigger.closest(ENTRY)));
+    }
     focusInto(dialog);
-  } else {
-    const back = _before.get(dialog);
-    _before.delete(dialog);
-    // Only when focus is still inside the now-closed dialog (or nowhere) — whoever clicked elsewhere in
-    // the meantime is not yanked back.
-    const active = document.activeElement;
-    const orphaned = !active || active === document.body || dialog.contains(active);
-    if (!orphaned) return;
-    const target = returnTarget(back);
-    if (target) {
-      target.focus({ preventScroll: true });
-      return;
-    }
-    const under = topDialog();
-    if (under) {
-      focusPanel(under);
-      return;
-    }
-    // Opened via an address, there is no trigger: then the view's heading instead of <body>.
-    focusHeading();
+  } else focusBack(dialog);
+}
+
+/** After closing: back to the trigger, or to its entry redrawn meanwhile, else the dialog below or the
+ * heading. @param {HTMLElement} dialog */
+function focusBack(dialog) {
+  const back = _before.get(dialog);
+  const at = _beforeAt.get(dialog);
+  _before.delete(dialog);
+  _beforeAt.delete(dialog);
+  // Only when focus is still inside the now-closed dialog (or nowhere) — whoever clicked elsewhere in
+  // the meantime is not yanked back.
+  const active = document.activeElement;
+  const orphaned = !active || active === document.body || dialog.contains(active);
+  if (!orphaned) return;
+  const redrawn = at ? queryOne(`#app .tab.active ${at}`) : null;
+  const target = returnTarget(back) ?? returnTarget(redrawn?.querySelector(':scope .tile-open') ?? redrawn);
+  if (target) {
+    target.focus({ preventScroll: true });
+    return;
   }
+  const under = topDialog();
+  if (under) {
+    focusPanel(under);
+    return;
+  }
+  // Opened via an address, there is no trigger: then the view's heading instead of <body>.
+  focusHeading();
 }
 
 function focusHeading() {
@@ -203,7 +215,7 @@ function focusLost() {
 /**
  * Where focus goes back to after closing. If the trigger sat inside a <details> that has since collapsed
  * ("More actions"), it is invisible and would not take focus — then its <summary> instead.
- * @param {HTMLElement} el
+ * @param {HTMLElement | null | undefined} el
  */
 function returnTarget(el) {
   if (!el?.isConnected) return null;

@@ -79,7 +79,14 @@ test('main flows with the keyboard alone', { concurrency: 1, timeout: 300_000 },
     name: `keyboard_${process.pid}`,
     holding: async (db, uid) => {
       await patternCollection(db, uid);
-      await catalogSet(db, '60000-1', { name: 'Feuerwache', year: 2024, theme: 'City', pieces: 300 });
+      // A catalog row of the CSV sync: a capture row ('api') of another account is no catalog entry.
+      await catalogSet(db, '60000-1', {
+        name: 'Feuerwache',
+        year: 2024,
+        theme: 'City',
+        pieces: 300,
+        provenance: 'csv',
+      });
       await holdsPart(db, uid, '3001', { colorId: 4, quantity: 3 });
     },
     // Without mail no share can be sent; the server's answer is what a configured one gives.
