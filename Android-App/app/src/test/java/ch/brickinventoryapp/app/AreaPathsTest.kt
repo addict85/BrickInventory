@@ -7,8 +7,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.createGraph
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.nav.TargetEnvironment
 import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.ui.testing.createComposeRule
@@ -21,11 +23,13 @@ import org.robolectric.RobolectricTestRunner
 /**
  * The paths between areas that do not know each other: only [TargetEnvironment] names a foreign area's route,
  * so here it shows what Back does after each jump. Signing in leaves no sign-in behind, signing out leaves no way
- * back into the app, and a wishlist item opens above its wishlist.
+ * back into the app, a wishlist item opens above its wishlist, and the monitoring from „More“ stands like a tab
+ * above the start.
  *
  * Counter-checks:
  *   A  loggedOut() without popUpTo(0) → red „signing in and out leave no way back“
  *   B  openWantedItem() without the wishlist below → red „a wishlist item opens above its wishlist …“
+ *   C  openOfMore() opening the monitoring like any page → red „the monitoring opens like a tab above the start …“
  */
 @RunWith(RobolectricTestRunner::class)
 class AreaPathsTest {
@@ -79,5 +83,18 @@ class AreaPathsTest {
         assertEquals(listOf("Gallery", "Wanted", "WantedItemDetail", "ManualItemDetail", "AcquisitionManagement"), stack())
         compose.runOnIdle { repeat(3) { nav.popBackStack() } }
         assertEquals("Back from the item lands on the wishlist", listOf("Gallery", "Wanted"), stack())
+    }
+
+    @Test
+    fun `the monitoring opens like a tab above the start, the settings never twice`() {
+        startAt(CollectionTarget.Gallery)
+        go { openWantedItem("10305", Condition.NEW) }
+        compose.runOnIdle {
+            nav.openOfMore(AccountTarget.Settings)
+            nav.openOfMore(AccountTarget.Settings)
+        }
+        assertEquals(listOf("Gallery", "Wanted", "WantedItemDetail", "Settings"), stack())
+        compose.runOnIdle { nav.openOfMore(ManagementTarget.Monitoring) }
+        assertEquals("Back leads to the start, not through the pages before", listOf("Gallery", "Monitoring"), stack())
     }
 }
