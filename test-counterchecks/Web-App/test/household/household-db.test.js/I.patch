@@ -1,0 +1,26 @@
+Counter-check I of Web-App/test/household/household-db.test.js
+Breaks: redeemInvitation() claims the code in its own statement before the transaction
+Red: linking needs both sides and the same currency
+
+diff --git a/Web-App/src/household/household.ts b/Web-App/src/household/household.ts
+index e66643e6..be69f306 100644
+--- a/Web-App/src/household/household.ts
++++ b/Web-App/src/household/household.ts
+@@ -153,7 +153,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
+   if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
+   const th = invitationHash(code);
+ 
+-  const inviter = await k.repository.inviterToCode(th);
++  const inviter = await k.repository.receiptsInvitation(th, subId);
+   if (inviter === null) failDomain('conflict', 'invite_code_expired');
+   if (inviter === subId) failDomain('conflict', 'account_with_itself');
+   // Fresh: a five-minute-old state could let through a cycle that
+@@ -173,7 +173,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
+   const mainId = await inSystemContext('household join', () =>
+     k.transact(async t => {
+       await lockHouseholdCurrency(t.db);
+-      const main = await t.repository.receiptsInvitation(th, subId);
++      const main = inviter;
+       if (main !== inviter) return failDomain('conflict', 'invite_code_expired');
+       const [curMain, curSub] = await Promise.all([
+         t.settings.foreignUserValue(main, 'currency'),

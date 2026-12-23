@@ -13,7 +13,7 @@
  *   “without proof no link”, “linked with the password …” and “with a second factor its code …”;
  *   requireStepUp() reading `code` instead of `factor_code` → red: “with a second factor its code …”
  *
- * Counter-check (patch under test-counterchecks/):
+ * Counter-check (measured 23.12.2026, patch under test-counterchecks/):
  *   C  sys_household_inviter() (0224) without `used_at IS NULL` → red: “a used code answers like an unknown
  *      one” (the check names the inviter)
  *

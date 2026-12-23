@@ -17,7 +17,7 @@
  *      “the day change …” (190 instead of 100)
  *   F  (01.12.2026) readSets() without the tile spread, or purchase_total from MAX() instead
  *      of the weighted average → red: “the same set in two accounts becomes ONE row”
- * Counter-checks (patches under test-counterchecks/):
+ * Counter-checks (measured 23.12.2026, patches under test-counterchecks/):
  *   H  sys_household_invite_redeem() (0224) without `used_at IS NULL` → red: “two joins at once with one
  *      code” (both win; the lookup before the lock lets both through)
  *   I  redeemInvitation() claiming the code in its own statement before the transaction → red: “linking
