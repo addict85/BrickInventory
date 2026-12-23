@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  PinField without the digit filter → red “the lock screen sends only digits …”
+ *   F  AppPinDialog turning off with the empty second field → red “turning off asks for the current PIN …”
  *
  * Counter-checks (planned, verify in test phase):
  *   B  pinMessage() returning null for Wrong → red “… and says how many tries are left”
@@ -46,11 +47,12 @@ class AppPinScreensTest {
     private class FakePin(private val answer: PinOutcome) : AppPinMode {
         val tried = mutableListOf<String>()
         val turnedOn = mutableListOf<Pair<String, String>>()
+        val turnedOff = mutableListOf<String>()
         override val enabled = MutableStateFlow(false)
         override val locked = MutableStateFlow(true)
         override suspend fun unlock(pin: String): PinOutcome = answer.also { tried += pin }
         override suspend fun turnOn(pin: String, repeated: String): PinOutcome = PinOutcome.Ok.also { turnedOn += pin to repeated }
-        override suspend fun turnOff(pin: String): PinOutcome = PinOutcome.Ok
+        override suspend fun turnOff(pin: String): PinOutcome = PinOutcome.Ok.also { turnedOff += pin }
         override fun lockNow() = Unit
     }
 
@@ -88,6 +90,20 @@ class AppPinScreensTest {
         compose.onNode(hasText(text(R.string.app_pin_set)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(listOf("482913" to "482914"), pin.turnedOn)
+    }
+
+    @Test
+    fun `turning off asks for the current PIN and sends it`() {
+        val pin = FakePin(PinOutcome.Ok).apply { enabled.value = true }
+        compose.setContent {
+            CompositionLocalProvider(LocalAppPin provides pin) { AppLockChoice(AppLock({ 0L }, Minutes())) }
+        }
+        compose.onNode(hasText(text(R.string.app_pin_title)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("482913")
+        compose.onNode(hasText(text(R.string.app_pin_remove)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("482913"), pin.turnedOff)
     }
 
     /** An app lock store that keeps everything in memory. */
