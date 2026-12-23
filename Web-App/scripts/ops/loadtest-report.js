@@ -29,13 +29,14 @@ function errorText(e) {
  *   lists_p95_ms: number, max_error_rate: number, event_loop_p99_ms: number }} Concurrent */
 
 // The endpoints a session actually touches: open the gallery, page through
-// parts, look at finances. The id names the endpoint in loadtest-budget.json.
+// parts, look at finances. The id names the endpoint in loadtest-budget.json. The parts list asks
+// as both apps do (exclude_manual=1, read from the summary); manual parts have their own list.
 /** @type {Array<[string, string, string]>} */
 const PATHS = [
   ['gallery-1', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
   ['gallery-5', 'Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
-  ['parts-list', 'Teile-Liste', '/api/v2/parts?page=1&page_size=60'],
-  ['parts-search', 'Teile-Suche', '/api/v2/parts?search=Part%201&page=1&page_size=60'],
+  ['parts-list', 'Teile-Liste', '/api/v2/parts?exclude_manual=1&page=1&page_size=60'],
+  ['parts-search', 'Teile-Suche', '/api/v2/parts?exclude_manual=1&search=Part%201&page=1&page_size=60'],
   ['parts-stats', 'Teile-Statistik', '/api/v2/parts/stats'],
   ['minifigs', 'Minifiguren', '/api/v2/minifigs?page=1&page_size=60'],
   ['valuation', 'Bewertung Sets', '/api/v2/finance/valuation'],

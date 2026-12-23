@@ -35,6 +35,7 @@ function arg(name, fallback) {
 const CONCURRENT_ARG = process.argv.includes('--concurrent');
 const USERS = arg('users', CONCURRENT_ARG ? 50 : 20); // concurrent virtual users
 const DURATION_S = arg('dauer', 10); // measurement duration per pass
+const THINK_MS = arg('think-ms', 0); // mean pause of a virtual user between two calls
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
 const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the CI budget run takes 20 × 5,000
 // With --latency the p95 of the budgeted endpoints is checked against scripts/ops/latency-budget.json
@@ -55,9 +56,8 @@ const BUDGET = process.argv.includes('--budget')
 // p95 of the lists, error rate and event-loop delay (p99), the latter also while a catalog import runs.
 const CONCURRENT = process.argv.includes('--concurrent')
   ? /** @type {{ duration_s: number, import_duration_s: number, import_rows: number,
-     *   lists: string[], lists_p95_ms: number, max_error_rate: number, event_loop_p99_ms: number }} */ (
-      require(path.join(__dirname, 'loadtest-budget.json')).concurrent
-    )
+     *   lists: string[], lists_p95_ms: number, max_error_rate: number, event_loop_p99_ms: number,
+     *   think_ms: number }} */ (require(path.join(__dirname, 'loadtest-budget.json')).concurrent)
   : null;
 
 // Counts every statement and every connection taken from a pool: what one request costs the database.
@@ -288,6 +288,12 @@ async function concurrentBudget(base, pass, alone, budget) {
   } else console.log('\n✅ Lists, error rate and event loop within the concurrent budget.');
 }
 
+/** A person reads before the next click; without a pause the pass measures saturation, not latency. */
+function thinkPause() {
+  const think = CONCURRENT?.think_ms ?? THINK_MS;
+  return think ? new Promise(r => setTimeout(r, think * (0.5 + Math.random()))) : Promise.resolve();
+}
+
 /**
  * USERS virtual users call random endpoints for `seconds`; the event-loop delay is sampled meanwhile.
  * @param {string} base
@@ -308,6 +314,7 @@ async function concurrentPass(base, seconds) {
     // Staggered start, so that not all run in lockstep.
     await new Promise(r => setTimeout(r, (id * 37) % 250));
     while (Date.now() < end) {
+      await thinkPause();
       const entry = PATHS[Math.floor(Math.random() * PATHS.length)];
       if (!entry) continue; // PATHS is never empty; this tells the checker
       const [, name, p] = entry;
