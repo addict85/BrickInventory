@@ -110,12 +110,18 @@ test('the main read statements use an index on per-account tables', { concurrenc
      ON CONFLICT DO NOTHING`,
     [ids],
   );
-  await db.run(
-    `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price, condition, created_at)
-     SELECT p.user_id, p.part_number, p.color_id, 3, 0.1, 'N', NOW() FROM parts p
-      WHERE p.user_id = ANY($1) AND p.source = 'manual'`,
-    [ids],
-  );
+  // Setup, not measurement: the plan with trigger times goes to the log in case this insert runs long.
+  const acquisitionsPlan = await db.transaction(async (/** @type {any} */ tx) => {
+    await tx.run('SET LOCAL statement_timeout = 0');
+    return tx.all(
+      `EXPLAIN (ANALYZE, BUFFERS)
+       INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price, condition, created_at)
+       SELECT p.user_id, p.part_number, p.color_id, 3, 0.1, 'N', NOW() FROM parts p
+        WHERE p.user_id = ANY($1) AND p.source = 'manual'`,
+      [ids],
+    );
+  });
+  for (const r of acquisitionsPlan) t.diagnostic(r['QUERY PLAN']);
   await db.run(
     `INSERT INTO minifigs (user_id, fig_number, source)
      SELECT u.id, 'egf-' || k, 'manual' FROM users u, generate_series(1, 30) k WHERE u.id = ANY($1)
