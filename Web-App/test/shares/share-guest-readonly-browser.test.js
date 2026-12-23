@@ -166,7 +166,8 @@ test('the guest reads every view and dialog, and writes nowhere', { concurrency:
         r !== 'GET /api/v2/settings/theme' &&
         // Images of a foreign host come through the image proxy, as for the owner (under the share proof).
         !r.startsWith('GET /api/v2/img-proxy?') &&
-        !/^GET \/(share|favicon\.svg|(js|locales|vendor|themes|assets|images|icons)\/|[\w.-]+\.css)/.test(r),
+        // The parts' stylesheets lie under css/ (scripts/split-styles.js).
+        !/^GET \/(share|favicon\.svg|(js|css|locales|vendor|themes|assets|images|icons)\/|[\w.-]+\.css)/.test(r),
     );
     assert.deepEqual(other, []);
     const { GUEST_BUDGET } = require('../helpers/sources').buildAndRequire()('src/shares/guestBudget.js');
