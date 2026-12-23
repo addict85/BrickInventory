@@ -32,9 +32,11 @@ import org.robolectric.annotation.Config
  * The sign-in form checks its required fields as they are left and on sending: leaving the empty name marks it,
  * sending with both empty puts the focus into the name and its error is in the semantics TalkBack reads there.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  FormChecks.submit() without requestFocus → red “sending moves the focus into the first missing field”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  RequiredField.focusChanged without `left = true` → red “leaving the empty name marks it”
- *   B  FormChecks.submit() without requestFocus → red “sending moves the focus into the first missing field”
  *   C  checked() without its error() semantics and the M3 default removed → red “… its error is read there”
  *   D  logIn calling login() without submit() → red “nothing is sent while a field is missing”
  *   E  register's send without submit() → red “register sends nothing …”; the button locked again

@@ -29,11 +29,13 @@ import org.robolectric.annotation.Config
  * A change of state is announced without the person moving the focus: offline, what waits, „all sent“ and an
  * error each sit in a live region, so TalkBack reads them when they appear or change.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  ErrorHint without its liveRegion → red “an error is announced”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  NoticeBanner without announce() → red “offline …” and “waiting …”
  *   B  OutboxBar without the sent banner → red “all sent is announced”
  *   C  the sent banner never ending (no delay/reset) → red “all sent goes again”
- *   D  ErrorHint without its liveRegion → red “an error is announced”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")

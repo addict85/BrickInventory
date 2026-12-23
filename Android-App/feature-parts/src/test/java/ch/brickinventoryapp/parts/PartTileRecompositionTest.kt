@@ -32,9 +32,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * One part of the list changes: only its tile recomposes, the other visible tiles are skipped. The Compose
  * runtime's tracer sees every composable body that runs, so the count is that of PartCard bodies executed.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  PartsScreen building PartTiles anew per recomposition (no remember) → red "one changed part recomposes its
  *      tile alone" (every visible tile runs again: its click lambda captured a new PartTiles)
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  PartView removed from compose-stability.conf (model.domain.**) → red the same test (unstable parameter)
  *   C  the grid's item key from the index instead of part number and color → red the same test (tiles shift)
  */

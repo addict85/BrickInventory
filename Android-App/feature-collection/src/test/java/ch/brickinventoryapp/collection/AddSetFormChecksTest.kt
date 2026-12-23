@@ -30,9 +30,11 @@ import org.robolectric.annotation.Config
  * Adding a set checks the set number as it is left and on „Hinzufügen“: leaving it empty says what is missing,
  * the button stays tappable, puts the focus into the number with its error in the semantics, and adds nothing.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  submit() without checks.submit() → red “… the focus goes into the set number” (not focused)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  SetNumberField without checked() → red “leaving the empty set number marks it”
- *   B  submit() without checks.submit() → red “… the focus goes into the set number” (not focused)
  *   C  submit() adding without the numberError() check → red “… nothing is added”
  */
 @RunWith(RobolectricTestRunner::class)

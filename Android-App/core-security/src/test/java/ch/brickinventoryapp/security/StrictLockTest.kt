@@ -24,8 +24,8 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * Counter-checks:
  *   A  StrictVault.layer() ignores enabled() → red „turning on wraps the store key under the strict key“
- *   B  StrictLock.open() returns null on UserNotAuthenticatedException → red „without an authentication …
- *      not right now“ (a new key would be created and the stock dropped)
+ *   B  StrictLock.open() returns null on UserNotAuthenticatedException → red „… deleting the mode file alone
+ *      opens nothing“ (the locked check answers first elsewhere; here a new key would drop the stock)
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
  *   D  StrictVault.stale() always false → red „turning off unwraps …“ (rewrap writes s1: again)
  *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“

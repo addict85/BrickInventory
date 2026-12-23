@@ -57,11 +57,13 @@ import java.util.Locale
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   price-alarm-does-not-load         the overview without its refresh on observing → red “the overview fetches …”
  *   price-alarm-deletes-immediately      the trash can deletes without confirmation → red “the overview fetches …”
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
  *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
  *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)
- *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
  *   E  the threshold field without checked() → red “… the focus goes to the threshold”
  *   price-alarm-row-always-open   every row clickable → red “a row opens …”
  *   price-alarm-state-equal      the badge always says „Aktiv“ → red “a row opens …”

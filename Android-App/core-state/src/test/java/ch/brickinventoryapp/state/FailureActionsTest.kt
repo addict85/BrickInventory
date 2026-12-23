@@ -16,7 +16,7 @@ import org.junit.Test
  * an example fails the first test. Java reflection (`declaredClasses`) stands in for Kotlin's sealedSubclasses,
  * since kotlin-reflect is not on the test classpath; Kotlin keeps the kinds nested in Failure.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  errorAction() maps Rejected to RETRY → red “every failure kind has a text and its action”
  *   B  errorAction() maps Plaintext to RETRY → red there too
  *   C  loadError() without errorAction(f) (Load.Failure keeps the default RETRY) → red

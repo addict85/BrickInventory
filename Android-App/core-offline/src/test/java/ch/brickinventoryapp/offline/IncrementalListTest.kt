@@ -21,9 +21,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * A change to one row of a large ordered list decodes that row alone and places it with a binary search; every
  * other row and its place are kept. The result equals a full stable sort of the stored list.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  IncrementalList decoding every row (`before.fingerprint == fingerprint` negated) → red "one changed row is
  *      decoded and placed alone" (decoded = 2,000)
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  IncrementalList.arrange() always sorting the whole list → red the same test (comparisons over 20,000)
  *   C  arrange() without the tie-break by store order → red "rows equal in order keep the store's order"
  *   D  tiesStillHold() always true → red "a store that reorders equal rows is sorted anew"

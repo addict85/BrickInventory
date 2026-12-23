@@ -10,12 +10,14 @@ import org.junit.Test
  * announced leaves, and the same for the hostless path. [TrustDecisionMatrixTest] names the notable rows;
  * this one leaves no row out, so pitest finds no mutant in TrustDecision.kt that a combination does not reveal.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   E  in decideWithoutHost() `sameOperator(pin, anchor)` dropped → red “every hostless combination …”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  in decideTrust() `f.leaf != f.codeLeaf` turned into `==` → red “every combination …” (code leaf rows)
  *   B  in carries() `chain.viaUserCa &&` dropped → red “every combination …” (UNKNOWN_ANCHORED, private pin)
  *   C  in carries() `chain.public &&` dropped → red “every combination …” (USER_CA_ROOT, public pin)
  *   D  in leafUnderPublicPin() the announced branch removed → red “every combination …” (announced rows)
- *   E  in decideWithoutHost() `sameOperator(pin, anchor)` dropped → red “every hostless combination …”
  *   F  in ChainState.kindWithoutPin `viaUserCa ->` branch removed → red “every combination …” (no pin, user CA)
  */
 class TrustDecisionTableTest {

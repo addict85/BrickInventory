@@ -17,11 +17,13 @@ import java.util.Base64
  * The app PIN for devices without a screen lock: it wraps the store key a second time, locked it reports „not right
  * now“ (never „gone“, which would make a new key), wrong tries slow down and the last one erases.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   D  failed() without the attempts file → red “from the third wrong try on, the next one waits”
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  PinVault.layer() ignoring enabled() → red “turning on wraps the store key under the PIN”
  *   B  PinVault.openBytes() returning null while locked → red “locked, the store key is not right now, not gone”
  *   C  unlock() without check() (any PIN opens) → red “a wrong PIN opens nothing and counts”
- *   D  failed() without the attempts file → red “from the third wrong try on, the next one waits”
  *   E  MAX_ATTEMPTS check removed → red “the tenth wrong try erases …”
  *   F  turnOff() deleting the file before checking the PIN → red “turning off needs the right PIN …”
  *   G  PinVault.stale() always false → red “turning off unwraps the store key again”

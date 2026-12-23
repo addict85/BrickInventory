@@ -7,9 +7,11 @@ import org.junit.Test
  * The Compose compiler report as composeStabilityCheck reads it: an unstable parameter and a restartable
  * composable that cannot be skipped are reported, unless an exception names them.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  the skippable check dropped → red "a restartable composable that cannot skip is reported"
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  composablesOf() without the `unstable` branch → red "an unstable parameter is reported"
- *   B  the skippable check dropped → red "a restartable composable that cannot skip is reported"
  *   C  matches() comparing literally (no `*`) → red "an exception with a pattern excuses its parameters"
  *   D  close() not called for a one-line header → red "a composable without parameters ends at its line"
  */

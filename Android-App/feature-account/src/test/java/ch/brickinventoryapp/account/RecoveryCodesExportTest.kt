@@ -35,8 +35,10 @@ import java.io.ByteArrayOutputStream
  * Recovery codes leave the screen as a file; „Share“ (ACTION_SEND, the target app reads along) appears only
  * where no document provider takes the file. A written file ends the step, so the codes leave the state at once.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  `if (export.shareOffered)` dropped in FreshCodes → red “with a document provider the settings offer no sharing”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the same in MaskCodes → red “with a document provider the mask offers no sharing”
  *   C  canCreateDocument() always true → red “without a document provider sharing stays the way out”
  *   D  rememberCodesExport calling onSaved only on „Done“ → red “a written file clears the codes from the settings”

@@ -9,7 +9,7 @@ import org.junit.Test
  * stay in [CertificatePinTest]; this pins every row of the pure decision, including the rare ones.
  *
  * Counter-checks:
- *   A  in decideTrust() the code-leaf comparison moved behind the pin check → red “a code's leaf beats a fitting pin”
+ *   A  in decideTrust() the code-leaf comparison only without a pin → red “a code's leaf beats a fitting pin”
  *   B  `!f.fromCode &&` dropped from the family switch in carries() → red “public pin from code, family root”
  *   C  `chain.anchored &&` dropped for a user-CA pin → red “private pin via user CA, no anchor”
  *   D  in leafUnderPublicPin() `|| f.fromCode` dropped → red “public pin from code, new leaf”

@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * The set detail shows the purchase price: its window carries FLAG_SECURE without the „hide preview“ switch.
  *
- * Counter-check (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  PrivacyShield() removed from SetDetailScreen → red “the set detail secures its window”
  */
 @RunWith(RobolectricTestRunner::class)

@@ -46,8 +46,10 @@ import org.robolectric.annotation.Config
  *   SwitchRow's toggleable without `enabled` → red “a disabled row does not toggle”;
  *   SearchField's clear button calling onValue(value) → red “the clear button empties the query”;
  *   OutboxBar without `if (count <= 0) return` → red “nothing waits, no bar”.
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  ErrorHint's button always labelled common_retry → red “an error offers its own way out …” (no „Anmelden“)
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the button calling onAgain for every action → red “an error offers its own way out …” (way out not taken)
  *   C  the fallback to onAgain without a provided way out dropped → red “without a way out the button tries again”
  */

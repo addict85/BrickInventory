@@ -11,8 +11,10 @@ import org.junit.Test
  * The scanner engine of the `foss` build on synthetic camera planes: ZXing finds an EAN-13 and a QR code in the
  * luminance plane, also with row padding and with the barcode across the frame, and reads only the formats asked for.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  decodeLuma() without the second, turned attempt → red "a barcode across the frame is read too"
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the row copy using `row * width` instead of `row * rowStride` → red "rows with padding are read"
  *   C  POSSIBLE_FORMATS dropped from zxingReader() → red "only the formats asked for are read"
  */

@@ -5,7 +5,7 @@ import org.junit.Test
 /**
  * Table test of LongComment: each row a piece of Kotlin and the findings it must give.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  textLines() counting the delimiter lines too → red on "a KDoc of five lines between its delimiters"
  *   B  lineRun() never extends (every `//` line its own comment) → red on "six line comments in a row"
  *   C  a run counting every `//` line of the file, across blank lines → red on "two runs split by a blank line"

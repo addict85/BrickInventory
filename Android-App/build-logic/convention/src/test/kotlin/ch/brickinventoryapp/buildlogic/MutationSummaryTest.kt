@@ -14,8 +14,10 @@ import org.junit.rules.TemporaryFolder
  *
  * Counter-check: the `all.isEmpty()` check in summarize removed → red "a report without mutants fails the run".
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  the call of requireAllKilled in summarize removed → red "one surviving mutant in a fully killed file fails the run"
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the `own.isEmpty()` check in requireAllKilled removed → red "a fully killed file without mutants fails the run"
  */
 class MutationSummaryTest {

@@ -26,8 +26,10 @@ import org.robolectric.RobolectricTestRunner
  * The app PIN's screens: the lock screen sends what was typed (digits only) and words the outcome, guards its
  * window, and settings offer the PIN where no screen lock exists (Robolectric's default).
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  PinField without the digit filter → red “the lock screen sends only digits …”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  pinMessage() returning null for Wrong → red “… and says how many tries are left”
  *   C  PrivacyShield removed from AppPinLockScreen → red “the lock screen guards its window”
  *   D  AppLockChoice without the AppPinChoice line → red “without a screen lock settings offer the PIN”

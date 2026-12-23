@@ -20,11 +20,13 @@ import org.junit.Test
  * The set gallery of 600 sets (ten pages) catches up with one request per refresh once it holds a cursor: a change
  * at the server costs one call to /sets/changes, and only the changed and removed rows are written.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   C  setsChangedSince() dropping r.removed → red "a removed set leaves the gallery"
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  refreshSets() back on refreshTagged (pages of 60) → red "one change costs one request" (ten page requests)
  *   B  wholeSetList() without changes = "1" → red "the first refresh fetches the pages and holds a cursor" (no
  *      cursor) and "one change costs one request" (the pages again)
- *   C  setsChangedSince() dropping r.removed → red "a removed set leaves the gallery"
  *   D  refreshByChanges() ignoring reset → red "a reset fetches the gallery whole again"
  */
 class SetsChangesTest {

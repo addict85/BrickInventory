@@ -44,9 +44,11 @@ import java.lang.reflect.Proxy
  * Counter-checks for the source link (08.12.2026, run locally):
  *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
  *   openExtern() with http instead of the resource → red the same check (no intent)
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
  *      sources and the LEGO trademark …”
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the Text with about_data_sources removed → red the same check
  */
 @RunWith(RobolectricTestRunner::class)

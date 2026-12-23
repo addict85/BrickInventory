@@ -32,9 +32,11 @@ import org.robolectric.annotation.Config
  * says what is missing, „Speichern“ stays tappable, puts the focus into the first missing field with its error
  * in the semantics, and saves nothing.
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   B  onConfirm without checks.submit() → red “… the focus goes into the number” (not focused)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  VoucherNumberField without checked() → red “leaving the empty number marks it”
- *   B  onConfirm without checks.submit() → red “… the focus goes into the number” (not focused)
  *   C  onConfirm saving without the voucherError() check → red “… nothing is saved”
  */
 @RunWith(RobolectricTestRunner::class)

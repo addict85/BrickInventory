@@ -19,8 +19,10 @@ import org.robolectric.annotation.Config
  * Jobs WorkManager stored under a worker's former class name still start: Hilt gets the current name, and a
  * worker without Hilt is built by reflection on the current class. Unknown names pass through unchanged.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured 22.12.2026, each alone):
  *   A  createWorker passes workerClassName instead of the mapped name to the delegate → red „Hilt gets the current name“
+ *
+ * Counter-checks (planned, verify in test phase):
  *   B  the reflection fallback removed (delegate result returned as is) → red „a worker without Hilt …“
  *   C  the PartListsCleaner row removed from RENAMED_WORKERS → red „a worker without Hilt …“
  */
