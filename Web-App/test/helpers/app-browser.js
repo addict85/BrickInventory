@@ -89,6 +89,9 @@ function start(t, bin, args, opt = {}) {
  */
 const coverageDir = () => (process.env.NODE_V8_COVERAGE && process.env.TEST_BUNDLE ? process.env.NODE_V8_COVERAGE : '');
 const isAppBundle = (/** @type {string} */ url) => /^\/js\/app\.bundle\.js$/.test(new URL(url).pathname);
+/** The page's dictionary (not an area's): `de` for /locales/de.js, else null. @param {string} url */
+const coreLocale = url => /^\/locales\/([a-z]{2})\.js$/.exec(new URL(url).pathname)?.[1] ?? null;
+const isLocale = (/** @type {string} */ url) => new URL(url).pathname.startsWith('/locales/');
 let coverageFiles = 0;
 
 /**
@@ -379,7 +382,12 @@ async function startApp(t, opt = {}) {
     await b.tab('Fetch.enable', {
       patterns: [
         ...intercept.map(a => ({ urlPattern: a.pattern, requestStage: 'Request' })),
-        ...(measure ? [{ urlPattern: '*/js/app.bundle.js*', requestStage: 'Request' }] : []),
+        ...(measure
+          ? [
+              { urlPattern: '*/js/app.bundle.js*', requestStage: 'Request' },
+              { urlPattern: '*/locales/*', requestStage: 'Request' },
+            ]
+          : []),
       ],
     });
     b.listener.push(d => {
@@ -391,6 +399,26 @@ async function startApp(t, opt = {}) {
           responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }],
           body: bundleBody,
         }).catch(() => {});
+        return;
+      }
+      // The measurement bundle loads its views eagerly, past the part that fetches the rest of the split
+      // dictionary (i18n.js restOfLanguage): it gets the whole source dictionary, as in jsdom.
+      const lang = measure ? coreLocale(d.params.request.url) : null;
+      if (lang) {
+        b.tab('Fetch.fulfillRequest', {
+          requestId: d.params.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }],
+          body: fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'locales', `${lang}.js`)).toString('base64'),
+        }).catch(() => {});
+        return;
+      }
+      if (
+        measure &&
+        isLocale(d.params.request.url) &&
+        !intercept.some(x => d.params.request.url.includes(x.contains))
+      ) {
+        b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
         return;
       }
       // Requests a test pauses with its own Fetch.enable are that test's to answer.
