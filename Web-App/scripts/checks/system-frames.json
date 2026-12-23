@@ -207,13 +207,12 @@
         "asSystem: repository.cleanInvitationsOn",
         "asSystem: repository.receiptsInvitation",
         "asSystem: repository.inviterToCode",
-        "asSystem: repository.giveInvitationFree",
         "asSystem: repository.link",
         "asSystem: repository.resolveSubAccountAndInvitations"
       ]
     },
     "src/household/household.ts": {
-      "why": "Joining a household: the currency check and the link in one transaction under the household lock, through the owner's functions (the main account is not yet in the redeemer's scope).",
+      "why": "Joining a household: claiming the code, the checks and the link in one transaction under the household lock, through the owner's functions (the main account is not yet in the redeemer's scope).",
       "sites": [
         "inSystemContext: household join"
       ]

@@ -3853,13 +3853,6 @@ AS $function$
   RETURNING i.main_user_id
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_household_invite_release(p_hash text)
- RETURNS void
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ UPDATE account_link_invites i SET used_at = NULL, used_by = NULL WHERE i.token_hash = p_hash $function$;
-
 CREATE OR REPLACE FUNCTION sys_household_inviter(p_hash text)
  RETURNS integer
  LANGUAGE sql

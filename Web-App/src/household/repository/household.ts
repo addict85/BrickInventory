@@ -101,10 +101,6 @@ export async function inviterToCode(db: DbInterface, tokenHash: string): Promise
   return r?.main == null ? null : number(r.main);
 }
 
-export async function giveInvitationFree(db: DbInterface, tokenHash: string): Promise<void> {
-  await db.get('SELECT sys_household_invite_release($1)', [tokenHash]);
-}
-
 /** Link and delete the note about an earlier separation of the same chain; only with the invitation `sub`
  * just redeemed from `main`. @returns false without such an invitation */
 export async function link(tx: DbInterface, tokenHash: string, main: number, sub: number): Promise<boolean> {

@@ -13,6 +13,10 @@
  *   “without proof no link”, “linked with the password …” and “with a second factor its code …”;
  *   requireStepUp() reading `code` instead of `factor_code` → red: “with a second factor its code …”
  *
+ * Counter-check (patch under test-counterchecks/):
+ *   C  sys_household_inviter() (0224) without `used_at IS NULL` → red: “a used code answers like an unknown
+ *      one” (the check names the inviter)
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 require('../helpers/system-frame');
@@ -53,7 +57,7 @@ test('join household', { concurrency: 1 }, async t => {
     main2 = await create(MAIN2);
   await db.run("DELETE FROM global_settings WHERE key LIKE 'smtp_%'");
   const checkCounter = () =>
-    db.run('DELETE FROM rate_limit_attempts WHERE key = $1', [`haushalt-pruefen|konto:${kind}`]);
+    db.run('DELETE FROM rate_limit_attempts WHERE key = $1', [`household-check|konto:${kind}`]);
   await checkCounter();
   t.after(async () => {
     await checkCounter();
@@ -107,8 +111,11 @@ test('join household', { concurrency: 1 }, async t => {
     assert.equal(await linkedOne(), false);
   });
 
+  /** The code of the successful join: used up from then on. */
+  let usedCode = '';
   await t.test('linked with the password, and the owner learns about it', async () => {
     const { code } = await createInvitation(main);
+    usedCode = code;
     /** @type {string[]} */
     const lines = [];
     const original = console.log;
@@ -135,6 +142,32 @@ test('join household', { concurrency: 1 }, async t => {
       lines.some(line => /Haushalt/.test(line)),
       'Subject is missing',
     );
+  });
+
+  await t.test('a used code answers like an unknown one', async () => {
+    assert.ok(usedCode, 'the join before did not run');
+    // The request id differs per response and says nothing about the code.
+    const plain = (/** @type {{ status: number, body: Record<string, unknown> }} */ r) => {
+      const { request_id: _, ...body } = r.body;
+      return { status: r.status, body };
+    };
+    const check = (/** @type {string} */ code) =>
+      fetch(`${base}/api/v2/settings/household/redeem/check`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      }).then(async r => plain({ status: r.status, body: await r.json() }));
+    const unknown = 'XXXX-XXXX-XXXX-XXXX';
+    const [usedCheck, unknownCheck] = [await check(usedCode), await check(unknown)];
+    assert.equal(usedCheck.body.inviter, undefined, 'a used code still names the inviter');
+    assert.deepEqual(usedCheck, unknownCheck);
+    const [usedRedeem, unknownRedeem] = [
+      plain(await redeemIt({ code: usedCode, password: PASS })),
+      plain(await redeemIt({ code: unknown, password: PASS })),
+    ];
+    assert.deepEqual([usedRedeem.status, usedRedeem.body.code], [409, 'invite_code_expired']);
+    assert.deepEqual(usedRedeem, unknownRedeem);
+    await checkCounter();
   });
 
   await t.test('with a second factor its code, not the password', async () => {
