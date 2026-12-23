@@ -19,3 +19,8 @@ export function watchListEnd(end, near) {
   const check = () => end.getBoundingClientRect().top < window.innerHeight + LEAD_PX && near();
   window.addEventListener('scroll', check, { passive: true });
 }
+
+/** Whether the end stands within LEAD_PX now; the observer only reports changes. @param {Element | null} end */
+export function listEndNear(end) {
+  return !!end && end.getBoundingClientRect().top < window.innerHeight + LEAD_PX;
+}

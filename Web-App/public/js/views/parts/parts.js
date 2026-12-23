@@ -22,7 +22,7 @@ import {
 } from '../../components/parts-filter.js';
 import { loadPartsStats } from '../../components/parts-cards.js';
 import { isGuest } from '../../core/share-mode.js';
-import { watchListEnd } from '../../components/list-end.js';
+import { listEndNear, watchListEnd } from '../../components/list-end.js';
 import { loadManualParts, renderManualParts } from './manual-parts.js';
 import { jumpTo, offerJump } from './parts-jump.js';
 import { mountView } from '../../generic/templates.js';
@@ -207,7 +207,10 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
 
   // If the first page does not fill the screen, there would be no scroll event and the sentinel would stay
   // visible forever. Then load more directly.
-  if (!partsState.done && isFirst) requestAnimationFrame(maybeLoadMoreParts);
+  if (!partsState.done && isFirst)
+    requestAnimationFrame(() => {
+      if (listEndNear(byId('parts-sentinel'))) maybeLoadMoreParts();
+    });
 }
 
 /** Create the basic skeleton depending on the view mode (once per rebuild). */
