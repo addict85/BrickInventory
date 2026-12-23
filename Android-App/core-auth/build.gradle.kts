@@ -33,5 +33,5 @@ mutation {
         "ch.brickinventoryapp.auth.AppLockKey*", "ch.brickinventoryapp.auth.BiometricScreenLock*",
         "ch.brickinventoryapp.auth.SecretClipboard*", "ch.brickinventoryapp.auth.Uptime*", "ch.brickinventoryapp.auth.AppUnlockingKt*")
     excludedTests.addAll("ch.brickinventoryapp.auth.SecretClipboardTest", "ch.brickinventoryapp.auth.DeviceLockTest")
-    threshold.set(75)
+    threshold.set(80)
 }

@@ -123,8 +123,12 @@ class AdminAddressesTest {
         assertEquals(Outcome.Success(CsvResultView(3, 2, 1, 0)), admin.importCsv(CsvImportKind.SETS, "a.csv", ByteArray(1)))
         assertEquals(
             listOf(
-                "POST /api/v2/admin/job-schedule", "POST /api/v2/admin/job-schedule", "POST /api/v2/admin/catalog-images",
-                "POST /api/v2/settings/admin/theme", "GET /api/v2/admin/logs?minutes=30", "POST /api/v2/sets/import/csv",
+                "POST /api/v2/admin/job-schedule",
+                "POST /api/v2/admin/job-schedule",
+                "POST /api/v2/admin/catalog-images",
+                "POST /api/v2/settings/admin/theme",
+                "GET /api/v2/admin/logs?minutes=30",
+                "POST /api/v2/sets/import/csv",
             ),
             paths.requests.toList(),
         )

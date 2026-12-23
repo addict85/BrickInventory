@@ -144,7 +144,9 @@ class PurchaseAddressesTest {
         )
 
         listOf(
-            "/api/v2/parts/3001/5/acquisitions/4", "/api/v2/minifigs/sw0001/acquisitions/6", "/api/v2/settings/household/unlink",
+            "/api/v2/parts/3001/5/acquisitions/4",
+            "/api/v2/minifigs/sw0001/acquisitions/6",
+            "/api/v2/settings/household/unlink",
             "/api/v2/settings/household/former/dismiss",
         ).forEach { bodies[it] = """{"success":false}""" }
         assertEquals(

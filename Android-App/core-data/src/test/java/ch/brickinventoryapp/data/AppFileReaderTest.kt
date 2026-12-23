@@ -58,7 +58,10 @@ class AppFileReaderTest {
             val name = uri.lastPathSegment.orEmpty()
             opened += name
             val bytes = content[name] ?: return null
-            val file = File.createTempFile("pick", ".bin").apply { writeBytes(bytes); deleteOnExit() }
+            val file = File.createTempFile("pick", ".bin").apply {
+                writeBytes(bytes)
+                deleteOnExit()
+            }
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         }
 
