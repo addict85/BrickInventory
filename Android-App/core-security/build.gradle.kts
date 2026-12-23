@@ -28,6 +28,8 @@ android {
         apiLevel = 30
         systemImageSource = "aosp-atd"
         // Below 31 AGP would pick x86, whose ATD image is under a preview licence the runners have not accepted.
+        // The image follows require64Bit; testedAbi only names the ABI the tests are built for.
+        require64Bit = true
         testedAbi = "x86_64"
     }
     testOptions.managedDevices.allDevices.create("pixel6Api36", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
