@@ -347,7 +347,7 @@ test('household against a real database', async t => {
     assert.equal(/** @type {PromiseRejectedResult} */ (lost[0]).reason.code, 'invite_code_expired');
     const links = await db.get('SELECT COUNT(*)::int AS n FROM account_links WHERE main_user_id = $1', [U.kindB]);
     assert.equal(links.n, 1, 'one code linked more than one account');
-    assert.equal(await household.householdStatus(U.kindB).then(s => s.open_invites), 0);
+    assert.equal((await household.householdStatus(U.kindB)).open_invites, 0);
 
     // The owner's next code works for the account that lost.
     const loser = results[0].status === 'rejected' ? U.stranger : U.grandchild;
