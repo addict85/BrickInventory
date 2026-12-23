@@ -243,6 +243,9 @@ async function launchChrome(bin, after) {
  *        `response` as JSON (without `response` the real one), `delay` ms later
  * @param {'delivered'} [opt.bundle] the delivered modules even when measuring coverage (tests of the chunks)
  * @param {boolean} [opt.ownBrowser] true: a Chrome of its own even when test-run.js shares one
+ * @param {boolean} [opt.serviceWorker] true: requests pass the page's service worker (/sw.js). Otherwise they
+ *        bypass it: CDP's Fetch interception and offline emulation on the page never see what the worker
+ *        fetches, and its offline copy of the lists would answer instead of the network.
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
@@ -354,6 +357,7 @@ async function startApp(t, opt = {}) {
   /** @type {string[]} */
   const rejected = [];
   await b.tab('Network.enable');
+  if (!opt.serviceWorker) await b.tab('Network.setBypassServiceWorker', { bypass: true });
   // Running fetch/XHR requests for settle(); images do not count, they depend on the CDN.
   const running = new Set();
   b.listener.push(d => {
