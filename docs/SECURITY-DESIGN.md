@@ -821,6 +821,9 @@ sets both the same way.
   — `security-across-cut-db`.
 - Checking a household code (`redeem/pruefen`) 30/h per account —
   `household-join-db`.
+- A household code links exactly one account: claiming it, the currency check and the link share one
+  transaction under the household lock, so of two joins at once one wins and a refusal leaves the code
+  usable; a used code answers like an unknown one — `household-db`, `household-join-db`.
 - Every signed-in request counts into a budget per account: 1200<!-- = BUDGET --> units per
   5 minutes, a read call 1, a fetch from a service without a daily quota 5, a
   job start (PDF, import, export) 25 and in addition at most 20<!-- = JOB_BUDGET -->
