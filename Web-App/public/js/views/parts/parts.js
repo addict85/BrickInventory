@@ -8,6 +8,7 @@ import { partSearch } from '../../core/foreign-words.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
+import { viewState } from '../../core/view-state.js';
 import { byId, reportHits, setHtml, atPhoneSwitch } from '../../generic/dom.js';
 import { addScopeParam, addLocationParam } from '../../components/account-filter.js';
 import { tablesView } from '../../components/manual-items.js';
@@ -34,9 +35,13 @@ mountView(partsTemplate);
 /** @typedef {import('../../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 /** @typedef {import('./parts-list.js').PartsEntry} PartsEntry */
 async function loadParts() {
-  // Run stats + filters in parallel, then load data (needs filters first for UI)
-  await Promise.all([loadPartsStats(), loadPartsFilters()]);
+  await loadPartsHead();
   await loadPartsData();
+}
+/** Stats and filters in parallel; the jump choice comes from the filter's colours, before the rows. */
+async function loadPartsHead() {
+  await Promise.all([loadPartsStats(), loadPartsFilters()]);
+  showJumpChoices();
 }
 function setColorFilter() {
   partsFilter.color = byId('parts-color').value || null;
@@ -67,6 +72,8 @@ function resetPartsFilter() {
 // guest pages by number.
 
 const partsGuard = loadGuard();
+/** The manual list's load the set parts' first page waits for (loadBothLists). */
+const manualState = viewState(() => ({ drawn: Promise.resolve() }));
 
 /**
  * Filter and mode parameters for a page query: after the cursor, or a guest's page number.
@@ -172,8 +179,10 @@ async function loadPartsPage(isFirst, size = PARTS_PAGE_SIZE) {
   partsState.loading = true;
   const page = partsState.page + 1;
 
+  const fetched = api('GET', `/v2/parts?${partsParams(size)}`, null, { signal: partsGuard.signal() });
+  // The manual box stands above the list: drawn after the first page, it pushed the whole list down.
   const d = await partsGuard.whenCurrent(
-    api('GET', `/v2/parts?${partsParams(size)}`, null, { signal: partsGuard.signal() }),
+    isFirst ? Promise.all([fetched, manualState.drawn]).then(([r]) => r) : fetched,
   );
   // A newer load owns `loading` now: freeing it here let the sentinel fetch page 1 a second time.
   if (d === undefined) return;
@@ -228,7 +237,8 @@ function preparePartsShell() {
 /** The jump by colour or by category, when the list is ordered by it and not filtered to one. */
 function showJumpChoices() {
   const order = byId('parts-order').value;
-  const loaded = partsState.entries.length > 0;
+  // Offered while the rows load (it must not push them down on arrival); gone when the list is empty.
+  const loaded = partsEmpty.sets !== true;
   if (order === 'category') offerJump('category', !partsFilter.cat && loaded);
   else offerJump('color', order === 'color' && !partsFilter.color && loaded);
 }
@@ -265,8 +275,8 @@ function maybeLoadMoreParts() {
  * they must filter along. One debounce for both, so that no list can be forgotten.
  */
 function partsFilterChanged() {
+  manualState.drawn = loadManualParts().catch(() => {});
   loadPartsData();
-  loadManualParts();
 }
 byId('parts-search').addEventListener('input', () => {
   clearTimeout(byId('parts-search')._t);
@@ -327,8 +337,15 @@ registerActions({
 
 /** Both lists; a filter change reloads only these, not the color list part-add.js adds to 'open'. */
 function loadBothLists() {
-  loadParts();
-  loadManualParts();
+  // The jump choice and the manual box stand above the set parts, the box can be screens tall: on the
+  // first load all of it shows at once, or each arrival pushed what the reader already saw down.
+  const tab = byId('tab-parts');
+  const first = partsEmpty.manual === null;
+  if (first) tab?.classList.add('parts-settling');
+  manualState.drawn = loadManualParts().catch(() => {});
+  const head = loadPartsHead();
+  head.then(() => loadPartsData());
+  if (first) Promise.allSettled([head, manualState.drawn]).then(() => tab?.classList.remove('parts-settling'));
 }
 
 /** Back on the tab with nothing changed: the list stays as it was, and so does the reader's place. */
