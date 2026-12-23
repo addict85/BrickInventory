@@ -116,8 +116,10 @@ class MutationConvention : Plugin<Project> {
                     val skip = excluded.get().takeIf { it.isNotEmpty() }?.let { listOf("--excludedTestClasses=${it.joinToString(",")}") }
                     listOf(
                         "--targetClasses=${targets.get().joinToString(",")}",
+                        // `$inlined$` classes hold the bodies of inlined library operators (Flow.map, combine): their
+                        // lines are kotlinx.coroutines', not ours, and no test of ours can tell their mutants apart.
                         "--excludedClasses=" + (listOf("*Test", "*Test\$*", "*_Factory", "*_MembersInjector", "Hilt_*", "*Module",
-                            "*Module\$*") + unmutated.get()).joinToString(","),
+                            "*Module\$*", "*\$inlined\$*") + unmutated.get()).joinToString(","),
                         "--mutableCodePaths=${own.joinToString(",")}",
                         "--targetTests=${tests.get().joinToString(",")}",
                         "--classPath=${(own + testClasspath.files).joinToString(",")}",
@@ -126,8 +128,9 @@ class MutationConvention : Plugin<Project> {
                         "--outputFormats=XML,HTML",
                         "--timestampedReports=false",
                         "--threads=2",
-                        // Kotlin's null checks and their messages are compiler output, not our logic.
-                        "--avoidCallsTo=kotlin.jvm.internal.Intrinsics",
+                        // Kotlin's null checks and the coroutine state machine's throwOnFailure() at every resume point
+                        // are compiler output, not our logic.
+                        "--avoidCallsTo=kotlin.jvm.internal.Intrinsics,kotlin.ResultKt",
                         // Share killed among the mutants a test of this module reaches; code only
                         // exercised from other modules (core-data) shows as no coverage instead.
                         "--testStrengthThreshold=${threshold.get()}",
