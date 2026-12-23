@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareClientsBaseTest.kt
+Breaks: removeEldestEntry() evicts at MAX_SERVERS already
+Red: only the last MAX_SERVERS clients stay held
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+index 6c403dc4..d405f328 100644
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+@@ -52,7 +52,7 @@ internal class ShareClients(
+ 
+     /** Which clients exist and which was used last: the least recently used one goes beyond [MAX_SERVERS]. */
+     private val servers = object : LinkedHashMap<Pair<String, String?>, ShareServer>(MAX_SERVERS, LOAD_FACTOR, true) {
+-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String?>, ShareServer>) = size > MAX_SERVERS
++        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String?>, ShareServer>) = size >= MAX_SERVERS
+     }
+ 
+     /**

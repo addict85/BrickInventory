@@ -2,9 +2,12 @@ package ch.brickinventoryapp.datacollection.account
 
 import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CsvImportKind
+import ch.brickinventoryapp.model.domain.CsvResultView
+import ch.brickinventoryapp.model.domain.LogRowView
 import ch.brickinventoryapp.model.outcome.Outcome
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -23,6 +26,8 @@ import java.io.ByteArrayOutputStream
  *   B  importCsv maps WANTED_LIST to the parts import → red „each import kind reaches its own address“;
  *   C  `managed` without the success check → red „a refusal is no success“;
  *   D  exportData returns Success when the target cannot be opened → red „the export writes the server's bytes …“.
+ *   E  setJobSchedule sending `time` under `minutes` → red „schedules, catalog images, the design and the log …“;
+ *   F  setAppTheme without `managed` (mapData) → red „a refused design, schedule or import is no success“.
  */
 class AdminAddressesTest {
 
@@ -104,6 +109,39 @@ class AdminAddressesTest {
             paths.requests.toList(),
         )
         assertTrue(paths.bodyBytes[0], "filename=\"export.csv\"" in paths.bodyBytes[0] && "75192-1" in paths.bodyBytes[0])
+    }
+
+    @Test
+    fun `schedules, catalog images, the design and the log reach their addresses`() = runBlocking {
+        bodies["/api/v2/admin/logs"] = """{"success":true,"minutes":30,"count":1,"logs":[{"id":4,"level":"warn","message":"langsam"}]}"""
+        bodies["/api/v2/sets/import/csv"] = """{"success":true,"total":3,"added":2,"updated":1}"""
+        assertEquals(Outcome.Success(Unit), admin.setJobSchedule("csvSync", "03:15", null))
+        assertEquals(Outcome.Success(Unit), admin.setJobSchedule("priceJob", null, 90))
+        assertEquals(Outcome.Success(Unit), admin.queueCatalogImages())
+        assertEquals(Outcome.Success(Unit), admin.setAppTheme(Design.BRICK))
+        assertEquals(Outcome.Success(listOf(LogRowView(4, "warn", "langsam", null))), admin.getLog(30))
+        assertEquals(Outcome.Success(CsvResultView(3, 2, 1, 0)), admin.importCsv(CsvImportKind.SETS, "a.csv", ByteArray(1)))
+        assertEquals(
+            listOf(
+                "POST /api/v2/admin/job-schedule", "POST /api/v2/admin/job-schedule", "POST /api/v2/admin/catalog-images",
+                "POST /api/v2/settings/admin/theme", "GET /api/v2/admin/logs?minutes=30", "POST /api/v2/sets/import/csv",
+            ),
+            paths.requests.toList(),
+        )
+        assertEquals("""{"name":"csvSync","time":"03:15"}""", paths.bodyBytes[0])
+        assertEquals("""{"name":"priceJob","minutes":90}""", paths.bodyBytes[1])
+        assertEquals("""{"theme":"brick"}""", paths.bodyBytes[3])
+    }
+
+    @Test
+    fun `a refused design, schedule or import is no success`() = runBlocking {
+        val refused = """{"success":false,"total":0}"""
+        listOf("/api/v2/settings/admin/theme", "/api/v2/admin/job-schedule", "/api/v2/admin/catalog-images", "/api/v2/parts/import/csv")
+            .forEach { bodies[it] = refused }
+        assertEquals(Outcome.Failure.Refusal(), admin.setAppTheme(Design.CLASSIC))
+        assertEquals(Outcome.Failure.Refusal(), admin.setJobSchedule("csvSync", "03:15", null))
+        assertEquals(Outcome.Failure.Refusal(), admin.queueCatalogImages())
+        assertEquals(Outcome.Failure.Refusal(), admin.importCsv(CsvImportKind.PARTS, "a.csv", ByteArray(1)))
     }
 
     @Test

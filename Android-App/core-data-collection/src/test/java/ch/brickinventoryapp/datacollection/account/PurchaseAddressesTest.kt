@@ -28,6 +28,10 @@ import java.time.LocalDate
  *   B  unlinkHousehold always sending both ids → red „unlinking names only the side it knows“;
  *   C  withSummary ignoring an empty set number → red „the totals after a change reach the result“ (summary true);
  *   D  redeemHouseholdInvite without the factor code → red „an invitation is checked, then redeemed with proof“.
+ *
+ * Counter-checks:
+ *   E  deleteFigAcquisition without the success check (mapData) → red „each purchase call answers what the server said“;
+ *   F  asPurchases() dropping the totals' quantity → red there (0 instead of 4).
  */
 class PurchaseAddressesTest {
 
@@ -106,5 +110,51 @@ class PurchaseAddressesTest {
         assertEquals(Outcome.Success(PurchaseChange(summary = false)), household.deleteAcquisition("75192-1", 3))
         bodies["/api/v2/sets/75192-1/acquisitions/3"] = """{"success":false}"""
         assertEquals(Outcome.Failure.Refusal(), household.deleteAcquisition("75192-1", 3))
+    }
+
+    @Test
+    fun `each purchase call answers what the server said`() = runBlocking {
+        val list = """{"success":true,"acquisitions":[],"totals":{"quantity":4,"average_price":null,"priced_rows":0}}"""
+        listOf("/api/v2/sets/75192-1/acquisitions", "/api/v2/parts/3001/5/acquisitions", "/api/v2/minifigs/sw0001/acquisitions")
+            .forEach { bodies[it] = list }
+        val reads = listOf(
+            household.getAcquisitions("75192-1"),
+            household.getPartAcquisitions("3001", 5),
+            household.getFigAcquisitions("sw0001"),
+        )
+        assertEquals(listOf(4, 4, 4), reads.map { (it as Outcome.Success).data.sums.quantity })
+
+        val correction = PurchaseCorrection(Money(12_5000), Condition.USED, 2, LocalDate.of(2026, 3, 1), 7)
+        assertEquals(
+            List(3) { Outcome.Success(PurchaseChange()) },
+            listOf(
+                household.updateAcquisition("75192-1", 3, null, Condition.NEW, null, null, null),
+                household.updatePartAcquisition("3001", 5, 4, correction),
+                household.updateFigAcquisition("sw0001", 6, correction),
+            ),
+        )
+        assertEquals(
+            List(4) { Outcome.Success(Unit) },
+            listOf(
+                household.deletePartAcquisition("3001", 5, 4),
+                household.deleteFigAcquisition("sw0001", 6),
+                household.unlinkHousehold(subUserId = 5, mainUserId = null),
+                household.discardSeparateAccount(5),
+            ),
+        )
+
+        listOf(
+            "/api/v2/parts/3001/5/acquisitions/4", "/api/v2/minifigs/sw0001/acquisitions/6", "/api/v2/settings/household/unlink",
+            "/api/v2/settings/household/former/dismiss",
+        ).forEach { bodies[it] = """{"success":false}""" }
+        assertEquals(
+            List(4) { Outcome.Failure.Refusal() },
+            listOf(
+                household.deletePartAcquisition("3001", 5, 4),
+                household.deleteFigAcquisition("sw0001", 6),
+                household.unlinkHousehold(subUserId = 5, mainUserId = null),
+                household.discardSeparateAccount(5),
+            ),
+        )
     }
 }
