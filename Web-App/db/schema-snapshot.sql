@@ -498,7 +498,9 @@ CREATE TABLE minifig_acquisitions (
 CREATE UNIQUE INDEX idx_minifig_acq_acquisition_day ON minifig_acquisitions USING btree (user_id, fig_number, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER minifig_acquisitions_currency BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
-CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
+CREATE TRIGGER minifig_acquisitions_entry_version_del AFTER DELETE ON minifig_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_del();
+CREATE TRIGGER minifig_acquisitions_entry_version_ins AFTER INSERT ON minifig_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_ins();
+CREATE TRIGGER minifig_acquisitions_entry_version_upd AFTER UPDATE ON minifig_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_upd();
 CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifig_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifig_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifig_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
@@ -636,7 +638,9 @@ CREATE TABLE part_acquisitions (
 CREATE UNIQUE INDEX idx_part_acq_acquisition_day ON part_acquisitions USING btree (user_id, part_number, color_id, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER part_acquisitions_currency BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER part_acquisitions_day BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
-CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION part_entry_version_from_acquisition();
+CREATE TRIGGER part_acquisitions_entry_version_del AFTER DELETE ON part_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_del();
+CREATE TRIGGER part_acquisitions_entry_version_ins AFTER INSERT ON part_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_ins();
+CREATE TRIGGER part_acquisitions_entry_version_upd AFTER UPDATE ON part_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_upd();
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -2514,37 +2518,79 @@ BEGIN
   RETURN NULL;
 END $function$;
 
-CREATE OR REPLACE FUNCTION minifig_entry_version_from_acquisition()
+CREATE OR REPLACE FUNCTION minifig_entry_version_del()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    UPDATE minifigs SET version = nextval('entry_version_seq')
-     WHERE user_id = OLD.user_id AND fig_number = OLD.fig_number AND source = 'manual';
-  END IF;
-  IF TG_OP <> 'DELETE' THEN
-    UPDATE minifigs SET version = nextval('entry_version_seq')
-     WHERE user_id = NEW.user_id AND fig_number = NEW.fig_number AND source = 'manual';
-  END IF;
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT DISTINCT user_id, fig_number FROM alt) t
+   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
   RETURN NULL;
 END $function$;
 
-CREATE OR REPLACE FUNCTION part_entry_version_from_acquisition()
+CREATE OR REPLACE FUNCTION minifig_entry_version_ins()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    UPDATE parts SET version = nextval('entry_version_seq')
-     WHERE user_id = OLD.user_id AND part_number = OLD.part_number AND color_id = OLD.color_id
-       AND source = 'manual';
-  END IF;
-  IF TG_OP <> 'DELETE' THEN
-    UPDATE parts SET version = nextval('entry_version_seq')
-     WHERE user_id = NEW.user_id AND part_number = NEW.part_number AND color_id = NEW.color_id
-       AND source = 'manual';
-  END IF;
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
+   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION minifig_entry_version_upd()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT user_id, fig_number FROM alt UNION SELECT user_id, fig_number FROM neu) t
+   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_del()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT DISTINCT user_id, part_number, color_id FROM alt) t
+   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
+     AND p.source = 'manual';
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_ins()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
+   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
+     AND p.source = 'manual';
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_upd()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT user_id, part_number, color_id FROM alt
+          UNION SELECT user_id, part_number, color_id FROM neu) t
+   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
+     AND p.source = 'manual';
   RETURN NULL;
 END $function$;
 
