@@ -1,6 +1,6 @@
 Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
 Breaks: StrictVault.stale() always false
-Red: turning off unwraps
+Red: a strict wrapping left by a crash after the mode went is renewed on the next read
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
 index ff9545f3..88f19804 100644

@@ -27,7 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
  *   B  StrictLock.open() returns null on UserNotAuthenticatedException → red „… deleting the mode file alone
  *      opens nothing“ (the locked check answers first elsewhere; here a new key would drop the stock)
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
- *   D  StrictVault.stale() always false → red „turning off unwraps …“ (rewrap writes s1: again)
+ *   D  StrictVault.stale() always false → red „a strict wrapping left by a crash …“ (turnOff rewraps itself)
  *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
  *   F  (20.12.2026, not yet run) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
  *      screen lock starts strict …“
@@ -145,6 +145,15 @@ class StrictLockTest {
         assertFalse(stored().startsWith(StrictLock.PREFIX))
         auth.authenticated = false
         assertArrayEquals("off, the key opens without an authentication", before, store().fetch())
+    }
+
+    @Test
+    fun `a strict wrapping left by a crash after the mode went is renewed on the next read`() {
+        val before = store().fetch()
+        strict.turnOn(store())
+        File(folder, "strict_lock").delete()
+        assertArrayEquals(before, store().fetch())
+        assertFalse("the strict wrapping stays without the mode", stored().startsWith(StrictLock.PREFIX))
     }
 
     @Test
