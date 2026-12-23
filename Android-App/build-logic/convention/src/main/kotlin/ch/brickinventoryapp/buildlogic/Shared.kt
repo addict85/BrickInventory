@@ -34,16 +34,20 @@ internal fun Project.guavaAtLeast() {
 }
 
 /**
- * Robolectric and ML Kit bring protobuf-javalite 3.19.1 and jsoup 1.15.1 onto the unit-test
- * classpath; both have fixed CVEs that Trivy reports from the lockfile. Only the test
- * classpath, so the APK is untouched.
+ * Robolectric and ML Kit bring protobuf-javalite 3.19.1 and jsoup 1.15.1 onto the test classpaths; both have
+ * fixed CVEs that Trivy reports from the lockfile. Test fixtures and device tests take Robolectric too (core-ui's
+ * photo studio), so the floors hold there as well. Only test classpaths, so the APK is untouched.
  */
 internal fun Project.testLibrariesAtLeast() {
-    for (alias in listOf("protobufJavaliteAtLeast", "jsoupAtLeast")) {
-        val bib = libs.findLibrary(alias).get().get()
-        dependencies.constraints.add("testImplementation", "${bib.module}:${bib.versionConstraint.requiredVersion}")
+    val floors = listOf("protobufJavaliteAtLeast", "jsoupAtLeast").map { libs.findLibrary(it).get().get() }
+    configurations.matching { it.name in TEST_BUCKETS }.configureEach { bucket ->
+        for (bib in floors) {
+            dependencies.constraints.add(bucket.name, "${bib.module}:${bib.versionConstraint.requiredVersion}")
+        }
     }
 }
+
+private val TEST_BUCKETS = setOf("testImplementation", "testFixturesImplementation", "androidTestImplementation")
 
 /**
  * Lean modules would fall back to androidx versions missing from the checksum list (arch-core, tracing, emoji2,

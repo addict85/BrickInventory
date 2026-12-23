@@ -3,6 +3,8 @@ package ch.brickinventoryapp.app
 import android.view.KeyEvent
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -17,11 +19,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,24 +139,34 @@ class BackGestureOnTheDeviceTest {
     @Test
     fun backSwipeOnASheetKeepsItWhenCancelledAndClosesItWhenFinished() {
         var sheet by mutableStateOf(true)
+        var sheetBack: OnBackPressedDispatcher? = null
         compose.setContent {
             BrickInventoryManagerTheme {
                 Surface {
                     Text("Liste")
-                    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }) { Text("Filter") }
+                    if (sheet) {
+                        ModalBottomSheet(onDismissRequest = { sheet = false }) {
+                            // The sheet is a window of its own (a ComponentDialog): the system hands the gesture to
+                            // its dispatcher, not the activity's, and the sheet's handler is registered there.
+                            sheetBack = (LocalNavigationEventDispatcherOwner.current as? OnBackPressedDispatcherOwner)
+                                ?.onBackPressedDispatcher
+                            Text("Filter")
+                        }
+                    }
                 }
             }
         }
         compose.waitForIdle()
-        val dispatcher = compose.activity.onBackPressedDispatcher
+        val dispatcher = checkNotNull(sheetBack) { "the sheet's window has a back dispatcher" }
+        assertNotSame("the sheet's dispatcher is not the activity's", compose.activity.onBackPressedDispatcher, dispatcher)
         swipeOn(dispatcher, finish = false)
         assertEquals("a cancelled swipe keeps the sheet", true, sheet)
         swipeOn(dispatcher, finish = true)
         assertEquals("a finished swipe closes the sheet", false, sheet)
     }
 
-    /** As [swipe], on [dispatcher]; a sheet's window takes the gesture through the activity's dispatcher too. */
-    private fun swipeOn(dispatcher: androidx.activity.OnBackPressedDispatcher, finish: Boolean) {
+    /** As [swipe], on [dispatcher]. */
+    private fun swipeOn(dispatcher: OnBackPressedDispatcher, finish: Boolean) {
         fun send(event: () -> Unit) {
             compose.runOnUiThread(event)
             compose.waitForIdle()
