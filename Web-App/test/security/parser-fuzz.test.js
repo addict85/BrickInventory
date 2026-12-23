@@ -32,7 +32,9 @@ const SEED = 0x5eed2026;
 const BUDGET_MS = 8000;
 const ROUNDS_MAX = 400;
 // Measured alone at most 450 ms (a PDF of 40,000 characters), under the full parallel suite up to 1.3 s.
-const PER_INPUT_MS = 2500;
+// Coverage counters (test-run.js --coverage) slow pdf-lib's byte-by-byte scan of a broken object by an order
+// of magnitude; the limit still separates a slow input from a runaway one there.
+const PER_INPUT_MS = process.env.NODE_V8_COVERAGE ? 12_500 : 2500;
 
 /** mulberry32: small, fast and the same on every machine. @param {number} seed */
 function random(seed) {

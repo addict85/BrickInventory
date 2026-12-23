@@ -57,7 +57,9 @@ test('the catalog import of inventory_parts stays within its time and memory bud
       process.stdout.write(JSON.stringify({ total, seconds, maxRssMb: process.resourceUsage().maxRSS / 1024 }) + '\\n');
       process.exit(0);
     }, e => { console.error(e); process.exit(1); });`;
-  const run = spawnSync(process.execPath, ['-e', script], { cwd: ROOT, encoding: 'utf8', env: process.env });
+  // The budget is the import's, not the coverage counters': they slow the same run several times over.
+  const { NODE_V8_COVERAGE: _counters, ...env } = process.env;
+  const run = spawnSync(process.execPath, ['-e', script], { cwd: ROOT, encoding: 'utf8', env });
   assert.equal(run.status, 0, run.stderr);
   const measured = JSON.parse(run.stdout.trim().split('\n').at(-1) ?? '{}');
   const share = ROWS / FULL_ROWS;
