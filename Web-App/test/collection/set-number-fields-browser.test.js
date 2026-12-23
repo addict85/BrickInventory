@@ -17,8 +17,14 @@ const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { ke
  */
 async function setNumberFields(_t, a) {
   const { b } = a;
-  // The alerts page comes with its part: open it so its field exists.
+  // Pages and the add-set dialog come with their parts: open each once so its field exists.
   const before = await b.evaluate('location.hash');
+  await a.openView('wanted', 'merkliste');
+  await a.openView('partslist', 'bauliste');
+  await a.openView('gallery', 'sammlung');
+  await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
+  await a.until(`!!document.getElementById('add-num')`, 'add-set dialog');
+  await b.evaluate(CLOSE);
   await b.evaluate(`location.hash = '#/alarme'; true`);
   await a.until(`!!document.getElementById('alert-new-set')`, 'alerts page');
   const fields =

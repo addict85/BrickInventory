@@ -52,7 +52,7 @@ test('finance placeholder', { concurrency: 1, timeout: 280_000 }, async t => {
   await settle();
 
   await t.test('finance placeholder names no missing button', async () => {
-    const text = await b.evaluate(`document.querySelector('#fin-tbl .empty p')?.textContent ?? 'geladen'`);
+    const text = await b.evaluate(`document.querySelector('#fin-tbl .empty p')?.textContent ?? 'loaded'`);
     // Either the tab already loaded (then no placeholder), or the placeholder says what happens.
     assert.doesNotMatch(text, /Preise laden/);
     if (text !== 'loaded') assert.equal(text, 'Die Preise werden geladen, sobald dieser Reiter offen ist.');

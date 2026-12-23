@@ -9,9 +9,6 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { patternHousehold } = require('../helpers/inventory');
 
-/** @param {string} sel */
-const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
-
 test('voucher buttons', { timeout: 280_000 }, async t => {
   const NAME = `r12_${process.pid}`;
   const app = await startApp(t, { name: NAME, holding: patternHousehold });
@@ -35,7 +32,8 @@ test('voucher buttons', { timeout: 280_000 }, async t => {
   await phone(true);
 
   await t.test('voucher: one button size', async () => {
-    await b.evaluate(klick('.more-item[data-more-id="vouchers"]'));
+    // The voucher page comes with its part; the More page too, so the address opens it.
+    await app.openView('vouchers', 'gutscheine');
     await until(`!!document.querySelector('.voucher-row')`, 'Vouchers');
     const sizes = await b.evaluate(
       `[...document.querySelectorAll('.voucher-row :is(.v-btn, .btn)')].filter(k => k.checkVisibility()).map(k => getComputedStyle(k).fontSize)`,

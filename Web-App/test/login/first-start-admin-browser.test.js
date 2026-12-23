@@ -52,7 +52,8 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
 
   await t.test('the profile saves without a dialog', async () => {
     await b.evaluate(`location.hash = '#/konto'; true`);
-    await until(`document.getElementById('prof-user')?.value !== ''`, 'Profile loaded');
+    // The profile page comes with its part: a missing field is not a loaded one.
+    await until(`!!document.getElementById('prof-user')?.value`, 'Profile loaded');
     await b.evaluate(
       `document.getElementById('prof-first').value = 'Erika'; document.getElementById('btn-sav-prof').click(); true`,
     );

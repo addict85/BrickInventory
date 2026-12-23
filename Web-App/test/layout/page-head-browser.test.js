@@ -60,6 +60,14 @@ test('page heads', { concurrency: 1, timeout: 280_000 }, async t => {
       'Hintergrundarbeiten',
     );
     for (const [path, tab] of [
+      ['katalog', 'catalog'],
+      ['merkliste', 'wanted'],
+      ['teile', 'parts'],
+      ['minifiguren', 'minifigs'],
+      ['finanzen', 'finance'],
+      ['bauliste', 'partslist'],
+      ['mehr', 'more'],
+      ['konto', 'profile'],
       ['gutscheine', 'vouchers'],
       ['freigaben', 'shares'],
       ['alarme', 'alerts'],

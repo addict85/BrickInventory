@@ -18,7 +18,8 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
 /** @param {string} id */
-const shown = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
+// After sign-in the login screen leaves the page (parkLoginScreen): a missing element is not shown.
+const shown = id => `(e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('${id}'))`;
 /** @param {string} id */
 const visible = id => `document.getElementById('${id}').checkVisibility()`;
 

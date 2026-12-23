@@ -77,8 +77,10 @@ test('storage locations', {
       `[...document.querySelectorAll('#storage-list .location-input')].some(e => e.value === 'Dachboden Kiste 3')`,
       'new location in the list',
     );
-    // Without opening the dialog: opening it loads the stock itself and would hide what the page fills before.
+    // The add-set dialog joins the page with its first opening (views on demand): its list is filled then.
     await geh('sammlung');
+    await until(`!!document.querySelector('[data-click="openCapture"][data-arg="set"]')`, 'collection');
+    await b.evaluate(klick('[data-click="openCapture"][data-arg="set"]'));
     await until(
       `[...document.querySelectorAll('#add-storage-sel option')].some(o => o.value === 'Dachboden Kiste 3')`,
       'new location in the selection',

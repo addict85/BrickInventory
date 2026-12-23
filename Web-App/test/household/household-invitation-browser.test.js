@@ -44,7 +44,8 @@ test('household invitation', { timeout: 280_000 }, async t => {
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [others]).catch(() => {}));
 
   await t.test('invitation code in groups of four', async () => {
-    await b.evaluate(klick('#tab-more [data-more-id="household"]'));
+    // The household page comes with its part; the More page too, so the address opens it.
+    await app.openView('household', 'haushalt');
     await until(`document.getElementById('household-invite-box')?.checkVisibility()`, 'Household');
     await b.evaluate(klick('[data-click="createHouseholdInvite"]'));
     await until(`!!document.getElementById('household-invite-code').value`, 'Code created');

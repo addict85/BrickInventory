@@ -55,6 +55,12 @@ test('focus after Esc', { timeout: 300_000 }, async t => {
   await font('200%');
 
   await t.test('focus after Esc on direct call', async () => {
+    // Opened by its address, without a control that could take the focus back.
+    await b.evaluate(`location.hash = '#/sammlung/set/10294-1'; true`);
+    await until(
+      `document.getElementById('set-modal')?.classList.contains('open') && !document.querySelector('#set-modal .skeleton-row')`,
+      'Set-Dialog',
+    );
     for (const type of ['rawKeyDown', 'keyUp'])
       await b.tab('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await until(`!document.getElementById('set-modal').classList.contains('open')`, 'Dialog zu');

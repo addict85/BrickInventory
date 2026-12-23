@@ -79,7 +79,7 @@ async function signOut(_t, a, name) {
   await a.settle();
   const dom = await b.evaluate(`({ html: document.body.innerHTML, title: document.title,
     live: document.getElementById('match-live').textContent, theme: document.querySelector('#gtheme option[value=""]').textContent,
-    zoom: document.getElementById('pdf-viewer-zoom').getAttribute('aria-label') })`);
+    zoom: document.getElementById('pdf-viewer-zoom')?.getAttribute('aria-label') ?? null })`);
   const foreign = [`${name}_kind`, '199,99', 'Alle Themen', 'Sets im Katalog', 'Finanzen'].filter(s =>
     dom.html.includes(s),
   );
@@ -92,7 +92,8 @@ async function signOut(_t, a, name) {
   assert.equal(dom.title, 'Sets – BrickInventory');
   assert.equal(dom.live, '');
   assert.equal(dom.theme, 'All themes');
-  assert.equal(dom.zoom, '100% – reset zoom (key 0)');
+  // The PDF viewer joins with its first opening; a mounted one speaks the new account's language.
+  if (dom.zoom !== null) assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
   // Empty collection: one labelled import per width, in the language of the new account — the menu on the
   // desktop, the empty state's button on the phone (where the menu is only •••).
