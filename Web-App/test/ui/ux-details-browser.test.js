@@ -146,7 +146,8 @@ test('UX details', { timeout: 240_000 }, async t => {
   await t.test('the start password can be revealed after signing out', async () => {
     await b.evaluate(`document.getElementById('btn-logout').click(); true`);
     await until(
-      `!!document.getElementById('required-new') && !!document.getElementById('btn-login')`,
+      // The fields are in the page's markup: only the login script's handler says the clicks are heard.
+      `!!document.getElementById('required-new') && typeof document.getElementById('btn-login')?.onclick === 'function'`,
       'sign-in mask',
       200,
     );
