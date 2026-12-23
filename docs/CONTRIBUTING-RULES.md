@@ -19,8 +19,9 @@ Where things are: [CODEBASE-MAP.md](CODEBASE-MAP.md).
 
 - **English:** identifiers (variables, classes, functions), comments, test names, file and
   directory names, the database schema, the API contract (OpenAPI, Zod schemas, generated Kotlin
-  types, `shared/app-interface.json`) and environment variable names.
-- **German:** commit messages and user-facing texts (`Web-App/public/locales/de.js`,
+  types, `shared/app-interface.json`), environment variable names and, since 23.12.2026,
+  commit messages (older commit messages are German).
+- **German:** user-facing texts (`Web-App/public/locales/de.js`,
   `values-de/strings.xml`, mail texts, error messages shown in the UI), in Swiss spelling and with
   «…» quotes. Every new user-facing text also exists in English, French and Italian.
 - Exceptions: stored values, wire values of older clients and foreign names

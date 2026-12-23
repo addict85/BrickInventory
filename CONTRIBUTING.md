@@ -87,7 +87,8 @@ The binding working rules are in [`CLAUDE.md`](CLAUDE.md) (in German), in Englis
 [`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); in short:
 
 - **Language:** identifiers, comments, test names, file and schema names in English;
-  commit messages and user-facing texts in German (Swiss spelling, «»). User-facing texts
+  commit messages in English (since 23.12.2026; older ones are German);
+  user-facing texts in German (Swiss spelling, «»). User-facing texts
   exist in German, English, French and Italian.
 - **Comments** say in two to five lines *why* the code is the way it is; the history
   of a change belongs in the commit message.

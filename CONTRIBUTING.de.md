@@ -87,7 +87,8 @@ Die verbindlichen Arbeitsregeln stehen in [`CLAUDE.md`](CLAUDE.md), auf Englisch
 [`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); kurz:
 
 - **Sprache:** Bezeichner, Kommentare, Testnamen, Datei- und Schemanamen auf Englisch;
-  Commit-Nachrichten und Oberflächentexte auf Deutsch (Schweizer Schreibweise, «»).
+  Commit-Nachrichten auf Englisch (seit 23.12.2026; ältere sind deutsch);
+  Oberflächentexte auf Deutsch (Schweizer Schreibweise, «»).
 - **Kommentare** sagen in zwei bis fünf Zeilen, *warum* der Code so ist; die Geschichte
   einer Änderung gehört in die Commit-Nachricht.
 - **Tests** prüfen Verhalten, nicht Quelltext, und nennen im Kopf ihre **Gegenprobe**: was

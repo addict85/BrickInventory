@@ -38,7 +38,10 @@ Seit dem 10.12.2026 (Entscheid des Nutzers) sind auch die Umgebungsvariablen und
 in `compose.yaml`). Jede Einstellung geht über `.env`; `compose.yaml` muss der
 Betreiber nie anpassen.
 
-Deutsch bleiben: Commit-Nachrichten und Oberflächentexte (das, was Nutzer auf
+Seit dem 23.12.2026 (Entscheid des Nutzers) sind auch die Commit-Nachrichten
+englisch; ältere deutsche Nachrichten bleiben, wie sie sind.
+
+Deutsch bleiben: Oberflächentexte (das, was Nutzer auf
 Deutsch sehen — `public/locales/de.js`, `values-de/strings.xml`, Mailtexte,
 Fehlermeldungen in der Oberfläche). Diese Texte sind kein Code und bleiben für
 Schweizer Nutzer verständlich. Ausnahme: die deutschen Farb- und Kategoriewörter
