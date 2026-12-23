@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.model
 
 import ch.brickinventoryapp.model.data.ScopeFilter
+import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.accountOptions
 import org.junit.Assert.assertEquals
@@ -15,11 +16,27 @@ import org.junit.Test
  * through as `accounts=`. What stays checkable here is what the app decides itself:
  * which entries the selection has, when it stays hidden and when the value
  * is sent along at all.
+ *
+ * Counter-checks:
+ *   A  AccountSelection.from() falling back to Own for an unreadable value → red „each option's value goes out
+ *      unchanged as accounts=“ (all and a stray word filter by the own account)
  */
 class ScopeFilterTest {
 
     private fun m(id: Int, name: String, self: Boolean = false) =
         MemberView(id, name, self)
+
+    @Test
+    fun `each option's value goes out unchanged as accounts=`() {
+        val opts = accountOptions(listOf(m(1, "eltern", true), m(2, "lea")), "Alle", "Eigene")
+        val sent = opts.map { (value, _) -> AccountSelection.from(value)?.request }
+        // „all“ filters nothing, so no accounts= at all.
+        assertEquals(listOf(null, "own", "2"), sent)
+        assertEquals(AccountSelection.SubAccounts, AccountSelection.from(" subs "))
+        assertEquals(AccountSelection.Account(3), AccountSelection.from(" 3 "))
+        assertNull(AccountSelection.from(null))
+        assertNull(AccountSelection.from("lea"))
+    }
 
     @Test
     fun `without sub-accounts there is nothing to choose`() {

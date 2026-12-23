@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/ServerTextPartsTest.kt
+Breaks: partsText() drops the holding prefix
+Red: parts are joined, a holding part says so
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+index f8a3d1fb..15eb92c9 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+@@ -16,7 +16,7 @@ import ch.brickinventoryapp.resources.R
+ public fun partsText(parts: List<TextPartView>): String? {
+     val res = LocalResources.current
+     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ") { p ->
+-        (if (p.holding) res.getString(R.string.mgmt_part_holding) + " " else "") + partText(res, p)
++        partText(res, p)
+     }
+ }
+ 

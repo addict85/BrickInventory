@@ -1,0 +1,20 @@
+Counter-check C of Android-App/app/src/test/java/ch/brickinventoryapp/app/AreaPathsTest.kt
+Breaks: openOfMore() opens the monitoring like any page
+Red: the monitoring opens like a tab above the start
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
+index 4733a0c0..489a03e5 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
+@@ -234,11 +234,6 @@ private fun MoreSectionContent(section: MoreSection, separator: Boolean, onTarge
+  */
+ internal fun NavController.openOfMore(target: Any) = when (target) {
+     AccountTarget.Settings -> navigate(target) { launchSingleTop = true }
+-    ManagementTarget.Monitoring -> navigate(target) {
+-        popUpTo(graph.findStartDestination().id) { saveState = true }
+-        launchSingleTop = true
+-        restoreState = false
+-    }
+     else -> navigate(target)
+ }
+ 

@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/AppFileReaderTest.kt
+Breaks: readAtMost() trusts the named size and reads the whole stream
+Red: a size that lies is still cut at the limit
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
+index a7b6a334..da8abaea 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
+@@ -31,7 +31,7 @@ internal class AppFileReader @Inject constructor(
+         catchUnlessCancelled {
+             if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
+             val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+-            val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
++            val bytes = one.use { it.readBytes() }
+             Read.Content(ctx.contentResolver.getType(uri), bytes)
+         }.getOrNull()
+     }

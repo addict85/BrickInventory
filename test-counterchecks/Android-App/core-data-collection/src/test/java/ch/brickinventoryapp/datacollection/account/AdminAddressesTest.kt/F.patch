@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/account/AdminAddressesTest.kt
+Breaks: setAppTheme ignores success=false
+Red: a refused design, schedule or import is no success
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
+index 9006da44..b29776ab 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
+@@ -109,7 +109,7 @@ internal class ManagementRepositoryImpl @Inject constructor(
+ 
+     /** Switch the global design (admins only). */
+     override suspend fun setAppTheme(theme: Design): Outcome<Unit> =
+-        safeCall { api.setAppTheme(mapOf("theme" to theme.identifier)) }.managed { }
++        safeCall { api.setAppTheme(mapOf("theme" to theme.identifier)) }.mapData { }
+ 
+     /** Startup state of the server — without sign-in. */
+     override suspend fun getStartupStatus(): Outcome<StartStateView> = safeCall { api.getStartupStatus() }.mapData { it.asView() }

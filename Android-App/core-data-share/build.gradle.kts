@@ -56,6 +56,5 @@ dependencies {
 mutation {
     targetClasses.add("ch.brickinventoryapp.datashare.*")
     excludedTests.addAll(listOf("ShareRepositoryTest", "GuestBindingTest", "ForeignHostsTest").map { "ch.brickinventoryapp.datashare.$it" })
-    // Measured and rounded down: the goal of 80 is not reached yet; raise it with every test that kills more.
-    threshold.set(70)
+    threshold.set(80)
 }

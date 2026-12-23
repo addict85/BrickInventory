@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/ServerTextPartsTest.kt
+Breaks: all_mapped without the zero case
+Red: a count of zero says nothing
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+index f8a3d1fb..60761983 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/ServerTextParts.kt
+@@ -30,7 +30,7 @@ public fun partText(res: Resources, p: TextPartView): String {
+     fun count(@PluralsRes id: Int, key: String) = res.getQuantityString(id, n(key), n(key))
+     return when (p.code) {
+         "part_mapped" -> res.getString(R.string.mgmt_part_part_mapped, s("n"), s("total"))
+-        "all_mapped" -> if (n("n") == 0) res.getString(R.string.mgmt_part_nothing_to_map) else plural(R.plurals.mgmt_part_all_mapped)
++        "all_mapped" -> plural(R.plurals.mgmt_part_all_mapped)
+         "pending" -> res.getString(R.string.mgmt_part_pending, s("n"))
+         "all_done" -> res.getString(R.string.mgmt_part_all_done)
+         "none_pending" -> res.getString(R.string.mgmt_part_none_pending)

@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/account/PurchaseAddressesTest.kt
+Breaks: asPurchases() drops the totals' quantity
+Red: each purchase call answers what the server said
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/HouseholdRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/HouseholdRepositoryImpl.kt
+index 13b02a35..27e5fd8a 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/HouseholdRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/HouseholdRepositoryImpl.kt
+@@ -159,7 +159,7 @@ internal class HouseholdRepositoryImpl @Inject constructor(
+         }
+ }
+ 
+-private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView())
++private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView().copy(quantity = 0))
+ 
+ private fun PurchaseCorrection.forPiece() =
+     changeForPiece(

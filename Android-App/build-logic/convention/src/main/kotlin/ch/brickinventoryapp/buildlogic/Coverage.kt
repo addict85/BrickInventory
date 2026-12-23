@@ -20,7 +20,7 @@ internal fun Project.coverage() {
     }
     // Code the build writes (Hilt, Room, serializers, Compose singletons) is no line a test of ours could miss;
     // what only runs on a device has its own device tests (DEVICE_BOUND).
-    val excluded = GENERATED_CLASSES + DEVICE_BOUND[name].orEmpty()
+    val excluded = GENERATED_CLASSES + TEST_FIXTURES + DEVICE_BOUND[name].orEmpty()
     kover.reports { reports -> reports.filters { it.excludes { e -> e.classes(*excluded.toTypedArray()); e.annotatedBy(*GENERATED_ANNOTATIONS.toTypedArray()) } } }
     COVERAGE_FLOORS[name]?.let { floor ->
         kover.reports { reports -> reports.variant(COVERAGE_VARIANT) { it.verify { v -> v.rule { r -> r.minBound(floor) } } } }
@@ -36,7 +36,7 @@ internal fun Project.coverage() {
 internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "app" to 84,
     "core-auth" to 81,
-    "core-contract" to 56,
+    "core-contract" to 91,
     "core-data" to 70,
     "core-data-collection" to 87,
     "core-data-remote" to 63,
@@ -68,6 +68,12 @@ internal val GENERATED_CLASSES: List<String> = listOf(
     "*_ComponentTreeDeps", "*_HiltComponents*", "hilt_aggregated_deps.*", "dagger.hilt.internal.*", "*_Impl", "*_Impl\$*",
     "*.BuildConfig", "*.ComposableSingletons*", "*_AssistedFactory*", "*_Provide*Factory", "*\$\$serializer",
 )
+
+/**
+ * Test fixtures of a plain Kotlin module (java-test-fixtures): Kover counts them as the module's code, so the
+ * generated contract samples lowered core-contract with every new route although no app line changed.
+ */
+internal val TEST_FIXTURES: List<String> = listOf("ch.brickinventoryapp.contract.testing.*")
 
 /**
  * Classes per module that only work against the device: the Android Keystore. KeystoreOnTheDeviceTest runs them;

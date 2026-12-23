@@ -1,0 +1,16 @@
+Counter-check F of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareClientsBaseTest.kt
+Breaks: shareBase keeps the account's network interceptors
+Red: carries nothing of the account path
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+index 6c403dc4..56d8e637 100644
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+@@ -64,7 +64,6 @@ internal class ShareClients(
+         base().newBuilder()
+             .apply {
+                 interceptors().clear()
+-                networkInterceptors().clear()
+             }
+             .connectionPool(ConnectionPool())
+             .dispatcher(Dispatcher())

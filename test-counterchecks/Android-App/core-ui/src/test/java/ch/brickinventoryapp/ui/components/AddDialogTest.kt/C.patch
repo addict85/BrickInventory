@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/AddDialogTest.kt
+Breaks: StepUpDialog is confirmable while empty
+Red: the step-up proof sends what was typed
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepUpDialog.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepUpDialog.kt
+index c0e8ba55..a8e0b50b 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepUpDialog.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/StepUpDialog.kt
+@@ -59,7 +59,7 @@ public fun StepUpDialog(
+         confirm = stringResource(R.string.stepup_confirm),
+         onConfirm = { onConfirm(value) },
+         onCancel = onCancel,
+-        confirmEnabled = value.isNotBlank() && !prompt.running,
++        confirmEnabled = !prompt.running,
+     ) {
+         Text(
+             stringResource(

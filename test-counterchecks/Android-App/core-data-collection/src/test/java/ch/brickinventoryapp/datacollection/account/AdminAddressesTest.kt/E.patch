@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/account/AdminAddressesTest.kt
+Breaks: setJobSchedule sends the time under minutes
+Red: schedules, catalog images, the design and the log reach their addresses
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
+index 9006da44..2fdf7b74 100644
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/ManagementRepositoryImpl.kt
+@@ -98,7 +98,7 @@ internal class ManagementRepositoryImpl @Inject constructor(
+             api.setJobSchedule(
+                 buildJsonObject {
+                     put("name", JsonPrimitive(name))
+-                    time?.let { put("time", JsonPrimitive(it)) }
++                    time?.let { put("minutes", JsonPrimitive(it)) }
+                     minutes?.let { put("minutes", JsonPrimitive(it)) }
+                 }
+             )
