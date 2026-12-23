@@ -1066,6 +1066,8 @@ window.I18N_IT = {
   'household.invite_created': 'Codice d’invito creato — valido 24 ore.',
   'household.invite_copied': 'Codice copiato.',
   'household.invite_copy_manual': 'Codice selezionato — copialo manualmente.',
+  'household.invite_single_use':
+    'Il codice collega un solo account e poi non vale più. Per un altro account crea un nuovo codice.',
   'household.redeem_title': 'Accetta un invito',
   'household.redeem_hint':
     'Inserisci il codice dell’account principale. L’account principale vedrà e modificherà poi la tua collezione; puoi rimuovere il collegamento in qualsiasi momento.',

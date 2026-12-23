@@ -1068,6 +1068,8 @@ window.I18N_FR = {
   'household.invite_created': 'Code d’invitation créé — valable 24 heures.',
   'household.invite_copied': 'Code copié.',
   'household.invite_copy_manual': 'Code sélectionné — copie-le manuellement.',
+  'household.invite_single_use':
+    'Le code relie un seul compte et ne sert plus ensuite. Pour un autre compte, crée un nouveau code.',
   'household.redeem_title': 'Accepter une invitation',
   'household.redeem_hint':
     'Saisis le code du compte principal. Le compte principal verra et modifiera alors ta collection ; tu peux supprimer le lien à tout moment.',

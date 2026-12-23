@@ -1101,6 +1101,8 @@ window.I18N_DE = {
   'household.invite_created': 'Einladungscode erzeugt — 24 Stunden gültig.',
   'household.invite_copied': 'Code kopiert.',
   'household.invite_copy_manual': 'Code markiert — bitte von Hand kopieren.',
+  'household.invite_single_use':
+    'Der Code verbindet genau ein Konto und ist danach verbraucht. Für ein weiteres Konto einen neuen Code erzeugen.',
   'household.redeem_title': 'Einladung annehmen',
   'household.redeem_hint':
     'Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; du kannst die Verknüpfung jederzeit lösen.',
