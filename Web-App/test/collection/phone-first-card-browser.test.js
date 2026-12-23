@@ -34,17 +34,15 @@ async function phoneFirstCard(_t, a) {
       'Karten mit Band',
     );
     await settle();
-    // The title line (52 of 844 px) stands visible above the switch since the collection names itself on
-    // the phone too; the bounds carry it on top of what the cards may start at.
     const withBand = await b.evaluate(CARD_TOP);
-    assert.ok(withBand < 0.44, `first card at ${Math.round(withBand * 100)} % of the height`);
+    assert.ok(withBand < 0.38, `first card at ${Math.round(withBand * 100)} % of the height`);
     await b.evaluate(`document.querySelector('#rb-hint [data-click="dismissRbHint"]').click(); true`);
     await b.tab('Page.reload');
     await until(`!!document.querySelector('#gallery .sc')`, 'nach dem Neuladen', 200);
     await settle();
     assert.equal(await b.evaluate(`document.getElementById('rb-hint').hidden`), true, 'band back after reload');
     const without = await b.evaluate(CARD_TOP);
-    assert.ok(without < 0.36, `without the band first card at ${Math.round(without * 100)} % of the height`);
+    assert.ok(without < 0.3, `without the band first card at ${Math.round(without * 100)} % of the height`);
   } finally {
     await size(1280, 900, false);
   }
