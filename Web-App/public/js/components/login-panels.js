@@ -2,7 +2,7 @@
 // factor) and what decides which login methods it offers. session.js runs the login itself.
 import { tabStored } from '../core/storage.js';
 import { emit } from '../core/events.js';
-import { LANG, tText } from '../../i18n.js';
+import { LANG, tText, translateWithin } from '../../i18n.js';
 import { api, emptyCache } from '../generic/api.js';
 import { byId, buttonBusy, operatorNote, setHtml } from '../generic/dom.js';
 import { formError, passwordRuleText } from '../generic/form.js';
@@ -37,6 +37,8 @@ export function loginScreen() {
   if (parked) {
     parked.mark.replaceWith(parked.screen);
     parkState.parked = null;
+    // Off the page it missed every language switch of the session.
+    translateWithin(parked.screen);
   }
   return byId('login-screen');
 }

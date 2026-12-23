@@ -134,15 +134,17 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
   await t.test('one currency list, CHF first', async () => {
     const server = [...buildAndRequire()('src/contract/currencies.js').CURRENCY_LIST];
     assert.equal(server[0], 'CHF');
-    // The vouchers' and the administration's pickers come with their parts (on-demand.js).
+    // The vouchers', the profile's and the administration's pickers come with their parts (on-demand.js);
+    // the wizard's only loads while the setup is open (setup-start-browser.test.js checks it there).
     for (const [path, id] of [
       ['gutscheine', 'v-currency'],
+      ['konto', 's-cur'],
       ['verwaltung', 'mon-default-currency'],
     ]) {
       await b.evaluate(`location.hash = '#/${path}'; true`);
       await until(`document.getElementById('${id}')?.options.length > 0`, id);
     }
-    const pickers = await b.evaluate(`['add-currency', 'v-currency', 's-cur', 'wiz-currency', 'mon-default-currency']
+    const pickers = await b.evaluate(`['add-currency', 'v-currency', 's-cur', 'mon-default-currency']
       .map(id => [...document.getElementById(id).options].map(o => o.value))`);
     for (const p of pickers) assert.deepEqual(p, server, 'one currency list, CHF first');
     assert.equal(await b.evaluate(`document.getElementById('add-currency').value`), 'CHF', 'CHF preselected');

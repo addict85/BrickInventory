@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured 04.11.2026, each on its own, bundle rebuilt):
  *   A  confirmedSignedIn() again location.replace('/') → red: “confirmation logged in” (no toast)
- *   B  „Registrieren“ again <p> / confirming stays bp without a pending
+ *   B  „Registrieren“ again <p> / confirming stays btn-primary without a pending
  *      address → each red: “confirmation logged in”
  */
 const test = require('node:test');
@@ -82,7 +82,7 @@ test('email confirmation', { timeout: 300_000 }, async t => {
       'Ziel genannt',
     );
     const row =
-      await b.evaluate(`({ main: document.getElementById('btn-verify').classList.contains('bp'), back: ${text('#link-verify-to-login')},
+      await b.evaluate(`({ main: document.getElementById('btn-verify').classList.contains('btn-primary'), back: ${text('#link-verify-to-login')},
       formular: { title: ${text('#panel-register h1')}, required: ['reg-user', 'reg-email', 'reg-pass', 'reg-pass2'].every(id => document.getElementById(id).required && document.getElementById(id).getAttribute('aria-required') === 'true'),
         rule: document.getElementById(document.getElementById('reg-pass').getAttribute('aria-describedby'))?.textContent } })`);
     assert.deepEqual(row, {
@@ -108,8 +108,10 @@ test('email confirmation', { timeout: 300_000 }, async t => {
       'nichts ausstehend',
     );
     assert.deepEqual(
-      await b.evaluate(`[...document.getElementById('btn-verify').classList].filter(k => k === 'bp' || k === 'bs')`),
-      ['bs'],
+      await b.evaluate(
+        `[...document.getElementById('btn-verify').classList].filter(k => k === 'btn-primary' || k === 'btn-secondary')`,
+      ),
+      ['btn-secondary'],
     );
   });
 

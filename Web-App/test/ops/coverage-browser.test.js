@@ -73,8 +73,8 @@ test('a function run only in Chrome counts as run, one never called does not', {
   const file = (/** @type {string} */ end) => Object.entries(all).find(([f]) => f.endsWith(end))?.[1];
 
   await t.test('doLogin, run by the login, counts as run', () => {
-    const session = file('public/js/views/login/session.js');
-    assert.ok(session, 'session.js measured');
+    const session = file('public/js/views/login/login-form.js');
+    assert.ok(session, 'login-form.js measured');
     const login = linesOf(session, 'doLogin');
     assert.ok(login.calls > 0, 'doLogin called');
     assert.ok(login.run.length > 5, `only ${login.run.length} of ${login.inside.length} lines run`);

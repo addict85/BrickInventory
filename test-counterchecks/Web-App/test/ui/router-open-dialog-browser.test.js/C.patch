@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/ui/router-open-dialog-browser.test.js
+Breaks: in dialogSwitched() the pushState on opening removed
+Red: forward opens the dialog again
+
+diff --git a/Web-App/public/js/generic/router.js b/Web-App/public/js/generic/router.js
+index cc63834a..c34f16c2 100644
+--- a/Web-App/public/js/generic/router.js
++++ b/Web-App/public/js/generic/router.js
+@@ -163,7 +163,6 @@ function dialogSwitched(dialog, open) {
+   const batch = openDialogs();
+   if (open) {
+     if (batch.includes(dialog.id)) return;
+-    history.pushState(state({ dlg: [...batch, dialog.id] }), '', dialogAddress(dialog.id));
+     return;
+   }
+   // Closed by the user (button, Escape, save): remove the own entry again, otherwise "back" would need

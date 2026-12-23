@@ -9,7 +9,8 @@
  *      (market value „—“)
  *   C  (17.12.2026) pnlCell() (components/sets-table.js) always „—“ → red: “table view with purchase price and
  *      market value” (trend in its own column)
- *   D  refreshPageName() without observeSetDetail() → red: “page title in the set detail”
+ *   D  (measured) navigation.js without observing the set detail once it is mounted (templateMounted
+ *      'set-modal') → red: “page title in the set detail” (the observer watched the placeholder)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.

@@ -20,6 +20,10 @@
  *   G  (04.11.) in POST /settings the exception for the first key also switched off
  *      in the setup → red: the same check (password question,
  *      „Klartext statt Rohtext“ times out)
+ *   H  (measured) DKK removed from CURRENCIES in currencies.js → red: “empty collection: wizard, text and
+ *      headings” (one currency list, CHF first)
+ *   I  (measured) in i18n.js loadLang() loads only the areas known when it started → red: the same check
+ *      (the wizard stays English for a German account in an English browser)
  *
  * Global values are an administrator step: the currency step asks once for the code, its window
  * (requireAdminStepUp) then covers the key of the next step.
@@ -31,6 +35,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { holdsSet } = require('../helpers/inventory');
+const { buildAndRequire } = require('../helpers/sources');
 
 const AXE = require('axe-core').source;
 const KEY = ['rebrickable_api_key', 'einrichtung_erledigt'];
@@ -41,8 +46,10 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
     holding: async db => {
       await db.run('DELETE FROM global_settings WHERE key = ANY($1)', [KEY]);
     },
-    // The fetch at Rebrickable runs in the server; here its response is fixed.
+    // The fetch at Rebrickable runs in the server; here its response is fixed. The German rest of the
+    // dictionary comes late, so the setup part registers its texts while the account's language loads.
     intercept: [
+      { pattern: '*locale-de-*', contains: 'locale-de-', delay: 1500 },
       {
         pattern: '*test-source*',
         contains: 'test-source',
@@ -64,9 +71,19 @@ test('setup wizard only above an empty collection', { concurrency: 1, timeout: 3
 
   await t.test('empty collection: wizard, text and headings', async () => {
     await until(open, 'Assistent');
-    // First the currency, then the sources.
-    const first = await b.evaluate(`document.querySelector('#setup-modal .wiz-step.active')?.textContent || ''`);
-    assert.match(first, /Währung/);
+    // First the currency, then the sources; in the account's language, also in an English browser.
+    await until(
+      `/Währung/.test(document.querySelector('#setup-modal .wiz-step.active')?.textContent || '')`,
+      'Währungsschritt auf Deutsch',
+      50,
+    );
+    // The wizard's picker is the same list as the server's, CHF first (set-suggest checks the others).
+    const server = [...buildAndRequire()('src/contract/currencies.js').CURRENCY_LIST];
+    assert.deepEqual(
+      await b.evaluate(`[...document.getElementById('wiz-currency').options].map(o => o.value)`),
+      server,
+      'one currency list, CHF first',
+    );
     await b.evaluate(`document.getElementById('wiz-next').click(); true`);
     await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up dialog');
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(furtherCodes[0])};

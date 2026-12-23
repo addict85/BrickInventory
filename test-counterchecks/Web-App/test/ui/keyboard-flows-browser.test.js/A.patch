@@ -1,0 +1,18 @@
+Counter-check A of Web-App/test/ui/keyboard-flows-browser.test.js
+Breaks: in dialogs.js the focus return on closing removed
+Red: add a set
+Red: edit a part
+
+diff --git a/Web-App/public/js/generic/dialogs.js b/Web-App/public/js/generic/dialogs.js
+index 301c7c10..2e11133c 100644
+--- a/Web-App/public/js/generic/dialogs.js
++++ b/Web-App/public/js/generic/dialogs.js
+@@ -131,7 +131,7 @@ function stateChanged(dialog) {
+       _beforeAt.set(dialog, location(trigger.closest(ENTRY)));
+     }
+     focusInto(dialog);
+-  } else focusBack(dialog);
++  }
+ }
+ 
+ /** After closing: back to the trigger, or to its entry redrawn meanwhile, else the dialog below or the

@@ -128,7 +128,10 @@ async function floatingButton(_t, a) {
   const { b } = a;
   await language(a, 'en');
   try {
-    // The date field inherits the language of the page.
+    // The date field inherits the language of the page; it joins the page with the add-set dialog.
+    await a.until(`!!document.querySelector('[data-click="openCapture"][data-arg="set"]')`, 'add button');
+    await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
+    await a.until(`!!document.getElementById('add-date')`, 'add-set dialog');
     assert.deepEqual(
       await b.evaluate(
         `({ lang: document.documentElement.lang, own: document.getElementById('add-date').closest('[lang]')?.tagName })`,

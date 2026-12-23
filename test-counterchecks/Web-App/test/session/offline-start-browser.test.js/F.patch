@@ -1,0 +1,16 @@
+Counter-check F of Web-App/test/session/offline-start-browser.test.js
+Breaks: listFirstFromNetwork() without the X-Offline-Copy header
+Red: offline the last seen list
+
+diff --git a/Web-App/src/profile/serviceWorker.ts b/Web-App/src/profile/serviceWorker.ts
+index 042dc4a8..dd12f33f 100644
+--- a/Web-App/src/profile/serviceWorker.ts
++++ b/Web-App/src/profile/serviceWorker.ts
+@@ -83,7 +83,6 @@ function listFirstFromNetwork(r) {
+       caches.open(DATA).then(c => c.match(r, { ignoreVary: true })).then(m => {
+         if (!m) return Response.error();
+         const headers = new Headers(m.headers);
+-        headers.set('X-Offline-Copy', '1');
+         return new Response(m.body, { status: m.status, statusText: m.statusText, headers });
+       }),
+   );

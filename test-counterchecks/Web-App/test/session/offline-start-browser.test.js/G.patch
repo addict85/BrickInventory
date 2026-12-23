@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/session/offline-start-browser.test.js
+Breaks: clearOfflineData() not called in the logout handler (session.js)
+Red: logging out drops the copy
+
+diff --git a/Web-App/public/js/views/login/session.js b/Web-App/public/js/views/login/session.js
+index a99eec1a..c1e9d99a 100644
+--- a/Web-App/public/js/views/login/session.js
++++ b/Web-App/public/js/views/login/session.js
+@@ -305,7 +305,6 @@ byId('btn-logout').onclick = async () => {
+   sessionState.previousAccount = loggedInAccount?.id ?? null;
+   setAccount(null);
+   // The kept lists go before anything else: the next person at this device must not read them offline.
+-  await background(clearOfflineData(), 'session:clearOfflineData');
+   await background(
+     apiRaw('POST', '/v2/auth/logout', {
+       headers: _wt ? { Authorization: 'Bearer ' + _wt } : {},

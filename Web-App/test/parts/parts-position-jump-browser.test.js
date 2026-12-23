@@ -1,15 +1,16 @@
 /**
- * The parts list of 2,000 parts in Chrome, as two cursor pages of 1,000 (views/parts/parts.js): it names
- * where the screen stands («1–24 von 2’000»), draws at most 300 entries even on a very tall screen
+ * The parts list of 3,000 parts in Chrome, as three cursor pages of 1,000 (views/parts/parts.js): it names
+ * where the screen stands («1–24 von 3’000»), draws at most 300 entries even on a very tall screen
  * (windowed-rows.js MAX_DRAWN), jumps to a colour group of the page not loaded yet (parts-jump.js) and keeps
  * the reader's place after a detail and «back» as after a visit to another tab.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured, patches under test-counterchecks/):
  *   A  `onRange: partsInView` dropped from the windowRows() spec → red: “the position names the range …”
  *   B  cappedRows() returns the band unchanged (no MAX_DRAWN) → red: “at most 300 entries on a tall screen”
  *   C  jumpTo() without the loop over list.more() → red: “the jump loads the colour's page …” (toast
  *      “Keine Teile …” instead of the group)
- *   D  openParts() always calls loadBothLists() → red: “after another tab” (the list starts at its top)
+ *   D  openParts() always calls loadBothLists() → red: “back from a detail and from another tab …” (the
+ *      list loaded again)
  *   E  partsState.cursor not taken from next_cursor → red: “the jump …” (the second page never asked)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -20,8 +21,8 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 const { size } = require('../helpers/browser-steps');
 
-const N = 2000;
-const HALF = N / 2;
+const N = 3000;
+const PAGE = 1000;
 const GROUP = 20;
 const all = Array.from({ length: N }, (_, i) => ({
   part_number: `p${i}`,
@@ -32,8 +33,8 @@ const all = Array.from({ length: N }, (_, i) => ({
   total_quantity: 1,
 }));
 const colors = [...new Set(all.map(p => p.color_name))].map(c => ({ color_name: c, unique_parts: GROUP }));
-/** A colour that only the second page holds. */
-const LATE = /** @type {string} */ (all[HALF + 10 * GROUP]?.color_name);
+/** A colour that only the third page holds: the second follows the first by itself (parts.js loadPartsPage). */
+const LATE = /** @type {string} */ (all[2 * PAGE + 10 * GROUP]?.color_name);
 
 const CARDS = `[...document.querySelectorAll('#parts-main .parts-list .part-card')]`;
 /** The first card in view below the sticky header and the tab bar under it. */
@@ -51,13 +52,18 @@ test("parts list: position, bounded window, colour jump and the reader's place",
       { pattern: '*v2/parts/colors*', contains: '/v2/parts/colors', response: { success: true, colors } },
       {
         pattern: '*v2/parts?*',
+        contains: 'cursor=p3',
+        response: { success: true, parts: all.slice(2 * PAGE), total: N, next_cursor: null },
+      },
+      {
+        pattern: '*v2/parts?*',
         contains: 'cursor=p2',
-        response: { success: true, parts: all.slice(HALF), total: N, next_cursor: null },
+        response: { success: true, parts: all.slice(PAGE, 2 * PAGE), total: N, next_cursor: 'p3' },
       },
       {
         pattern: '*v2/parts?*',
         contains: 'cursor=&',
-        response: { success: true, parts: all.slice(0, HALF), total: N, next_cursor: 'p2' },
+        response: { success: true, parts: all.slice(0, PAGE), total: N, next_cursor: 'p2' },
       },
     ],
   });
@@ -80,12 +86,25 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await until(`${CARDS}.length > 0`, 'parts tiles');
     await settle();
     const top = await settled(position);
-    assert.match(String(top), /^1–\d+ von 2\D?000$/, `at the top: ${top}`);
+    assert.match(String(top), /^1–\d+ von 3\D?000$/, `at the top: ${top}`);
     await b.evaluate(`scrollBy(0, 4 * innerHeight); true`);
     await settle();
     const lower = await settled(position);
     const m = /^([\d\D]+?)–/.exec(String(lower));
     assert.ok(m && Number(String(m[1]).replace(/\D/g, '')) > 1, `further down: ${lower}`);
+  });
+
+  // Before the tall screen: that one reaches the end of the loaded pages and loads the next.
+  await t.test("the jump loads the colour's page and shows its group", async () => {
+    await until(`[...document.querySelectorAll('#parts-jump option')].length > 2`, 'the colours of the jump');
+    await b.evaluate(`(() => { const s = document.getElementById('parts-jump'); s.value = ${JSON.stringify(LATE)};
+      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await until(
+      `(() => { const h = [...document.querySelectorAll('#parts-main .group-hd')].find(h =>
+        h.querySelector('.group-title').textContent.trim() === ${JSON.stringify(LATE)});
+        if (!h) return false; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`,
+      'the group of the late colour in view',
+    );
   });
 
   await t.test('at most 300 entries on a tall screen', async () => {
@@ -108,18 +127,6 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await settle();
   });
 
-  await t.test("the jump loads the colour's page and shows its group", async () => {
-    await until(`[...document.querySelectorAll('#parts-jump option')].length > 2`, 'the colours of the jump');
-    await b.evaluate(`(() => { const s = document.getElementById('parts-jump'); s.value = ${JSON.stringify(LATE)};
-      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-    await until(
-      `(() => { const h = [...document.querySelectorAll('#parts-main .group-hd')].find(h =>
-        h.querySelector('.group-title').textContent.trim() === ${JSON.stringify(LATE)});
-        if (!h) return false; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`,
-      'the group of the late colour in view',
-    );
-  });
-
   await t.test('back from a detail and from another tab, the place stays', async () => {
     await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight / 3); true`);
     await settle();
@@ -131,6 +138,8 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await until(`!document.getElementById('setitem-modal')?.classList.contains('open')`, 'the detail closed');
     await settle();
     assert.equal(await settled(FIRST_IN_VIEW), before, 'after the detail');
+    const fetched = `performance.getEntriesByType('resource').filter(e => e.name.includes('/v2/parts?')).length`;
+    const pagesBefore = await b.evaluate(fetched);
     await b.evaluate(`location.hash = '#/sammlung'; true`);
     await until(`document.getElementById('tab-gallery')?.classList.contains('active')`, 'the collection');
     await settle();
@@ -138,5 +147,7 @@ test("parts list: position, bounded window, colour jump and the reader's place",
     await until(`document.getElementById('tab-parts')?.classList.contains('active')`, 'the parts again');
     await settle();
     assert.equal(await settled(FIRST_IN_VIEW), before, 'after another tab');
+    // Nothing changed meanwhile: the list stays as it was instead of loading again from its top.
+    assert.equal(await b.evaluate(fetched), pagesBefore, 'after another tab the list loaded again');
   });
 });

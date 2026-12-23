@@ -130,14 +130,17 @@ function _loadVisiblePages(immediately) {
   else pagesState.loadTimer = setTimeout(tun, 150);
 }
 
-/** The loaded pages farthest from the screen go back to placeholders of their measured height. */
+/** The loaded pages farthest from the screen go back to placeholders of their measured height. A page
+ * within the loading window stays: on a tall screen it would be released and fetched again in turn. */
 function _releaseFarPages() {
   const middle = window.scrollY + window.innerHeight / 2;
+  const top = window.scrollY - 600;
+  const bottom = window.scrollY + window.innerHeight + 600;
   const distance = (/** @type {{ top: number, bottom: number }} */ b) => Math.max(0, b.top - middle, middle - b.bottom);
   const far = pagesState.blockStates
     .filter(b => b.page !== 1 && pagesState.loadedPages.has(b.page))
     .sort((a, b) => distance(b) - distance(a));
-  while (far.length > PAGES_KEPT) {
+  while (far.length > PAGES_KEPT && far[0] && (far[0].bottom < top || far[0].top > bottom)) {
     const b = /** @type {{ page: number, top: number, bottom: number }} */ (far.shift());
     const block = queryOne(`#catalog-grid .cat-page[data-page="${b.page}"]`);
     if (!block || block.contains(document.activeElement)) continue;

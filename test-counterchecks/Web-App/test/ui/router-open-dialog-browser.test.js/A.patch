@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/ui/router-open-dialog-browser.test.js
+Breaks: the branch for an unknown path without closeDialogsExcept([])
+Red: unknown address closes the dialog
+
+diff --git a/Web-App/public/js/generic/router.js b/Web-App/public/js/generic/router.js
+index cc63834a..f5ea0ea9 100644
+--- a/Web-App/public/js/generic/router.js
++++ b/Web-App/public/js/generic/router.js
+@@ -335,7 +335,6 @@ function ownBackArrived() {
+ function noTarget() {
+   const unknown = isAppPath();
+   if (unknown) {
+-    closeDialogsExcept([]);
+     showView('gallery', '');
+   }
+   history.replaceState(state({ dlg: unknown ? [] : openDialogs() }), '', address());

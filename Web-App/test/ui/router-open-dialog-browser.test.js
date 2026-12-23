@@ -3,8 +3,8 @@
  * account may not open, back and forward. Afterwards the window title names the page again, not the set.
  * Real app in Chrome, an account without administrator rights.
  *
- * Counter-checks (planned, verify in test phase):
- *   A  in router.js the popstate branch for an unknown path without closeDialogsExcept([]) → red:
+ * Counter-checks (measured, patches under test-counterchecks/):
+ *   A  in router.js noTarget() without closeDialogsExcept([]) for an unknown path → red:
  *      “unknown address closes the dialog” (set-modal stays open, title still names the set)
  *   B  in applyOn() the call closeDialogsExcept(dlg) removed → red: “a refused admin page closes the
  *      dialog” and “back closes the dialog”

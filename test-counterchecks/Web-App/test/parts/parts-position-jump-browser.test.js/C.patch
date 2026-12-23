@@ -1,0 +1,21 @@
+Counter-check C of Web-App/test/parts/parts-position-jump-browser.test.js
+Breaks: jumpTo() without the loop over list.more()
+Red: the jump loads the colour's page
+
+diff --git a/Web-App/public/js/views/parts/parts-jump.js b/Web-App/public/js/views/parts/parts-jump.js
+index 46cea3f1..dae56e0c 100644
+--- a/Web-App/public/js/views/parts/parts-jump.js
++++ b/Web-App/public/js/views/parts/parts-jump.js
+@@ -69,12 +69,6 @@ export async function jumpTo(sel, list) {
+   sel.disabled = true;
+   try {
+     let i = list.entries().findIndex(e => kind.of(e) === value);
+-    while (i < 0) {
+-      const next = list.more();
+-      if (!next) break;
+-      await next;
+-      i = list.entries().findIndex(e => kind.of(e) === value);
+-    }
+     if (i < 0) toast(tText('parts.jump_missing', { name: kind.show(value) }), 'info');
+     else list.show(i);
+   } finally {

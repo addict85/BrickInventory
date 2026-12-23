@@ -77,7 +77,16 @@ function areaIn(area, lang) {
  */
 function loadLang(lang) {
   if (!LANGUAGES.includes(lang)) return Promise.resolve();
-  const areas = () => Promise.all([..._areaTexts.areas.keys()].map(a => areaIn(a, lang))).then(() => undefined);
+  // A part may register its area while the language file loads; without a second pass applyLang
+  // found the area incomplete and silently kept the old language.
+  const tried = new Set();
+  /** @returns {Promise<void>} */
+  const areas = () => {
+    const next = [..._areaTexts.areas.keys()].filter(a => !tried.has(a));
+    if (!next.length) return Promise.resolve();
+    for (const a of next) tried.add(a);
+    return Promise.all(next.map(a => areaIn(a, lang))).then(areas);
+  };
   if (I18N[lang]) return areas();
   return new Promise(resolve => {
     const s = document.createElement('script');

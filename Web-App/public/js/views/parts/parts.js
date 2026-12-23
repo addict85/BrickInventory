@@ -298,6 +298,12 @@ atPhoneSwitch(() => {
   if (byId('parts-view').value === 'table') partsViewChanged();
 });
 
+// Its labels and filters are drawn by script: a hidden tab redraws in the new language when next opened
+// (the open one reloads at once, view-filters.js).
+subscribe('languageChanged', ({ realSwitch }) => {
+  if (realSwitch && !byId('tab-parts')?.classList.contains('active')) partsState.stale = true;
+});
+
 // Changed under the open list (a detail dialog above it): the list reloads where the reader is. A hidden
 // tab only notes it and loads afresh with its next opening.
 subscribe('stockChanged', () => {

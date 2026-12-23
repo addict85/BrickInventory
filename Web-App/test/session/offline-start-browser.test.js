@@ -10,12 +10,12 @@
  *   B  in src/profile/serviceWorker.ts the navigation answered by fetch(r) only → red: “offline, a reload
  *      shows …” (Chrome's error page, no #start-offline)
  *   C  the worker answering every same-origin GET with fetch(r) → red: “only the lists pass …”
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (measured, patches under test-counterchecks/):
+ *   D  in public/js/components/start-box.js the deviceOffline() branch of showPollFailure() removed → red:
+ *      “offline, a reload shows …” (generic title „Server nicht erreichbar“ only after six seconds)
  *   E  `vouchers` added to OFFLINE_LISTS in serviceWorker.ts → red: “only the lists pass …”
  *   F  listFirstFromNetwork() without the X-Offline-Copy header → red: “offline the last seen list …”
  *   G  clearOfflineData() not called in the logout handler (session.js) → red: “logging out drops the copy”
- *   D  in public/js/components/start-box.js the deviceOffline() branch removed → red: “offline, a reload
- *      shows …” (generic title „Server nicht erreichbar“ only after six seconds)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -40,7 +40,12 @@ async function attachWorker(b) {
 }
 
 test('the installed app starts without network', { concurrency: 1, timeout: 240_000 }, async t => {
-  const a = await startApp(t, { name: `offline_${process.pid}`, bundle: 'delivered', holding: patternCollection });
+  const a = await startApp(t, {
+    name: `offline_${process.pid}`,
+    bundle: 'delivered',
+    holding: patternCollection,
+    serviceWorker: true,
+  });
   if (a.reason) return t.skip(a.reason);
   const { b, until } = a;
   let listUrl = '';
@@ -55,6 +60,12 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
     });
     await b.tab('Page.reload');
     await until(`document.getElementById('app')?.hidden === false`, 'app after the reload', 300);
+    // The collection's part loads after the app shows; its list requests follow then.
+    await until(`!!document.querySelector('#gallery .sc')`, 'collection after the reload', 300);
+    // Vouchers and tokens are not read on the collection's page: asked here, so a worker that took them in shows.
+    await b.evaluate(`Promise.all(['/api/v2/vouchers', '/api/v2/settings/tokens']
+      .map(u => fetch(u, { credentials: 'same-origin' }).catch(() => null))).then(() => true)`);
+    await a.settle();
     const doc = responses.find(r => new URL(r.url).pathname === '/');
     assert.equal(doc?.sw, true, 'the page came through the worker');
     const api = responses.filter(r => new URL(r.url).pathname.startsWith('/api/'));
@@ -105,18 +116,18 @@ test('the installed app starts without network', { concurrency: 1, timeout: 240_
       await b.send('Network.emulateNetworkConditions', { ...OFFLINE, offline: false }, sessionId).catch(() => {});
     }
   });
-});
 
-test('logging out drops the copy', { concurrency: 1, timeout: 180_000 }, async t => {
-  const a = await startApp(t, { name: `offline_out_${process.pid}`, bundle: 'delivered', holding: patternCollection });
-  if (a.reason) return t.skip(a.reason);
-  const { b, until, settle } = a;
-  await until('!!navigator.serviceWorker.controller', 'worker controls the page', 200);
-  // A list read through the worker fills the copy.
-  await b.evaluate(`fetch('/api/v2/sets', { credentials: 'same-origin' }).then(() => true)`);
-  await until(`caches.has('bim-data')`, 'copy filled', 50);
-  await settle();
-  await b.evaluate(`document.getElementById('btn-logout').click(); true`);
-  await until(`!document.getElementById('btn-logout')?.offsetParent || location.pathname === '/'`, 'logged out', 100);
-  await until(`caches.has('bim-data').then(x => !x)`, 'copy dropped at logout', 50);
+  // The same app: a second startApp in this file would find the first one's database pool ended.
+  await t.test('logging out drops the copy', async () => {
+    await b.tab('Page.reload');
+    await until(`document.getElementById('app')?.hidden === false`, 'app online again', 300);
+    await until('!!navigator.serviceWorker.controller', 'worker controls the page', 200);
+    // A list read through the worker fills the copy.
+    await b.evaluate(`fetch('/api/v2/sets', { credentials: 'same-origin' }).then(() => true)`);
+    await until(`caches.has('bim-data')`, 'copy filled', 50);
+    await a.settle();
+    await b.evaluate(`document.getElementById('btn-logout').click(); true`);
+    await until(`!document.getElementById('btn-logout')?.offsetParent || location.pathname === '/'`, 'logged out', 100);
+    await until(`caches.has('bim-data').then(x => !x)`, 'copy dropped at logout', 50);
+  });
 });

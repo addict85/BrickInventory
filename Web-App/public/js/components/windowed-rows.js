@@ -165,7 +165,15 @@ function scrollToEntry(w, i) {
   const el = active(w) ? null : w.container.querySelector(`[data-win="${index}"]`);
   const top = el ? el.getBoundingClientRect().top : originOf(w) + offset(w, rowFrom(w, index));
   window.scrollTo({ top: top + window.scrollY - coveredTop(), behavior: 'instant' });
-  if (active(w)) update(w);
+  if (!active(w)) return;
+  update(w);
+  // Undrawn rows count with their estimate; once drawn and measured the entry may stand a row off.
+  const drawnEl = w.container.querySelector(`[data-win="${index}"]`);
+  const off = drawnEl ? drawnEl.getBoundingClientRect().top - coveredTop() : 0;
+  if (Math.abs(off) > 1) {
+    window.scrollTo({ top: window.scrollY + off, behavior: 'instant' });
+    update(w);
+  }
 }
 
 /** The row holding the focus is not taken away under the keyboard. @param {Win} w @param {number} u0 @param {number} u1 */

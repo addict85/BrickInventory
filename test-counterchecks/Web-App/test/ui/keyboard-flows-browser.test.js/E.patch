@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/ui/keyboard-flows-browser.test.js
+Breaks: #csv-file back to display:none
+Red: import a CSV
+
+diff --git a/Web-App/public/styles.css b/Web-App/public/styles.css
+index 6fd40367..1a924f4b 100644
+--- a/Web-App/public/styles.css
++++ b/Web-App/public/styles.css
+@@ -270,7 +270,7 @@
+     nav .ntab.active:focus-visible{outline-color:var(--focus-nav-active,var(--focus-nav,var(--focus,var(--b700))))}
+     input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus,var(--b700));outline-offset:0}
+     /* File inputs inside a button label: invisible but reachable with Tab; the label carries the ring. */
+-    input[type].file-hidden,.fg input[type].file-hidden{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
++    input[type].file-hidden,.fg input[type].file-hidden{display:none;position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+     label.btn{position:relative}
+     label:has(> .file-hidden:focus-visible){outline:3px solid var(--focus,var(--b700));outline-offset:2px}
+     /* The account choice stands in a tool row and is only as wide as its longest entry, not the row (the rule
