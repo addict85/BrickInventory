@@ -18,6 +18,7 @@ import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedItemDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
+import ch.brickinventoryapp.dataremote.testing.StoreClock
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
@@ -67,6 +68,9 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
     companion object {
         /** Long enough for the loading block to appear, short enough that no timeout ends it. */
         private const val LOADING_MS = 300L
+
+        /** 29.10.2026, 10:00 UTC, the sample chart's last day: the offline hint names it as the stored state. */
+        private const val STORED_AT = 1_793_268_000_000L
 
         /** The catalog set of the catalog detail and of the wishlist item detail (the sample's first wish). */
         private const val CATALOG_SET = "10305-1"
@@ -130,10 +134,12 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
 
     init {
         world.paths.responses.putAll(CATALOG)
+        StoreClock.now = { STORED_AT }
     }
 
     @After
     fun tearDown() {
+        StoreClock.now = System::currentTimeMillis
         Locale.setDefault(before)
         world.close()
     }

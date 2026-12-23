@@ -27,7 +27,15 @@ import ch.brickinventoryapp.security.TrustStore
 
 /** Lists and outbox in memory, with a fixed scope; the test keeps [outbox] to check on it. */
 fun TestStore(area: String? = "test", outbox: Outbox = OutboxStorage(), planner: OutboxPlanner = OutboxPlanner {}) =
-    testOfflineStore(StorageInventory(), outbox, { area }, planner)
+    testOfflineStore(StorageInventory(), outbox, { area }, planner, { StoreClock.now() })
+
+/**
+ * The time every [TestStore] stamps its lists with. A photo fixes it, or the offline hint's date changes every run;
+ * the test resets it afterwards. One place, because the repositories' factories each build their own store.
+ */
+object StoreClock {
+    var now: () -> Long = System::currentTimeMillis
+}
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }
