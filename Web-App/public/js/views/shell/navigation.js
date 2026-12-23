@@ -349,6 +349,12 @@ subscribe('guestShown', () => bindTabs());
 subscribe('appRouted', () => refreshPageName());
 // A part fills an opened tab only after the click: its title then gets the icon and names the page.
 subscribe('templateMounted', id => {
+  // The set detail comes with its first opening and replaces its placeholder: observe the real dialog.
+  if (id === 'set-modal') {
+    navigationState.setDetailObserver?.disconnect();
+    navigationState.setDetailObserver = null;
+    observeSetDetail();
+  }
   const surface = byId(id);
   const title = surface?.querySelector('.ptitle[data-tab-title]');
   if (title instanceof HTMLElement) syncTabTitleIcon(title.dataset.tabTitle);
