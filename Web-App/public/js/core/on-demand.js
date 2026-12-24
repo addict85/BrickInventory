@@ -74,8 +74,10 @@ export function preloadPart(name) {
   for (const source of template.content.querySelectorAll('i[data-part]')) {
     if (source.getAttribute('data-part') !== name) continue;
     for (const chunk of (source.textContent ?? '').split(' ')) {
-      const href = `/js/chunks/${chunk}.js`;
-      if (!/^[\w.-]+$/.test(chunk) || present.has(href)) continue;
+      // Page text becomes a URL: only a bare file name passes, encoded so it can never leave /js/chunks/.
+      if (!/^[\w.-]+$/.test(chunk)) continue;
+      const href = `/js/chunks/${encodeURIComponent(chunk)}.js`;
+      if (present.has(href)) continue;
       present.add(href);
       const link = document.createElement('link');
       link.rel = 'modulepreload';
