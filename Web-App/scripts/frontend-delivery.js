@@ -1,6 +1,7 @@
 'use strict';
 
 // What the server delivers: the dictionary split into the signed-out part and the rest, and the precache list.
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -9,6 +10,8 @@ const {
   OUT_REL,
   CHUNKS_REL,
   PRECACHE_REL,
+  PRELOAD_REL,
+  PUBLIC,
   SHARE_ENTRY,
   SHARE_OUT_REL,
   PAGES,
@@ -16,7 +19,7 @@ const {
   esbuild,
   staticGraph,
 } = require('./frontend-layout');
-const { assemblePage } = require('./frontend-markup');
+const { assemblePage, partImports } = require('./frontend-markup');
 
 /**
  * The keys the signed-out pages use: every literal key and every key under a `prefix.${…}` in the code
@@ -78,15 +81,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js'), localeDir = path.join(WEB, 
   const chunksDir = path.join(jsDir, path.basename(CHUNKS_REL));
   const locales = splitLocales();
   try {
-    esbuild([
-      '--format=esm',
-      '--splitting',
-      '--minify',
-      `--outdir=${temp}`,
-      `--metafile=${path.join(temp, 'meta.json')}`,
-      `--entry-names=${path.basename(OUT_REL, '.js')}`,
-      `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
-    ]);
+    execFileSync(process.execPath, [path.join(__dirname, 'frontend-split.js'), temp], { stdio: 'inherit' });
     // The guest page loads its viewer on demand (guest-app.js); its chunks share the directory under a
     // prefix of their own, so the two builds never write the same name.
     esbuild(
@@ -125,6 +120,7 @@ function buildDelivery(jsDir = path.join(WEB, 'js'), localeDir = path.join(WEB, 
       jsDir,
       locales.map(l => l.restName),
     );
+    writePreloads(path.join(temp, 'meta.json'), jsDir, locales);
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     fs.renameSync(
       path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
@@ -156,6 +152,57 @@ function writePrecache(metaFile, jsDir, extra = []) {
     .map(f => `/${CHUNKS_REL}/${f}`)
     .sort();
   fs.writeFileSync(path.join(jsDir, path.basename(PRECACHE_REL)), JSON.stringify(chunks));
+}
+
+/**
+ * The chunks the entry imports statically and those each part (main.js registerPart) adds, as
+ * addresses: the start page names them as module preloads, so the browser fetches a level of imports
+ * at once instead of discovering one after the other (src/profile/indexHtml.ts).
+ * @param {string} metaFile esbuild's metafile of the app build
+ * @param {string} jsDir
+ * @param {{ lang: string, restName: string }[]} locales
+ */
+function writePreloads(metaFile, jsDir, locales) {
+  /** @type {{ outputs: Record<string, { entryPoint?: string, imports: { path: string, kind: string }[] }> }} */
+  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+  const url = (/** @type {string} */ out) => `/${CHUNKS_REL}/${path.basename(out)}`;
+  /** @param {string[]} roots @returns {Set<string>} */
+  const closure = roots => {
+    const seen = new Set();
+    const pending = [...roots];
+    while (pending.length) {
+      const out = /** @type {string} */ (pending.pop());
+      if (seen.has(out) || !meta.outputs[out]) continue;
+      seen.add(out);
+      for (const i of meta.outputs[out].imports) if (i.kind === 'import-statement') pending.push(i.path);
+    }
+    return seen;
+  };
+  const outputOf = (/** @type {string} */ source) =>
+    Object.keys(meta.outputs).find(k => {
+      const e = meta.outputs[k]?.entryPoint;
+      return e !== undefined && path.resolve(e) === path.join(PUBLIC, 'js', source);
+    });
+  const entryOut = Object.keys(meta.outputs).find(k => path.basename(k) === path.basename(OUT_REL));
+  const entry = closure(entryOut ? [entryOut] : []);
+  /** @type {Record<string, string[]>} */
+  const parts = {};
+  for (const [name, imports] of partImports()) {
+    const roots = imports.map(outputOf).filter(o => o !== undefined);
+    parts[name] = [...closure(roots)]
+      .filter(o => !entry.has(o))
+      .map(url)
+      .sort();
+  }
+  const preloads = {
+    entry: [...entry]
+      .filter(o => o !== entryOut)
+      .map(url)
+      .sort(),
+    parts,
+    locales: Object.fromEntries(locales.map(l => [l.lang, `/${CHUNKS_REL}/${l.restName}`])),
+  };
+  fs.writeFileSync(path.join(jsDir, path.basename(PRELOAD_REL)), JSON.stringify(preloads));
 }
 
 /**

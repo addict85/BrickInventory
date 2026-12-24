@@ -20,7 +20,9 @@ import './views/profile/passkeys.js';
 import './views/profile/second-factor.js';
 import { startApp } from './views/login/session.js';
 
-import { loadPart, registerPart } from './core/on-demand.js';
+import { loadPart, partOfView, preloadPart, registerPart } from './core/on-demand.js';
+import { VIEW } from './generic/route-names.js';
+import { requestEarly } from './generic/early-requests.js';
 import { offlineStart } from './generic/offline-start.js';
 
 // The texts of those parts: one chunk per area and language (public/locales/<area>/<lang>.js); the area
@@ -206,6 +208,23 @@ registerPart(
   ['wantedXmlSelected', 'rereadWantedXml', 'closeWantedXml', 'writeWantedXml'],
 );
 
+/**
+ * The address's view opens right after the app: its chunks and the app's first answers are fetched now,
+ * beside the session check, instead of after the app's code.
+ */
+function preloadAddressedView() {
+  // Only the signed-in page names the parts' chunks; it is also the one whose app will ask for these.
+  if (!document.getElementById('part-preloads')) return;
+  requestEarly();
+  const [first = '', second = ''] = /^#\/([^?]*)/.exec(location.hash)?.[1]?.split('/') ?? [];
+  const setDetail = first === 'set' || second === 'set';
+  const view = setDetail || !first ? 'gallery' : VIEW[first];
+  const part = view ? partOfView(view) : undefined;
+  if (part) preloadPart(part);
+  if (setDetail) preloadPart('setDetail');
+}
+
 // Startup happens only after all modules have been evaluated.
+preloadAddressedView();
 startApp();
 offlineStart();

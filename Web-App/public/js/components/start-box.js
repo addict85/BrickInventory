@@ -85,11 +85,13 @@ function startupOver(s, ss, progress, stallMs) {
   return true;
 }
 
+/** Polls until the server has started; true if the first answer already said ready. */
 export async function waitForStartup() {
   const ss = byId('startup-screen');
   // No overall timeout: a fresh import can take many minutes. Give up only when progress stops changing.
   const STALL_TIMEOUT = 180000; // 3 min without any status change → give up
   const progress = { sig: '', changedAt: Date.now() };
+  let attempts = 0;
   // If the server does not answer at all, the page says so after six seconds and offers a retry instead of
   // a grey scaffold forever; the poll keeps running regardless.
   let errorSince = 0;
@@ -100,6 +102,7 @@ export async function waitForStartup() {
   const onOnline = () => retryNow();
   addEventListener('online', onOnline);
   while (true) {
+    attempts++;
     try {
       const s = await startupStatus();
       errorSince = 0;
@@ -122,6 +125,7 @@ export async function waitForStartup() {
   removeEventListener('online', onOnline);
   showOffline(false);
   if (ss) ss.hidden = true;
+  return attempts === 1;
 }
 
 /** Without network the card shows at once; an unreachable server only after six seconds, since a

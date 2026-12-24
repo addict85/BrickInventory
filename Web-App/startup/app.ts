@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import express from 'express';
 import session from 'express-session';
 import compression from 'compression';
+import zlib from 'node:zlib';
 import { staticAssets } from '../src/http/precompressed';
 import { staticRateLimit } from '../src/http/staticLimit';
 import type { Pool } from 'pg';
@@ -96,6 +97,9 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   app.use(
     compression({
       level: 6,
+      // The library's quality 4 left the start page a few hundred bytes over the first round trip of a new
+      // connection; 5 costs a fraction of a millisecond more per page.
+      brotli: { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } },
       threshold: 1024,
       filter: (req, res) => {
         // SSE must go out immediately; includes(), because OkHttp sends `text/event-stream, */*`.

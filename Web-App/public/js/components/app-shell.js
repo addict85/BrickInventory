@@ -4,6 +4,7 @@ import { stored } from '../core/storage.js';
 import { emit } from '../core/events.js';
 import { LANG, applyLang, setLangValue, tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
+import { earlySettings } from '../generic/early-requests.js';
 import { byId, queryAll } from '../generic/dom.js';
 import { applyTheme, initDefaultCondition, showUsernames, showRbHint, _updateLangSelect } from './account.js';
 import { loggedInAccount } from '../core/state.js';
@@ -46,7 +47,7 @@ function showApp() {
   setLangValue(stored.get('bim_lang') || LANG);
   applyLang(LANG, false);
   // Load settings — also picks up server-stored language preference
-  const settings = api('GET', '/v2/settings/raw').then(d => {
+  const settings = earlySettings().then(d => {
     if (d.success && d.settings) {
       setSettingsSnapshot(d.settings);
       setAccountCurrency(d.settings.currency || DEFAULT_CURRENCY);

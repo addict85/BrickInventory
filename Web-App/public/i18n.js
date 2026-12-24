@@ -113,7 +113,10 @@ const _browserLang = LANGUAGES.find(l => navigator.language?.toLowerCase().start
 /** @param {unknown} lang */
 const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
 
-export let LANG = knownLang(stored.get('bim_lang'));
+// Signed in, the server names the account's language (src/profile/indexHtml.ts): a new device then starts in
+// it instead of loading the browser's language first and switching once the settings arrive.
+const _accountLang = typeof document === 'undefined' ? null : document.documentElement.dataset.accountLang;
+export let LANG = knownLang(stored.get('bim_lang') ?? _accountLang);
 
 /**
  * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.

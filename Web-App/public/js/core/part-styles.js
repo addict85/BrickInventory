@@ -5,6 +5,30 @@
 /** @type {Set<string>} */
 const _inserted = new Set();
 
+/** The part's stylesheet links waiting in the page's templates. @param {string} part */
+function sources(part) {
+  return [...document.querySelectorAll('template.part-styles')].flatMap(template =>
+    template instanceof HTMLTemplateElement
+      ? [...template.content.querySelectorAll('link[data-part]')].filter(l => l.getAttribute('data-part') === part)
+      : [],
+  );
+}
+
+/** Fetches the part's stylesheets ahead without applying them; loadPartStyles then finds them cached.
+ * @param {string} part */
+export function preloadPartStyles(part) {
+  if (_inserted.has(part) || typeof document === 'undefined') return;
+  for (const source of sources(part)) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'style';
+    link.href = source.getAttribute('href') ?? '';
+    const media = source.getAttribute('media');
+    if (media) link.media = media;
+    document.head.append(link);
+  }
+}
+
 /** @param {string} part */
 export function loadPartStyles(part) {
   if (_inserted.has(part) || typeof document === 'undefined') return;

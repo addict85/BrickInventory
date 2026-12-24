@@ -1,5 +1,6 @@
 // Account and storage location fields from one source, so all forms show the same list.
 import { api } from '../generic/api.js';
+import { earlyHousehold } from '../generic/early-requests.js';
 import { byId, setHtml } from '../generic/dom.js';
 import { SCOPE_VIEWS, scopeMode, setScopeMode } from './account-filter.js';
 import { loadLocations, locationBlock } from './detail-fields.js';
@@ -93,7 +94,7 @@ export function householdAccounts() {
 
 /** Only in a household: with one entry the selection stays hidden. */
 export async function loadHouseholdMembers() {
-  const d = await api('GET', '/v2/sets/household-members');
+  const d = await earlyHousehold();
   const members = d?.members || [];
   accountLocationsState.household = members;
   // The same response decides about the account filter: more than one account means a main account with sub-accounts.

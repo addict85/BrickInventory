@@ -13,6 +13,8 @@
  * Counter-checks (planned, verify in test phase):
  *   E  `rel === 'styles.css'` dropped from isProduct() → red: “styles.css was removed” (the sync wrote the
  *      whole source over the login page's share of it); likewise the locales/<lang>.js and css/ rules
+ *   F  PRELOAD_REL missing from isProduct() → red: “js/preload.json was removed” (the start page lost its
+ *      module preloads after a sync without a new bundle)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,6 +44,7 @@ test('syncStatic copies public/ once and keeps built files', t => {
     'js/app.bundle.js',
     'js/chunks/admin-ABC123.js',
     'js/precache.json',
+    'js/preload.json',
     'styles.css.br',
     'styles.css',
     'mobile.css',

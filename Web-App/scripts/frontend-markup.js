@@ -193,4 +193,4 @@ function writeStyles(root = WEB) {
     if (!written.has(rel) && rel.endsWith('.css')) fs.rmSync(path.join(root, rel), { force: true });
 }
 
-module.exports = { viewTemplates, partTemplates, allMarkup, assemblePage, styleSplit, writeStyles };
+module.exports = { viewTemplates, partTemplates, allMarkup, assemblePage, styleSplit, writeStyles, partImports };

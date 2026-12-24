@@ -1,5 +1,5 @@
 // Rarely used parts load on first use, each import() in its own chunk; only main.js names the modules.
-import { loadPartStyles } from './part-styles.js';
+import { loadPartStyles, preloadPartStyles } from './part-styles.js';
 
 /** @type {Map<string, () => Promise<unknown>>} */
 const _loaders = new Map();
@@ -59,6 +59,35 @@ export function loadPart(name) {
   );
   _loading.set(name, p);
   return p;
+}
+
+/**
+ * Fetches a part's chunks and stylesheets ahead without running them, so that its later loadPart() finds
+ * them cached: the signed-in page names each part's chunks in <template id="part-preloads"> (src/profile/indexHtml.ts).
+ * @param {string} name
+ */
+export function preloadPart(name) {
+  const template = typeof document === 'undefined' ? null : document.getElementById('part-preloads');
+  if (_loading.has(name) || !(template instanceof HTMLTemplateElement)) return;
+  preloadPartStyles(name);
+  const present = new Set([...document.querySelectorAll('link[rel="modulepreload"]')].map(l => l.getAttribute('href')));
+  for (const source of template.content.querySelectorAll('i[data-part]')) {
+    if (source.getAttribute('data-part') !== name) continue;
+    for (const chunk of (source.textContent ?? '').split(' ')) {
+      const href = `/js/chunks/${chunk}.js`;
+      if (!/^[\w.-]+$/.test(chunk) || present.has(href)) continue;
+      present.add(href);
+      const link = document.createElement('link');
+      link.rel = 'modulepreload';
+      link.href = href;
+      document.head.append(link);
+    }
+  }
+}
+
+/** The part a view opens with, undefined for a view without one. @param {string} view */
+export function partOfView(view) {
+  return _views.get(view);
 }
 
 /** The part a view still waits for, undefined once it is there. @param {string} view */

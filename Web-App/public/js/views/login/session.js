@@ -174,8 +174,12 @@ byId('btn-reset')?.addEventListener('click', async () => {
 async function checkAuth() {
   // The language applies before login, so login and startup screens are translated.
   applyLang(LANG, false);
-  await waitForStartup();
-  const { d, waitSec } = await checkSession();
+  // The session check runs beside the startup poll. A server that was still starting is asked again
+  // unless its early answer already said whether a session exists.
+  const early = checkSession();
+  const readyAtOnce = await waitForStartup();
+  const first = await early;
+  const { d, waitSec } = readyAtOnce || typeof first.d.loggedIn === 'boolean' ? first : await checkSession();
   // A late "no" must not bring back the mask after a login in the meantime.
   if (loggedInAccount) return;
   // Only "not logged in" leads to the mask; throttling or errors say nothing about the session.
