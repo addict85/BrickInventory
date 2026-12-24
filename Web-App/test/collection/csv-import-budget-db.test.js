@@ -2,15 +2,22 @@
  * @serial: writes data/inventory_parts.csv.tmp, which the other CSV import files also use.
  *
  * The catalog import within its budget: the full sync (about 1.3 million rows of inventory_parts, the
- * largest table) must take under 60 s and stay under 300 MB resident memory. The test loads a fixture of a
- * tenth of that in the import's own process, as in operation (fork), and prints duration and peak RSS.
- * Time is held to the same share of 60 s. Memory is held to the full 300 MB: the file is read as a stream
- * and written in blocks, so the peak must not grow with the file — a reduced limit would only measure Node.
+ * largest table) must stay under 300 MB resident memory and cost little more than reading its file. The
+ * test loads a fixture of a tenth of that in the import's own process, as in operation (fork).
+ * Time is held against the same file read and split without the database, measured in the same process
+ * just before: a runner's speed changes both alike, so the factor holds on any machine, where a fixed
+ * number of seconds did not. The statements are counted: the file is written in blocks, never per row.
+ * Memory is held to the full 300 MB: the file is read as a stream and written in blocks, so the peak must
+ * not grow with the file — a reduced limit would only measure Node. Seconds against a share of 60 s are
+ * still printed, for the trend.
  *
  * Counter-checks (measured 22.12.2026, each alone):
  *   C  catalog_swap_finish() drops the rows instead of swapping (the table stays empty) → red: row count
+ * Counter-check (measured 24.12.2026):
+ *   A  BLOCK_ROWS = 50 (the former INSERT of 50 rows) → red: “… written in blocks” (2,607 statements instead
+ *      of 33) and “… costs at most …” (6.2 times the bare reading instead of about 2.5); the former
+ *      fixed limit of 6.0 s stayed green locally (3.64 s)
  * Counter-checks (planned, verify in test phase):
- *   A  BLOCK_ROWS = 50 (the former INSERT of 50 rows) → red: “the import of … rows stays within …” (time)
  *   B  csvFileRows() reads the whole file with fs.readFileSync and parses it at once → red: the same test
  *      (peak RSS over the limit with FULL_ROWS in the fixture; with the tenth only when RSS_LIMIT is lowered)
  */
@@ -29,6 +36,10 @@ const { dataOrSkip } = require('../helpers/db');
 const FULL_ROWS = 1_300_000;
 const FULL_SECONDS = 60;
 const RSS_LIMIT_MB = 300;
+/** The import at most this many times the bare reading of its file (about 2.5 when measured). */
+const READ_FACTOR = 5;
+/** At most one statement per thousand rows, setup included: blocks, not rows. */
+const ROWS_PER_STATEMENT = 1000;
 const ROWS = Number(process.env.CSV_BUDGET_ROWS) || 130_000;
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -68,15 +79,26 @@ test('the catalog import of inventory_parts stays within its time and memory bud
   t.after(() => fs.rmSync(file, { force: true }));
 
   const script = `
+    const pg = require('pg');
+    let statements = 0;
+    const query = pg.Client.prototype.query;
+    pg.Client.prototype.query = function (...a) { statements++; return query.apply(this, a); };
+    const { csvFileRows } = require(${JSON.stringify(path.join(ROOT, 'dist', 'src', 'contract', 'csvFormat.js'))});
     const { TASKS } = require(${JSON.stringify(path.join(ROOT, 'dist', 'jobs', 'csvImportWorker.js'))});
-    const started = process.hrtime.bigint();
-    TASKS.inventory_parts().then(total => {
+    (async () => {
+      // The same file read and split without the database: what this machine needs for the bare reading.
+      const read = process.hrtime.bigint();
+      for await (const _ of csvFileRows(${JSON.stringify(file)}));
+      const readSeconds = Number(process.hrtime.bigint() - read) / 1e9;
+      const before = process.resourceUsage();
+      const started = process.hrtime.bigint();
+      const total = await TASKS.inventory_parts();
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       const u = process.resourceUsage();
-      const cpuSeconds = (u.userCPUTime + u.systemCPUTime) / 1e6;
-      process.stdout.write(JSON.stringify({ total, seconds, cpuSeconds, maxRssMb: u.maxRSS / 1024 }) + '\\n');
+      const cpuSeconds = (u.userCPUTime + u.systemCPUTime - before.userCPUTime - before.systemCPUTime) / 1e6;
+      process.stdout.write(JSON.stringify({ total, seconds, readSeconds, cpuSeconds, statements, maxRssMb: u.maxRSS / 1024 }) + '\\n');
       process.exit(0);
-    }, e => { console.error(e); process.exit(1); });`;
+    })().catch(e => { console.error(e); process.exit(1); });`;
   // The budget is the import's, not the coverage counters': they slow the same run several times over.
   const { NODE_V8_COVERAGE: _counters, ...env } = process.env;
   const load = os.loadavg()[0] ?? 0;
@@ -89,15 +111,21 @@ test('the catalog import of inventory_parts stays within its time and memory bud
   const secondsLimit = FULL_SECONDS * share;
   // Printed on every run: the trend matters before the limit does.
   t.diagnostic(
-    `catalog import: ${measured.total} rows in ${measured.seconds.toFixed(2)} s (limit ${secondsLimit.toFixed(1)} s), ` +
-      `peak RSS ${measured.maxRssMb.toFixed(0)} MB (limit ${RSS_LIMIT_MB} MB); import CPU ${measured.cpuSeconds.toFixed(2)} s, ` +
+    `catalog import: ${measured.total} rows in ${measured.seconds.toFixed(2)} s (share of 60 s: ${secondsLimit.toFixed(1)} s), ` +
+      `peak RSS ${measured.maxRssMb.toFixed(0)} MB (limit ${RSS_LIMIT_MB} MB); import CPU ${measured.cpuSeconds.toFixed(2)} s, bare reading ${measured.readSeconds.toFixed(2)} s, ` +
+      `${measured.statements} statements, ` +
       `load before ${load.toFixed(1)}, checkpoints during ${checkpointsDuring}`,
   );
   assert.equal(measured.total, ROWS);
   assert.equal((await db.get('SELECT count(*)::int AS n FROM rb_inventory_parts')).n, ROWS);
   assert.ok(
-    measured.seconds < secondsLimit,
-    `the import of ${ROWS} rows stays within ${secondsLimit.toFixed(1)} s: ${measured.seconds.toFixed(2)} s`,
+    measured.statements <= ROWS / ROWS_PER_STATEMENT,
+    `the import of ${ROWS} rows is written in blocks: ${measured.statements} statements`,
+  );
+  assert.ok(
+    measured.seconds <= READ_FACTOR * measured.readSeconds,
+    `the import of ${ROWS} rows costs at most ${READ_FACTOR} times the bare reading of its file: ` +
+      `${measured.seconds.toFixed(2)} s against ${measured.readSeconds.toFixed(2)} s`,
   );
   assert.ok(
     measured.maxRssMb < RSS_LIMIT_MB,
