@@ -11,5 +11,8 @@
  *      hinzufügen“, „Abbrechen“ cut off)
  *   D  (measured) .catalog-detail-row without flex-wrap → red: „Katalog-Detail“ (word break „Merkliste“)
  *   E  (measured) .m-alert-fold > summary without flex-wrap → red: „Set-Detail“ (#m-alert-summary cut off)
+ *   F  (measured) .dialog-footer without flex-wrap, run with a Chrome that has no hyphenation dictionaries
+ *      (as Google Chrome on the runner; Chrome for Testing ships them) → red: „Passwort setzen (Verwaltung)“
+ *      (#rpw-v-rule and „Speichern“ cut off)
  */
 require('../helpers/ui-check').checkLargeFont('browser');

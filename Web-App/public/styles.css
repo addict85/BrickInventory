@@ -1315,7 +1315,9 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* Background and border from the red tokens that every theme carries in light and dark. */
 .danger-zone{border:1px solid var(--r500);border-radius:var(--rad);padding:1rem;background:color-mix(in srgb,var(--r100) 40%,var(--sur))}
 .danger-zone .text-medium{color:var(--txt)}
-.dialog-footer{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+/* Wraps like .mfooter: at large font two labels need not fit one row, and without the browser's hyphenation
+   dictionary for the page's language (Chrome loads them separately) a label cannot break inside a word. */
+.dialog-footer{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1rem}
 .button-row-center{text-align:center;margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 /* Too narrow for two 8 em buttons: each gets its own full-width row. */
 .button-row-center > .btn{flex:1 1 8em;justify-content:center;white-space:normal}
