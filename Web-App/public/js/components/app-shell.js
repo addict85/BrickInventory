@@ -15,6 +15,7 @@ import { parkLoginScreen } from './login-panels.js';
 import { importBarCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
+import { askStatsAhead } from './metrics.js';
 import { loadPart, viewReady } from '../core/on-demand.js';
 import { jumpTo, registerTarget } from '../core/targets.js';
 import { afterPaint, whenIdle, yieldToMain } from '../core/main-thread.js';
@@ -86,6 +87,8 @@ async function routeInNextTask(settings, household) {
   await yieldToMain();
   const dialog = routeOnStart();
   emit('appRouted');
+  // Asked now, the figures are there when the collection's page mounts, behind a set dialog long after.
+  if (collectionShown()) askStatsAhead();
   // The wizard is for a fresh installation and only for administrators; others never load it. Its part
   // loads only while the setup is open; asked after routing, which closes every dialog the address does not name.
   if (loggedInAccount?.isAdmin)

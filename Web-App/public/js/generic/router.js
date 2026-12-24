@@ -301,12 +301,14 @@ function applyOn(target, dlg) {
   if (pendingPartOf(target.view) || (tab && !tab.childElementCount)) {
     const pending = { view: target.view, filter: target.filter || {} };
     routerState.pendingFilter = pending;
-    viewReady(target.view).then(() => {
-      if (routerState.pendingFilter !== pending || !byId(`tab-${pending.view}`)?.childElementCount) return;
-      routerState.pendingFilter = null;
-      withRouter(() => setFilter(pending.view, pending.filter));
-      reportFilter();
-    }, reportTo('router'));
+    // Behind a set dialog the page loads once the dialog is painted (app-shell.js); it takes its fields then.
+    if (!target.set)
+      viewReady(target.view).then(() => {
+        if (routerState.pendingFilter !== pending || !byId(`tab-${pending.view}`)?.childElementCount) return;
+        routerState.pendingFilter = null;
+        withRouter(() => setFilter(pending.view, pending.filter));
+        reportFilter();
+      }, reportTo('router'));
   } else setFilter(target.view, target.filter || {});
   if (target.set && !showsSet(target.set)) withRouter(() => jumpTo('setDetail', target.set));
   return false;

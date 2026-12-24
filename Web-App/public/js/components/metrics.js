@@ -30,10 +30,24 @@ function hideWhenZero(id, n) {
   if (tile instanceof HTMLElement) tile.hidden = !n;
 }
 
+const askStats = (/** @type {string} */ scope) => api('GET', `/v2/stats${scope}`);
+/** Figures asked for before the collection's page arrived, by account filter. @type {Map<string, ReturnType<typeof askStats>>} */
+const _ahead = new Map();
+
+/** Asks for the figures while the collection's page still loads (app-shell.js): its first loadStats() then
+ * writes them in the task the page mounts in, before the one-line row is ever painted and could wrap. */
+export function askStatsAhead() {
+  const scope = scopeQuery('gallery');
+  if (!_ahead.has(scope)) _ahead.set(scope, askStats(scope));
+}
+
 export async function loadStats() {
   // Metrics with the same account filter as the list: otherwise the whole household's total kept
   // showing under "mine only".
-  const d = await api('GET', `/v2/stats${scopeQuery('gallery')}`);
+  const scope = scopeQuery('gallery');
+  const ahead = _ahead.get(scope);
+  _ahead.clear();
+  const d = await (ahead ?? askStats(scope));
   if (!d.success || !d.stats) return;
   const stats = d.stats;
   // "x Sets · y Exemplare", always, as in the app: Sets are distinct numbers, copies count each box.
