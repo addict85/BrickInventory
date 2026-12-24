@@ -19,6 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const os = require('node:os');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const { buildAndRequire } = require('../helpers/sources');
@@ -30,6 +31,23 @@ const FULL_SECONDS = 60;
 const RSS_LIMIT_MB = 300;
 const ROWS = Number(process.env.CSV_BUDGET_ROWS) || 130_000;
 const ROOT = path.join(__dirname, '..', '..');
+
+/** Checkpoints so far (PostgreSQL 17 moved them to pg_stat_checkpointer); NaN where neither view answers.
+ * @param {{ get: (sql: string) => Promise<{ n: number } | undefined> }} db */
+async function checkpointCount(db) {
+  for (const sql of [
+    'SELECT (num_timed + num_requested)::int AS n FROM pg_stat_checkpointer',
+    'SELECT (checkpoints_timed + checkpoints_req)::int AS n FROM pg_stat_bgwriter',
+  ]) {
+    try {
+      const row = await db.get(sql);
+      if (row) return row.n;
+    } catch {
+      // The other view, or none.
+    }
+  }
+  return Number.NaN;
+}
 
 test('the catalog import of inventory_parts stays within its time and memory budget', async t => {
   const db = await dataOrSkip(t, _req);
@@ -54,12 +72,17 @@ test('the catalog import of inventory_parts stays within its time and memory bud
     const started = process.hrtime.bigint();
     TASKS.inventory_parts().then(total => {
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
-      process.stdout.write(JSON.stringify({ total, seconds, maxRssMb: process.resourceUsage().maxRSS / 1024 }) + '\\n');
+      const u = process.resourceUsage();
+      const cpuSeconds = (u.userCPUTime + u.systemCPUTime) / 1e6;
+      process.stdout.write(JSON.stringify({ total, seconds, cpuSeconds, maxRssMb: u.maxRSS / 1024 }) + '\\n');
       process.exit(0);
     }, e => { console.error(e); process.exit(1); });`;
   // The budget is the import's, not the coverage counters': they slow the same run several times over.
   const { NODE_V8_COVERAGE: _counters, ...env } = process.env;
+  const load = os.loadavg()[0] ?? 0;
+  const checkpoints = await checkpointCount(db);
   const run = spawnSync(process.execPath, ['-e', script], { cwd: ROOT, encoding: 'utf8', env });
+  const checkpointsDuring = (await checkpointCount(db)) - checkpoints;
   assert.equal(run.status, 0, run.stderr);
   const measured = JSON.parse(run.stdout.trim().split('\n').at(-1) ?? '{}');
   const share = ROWS / FULL_ROWS;
@@ -67,7 +90,8 @@ test('the catalog import of inventory_parts stays within its time and memory bud
   // Printed on every run: the trend matters before the limit does.
   t.diagnostic(
     `catalog import: ${measured.total} rows in ${measured.seconds.toFixed(2)} s (limit ${secondsLimit.toFixed(1)} s), ` +
-      `peak RSS ${measured.maxRssMb.toFixed(0)} MB (limit ${RSS_LIMIT_MB} MB)`,
+      `peak RSS ${measured.maxRssMb.toFixed(0)} MB (limit ${RSS_LIMIT_MB} MB); import CPU ${measured.cpuSeconds.toFixed(2)} s, ` +
+      `load before ${load.toFixed(1)}, checkpoints during ${checkpointsDuring}`,
   );
   assert.equal(measured.total, ROWS);
   assert.equal((await db.get('SELECT count(*)::int AS n FROM rb_inventory_parts')).n, ROWS);

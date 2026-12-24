@@ -237,13 +237,34 @@ function templateBasis() {
 }
 
 /** An own bundle with an embedded source map: the delivered one stays without. @returns {Record<string, string>} */
+/** The coverage files' compaction (prepareCoverage): every 5 s while files run, paused for @serial files. */
+const compaction = {
+  /** @type {ReturnType<typeof setInterval> | null} */
+  timer: null,
+  done: new Set(),
+  /** Compacts what is there now and stops the timer. */
+  pause() {
+    if (!compaction.timer) return;
+    clearInterval(compaction.timer);
+    compaction.timer = null;
+    require('./coverage').compact(path.join(COVERAGE, 'v8'), compaction.done);
+  },
+  resume() {
+    if (compaction.timer || !coverage) return;
+    compaction.timer = setInterval(
+      () => require('./coverage').compact(path.join(COVERAGE, 'v8'), compaction.done),
+      5000,
+    );
+    compaction.timer.unref();
+  },
+};
+
 function prepareCoverage() {
   const withCard = path.join(ROOT, 'dist', 'coverage-bundle', 'app.bundle.js');
   require('./build-frontend').buildBundle(withCard, { sourceMap: true });
   fs.rmSync(COVERAGE, { recursive: true, force: true });
   fs.mkdirSync(path.join(COVERAGE, 'v8'), { recursive: true });
-  const done = new Set();
-  setInterval(() => require('./coverage').compact(path.join(COVERAGE, 'v8'), done), 5000).unref();
+  compaction.resume();
   return { NODE_V8_COVERAGE: path.join(COVERAGE, 'v8'), TEST_BUNDLE: withCard };
 }
 
@@ -257,7 +278,11 @@ async function runGroups({ remaining, single, browser }, { n, nb }, env, cleanUp
   if (deadline > 60_000)
     console.log(`[test-run] load ${(os.loadavg()[0] ?? 0).toFixed(1)}: deadline per file ${deadline / 1000} s`);
   let code = await withFollowUp(await run(remaining, n, env, deadline), env, deadline);
+  // @serial files include time budgets (csv-import-budget-db): the compaction parses the coverage the
+  // parallel files left behind, large JSON per process, and would compete with them for the CPU.
+  compaction.pause();
   code = (await withFollowUp(await run(single, 1, env, deadline), env, deadline)) || code;
+  compaction.resume();
   // Browser tests allow themselves 300 s; the runner's deadline applies per
   // file and must not cut them off before that. TEST_CHROME_SHARED=1: one Chrome for all of them.
   const chromeEnv = await sharedChrome(browser, cleanUps);
