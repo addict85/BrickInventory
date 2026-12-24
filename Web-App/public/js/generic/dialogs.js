@@ -23,11 +23,13 @@ function dialogs() {
 
 /** The topmost open dialog: highest z-index, and on a tie the later one in the markup. */
 export function topDialog() {
+  const open = dialogs().filter(isOpen);
+  // A single open dialog needs no comparison: the computed z-index of a container forces a layout.
+  if (open.length < 2) return open[0] ?? null;
   /** @type {HTMLElement | null} */
   let best = null;
   let bestZ = -Infinity;
-  for (const el of dialogs()) {
-    if (!isOpen(el)) continue;
+  for (const el of open) {
     const layer = parseInt(el.style.zIndex || getComputedStyle(el).zIndex, 10) || 0;
     if (layer >= bestZ) {
       best = el;

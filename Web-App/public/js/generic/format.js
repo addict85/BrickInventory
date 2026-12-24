@@ -22,6 +22,19 @@ export function numberFormat(tag, o = {}) {
   return made;
 }
 
+/** @type {Map<string, Intl.Collator>} */
+const _collators = new Map();
+
+/** The same for sorting text: localeCompare builds a collator per comparison. @param {string} [tag] */
+export function collator(tag) {
+  const key = tag ?? '';
+  const known = _collators.get(key);
+  if (known) return known;
+  const made = new Intl.Collator(tag);
+  _collators.set(key, made);
+  return made;
+}
+
 /** The same for dates. @param {string} tag @param {Intl.DateTimeFormatOptions} [o] */
 export function dateFormat(tag, o = {}) {
   const key = `${tag}|${JSON.stringify(o)}`;
@@ -179,7 +192,7 @@ export function fmtPct(v, o = {}) {
  */
 export function fmtBig(n) {
   const v = Number(n) || 0;
-  if (v < 1e6) return v.toLocaleString(locale());
+  if (v < 1e6) return numberFormat(locale()).format(v);
   return numberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 }
 

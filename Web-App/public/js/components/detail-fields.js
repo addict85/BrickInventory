@@ -3,6 +3,7 @@ import { registerActions } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { byId, setHtml } from '../generic/dom.js';
+import { collator } from '../generic/format.js';
 import { reportAtField, showError } from '../generic/messages.js';
 import { gallerySets, openSet } from '../core/state.js';
 import { setOpenSet } from '../core/state-store.js';
@@ -50,14 +51,15 @@ const detailFieldsState = viewState(() => ({
   used: null,
 }));
 
+/** Place names in the browser's order, as localeCompare sorted them. @param {string} a @param {string} b */
+const byName = (a, b) => collator().compare(a, b);
+
 /**
  * The dialog is open before the places arrive; without the update its first display was empty.
  * @param {unknown[] | null | undefined} names
  */
 function setLocationStock(names) {
-  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort(byName);
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     document.querySelectorAll('select[data-place-selection]')
   )) {
@@ -132,7 +134,7 @@ function locationTyped() {
   if (!sel) return;
   const place = String(this.value || '').trim();
   if (!detailFieldsState.locations.includes(place) && place)
-    detailFieldsState.locations = [...detailFieldsState.locations, place].sort((a, b) => a.localeCompare(b));
+    detailFieldsState.locations = [...detailFieldsState.locations, place].sort(byName);
   setHtml(sel, locationOptions(place));
   sel.value = place;
   if (place) this.hidden = true;

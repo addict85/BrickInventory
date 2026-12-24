@@ -81,9 +81,19 @@ export function initScrollbar() {
   window.addEventListener('scroll', retrace, { passive: true });
   window.addEventListener('resize', retrace, { passive: true });
   // The page height changes when loading more tiles without scrolling — without this observation
-  // the handle would stay at its old size.
+  // the handle would stay at its old size. Read after the frame, where the layout is clean: inside it
+  // the page was laid out once more, in the same task as the rows a list had just drawn.
+  let after = false;
+  const retraceAfterFrame = () => {
+    if (after) return;
+    after = true;
+    setTimeout(() => {
+      after = false;
+      drawScrollbar();
+    }, 0);
+  };
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(retrace).observe(document.body);
+    new ResizeObserver(retraceAfterFrame).observe(document.body);
   }
 
   const roles = (/** @type {number} */ clientY) => {

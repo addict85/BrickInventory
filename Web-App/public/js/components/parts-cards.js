@@ -7,7 +7,7 @@ import { escHex, html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from '../generic/images.js';
 import { byId, setHtml } from '../generic/dom.js';
-import { fmtBig } from '../generic/format.js';
+import { fmtBig, numberFormat } from '../generic/format.js';
 import { scopeQuery } from './account-filter.js';
 import { catLabel } from './parts-filter.js';
 /** @typedef {import('../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
@@ -93,7 +93,7 @@ export function partsCard(p) {
     <div class="part-name"${englishTitle(p.part_name)}>${open}</div>
     <div class="part-color" aria-hidden="true"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
     <div class="tile-more"${k.part(0)}>
-    <div class="part-qty">×${(p.total_quantity || 0).toLocaleString(locale())}</div>
+    <div class="part-qty">×${numberFormat(locale()).format(p.total_quantity || 0)}</div>
     ${sparePartBadge(p)}
     </div>
   </div>`;
@@ -113,7 +113,7 @@ export function partsTableRow(p) {
     <td class="max-200"${englishTitle(p.part_name)}>${partName(p.part_name) || '—'} ${sparePartBadge(p)}</td>
     <td><div class="inline-row-5"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div></td>
     <td>${catLabel(p.category_name)}</td>
-    <td><span class="item-number">${(p.total_quantity || 0).toLocaleString(locale())}</span></td>
+    <td><span class="item-number">${numberFormat(locale()).format(p.total_quantity || 0)}</span></td>
     <td class="text-small">${(p.in_sets || '').replace(/,/g, ', ')}</td>
   </tr>`;
 }

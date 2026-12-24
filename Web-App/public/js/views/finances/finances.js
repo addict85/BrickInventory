@@ -10,6 +10,7 @@ import { onSnapshot, showChart, showChartFailure } from '../../components/value-
 import { showAccessHint, showMetrics } from '../../components/finance-metrics.js';
 import { legend, pmRows, setRow, totalCells, totalsTable } from '../../components/finance-rows.js';
 import { viewState } from '../../core/view-state.js';
+import { yieldToMain } from '../../core/main-thread.js';
 import { registerView } from '../../core/view-hooks.js';
 import { financeRequests, sumsFrom } from './finance-requests.js';
 import { mountView } from '../../generic/templates.js';
@@ -81,6 +82,10 @@ async function loadFinance() {
   showMetrics(overview);
   showAccessHint(d.sets.some(s => s.error_code === 'no_bricklink_access'));
   showChart(overview);
+  // Figures and chart paint first; the tables are a task of their own, or both together blocked a phone.
+  const run = ++financesState.run;
+  await yieldToMain();
+  if (run !== financesState.run) return;
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
   byId('tab-finance')?.classList.toggle('finances-empty', empty);
   // Purchase sums and price range of nothing only repeat zeros.
@@ -134,6 +139,8 @@ const financesState = viewState(() => ({
   loaded: null,
   /** The tables' windows, one per drawn kind. @type {import('../../components/windowed-rows.js').Windowed[]} */
   windows: [],
+  /** Counts the loads that reached the tables: an older one drops its rows after yielding. */
+  run: 0,
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   searchTimer: undefined,
 }));
