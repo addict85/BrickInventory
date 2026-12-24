@@ -21,6 +21,14 @@ export function visibleBand(el) {
   return { lo, hi };
 }
 
+/** Where the sticky header and a bar below it end: what lies above is covered, not in view. */
+export function coveredTop() {
+  let y = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const nav = document.querySelector('nav')?.getBoundingClientRect();
+  if (nav && nav.top <= y + 1 && nav.top < window.innerHeight / 2) y = Math.max(y, nav.bottom);
+  return Math.max(0, y);
+}
+
 /** Table rows before each entry, for aria-rowindex. @param {Win} w */
 export function countRows(w) {
   w.before = [0];

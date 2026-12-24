@@ -55,7 +55,13 @@ function markGroup(tab) {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  // "Collection" counts as current only where the view's own tab is hidden (phone).
+  // Asking whether a tab is shown lays out the page; in the next frame that layout is due anyway, while
+  // here the view about to open would dirty it again and cost a second one.
+  requestAnimationFrame(markCurrentTab);
+}
+
+/** "Collection" counts as current only where the view's own tab is hidden (phone). */
+function markCurrentTab() {
   const open = document.querySelector('.ntab.active');
   const openVisible = !!open?.getClientRects().length;
   document.querySelectorAll('.ntab').forEach(x => {

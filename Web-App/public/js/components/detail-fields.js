@@ -45,6 +45,8 @@ const isNewEntry = (/** @type {Pick<HTMLSelectElement, 'selectedOptions'> | null
 const detailFieldsState = viewState(() => ({
   /** @type {string[]} */
   locations: [],
+  /** Whether `locations` is in order yet (places()). */
+  sorted: true,
   /** The accounts whose storage locations are up for choice when capturing; set by loading the household. @type {number[]} */
   stockAccounts: [],
   /** The places in use, for the filter of a view mounted later. @type {import('../../../frontend-types/contract').Storage[] | null} */
@@ -54,12 +56,21 @@ const detailFieldsState = viewState(() => ({
 /** Place names in the browser's order, as localeCompare sorted them. @param {string} a @param {string} b */
 const byName = (a, b) => collator().compare(a, b);
 
+/** The stock in order, sorted when a field first shows it: the first collator is a long task on a phone,
+ * and the views that load the stock at their start show no place yet. */
+function places() {
+  if (!detailFieldsState.sorted) detailFieldsState.locations.sort(byName);
+  detailFieldsState.sorted = true;
+  return detailFieldsState.locations;
+}
+
 /**
  * The dialog is open before the places arrive; without the update its first display was empty.
  * @param {unknown[] | null | undefined} names
  */
 function setLocationStock(names) {
-  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort(byName);
+  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))];
+  detailFieldsState.sorted = false;
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     document.querySelectorAll('select[data-place-selection]')
   )) {
@@ -76,12 +87,12 @@ function setLocationStock(names) {
  * @param {string} value
  */
 function locationOptions(value) {
-  const known = detailFieldsState.locations.includes(value);
+  const known = places().includes(value);
   return [
     html`<option value="">${tText('detail.storage_none')}</option>`,
     // A place just typed in is not in the stock yet; without it the display jumps back to "—".
     ...(value && !known ? [html`<option value="${value}" selected>${value}</option>`] : []),
-    ...detailFieldsState.locations.map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
+    ...places().map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
     // ALWAYS last: setLocationStock() picks it up via options.length - 1.
     html`<option value="" ${LOCATION_NEW_BRAND}>${tText('detail.storage_new')}</option>`,
   ];
@@ -133,8 +144,7 @@ function locationTyped() {
   const sel = byId(`${this?.id}-sel`);
   if (!sel) return;
   const place = String(this.value || '').trim();
-  if (!detailFieldsState.locations.includes(place) && place)
-    detailFieldsState.locations = [...detailFieldsState.locations, place].sort(byName);
+  if (!places().includes(place) && place) detailFieldsState.locations = [...places(), place].sort(byName);
   setHtml(sel, locationOptions(place));
   sel.value = place;
   if (place) this.hidden = true;

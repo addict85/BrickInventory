@@ -5,11 +5,12 @@
 import { insertHtml } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { cappedRows, entriesInBand } from './window-band.js';
-import { columns, cssPx, drawn, measure, offset, rowAt, rowCount, rowFrom } from './window-rows-geometry.js';
+import { columns, cssPx, drawn, measure, offset, rowAt, rowCount, rowFrom, stepped } from './window-rows-geometry.js';
 import {
   WINDOW_FROM,
   active,
   countRows,
+  coveredTop,
   heights,
   labelTable,
   layout,
@@ -28,6 +29,9 @@ const FIRST = 40;
 /** Entries drawn before anything can be measured, and at least in the first pass: about a phone screen of
  * rows. Forty there were twice the screen, laid out in the task that also drew the page. */
 const FIRST_PASS = 16;
+/** Entries a frame adds on each side of what is drawn once the screen is filled: the buffer arrives in
+ * short tasks, one per frame, instead of one long task that laid out every tile at once. */
+const STEP = FIRST_PASS;
 /** A focused entry this close outside the band stays drawn; further away it would pin a huge range. */
 const KEEP_FOCUS = 200;
 /** Entries drawn at most, however tall the screen or small the rows: the list's share of the page stays bounded. */
@@ -62,6 +66,8 @@ const MAX_DRAWN = 300;
  * fullBefore: full-width rows before each row, so a row's offset is a sum of two products.
  * buffered: whether the band already reaches BUFFER beyond the screen.
  */
+/** @typedef {{ origin: number, lo: number, hi: number, covered: number }} Geometry */
+/** @typedef {{ range: [number, number] | null } | { g: Geometry, from: number, to: number, more: boolean }} Plan */
 /** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean, scrollToEntry: (i: number) => void, firstInView: () => number }} Windowed */
 
 const windowsState = viewState(() => ({
@@ -76,7 +82,10 @@ function schedule() {
   windowsState.scheduled = true;
   requestAnimationFrame(() => {
     windowsState.scheduled = false;
-    for (const w of windowsState.live) update(w);
+    // Every window reads its geometry before any window draws: a read after another window's rows went in
+    // would lay out the whole page once more in the same frame.
+    const plans = [...windowsState.live].map(w => /** @type {const} */ ([w, plan(w)]));
+    for (const [w, p] of plans) if (p) draw(w, p);
   });
 }
 
@@ -140,14 +149,17 @@ function originOf(w) {
     : w.container.getBoundingClientRect().top;
 }
 
+/** Where row 0 stands and the band the screen shows, read before anything is drawn. @param {Win} w @returns {Geometry} */
+function geometry(w) {
+  return { origin: originOf(w), ...visibleBand(w.container), covered: coveredTop() };
+}
+
 /** Visual rows [u0, u1) the band needs, at least FIRST entries; out of view, the nearest end.
- * @param {Win} w */
-function wanted(w) {
-  const origin = originOf(w);
-  const { lo, hi } = visibleBand(w.container);
+ * @param {Win} w @param {Geometry} g */
+function wanted(w, { origin, lo, hi }) {
   const rows = rowCount(w);
   const clamp = (/** @type {number} */ u) => Math.min(rows, Math.max(0, u));
-  // The first pass draws the visible band only; the buffer follows in a task of its own (update).
+  // The first pass draws the visible band only; the buffer follows in tasks of its own (draw, stepped).
   const buffer = w.buffered ? BUFFER : 0;
   let u0 = clamp(rowAt(w, lo - buffer - origin));
   let u1 = clamp(rowAt(w, hi + buffer - origin) + 1);
@@ -160,23 +172,15 @@ function wanted(w) {
 }
 
 /** The first and last entry the band shows, from the row offsets (no layout of undrawn rows needed).
- * @param {Win} w @returns {[number, number]} */
-function inView(w) {
+ * @param {Win} w @param {Geometry} [g] read before the last draw: scroll anchoring keeps the drawn rows in place.
+ * @returns {[number, number]} */
+function inView(w, g) {
   if (!active(w)) return entriesInBand(drawn(w), visibleBand(w.container));
-  const origin = originOf(w);
-  const { lo, hi } = visibleBand(w.container);
-  const top = rowAt(w, Math.max(0, Math.max(lo, coveredTop()) - origin));
+  const { origin, lo, hi, covered } = g ?? geometry(w);
+  const top = rowAt(w, Math.max(0, Math.max(lo, covered) - origin));
   const bottom = rowAt(w, Math.max(0, hi - origin - 1));
   const last = Math.min(w.count, w.rowStart[Math.min(rowCount(w), bottom + 1)] ?? 0) - 1;
   return [w.rowStart[top] ?? 0, Math.max(0, last)];
-}
-
-/** Where the sticky header and a bar below it end: what lies above is covered, not in view. */
-function coveredTop() {
-  let y = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
-  const nav = document.querySelector('nav')?.getBoundingClientRect();
-  if (nav && nav.top <= y + 1 && nav.top < window.innerHeight / 2) y = Math.max(y, nav.bottom);
-  return Math.max(0, y);
 }
 
 /** Scrolls the page so entry i stands at the top of the band, below the sticky header and bar. @param {Win} w @param {number} i */
@@ -208,28 +212,47 @@ function keepFocus(w, u0, u1) {
 
 /** @param {Win} w */
 function update(w) {
+  const p = plan(w);
+  if (p) draw(w, p);
+}
+
+/** What the window draws next, from layout read now; null when it has nothing to do. @param {Win} w
+ * @returns {Plan | null} */
+function plan(w) {
   if (!w.container.isConnected) {
     windowsState.live.delete(w);
     w.observer?.disconnect();
-    return;
+    return null;
   }
-  if (windowsState.printing || !w.container.getClientRects().length) return;
-  if (!active(w)) {
-    if (w.spec.onRange) w.spec.onRange(...inView(w));
-    return;
-  }
+  if (windowsState.printing || !w.container.getClientRects().length) return null;
+  if (!active(w)) return { range: w.spec.onRange ? inView(w) : null };
   const c = columns(w);
   if (c !== w.cols) {
-    // Another column count moves every tile: start over from the row holding the entry at the top.
+    // Another column count moves every tile: start over from the row holding the entry at the top. The
+    // first pass stays at its size: tiles beyond it wait for the buffered pass like rows do.
     w.cols = c;
     layout(w);
     const keep = w.rowStart[rowFrom(w, w.from)] ?? 0;
-    apply(w, keep, Math.min(w.count, keep + FIRST));
+    const end = Math.min(w.count, keep + (w.buffered ? FIRST : FIRST_PASS));
+    // Unchanged entries need only new spacers, and those come with the draw: written here, the reads
+    // below would lay the page out once more.
+    if (keep !== w.from || end !== w.to) apply(w, keep, end);
   }
   measure(w);
-  const { u0, u1 } = wanted(w);
-  apply(w, w.rowStart[u0] ?? 0, w.rowStart[u1] ?? 0);
-  if (w.spec.onRange) w.spec.onRange(...inView(w));
+  const g = geometry(w);
+  const { u0, u1, more } = stepped(w, wanted(w, g), g, STEP);
+  return { g, from: w.rowStart[u0] ?? 0, to: w.rowStart[u1] ?? 0, more };
+}
+
+/** @param {Win} w @param {Plan} p */
+function draw(w, p) {
+  if ('range' in p) {
+    if (p.range) w.spec.onRange?.(...p.range);
+    return;
+  }
+  apply(w, p.from, p.to);
+  if (w.spec.onRange) w.spec.onRange(...inView(w, p.g));
+  if (p.more) schedule();
   if (!w.buffered) {
     w.buffered = true;
     setTimeout(schedule, 0);

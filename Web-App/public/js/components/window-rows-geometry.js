@@ -1,4 +1,5 @@
-// Where the rows of a windowed list lie: rows of entries, their offsets and the measured row heights.
+// Where the rows of a windowed list lie: rows of entries, their offsets, the measured row heights and how far
+// one frame draws.
 
 /** @typedef {import('./windowed-rows.js').Win} Win */
 
@@ -68,4 +69,20 @@ export function measure(w) {
     gap;
   const rows = r1 - r0 - fullRows;
   if (h - fullPx > 0 && rows > 0) w.unit = (h - fullPx) / rows;
+}
+
+/** Rows [u0, u1) cut to `step` entries beyond what is drawn; `more` when a further frame has to follow. A band
+ * the screen shows outside that reach (a jump) is drawn at once. @param {Win} w @param {{ u0: number, u1: number }} band
+ * @param {import('./windowed-rows.js').Geometry} g @param {number} step */
+export function stepped(w, { u0, u1 }, { origin, lo, hi }, step) {
+  if (!w.buffered || w.to <= w.from) return { u0, u1, more: false };
+  const rows = rowCount(w);
+  const reach0 = rowFrom(w, Math.max(0, w.from - step));
+  const reach1 = rowAfter(w, Math.min(w.count, w.to + step));
+  const seen0 = Math.min(rows, Math.max(0, rowAt(w, lo - origin)));
+  const seen1 = Math.min(rows, Math.max(0, rowAt(w, hi - origin) + 1));
+  const s0 = Math.max(u0, reach0);
+  const s1 = Math.min(u1, reach1);
+  if (seen0 < reach0 || seen1 > reach1 || s0 >= s1) return { u0, u1, more: false };
+  return { u0: s0, u1: s1, more: s0 !== u0 || s1 !== u1 };
 }

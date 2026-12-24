@@ -8,6 +8,10 @@
  *   B  appendGallery() without w.grow() → red: “the second page joins the window” (stays at 1,000)
  *   C  label() returns at once → red: “the list rows know their place”
  *   D  the beforeprint listener removed → red: “print draws every tile”
+ *   E  (24.12.) window-rows-geometry.js stepped() returns the band uncut → red: “tiles arrive a screen first, then in
+ *      steps” (the buffered pass drew all its tiles in one frame)
+ *   F  (24.12.) windowed-rows.js plan(): a new column count draws FIRST entries again → red: “tiles arrive a screen
+ *      first, then in steps” (the first frame jumped to 40 tiles)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -96,5 +100,32 @@ test('a collection of 2,000 sets draws a window', { concurrency: 1, timeout: 300
     assert.ok(m.rows < 200, `rows drawn: ${m.rows}`);
     assert.deepEqual({ count: m.count, first: m.first }, { count: String(N + 1), first: '2' });
     await b.evaluate(`localStorage.removeItem('bim_gallery_view'); true`);
+  });
+
+  // A frame that lays out many tiles is a long task on a phone: the first frame draws about a screen, the
+  // buffer follows a row step per frame until it holds its forty, and no tile is drawn only to go again.
+  await t.test('tiles arrive a screen first, then in steps', async () => {
+    await b.evaluate(`(() => {
+      window.__tilesPerFrame = [];
+      window.__tilesInserted = 0;
+      new MutationObserver(records => {
+        for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && n.matches('.sc')) window.__tilesInserted++;
+      }).observe(document.getElementById('gallery'), { childList: true, subtree: true });
+      const frame = () => { window.__tilesPerFrame.push(${TILES}.length); if (window.__tilesPerFrame.length < 120) requestAnimationFrame(frame); };
+      requestAnimationFrame(() => { document.getElementById('vg').click(); requestAnimationFrame(frame); });
+      return true;
+    })()`);
+    await until(`window.__tilesPerFrame.length >= 120`, 'frames recorded');
+    /** @type {{ counts: number[], inserted: number, cols: number }} */
+    const m = await b.evaluate(`({ counts: window.__tilesPerFrame, inserted: window.__tilesInserted,
+      cols: getComputedStyle(document.querySelector('#gallery .sgrid')).gridTemplateColumns.split(' ').length })`);
+    const counts = m.counts.filter(n => n > 0);
+    const jumps = counts.slice(1).map((n, i) => n - (counts[i] ?? 0));
+    // A step of 16 entries ends at the end of its row.
+    const step = 16 + m.cols - 1;
+    assert.ok((counts[0] ?? 0) <= step, `first frame: ${counts[0]} tiles (${m.cols} columns)`);
+    assert.ok(Math.max(...jumps) <= step, `tiles added per frame: ${jumps.filter(Boolean).join(', ')}`);
+    assert.ok((counts.at(-1) ?? 0) >= 40, `tiles in the end: ${counts.at(-1)}`);
+    assert.equal(m.inserted, counts.at(-1), 'tiles drawn in all');
   });
 });
