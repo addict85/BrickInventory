@@ -36,7 +36,7 @@ public class AppPin(
     public fun locked(): Boolean = enabled() && key == null
 
     /** Drops the PIN key from memory; the stores close with it (LockWipe). */
-    public fun lock() {
+    public fun dropKey() {
         key?.fill(0)
         key = null
     }
@@ -48,7 +48,7 @@ public class AppPin(
         attempts.waitSeconds()?.let { return PinOutcome.Wait(it) }
         val derived = check(file.readText(), pin) ?: return failed(onExhausted)
         attempts.clear()
-        lock()
+        dropKey()
         key = derived
         return PinOutcome.Ok
     }
@@ -67,7 +67,7 @@ public class AppPin(
             store.rewrap()
         } catch (e: IOException) {
             file.delete()
-            lock()
+            dropKey()
             throw e
         }
         return PinOutcome.Ok
@@ -88,7 +88,7 @@ public class AppPin(
             throw e
         }
         attempts.clear()
-        lock()
+        dropKey()
         return PinOutcome.Ok
     }
 
@@ -97,7 +97,7 @@ public class AppPin(
     public fun forget() {
         file.delete()
         attempts.clear()
-        lock()
+        dropKey()
     }
 
     internal fun seal(inner: String): String = PREFIX + sealWith(currentKey, inner)

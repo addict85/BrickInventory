@@ -73,7 +73,7 @@ class AppPinTest {
     fun `locked, the store key is not right now, not gone`() {
         store.fetch().fill(0)
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         assertTrue(pin.locked())
         val fresh = StoreKey(keyFile, PinVault(PlainVault(), pin))
         try {
@@ -90,7 +90,7 @@ class AppPinTest {
     fun `the right PIN opens the store again`() {
         val before = store.fetch()
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         assertEquals(PinOutcome.Ok, unlock(PIN))
         assertArrayEquals(before, StoreKey(keyFile, PinVault(PlainVault(), pin)).fetch())
     }
@@ -98,19 +98,19 @@ class AppPinTest {
     @Test
     fun `a wrong PIN opens nothing and counts`() {
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 1), unlock("000000"))
         assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 2), unlock("000001"))
         assertTrue(pin.locked())
         assertEquals("the right PIN resets the count", PinOutcome.Ok, unlock(PIN))
-        pin.lock()
+        pin.dropKey()
         assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 1), unlock("000000"))
     }
 
     @Test
     fun `from the third wrong try on, the next one waits`() {
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         repeat(AppPin.FREE_ATTEMPTS - 1) { unlock("000000") }
         assertEquals(PinOutcome.Wait(30), unlock("000000"))
         assertEquals("even the right PIN waits", PinOutcome.Wait(30), unlock(PIN))
@@ -129,7 +129,7 @@ class AppPinTest {
     @Test
     fun `the tenth wrong try erases and turns the PIN off`() {
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         var last: PinOutcome = PinOutcome.Ok
         repeat(AppPin.MAX_ATTEMPTS) {
             now += 60 * 60_000L
@@ -145,7 +145,7 @@ class AppPinTest {
     fun `turning off needs the right PIN and unwraps the store key again`() {
         val before = store.fetch()
         pin.turnOn(PIN, PIN, store)
-        pin.lock()
+        pin.dropKey()
         assertEquals(PinOutcome.Wrong(AppPin.MAX_ATTEMPTS - 1), pin.turnOff("999999", store) { erased++ })
         assertTrue(pin.enabled())
         assertEquals(PinOutcome.Ok, pin.turnOff(PIN, store) { erased++ })

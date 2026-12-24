@@ -68,7 +68,7 @@ class AppPinSwitchTest {
         assertEquals(PinOutcome.Ok, switch.turnOn(PIN, PIN))
         assertEquals(true to false, switch.enabled.value to switch.locked.value)
 
-        pin.lock()
+        pin.dropKey()
         switch.lockNow()
         assertEquals(1, wiped)
         assertTrue("the screens see the lock", switch.locked.value)
@@ -88,7 +88,7 @@ class AppPinSwitchTest {
     fun `the last wrong PIN shreds the store key and signs out`() = runBlocking {
         store.fetch()
         assertEquals(PinOutcome.Ok, switch.turnOn(PIN, PIN))
-        pin.lock()
+        pin.dropKey()
         switch.lockNow()
         val renewals = store.state
 

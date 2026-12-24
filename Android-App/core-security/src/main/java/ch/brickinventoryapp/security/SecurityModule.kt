@@ -68,7 +68,7 @@ internal object SecurityModule {
     @Provides
     @Singleton
     fun provideAppPin(@ApplicationContext context: Context, lockWipe: LockWipe): AppPin =
-        AppPin(File(context.noBackupFilesDir, "app_pin")).also { lockWipe.register(it::lock) }
+        AppPin(File(context.noBackupFilesDir, "app_pin")).also { lockWipe.register(it::dropKey) }
 
     /** Settled here, before the store key's provider can create a key under the wrong mode. */
     @Provides
