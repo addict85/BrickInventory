@@ -60,8 +60,9 @@ for i in $(seq 1 30); do
 done
 
 # One run per call: a run Lighthouse aborts without a value (NO_NAVSTART, a trace it could not record) ended
-# the whole job in autorun. Each page still needs its three measured runs; only a run without a result is
-# repeated, at most three times per page, and the budgets are asserted on the median as before.
+# the whole job in autorun. Each page needs its five measured runs (numberOfRuns); only a run without a
+# result is repeated, at most three times per page. Every metric is asserted on its own median over the
+# five runs ("median" in the configurations): the single median run let one slow run decide its TBT.
 failed=0
 for profile in lighthouserc.json lighthouserc.mobile.json; do
   name=${profile%.json}
@@ -82,7 +83,7 @@ for profile in lighthouserc.json lighthouserc.mobile.json; do
       fi
     done
   done
-  # The medians of every page, also those within budget: the trend matters before a budget does.
+  # The medians of every page, also those within budget, as the assertion judges them: each metric on its own.
   node -e '
     const fs = require("fs");
     const runs = fs.readdirSync(".lighthouseci").filter(f => /^lhr-.*\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(".lighthouseci/" + f)));

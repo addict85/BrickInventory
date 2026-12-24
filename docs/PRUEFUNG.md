@@ -96,8 +96,9 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   26 SQL-Anweisungen für Galerie Seite 1, 27 für die Setbewertung (vorher 78). Am 20.12.2026 lokal:
   GuV p95 rund 500 ms (vorher 2900), Finanzübersicht rund 500 ms (vorher 2900)
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.de.md)).
-- **Browser:** Lighthouse gegen die Demo (21 000 Teile), angemeldet, alle Hauptansichten: Desktop
-  LCP < 1,2 s; Handy mit Drosselung LCP < 2,0 s; beide CLS < 0,02, TBT < 100 ms, Barrierefreiheit 100
+- **Browser:** Lighthouse gegen die Demo (21 000 Teile), angemeldet, alle Hauptansichten: fünf
+  Läufe je Seite, jede Kennzahl nach ihrem eigenen Median: Desktop LCP < 1,2 s, CLS < 0,02, TBT < 100 ms; Handy mit
+  Drosselung LCP < 2,5 s, CLS < 0,1, TBT < 200 ms; Barrierefreiheit 100
   ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
 - **Last:** 50 gleichzeitige Nutzer, Listen p95 < 150 ms, keine Fehler, Event-Loop p99 < 50 ms auch
   während des Katalog-Imports (CI-Job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).

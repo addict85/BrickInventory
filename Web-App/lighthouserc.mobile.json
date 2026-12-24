@@ -10,7 +10,7 @@
         "https://localhost:3443/?page=finances#/finanzen",
         "https://localhost:3443/?page=set-detail#/set/91126-1"
       ],
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "formFactor": "mobile",
         "throttlingMethod": "simulate",
@@ -39,21 +39,21 @@
           "error",
           {
             "maxNumericValue": 2500,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "cumulative-layout-shift": [
           "error",
           {
             "maxNumericValue": 0.1,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "total-blocking-time": [
           "error",
           {
             "maxNumericValue": 200,
-            "aggregationMethod": "median-run"
+            "aggregationMethod": "median"
           }
         ],
         "categories:accessibility": [
