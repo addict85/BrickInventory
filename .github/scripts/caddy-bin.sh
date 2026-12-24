@@ -2,7 +2,7 @@
 # Caddy from the same build as in operation (Web-App/Dockerfile.caddy); the static binary runs on
 # the runner too. Sets CADDY_BIN for the following steps. Run from the repository root.
 set -euo pipefail
-# xcaddy loads its Go modules from proxy.golang.org; with four shards building at once a download
+# xcaddy loads its Go modules from proxy.golang.org; with five shards building at once a download
 # sometimes fails. Up to three attempts; a lasting error stays red and shows the build's own log.
 log="$RUNNER_TEMP/caddy-build.log"
 for attempt in 1 2 3; do

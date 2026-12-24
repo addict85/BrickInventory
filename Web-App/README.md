@@ -656,7 +656,7 @@ and writes `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json` 
 `coverage/areas.json`. `node scripts/coverage.js check` compares the
 areas with `scripts/coverage-limits.json`.
 
-**In the CI** the suite runs in four parts (`npm test -- --shard i/4 --summary
+**In the CI** the suite runs in five parts (`npm test -- --shard i/5 --summary
 <file>`). The files are distributed by their measured run time
 (`scripts/test-durations.json`): the longest first onto the part with the least
 work, browser, `@serial` and other files weighted by their parallelism;

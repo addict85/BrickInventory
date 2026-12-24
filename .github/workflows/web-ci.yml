@@ -111,11 +111,11 @@ jobs:
       - name: Sicherheitsprüfung der Abhängigkeiten
         run: bash ../.github/scripts/npm-audit.sh
 
-  # The suite in four shards (scripts/test-run.js --shard): one runner took 23–30 minutes. Files are
+  # The suite in five shards (scripts/test-run.js --shard): one runner took 23–30 minutes. Files are
   # dealt out by their measured seconds (scripts/test-durations.json), so the shards end together.
   # Each shard has its own database service and template.
   test-shard:
-    name: tests ${{ matrix.shard }}/4
+    name: tests ${{ matrix.shard }}/5
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
@@ -124,7 +124,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: Web-App
@@ -168,7 +168,7 @@ jobs:
           set -o pipefail
           mkdir -p shard-result
           date +%s > "$RUNNER_TEMP/suite-start"
-          npm test -- --coverage --shard "$SHARD/4" --summary shard-result/summary.json 2>&1 | tee "$RUNNER_TEMP/test.log"
+          npm test -- --coverage --shard "$SHARD/5" --summary shard-result/summary.json 2>&1 | tee "$RUNNER_TEMP/test.log"
       - name: Laufzeit des Teils
         if: always()
         run: |
