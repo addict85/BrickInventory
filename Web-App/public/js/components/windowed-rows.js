@@ -23,8 +23,11 @@ export { WINDOW_FROM } from './window-rows-parts.js';
 
 /** Drawn beyond the visible band on each side (px): Tab, arrows and fast scrolling land on rows already there. */
 const BUFFER = 900;
-/** Entries drawn before anything can be measured (hidden tab, no layout). */
+/** Entries drawn at least once the buffer is there: Tab, arrows and in-page search find their neighbours. */
 const FIRST = 40;
+/** Entries drawn before anything can be measured, and at least in the first pass: about a phone screen of
+ * rows. Forty there were twice the screen, laid out in the task that also drew the page. */
+const FIRST_PASS = 16;
 /** A focused entry this close outside the band stays drawn; further away it would pin a huge range. */
 const KEEP_FOCUS = 200;
 /** Entries drawn at most, however tall the screen or small the rows: the list's share of the page stays bounded. */
@@ -149,8 +152,9 @@ function wanted(w) {
   let u0 = clamp(rowAt(w, lo - buffer - origin));
   let u1 = clamp(rowAt(w, hi + buffer - origin) + 1);
   if (hi + buffer - origin < 0) u1 = u0;
-  while (u1 < rows && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u1++;
-  while (u0 > 0 && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u0--;
+  const least = w.buffered ? FIRST : FIRST_PASS;
+  while (u1 < rows && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < least) u1++;
+  while (u0 > 0 && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < least) u0--;
   const band = keepFocus(w, u0, u1);
   return cappedRows(w.rowStart, band.u0, band.u1, rowAt(w, (lo + hi) / 2 - origin), MAX_DRAWN);
 }
@@ -264,7 +268,7 @@ export function windowRows(spec) {
   countRows(w);
   layout(w);
   if (active(w)) spacers(w);
-  const first = active(w) ? Math.min(w.count, FIRST) : w.count;
+  const first = active(w) ? Math.min(w.count, FIRST_PASS) : w.count;
   insert(w, 0, first, false);
   w.to = first;
   labelTable(w);
