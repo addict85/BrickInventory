@@ -6,7 +6,19 @@ import { insertHtml } from '../generic/dom.js';
 import { viewState } from '../core/view-state.js';
 import { cappedRows, entriesInBand } from './window-band.js';
 import { columns, cssPx, drawn, measure, offset, rowAt, rowCount, rowFrom } from './window-rows-geometry.js';
-import { active, countRows, heights, labelTable, layout, spacers, tag, visibleBand } from './window-rows-parts.js';
+import {
+  WINDOW_FROM,
+  active,
+  countRows,
+  heights,
+  labelTable,
+  layout,
+  spacers,
+  tag,
+  visibleBand,
+} from './window-rows-parts.js';
+import { yieldToMain } from '../core/main-thread.js';
+import { background } from '../generic/error-capture.js';
 export { WINDOW_FROM } from './window-rows-parts.js';
 
 /** Drawn beyond the visible band on each side (px): Tab, arrows and fast scrolling land on rows already there. */
@@ -269,6 +281,32 @@ export function windowRows(spec) {
     scrollToEntry: i => scrollToEntry(w, i),
     firstInView: () => inView(w)[0],
   };
+}
+
+/**
+ * Like windowRows, but a list too short to be windowed starts with its first `step` entries and adds `step`
+ * per task: a whole page of cards and their layout in one task kept a phone from answering, and a dialog
+ * above them from painting. `done` runs once every entry is drawn.
+ * @param {WindowSpec} spec @param {number} step @param {() => void} done @returns {Windowed}
+ */
+export function windowRowsInSteps(spec, step, done) {
+  const total = spec.count;
+  let drawn = total >= WINDOW_FROM ? total : Math.min(total, step);
+  const handle = windowRows({ ...spec, count: drawn });
+  const grow = (/** @type {number} */ n) => {
+    drawn = Math.max(drawn, n);
+    handle.grow(drawn);
+  };
+  const rest = async () => {
+    while (drawn < total) {
+      await yieldToMain();
+      if (!handle.connected()) return;
+      grow(Math.min(total, drawn + step));
+    }
+    done();
+  };
+  background(rest(), 'windowed-rows:steps');
+  return { ...handle, grow };
 }
 
 /** Home or End in a tile grid (js/core/roving-grid.js): the end the focus goes to is drawn first, or the

@@ -358,7 +358,7 @@ window.addEventListener('popstate', ev => {
   history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', localized(location.hash));
 });
 
-/** After login: read the address and open the matching view. */
+/** After login: read the address and open the matching view. @returns {unknown} the set dialog's opening, if named */
 export function routeOnStart() {
   localizeLinks(document);
   const target = readAddress();
@@ -376,7 +376,7 @@ export function routeOnStart() {
     return;
   }
   // A set link opens the dialog above the view; "back" closes it.
-  if (target.set) jumpTo('setDetail', target.set);
+  return target.set ? jumpTo('setDetail', target.set) : undefined;
 }
 
 // Filter inputs go through the fields; the address follows.

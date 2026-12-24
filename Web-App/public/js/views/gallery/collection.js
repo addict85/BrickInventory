@@ -7,7 +7,7 @@ import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
 import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch, elementById, queryOne } from '../../generic/dom.js';
-import { replaceDrawn, windowRows } from '../../components/windowed-rows.js';
+import { replaceDrawn, windowRowsInSteps } from '../../components/windowed-rows.js';
 import { addScopeParam, addLocationParam, locationMode, scopeMode } from '../../components/account-filter.js';
 import { householdAccounts } from '../../components/account-locations.js';
 import { gallerySets } from '../../core/state.js';
@@ -39,6 +39,8 @@ const collectionState = viewState(() => ({
   loaded: false,
   /** The drawn part of the tiles or rows (components/windowed-rows.js). @type {import('../../components/windowed-rows.js').Windowed | null} */
   window: null,
+  /** The first page is still being drawn step by step: the sentinel's nearness is not the list's end. */
+  drawing: false,
 }));
 
 // A remembered choice wins; otherwise cards, as on the guest page.
@@ -152,7 +154,7 @@ function appendGallery() {
 }
 
 function maybeLoadMoreGallery() {
-  if (!byId('tab-gallery')?.classList.contains('active')) return;
+  if (!byId('tab-gallery')?.classList.contains('active') || collectionState.drawing) return;
   loadGalleryMore();
 }
 
@@ -234,23 +236,25 @@ async function loadGallery(opts = {}) {
   const scrollY = opts.restore ? window.scrollY : null;
   // A multiple of GAL_PAGE_SIZE, or the next page's math no longer lines up.
   const fetchSize = Math.min(depth * GAL_PAGE_SIZE, 480);
-
   // Placeholders only without tiles, or an empty wall flashed up.
   const gal = byId('gallery');
-  if (!gallerySets.length || !gal.querySelector('.sgrid, .tw, .empty')) {
-    frameLoading(gal, { kind: 'tiles', count: 8, label: tText('gallery.loading') });
-  }
-  galleryGuard.start();
+  const placeholders = !gallerySets.length || !gal.querySelector('.sgrid, .tw, .empty');
+  const gen = galleryGuard.start();
   collectionState.page = 1;
   // No more loading before the first page, or it would request page 2 of a stale list.
   collectionState.done = true;
   collectionState.loadingMore = false;
   const hadList = gallerySets.length > 0;
-  if (!opts.filterOnly) loadStats();
   const keyset = byKeyset();
-  const d = await galleryGuard.whenCurrent(
+  const answer = galleryGuard.whenCurrent(
     api('GET', `/v2/sets?${galleryParams(1, fetchSize, keyset ? '' : null)}`, null, { signal: galleryGuard.signal() }),
   );
+  // The figures come first: on a phone their line can wrap to a second one and slide every card below it.
+  const figures = opts.filterOnly ? null : background(loadStats(), 'collection:stats');
+  if (figures) await Promise.race([figures, new Promise(r => setTimeout(r, 3000))]);
+  if (placeholders && galleryGuard.isCurrent(gen))
+    frameLoading(gal, { kind: 'tiles', count: 8, label: tText('gallery.loading') });
+  const d = await answer;
   if (d === undefined) return;
   if (frameFailed(gal, d, { again: 'loadGallery', keep: hadList })) {
     if (hadList) renderGallery();
@@ -301,13 +305,21 @@ function renderGallery() {
   const tiles = asTiles();
   setHtml(c, tiles ? html`<div class="${tileClass()}"></div>` : setsTable([]));
   const container = /** @type {HTMLElement} */ (c.querySelector(tiles ? '.sgrid' : '.dt tbody'));
-  collectionState.window = windowRows({
-    container,
-    count: list.length,
-    render: (a, b) => gallerySets.slice(a, b).map(tiles ? gridCard : tableRow),
-    estimate: tiles ? 380 : 90,
-    inserted: () => observeLazyImages(container),
-  });
+  collectionState.drawing = true;
+  collectionState.window = windowRowsInSteps(
+    {
+      container,
+      count: list.length,
+      render: (a, b) => gallerySets.slice(a, b).map(tiles ? gridCard : tableRow),
+      estimate: tiles ? 380 : 90,
+      inserted: () => observeLazyImages(container),
+    },
+    12,
+    () => {
+      collectionState.drawing = false;
+      requestAnimationFrame(kickGallerySentinel);
+    },
+  );
 }
 /** @param {string} field */
 async function sortSets(field) {

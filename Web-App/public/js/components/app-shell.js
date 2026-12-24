@@ -17,6 +17,7 @@ import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
 import { loadPart, viewReady } from '../core/on-demand.js';
 import { jumpTo, registerTarget } from '../core/targets.js';
+import { afterPaint, whenIdle, yieldToMain } from '../core/main-thread.js';
 import { DEFAULT_CURRENCY } from '../generic/currencies.js';
 import { reportTo } from '../generic/error-capture.js';
 
@@ -78,21 +79,44 @@ function showApp() {
       if (lbl) lbl.textContent = tText('nav.monitoring');
     }
   }
+  routeInNextTask(settings, household).catch(reportTo('app-shell'));
+}
+
+/**
+ * The address is applied in a task of its own: on a phone the shell, the view and the set dialog together
+ * were one long task. A set dialog the address opens is drawn and painted before the collection behind
+ * it loads, so the two do not share their tasks either.
+ * @param {Promise<void>} settings @param {Promise<unknown>} household
+ */
+async function routeInNextTask(settings, household) {
+  await yieldToMain();
+  const dialog = routeOnStart();
+  emit('appRouted');
+  const collectionTurn = dialog === undefined ? Promise.resolve() : dialogPainted(dialog);
   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
   const bandDecided = settings.catch(reportTo('app-shell')).finally(() => {
     if (loggedInAccount?.isAdmin) showRbHint();
-    if (collectionShown()) viewReady('gallery').then(() => emit('collectionLoad'), reportTo('app-shell'));
   });
   // The skeleton covers the app until banner and account filter are settled: otherwise the header slid down by the
   // banner while loading and the search field shrank by the account selection. If the server does not answer, after 2.5 s.
   Promise.race([Promise.allSettled([bandDecided, household]), new Promise(r => setTimeout(r, 2500))]).then(
     removeStartupScaffold,
   );
-  routeOnStart();
-  emit('appRouted');
+  await collectionTurn;
   // The collection's page and code load at once; its sets wait for the settings above.
-  if (collectionShown()) viewReady('gallery').catch(reportTo('app-shell'));
+  if (!collectionShown()) return;
+  const page = viewReady('gallery');
+  page.catch(reportTo('app-shell'));
+  await bandDecided;
+  if (collectionShown()) page.then(() => emit('collectionLoad'), reportTo('app-shell'));
+}
+
+/** The dialog has its content on screen and the main thread is free again; at the latest after 4 s.
+ * @param {unknown} opening */
+function dialogPainted(opening) {
+  const drawn = Promise.resolve(opening).then(afterPaint, afterPaint);
+  return Promise.race([drawn.then(() => whenIdle()), new Promise(r => setTimeout(r, 4000))]);
 }
 
 /** The address may have opened another view; then the collection loads only when someone opens it. */
