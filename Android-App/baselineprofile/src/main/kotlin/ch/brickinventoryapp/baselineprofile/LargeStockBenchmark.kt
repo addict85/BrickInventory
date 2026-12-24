@@ -10,7 +10,6 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Assume.assumeNotNull
 import org.junit.Rule
@@ -187,22 +186,12 @@ class LargeStockBenchmark {
             checkNotNull(device.wait(Until.findObject(By.clazz(EDIT)), WAIT_MS)) { "no parts search" }.text = SEEDED_PREFIX
             device.wait(Until.hasObject(seeded), SYNC_MS / SEARCH_TRIES)
         }
-        val shown = screenTexts()
+        val shown = screenDump()
         device.findObject(By.clazz(EDIT))?.text = ""
         device.waitForIdle()
         // The CI log shows only this message: what the screen showed instead tells the cause.
         check(arrived) { "the seeded parts did not arrive; on screen: $shown" }
     }
-
-    // Read while the screen still changes: a node gone meanwhile counts as no text.
-    private fun androidx.benchmark.macro.MacrobenchmarkScope.screenTexts(): List<String> =
-        device.findObjects(By.textContains("")).take(SHOWN_TEXTS).mapNotNull {
-            try {
-                it.text
-            } catch (_: StaleObjectException) {
-                null
-            }
-        }
 
     private companion object {
         const val ITERATIONS = 5
@@ -218,7 +207,6 @@ class LargeStockBenchmark {
 
         /** The part numbers profile-account.js gives the seeded parts. */
         const val SEEDED_PREFIX = "bench"
-        const val SHOWN_TEXTS = 40
         const val SEARCH_TRIES = 3
 
         /** 20,000 rows over an emulator's network and into Room take longer than a screen change. */

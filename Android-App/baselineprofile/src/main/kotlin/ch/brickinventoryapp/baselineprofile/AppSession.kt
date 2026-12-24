@@ -61,9 +61,9 @@ private fun MacrobenchmarkScope.trustCertificate(fingerprint: String?): Boolean 
     return device.wait(Until.gone(By.text(UNKNOWN)), WAIT_MS)
 }
 
-// The release build logs nothing and CI shows only the failure message, not logcat: the screen's texts
-// in the message are the only trace of where the sign-in stopped.
-private fun MacrobenchmarkScope.screenDump(): List<String> {
+// The release build logs nothing and CI shows only the failure message, not logcat: the screen's texts and
+// content descriptions (a spinner, an icon) in the message are the only trace of where a run stopped.
+internal fun MacrobenchmarkScope.screenDump(): List<String> {
     val dump = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
     val texts = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(dump).map { it.groupValues[1] }.toList()
     texts.forEach { Log.i(TAG, it) }
