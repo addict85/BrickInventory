@@ -1,7 +1,7 @@
 // The panels of the login mask (login, register, forgot password, forced change, forced second
 // factor) and what decides which login methods it offers. session.js runs the login itself.
 import { tabStored } from '../core/storage.js';
-import { emit } from '../core/events.js';
+import { emit, subscribe } from '../core/events.js';
 import { LANG, tText, translateWithin } from '../../i18n.js';
 import { api, emptyCache } from '../generic/api.js';
 import { byId, buttonBusy, operatorNote, setHtml } from '../generic/dom.js';
@@ -43,6 +43,19 @@ export function loginScreen() {
   return byId('login-screen');
 }
 
+/** The window title names the open panel. @param {Element | null} panel */
+function titleFromPanel(panel) {
+  const title = panel?.querySelector('h1')?.textContent?.trim();
+  if (title) document.title = `${title} – BrickInventory`;
+}
+
+// The page's language may arrive after the panel opened (its file still loading while the session check
+// answered): the heading is translated then, and the window title follows it.
+subscribe('languageChanged', () => {
+  if (byId('login-screen')?.hidden !== false || byId('app')?.hidden === false) return;
+  titleFromPanel(document.querySelector('#login-screen [id^="panel-"]:not([hidden])'));
+});
+
 /**
  * @param {string} name
  * @param {boolean} [focus] after a switch link, which disappears; otherwise focus falls to BODY
@@ -55,8 +68,7 @@ export function showPanel(name, focus = false) {
     },
   );
   const panel = byId('panel-' + name);
-  const title = panel?.querySelector('h1')?.textContent?.trim();
-  if (title) document.title = `${title} – BrickInventory`;
+  titleFromPanel(panel);
   if (!focus || !panel) return;
   const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
     e => !e.closest('[hidden]'),

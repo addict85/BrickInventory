@@ -8,6 +8,9 @@
  *   B  bim_lang kept on logout → red: same place („Anmeldemaske nicht in der Browsersprache“)
  *   C  zoom button without data-i18n-aria → red: “signing out discards the previous account” (aria-label
  *      German)
+ * Counter-check (planned, verify in test phase):
+ *   D  login-panels.js without its languageChanged handler, the English file delayed until after the
+ *      session check → red: same place (title „Anmelden – BrickInventory“; seen on CI, 1e2b7e30)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
