@@ -258,8 +258,9 @@ async function loadGallery(opts = {}) {
   }
   adoptFirstPage(d, keyset);
   bindGallerySentinel();
-  // If the first page doesn't fill the screen, there would never be a scroll event.
-  requestAnimationFrame(maybeLoadMoreGallery);
+  // If the first page doesn't fill the screen, there would never be a scroll event; if it does, the next
+  // page waits for the sentinel instead of drawing sixty more tiles nobody scrolled to yet.
+  requestAnimationFrame(kickGallerySentinel);
 
   showThemes(d.themes);
   renderGallery();
