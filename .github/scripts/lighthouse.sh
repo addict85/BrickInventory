@@ -82,6 +82,16 @@ for profile in lighthouserc.json lighthouserc.mobile.json; do
       fi
     done
   done
+  # The medians of every page, also those within budget: the trend matters before a budget does.
+  node -e '
+    const fs = require("fs");
+    const runs = fs.readdirSync(".lighthouseci").filter(f => /^lhr-.*\.json$/.test(f)).map(f => JSON.parse(fs.readFileSync(".lighthouseci/" + f)));
+    const by = {};
+    for (const r of runs) (by[new URL(r.requestedUrl).searchParams.get("page")] ??= []).push(r.audits);
+    const med = a => a.sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
+    const rows = Object.entries(by).map(([p, a]) => `| ${p} | ${Math.round(med(a.map(x => x["largest-contentful-paint"].numericValue)))} | ${Math.round(med(a.map(x => x["total-blocking-time"].numericValue)))} | ${med(a.map(x => x["cumulative-layout-shift"].numericValue)).toFixed(3)} |`);
+    console.log([`| ${process.argv[1]} | LCP ms | TBT ms | CLS |`, "|---|---|---|---|", ...rows].join("\n"));
+  ' "$name" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
   # Both profiles report before the job fails, so one run names every page over its budget.
   lhci assert --config="$config" || { echo "::error title=Lighthouse ($name)::over budget"; failed=1; }
   lhci upload --config="$config" --outputDir="$out/reports/$name"

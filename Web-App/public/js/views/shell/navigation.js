@@ -230,6 +230,8 @@ const navigationState = viewState(() => ({
    * @type {IntersectionObserver | null}
    */
   titleObserver: null,
+  /** Counts observeTitle() calls: only the latest one's frame sets the observer up. */
+  titleTurn: 0,
 }));
 /** The window title names the open set; observed instead of hooked into every close path. */
 function observeSetDetail() {
@@ -265,18 +267,24 @@ function observeTitle(surface) {
   const header = byId('header-view'),
     h1 = surface?.querySelector('.ptitle');
   navigationState.titleObserver?.disconnect();
+  navigationState.titleObserver = null;
+  const turn = ++navigationState.titleTurn;
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
-  // Measured at once on the real header: until the first callback the title stood twice. Never below 0,
-  // IntersectionObserver throws on a negative margin.
-  const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
-  header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
-  navigationState.titleObserver = new IntersectionObserver(
-    ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
-    {
-      rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
-    },
-  );
-  navigationState.titleObserver.observe(h1);
+  // Measured in the next frame, whose layout the browser does anyway: right after a page mounted it forced
+  // a layout of its own. Measured before the first callback, or the title stood twice until it came.
+  requestAnimationFrame(() => {
+    if (turn !== navigationState.titleTurn || !h1.isConnected) return;
+    // Never below 0: IntersectionObserver throws on a negative margin.
+    const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
+    header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
+    navigationState.titleObserver = new IntersectionObserver(
+      ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
+      {
+        rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
+      },
+    );
+    navigationState.titleObserver.observe(h1);
+  });
 }
 
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.

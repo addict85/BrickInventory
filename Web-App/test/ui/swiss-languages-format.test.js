@@ -15,6 +15,9 @@
  *   E  start-box.js back to `pct + '%'` for the main number → red “the startup box and the PDF zoom …”
  *      (“50%”); the sub number alone back to `subPct[1] + '%'` → red there (“42%”)
  *   F  pdfviewer.js back to `Math.round(zoom * 100) + '%'` → red “the startup box and the PDF zoom …”
+ * Counter-check (planned, verify in test phase):
+ *   G  startupOver() returning before the texts whenever the server is ready, the box shown or not → red
+ *      “the startup box and the PDF zoom …” (empty percent)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -122,6 +125,7 @@ test('month names in the page language', () => {
 });
 
 test('the startup box and the PDF zoom write percent like fmtPct', async () => {
+  let polls = 0;
   const startup = moduleWindow(
     { startBox: 'components/start-box.js' },
     {
@@ -130,7 +134,11 @@ test('the startup box and the PDF zoom write percent like fmtPct', async () => {
         <div id="startup-sub-wrap" hidden><div id="startup-sub-bar"></div><span id="startup-sub"></span>
         <span id="startup-sub-pct"></span></div></div></body>`,
       before: setLanguage('fr', 'fr-CH'),
-      fetch: () => ({ ready: true, progress: 1, total: 2, step_parts: [], sub: '42%' }),
+      // Still starting at the first poll, so the box shows (a box never shown writes nothing).
+      fetch: () => {
+        polls++;
+        return { ready: polls > 1, progress: 1, total: 2, step_parts: [], sub: '42%' };
+      },
     },
   );
   try {

@@ -69,6 +69,8 @@ function showStartupScreen(ss) {
  * @param {number} stallMs
  */
 function startupOver(s, ss, progress, stallMs) {
+  // Ready while the progress screen never showed: its texts would only cost building the first number format.
+  if (s.ready && ss?.hidden !== false) return true;
   showStartupMain(s);
   showStartupSub(s);
   // Detect progress: once step, percent or sub-status change, startup counts as active and the stall
