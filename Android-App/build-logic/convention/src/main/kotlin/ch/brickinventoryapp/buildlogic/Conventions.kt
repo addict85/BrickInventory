@@ -161,6 +161,10 @@ class AndroidComposeConvention : Plugin<Project> {
             val out = target.layout.buildDirectory.dir("compose-compiler")
             compose.reportsDestination.set(out)
             compose.metricsDestination.set(out)
+            // The plugin does not declare the report folder as an output, so a compilation that is up to date
+            // from a run without reports would leave it missing; as a declared output it forces a rerun instead.
+            target.tasks.withType(KotlinJvmCompile::class.java).matching { it.name == "compileReleaseKotlin" }
+                .configureEach { it.outputs.dir(out) }
             target.composeStabilityCheck(out)
         }
     }
