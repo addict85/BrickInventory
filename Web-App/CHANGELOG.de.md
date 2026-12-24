@@ -23,6 +23,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
+Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md) lesen. Alle Ausweichwege aus `compat.json` bleiben bis 3.0.0.
+
 ### Hinzugefügt
 
 - Releases nach SemVer: Ein Etikett `vX.Y.Z` gibt das auf `main` gebaute und signierte Image
@@ -197,7 +201,8 @@ dazu die Fassung (`release`).
 - `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
 - Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
   ohne den Hinweis auf die Verbindungsdaten.
-- Die Web-CI prüft die Suite in vier Teilen parallel.
+- Die Web-CI prüft die Suite in fünf Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

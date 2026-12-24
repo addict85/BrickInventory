@@ -30,10 +30,11 @@ Listed under "Nächste Fassung" in the changelog and partly merged on `main`:
 | 2027-12-31 | Sunset of most compatibility paths in `compat.json` (v1 secrets, bcrypt hashes, old contract fields, old script paths …) | `compat.json` |
 | 2028-01-01 | German environment variable names and other German fallback names stop working | `UPGRADE.md#ausweichnamen`, `compat.json` |
 
-## Next major: 2.0.0 with API version 3
+## Next major: 3.0.0 with API version 3
 
-- Removes every entry of `compat.json` (`removeAfter: 2.0.0`), including the German variable names;
-  ships no earlier than 2028-01-01 because of that promise.
+- 2.0.0 (24 Dec 2026) carries the breaking steps of `UPGRADE.md` but keeps every fallback.
+- 3.0.0 removes every entry of `compat.json` (`removeAfter: 3.0.0`), including the German variable
+  names; ships no earlier than 2028-01-01 because of that promise.
 - API version 3 drops the duplicate money fields and the legacy routes kept for released apps
   (`GET /api/v2/catalog/bricklink`, German trash kinds for apps below `X-App-Api` 3).
 

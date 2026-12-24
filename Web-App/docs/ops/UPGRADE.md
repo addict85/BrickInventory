@@ -341,7 +341,7 @@ the start then warns on every run:
 | `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | the pure web process may execute `assert_account` |
 | `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | the system role of the jobs process has `BYPASSRLS` or owns the tables ([Jobs system role](#jobs-systemrolle)) |
 
-The former collective switch `DB_SUPERUSER_ALLOWED=1` still sets all three until 2.0.0;
+The former collective switch `DB_SUPERUSER_ALLOWED=1` still sets all three until 3.0.0;
 in production only with `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
 ([Switching protection off](#schutz-aus)). Better replace it with the switch that is
 really needed.
@@ -622,7 +622,7 @@ same step as the yearly cut-off of old migrations
 name in use with this date (variables: server log “variable renamed … old name works until
 2028-01-01”; Caddy: log at start with `zwischen.key`). The date is stored as `promisedUntil`
 in `compat.json`; from this day `npm run lint` fails until the fallbacks are removed,
-even if no version 2.0.0 has appeared by then.
+even if no version 3.0.0 has appeared by then.
 
 | Old name | New name | Fallback |
 | --- | --- | --- |
@@ -697,7 +697,7 @@ breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
   (migration role) keeps its way via the policy `database_owner`. Own tools that
   read `user_sessions` with the system role can now only read it as the owner or superuser.
 <a id="startsperren-einzeln"></a>
-- **Database start bans one by one (December 2026):** `DB_SUPERUSER_ALLOWED=1` keeps working until 2.0.0
+- **Database start bans one by one (December 2026):** `DB_SUPERUSER_ALLOWED=1` keeps working until 3.0.0
   but warns; replace it with `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` or
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser exception](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>

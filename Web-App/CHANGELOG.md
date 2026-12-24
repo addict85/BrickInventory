@@ -23,6 +23,10 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
+Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.
+
 ### Added
 
 - Releases by SemVer: a tag `vX.Y.Z` releases the image built and signed on `main`
@@ -198,7 +202,8 @@ also the version (`release`).
 - `Idempotency-Key` is valid for 72 hours, longer than the app retries.
 - A start ban (superuser, row security bypassed) appears as a message of its own,
   without the hint about the connection data.
-- The web CI checks the suite in four parallel parts.
+- The web CI checks the suite in five parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

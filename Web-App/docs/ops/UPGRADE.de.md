@@ -338,7 +338,7 @@ der Start warnt dann bei jedem Lauf:
 | `DB_ALLOW_WEB_ACCOUNT_ASSERT=1` | der reine Webprozess darf `assert_account` ausführen |
 | `DB_ALLOW_JOBS_SYSTEM_BYPASS=1` | die Systemrolle des Jobs-Prozesses hat `BYPASSRLS` oder besitzt die Tabellen ([Jobs-Systemrolle](#jobs-systemrolle)) |
 
-Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 2.0.0 weiterhin
+Der frühere Sammelschalter `DB_SUPERUSER_ALLOWED=1` setzt bis 3.0.0 weiterhin
 alle drei; im Betrieb nur noch mit `DB_SUPERUSER_ALLOWED` in `PROTECTION_OFF_CONFIRMED`
 ([Schutz abschalten](#schutz-aus)). Besser durch den Schalter ersetzen, der
 wirklich gebraucht wird.
@@ -620,7 +620,7 @@ selben Zug wie das jährliche Abschneiden alter Migrationen
 Namen mit diesem Datum (Variablen: Server-Log „variable renamed … old name works until
 2028-01-01“; Caddy: Log beim Start mit `zwischen.key`). Das Datum steht als `promisedUntil`
 in `compat.json`; ab diesem Tag schlägt `npm run lint` fehl, bis die Ausweichwege entfernt
-sind, auch wenn bis dahin keine Fassung 2.0.0 erschienen ist.
+sind, auch wenn bis dahin keine Fassung 3.0.0 erschienen ist.
 
 | Alter Name | Neuer Name | Ausweichweg |
 | --- | --- | --- |
@@ -694,7 +694,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   (Migrationsrolle) behält ihren Weg über die Policy `database_owner`. Eigene Werkzeuge, die
   `user_sessions` mit der Systemrolle lesen, lesen sie nur noch als Eigentümerin oder Superuser.
 <a id="startsperren-einzeln"></a>
-- **Datenbank-Startsperren einzeln (Dezember 2026):** `DB_SUPERUSER_ALLOWED=1` wirkt bis 2.0.0
+- **Datenbank-Startsperren einzeln (Dezember 2026):** `DB_SUPERUSER_ALLOWED=1` wirkt bis 3.0.0
   weiter, warnt aber; ersetzen durch `DB_ALLOW_SUPERUSER`, `DB_ALLOW_ROW_SECURITY_BYPASS` oder
   `DB_ALLOW_WEB_ACCOUNT_ASSERT` ([Superuser-Ausnahme](#superuser-ausnahme)).
 <a id="anfragesignatur-vorgabe"></a>
