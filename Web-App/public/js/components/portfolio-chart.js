@@ -1,7 +1,7 @@
 /** The value curve of the finances: one line of the portfolio value over time with the purchase
  * cost as reference. Apart from the price history because its axes and summary differ. */
 import { accountCurrency } from '../core/state.js';
-import { fmtDate, fmtN } from '../generic/format.js';
+import { dateFormat, fmtDate, fmtN } from '../generic/format.js';
 import { LANG, languageLocale, tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { crosshairParts } from '../generic/crosshair.js';
@@ -72,7 +72,7 @@ function tickText(date, kind) {
       : LANG === 'en'
         ? { day: 'numeric', month: 'short' }
         : { day: '2-digit', month: '2-digit' };
-  return new Intl.DateTimeFormat(languageLocale(), /** @type {Intl.DateTimeFormatOptions} */ (o)).format(d);
+  return dateFormat(languageLocale(), /** @type {Intl.DateTimeFormatOptions} */ (o)).format(d);
 }
 
 /**

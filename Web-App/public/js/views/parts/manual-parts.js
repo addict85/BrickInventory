@@ -13,6 +13,7 @@ import { accountCurrency } from '../../core/state.js';
 import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
 import { drawPartsFilter, partFitsToFilter, reconcilePartsEmpty } from '../../components/parts-filter.js';
 import { isGuest } from '../../core/share-mode.js';
+import { windowRows } from '../../components/windowed-rows.js';
 
 export async function loadManualParts() {
   const [d, v] = await Promise.all([
@@ -46,12 +47,16 @@ export function renderManualParts() {
     if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(el.querySelector('table'));
     return;
   }
-  setHtml(
-    el,
-    html`<div class="man-grid">
-    ${parts.map(manualPartTile)}
-  </div>`,
-  );
+  // Windowed like the lists below it: a few hundred tiles drawn at once held up the page's first frames.
+  const grid = document.createElement('div');
+  grid.className = 'man-grid';
+  el.replaceChildren(grid);
+  windowRows({
+    container: grid,
+    count: parts.length,
+    render: (a, b) => parts.slice(a, b).map(manualPartTile),
+    estimate: 260,
+  });
 }
 
 /** Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.

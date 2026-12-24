@@ -3,6 +3,35 @@ import { accountCurrency } from '../core/state.js';
 
 // Numbers, amounts and dates in the notation of the UI language, one version for all views.
 
+/** @type {Map<string, Intl.NumberFormat>} */
+const _numberFormats = new Map();
+/** @type {Map<string, Intl.DateTimeFormat>} */
+const _dateFormats = new Map();
+
+/**
+ * Building an Intl formatter costs far more than formatting with it, and a list formats hundreds of
+ * values: one formatter per locale and options.
+ * @param {string} tag @param {Intl.NumberFormatOptions} [o]
+ */
+export function numberFormat(tag, o = {}) {
+  const key = `${tag}|${JSON.stringify(o)}`;
+  const known = _numberFormats.get(key);
+  if (known) return known;
+  const made = new Intl.NumberFormat(tag, o);
+  _numberFormats.set(key, made);
+  return made;
+}
+
+/** The same for dates. @param {string} tag @param {Intl.DateTimeFormatOptions} [o] */
+export function dateFormat(tag, o = {}) {
+  const key = `${tag}|${JSON.stringify(o)}`;
+  const known = _dateFormats.get(key);
+  if (known) return known;
+  const made = new Intl.DateTimeFormat(tag, o);
+  _dateFormats.set(key, made);
+  return made;
+}
+
 /**
  * A money amount in the user's currency. Without a value the configured currency applies, not a fixed EUR: otherwise
  * "EUR" silently stood there for francs. test/finances/money-format.test.js ensures that no call omits it.
@@ -11,7 +40,7 @@ import { accountCurrency } from '../core/state.js';
  */
 export function fmtN(v, cur) {
   if (!v || Number(v) === 0) return '—';
-  return new Intl.NumberFormat(locale(), {
+  return numberFormat(locale(), {
     style: 'currency',
     currency: cur || accountCurrency || 'EUR',
     minimumFractionDigits: 2,
@@ -24,7 +53,7 @@ export function fmtN(v, cur) {
  */
 export function fmtMoneyCode(v, cur) {
   if (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))) return '—';
-  return new Intl.NumberFormat(locale(), {
+  return numberFormat(locale(), {
     style: 'currency',
     currency: cur,
     currencyDisplay: 'code',
@@ -48,7 +77,7 @@ export function isGift(purchase) {
 export function fmtMoney(v, cur) {
   if (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))) return '—';
   return Number(v) === 0
-    ? new Intl.NumberFormat(locale(), {
+    ? numberFormat(locale(), {
         style: 'currency',
         currency: cur || accountCurrency || 'EUR',
         minimumFractionDigits: 2,
@@ -63,7 +92,9 @@ function decimalSign(s, last) {
   if (!divider.length) return null;
   if (new Set(divider).size === 1 && divider.length > 1) return null;
   if (divider.length === 1) {
-    const group = new Intl.NumberFormat(locale()).formatToParts(1000).find(p => p.type === 'group')?.value;
+    const group = numberFormat(locale())
+      .formatToParts(1000)
+      .find(p => p.type === 'group')?.value;
     if (divider[0] === group && /^\d{3}$/.test(s.slice(last + 1)) && !/^0[.,]/.test(s)) return null;
   }
   return s[last];
@@ -97,7 +128,7 @@ export function readAmount(raw) {
  */
 export function amountForField(v) {
   if (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v))) return '';
-  return new Intl.NumberFormat(locale(), {
+  return numberFormat(locale(), {
     useGrouping: false,
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,
@@ -110,7 +141,7 @@ export function amountForField(v) {
  * @param {number} v
  */
 export function amountExample(v) {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  return numberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 }
 
 /**
@@ -132,7 +163,7 @@ export function fmtPct(v, o = {}) {
   if (!Number.isFinite(n)) return '—';
   const places = o.places ?? 1;
   return percentSpacing(
-    new Intl.NumberFormat(locale(), {
+    numberFormat(locale(), {
       style: 'percent',
       minimumFractionDigits: places,
       maximumFractionDigits: places,
@@ -149,7 +180,7 @@ export function fmtPct(v, o = {}) {
 export function fmtBig(n) {
   const v = Number(n) || 0;
   if (v < 1e6) return v.toLocaleString(locale());
-  return new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  return numberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 }
 
 /**
@@ -209,7 +240,7 @@ export function fmtDate(v, kind = 'tag') {
     v instanceof Date ? v : new Date(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : v);
   if (Number.isNaN(d.getTime())) return '';
   if (kind === 'when') return whenText(d);
-  return new Intl.DateTimeFormat(languageLocale(), dateOptions(kind)).format(d);
+  return dateFormat(languageLocale(), dateOptions(kind)).format(d);
 }
 
 /** Today as YYYY-MM-DD in the device's calendar. */

@@ -155,12 +155,15 @@ const ZS_PATHS = /^\/v2\/(wanted|sets|stats|parts|minifigs|finance\/|catalog\/se
 /** @param {string} path @param {unknown} data */
 function inCache(path, data) {
   if (!ZS_PATHS.test(path)) return;
-  try {
-    const s = JSON.stringify(data);
-    if (s.length < 400_000) tabStored.set(ZS + path, s);
-  } catch (_) {
-    /* full or blocked: then without */
-  }
+  // Serialising a long list takes a while: not in the task that draws the answer.
+  setTimeout(() => {
+    try {
+      const s = JSON.stringify(data);
+      if (s.length < 400_000) tabStored.set(ZS + path, s);
+    } catch (_) {
+      /* full or blocked: then without */
+    }
+  }, 0);
 }
 
 /** @param {string} path */

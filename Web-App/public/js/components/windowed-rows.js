@@ -41,9 +41,11 @@ const MAX_DRAWN = 300;
  *   rowsOf: (i: number) => number, count: number, from: number, to: number, all: boolean, unit: number,
  *   unitFull: number, cols: number, top: HTMLElement | null, bottom: HTMLElement | null, before: number[],
  *   rowOf: number[], rowStart: number[], fullBefore: number[], observer: ResizeObserver | null,
+ *   buffered: boolean,
  * }} Win
  * rowOf: the visual row of each entry; rowStart: the first entry of each row (and `count` at the end);
  * fullBefore: full-width rows before each row, so a row's offset is a sum of two products.
+ * buffered: whether the band already reaches BUFFER beyond the screen.
  */
 /** @typedef {{ grow: (count: number) => void, showAll: () => void, connected: () => boolean, scrollToEntry: (i: number) => void, firstInView: () => number }} Windowed */
 
@@ -130,9 +132,11 @@ function wanted(w) {
   const { lo, hi } = visibleBand(w.container);
   const rows = rowCount(w);
   const clamp = (/** @type {number} */ u) => Math.min(rows, Math.max(0, u));
-  let u0 = clamp(rowAt(w, lo - BUFFER - origin));
-  let u1 = clamp(rowAt(w, hi + BUFFER - origin) + 1);
-  if (hi + BUFFER - origin < 0) u1 = u0;
+  // The first pass draws the visible band only; the buffer follows in a task of its own (update).
+  const buffer = w.buffered ? BUFFER : 0;
+  let u0 = clamp(rowAt(w, lo - buffer - origin));
+  let u1 = clamp(rowAt(w, hi + buffer - origin) + 1);
+  if (hi + buffer - origin < 0) u1 = u0;
   while (u1 < rows && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u1++;
   while (u0 > 0 && (w.rowStart[u1] ?? 0) - (w.rowStart[u0] ?? 0) < FIRST) u0--;
   const band = keepFocus(w, u0, u1);
@@ -210,6 +214,10 @@ function update(w) {
   const { u0, u1 } = wanted(w);
   apply(w, w.rowStart[u0] ?? 0, w.rowStart[u1] ?? 0);
   if (w.spec.onRange) w.spec.onRange(...inView(w));
+  if (!w.buffered) {
+    w.buffered = true;
+    setTimeout(schedule, 0);
+  }
 }
 
 /**
@@ -239,6 +247,7 @@ export function windowRows(spec) {
     rowStart: [],
     fullBefore: [],
     observer: typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null,
+    buffered: false,
   };
   countRows(w);
   layout(w);
