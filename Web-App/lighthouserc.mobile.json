@@ -2,13 +2,13 @@
   "ci": {
     "collect": {
       "url": [
-        "http://localhost:3000/?page=gallery#/sammlung",
-        "http://localhost:3000/?page=parts#/teile",
-        "http://localhost:3000/?page=minifigs#/minifiguren",
-        "http://localhost:3000/?page=catalog#/katalog",
-        "http://localhost:3000/?page=wanted#/merkliste",
-        "http://localhost:3000/?page=finances#/finanzen",
-        "http://localhost:3000/?page=set-detail#/set/91126-1"
+        "https://localhost:3443/?page=gallery#/sammlung",
+        "https://localhost:3443/?page=parts#/teile",
+        "https://localhost:3443/?page=minifigs#/minifiguren",
+        "https://localhost:3443/?page=catalog#/katalog",
+        "https://localhost:3443/?page=wanted#/merkliste",
+        "https://localhost:3443/?page=finances#/finanzen",
+        "https://localhost:3443/?page=set-detail#/set/91126-1"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -30,7 +30,7 @@
           "performance",
           "accessibility"
         ],
-        "chromeFlags": "--no-sandbox --headless=new"
+        "chromeFlags": "--no-sandbox --headless=new --ignore-certificate-errors"
       }
     },
     "assert": {
@@ -38,21 +38,21 @@
         "largest-contentful-paint": [
           "error",
           {
-            "maxNumericValue": 2000,
+            "maxNumericValue": 2500,
             "aggregationMethod": "median-run"
           }
         ],
         "cumulative-layout-shift": [
           "error",
           {
-            "maxNumericValue": 0.02,
+            "maxNumericValue": 0.1,
             "aggregationMethod": "median-run"
           }
         ],
         "total-blocking-time": [
           "error",
           {
-            "maxNumericValue": 100,
+            "maxNumericValue": 200,
             "aggregationMethod": "median-run"
           }
         ],

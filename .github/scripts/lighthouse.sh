@@ -1,5 +1,6 @@
 #!/bin/bash
-# Lighthouse CI against the demo (Web-App/scripts/ops/demo.js, run in Web-App after `npm run build`):
+# Lighthouse CI against the demo (Web-App/scripts/ops/demo.js, run in Web-App after `npm run build`), the
+# phone profile behind Caddy:
 # the demo account's session cookie goes on every request Lighthouse sends, so every main view is measured
 # signed in. Budgets and pages: Web-App/lighthouserc.json and lighthouserc.mobile.json. LHCI_VERSION and
 # CHROME_PATH come from the workflow. Reports land in $RUNNER_TEMP/lighthouse.
@@ -32,6 +33,31 @@ test "$(curl -fsS -H "cookie: $cookie" "$BASE/api/v2/auth/me" | jq -r '.loggedIn
 # (lighthouserc.mobile.json). The cookie is added to the checked-in configuration here, never written into
 # the repository.
 lhci() { npx --yes "@lhci/cli@$LHCI_VERSION" "$@"; }
+
+# The phone measures through Caddy over HTTP/2, as the app runs in operation (Web-App/Caddyfile): the bare
+# port speaks HTTP/1.1 only, where Lighthouse simulates six connections per host and every small file
+# waits its round trip, a cost the operated app does not have. CADDY_BIN comes from caddy-bin.sh.
+: "${CADDY_BIN:?CADDY_BIN missing}"
+cat > "$out/Caddyfile" <<'CADDY'
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+https://localhost:3443 {
+	tls internal
+	reverse_proxy localhost:3000 {
+		header_up Host localhost:3000
+	}
+}
+CADDY
+XDG_DATA_HOME="$out/caddy-data" XDG_CONFIG_HOME="$out/caddy-config" \
+  nohup "$CADDY_BIN" run --config "$out/Caddyfile" --adapter caddyfile > "$out/caddy.log" 2>&1 &
+for i in $(seq 1 30); do
+  if curl -fsSk --http2 "https://localhost:3443/api/v2/health" > /dev/null; then break; fi
+  if [ "$i" = 30 ]; then echo "::error title=Caddy startet nicht::$(tail -c 1500 "$out/caddy.log" | tr '\n' ' ')"; exit 1; fi
+  sleep 1
+done
 
 # One run per call: a run Lighthouse aborts without a value (NO_NAVSTART, a trace it could not record) ended
 # the whole job in autorun. Each page still needs its three measured runs; only a run without a result is
