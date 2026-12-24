@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/collection/startup-tasks-browser.test.js
+Breaks: loadGallery() draws the cards without waiting for the figures
+Red: figures after the cards: nothing moves
+
+diff --git a/Web-App/public/js/views/gallery/collection.js b/Web-App/public/js/views/gallery/collection.js
+index 90b7b2b1..8c7c3afb 100644
+--- a/Web-App/public/js/views/gallery/collection.js
++++ b/Web-App/public/js/views/gallery/collection.js
+@@ -251,7 +251,6 @@ async function loadGallery(opts = {}) {
+   );
+   // The figures come first: on a phone their line can wrap to a second one and slide every card below it.
+   const figures = opts.filterOnly ? null : background(loadStats(), 'collection:stats');
+-  if (figures) await Promise.race([figures, new Promise(r => setTimeout(r, 3000))]);
+   if (placeholders && galleryGuard.isCurrent(gen))
+     frameLoading(gal, { kind: 'tiles', count: 8, label: tText('gallery.loading') });
+   const d = await answer;

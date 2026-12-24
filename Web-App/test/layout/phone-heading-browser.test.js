@@ -4,7 +4,7 @@
  * is no heading.
  *
  * Counter-checks (measured 22.12.2026, each alone):
- *   A  mobile.css again `> .ph h1 { position: absolute; opacity: 0 }` for sets, parts and minifigures →
+ *   A  mobile.css again `> .ph h1 { opacity: 0 }` for sets, parts and minifigures →
  *      red: “320 px: gallery”, “parts”, “minifigs” (heading invisible)
  * Counter-checks (measured 23.12.2026, each alone):
  *   C  mobile.css without `position: fixed` on the collection's h1 → red: “gallery”, “parts”, “minifigs”

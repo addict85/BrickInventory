@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/collection/startup-tasks-browser.test.js
+Breaks: app-shell.js routeInNextTask() no longer waits for the dialog before the collection
+Red: set link: dialog before the collection
+
+diff --git a/Web-App/public/js/components/app-shell.js b/Web-App/public/js/components/app-shell.js
+index 95dfa324..70499b89 100644
+--- a/Web-App/public/js/components/app-shell.js
++++ b/Web-App/public/js/components/app-shell.js
+@@ -95,7 +95,7 @@ async function routeInNextTask(settings, household) {
+     api('GET', '/v2/settings/setup')
+       .then(d => (d?.success && d.open ? loadPart('setup').then(() => jumpTo('setupWizard')) : undefined))
+       .catch(reportTo('app-shell'));
+-  const collectionTurn = dialog === undefined ? Promise.resolve() : dialogPainted(dialog);
++  const collectionTurn = Promise.resolve();
+   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
+   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
+   const bandDecided = settings.catch(reportTo('app-shell')).finally(() => {

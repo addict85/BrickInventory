@@ -3,10 +3,10 @@ Breaks: redeemInvitation() claims the code in its own statement before the trans
 Red: linking needs both sides and the same currency
 
 diff --git a/Web-App/src/household/household.ts b/Web-App/src/household/household.ts
-index e66643e6..be69f306 100644
+index 318e33fd..092cd2a0 100644
 --- a/Web-App/src/household/household.ts
 +++ b/Web-App/src/household/household.ts
-@@ -153,7 +153,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
+@@ -160,7 +160,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
    if (typeof code !== 'string' || code.length < 8) failDomain('conflict', 'invite_code_invalid');
    const th = invitationHash(code);
  
@@ -14,8 +14,8 @@ index e66643e6..be69f306 100644
 +  const inviter = await k.repository.receiptsInvitation(th, subId);
    if (inviter === null) failDomain('conflict', 'invite_code_expired');
    if (inviter === subId) failDomain('conflict', 'account_with_itself');
-   // Fresh: a five-minute-old state could let through a cycle that
-@@ -173,7 +173,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
+   // Early answers without the lock; the link re-checks both under it.
+@@ -179,7 +179,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
    const mainId = await inSystemContext('household join', () =>
      k.transact(async t => {
        await lockHouseholdCurrency(t.db);
