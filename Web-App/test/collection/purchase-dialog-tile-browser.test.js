@@ -9,6 +9,9 @@
  *   C  styles.css without the rules for .acq-table select and the wider .acq-wide → red: same place
  *      (selection shortened)
  *   D  tile again with bare text “2 Käufe, zuletzt” → red: “tile with several purchases”
+ *   E  (measured 24.12.2026) applySetAggregate() patching the tile in the household view as well → red:
+ *      “tile with several purchases” in two of three runs (“Gekauft 02.06.2026”: the saving account's
+ *      aggregate overwrote the household's, unless the list's reload landed last)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

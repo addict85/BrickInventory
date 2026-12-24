@@ -8,7 +8,8 @@ import { loadGuard } from '../../core/load-guard.js';
 import { observeLazyImages } from '../../generic/images.js';
 import { reportHits, byId, setHtml, phoneWidth, atPhoneSwitch, elementById, queryOne } from '../../generic/dom.js';
 import { replaceDrawn, windowRows } from '../../components/windowed-rows.js';
-import { addScopeParam, addLocationParam, locationMode } from '../../components/account-filter.js';
+import { addScopeParam, addLocationParam, locationMode, scopeMode } from '../../components/account-filter.js';
+import { householdAccounts } from '../../components/account-locations.js';
 import { gallerySets } from '../../core/state.js';
 import { setGallerySets } from '../../core/state-store.js';
 import { COLUMNS_SORT, setsTable, tableRow } from '../../components/sets-table.js';
@@ -58,6 +59,12 @@ const tileClass = () => (currentView() === 'list' ? 'sgrid set-rows' : 'sgrid');
  */
 function applySetAggregate(agg) {
   if (!agg?.set_number) return;
+  // The server sums the editing account's purchases; a household view sums every account's, and the
+  // one would overwrite the other ("Gekauft" for a set two accounts bought). That view asks again.
+  if (scopeMode('gallery') !== 'own' && householdAccounts().length > 1) {
+    if (collectionState.loaded) loadGallery({ restore: true, filterOnly: true });
+    return;
+  }
   const before = gallerySets;
   setGallerySets(gallerySets.map(s => (s.set_number === agg.set_number ? { ...s, ...agg } : s)));
   if (gallerySets === before) return;
