@@ -11,10 +11,5 @@ export function offlineStart() {
     );
     return;
   }
-  const register = () =>
-    sw.register('/sw.js', { scope: '/' }).catch(e => console.warn('[offline-start] not registered:', e));
-  // After the page has loaded: installing fetches every chunk, which a first visit on a slow line would
-  // otherwise download beside the ones it is waiting for.
-  if (document.readyState === 'complete') register();
-  else addEventListener('load', register, { once: true });
+  sw.register('/sw.js', { scope: '/' }).catch(e => console.warn('[offline-start] not registered:', e));
 }
