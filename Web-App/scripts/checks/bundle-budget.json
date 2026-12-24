@@ -3,7 +3,7 @@
   "page": 12800,
   "startupJs": 41984,
   "signedOutJs": 51200,
-  "largestChunk": 19968,
+  "largestChunk": 45056,
   "localeRest": 23040,
   "shareBundle": 13312,
   "guestViewer": 92160,

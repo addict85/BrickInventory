@@ -71,6 +71,29 @@ function compact(v8, done = new Set()) {
   return done;
 }
 
+/**
+ * compact() every 5 s, which pause() drains and stops while timed files run alone; nothing runs before resume().
+ * @param {string} v8
+ */
+function compactor(v8) {
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let timer = null;
+  const done = new Set();
+  return {
+    pause() {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+      compact(v8, done);
+    },
+    resume() {
+      if (timer) return;
+      timer = setInterval(() => compact(v8, done), 5000);
+      timer.unref();
+    },
+  };
+}
+
 async function report(v8 = path.join(TARGET, 'v8'), target = TARGET, bundle = BUNDLES) {
   const { mergeProcessCovs } = nm('@bcoe/v8-coverage');
   const v2i = nm('v8-to-istanbul');
@@ -172,7 +195,7 @@ function check(
   return toLittle.map(([k, s]) => `${k}: ${actual[k]} % < ${s} %`);
 }
 
-module.exports = { report, check, compact, summarize, merge, AREAS };
+module.exports = { report, check, compact, compactor, summarize, merge, AREAS };
 
 if (require.main === module) {
   const kind = process.argv[2];
