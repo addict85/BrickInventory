@@ -28,12 +28,6 @@ function showApp() {
   }, 1000);
   parkLoginScreen();
   byId('app').hidden = false;
-  // The wizard is for a fresh installation and only for administrators; others never load it.
-  // Its part (markup and code) loads only while the setup is open, not on every administrator's login.
-  if (loggedInAccount?.isAdmin)
-    api('GET', '/v2/settings/setup')
-      .then(d => (d?.success && d.open ? loadPart('setup').then(() => jumpTo('setupWizard')) : undefined))
-      .catch(reportTo('app-shell'));
   showUsernames();
   initDefaultCondition();
   // Account selection when capturing — stays hidden if there is nothing to choose.
@@ -92,6 +86,12 @@ async function routeInNextTask(settings, household) {
   await yieldToMain();
   const dialog = routeOnStart();
   emit('appRouted');
+  // The wizard is for a fresh installation and only for administrators; others never load it. Its part
+  // loads only while the setup is open; asked after routing, which closes every dialog the address does not name.
+  if (loggedInAccount?.isAdmin)
+    api('GET', '/v2/settings/setup')
+      .then(d => (d?.success && d.open ? loadPart('setup').then(() => jumpTo('setupWizard')) : undefined))
+      .catch(reportTo('app-shell'));
   const collectionTurn = dialog === undefined ? Promise.resolve() : dialogPainted(dialog);
   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.
