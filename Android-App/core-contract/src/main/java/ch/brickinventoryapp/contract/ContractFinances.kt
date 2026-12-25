@@ -40,6 +40,7 @@ public data class FigsValuationResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("figs") val figs: List<FigValuationItem>,
     @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
@@ -242,6 +243,7 @@ public data class PartsValuationResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("parts") val parts: List<PartValuationItem>,
     @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
@@ -257,6 +259,7 @@ public data class PnlResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @SerialName("currency") val currency: CurrencyCode,
     @SerialName("totals") val totals: PnlTotals,
     @SerialName("sets") val sets: List<PnlSetRow>,
@@ -413,6 +416,7 @@ public data class ValuationResponse(
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
     @SerialName("page_size") val pageSize: Int,
+    @SerialName("next_cursor") val nextCursor: String? = null,
     @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
     @SerialName("total_value") val totalValue: String? = null,
     @SerialName("value_total") val valueTotal: Double,

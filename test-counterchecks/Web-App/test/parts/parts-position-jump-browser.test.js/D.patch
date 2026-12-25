@@ -1,0 +1,19 @@
+Counter-check D of Web-App/test/parts/parts-position-jump-browser.test.js
+Breaks: openParts() always calls loadBothLists()
+Red: after another tab the list loaded again
+
+diff --git a/Web-App/public/js/views/parts/parts.js b/Web-App/public/js/views/parts/parts.js
+index 4ab0abeb..b9f2a419 100644
+--- a/Web-App/public/js/views/parts/parts.js
++++ b/Web-App/public/js/views/parts/parts.js
+@@ -333,10 +333,6 @@ function loadBothLists() {
+ 
+ /** Back on the tab with nothing changed: the list stays as it was, and so does the reader's place. */
+ function openParts() {
+-  if (!partsState.stale && partsState.window?.connected()) {
+-    returnToEntry(partsState.anchor);
+-    return;
+-  }
+   loadBothLists();
+ }
+ 

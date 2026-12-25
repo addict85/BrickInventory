@@ -4,7 +4,7 @@
 # the account stops here instead of ending green with nothing delivered.
 set -euo pipefail
 if [ -z "${ACCOUNT:-}" ]; then
-  echo "::error title=Google Play::PLAY_SERVICE_ACCOUNT_JSON is missing in the environment release (docs/ANDROID-RELEASE.md, step 7). The app is distributed only through Google Play; nothing is delivered."
+  echo "::error title=Google Play::PLAY_SERVICE_ACCOUNT_JSON is missing in the environment release (docs/ANDROID-RELEASE.md, step 7). Without it nothing is delivered to Google Play."
   exit 1
 fi
 S="$RUNNER_TEMP/play"; (umask 077; mkdir -p "$S"; printf '%s' "$ACCOUNT" > "$S/account.json")

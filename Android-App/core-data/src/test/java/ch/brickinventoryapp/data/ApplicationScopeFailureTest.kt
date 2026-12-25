@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.di.applicationFailures
-import ch.brickinventoryapp.log.Logger
 import ch.brickinventoryapp.model.util.CrashReports
+import ch.brickinventoryapp.resources.log.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

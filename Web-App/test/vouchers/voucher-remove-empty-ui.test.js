@@ -10,7 +10,7 @@
  *      (box flips back)
  *   C  in queryAllBalances() (js/views/vouchers/balance.js) `reportRemoved(removed)` at the end removed → red:
  *      “the run reports removed cards …” (no toast)
- *   D  'vouchers.removed_empty' in en.js deleted → red: i18n.test.js (key sets); here green, tRaw
+ *   D  'vouchers.removed_empty' in en.js deleted → red: i18n.test.js (key sets); here green, tText
  *      falls back to German — that test catches the gap.
  *   E  'saveRemoveEmpty' missing in ONLY.change (js/generic/actions.js) → red: “the box shows …” (not saved)
  *   F  (15.12.2026) saveRemoveEmpty() back on POST /settings, the server settings → red: “the box shows …”

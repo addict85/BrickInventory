@@ -1,6 +1,5 @@
 /**
- * The set CSV import in the UI (UI review 17: M2–M4, accessibility
- * H3), real bundle in jsdom, server responses as from
+ * The set CSV import in the UI, including its accessibility, real bundle in jsdom, server responses as from
  * csv-import-check-db.test.js:
  *   - Before anything is written, a preview names new sets, more copies and the lines with errors;
  *     “cancel” starts nothing.

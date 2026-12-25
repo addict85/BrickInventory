@@ -35,6 +35,21 @@ function overlap(/** @type {string} */ a, /** @type {string} */ b) {
 }
 
 /**
+ * @param {Parameters<typeof create>[0]} contract @param {string} key @param {string} owner
+ * @param {Map<string, [string, string[]]>} mapped
+ * @returns {string | null}
+ */
+function guestProblem(contract, key, owner, mapped) {
+  if (!contract[key] || !key.startsWith('GET /api/v2/share/')) return `${key}: no guest GET route of the contract`;
+  if (!(owner in contract) || !owner.startsWith('GET ') || owner.startsWith('GET /api/v2/share/'))
+    return `${key}: names no owner GET route of the contract (${owner})`;
+  if (params(owner) !== params(key))
+    return `${key}: placeholders differ from ${owner} (${params(key)} / ${params(owner)})`;
+  if (mapped.has(owner)) return `${key}: ${owner} already has a guest route`;
+  return null;
+}
+
+/**
  * The table, most specific first. An owner GET without a guest route that a mapped pattern would catch
  * (/v2/sets/household-members under /v2/sets/:setNumber) stands before it as refused (null).
  * @param {Record<string, { query?: { shape?: Record<string, unknown> } }>} contract
@@ -46,14 +61,9 @@ function create(contract, guestOf) {
   const mapped = new Map();
   const problems = [];
   for (const [key, owner] of Object.entries(guestOf)) {
-    const route = contract[key];
-    if (!route || !key.startsWith('GET /api/v2/share/')) problems.push(`${key}: no guest GET route of the contract`);
-    else if (!(owner in contract) || !owner.startsWith('GET ') || owner.startsWith('GET /api/v2/share/'))
-      problems.push(`${key}: names no owner GET route of the contract (${owner})`);
-    else if (params(owner) !== params(key))
-      problems.push(`${key}: placeholders differ from ${owner} (${params(key)} / ${params(owner)})`);
-    else if (mapped.has(owner)) problems.push(`${key}: ${owner} already has a guest route`);
-    else mapped.set(owner, [pagePath(key), Object.keys(route.query?.shape ?? {})]);
+    const problem = guestProblem(contract, key, owner, mapped);
+    if (problem) problems.push(problem);
+    else mapped.set(owner, [pagePath(key), Object.keys(contract[key]?.query?.shape ?? {})]);
   }
   if (problems.length) throw new Error(`GUEST_OF in src/contract/guestRoutes.ts:\n  ${problems.join('\n  ')}`);
   const owners = Object.keys(contract).filter(k => k.startsWith('GET /api/v2/') && !k.startsWith('GET /api/v2/share/'));

@@ -10,6 +10,8 @@ import {
 } from '../../inventory/readPort';
 import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
+import { afterKey, type KeyValue } from '../../infra/keyset';
+import { FIG_KEY_COLUMNS } from './minifigsShape';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
 // One search for both minifig lists; it searches the number shown on the tile.
@@ -25,9 +27,14 @@ export async function groupedMinifigs(
     search?: string | null;
     source?: string | null;
     setNumber: string | null;
-    page: { size: number; offset: number } | null;
+    /** Only these groups (LOWER(TRIM(fig_number))), for the list of changes. */
+    keys?: string[] | null;
+    /** `whole`: the limit only stops an endless list, it does not pick a page out of it. */
+    page: { size: number; offset: number; whole?: boolean } | null;
     /** With a page: count the groups beside it (default). */
     count?: boolean;
+    /** Keyset: continue after this sort key instead of skipping `offset` groups. */
+    after?: KeyValue[] | null;
   },
 ) {
   const { search, source } = f;
@@ -37,6 +44,10 @@ export async function groupedMinifigs(
   if (f.setNumber) {
     where += ` AND m.set_number = $${pi++}`;
     params.push(f.setNumber);
+  }
+  if (f.keys) {
+    where += ` AND LOWER(TRIM(m.fig_number)) = ANY($${pi++})`;
+    params.push(f.keys);
   }
   if (source === 'set') where += " AND m.source = 'set'";
   if (source === 'manual') where += " AND m.source = 'manual'";
@@ -48,10 +59,26 @@ export async function groupedMinifigs(
     pi++;
   }
   const figParams = [...params];
+  const having = f.after ? ` HAVING ${afterKey(FIG_KEY_COLUMNS, f.after, figParams)}` : '';
   let figLimit = '';
   if (f.page) {
-    figParams.push(f.page.size, f.page.offset);
+    figParams.push(f.page.size, f.after ? 0 : f.page.offset);
     figLimit = ` LIMIT $${figParams.length - 1} OFFSET $${figParams.length}`;
+  }
+  // The page's groups first, over the name alone: quantities, purchases, places and sets are then joined for
+  // the figures shown, not for the whole collection.
+  let pageCte = '';
+  let pageJoin = '';
+  const pageFirst = !!f.page && !f.page.whole;
+  if (pageFirst) {
+    pageCte = `WITH page AS MATERIALIZED (
+      SELECT LOWER(TRIM(m.fig_number)) AS fig_key, m.source
+        FROM ${minifigsTable()} m
+        ${minifigViewJoin('m.user_id', 'm.fig_number')}
+       WHERE ${where}
+       GROUP BY LOWER(TRIM(m.fig_number)), m.source${having}
+       ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${figLimit})`;
+    pageJoin = `JOIN page ON page.fig_key = LOWER(TRIM(m.fig_number)) AND page.source IS NOT DISTINCT FROM m.source`;
   }
   // The count needs no join on sets.
   const figCount =
@@ -65,9 +92,12 @@ export async function groupedMinifigs(
         )
       : null;
 
-  const figs = await db.all<Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null }>>(
-    `
+  const figs = await db.all<
+    Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null; fig_key: string }>
+  >(
+    `${pageCte}
     SELECT MIN(m.id) AS id,
+           LOWER(TRIM(m.fig_number)) AS fig_key,
            -- Owners of the GROUP: the row sums the minifig across every account
            -- and no longer has a single user_id.
            array_agg(DISTINCT m.user_id) AS owner_ids,
@@ -91,8 +121,9 @@ export async function groupedMinifigs(
            NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage,
            MAX(s.added_at) AS set_added_at
     FROM ${minifigsTable()} m
-    ${setQuantityJoin('m')}
-    ${quantityJoin('m', 'fig')}
+    ${pageJoin}
+    ${setQuantityJoin('m', 'sm', '= ANY($1)')}
+    ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
     -- The sets row only for added_at; the quantity comes from setQuantityJoin().
     LEFT JOIN ${setHoldings()} s ON s.user_id = m.user_id AND s.set_number = m.set_number
     -- LEFT JOIN, so a minifig without a location doesn't fall out of the list.
@@ -113,8 +144,8 @@ export async function groupedMinifigs(
     -- LOWER(TRIM(...)): import paths (Rebrickable API vs. CSV catalog) can
     -- return the same minifig number with whitespace/case variants — those
     -- would otherwise silently defeat the grouping.
-    GROUP BY LOWER(TRIM(m.fig_number)), m.source
-    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC${figLimit}`,
+    GROUP BY LOWER(TRIM(m.fig_number)), m.source${pageFirst ? '' : having}
+    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${pageFirst ? '' : figLimit}`,
     figParams,
   );
   return { figCount, figs };
@@ -165,7 +196,7 @@ export async function manualMinifigsList(
             -- Text: the token is opaque to clients and outgrows a 32-bit integer.
             m.version::text AS version
        FROM ${minifigsTable()} m
-       ${quantityJoin('m', 'fig')}
+       ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}
        ${minifigViewJoin('m.user_id', 'm.fig_number')}
        LEFT JOIN ${storages()} lo ON lo.id = m.storage_id
@@ -205,7 +236,7 @@ export function minifigStats(db: DbInterface, uids: number[]) {
         SELECT m.source, SUM(${subsetFrom('m', 'fig')} * ${quantityFrom('sm', 1)}) AS quantity
           FROM ${minifigsTable()} m
           ${setQuantityJoin('m', 'sm', '= ANY($1)')}
-          ${quantityJoin('m', 'fig')}
+          ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
          WHERE m.user_id = ANY($1)
          GROUP BY LOWER(TRIM(m.fig_number)), m.source
       ) g`,

@@ -9,234 +9,31 @@
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-
-const ROOT = path.resolve(__dirname, '..');
-const PUBLIC = path.join(ROOT, 'public');
-/** What the server delivers (WEB_DIR in src/infra/appPaths.ts): copies of public/ plus the built files. */
-const WEB = path.join(ROOT, 'dist', 'public');
-/**
- * Version for the npx fallback.
- *
- * What counts is the devDependency in package.json — it is used as soon as
- * `npm ci` has run. This value only applies when someone calls the script without
- * installation, and should therefore match package.json
- * (keep both in step).
- */
-const ESBUILD_VERSION = '0.28.2';
-
-/** Entry point — imports all parts in the previous order. */
-const ENTRY = 'js/main.js';
-const OUT_REL = 'js/app.bundle.js';
-/** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
-const CHUNKS_REL = 'js/chunks';
-/** The chunk list for the service worker's precache, written beside the bundle (writePrecache). */
-const PRECACHE_REL = 'js/precache.json';
-/** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
-const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js', 'vouchers-entry.js', 'shares-entry.js'];
-/** The guest page of a share (share.html): its own small bundle; the owner's views follow as the
- * chunk of GUEST_ENTRY once the share is open. */
-const SHARE_ENTRY = 'js/share-main.js';
-const SHARE_OUT_REL = 'js/share.bundle.js';
-const GUEST_ENTRY = 'guest-app.js';
-/** The pages' markup: views/<page> with its fragments, written to dist/public/<page>. */
-const VIEWS = path.join(ROOT, 'views');
-const PAGES = ['index.html', 'share.html'];
-/** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
-const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
-
-/**
- * Files under public/js/ that do NOT go through the entry point.
- * Every other .js there must be imported by js/main.js — otherwise it is
- * never delivered, and that is only noticed in the browser.
- */
-const STANDALONE = new Set([
-  'theme-boot.js', // classic script in the <head>, before the first paint
-  'pdfjs-boot.js', // own ES module with type="module"
-  'logviewer.js', // is loaded into the popup at runtime
-  'main.js', // the entry point itself
-  ...PART_ENTRIES,
+const {
+  ROOT,
+  PUBLIC,
+  WEB,
+  ESBUILD_VERSION,
+  ENTRY,
+  OUT_REL,
+  CHUNKS_REL,
+  SHARE_OUT_REL,
   GUEST_ENTRY,
-  path.basename(OUT_REL),
-  path.basename(SHARE_ENTRY),
-  path.basename(SHARE_OUT_REL),
-]);
-
-/**
- * Layers of the UI, one directory each: core < generic < components < views. The directory is the
- * layer, so a module states its place by where it lives; .dependency-cruiser.cjs checks the
- * direction. Entries and standalone scripts stay directly in public/js.
- */
-const TIERS = ['core', 'generic', 'components', 'views'];
-/** UI modules of a layer, as paths relative to public/js (`core/state.js`). @param {string} tier */
-function tierModules(tier) {
-  const dir = path.join(PUBLIC, 'js', tier);
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter(f => f.endsWith('.js'))
-    .map(f => `${tier}/${f.split(path.sep).join('/')}`)
-    .sort();
-}
-/** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
-const NO_APP_MODULE = new Set([
-  'main.js',
-  ...PART_ENTRIES,
-  GUEST_ENTRY,
-  path.basename(OUT_REL),
-  path.basename(SHARE_ENTRY),
-  path.basename(SHARE_OUT_REL),
-  'logviewer.js',
-  'pdfjs-boot.js',
-]);
-
-/** Whether a path under public/js is a module of the UI (core, generic, components, views). */
-const isAppModule = (/** @type {string} */ f) =>
-  f.endsWith('.js') && !NO_APP_MODULE.has(f) && TIERS.includes(f.split('/')[0] ?? '');
-
-/** The UI modules under public/js, sorted, as paths relative to it. */
-function appModule() {
-  return TIERS.flatMap(tierModules);
-}
-
-/** Every .js under public/js except the build products, as paths relative to it. */
-function allScripts() {
-  return fs
-    .readdirSync(path.join(PUBLIC, 'js'), { recursive: true, encoding: 'utf8' })
-    .map(f => f.split(path.sep).join('/'))
-    .filter(f => f.endsWith('.js') && !f.startsWith(`${path.basename(CHUNKS_REL)}/`) && !f.startsWith('.build-'));
-}
-
-/**
- * Checks that every file either hangs in the module graph or is deliberately
- * excluded, and that the layer lists only name files that exist.
- * A newly created .js that nobody imports would otherwise silently be missing.
- */
-function checkComplete() {
-  const stray = allScripts().filter(f => f.includes('/') && !isAppModule(f));
-  if (stray.length) {
-    console.error(`[build-frontend] Not in a layer directory (${TIERS.join(', ')}): ${stray.join(', ')}`);
-    process.exit(1);
-  }
-  const used = new Set();
-  for (const page of PAGES) assemblePage(used, page);
-  const parts = partTemplates();
-  const missingPart = parts.filter(f => !fs.existsSync(path.join(VIEWS, f)));
-  if (missingPart.length) {
-    console.error(`[build-frontend] Parts import missing templates: ${missingPart.join(', ')}`);
-    process.exit(1);
-  }
-  const twice = parts.filter(f => used.has(f));
-  if (twice.length) {
-    console.error(`[build-frontend] Templates both in the page and in a part: ${twice.join(', ')}`);
-    process.exit(1);
-  }
-  const unused = viewTemplates().filter(f => !used.has(f) && !parts.includes(f) && !PAGES.includes(f));
-  if (unused.length) {
-    console.error(`[build-frontend] Templates under views/ that nothing includes: ${unused.join(', ')}`);
-    process.exit(1);
-  }
-  // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
-  const imported = new Set();
-  const pending = [path.basename(ENTRY), path.basename(SHARE_ENTRY)];
-  while (pending.length) {
-    const f = /** @type {string} */ (pending.pop());
-    if (imported.has(f) || !fs.existsSync(path.join(PUBLIC, 'js', f))) continue;
-    imported.add(f);
-    const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
-    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+)'|import\s*\(?\s*'(\.{1,2}\/[^']+)'/g))
-      pending.push(path.posix.join(path.posix.dirname(f), m[1] || m[2] || ''));
-  }
-  const orphans = allScripts().filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'core/registry.js');
-  if (orphans.length) {
-    console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
-    console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
-    process.exit(1);
-  }
-}
-
-/** Every template under views/, relative to it. */
-function viewTemplates() {
-  return fs
-    .readdirSync(VIEWS, { recursive: true, encoding: 'utf8' })
-    .map(f => f.split(path.sep).join('/'))
-    .filter(f => f.endsWith('.html'))
-    .sort();
-}
-
-/**
- * Templates a part imports instead of the page (generic/templates.js), relative to views/: they
- * travel in the part's chunk, not in index.html.
- */
-function partTemplates() {
-  const found = new Set();
-  for (const f of allScripts()) {
-    const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
-    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+\.html)'/g))
-      found.add(
-        path
-          .relative(VIEWS, path.resolve(PUBLIC, 'js', path.dirname(f), m[1] ?? ''))
-          .split(path.sep)
-          .join('/'),
-      );
-  }
-  return [...found].sort();
-}
-
-/** Both pages and every part template: all markup the build checks. */
-function allMarkup() {
-  return [
-    ...PAGES.map(page => assemblePage(new Set(), page)),
-    ...partTemplates().map(f => fs.readFileSync(path.join(VIEWS, f), 'utf8')),
-  ];
-}
-
-/**
- * A page: views/<root> with every `<!-- include x.html -->` line replaced by that fragment (relative to
- * views/). Fragments keep their own indentation, so the page reads like one file.
- * @param {Set<string>} [used] collects the templates taken in
- * @param {string} [root] the page under views/: index.html (the app) or share.html (a share's guest)
- */
-function assemblePage(used = new Set(), root = 'index.html') {
-  /** @param {string} rel @param {string[]} chain @returns {string} */
-  const take = (rel, chain) => {
-    if (chain.includes(rel)) throw new Error(`[build-frontend] include cycle: ${[...chain, rel].join(' → ')}`);
-    const abs = path.join(VIEWS, rel);
-    if (!fs.existsSync(abs)) throw new Error(`[build-frontend] ${chain.at(-1) ?? 'views'} includes missing ${rel}`);
-    used.add(rel);
-    return fs
-      .readFileSync(abs, 'utf8')
-      .replace(/^[ \t]*<!-- include (\S+\.html) -->\n/gm, (_, inc) => take(inc, [...chain, rel]));
-  };
-  return take(root, []);
-}
-
-/**
- * Build products, relative to the web root (posix separators): never copied from public/, where an
- * older checkout may still hold them, and never removed from dist/public as orphans.
- * @param {string} rel
- */
-function isProduct(rel) {
-  return (
-    PAGES.includes(rel) ||
-    rel === OUT_REL ||
-    rel === SHARE_OUT_REL ||
-    rel === PRECACHE_REL ||
-    rel.startsWith(`${CHUNKS_REL}/`) ||
-    rel.startsWith('js/.build-') ||
-    /\.(br|gz|tmp)$/.test(rel) ||
-    /^(index|share)\.html\./.test(rel) ||
-    rel.startsWith(`${OUT_REL}.`)
-  );
-}
-
-/** Every file under `dir`, relative to it with posix separators. @param {string} dir @returns {string[]} */
-function filesUnder(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter(e => e.isFile())
-    .map(e => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
-}
+  VIEWS,
+  PAGES,
+  TEST_BUNDLE,
+  STANDALONE,
+  TIERS,
+  isAppModule,
+  appModule,
+  allScripts,
+  filesUnder,
+  esbuild,
+  isProduct,
+} = require('./frontend-layout');
+const { viewTemplates, assemblePage, styleSplit, writeStyles } = require('./frontend-markup');
+const { checkComplete, actionEventProblems, checkActions, checkNoInlineStyle } = require('./frontend-checks');
+const { splitLocales, buildDelivery, startupFiles } = require('./frontend-delivery');
 
 /**
  * Copies public/ into the web root: a file only when size or time differ, with the source's time, so a
@@ -260,7 +57,8 @@ function syncStatic(target = WEB) {
     copied++;
   }
   const known = new Set(sources);
-  for (const rel of filesUnder(target)) if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel));
+  for (const rel of filesUnder(target))
+    if (!known.has(rel) && !isProduct(rel)) fs.rmSync(path.join(target, rel), { force: true });
   return copied;
 }
 
@@ -280,121 +78,47 @@ function buildPage() {
   }
 }
 
-/** The keys of the top-level entries of an object literal that starts at `open` (`{`). */
-function objectKeys(/** @type {string} */ s, /** @type {number} */ open) {
-  const keys = [];
-  let depth = 0;
-  let entry = '';
-  for (let i = open; i < s.length; i++) {
-    const c = s[i];
-    if ('{(['.includes(c ?? '')) depth++;
-    if ('})]'.includes(c ?? '')) depth--;
-    if (depth === 0 || (depth === 1 && c === ',')) {
-      const key = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)/.exec(entry)?.[1];
-      if (key) keys.push(key);
-      entry = '';
-      if (depth === 0) return keys;
-    } else if (!(depth === 1 && c === '{' && i === open)) entry += c;
-  }
-  return keys;
-}
-
 /**
- * The dispatcher (js/generic/actions.js) rejects a non-click handler that ACTION_EVENTS does not list for
- * its event, with only a console warning: every such name in the markup must stand there, and every entry
- * must still be used, or the list outlives the markup.
- * @param {string[]} texts markup and modules without comments
- * @param {Record<string, string[]>} events ACTION_EVENTS from js/core/action-events.js
- * @param {Set<string>} [own] names the log viewer dispatches itself, in its own window
- * @returns {string[]}
+ * The modules the app's page held from the start before they came on demand: in jsdom (TEST_BUNDLE) they
+ * load with main.js, their dialogs mounted, so a test meets the page it always met. The rare parts (admin,
+ * setup, vouchers …) still load through import(); the browser tests drive the delivered, lazy bundle.
  */
-function actionEventProblems(texts, events, own = new Set()) {
-  /** @type {Map<string, Set<string>>} */
-  const used = new Map(Object.keys(events).map(type => [type, new Set()]));
-  for (const s of texts)
-    for (const m of s.matchAll(/data-(change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g))
-      used.get(m[1] ?? '')?.add(m[2] ?? '');
-  const problems = [];
-  for (const [type, names] of used) {
-    const listed = events[type] ?? [];
-    for (const n of names)
-      if (!listed.includes(n) && !own.has(n))
-        problems.push(`data-${type}="${n}" is missing from ACTION_EVENTS.${type} (js/core/action-events.js)`);
-    for (const n of listed)
-      if (!names.has(n)) problems.push(`ACTION_EVENTS.${type} lists ${n}, but no markup has data-${type}="${n}"`);
-  }
-  return problems;
-}
+const JSDOM_EAGER = [
+  'app-entry.js',
+  'gallery-entry.js',
+  'parts-entry.js',
+  'minifigs-entry.js',
+  'wanted-entry.js',
+  'views/gallery/set-detail.js',
+  'views/parts/set-parts.js',
+  'views/parts/manual-detail.js',
+  'views/finances/finances.js',
+  'views/catalog/catalog.js',
+  'views/catalog/catalog-detail.js',
+  'views/partslist/build-list.js',
+  'views/profile/settings.js',
+  'views/more/markup.js',
+];
+/** Dialogs that otherwise mount with their first opening, relative to views/. */
+const JSDOM_DIALOGS = [
+  'gallery/add-set.html',
+  'parts/add-part.html',
+  'minifigs/add-fig.html',
+  'gallery/csv-preview.html',
+  'wanted/wanted-take.html',
+  'shell/pdf-viewer.html',
+];
 
-/**
- * Every handler name in the markup (data-click="…" etc. in index.html and the templates) must be
- * registered by some registerActions({ … }): the dispatcher ignores an unknown name, so the button
- * would silently do nothing. The log viewer runs in its own window with its own table.
- */
-function checkActions() {
-  const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
-  const named = new Set();
-  const registered = new Set();
-  const texts = [
-    ...allMarkup(),
-    ...[...appModule().map(m => `js/${m}`), SHARE_ENTRY, `js/${GUEST_ENTRY}`].map(f =>
-      fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
-    ),
-  ].map(text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1'));
-  const { ACTION_EVENTS } = require(path.join(PUBLIC, 'js', 'core', 'action-events.js'));
-  const events = actionEventProblems(texts, ACTION_EVENTS, own);
-  if (events.length) {
-    console.error(`[build-frontend] ${events.join('\n[build-frontend] ')}`);
-    process.exit(1);
-  }
-  for (const s of texts) {
-    for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
-    for (const m of s.matchAll(/registerActions\(\{/g))
-      for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
-  }
-  const missing = [...named].filter(n => !registered.has(n) && !own.has(n)).sort();
-  if (missing.length) {
-    console.error(`[build-frontend] Handlers in the markup that no registerActions() registers: ${missing.join(', ')}`);
-    process.exit(1);
-  }
-}
-
-/**
- * The CSP drops style attributes, and js/core/styles.js no longer turns data-style into one: such an
- * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
- */
-function checkNoInlineStyle() {
-  const files = appModule().map(m => `js/${m}`);
-  const found = [
-    ...(allMarkup().some(m => /\bdata-style=/.test(m)) ? ['views/'] : []),
-    ...files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8'))),
-  ];
-  if (found.length) {
-    console.error(`[build-frontend] data-style has no effect (use hidden or a class): ${found.join(', ')}`);
-    process.exit(1);
-  }
-}
-
-/** @param {string[]} args */
-function esbuild(args, entry = ENTRY) {
-  // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
-  const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
-  const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
-  execFileSync(
-    cmd,
-    [
-      ...prefix,
-      path.join(PUBLIC, entry),
-      '--bundle',
-      '--charset=utf8',
-      '--loader:.html=text',
-      '--log-level=warning',
-      ...args,
-    ],
-    {
-      stdio: ['ignore', 'ignore', 'inherit'],
-    },
-  );
+/** The source of TEST_BUNDLE's entry, read from public/js; `extra` follows it (test/helpers/bundle.js). */
+function jsdomEntry(extra = '') {
+  return [
+    `import './${path.basename(ENTRY)}';`,
+    ...JSDOM_EAGER.map(m => `import './${m}';`),
+    `import { mountView } from './generic/templates.js';`,
+    ...JSDOM_DIALOGS.map((t, i) => `import dialog${i} from '../../views/${t}';`),
+    ...JSDOM_DIALOGS.map((_, i) => `mountView(dialog${i});`),
+    extra,
+  ].join('\n');
 }
 
 /** Stylesheets and the scripts the page loads outside the bundle; minified in the web root for the image only. */
@@ -436,106 +160,14 @@ function minifyStatic(dir = WEB) {
  *   coverage measurement (test-run.js --coverage).
  */
 function buildBundle(outAbs, opt = {}) {
-  esbuild([
-    '--format=iife',
-    ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
-    `--outfile=${outAbs}`,
-  ]);
-}
-
-/**
- * The delivered bundle: an ES module at js/app.bundle.js and its chunks under js/chunks/. Built
- * next to the target and moved in chunks first, entry last, so a reader never sees an entry whose
- * chunks are missing; chunks of earlier builds are removed afterwards.
- * @param {string} [jsDir] directory that receives app.bundle.js and chunks/
- */
-function buildDelivery(jsDir = path.join(WEB, 'js')) {
-  const temp = path.join(jsDir, `.build-${process.pid}`);
-  const chunksDir = path.join(jsDir, path.basename(CHUNKS_REL));
-  try {
-    esbuild([
-      '--format=esm',
-      '--splitting',
-      '--minify',
-      `--outdir=${temp}`,
-      `--metafile=${path.join(temp, 'meta.json')}`,
-      `--entry-names=${path.basename(OUT_REL, '.js')}`,
-      `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
-    ]);
-    // The guest page loads its viewer on demand (guest-app.js); its chunks share the directory under a
-    // prefix of their own, so the two builds never write the same name.
-    esbuild(
-      [
-        '--format=esm',
-        '--splitting',
-        '--minify',
-        `--outdir=${path.join(temp, 'share')}`,
-        `--entry-names=${path.basename(SHARE_OUT_REL, '.js')}`,
-        `--chunk-names=${path.basename(CHUNKS_REL)}/share-[name]-[hash]`,
-      ],
-      SHARE_ENTRY,
-    );
-    const moved = [
-      ...fs
-        .readdirSync(path.join(temp, path.basename(CHUNKS_REL)))
-        .map(f => path.join(temp, path.basename(CHUNKS_REL), f)),
-      ...(fs.existsSync(path.join(temp, 'share', path.basename(CHUNKS_REL)))
-        ? fs
-            .readdirSync(path.join(temp, 'share', path.basename(CHUNKS_REL)))
-            .map(f => path.join(temp, 'share', path.basename(CHUNKS_REL), f))
-        : []),
-    ];
-    const fresh = moved.map(f => path.basename(f));
-    fs.mkdirSync(chunksDir, { recursive: true });
-    for (const f of moved) fs.renameSync(f, path.join(chunksDir, path.basename(f)));
-    writePrecache(path.join(temp, 'meta.json'), jsDir);
-    fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
-    fs.renameSync(
-      path.join(temp, 'share', path.basename(SHARE_OUT_REL)),
-      path.join(jsDir, path.basename(SHARE_OUT_REL)),
-    );
-    for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
-  } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
-  }
-}
-
-/**
- * The app's chunks (static and lazy) for the service worker's precache (src/profile/serviceWorker.ts): the
- * page names only the entry, so without this list an offline start found no chunk of a view. The names
- * carry their content hash, so they need no stamp.
- * @param {string} metaFile esbuild's metafile of the app build
- * @param {string} jsDir
- */
-function writePrecache(metaFile, jsDir) {
-  const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
-  const chunks = Object.keys(meta.outputs)
-    .filter(k => k.endsWith('.js') && path.basename(path.dirname(k)) === path.basename(CHUNKS_REL))
-    .map(k => `/${CHUNKS_REL}/${path.basename(k)}`)
-    .sort();
-  fs.writeFileSync(path.join(jsDir, path.basename(PRECACHE_REL)), JSON.stringify(chunks));
-}
-
-/**
- * What the page loads at startup: the entry and every chunk it imports statically, transitively.
- * The rest (import()) waits until a part is asked for.
- * @param {string} [jsDir]
- * @param {string} [entry] the entry whose start is meant: the app's or the guest page's
- * @returns {{ startup: string[], onDemand: string[] }} paths relative to jsDir
- */
-function startupFiles(jsDir = path.join(WEB, 'js'), entry = path.basename(OUT_REL)) {
-  const startup = new Set();
-  const pending = [entry];
-  while (pending.length) {
-    const rel = /** @type {string} */ (pending.pop());
-    if (startup.has(rel)) continue;
-    startup.add(rel);
-    const s = fs.readFileSync(path.join(jsDir, rel), 'utf8');
-    for (const m of s.matchAll(/\b(?:import|export)\s*(?:[^"'();]*?\bfrom\s*)?["'](\.[^"']+\.js)["']/g))
-      pending.push(path.posix.join(path.posix.dirname(rel), m[1] ?? ''));
-  }
-  const all = fs.readdirSync(path.join(jsDir, path.basename(CHUNKS_REL))).map(f => `${path.basename(CHUNKS_REL)}/${f}`);
-  return { startup: [...startup], onDemand: all.filter(f => !startup.has(f)) };
+  esbuild(
+    [
+      '--format=iife',
+      ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
+      `--outfile=${outAbs}`,
+    ],
+    { contents: jsdomEntry() },
+  );
 }
 
 /** Most recent change to everything the bundle and the page are built from. */
@@ -548,7 +180,10 @@ function newestSource() {
       .readdirSync(path.join(PUBLIC, 'locales'), { recursive: true, encoding: 'utf8' })
       .map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
+    path.join(PUBLIC, 'styles.css'),
+    path.join(PUBLIC, 'mobile.css'),
     ...viewTemplates().map(f => path.join(VIEWS, f)),
+    path.join(__dirname, 'split-styles.js'),
     __filename,
   ];
   return Math.max(...files.map(f => fs.statSync(f).mtimeMs));
@@ -583,18 +218,36 @@ function placePageSafe() {
 /** The web root with the delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
   syncStatic();
+  writeLicenses();
   placePageSafe();
   const entry = path.join(WEB, OUT_REL);
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
-  if (fresh(entry) && fresh(path.join(WEB, SHARE_OUT_REL))) return false;
+  if (fresh(entry) && fresh(path.join(WEB, SHARE_OUT_REL)) && fresh(path.join(WEB, 'locales', 'de.js'))) return false;
+  writeStyles();
   buildDelivery();
   return true;
+}
+
+/**
+ * The third-party licenses for the dialog behind “Quellcode” (licenses.js). Written, not checked: the check
+ * runs in `npm run lint`, and a build without node_modules (npx fallback) keeps the previous list.
+ */
+function writeLicenses(target = WEB) {
+  if (!fs.existsSync(path.join(ROOT, 'node_modules'))) return;
+  const { entries } = require('./checks/check-licenses').collect(ROOT);
+  fs.mkdirSync(target, { recursive: true });
+  // Parallel test processes write it at once; a rename never leaves a half file to a reading server.
+  const file = path.join(target, 'third-party-licenses.json');
+  fs.writeFileSync(`${file}.${process.pid}.tmp`, `${JSON.stringify(entries)}\n`);
+  fs.renameSync(`${file}.${process.pid}.tmp`, file);
 }
 
 /** The whole web root: copies of public/, both pages, the bundles. */
 function buildWebRoot() {
   syncStatic();
+  writeLicenses();
   buildPage();
+  writeStyles();
   buildDelivery();
 }
 
@@ -652,6 +305,10 @@ module.exports = {
   buildBundle,
   buildDelivery,
   startupFiles,
+  splitLocales,
+  jsdomEntry,
+  styleSplit,
+  writeStyles,
   assemblePage,
   buildPage,
   placeBundleSafe,

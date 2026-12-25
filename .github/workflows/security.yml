@@ -1,7 +1,7 @@
 # Security checks: CodeQL (web and app), Trivy (dependencies, own images, the images from
 # compose.yaml, the app's dependencies), OSV-Scanner over the lock files, a ZAP baseline and a signed-in ZAP API run against a
 # server started here and zizmor on the workflows. Each its own job: a finding in one should not hide the others.
-# Threat model: docs/SICHERHEIT.md. `npm audit --omit=dev` runs in web-ci.yml.
+# Threat model: docs/SECURITY-DESIGN.md. `npm audit --omit=dev` runs in web-ci.yml.
 name: Sicherheit
 
 on:
@@ -180,6 +180,8 @@ jobs:
           DB_ALLOW_SUPERUSER: '1'
           # The scan speaks http; a Secure cookie would never come back (rule 10011 is IGNORE).
           COOKIE_SECURE: '0'
+          # Operation refuses a switched-off protection unless it is named here.
+          PROTECTION_OFF_CONFIRMED: COOKIE_SECURE
           PORT: '3000'
           WEB_WORKERS: '1'
           DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap

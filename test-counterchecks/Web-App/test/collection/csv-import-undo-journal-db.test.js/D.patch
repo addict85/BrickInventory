@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/collection/csv-import-undo-journal-db.test.js
+Breaks: forgetRun() not called after the undo
+Red: a second undo is refused
+
+diff --git a/Web-App/src/collection/importUndo.ts b/Web-App/src/collection/importUndo.ts
+index b7cc5d8d..c7988a35 100644
+--- a/Web-App/src/collection/importUndo.ts
++++ b/Web-App/src/collection/importUndo.ts
+@@ -78,7 +78,7 @@ export async function undoCsvImport(k: CollectionContext, uid: number, run: stri
+     }
+     const count = { removed: 0, reduced: 0, restored: 0 };
+     for (const group of perItem.values()) count[await undoItem(t, group)]++;
+-    await t.importJournal.forgetRun(uid, run);
++    // forgetRun skipped
+     return count;
+   });
+ }

@@ -95,7 +95,7 @@ export const FR: Record<keyof typeof DE, string> = {
   no_account_access: 'Pas d’accès à ce compte',
   invite_code_invalid: 'Code d’invitation invalide.',
   too_many_invites: 'Il y a déjà {n} invitations ouvertes. Fais-en utiliser une ou attends jusqu’à 24 heures.',
-  invite_code_expired: 'Code d’invitation invalide ou expiré.',
+  invite_code_expired: 'Code d’invitation invalide, expiré ou déjà utilisé. Demande un nouveau code.',
   account_with_itself: 'Un compte ne peut pas être lié à lui-même.',
   account_already_linked: 'Ce compte est déjà lié au compte qui invite.',
   link_creates_cycle:
@@ -173,6 +173,8 @@ export const FR: Record<keyof typeof DE, string> = {
   field_too_high: '{field} est invraisemblablement élevé',
   field_not_boolean: '{field} doit être true ou false',
   no_import_running: 'Aucun import en cours',
+  csv_import_undo_unavailable:
+    'Cet import ne peut plus être annulé : il date de plus de 30 minutes, un import plus récent l’a remplacé ou il a déjà été annulé.',
   import_undo_unavailable:
     'Cet import ne peut plus être annulé : il date de plus de 24 heures, est encore en cours ou a déjà été annulé.',
   pdf_not_ready: 'Le PDF n’est pas encore prêt',
@@ -214,6 +216,7 @@ export const FR: Record<keyof typeof DE, string> = {
   balance_interval: 'Une carte au plus est consultée toutes les {seconds} secondes. Attends encore {wait} secondes.',
   balance_bot_protection:
     'LEGO a refusé la requête (protection anti-robots). La consultation est suspendue encore {min} minutes.',
+  balance_lookup_off: 'La consultation du solde chez LEGO est désactivée sur ce serveur.',
   balance_failed: 'Le solde n’a pas pu être consulté : {reason}',
   balance_country_invalid: 'Le pays de carte configuré est inconnu. Choisis-en un sous Menu → Bons.',
   wanted_number_unknown: 'Aucun numéro Rebrickable n’est connu pour ce numéro BrickLink',

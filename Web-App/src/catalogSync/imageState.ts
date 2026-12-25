@@ -86,23 +86,38 @@ export async function reloadSetImages(k: CatalogSyncContext): Promise<void> {
   log.info(`[set-img-bg] Downloading ${missing.length} missing set images…`);
   let failed = 0;
   for (const { set_number, image_url } of missing) {
-    // Only 404/410 means "does not exist"; throttling ends the run, everything else is tried by the next one.
-    const info: { status?: number } = {};
-    const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
-    const local = r.ok ? r.value : null;
-    if (!local && (info.status === 404 || info.status === 410))
-      k.imageMisses.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
-    if (!local && (info.status === 403 || info.status === 429)) {
-      log.warn(`[set-img-bg] CDN throttles (HTTP ${info.status}) — the rest in the next run`);
-      break;
-    }
-    // A failure counts in the summary; the next run finds the image without an entry again.
-    if (local && !(await attempts(`images:set ${set_number}`, k.catalog.rememberSetImageLocal(set_number, local))).ok)
-      failed++;
-    if (local && !(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
+    const step = await reloadSetImage(k, set_number, image_url);
+    if (step === 'throttled') break;
+    failed += step;
     await new Promise(r => setTimeout(r, 300));
   }
   log.info(`[set-img-bg] Done${failed ? `, ${failed} steps failed` : ''}`);
+}
+
+/** @returns the number of failed steps, or 'throttled' when the CDN asks to stop. */
+async function reloadSetImage(
+  k: CatalogSyncContext,
+  set_number: string,
+  image_url: string,
+): Promise<number | 'throttled'> {
+  // Only 404/410 means "does not exist"; throttling ends the run, everything else is tried by the next one.
+  const info: { status?: number } = {};
+  const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
+  const local = r.ok ? r.value : null;
+  if (!local) {
+    if (info.status === 404 || info.status === 410)
+      k.imageMisses.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
+    if (info.status === 403 || info.status === 429) {
+      log.warn(`[set-img-bg] CDN throttles (HTTP ${info.status}) — the rest in the next run`);
+      return 'throttled';
+    }
+    return 0;
+  }
+  // A failure counts in the summary; the next run finds the image without an entry again.
+  let failed = 0;
+  if (!(await attempts(`images:set ${set_number}`, k.catalog.rememberSetImageLocal(set_number, local))).ok) failed++;
+  if (!(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
+  return failed;
 }
 
 /** Checked asynchronously so that the run does not block the event loop. */

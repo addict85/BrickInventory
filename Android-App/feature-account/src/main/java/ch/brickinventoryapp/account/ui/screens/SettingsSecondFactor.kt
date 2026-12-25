@@ -47,7 +47,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
@@ -59,25 +59,40 @@ internal fun writeCodes(resolver: ContentResolver, target: Uri, codes: List<Stri
     resolver.openOutputStream(target, "wt")?.use { it.write((codes.joinToString("\n") + "\n").toByteArray()) } != null
 }.getOrDefault(false)
 
+/** How the codes leave the screen: [save] to a file; [shareOffered] only when no file can be written. */
+internal class CodesExport(val save: () -> Unit, val shareOffered: Boolean)
+
+/** Some managed or stripped devices have no document provider; there sharing is the only way out. */
+internal fun canCreateDocument(ctx: Context): Boolean =
+    ActivityResultContracts.CreateDocument("text/plain").createIntent(ctx, CODES_FILE).resolveActivity(ctx.packageManager) != null
+
 /**
- * The codes as a file to a chosen location (ACTION_CREATE_DOCUMENT): when sharing, the
- * target app would read along, and some put the text in their history or a cloud. [onSecured]
- * ticks "secured" as soon as the file is written.
+ * The codes as a file to a chosen location (ACTION_CREATE_DOCUMENT): when sharing, the target app would read along,
+ * and some put the text in their history or a cloud. [onSaved] runs as soon as the file is written, so the caller
+ * drops the codes from its state at once instead of keeping them until the screen is left.
  */
 @Composable
-internal fun rememberCodesSecure(codes: List<String>, onSecured: () -> Unit): () -> Unit {
-    val resolver = LocalContext.current.contentResolver
+internal fun rememberCodesExport(codes: List<String>, onSaved: () -> Unit): CodesExport {
+    val context = LocalContext.current
+    val resolver = context.contentResolver
     val current by rememberUpdatedState(codes)
+    val saved by rememberUpdatedState(onSaved)
+    val provider = remember(context) { canCreateDocument(context) }
+    var failed by remember { mutableStateOf(false) }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { target ->
-        if (target != null && writeCodes(resolver, target, current)) onSecured()
+        if (target == null) return@rememberLauncherForActivityResult
+        if (writeCodes(resolver, target, current)) saved() else failed = true
     }
-    return { runCatching { choose.launch(CODES_FILE) } }
+    return CodesExport(
+        save = { runCatching { choose.launch(CODES_FILE) }.onFailure { failed = true } },
+        shareOffered = !provider || failed,
+    )
 }
 
 /**
  * The emergency codes to an app of choice (password manager, notes): only on tap and
  * via the system's picker, not via the clipboard, which would keep them in its history.
- * Second choice after [rememberCodesSecure], for devices without a document provider.
+ * Only offered by [rememberCodesExport] when no document provider takes the file.
  */
 internal fun partsCodes(ctx: Context, title: String, codes: List<String>) {
     val send = Intent(Intent.ACTION_SEND).apply {
@@ -221,7 +236,7 @@ private fun FactorCodeField(draft: FactorDraft, label: String) {
     )
 }
 
-/** The fresh recovery codes, shown once: save, share, confirm they are secured, done. */
+/** The fresh recovery codes, shown once: save (or share without a file provider), confirm they are secured, done. */
 @Composable
 private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -236,11 +251,13 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
         fontFamily = FontFamily.Monospace,
         modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) })
     )
-    val secure = rememberCodesSecure(codes) { secured = true }
-    Button(onClick = secure) { Text(stringResource(R.string.zf_codes_save)) }
-    OutlinedButton(onClick = {
-        partsCodes(context, shareTitle, codes)
-    }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.zf_share)) }
+    val export = rememberCodesExport(codes, onSaved = onBack)
+    Button(onClick = export.save) { Text(stringResource(R.string.zf_codes_save)) }
+    if (export.shareOffered) {
+        OutlinedButton(onClick = {
+            partsCodes(context, shareTitle, codes)
+        }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.zf_share)) }
+    }
     CodesSecured(secured) { secured = it }
     Button(onClick = onBack, enabled = secured) { Text(stringResource(R.string.zf_codes_done)) }
 }

@@ -1,13 +1,14 @@
 import { genuine, registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import { fieldError, responseError } from '../../generic/form.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { confirmDelete, withStepUp } from '../../generic/confirm-prompt.js';
 import { fmtDate } from '../../generic/format.js';
 import { registerView } from '../../core/view-hooks.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Menu → Freigaben: read-only access for people without an account (src/shares, docs/sharing.md). The
 // server mails link and code; this page never sees either.
 
@@ -21,31 +22,30 @@ const FIELDS = {
 };
 
 async function loadShares() {
+  const list = byId('shares-list');
+  if (list && !list.childElementCount) frameLoading(list, { kind: 'rows', count: 2 });
   const d = await api('GET', '/v2/shares');
-  if (!d.success) {
-    showError(d);
-    return;
-  }
+  if (frameFailed(list, d, { again: 'loadShares', keep: !list?.querySelector('.skeleton-list') })) return;
   // Without mail the code cannot reach the guest: the form stays, but disabled and explained.
-  G('shares-mail-missing').hidden = d.mail_ready;
-  G('shares-form').disabled = !d.mail_ready;
+  byId('shares-mail-missing').hidden = d.mail_ready;
+  byId('shares-form').disabled = !d.mail_ready;
   for (const o of document.querySelectorAll('#share-days option'))
-    o.textContent = tRaw('shares.days', { n: o.getAttribute('value') });
-  renderShares(d.shares);
+    o.textContent = tText('shares.days', { n: o.getAttribute('value') });
+  renderShares(d.shares ?? []);
 }
 
 /** @param {import('../../../../frontend-types/contract').SharesResponse['shares']} shares */
 function renderShares(shares) {
-  const list = G('shares-list');
+  const list = byId('shares-list');
   if (!shares.length) {
-    setHtml(list, html`<p class="text-mut">${t('shares.none')}</p>`);
+    frameEmpty(list, { ico: 'mail', titleKey: 'shares.none', compact: true });
     return;
   }
   setHtml(
     list,
     html`<ul class="household-list">${shares.map(s => {
       const active = s.status === 'active';
-      const views = s.views.map(v => tRaw(`share.view.${v}`)).join(', ');
+      const views = s.views.map(v => tText(`share.view.${v}`)).join(', ');
       const opened = s.last_opened_at
         ? t('shares.last_opened', { date: fmtDate(s.last_opened_at, 'datetime') })
         : t('shares.never_opened');
@@ -57,11 +57,11 @@ function renderShares(shares) {
           s.status === 'revoked'
             ? html``
             : joinHtml([
-                html`<button class="btn bs btn-sm" data-click="extendShare" data-arg="${s.id}">${t('shares.extend')}</button>`,
+                html`<button class="btn btn-secondary btn-sm" data-click="extendShare" data-arg="${s.id}">${t('shares.extend')}</button>`,
                 active
-                  ? html`<button class="btn bs btn-sm" data-click="resendShare" data-arg="${s.id}" data-arg2="${s.email}">${t('shares.resend')}</button>`
+                  ? html`<button class="btn btn-secondary btn-sm" data-click="resendShare" data-arg="${s.id}" data-arg2="${s.email}">${t('shares.resend')}</button>`
                   : html``,
-                html`<button class="btn bs btn-sm" data-click="revokeShare"${genuine()} data-arg="${s.id}" data-arg2="${s.invitee_name}">${t('shares.revoke')}</button>`,
+                html`<button class="btn btn-secondary btn-sm" data-click="revokeShare"${genuine()} data-arg="${s.id}" data-arg2="${s.invitee_name}">${t('shares.revoke')}</button>`,
               ])
         }</span>
       </li>`;
@@ -69,37 +69,42 @@ function renderShares(shares) {
   );
 }
 
+/** @typedef {import('../../../../frontend-types/contract').ShareView} ShareView */
+const SHARE_VIEWS = ['sets', 'parts', 'minifigs', 'wanted', 'finances'];
+/** @param {string} v @returns {v is ShareView} */
+const isShareView = v => SHARE_VIEWS.includes(v);
+
 async function createShare() {
-  const email = G('share-email').value.trim();
-  const invitee = G('share-invitee').value.trim();
-  const views = [...document.querySelectorAll('input[name="share-view"]:checked')].map(
-    el => /** @type {HTMLInputElement} */ (el).value,
-  );
-  if (!email) return fieldError('share-email', tRaw('shares.email_missing'));
-  if (!invitee) return fieldError('share-invitee', tRaw('shares.name_missing'));
-  if (!views.length) return toast(tRaw('shares.views_missing'), 'error');
-  const owner = G('share-owner').value.trim();
+  const email = byId('share-email').value.trim();
+  const invitee = byId('share-invitee').value.trim();
+  const views = [...document.querySelectorAll('input[name="share-view"]:checked')]
+    .map(el => (el instanceof HTMLInputElement ? el.value : ''))
+    .filter(isShareView);
+  if (!email) return fieldError('share-email', tText('shares.email_missing'));
+  if (!invitee) return fieldError('share-invitee', tText('shares.name_missing'));
+  if (!views.length) return toast(tText('shares.views_missing'), 'error');
+  const owner = byId('share-owner').value.trim();
   // A share is lasting access: the server asks for a fresh proof, the dialog answers it.
   const d = await withStepUp(proof =>
     api('POST', '/v2/shares', {
       email,
       invitee_name: invitee,
       ...(owner ? { owner_name: owner } : {}),
-      views: /** @type {any} */ (views),
+      views,
       // Without the finances view the prices show nowhere; false keeps them off if it is added later.
-      show_purchase_prices: views.includes('finances') && G('share-prices').checked,
-      valid_days: Number(G('share-days').value) || 90,
+      show_purchase_prices: views.includes('finances') && byId('share-prices').checked,
+      valid_days: Number(byId('share-days').value) || 90,
       ...proof,
     }),
   );
   if (!d) return;
   if (!d.success) {
-    responseError(d, FIELDS, tRaw('settings.error'));
+    responseError(d, FIELDS, tText('settings.error'));
     return;
   }
-  G('share-email').value = '';
-  G('share-invitee').value = '';
-  toast(tRaw('shares.invited', { email }), 'success');
+  byId('share-email').value = '';
+  byId('share-invitee').value = '';
+  toast(tText('shares.invited', { email }), 'success');
   loadShares();
 }
 
@@ -111,7 +116,7 @@ async function extendShare(id) {
     showError(d);
     return;
   }
-  toast(tRaw('shares.extended', { date: fmtDate(d.share.expires_at) }), 'success');
+  toast(tText('shares.extended', { date: fmtDate(d.share.expires_at) }), 'success');
   loadShares();
 }
 
@@ -122,16 +127,16 @@ async function resendShare(id, email) {
     showError(d);
     return;
   }
-  toast(tRaw('shares.resent', { email }), 'success');
+  toast(tText('shares.resent', { email }), 'success');
   loadShares();
 }
 
 /** @param {string} id @param {string} name */
 async function revokeShare(id, name) {
   if (
-    !(await confirmDelete(tRaw('shares.revoke_title', { name }), tRaw('shares.revoke_text'), 'link', {
+    !(await confirmDelete(tText('shares.revoke_title', { name }), tText('shares.revoke_text'), 'link', {
       button: 'shares.revoke',
-      kind: 'bd',
+      kind: 'btn-danger',
     }))
   )
     return;
@@ -140,18 +145,16 @@ async function revokeShare(id, name) {
     showError(d);
     return;
   }
-  toast(tRaw('shares.revoked'), 'success');
+  toast(tText('shares.revoked'), 'success');
   loadShares();
 }
 
 /** "Kaufpreise zeigen" only acts under "Finanzen": greyed out while that is not chosen. */
 function sharePricesState() {
-  const finances = /** @type {HTMLInputElement | null} */ (
-    document.querySelector('input[name="share-view"][value="finances"]')
-  );
-  G('share-prices').disabled = !finances?.checked;
+  const finances = document.querySelector('input[name="share-view"][value="finances"]');
+  byId('share-prices').disabled = !(finances instanceof HTMLInputElement && finances.checked);
 }
 
-registerActions({ createShare, extendShare, resendShare, revokeShare, sharePricesState });
+registerActions({ loadShares, createShare, extendShare, resendShare, revokeShare, sharePricesState });
 
 registerView('shares', { open: loadShares });

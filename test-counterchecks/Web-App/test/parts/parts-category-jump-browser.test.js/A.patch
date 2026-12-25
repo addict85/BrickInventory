@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/parts-category-jump-browser.test.js
+Breaks: showJumpChoices() no longer offers the jump for 'category'
+Red: the jump offers the categories
+
+diff --git a/Web-App/public/js/views/parts/parts.js b/Web-App/public/js/views/parts/parts.js
+index 5fe08f5b..3a4ba73a 100644
+--- a/Web-App/public/js/views/parts/parts.js
++++ b/Web-App/public/js/views/parts/parts.js
+@@ -239,7 +239,7 @@ function showJumpChoices() {
+   const order = byId('parts-order').value;
+   // Offered while the rows load (it must not push them down on arrival); gone when the list is empty.
+   const loaded = partsEmpty.sets !== true;
+-  if (order === 'category') offerJump('category', !partsFilter.cat && loaded);
++  if (order === 'category') offerJump('category', false);
+   else offerJump('color', order === 'color' && !partsFilter.color && loaded);
+ }
+ 

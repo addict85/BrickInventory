@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,7 @@ import ch.brickinventoryapp.ui.listAndDetail
 import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uistate.loading
 import coil3.compose.AsyncImage

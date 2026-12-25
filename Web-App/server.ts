@@ -2,9 +2,9 @@
 import { config } from './startup/checkConfig';
 import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
 import http, { type Server } from 'node:http';
-import type { Db } from './db/database';
+import type { Database } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
-import { sessionSecretRule, startBans, startWarnings } from './src/infra/config';
+import { confirmedExceptions, sessionSecretRule, startBans } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
 import { prepareDatabase, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
@@ -17,7 +17,7 @@ import { closeAccountSlots, shareAccountSlots } from './src/http/accountLimit';
 import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
 import { inSystemContext } from './src/infra/accountContext';
-import { createDataDirs } from './src/infra/appPaths';
+import { createDataDirs, DATA_DIR } from './src/infra/appPaths';
 
 // The earliest statement after the hoisted imports: every later log line comes out as JSON.
 installLog();
@@ -56,7 +56,7 @@ async function shutdown(
   signal: string,
   httpServer: Server | null,
   jobs: boolean,
-  access: Db,
+  access: Database,
   services: Services,
 ): Promise<void> {
   if (run.ending) return;
@@ -89,15 +89,16 @@ async function shutdown(
   }
 }
 
-/** In operation a ban (data at risk) refuses the start; development skips bans, old names only warn. */
+/** In operation a ban (data at risk) refuses the start, a confirmed exception is named at every start;
+ * development skips both, old names only warn. */
 function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
-    const bans = startBans();
+    const bans = startBans(undefined, DATA_DIR);
     if (bans.length) {
       for (const v of bans) log.error(`❌ ${v}`);
       process.exit(1);
     }
-    for (const w of startWarnings()) log.warn(`⚠️ ${w}`);
+    for (const w of confirmedExceptions(undefined, DATA_DIR)) log.warn(`⚠️ ${w}`);
   }
   for (const v of k.renamed)
     log.warn(`⚠️ [start] variable renamed: ${v}, please switch .env over (UPGRADE.md#ausweichnamen).`);

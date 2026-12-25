@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Field names on the wire are snake_case (docs/architecture.md, "API-Vertrag"). scripts/generate/contract.js
+ * Field names on the wire are snake_case (docs/architecture.md, "API contract"). scripts/generate/contract.js
  * runs this over docs/openapi-v2.json and fails on a deviation, so a new camelCase field cannot slip in.
  * Deprecated fields (`outdated()`) pass: they already carry their successor and fall with API version 3.
  * Enum values must not be German: a z.enum shows them here, a z.string() hides them.
@@ -68,6 +68,16 @@ const stale = (allowed, seen, what) =>
     .map(k => `${what}${k} is allowed in scripts/generate/contract-naming.js but no longer in the contract`);
 
 /**
+ * An allowed name counts as still used; any other breaking the rule is noted where it occurs.
+ * @param {string} name @param {boolean} allowed @param {boolean} breaks
+ * @param {{ seen: Set<string>, wrong: Map<string, Set<string>>, where: string }} into
+ */
+function sortName(name, allowed, breaks, { seen, wrong, where }) {
+  if (allowed) seen.add(name);
+  else if (breaks) note(wrong, name, where);
+}
+
+/**
  * Every property name in the document that is neither snake_case, deprecated nor in `allowed`, every
  * German enum value not in `allowedValues`, with where it stands; plus allow-list entries that no longer occur.
  * @param {Record<string, any>} doc the OpenAPI document
@@ -83,14 +93,10 @@ function namingViolations(doc, allowed = LEGACY, allowedValues = LEGACY_VALUES) 
   const seen = new Set();
   const seenValues = new Set();
   for (const { node, where } of nodes(doc)) {
-    for (const [name, field] of Object.entries(node.properties ?? {})) {
-      if (name in allowed) seen.add(name);
-      else if (!SNAKE.test(name) && !field?.deprecated) note(wrong, name, where);
-    }
-    for (const v of stringValues(node.enum)) {
-      if (v in allowedValues) seenValues.add(v);
-      else if (GERMAN.test(v)) note(german, v, where);
-    }
+    for (const [name, field] of Object.entries(node.properties ?? {}))
+      sortName(name, name in allowed, !SNAKE.test(name) && !field?.deprecated, { seen, wrong, where });
+    for (const v of stringValues(node.enum))
+      sortName(v, v in allowedValues, GERMAN.test(v), { seen: seenValues, wrong: german, where });
   }
   return [
     ...report(wrong, (name, where) => `${name} is not snake_case (${where})`),

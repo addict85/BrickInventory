@@ -11,19 +11,19 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  * (or none). One allowed and one forbidden edge per branch of [ModuleEdges.violations].
  *
  * Counter-checks (02.12.2026, each alone, seen red):
- *   a) the `api` branch without `k.after != "core-model"` → red „api only to core-model“
- *   b) reverseTest without the `implemented` lookup → red „a test with core-data-api …“
- *   c) `k.onlyTest -> null` removed → red „test edges below the module are allowed“
- *   d) the wire-format branch removed → red „only core-data knows the wire format“
- *   e) the depthCores branch removed → red „no area knows network, vault or data layer“
- *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
+ *   A  the `api` branch without `k.after != "core-model"` → red „api only to core-model“
+ *   B  reverseTest without the `implemented` lookup → red „a test with core-data-api …“
+ *   C  `k.onlyTest -> null` removed → red „test edges below the module are allowed“
+ *   D  the wire-format branch removed → red „only core-data knows the wire format“
+ *   E  the depthCores branch removed → red „no area knows network, vault or data layer“
+ *   F  core-network back in cores["core-state"] → red „core-state does not know the network“ and
  *      „the same violation is reported once“
- *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
- *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“;
+ *   G  stateViewModelViolations without the second half → red „a listed ViewModel must exist“
+ *   H  core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“;
  *      core-ui-state removed → red there too
- *   i) appWiringViolations without the `di/` branch → red „only the app's di names implementation modules“;
+ *   I  appWiringViolations without the `di/` branch → red „only the app's di names implementation modules“;
  *      `startsWith("di/")` as `contains("di/")` → red there too (nav/di/ must not count)
- *   j) the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
+ *   J  the name pattern without `\b` and the trailing `\.` → red „implementation names in a source …“
  *      (dataapi and xch.brickinventoryapp were taken for core-data)
  *   k) core-auth back in cores["core-ui"] → red „the design system draws no lock“
  *   l) core-network back in cores["core-security"] → red „vault and network rules do not know each other“
@@ -32,11 +32,18 @@ private const val WIRE = "core-data, core-data-collection, core-data-remote, cor
  *      core-data-collection added to cores["core-data-share"] → red there; core-data-collection removed from
  *      `implemented` → red „a test with core-data-api reaches core-data through Hilt“; removed from depthCores →
  *      red „no area knows network, vault or data layer“
- *   n) packageViolations back on packageStem alone → red „Compose below the UI and packages outside the stem“
- *      (the merged stem `log` of core-resources counts as outside)
+ *   n) packageViolations accepting a second stem for core-ui-shell (the former `uiauth`) → red „Compose below the UI
+ *      and packages outside the stem“ (planned, verify in test phase)
  *   o) (21.12.2026) core-data added to cores["core-data-remote"] → red „the transport knows no repository rule“;
  *      core-data-remote removed from depthCores → red there; removed from `implemented` → red there and in
  *      „a test with core-data-api reaches core-data through Hilt“ (its core-data-remote row)
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   p) codeLines without the block-comment state (each line on its own) → red „code lines leave out …“
+ *   q) codeLines counting a line that starts with a block comment as comment → red „code lines leave out …“
+ *      (the `/* a block */ val b` row)
+ *   r) sizeViolation with `>=` instead of `>` → red „a module above the size limit …“ (exactly 6000 passes);
+ *      without the generatedSources check → red there (core-contract)
  */
 class ModuleEdgesTest {
 
@@ -194,16 +201,43 @@ class ModuleEdgesTest {
             ModuleEdges.uiViolation("core-state", listOf("kotlin.compose", "ksp")),
         )
         assertEquals(
-            listOf("core-state: src/main/java/ch/brickinventoryapp/ui lies outside the package stems ch.brickinventoryapp.state"),
+            listOf("core-state: src/main/java/ch/brickinventoryapp/ui lies outside the package stem ch.brickinventoryapp.state"),
             ModuleEdges.packageViolations("core-state", listOf("main/java/ch/brickinventoryapp/state", "main/java/ch/brickinventoryapp/ui")),
         )
-        // A merged module keeps the stem of the module it took in, and only that one.
+        // A hyphenated module has one stem without hyphens; the package of a former module counts as outside.
         assertEquals(
-            listOf("core-resources: src/main/java/ch/brickinventoryapp/ui lies outside the package stems " +
-                "ch.brickinventoryapp.log, ch.brickinventoryapp.resources"),
-            ModuleEdges.packageViolations("core-resources", listOf("main/java/ch/brickinventoryapp/log", "main/java/ch/brickinventoryapp/resources",
-                "main/java/ch/brickinventoryapp/ui")),
+            listOf("core-ui-shell: src/test/java/ch/brickinventoryapp/uiauth lies outside the package stem ch.brickinventoryapp.uishell"),
+            ModuleEdges.packageViolations("core-ui-shell", listOf("main/java/ch/brickinventoryapp/uishell", "test/java/ch/brickinventoryapp/uiauth")),
         )
+    }
+
+    @Test
+    fun `code lines leave out blank lines and comments`() {
+        val source = """
+            package ch.brickinventoryapp.parts
+
+            /**
+             * A KDoc of two lines.
+             */
+            class A { // trailing comment, the line holds code
+                // a line comment
+                /* a block */ val b = 1
+                /* a block
+                   over two lines */
+                val c = "/* in a string */"
+            }
+        """.trimIndent()
+        assertEquals(5, ModuleEdges.codeLines(source))
+    }
+
+    @Test
+    fun `a module above the size limit is split, generated sources excepted`() {
+        assertEquals(null, ModuleEdges.sizeViolation("feature-parts", ModuleEdges.MAX_PRODUCTION_LINES))
+        assertEquals(
+            "feature-collection holds 6001 lines of production code (allowed: 6000): split it along a package of its own",
+            ModuleEdges.sizeViolation("feature-collection", ModuleEdges.MAX_PRODUCTION_LINES + 1),
+        )
+        assertEquals(null, ModuleEdges.sizeViolation("core-contract", 20_000))
     }
 
     @Test
@@ -213,7 +247,7 @@ class ModuleEdgesTest {
             ModuleEdges.appWiringViolations(
                 mapOf(
                     "di/AppModule.kt" to listOf("ch.brickinventoryapp.dataremote.device.StartDestination"),
-                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.services.alarm.PriceAlarmWorker"),
+                    "di/ProcessStart.kt" to listOf("ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker"),
                 ),
             ),
         )
@@ -246,13 +280,13 @@ class ModuleEdgesTest {
             import ch.brickinventoryapp.data.util.cleanOldPartListOn
             import xch.brickinventoryapp.data.Foreign
             val lock = ch.brickinventoryapp.security.DeviceLock { false }
-            val worker = ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME.
+            val worker = ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME.
         """.trimIndent()
         assertEquals(
             listOf(
                 "ch.brickinventoryapp.data.util.cleanOldPartListOn",
                 "ch.brickinventoryapp.security.DeviceLock",
-                "ch.brickinventoryapp.services.alarm.PriceAlarmWorker.NAME",
+                "ch.brickinventoryapp.datasync.services.alarm.PriceAlarmWorker.NAME",
             ),
             ModuleEdges.implementationNames(source),
         )

@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/household/household-db.test.js
+Breaks: the claim in sys_household_invite_redeem() (0224) without `used_at IS NULL`
+Red: two joins at once with one code: exactly one wins
+
+diff --git a/Web-App/db/migrations/0224-household-and-setting-functions.sql b/Web-App/db/migrations/0224-household-and-setting-functions.sql
+index 71d7d7de..ec10ad7e 100644
+--- a/Web-App/db/migrations/0224-household-and-setting-functions.sql
++++ b/Web-App/db/migrations/0224-household-and-setting-functions.sql
+@@ -75,7 +75,7 @@ CREATE FUNCTION sys_household_invite_redeem(p_hash text, p_sub integer) RETURNS
+   LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+   AS $$
+   UPDATE public.account_link_invites i SET used_at = now(), used_by = p_sub
+-   WHERE i.token_hash = p_hash AND i.used_at IS NULL AND i.expires_at > now()
++   WHERE i.token_hash = p_hash AND i.expires_at > now()
+   RETURNING i.main_user_id
+ $$;
+ 

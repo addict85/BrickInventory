@@ -1,0 +1,37 @@
+heading | Server ändern
+https://brick.example.org
+Button | Server ändern
+Switch | Off | Nutzer-Zertifizierungsstellen vertrauen (Risiko) · Gilt nur für deinen Server. Risiko: Eine vom Nutzer installierte Stelle (etwa der Firma oder Schadsoftware) kann für jeden Server Zertifikate ausstellen und mitlesen. Nur einschalten, wenn du sie selbst installiert hast.
+heading | Datenschutz
+Die App spricht mit:
+• deinem eigenen Server, der alles speichert, was du erfasst;
+• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;
+• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;
+• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.
+Kein Tracking, keine Werbung, keine Auswertung.
+Button | Quellcode (AGPL-3.0)
+Button | Open-Source-Lizenzen
+Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.
+LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.
+heading | Dieses Gerät
+DropdownList | Sprache · System-Sprache
+heading | Hell/Dunkel
+RadioButton | selected | Wie System
+RadioButton | Hell
+RadioButton | Dunkel
+Switch | Off | Farben vom Hintergrundbild · Statt der Farben des Farbschemas. Formen und Schrift bleiben.
+Switch | Off | Vorschau in der App-Übersicht verbergen · Kein Vorschaubild in der App-Übersicht und keine Bildschirmfotos der App.
+Switch | Off | Beträge im Widget zeigen · Sonst sind Sammlungswert und Gewinn auf dem Startbildschirm verdeckt; dort liest sie jeder, der das Telefon sieht.
+heading | Konto
+Button | action: Seite öffnen | Profil, Passwort und Geräte
+Gilt für dein Konto, auf allen Geräten.
+DropdownList | Währung · CHF
+heading | Marktwert mit Preisen für
+Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.
+RadioButton | selected | Neuware
+RadioButton | Gebraucht
+heading | Eigener Zustand beim Hinzufügen
+Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. «Allgemein» übernimmt die Vorgabe für alle Konten. Aktuell: Neuware.
+RadioButton | selected | Allgemein
+RadioButton | Neuware
+RadioButton | Gebraucht

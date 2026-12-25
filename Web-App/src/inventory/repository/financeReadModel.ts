@@ -105,7 +105,7 @@ function manualMinifigsToValuation(db: DbInterface, uids: number[]) {
            m.source, m.storage_id,
            ${MINIFIG.name} AS fig_name, ${MINIFIG.image} AS image_url, ${MINIFIG.imageFile} AS image_local
       FROM minifigs m
-      ${quantityJoin('m', 'fig')}
+      ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
       ${blJoin('m.fig_number', 'fig', 'm.user_id', 'blzf')}
       ${minifigViewJoin('m.user_id', 'm.fig_number')}
      WHERE m.user_id = ANY($1) AND m.source='manual'`,
@@ -126,7 +126,7 @@ function manualPartsToValuation(db: DbInterface, uids: number[]) {
            ${PART.colorName} AS color_name, ${PART.colorHex} AS color_hex,
            ${PART.image} AS image_url, ${PART.imageFile} AS image_local
       FROM parts p
-      ${quantityJoin('p', 'part')}
+      ${quantityJoin('p', 'part', 'tm', '= ANY($1)')}
       ${blJoin('p.part_number', 'part', 'p.user_id')}
       ${partViewJoin('p.user_id', 'p.part_number', 'p.color_id')}
      WHERE p.user_id = ANY($1) AND p.source = 'manual'`,

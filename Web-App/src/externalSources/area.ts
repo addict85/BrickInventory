@@ -1,7 +1,7 @@
 /** From an access arise quota, throttles and the clients that receive exactly these:
  * two sets of services in one process share neither keys nor intermediate states. */
 import { bindAll, bound, buildContext, type Inspect } from '../infra/area';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import * as brickset from './bricksetResubmission';
 import * as apiQuotaService from './apiQuota';
 import * as rateLimiter from './rateLimiter';
@@ -24,6 +24,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   const k: ForeignSourcesContext = buildContext(a, access);
   inspect?.(k);
   const throttle = rateLimiter.throttleRebrickable(k.apiTick, k.clock);
+  const legoOn = () => a.legoComRequests?.() !== false;
   const quota = {
     quotaStatus: bound(k)(apiQuotaService.quotaOverview),
     ...bindAll(k, apiQuotaService, ['quotaFree', 'setQuotaBack']),
@@ -38,7 +39,9 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   };
   const services = {
     /** The clients of this access; a test replaces individual ones via `spare`. */
-    sources: withFallback(buildSources(clients), a.spare),
+    sources: withFallback(buildSources(clients, legoOn), a.spare),
+    /** Callers refuse before they queue or throttle anything: the sources would refuse anyway. */
+    legoComRequests: legoOn,
     throttle,
     quotaStatus: quota.quotaStatus,
     quotaFree: quota.quotaFree,
@@ -56,7 +59,7 @@ export function createForeignSources(a: ForeignSourcesDependencies, inspect?: In
   };
   // Clients call outside and never belong in a transaction: their set stays
   // the same so that throttles and quota are not created anew per transaction.
-  return Object.assign(services, { over: (_db: Db) => services });
+  return Object.assign(services, { over: (_db: Database) => services });
 }
 
 export type ExternalSourcesServices = ReturnType<typeof createForeignSources>;

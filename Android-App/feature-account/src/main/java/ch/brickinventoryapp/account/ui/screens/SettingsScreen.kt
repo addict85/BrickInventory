@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,9 @@ import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.ToggleRow
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.appLanguageOptions
+import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -57,8 +60,8 @@ import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.openExtern
-import ch.brickinventoryapp.uiauth.AppLockChoice
-import ch.brickinventoryapp.uiauth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLockChoice
+import ch.brickinventoryapp.uishell.auth.LocalAppLock
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
@@ -105,6 +108,14 @@ internal fun SettingsRoute(
     val crashes: CrashReportViewModel = hiltViewModel()
     val appState by vm.state.collectAsStateWithLifecycle()
     val crashReport by crashes.latest.collectAsStateWithLifecycle()
+    val crashGone by crashes.removal.value.collectAsStateWithLifecycle()
+    UndoMessage(
+        crashGone,
+        stringResource(R.string.crash_report_deleted),
+        rememberMessages(),
+        crashes.removal::undo,
+        crashes.removal::execute
+    )
     val brightness by appearance.brightness.collectAsStateWithLifecycle()
     val design by appearance.appTheme.collectAsStateWithLifecycle()
     val systemColors by appearance.systemColors.collectAsStateWithLifecycle()
@@ -206,7 +217,8 @@ public fun SettingsScreen(
 @Composable
 private fun AccountLink(onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.cd_page_open), onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
@@ -446,12 +458,15 @@ private fun ServerCard(
 
 /**
  * Who the app talks to (MASVS-PRIVACY): the same list as in `PLAYSTORE.md`. Below it the source link the AGPL asks
- * for (section 13); `source_url` is the one value a modified build changes to name its own code.
+ * for (section 13); `source_url` is the one value a modified build changes to name its own code. Then the licenses
+ * of the libraries the app ships, which their licenses ask to pass on. Last the data sources and the LEGO
+ * trademark notice, the same words as on the web app's "More" page.
  */
 @Composable
 private fun PrivacyCard() {
     val ctx = LocalContext.current
     val source = stringResource(R.string.source_url)
+    var licenses by rememberSaveable { mutableStateOf(false) }
     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
@@ -460,6 +475,18 @@ private fun PrivacyCard() {
             border = secondaryButtonRand(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
+        OutlinedButton(
+            onClick = { licenses = true },
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand(true),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(LICENSES_OPEN),
+        ) { Text(stringResource(R.string.licenses_open)) }
+        Text(stringResource(R.string.about_data_sources), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.about_trademark), style = MaterialTheme.typography.bodySmall)
+    }
+    if (licenses) {
+        val libraries = remember { shippedLibraries(ctx) }
+        ThirdPartyLicensesDialog(libraries) { licenses = false }
     }
 }
 

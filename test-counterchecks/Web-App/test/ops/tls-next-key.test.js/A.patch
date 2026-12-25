@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/ops/tls-next-key.test.js
+Breaks: the X-Tls-Next-Spki header line in startup/app.ts removed
+Red: an announced key goes out on every API answer
+
+diff --git a/Web-App/startup/app.ts b/Web-App/startup/app.ts
+index 93ad7dd3..3a4ed85f 100644
+--- a/Web-App/startup/app.ts
++++ b/Web-App/startup/app.ts
+@@ -145,7 +145,6 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
+       res.setHeader('X-Api-Version', String(API_VERSION));
+       res.setHeader('X-Api-Min-App', String(API_MIN_APP));
+       // The app trusts this only over a connection with the pinned key (NextLeafAnnouncement.kt).
+-      if (k.tlsNextSpki.length) res.setHeader('X-Tls-Next-Spki', k.tlsNextSpki.join(','));
+       next();
+     },
+     checkAppVersion,

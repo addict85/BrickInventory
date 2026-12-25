@@ -254,6 +254,10 @@ CREATE TABLE exchange_rates (
   CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency, day)
 );
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON exchange_rates REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON exchange_rates REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON exchange_rates REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 
 CREATE TABLE global_settings (
   key text NOT NULL,
@@ -313,6 +317,31 @@ CREATE TABLE image_wanted (
 );
 CREATE INDEX idx_image_wanted_alter ON image_wanted USING btree (requested_at);
 
+CREATE TABLE import_journal (
+  id bigint NOT NULL DEFAULT nextval('import_journal_id_seq'::regclass),
+  user_id integer NOT NULL,
+  owner_id integer NOT NULL,
+  run_id text NOT NULL,
+  source text NOT NULL,
+  item jsonb NOT NULL,
+  acquisition_id integer,
+  quantity integer,
+  created boolean NOT NULL,
+  previous jsonb,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT import_journal_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT import_journal_pkey PRIMARY KEY (id),
+  CONSTRAINT import_journal_quantity CHECK ((quantity > 0)),
+  CONSTRAINT import_journal_source CHECK ((source = ANY (ARRAY['parts_csv'::text, 'minifigs_csv'::text, 'wanted_csv'::text, 'alerts_csv'::text]))),
+  CONSTRAINT import_journal_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX import_journal_owner ON import_journal USING btree (owner_id);
+CREATE INDEX import_journal_run ON import_journal USING btree (user_id, run_id);
+ALTER TABLE import_journal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE import_journal FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON import_journal TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON import_journal USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE import_status (
   user_id integer NOT NULL,
   status text NOT NULL DEFAULT 'running'::text,
@@ -350,6 +379,9 @@ CREATE TABLE instructions (
 );
 CREATE INDEX idx_instructions_user ON instructions USING btree (user_id, set_number);
 CREATE TRIGGER instructions_set_number BEFORE INSERT OR UPDATE OF set_number ON instructions FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON instructions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON instructions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON instructions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('sets', 'r.set_number');
 ALTER TABLE instructions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE instructions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON instructions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -421,6 +453,30 @@ CREATE TABLE known_devices (
 );
 CREATE UNIQUE INDEX known_devices_device ON known_devices USING btree (user_id, COALESCE(device_hash, ''::text));
 
+CREATE TABLE list_changes (
+  user_id integer NOT NULL,
+  area text NOT NULL,
+  key text NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT list_changes_area_check CHECK ((area = ANY (ARRAY['sets'::text, 'figs'::text]))),
+  CONSTRAINT list_changes_pkey PRIMARY KEY (user_id, area, key),
+  CONSTRAINT list_changes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_list_changes_changed ON list_changes USING btree (user_id, area, changed_xid);
+ALTER TABLE list_changes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE list_changes FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON list_changes TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON list_changes USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
+CREATE TABLE list_changes_global (
+  area text NOT NULL,
+  key text NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT list_changes_global_area_check CHECK ((area = ANY (ARRAY['sets'::text, 'figs'::text]))),
+  CONSTRAINT list_changes_global_pkey PRIMARY KEY (area, key)
+);
+CREATE INDEX idx_list_changes_global_changed ON list_changes_global USING btree (area, changed_xid);
+
 CREATE TABLE minifig_acquisitions (
   id integer NOT NULL DEFAULT nextval('minifig_acquisitions_id_seq'::regclass),
   user_id integer NOT NULL,
@@ -442,7 +498,12 @@ CREATE TABLE minifig_acquisitions (
 CREATE UNIQUE INDEX idx_minifig_acq_acquisition_day ON minifig_acquisitions USING btree (user_id, fig_number, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER minifig_acquisitions_currency BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
-CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
+CREATE TRIGGER minifig_acquisitions_entry_version_del AFTER DELETE ON minifig_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_del();
+CREATE TRIGGER minifig_acquisitions_entry_version_ins AFTER INSERT ON minifig_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_ins();
+CREATE TRIGGER minifig_acquisitions_entry_version_upd AFTER UPDATE ON minifig_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION minifig_entry_version_upd();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifig_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifig_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifig_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -457,6 +518,9 @@ CREATE TABLE minifig_custom (
   CONSTRAINT minifig_custom_pkey PRIMARY KEY (user_id, fig_number),
   CONSTRAINT minifig_custom_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifig_custom REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifig_custom REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifig_custom REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifig_custom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifig_custom FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifig_custom TO pg_database_owner USING (true) WITH CHECK (true);
@@ -523,12 +587,16 @@ CREATE TABLE minifigs (
   CONSTRAINT minifigs_storage_id_fkey FOREIGN KEY (user_id, storage_id) REFERENCES storage_locations(user_id, id) ON DELETE SET NULL (storage_id),
   CONSTRAINT minifigs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE INDEX idx_minifigs_group ON minifigs USING btree (user_id, fig_number);
 CREATE INDEX idx_minifigs_set ON minifigs USING btree (user_id, set_number);
 CREATE INDEX idx_minifigs_storage_id ON minifigs USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_minifigs_storage_ref ON minifigs USING btree (storage_id) WHERE (storage_id IS NOT NULL);
 CREATE UNIQUE INDEX idx_minifigs_unique ON minifigs USING btree (user_id, COALESCE(set_number, ''::text), fig_number);
 CREATE TRIGGER minifigs_entry_version BEFORE UPDATE ON minifigs FOR EACH ROW EXECUTE FUNCTION entry_version_on_update();
 CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_account('figs', 'LOWER(TRIM(r.fig_number))');
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE minifigs FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON minifigs TO pg_database_owner USING (true) WITH CHECK (true);
@@ -544,6 +612,10 @@ CREATE TABLE minifigs_catalog (
 );
 CREATE INDEX idx_minifigs_catalog_image_master ON minifigs_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
 CREATE INDEX idx_minifigs_catalog_name_trgm ON minifigs_catalog USING gin (lower(fig_name) gin_trgm_ops);
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON minifigs_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON minifigs_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_trunc_figs AFTER TRUNCATE ON minifigs_catalog FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON minifigs_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
 
 CREATE TABLE part_acquisitions (
   id integer NOT NULL DEFAULT nextval('part_acquisitions_id_seq'::regclass),
@@ -567,7 +639,9 @@ CREATE TABLE part_acquisitions (
 CREATE UNIQUE INDEX idx_part_acq_acquisition_day ON part_acquisitions USING btree (user_id, part_number, color_id, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER part_acquisitions_currency BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER part_acquisitions_day BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
-CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION part_entry_version_from_acquisition();
+CREATE TRIGGER part_acquisitions_entry_version_del AFTER DELETE ON part_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_del();
+CREATE TRIGGER part_acquisitions_entry_version_ins AFTER INSERT ON part_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_ins();
+CREATE TRIGGER part_acquisitions_entry_version_upd AFTER UPDATE ON part_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION part_entry_version_upd();
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE part_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON part_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -731,19 +805,38 @@ CREATE TABLE parts_summary (
   total_quantity bigint DEFAULT 0,
   in_sets text,
   storage text,
+  changed_xid bigint NOT NULL DEFAULT 0,
   CONSTRAINT parts_summary_pkey PRIMARY KEY (user_id, part_key, color_id),
   CONSTRAINT parts_summary_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_parts_summary_cat ON parts_summary USING btree (user_id, category_name);
+CREATE INDEX idx_parts_summary_changed ON parts_summary USING btree (user_id, changed_xid);
 CREATE INDEX idx_parts_summary_color ON parts_summary USING btree (user_id, color_id);
 CREATE INDEX idx_parts_summary_sort ON parts_summary USING btree (user_id, color_name, part_name);
 CREATE INDEX idx_psum_blnumber_trgm ON parts_summary USING gin (bl_part_number gin_trgm_ops) WITH (fastupdate=off);
 CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_ops) WITH (fastupdate=off);
 CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
+CREATE TRIGGER trg_parts_summary_gone AFTER DELETE ON parts_summary REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_gone();
+CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_revived();
+CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary FOR EACH ROW EXECUTE FUNCTION parts_summary_stamp();
 ALTER TABLE parts_summary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE parts_summary FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON parts_summary TO pg_database_owner USING (true) WITH CHECK (true);
 CREATE POLICY row_security ON parts_summary USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
+CREATE TABLE parts_summary_removed (
+  user_id integer NOT NULL,
+  part_key text NOT NULL,
+  color_id integer NOT NULL,
+  changed_xid bigint NOT NULL,
+  CONSTRAINT parts_summary_removed_pkey PRIMARY KEY (user_id, part_key, color_id),
+  CONSTRAINT parts_summary_removed_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_parts_summary_removed_changed ON parts_summary_removed USING btree (user_id, changed_xid);
+ALTER TABLE parts_summary_removed ENABLE ROW LEVEL SECURITY;
+ALTER TABLE parts_summary_removed FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON parts_summary_removed TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON parts_summary_removed USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
 
 CREATE TABLE parts_summary_state (
   user_id integer NOT NULL,
@@ -855,6 +948,10 @@ CREATE TABLE price_cache (
 );
 CREATE INDEX idx_price_cache_lookup ON price_cache USING btree (set_number, condition, currency_code, fetched_at DESC);
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_cache REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_cache REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_cache REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE price_history (
   id integer NOT NULL DEFAULT nextval('price_history_id_seq'::regclass),
@@ -877,6 +974,10 @@ CREATE TABLE price_history (
 CREATE UNIQUE INDEX idx_price_history_day ON price_history USING btree (set_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
 CREATE INDEX idx_price_history_set ON price_history USING btree (set_number, recorded_at);
 CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON price_history REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE qr_login_tokens (
   token text NOT NULL,
@@ -985,6 +1086,10 @@ CREATE INDEX idx_rb_sets_name_trgm ON rb_sets USING gin (name gin_trgm_ops);
 CREATE INDEX idx_rb_sets_set_num_trgm ON rb_sets USING gin (set_num gin_trgm_ops);
 CREATE INDEX idx_rb_sets_theme_year ON rb_sets USING btree (theme_id, year);
 CREATE INDEX idx_rb_sets_year ON rb_sets USING btree (year);
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON rb_sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON rb_sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON rb_sets FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON rb_sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_num');
 
 CREATE TABLE rb_themes (
   id integer NOT NULL,
@@ -992,6 +1097,10 @@ CREATE TABLE rb_themes (
   parent_id integer,
   CONSTRAINT rb_themes_pkey PRIMARY KEY (id)
 );
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON rb_themes REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON rb_themes REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON rb_themes FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON rb_themes REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 
 CREATE TABLE request_keys (
   user_id integer NOT NULL,
@@ -1092,6 +1201,9 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFER
 CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
 CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
 CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON set_acquisitions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON set_acquisitions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON set_acquisitions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE set_acquisitions FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON set_acquisitions TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1123,6 +1235,10 @@ CREATE TABLE set_catalog (
 );
 CREATE INDEX idx_set_catalog_image_master ON set_catalog USING btree (image_master(image_local)) WHERE (image_local IS NOT NULL);
 CREATE TRIGGER set_catalog_set_number BEFORE INSERT OR UPDATE OF set_number ON set_catalog FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON set_catalog REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON set_catalog REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_catalog FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_catalog REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE set_import_journal (
   id bigint NOT NULL DEFAULT nextval('set_import_journal_id_seq'::regclass),
@@ -1154,6 +1270,14 @@ CREATE TABLE set_minifigs (
 );
 CREATE INDEX idx_set_minifigs_fig ON set_minifigs USING btree (fig_number);
 CREATE TRIGGER set_minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON set_minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
+CREATE TRIGGER trg_list_changes_del_figs AFTER DELETE ON set_minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON set_minifigs REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_figs AFTER INSERT ON set_minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON set_minifigs REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_figs AFTER TRUNCATE ON set_minifigs FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_minifigs FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE set_parts (
   set_number text NOT NULL,
@@ -1226,6 +1350,9 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON sets REFERENCING OLD T
 CREATE TRIGGER trg_bump_valuation_version_del AFTER DELETE ON sets REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_del();
 CREATE TRIGGER trg_bump_valuation_version_ins AFTER INSERT ON sets REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_ins();
 CREATE TRIGGER trg_bump_valuation_version_upd AFTER UPDATE ON sets REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_version_upd();
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON sets REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON sets REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON sets REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_set_holding('null', 'null');
 ALTER TABLE sets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sets FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON sets TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1319,6 +1446,10 @@ CREATE TABLE shared_instructions (
   CONSTRAINT shared_instructions_pkey PRIMARY KEY (id),
   CONSTRAINT shared_instructions_set_number_url_key UNIQUE (set_number, url)
 );
+CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON shared_instructions REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON shared_instructions REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON shared_instructions FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
+CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON shared_instructions REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
 CREATE TABLE shares (
   id integer NOT NULL,
@@ -1336,10 +1467,7 @@ CREATE TABLE shares (
   last_opened_at timestamp with time zone,
   bound_request_key text,
   CONSTRAINT shares_bound_request_key_check CHECK ((length(bound_request_key) <= 200)),
-  CONSTRAINT shares_email_check CHECK (((length(email) >= 3) AND (length(email) <= 254))),
-  CONSTRAINT shares_invitee_name_check CHECK (((length(invitee_name) >= 1) AND (length(invitee_name) <= 80))),
   CONSTRAINT shares_language_check CHECK ((language = ANY (ARRAY['de'::text, 'en'::text, 'fr'::text, 'it'::text]))),
-  CONSTRAINT shares_owner_name_check CHECK (((length(owner_name) >= 1) AND (length(owner_name) <= 80))),
   CONSTRAINT shares_pkey PRIMARY KEY (id),
   CONSTRAINT shares_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text)),
   CONSTRAINT shares_token_hash_key UNIQUE (token_hash),
@@ -1412,6 +1540,7 @@ CREATE TABLE storage_locations (
 );
 CREATE UNIQUE INDEX storage_locations_account_name ON storage_locations USING btree (user_id, lower(name));
 CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_storage_upd();
+CREATE TRIGGER trg_list_changes_location AFTER UPDATE ON storage_locations REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_location();
 ALTER TABLE storage_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage_locations FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON storage_locations TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1467,6 +1596,9 @@ CREATE TABLE user_settings (
   CONSTRAINT user_settings_pkey PRIMARY KEY (user_id, key),
   CONSTRAINT user_settings_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE TRIGGER trg_list_changes_del_x AFTER DELETE ON user_settings REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
+CREATE TRIGGER trg_list_changes_ins_x AFTER INSERT ON user_settings REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
+CREATE TRIGGER trg_list_changes_upd_x AFTER UPDATE ON user_settings REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_currency('null', 'null');
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_settings FORCE ROW LEVEL SECURITY;
 CREATE POLICY database_owner ON user_settings TO pg_database_owner USING (true) WITH CHECK (true);
@@ -1498,10 +1630,17 @@ CREATE TABLE users (
   email_revert_until timestamp with time zone,
   email_revert_to text,
   passkey_only boolean NOT NULL DEFAULT false,
+  email_search text,
+  new_email_search text,
+  email_revert_to_search text,
+  CONSTRAINT users_email_revert_to_search_hex CHECK ((email_revert_to_search ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT users_email_search_hex CHECK ((email_search ~ '^[0-9a-f]{64}$'::text)),
+  CONSTRAINT users_new_email_search_hex CHECK ((new_email_search ~ '^[0-9a-f]{64}$'::text)),
   CONSTRAINT users_pkey PRIMARY KEY (id),
   CONSTRAINT users_username_key UNIQUE (username)
 );
-CREATE UNIQUE INDEX users_email_lower ON users USING btree (lower(email));
+CREATE UNIQUE INDEX users_email_search ON users USING btree (email_search);
+CREATE INDEX users_new_email_search ON users USING btree (new_email_search) WHERE (new_email_search IS NOT NULL);
 CREATE UNIQUE INDEX users_username_lower ON users USING btree (lower(username));
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users FORCE ROW LEVEL SECURITY;
@@ -1655,20 +1794,19 @@ CREATE OR REPLACE FUNCTION account_proof_record(account integer)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  t regclass := to_regclass('pg_temp.account_proof');
+  t regclass := to_regclass('pg_temp.account_proof_tx');
 BEGIN
   IF t IS NULL THEN
-    CREATE TEMPORARY TABLE account_proof (account integer NOT NULL) ON COMMIT DELETE ROWS;
+    CREATE TEMPORARY TABLE account_proof_tx (xact xid8 NOT NULL, account integer);
+    INSERT INTO pg_temp.account_proof_tx (xact) VALUES (pg_current_xact_id());
   ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
-    RAISE EXCEPTION 'pg_temp.account_proof does not belong to %', current_user USING ERRCODE = '42501';
+    RAISE EXCEPTION 'pg_temp.account_proof_tx does not belong to %', current_user USING ERRCODE = '42501';
   END IF;
-  DELETE FROM pg_temp.account_proof;
-  IF to_regclass('pg_temp.share_proof') IS NOT NULL THEN
+  -- A transaction holds one proof or the other: each writer clears the other.
+  IF to_regclass('pg_temp.share_proof_tx') IS NOT NULL THEN
     PERFORM share_proof_record(NULL, NULL, NULL);
   END IF;
-  IF account IS NOT NULL THEN
-    INSERT INTO pg_temp.account_proof (account) VALUES (account);
-  END IF;
+  UPDATE pg_temp.account_proof_tx p SET xact = pg_current_xact_id(), account = account_proof_record.account;
 END $function$;
 
 CREATE OR REPLACE FUNCTION account_sessions(uid integer)
@@ -1932,6 +2070,121 @@ BEGIN
   RETURN NULL;
 END $function$;
 
+CREATE OR REPLACE FUNCTION catalog_swap_check(p_table text)
+ RETURNS regclass
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass;
+BEGIN
+  IF p_table IS NULL OR p_table NOT IN ('rb_colors', 'rb_part_categories', 'rb_parts', 'rb_inventories', 'rb_themes',
+                                       'rb_inventory_minifigs', 'rb_inventory_parts') THEN
+    RAISE EXCEPTION 'catalog swap: % is not a swappable catalog table', p_table;
+  END IF;
+  target := format('%I', p_table)::regclass;
+  -- A foreign key or a view would keep pointing at the old table once it is renamed away and dropped.
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE confrelid = target AND contype = 'f') THEN
+    RAISE EXCEPTION 'catalog swap: % is referenced by a foreign key', p_table;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid
+              WHERE d.classid = 'pg_rewrite'::regclass AND d.refobjid = target AND w.ev_class <> target) THEN
+    RAISE EXCEPTION 'catalog swap: a view depends on %', p_table;
+  END IF;
+  RETURN target;
+END $function$;
+
+CREATE OR REPLACE FUNCTION catalog_swap_finish(p_table text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass := catalog_swap_check(p_table);
+  shadow regclass := format('%I', p_table || '_import')::regclass;
+  owner_name name := (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = target);
+  r record;
+  renames text[] := '{}';
+  stmt text;
+BEGIN
+  IF session_user <> owner_name THEN
+    EXECUTE format('REVOKE ALL ON %s FROM %I', shadow, session_user);
+  END IF;
+  FOR r IN SELECT g.grantee, g.privilege_type FROM pg_class c, aclexplode(c.relacl) g
+            WHERE c.oid = target AND g.grantee <> c.relowner LOOP
+    EXECUTE format('GRANT %s ON %s TO %s', r.privilege_type, shadow,
+                   CASE WHEN r.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(r.grantee)) END);
+  END LOOP;
+
+  IF (SELECT relrowsecurity FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', shadow);
+  END IF;
+  IF (SELECT relforcerowsecurity FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', shadow);
+  END IF;
+  FOR r IN SELECT * FROM pg_policies WHERE schemaname = 'public' AND tablename = p_table LOOP
+    EXECUTE format('CREATE POLICY %I ON %s AS %s FOR %s TO %s%s%s', r.policyname, shadow, r.permissive, r.cmd,
+                   (SELECT string_agg(CASE WHEN x = 'public' THEN 'PUBLIC' ELSE quote_ident(x) END, ', ')
+                      FROM unnest(r.roles) x),
+                   COALESCE(' USING (' || r.qual || ')', ''), COALESCE(' WITH CHECK (' || r.with_check || ')', ''));
+  END LOOP;
+
+  FOR r IN SELECT d.objid::regclass AS seq, a.attname FROM pg_depend d
+             JOIN pg_class q ON q.oid = d.objid AND q.relkind = 'S'
+             JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+            WHERE d.classid = 'pg_class'::regclass AND d.refobjid = target AND d.deptype = 'a' LOOP
+    EXECUTE format('ALTER SEQUENCE %s OWNED BY %s.%I', r.seq, shadow, r.attname);
+  END LOOP;
+
+  FOR r IN SELECT o.conname AS old_name, n.conname AS new_name FROM pg_constraint o
+             JOIN pg_constraint n ON n.conrelid = shadow AND n.contype = o.contype
+                                 AND pg_get_constraintdef(n.oid) = pg_get_constraintdef(o.oid)
+            WHERE o.conrelid = target AND o.conname <> n.conname LOOP
+    renames := renames || format('ALTER TABLE %I RENAME CONSTRAINT %I TO %I', p_table, r.new_name, r.old_name);
+  END LOOP;
+  FOR r IN SELECT oi.relname AS old_name, ni.relname AS new_name FROM pg_index o
+             JOIN pg_class oi ON oi.oid = o.indexrelid
+             JOIN pg_index n ON n.indrelid = shadow
+             JOIN pg_class ni ON ni.oid = n.indexrelid
+            WHERE o.indrelid = target
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = o.indexrelid)
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid = n.indexrelid)
+              AND regexp_replace(pg_get_indexdef(o.indexrelid), '^CREATE (UNIQUE )?INDEX \S+ ON \S+ ', '\1')
+                = regexp_replace(pg_get_indexdef(n.indexrelid), '^CREATE (UNIQUE )?INDEX \S+ ON \S+ ', '\1') LOOP
+    renames := renames || format('ALTER INDEX %I RENAME TO %I', r.new_name, r.old_name);
+  END LOOP;
+
+  EXECUTE format('DROP TABLE %s', target);
+  EXECUTE format('ALTER TABLE %s RENAME TO %I', shadow, p_table);
+  FOREACH stmt IN ARRAY renames LOOP
+    EXECUTE stmt;
+  END LOOP;
+END $function$;
+
+CREATE OR REPLACE FUNCTION catalog_swap_prepare(p_table text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  target regclass := catalog_swap_check(p_table);
+  shadow text := p_table || '_import';
+  tg record;
+BEGIN
+  EXECUTE format('DROP TABLE IF EXISTS %I', shadow);
+  EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)', shadow, p_table);
+  FOR tg IN SELECT pg_get_triggerdef(t.oid) AS def FROM pg_trigger t WHERE t.tgrelid = target AND NOT t.tgisinternal LOOP
+    EXECUTE replace(tg.def, format(' ON %s ', p_table), format(' ON %s ', shadow));
+  END LOOP;
+  IF session_user <> (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = target) THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO %I', shadow, session_user);
+  END IF;
+  RETURN shadow;
+END $function$;
+
 CREATE OR REPLACE FUNCTION confirm_known_device(session_hash text, device_secret text)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -2126,37 +2379,233 @@ BEGIN
   RETURN NEW;
 END $function$;
 
-CREATE OR REPLACE FUNCTION minifig_entry_version_from_acquisition()
+CREATE OR REPLACE FUNCTION list_changes_account()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
+DECLARE
+  users integer[];
+  keys text[];
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    UPDATE minifigs SET version = nextval('entry_version_seq')
-     WHERE user_id = OLD.user_id AND fig_number = OLD.fig_number AND source = 'manual';
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP))
+     INTO users, keys;
+  PERFORM list_changes_note(TG_ARGV[0], users, keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_catalog()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  keys text[];
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    keys := ARRAY['*'];
+  ELSE
+    EXECUTE format('SELECT array_agg((%s)::text) FROM (%s) r', TG_ARGV[1], list_changes_rows(TG_OP)) INTO keys;
   END IF;
-  IF TG_OP <> 'DELETE' THEN
-    UPDATE minifigs SET version = nextval('entry_version_seq')
-     WHERE user_id = NEW.user_id AND fig_number = NEW.fig_number AND source = 'manual';
+  PERFORM list_changes_note_global(TG_ARGV[0], keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_currency()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  users integer[];
+BEGIN
+  EXECUTE format('SELECT array_agg(r.user_id) FROM (%s) r WHERE r.key = ''currency''', list_changes_rows(TG_OP))
+     INTO users;
+  IF users IS NOT NULL THEN
+    PERFORM list_changes_note('sets', users, array_fill('*'::text, ARRAY[cardinality(users)]));
   END IF;
   RETURN NULL;
 END $function$;
 
-CREATE OR REPLACE FUNCTION part_entry_version_from_acquisition()
+CREATE OR REPLACE FUNCTION list_changes_location()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  users integer[];
+  keys text[];
+BEGIN
+  SELECT array_agg(s.user_id), array_agg(s.set_number) INTO users, keys
+    FROM sets s JOIN neu n ON s.user_id = n.user_id AND s.storage_id = n.id
+    JOIN alt o ON o.id = n.id
+   WHERE o.name IS DISTINCT FROM n.name;
+  PERFORM list_changes_note('sets', users, keys);
+  SELECT array_agg(m.user_id), array_agg(LOWER(TRIM(m.fig_number))) INTO users, keys
+    FROM minifigs m JOIN neu n ON m.user_id = n.user_id AND m.storage_id = n.id
+    JOIN alt o ON o.id = n.id
+   WHERE o.name IS DISTINCT FROM n.name;
+  PERFORM list_changes_note('figs', users, keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_note(p_area text, p_users integer[], p_keys text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  xid bigint := pg_current_xact_id()::text::bigint;
+  many boolean;
+BEGIN
+  IF p_users IS NULL THEN RETURN; END IF;
+  many := (SELECT count(DISTINCT (c.u, c.k)) FROM unnest(p_users, p_keys) c(u, k)) > 1000;
+  -- Sorted, so two writers upserting overlapping keys lock them in the same order and cannot deadlock.
+  INSERT INTO list_changes (user_id, area, key, changed_xid)
+  SELECT DISTINCT c.u, p_area, CASE WHEN many THEN '*' ELSE c.k END, xid
+    FROM unnest(p_users, p_keys) c(u, k)
+   WHERE c.u IS NOT NULL AND c.k IS NOT NULL AND c.u IN (SELECT id FROM users)
+   ORDER BY 1, 3
+  ON CONFLICT (user_id, area, key) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_note_global(p_area text, p_keys text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  xid bigint := pg_current_xact_id()::text::bigint;
+BEGIN
+  IF p_keys IS NULL THEN RETURN; END IF;
+  IF (SELECT count(DISTINCT k) FROM unnest(p_keys) k) > 1000 THEN
+    p_keys := ARRAY['*'];
+  END IF;
+  INSERT INTO list_changes_global (area, key, changed_xid)
+  SELECT DISTINCT p_area, k, xid FROM unnest(p_keys) k WHERE k IS NOT NULL ORDER BY 2
+  ON CONFLICT (area, key) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+END $function$;
+
+CREATE OR REPLACE FUNCTION list_changes_rows(op text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT CASE op WHEN 'INSERT' THEN 'SELECT * FROM neu'
+                 WHEN 'DELETE' THEN 'SELECT * FROM alt'
+                 ELSE 'SELECT * FROM neu UNION ALL SELECT * FROM alt' END
+$function$;
+
+CREATE OR REPLACE FUNCTION list_changes_set_holding()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  users integer[];
+  keys text[];
+  fig_users integer[];
+  fig_keys text[];
+BEGIN
+  EXECUTE format('SELECT array_agg(r.user_id), array_agg(r.set_number) FROM (%s) r', list_changes_rows(TG_OP))
+     INTO users, keys;
+  PERFORM list_changes_note('sets', users, keys);
+  SELECT array_agg(m.user_id), array_agg(LOWER(TRIM(m.fig_number))) INTO fig_users, fig_keys
+    FROM minifigs m JOIN unnest(users, keys) c(u, k) ON m.user_id = c.u AND m.set_number = c.k
+   WHERE m.source = 'set';
+  PERFORM list_changes_note('figs', fig_users, fig_keys);
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION minifig_entry_version_del()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    UPDATE parts SET version = nextval('entry_version_seq')
-     WHERE user_id = OLD.user_id AND part_number = OLD.part_number AND color_id = OLD.color_id
-       AND source = 'manual';
-  END IF;
-  IF TG_OP <> 'DELETE' THEN
-    UPDATE parts SET version = nextval('entry_version_seq')
-     WHERE user_id = NEW.user_id AND part_number = NEW.part_number AND color_id = NEW.color_id
-       AND source = 'manual';
-  END IF;
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, fig_number FROM alt) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION minifig_entry_version_ins()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION minifig_entry_version_upd()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE minifigs m SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT user_id, fig_number FROM alt UNION SELECT user_id, fig_number FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_del()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, part_number, color_id FROM alt) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_ins()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_upd()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  UPDATE parts p SET version = nextval('entry_version_seq')
+    FROM (SELECT x.id FROM (SELECT user_id, part_number, color_id FROM alt
+                            UNION SELECT user_id, part_number, color_id FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2177,6 +2626,39 @@ AS $function$
       p_number)
   END
 $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_gone()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  INSERT INTO parts_summary_removed (user_id, part_key, color_id, changed_xid)
+  SELECT a.user_id, a.part_key, a.color_id, pg_current_xact_id()::text::bigint
+    FROM alt a WHERE a.user_id IN (SELECT id FROM users)
+  ON CONFLICT (user_id, part_key, color_id) DO UPDATE SET changed_xid = EXCLUDED.changed_xid;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_revived()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM parts_summary_removed r USING neu n
+   WHERE r.user_id = n.user_id AND r.part_key = n.part_key AND r.color_id = n.color_id;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION parts_summary_stamp()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  NEW.changed_xid := pg_current_xact_id()::text::bigint;
+  RETURN NEW;
+END $function$;
 
 CREATE OR REPLACE FUNCTION prove_account(secret text)
  RETURNS integer
@@ -2293,13 +2775,13 @@ CREATE OR REPLACE FUNCTION row_security_account()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  t regclass := to_regclass('pg_temp.account_proof');
+  t regclass := to_regclass('pg_temp.account_proof_tx');
   found integer;
 BEGIN
   IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
     RETURN NULL;
   END IF;
-  SELECT p.account INTO found FROM pg_temp.account_proof p;
+  SELECT p.account INTO found FROM pg_temp.account_proof_tx p WHERE p.xact = pg_current_xact_id_if_assigned();
   RETURN found;
 END $function$;
 
@@ -2321,13 +2803,13 @@ CREATE OR REPLACE FUNCTION row_security_share()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  t regclass := to_regclass('pg_temp.share_proof');
+  t regclass := to_regclass('pg_temp.share_proof_tx');
   found integer;
 BEGIN
   IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
     RETURN NULL;
   END IF;
-  SELECT p.share INTO found FROM pg_temp.share_proof p;
+  SELECT p.share INTO found FROM pg_temp.share_proof_tx p WHERE p.xact = pg_current_xact_id_if_assigned();
   RETURN found;
 END $function$;
 
@@ -2338,13 +2820,14 @@ CREATE OR REPLACE FUNCTION row_security_share_owner(wanted text[])
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  t regclass := to_regclass('pg_temp.share_proof');
+  t regclass := to_regclass('pg_temp.share_proof_tx');
   found integer;
 BEGIN
   IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
     RETURN NULL;
   END IF;
-  SELECT p.owner INTO found FROM pg_temp.share_proof p WHERE p.views && wanted;
+  SELECT p.owner INTO found FROM pg_temp.share_proof_tx p
+   WHERE p.xact = pg_current_xact_id_if_assigned() AND p.views && wanted;
   RETURN found;
 END $function$;
 
@@ -2536,18 +3019,17 @@ CREATE OR REPLACE FUNCTION share_proof_record(owner integer, share integer, view
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 DECLARE
-  t regclass := to_regclass('pg_temp.share_proof');
+  t regclass := to_regclass('pg_temp.share_proof_tx');
 BEGIN
   IF t IS NULL THEN
-    CREATE TEMPORARY TABLE share_proof (owner integer NOT NULL, share integer NOT NULL, views text[] NOT NULL)
-      ON COMMIT DELETE ROWS;
+    CREATE TEMPORARY TABLE share_proof_tx (xact xid8 NOT NULL, owner integer, share integer, views text[]);
+    INSERT INTO pg_temp.share_proof_tx (xact) VALUES (pg_current_xact_id());
   ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
-    RAISE EXCEPTION 'pg_temp.share_proof does not belong to %', current_user USING ERRCODE = '42501';
+    RAISE EXCEPTION 'pg_temp.share_proof_tx does not belong to %', current_user USING ERRCODE = '42501';
   END IF;
-  DELETE FROM pg_temp.share_proof;
-  IF owner IS NOT NULL THEN
-    INSERT INTO pg_temp.share_proof (owner, share, views) VALUES (owner, share, views);
-  END IF;
+  UPDATE pg_temp.share_proof_tx p
+     SET xact = pg_current_xact_id(), owner = share_proof_record.owner,
+         share = share_proof_record.share, views = share_proof_record.views;
 END $function$;
 
 CREATE OR REPLACE FUNCTION share_session_close(digest text)
@@ -2707,7 +3189,7 @@ CREATE OR REPLACE FUNCTION sys_account_active_admins()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT u.id FROM users u WHERE u.is_admin AND u.is_active AND u.email IS NOT NULL ORDER BY u.id $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text, p_searches text[])
  RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -2715,7 +3197,9 @@ CREATE OR REPLACE FUNCTION sys_account_active_by_address(p_email text)
 AS $function$
   SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_admin, u.is_active, u.email_verified,
          u.must_change_password, u.created_at, u.session_version, u.registration_pending, u.new_email
-    FROM users u WHERE lower(u.email) = lower(p_email) AND u.is_active AND u.email_verified
+    FROM users u
+   WHERE (u.email_search = ANY (p_searches) OR (u.email_search IS NULL AND lower(u.email) = lower(p_email)))
+     AND u.is_active AND u.email_verified
 $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_add(p_proof text, p_username text, p_hash text, p_admin boolean)
@@ -2741,18 +3225,23 @@ CREATE OR REPLACE FUNCTION sys_account_address_adopt(p_id integer, p_hash text)
 AS $function$
 DECLARE
   fresh text;
+  fresh_search text;
 BEGIN
-  SELECT u.new_email INTO fresh FROM users u WHERE u.id = p_id AND u.new_email_token = p_hash FOR UPDATE;
+  SELECT u.new_email, u.new_email_search INTO fresh, fresh_search
+    FROM users u WHERE u.id = p_id AND u.new_email_token = p_hash FOR UPDATE;
   IF NOT FOUND THEN
     RETURN false;
   END IF;
   IF EXISTS (SELECT 1 FROM users o
-              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+              WHERE o.id <> p_id
+                AND (o.email_search = fresh_search
+                     OR (fresh_search IS NULL AND (lower(o.username) = lower(fresh)
+                         OR (o.email_search IS NULL AND lower(o.email) = lower(fresh)))))) THEN
     RETURN false;
   END IF;
-  UPDATE users u SET email = u.new_email, email_verified = true, registration_pending = false,
-         new_email = NULL, new_email_token = NULL, new_email_until = NULL, reset_token = NULL,
-         reset_token_expires = NULL
+  UPDATE users u SET email = u.new_email, email_search = u.new_email_search, email_verified = true,
+         registration_pending = false, new_email = NULL, new_email_search = NULL, new_email_token = NULL,
+         new_email_until = NULL, reset_token = NULL, reset_token_expires = NULL
    WHERE u.id = p_id;
   RETURN true;
 END $function$;
@@ -2763,20 +3252,21 @@ CREATE OR REPLACE FUNCTION sys_account_address_discard(p_id integer)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL
     FROM users prior
    WHERE u.id = p_id AND prior.id = u.id AND prior.new_email IS NOT NULL AND NOT prior.registration_pending
   RETURNING prior.new_email
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_address_remember(p_id integer, p_email text, p_token_hash text, p_until timestamp with time zone, p_revert_hash text, p_revert_until timestamp with time zone)
+CREATE OR REPLACE FUNCTION sys_account_address_remember(p_id integer, p_email text, p_search text, p_token_hash text, p_until timestamp with time zone, p_revert_hash text, p_revert_until timestamp with time zone)
  RETURNS void
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = p_email, new_email_token = p_token_hash, new_email_until = p_until,
-         email_revert_token = p_revert_hash, email_revert_until = p_revert_until, email_revert_to = u.email
+  UPDATE users u SET new_email = p_email, new_email_search = p_search, new_email_token = p_token_hash,
+         new_email_until = p_until, email_revert_token = p_revert_hash, email_revert_until = p_revert_until,
+         email_revert_to = u.email, email_revert_to_search = u.email_search
    WHERE u.id = p_id
 $function$;
 
@@ -2786,11 +3276,19 @@ CREATE OR REPLACE FUNCTION sys_account_address_take_back(p_hash text)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL,
-         email = CASE WHEN u.email_revert_to IS NULL OR EXISTS (SELECT 1 FROM users o WHERE o.id <> u.id
-                        AND lower(o.email) = lower(u.email_revert_to)) THEN u.email ELSE u.email_revert_to END,
-         email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL
-   WHERE u.email_revert_token = p_hash AND u.email_revert_until > now()
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL,
+         email = CASE WHEN c.keep THEN u.email ELSE u.email_revert_to END,
+         email_search = CASE WHEN c.keep THEN u.email_search ELSE u.email_revert_to_search END,
+         email_revert_token = NULL, email_revert_until = NULL, email_revert_to = NULL, email_revert_to_search = NULL
+    FROM (SELECT x.id,
+                 x.email_revert_to IS NULL
+                 OR EXISTS (SELECT 1 FROM users o
+                             WHERE o.id <> x.id
+                               AND (o.email_search = x.email_revert_to_search
+                                    OR (x.email_revert_to_search IS NULL AND o.email_search IS NULL
+                                        AND lower(o.email) = lower(x.email_revert_to)))) AS keep
+            FROM users x WHERE x.email_revert_token = p_hash AND x.email_revert_until > now()) c
+   WHERE u.id = c.id
   RETURNING u.id
 $function$;
 
@@ -2800,11 +3298,11 @@ CREATE OR REPLACE FUNCTION sys_account_address_token_discard(p_id integer, p_has
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  UPDATE users u SET new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET new_email = NULL, new_email_search = NULL, new_email_token = NULL, new_email_until = NULL
    WHERE u.id = p_id AND u.new_email_token = p_hash
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_hash text, p_valid_hours integer, p_pause_min integer)
+CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_searches text[], p_hash text, p_valid_hours integer, p_pause_min integer)
  RETURNS TABLE(id integer, email text)
  LANGUAGE sql
  SECURITY DEFINER
@@ -2812,19 +3310,25 @@ CREATE OR REPLACE FUNCTION sys_account_address_token_renew(p_email text, p_hash 
 AS $function$
   UPDATE users u SET new_email_token = p_hash, new_email_until = now() + make_interval(hours => p_valid_hours)
     FROM (SELECT min(x.id) AS id FROM users x
-           WHERE x.registration_pending AND lower(x.new_email) = lower(p_email) HAVING count(*) = 1) e
+           WHERE x.registration_pending
+             AND (x.new_email_search = ANY (p_searches)
+                  OR (x.new_email_search IS NULL AND lower(x.new_email) = lower(p_email)))
+          HAVING count(*) = 1) e
    WHERE u.id = e.id AND u.is_active
      AND (u.new_email_until IS NULL
           OR u.new_email_until < now() + make_interval(hours => p_valid_hours, mins => -p_pause_min))
   RETURNING u.id, u.new_email
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_by_address(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_by_address(p_email text, p_searches text[])
  RETURNS TABLE(id integer, username text, is_admin boolean, email text)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ SELECT u.id, u.username, u.is_admin, u.email FROM users u WHERE lower(u.email) = lower(p_email) $function$;
+AS $function$
+  SELECT u.id, u.username, u.is_admin, u.email FROM users u
+   WHERE u.email_search = ANY (p_searches) OR (u.email_search IS NULL AND lower(u.email) = lower(p_email))
+$function$;
 
 CREATE OR REPLACE FUNCTION sys_account_by_address_token(p_hash text)
  RETURNS integer
@@ -2912,7 +3416,7 @@ CREATE OR REPLACE FUNCTION sys_account_exists(p_id integer)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT EXISTS (SELECT 1 FROM users u WHERE u.id = p_id) $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_for_login(p_name text)
+CREATE OR REPLACE FUNCTION sys_account_for_login(p_name text, p_searches text[])
  RETURNS TABLE(id integer, username text, email text, first_name text, last_name text, password_hash text, is_admin boolean, is_active boolean, email_verified boolean, must_change_password boolean, created_at timestamp with time zone, session_version integer, registration_pending boolean, new_email text, passkey_only boolean)
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -2921,7 +3425,9 @@ AS $function$
   SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.password_hash, u.is_admin, u.is_active,
          u.email_verified, u.must_change_password, u.created_at, u.session_version, u.registration_pending,
          u.new_email, u.passkey_only
-    FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+    FROM users u
+   WHERE lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+      OR (u.email_search IS NULL AND lower(u.email) = lower(p_name))
    ORDER BY u.id LIMIT 2
 $function$;
 
@@ -2941,13 +3447,7 @@ CREATE OR REPLACE FUNCTION sys_account_invalid_addresses()
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$
-  SELECT u.id, u.email FROM users u
-   WHERE COALESCE(u.email, '') <> ''
-     AND (length(u.email) > 254 OR u.email ~ '[[:cntrl:]]'
-          OR u.email !~ '^[^[:space:]@<>",;:()[\]\\]+@[^[:space:]@<>",;:()[\]\\]+\.[^[:space:]@<>",;:()[\]\\]+$')
-   ORDER BY u.id
-$function$;
+AS $function$ SELECT u.id, u.email FROM users u WHERE COALESCE(u.email, '') <> '' ORDER BY u.id $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_language_put(p_uid integer, p_value text)
  RETURNS void
@@ -2972,14 +3472,16 @@ BEGIN
                  FROM users u ORDER BY u.id;
 END $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_login_lookup(p_name text)
+CREATE OR REPLACE FUNCTION sys_account_login_lookup(p_name text, p_searches text[])
  RETURNS TABLE(identifier text, id integer)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT lower(p_name),
-         (SELECT u.id FROM users u WHERE lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)
+         (SELECT u.id FROM users u
+           WHERE lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+              OR (u.email_search IS NULL AND lower(u.email) = lower(p_name))
            ORDER BY u.id LIMIT 1)
 $function$;
 
@@ -2990,24 +3492,28 @@ CREATE OR REPLACE FUNCTION sys_account_name_for_address_token(p_hash text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ SELECT u.username FROM users u WHERE u.new_email_token = p_hash AND u.new_email_until > now() $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_name_taken(p_name text, p_except integer)
+CREATE OR REPLACE FUNCTION sys_account_name_taken(p_name text, p_except integer, p_searches text[])
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT EXISTS (SELECT 1 FROM users u
-                  WHERE (lower(u.username) = lower(p_name) OR lower(u.email) = lower(p_name)) AND u.id <> p_except)
+                  WHERE (lower(u.username) = lower(p_name) OR u.email_search = ANY (p_searches)
+                         OR (u.email_search IS NULL AND lower(u.email) = lower(p_name)))
+                    AND u.id <> p_except)
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_open_registrations(p_email text)
+CREATE OR REPLACE FUNCTION sys_account_open_registrations(p_email text, p_searches text[])
  RETURNS integer
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
   SELECT count(*)::integer FROM users u
-   WHERE u.registration_pending AND lower(u.new_email) = lower(p_email) AND u.new_email_until > now()
+   WHERE u.registration_pending AND u.new_email_until > now()
+     AND (u.new_email_search = ANY (p_searches)
+          OR (u.new_email_search IS NULL AND lower(u.new_email) = lower(p_email)))
 $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_passkey_only(p_id integer)
@@ -3082,15 +3588,16 @@ AS $function$
     FROM users u WHERE u.id = p_id
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_account_register(p_username text, p_email text, p_token_hash text, p_until timestamp with time zone, p_first_name text, p_last_name text, p_hash text)
+CREATE OR REPLACE FUNCTION sys_account_register(p_id integer, p_username text, p_email text, p_search text, p_token_hash text, p_until timestamp with time zone, p_first_name text, p_last_name text, p_hash text)
  RETURNS integer
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-  INSERT INTO users (username, new_email, new_email_token, new_email_until, first_name, last_name,
-                            password_hash, is_admin, is_active, email_verified, registration_pending)
-  VALUES (p_username, p_email, p_token_hash, p_until, p_first_name, p_last_name, p_hash, false, true, false, true)
+  INSERT INTO users (id, username, new_email, new_email_search, new_email_token, new_email_until, first_name,
+                            last_name, password_hash, is_admin, is_active, email_verified, registration_pending)
+  VALUES (p_id, p_username, p_email, p_search, p_token_hash, p_until, p_first_name, p_last_name, p_hash, false, true,
+          false, true)
   RETURNING id
 $function$;
 
@@ -3102,18 +3609,24 @@ CREATE OR REPLACE FUNCTION sys_account_registration_release(p_id integer)
 AS $function$
 DECLARE
   fresh text;
+  fresh_search text;
 BEGIN
-  SELECT u.new_email INTO fresh FROM users u
+  SELECT u.new_email, u.new_email_search INTO fresh, fresh_search FROM users u
    WHERE u.id = p_id AND u.registration_pending AND NOT u.email_verified FOR UPDATE;
   IF NOT FOUND THEN
     RETURN 'not_pending';
   END IF;
   IF fresh IS NOT NULL AND EXISTS (SELECT 1 FROM users o
-              WHERE o.id <> p_id AND (lower(o.username) = lower(fresh) OR lower(o.email) = lower(fresh))) THEN
+              WHERE o.id <> p_id
+                AND (o.email_search = fresh_search
+                     OR (fresh_search IS NULL AND (lower(o.username) = lower(fresh)
+                         OR (o.email_search IS NULL AND lower(o.email) = lower(fresh)))))) THEN
     RETURN 'taken';
   END IF;
-  UPDATE users u SET email = COALESCE(u.new_email, u.email), email_verified = true,
-         registration_pending = false, new_email = NULL, new_email_token = NULL, new_email_until = NULL
+  UPDATE users u SET email = COALESCE(u.new_email, u.email),
+         email_search = CASE WHEN u.new_email IS NULL THEN u.email_search ELSE u.new_email_search END,
+         email_verified = true, registration_pending = false, new_email = NULL, new_email_search = NULL,
+         new_email_token = NULL, new_email_until = NULL
    WHERE u.id = p_id;
   RETURN 'ok';
 END $function$;
@@ -3124,6 +3637,13 @@ CREATE OR REPLACE FUNCTION sys_account_rename(p_id integer, p_name text)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ UPDATE users u SET username = p_name WHERE u.id = p_id $function$;
+
+CREATE OR REPLACE FUNCTION sys_account_reserve_id()
+ RETURNS integer
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ SELECT nextval('users_id_seq'::regclass)::integer $function$;
 
 CREATE OR REPLACE FUNCTION sys_account_reset_password(p_token_hash text, p_hash text)
  RETURNS integer
@@ -3394,13 +3914,6 @@ AS $function$
   RETURNING i.main_user_id
 $function$;
 
-CREATE OR REPLACE FUNCTION sys_household_invite_release(p_hash text)
- RETURNS void
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ UPDATE account_link_invites i SET used_at = NULL, used_by = NULL WHERE i.token_hash = p_hash $function$;
-
 CREATE OR REPLACE FUNCTION sys_household_inviter(p_hash text)
  RETURNS integer
  LANGUAGE sql
@@ -3426,20 +3939,27 @@ CREATE OR REPLACE FUNCTION sys_household_is_sub(p_uid integer)
 AS $function$ SELECT EXISTS (SELECT 1 FROM account_links l WHERE l.sub_user_id = p_uid) $function$;
 
 CREATE OR REPLACE FUNCTION sys_household_link(p_hash text, p_main integer, p_sub integer)
- RETURNS boolean
+ RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 BEGIN
+  PERFORM pg_advisory_xact_lock(62, 0);
   IF NOT EXISTS (SELECT 1 FROM account_link_invites i
                   WHERE i.token_hash = p_hash AND i.main_user_id = p_main AND i.used_by = p_sub
                     AND i.used_at > now() - interval '1 hour') THEN
-    RETURN false;
+    RETURN 'no_invite';
   END IF;
-  INSERT INTO account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub) ON CONFLICT DO NOTHING;
+  IF EXISTS (SELECT 1 FROM account_links l WHERE l.main_user_id = p_main AND l.sub_user_id = p_sub) THEN
+    RETURN 'already_linked';
+  END IF;
+  IF EXISTS (SELECT 1 FROM account_links l WHERE l.main_user_id = p_sub AND l.sub_user_id = p_main) THEN
+    RETURN 'cycle';
+  END IF;
+  INSERT INTO account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub);
   DELETE FROM household_former_links f WHERE f.main_user_id = p_main AND f.sub_user_id = p_sub;
-  RETURN true;
+  RETURN 'linked';
 END $function$;
 
 CREATE OR REPLACE FUNCTION sys_household_parent_names(p_uid integer)

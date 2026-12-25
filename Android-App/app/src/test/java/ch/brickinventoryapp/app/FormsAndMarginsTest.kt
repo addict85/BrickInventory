@@ -35,7 +35,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -64,17 +63,17 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.ScanLookup
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.management.ui.ManagementUiState
 import ch.brickinventoryapp.management.ui.screens.CacheEvents
 import ch.brickinventoryapp.management.ui.screens.MonitoringScreen
@@ -99,6 +98,7 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uiinventory.ui.EntryFields
@@ -124,6 +124,9 @@ import android.graphics.Color as Color
 /**
  * Forms, margins and bars, checked as behavior — phone 411 dp, de-CH: field labels,
  * help lines, distances to the window edge, tablet side by side.
+ *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   A  listAndDetail() never true → red “on the tablet gallery and set detail stand side by side …”
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   purchase-prices-column-headers        column header „Zustand“ again above the rows → red “the purchase prices carry field labels …”

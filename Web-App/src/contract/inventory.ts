@@ -5,18 +5,17 @@ import {
   time,
   Success,
   whole,
-  legacyConfirmation,
   stepUpProof,
   WITHOUT_BODY,
   IDENTIFIER,
   TEXT,
   CONDITION,
   query,
-  Q,
+  queryField,
   CALLERS,
 } from './base';
 import { DEGRADED, AcquisitionReply } from './shared';
-import { ENGLISH_TRASH_KINDS_FROM } from './version';
+import { ENGLISH_TRASH_KINDS_FROM, TRASH_DELETE_STEP_UP_FROM } from './version';
 /** One account or several, separated by commas (storage locations via the household). */
 const STORAGE_ACCOUNTS = z.string().regex(/^[0-9,]{0,200}$/);
 
@@ -130,6 +129,13 @@ export const Restored = z.looseObject({
   user_id: whole,
 });
 export const TrashEmptied = z.looseObject({ success: z.literal(true), removed: whole });
+/** What «Rückgängig» of a CSV import took back: rows removed, quantities reduced, overwritten alerts restored. */
+export const CsvImportUndone = z.looseObject({
+  success: z.literal(true),
+  removed: whole,
+  reduced: whole,
+  restored: whole,
+});
 /** What "empty inventory" put into the trash, with the identifiers for restoring. */
 export const HoldingCleared = z.looseObject({
   success: z.literal(true),
@@ -196,19 +202,19 @@ export const routes = {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/acquisitions': {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/minifigs/:figNumber/acquisitions': {
     access: 'login',
     small: true,
     response: AcquisitionsResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/storage/locations': {
     access: 'login',
@@ -216,14 +222,17 @@ export const routes = {
     response: StorageStockResponse,
     query: query({
       owner: STORAGE_ACCOUNTS,
-      accounts: Q.accounts.meta({ deprecated: true, description: 'not evaluated: the list follows the permission' }),
+      accounts: queryField.accounts.meta({
+        deprecated: true,
+        description: 'not evaluated: the list follows the permission',
+      }),
     }),
   },
   'GET /api/v2/storage': {
     access: 'login',
     small: true,
     response: StoragesResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'PUT /api/v2/minifigs/:figNumber/storage': {
     access: 'login',
@@ -301,7 +310,20 @@ export const routes = {
     legacy: { entry: 'trash-kinds-old-app', appBelow: ENGLISH_TRASH_KINDS_FROM },
   },
   'POST /api/v2/trash/:id/restore': { access: 'login', input: WITHOUT_BODY, response: Restored },
-  'DELETE /api/v2/trash/:id': { access: 'login', response: Success, ...legacyConfirmation() },
+  'DELETE /api/v2/trash/:id': {
+    access: 'login',
+    response: Success,
+    ...stepUpProof(),
+    // compat: trash-delete-without-step-up
+    legacy: { entry: 'trash-delete-without-step-up', appBelow: TRASH_DELETE_STEP_UP_FROM },
+  },
   'DELETE /api/v2/trash': { access: 'login', response: TrashEmptied, ...stepUpProof() },
   'DELETE /api/v2/inventory': { access: 'login', response: HoldingCleared, ...stepUpProof() },
+  // `import_id` comes with the response of the import (parts, minifigures, wishlist, price alerts).
+  'POST /api/v2/imports/undo': {
+    access: 'login',
+    clients: CALLERS.webFeature,
+    input: z.strictObject({ import_id: z.string().regex(/^\d{1,20}$/) }),
+    response: CsvImportUndone,
+  },
 } satisfies Record<string, Route>;

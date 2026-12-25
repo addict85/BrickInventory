@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/collection/csv-import-budget-db.test.js
+Breaks: catalog_swap_finish() (0262) empties the copy before the swap, the table ends empty
+Red: the catalog import of inventory_parts stays within its time and memory budget
+
+diff --git a/Web-App/db/migrations/0262-catalog-table-swap.sql b/Web-App/db/migrations/0262-catalog-table-swap.sql
+index b243e32e..0022d61b 100644
+--- a/Web-App/db/migrations/0262-catalog-table-swap.sql
++++ b/Web-App/db/migrations/0262-catalog-table-swap.sql
+@@ -106,6 +106,7 @@ BEGIN
+     renames := renames || format('ALTER INDEX public.%I RENAME TO %I', r.new_name, r.old_name);
+   END LOOP;
+ 
++  EXECUTE format('TRUNCATE %s', shadow);
+   EXECUTE format('DROP TABLE %s', target);
+   EXECUTE format('ALTER TABLE %s RENAME TO %I', shadow, p_table);
+   FOREACH stmt IN ARRAY renames LOOP

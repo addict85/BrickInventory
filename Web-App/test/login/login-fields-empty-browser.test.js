@@ -26,13 +26,14 @@ test('login fields after the session expired and after logout', { timeout: 180_0
     t.skip(app.reason);
     return;
   }
-  const mask = `getComputedStyle(document.getElementById('login-screen')).display !== 'none'`;
+  // Signed in, the login screen leaves the page (parkLoginScreen); it is shown once it is back and visible.
+  const mask = `(e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('login-screen'))`;
 
   await t.test('session expired: name stays, password gone, exactly one message', async () => {
-    assert.notEqual(
-      await app.b.evaluate(`document.getElementById('lp').value`),
-      '',
-      'Precondition: password in the field',
+    assert.equal(
+      await app.b.evaluate(`document.getElementById('lp')`),
+      null,
+      'Precondition: signed in, the form with the password left the page',
     );
     // A request still running from the start writes its session back via upsert (connect-pg-simple set()),
     // so the deleted row would come back and no 401 would ever arrive.
@@ -58,12 +59,12 @@ test('login fields after the session expired and after logout', { timeout: 180_0
       document.getElementById('btn-login').click(); true`);
     await app.until(`getComputedStyle(document.getElementById('app')).display !== 'none'`, 'signed in again', 300);
     assert.equal(
-      await app.b.evaluate(`document.getElementById('login-hint').hidden`),
+      await app.b.evaluate(`document.getElementById('login-hint')?.hidden ?? true`),
       true,
       'Hint disappears with the sign-in',
     );
-    await app.b.evaluate(`document.getElementById('lp').value = 'app-Passwort-1'; document.getElementById('lc').value = '123456';
-      window.__alt = true; document.getElementById('btn-logout').click(); true`);
+    // Logging out reloads the page: name, password and code start empty.
+    await app.b.evaluate(`window.__alt = true; document.getElementById('btn-logout').click(); true`);
     await app.until(`!window.__alt && ${mask}`, 'Anmeldemaske');
     const f = await app.b.evaluate(fields);
     assert.equal(f.lp, '', 'the password is still in the field');

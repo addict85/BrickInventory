@@ -51,7 +51,7 @@ import ch.brickinventoryapp.uistate.errorMessage
 internal fun TrashRoute(vm: TrashViewModel, snackbarHostState: SnackbarHostState, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     TrashPage(state, vm::restore, snackbarHostState, onBack, onDelete = vm::deleteFinally, onEmpty = vm::empty)
-    // Emptying is the one irreversible bulk step: once the server asks, it takes a fresh proof.
+    // Deleting for good and emptying are irreversible: once the server asks, they take a fresh proof.
     StepUpRoute(vm.stepUp.collectAsStateWithLifecycle().value, vm)
 }
 

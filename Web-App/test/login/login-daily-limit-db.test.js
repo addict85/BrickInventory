@@ -6,8 +6,8 @@
  * in, without a factor via „Passwort vergessen“ (that clears the counters); he gets a mail.
  *
  * Above the limit the refusal is a missing or wrong code's (401), not a 429 of its own: that told an
- * account from an unknown name and linked its username to its address (security review 4, W1/W2;
- * login-limits-reveal-nothing-db.test.js).
+ * account from an unknown name and linked its username to its address
+ * (login-limits-reveal-nothing-db.test.js).
  *
  * Counter-checks (measured 14.11.2026, each on its own):
  *   A  in checkCredentials() the query dailyLimitReached() switched off → red: “above the

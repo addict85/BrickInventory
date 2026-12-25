@@ -3,7 +3,6 @@ package ch.brickinventoryapp.app
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -12,6 +11,7 @@ import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
 import org.junit.Assert.assertEquals

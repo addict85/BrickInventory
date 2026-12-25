@@ -65,6 +65,7 @@ public data class CsvImportResult(
     @SerialName("skipped") val skipped: Int = 0,
     @SerialName("skipped_hint") val skippedHint: String = "",
     @SerialName("currency_note") val currencyNote: String? = null,
+    @SerialName("import_id") val importId: String = "",
     @SerialName("started") val started: Boolean = false,
     @SerialName("existing") val existing: Int = 0,
     @SerialName("existing_numbers") val existingNumbers: List<String> = emptyList(),
@@ -237,6 +238,8 @@ public data class MinifigsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int = 0,
     @SerialName("figs") val figs: List<Minifig>,
+    @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("source") val source: String = "",
     @SerialName("error") val error: String = "",
 )
@@ -340,6 +343,7 @@ public data class Part(
     @SerialName("condition") val condition: String? = null,
     @SerialName("storage") val storage: String? = null,
     @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("category_label") val categoryLabel: String? = null,
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("in_sets") val inSets: String? = null,
     @SerialName("bl_color_id") val blColorId: Int? = null,
@@ -400,6 +404,7 @@ public data class PartsResponse(
     @SerialName("parts") val parts: List<Part>,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
     @SerialName("next_cursor") val nextCursor: String? = null,
+    @SerialName("changes_cursor") val changesCursor: String? = null,
     @SerialName("error") val error: String = "",
 )
 

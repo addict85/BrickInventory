@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/TabFrameTest.kt
+Breaks: TabFrame lays out the bottom bar in the sidebar mode too
+Red: a wide window puts the destinations in a side rail
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
+index 513ea747..88761a12 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/TabFrame.kt
+@@ -136,7 +136,7 @@ public fun TabFrame(
+ ) {
+     val type = when {
+         targets == null -> NavigationSuiteType.None
+-        mode == NavigationMode.SIDEBAR -> NavigationSuiteType.NavigationRail
++        mode == NavigationMode.SIDEBAR -> NavigationSuiteType.NavigationBar
+         else -> NavigationSuiteType.NavigationBar
+     }
+     NavigationSuiteScaffoldLayout(

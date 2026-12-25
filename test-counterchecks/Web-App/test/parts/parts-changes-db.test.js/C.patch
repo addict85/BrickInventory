@@ -1,0 +1,18 @@
+Counter-check C of Web-App/test/parts/parts-changes-db.test.js
+Breaks: parts_summary_revived (0258) without its DELETE
+Red: a group that comes back is no longer removed
+
+diff --git a/Web-App/db/migrations/0258-parts-summary-changes.sql b/Web-App/db/migrations/0258-parts-summary-changes.sql
+index f3d35d6d..74024393 100644
+--- a/Web-App/db/migrations/0258-parts-summary-changes.sql
++++ b/Web-App/db/migrations/0258-parts-summary-changes.sql
+@@ -34,8 +34,7 @@ CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary
+ -- fires inside the SECURITY DEFINER functions, whose search_path lacks public: hence its own.
+ CREATE FUNCTION parts_summary_revived() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+ BEGIN
+-  DELETE FROM parts_summary_removed r USING neu n
+-   WHERE r.user_id = n.user_id AND r.part_key = n.part_key AND r.color_id = n.color_id;
++  PERFORM 1;
+   RETURN NULL;
+ END $$;
+ CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary

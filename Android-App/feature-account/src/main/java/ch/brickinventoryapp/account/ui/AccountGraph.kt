@@ -24,11 +24,11 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SharesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.auth.StepGuard
-import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
+import ch.brickinventoryapp.uishell.navigation.AreaEnvironment
 
 /**
  * What the settings need from the app: design and certificate live with the

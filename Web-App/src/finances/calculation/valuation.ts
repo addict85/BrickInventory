@@ -86,12 +86,7 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
       setPriceFromStock(set.set_number, c, l.ttl, l.now, l.pre, (_row, stale) => stale && due.add(c)),
     ]),
   );
-  const priceMap = new Map<string, number>();
-  for (const [cond, p] of prices) {
-    const market = marketPriceFrom(p);
-    if (market !== null) priceMap.set(`${set.set_number}|${cond}`, market);
-    if (p.pending || due.has(cond)) l.missing.push({ kind: 'set', number: set.set_number, condition: cond });
-  }
+  const priceMap = marketPrices(set.set_number, prices, due, l);
   const valued = valueSet(set.set_number, acqs, priceMap, fallbackCond, set.quantity || 1);
   const rows = valueAcquisitionRows(set.set_number, acqs, priceMap);
   // Without an acquisition no purchase price, not 0: a 0 would look like a gift.
@@ -103,7 +98,6 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
       .map(bc => (prices.get(bc.condition as ConditionState)?.[key] ?? 0) * bc.quantity)
       .reduce((a, b) => a + b, 0) / qty;
   const onePrice = needed.map(c => prices.get(c)).find(p => p && !p.pending);
-  const pending = needed.some(c => prices.get(c)?.pending === true);
   const unitAvg = valued.unit_price ?? 0;
   const conditions = valued.by_condition.map(bc => bc.condition);
   return {
@@ -134,13 +128,40 @@ function assessSet(set: ValuedSet, acqs: SetEntry[], l: ValuationState) {
     acquisitions: rows,
     from_cache: true,
     is_fallback: onePrice?.is_fallback === true,
+    ...priceState(needed, prices, valued.unit_price == null, l.withoutAccess),
+  };
+}
+
+/** Market prices by `set|condition`; a pending or stale price goes on the list to fetch. */
+function marketPrices(
+  setNumber: string,
+  prices: Map<ConditionState, PriceData>,
+  due: Set<ConditionState>,
+  l: ValuationState,
+): Map<string, number> {
+  const priceMap = new Map<string, number>();
+  for (const [cond, p] of prices) {
+    const market = marketPriceFrom(p);
+    if (market !== null) priceMap.set(`${setNumber}|${cond}`, market);
+    if (p.pending || due.has(cond)) l.missing.push({ kind: 'set', number: setNumber, condition: cond });
+  }
+  return priceMap;
+}
+
+function priceState(
+  needed: ConditionState[],
+  prices: Map<ConditionState, PriceData>,
+  unpriced: boolean,
+  withoutAccess: ValuationState['withoutAccess'],
+) {
+  const onePrice = needed.map(c => prices.get(c)).find(p => p && !p.pending);
+  const pending = needed.some(c => prices.get(c)?.pending === true);
+  return {
     // A pending price is not a price yet; a check mark would mean "loaded".
-    no_price: (!!onePrice || pending) && valued.unit_price == null,
+    no_price: (!!onePrice || pending) && unpriced,
     bl_unknown: needed.some(c => prices.get(c)?.bl_unknown === true),
     price_pending: pending,
-    ...(pending && l.withoutAccess && valued.unit_price == null
-      ? { error: l.withoutAccess, error_code: 'no_bricklink_access' }
-      : {}),
+    ...(pending && withoutAccess && unpriced ? { error: withoutAccess, error_code: 'no_bricklink_access' } : {}),
   };
 }
 

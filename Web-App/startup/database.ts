@@ -1,4 +1,4 @@
-import type { Db } from '../db/database';
+import type { Database } from '../db/database';
 import { SchemaNewerThanCode } from '../db/migrate';
 import { oldKey, dataKey, existingDataKey, keyFile, DataKeyInDataFolder } from '../src/infra/secret';
 import { config } from '../src/infra/config';
@@ -6,7 +6,7 @@ import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
 /** The schema, then the values its triggers read: the settings area owns them, db/ knows no areas. */
-export async function schemaReady(db: Db, d: Pick<Services, 'settings' | 'registration'>): Promise<void> {
+export async function schemaReady(db: Database, d: Pick<Services, 'settings' | 'registration'>): Promise<void> {
   try {
     await db.initSchemaOnce();
   } catch (e) {
@@ -23,7 +23,7 @@ export class StartRefused extends Error {
 }
 
 /** A superuser reaches COPY … PROGRAM and every database: banned in production unless DB_ALLOW_SUPERUSER=1. */
-export async function warnAtSuperuser(db: Db): Promise<boolean> {
+export async function warnAtSuperuser(db: Database): Promise<boolean> {
   if (!config().operation || !(await db.asSuperuserConnected())) return false;
   if (!config().dbAllowSuperuser)
     throw new StartRefused(
@@ -37,7 +37,7 @@ export async function warnAtSuperuser(db: Db): Promise<boolean> {
 }
 
 /** A BYPASSRLS role sees every account's rows, so row security would protect nothing; own escape hatch. */
-export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
+export async function warnAtRowSecurityBypass(db: Database): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
   if (!config().dbAllowRowSecurityBypass)
     throw new StartRefused(
@@ -54,7 +54,7 @@ export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
 /** A web process whose role may name accounts without their secret (migration 0150) would hand that
  * to any code running in it. Escape hatch: DB_ALLOW_WEB_ACCOUNT_ASSERT. */
 export async function checkAccountProof(
-  db: Db,
+  db: Database,
   o: { jobs: boolean; operation: boolean; allowed: boolean },
 ): Promise<void> {
   if (await db.settingOpensAccount())
@@ -79,7 +79,7 @@ export async function checkAccountProof(
  * which reaches rows by named policies only. A system role with BYPASSRLS would hand every row to code running
  * there. Escape hatch: DB_ALLOW_JOBS_SYSTEM_BYPASS; a superuser passes with DB_ALLOW_SUPERUSER. */
 export async function checkJobsSystemRole(
-  db: Db,
+  db: Database,
   o: { jobs: boolean; operation: boolean; allowed: boolean; superuserAllowed: boolean },
 ): Promise<void> {
   if (!o.jobs || !o.operation) return;
@@ -96,7 +96,7 @@ export async function checkJobsSystemRole(
  * process dump them; postgres/app-role.sh takes them away. A superuser keeps every right whatever the
  * script does, so DB_ALLOW_SUPERUSER is its only way through; for any other role the flag changes nothing. */
 export async function checkWebSignInTables(
-  db: Db,
+  db: Database,
   o: { jobs: boolean; operation: boolean; superuserAllowed?: boolean },
 ): Promise<void> {
   if (o.jobs || !o.operation) return;
@@ -127,10 +127,22 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
   return { rekeyed: n, prints: previous };
 }
 
+/** Every start of the jobs service, not once behind a marker: a restored older backup brings plaintext
+ * addresses and names back, and the check finds nothing to do in a sealed database. */
+export async function sealPersonalData(d: Pick<Services, 'account' | 'shares'>): Promise<number> {
+  const n = (await d.account.sealPersonalData()) + (await d.shares.sealPersonalData());
+  if (n) log.info(`[personal data] ${n} rows with addresses or names sealed`);
+  return n;
+}
+
 /** With the previous key (DATA_KEY_ALT_FILE) every start re-encrypts; a row is replaced only if unchanged. */
 export async function keySwitch(d: Services): Promise<number | null> {
   if (!oldKey()) return null;
-  const n = (await d.factors.encryptLegacySecrets({ all: true })) + (await d.vouchers.reencrypt({ all: true }));
+  const n =
+    (await d.factors.encryptLegacySecrets({ all: true })) +
+    (await d.vouchers.reencrypt({ all: true })) +
+    (await d.account.sealPersonalData({ all: true })) +
+    (await d.shares.sealPersonalData({ all: true }));
   // Responses and fingerprints expire anyway and depend on the key; recomputing is not worth it.
   await d.idempotency.forgetAll();
   log.info(
@@ -163,7 +175,7 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
       if (inUse && !config().dataKeyCreate)
         throw new StartRefused(
           `❌ [secret] No data key at ${keyFile()}, but this database already holds values encrypted with one ` +
-            '(second factor, vouchers, idempotency, mail password) — start refused instead of creating a new key ' +
+            '(second factor, vouchers, idempotency, mail password, addresses and names) — start refused instead of creating a new key ' +
             'that could never open them. Put the key back from the backup (UPGRADE.md#schluessel-ordner); only ' +
             'if it is lost for good, start once with DATA_KEY_CREATE=1.',
         );
@@ -181,7 +193,7 @@ export async function prepareDataKey(d: Pick<Services, 'jobState' | 'clock'>): P
 
 /** In every process: the image helpers keep state in memory. Re-encryption only with `jobs`, whose
  * system role alone reaches the vouchers. */
-export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
+export async function prepareDatabase(db: Database, d: Services, o: { jobs?: boolean } = {}): Promise<void> {
   await warnAtSuperuser(db);
   await warnAtRowSecurityBypass(db);
   await schemaReady(db, d);
@@ -209,6 +221,7 @@ export async function prepareDatabase(db: Db, d: Services, o: { jobs?: boolean }
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);
+    await sealPersonalData(d);
     await keySwitch(d);
   }
   await d.imageMisses.startImageGapScan();

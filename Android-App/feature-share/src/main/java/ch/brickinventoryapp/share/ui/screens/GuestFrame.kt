@@ -28,6 +28,7 @@ import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
@@ -48,8 +49,8 @@ public class GuestEnv(
 internal fun AreaFailure(problem: ShareProblem, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     StateHint(modifier) {
         when (problem) {
-            ShareProblem.Offline -> ErrorHint(null, onRetry, ErrorClass.OFFLINE)
-            is ShareProblem.Other -> ErrorHint(problem.message.ifBlank { null }, onRetry, ErrorClass.UNKNOWN)
+            ShareProblem.Offline -> ErrorHint(null, onRetry, ErrorClass.OFFLINE, ErrorAction.RETRY)
+            is ShareProblem.Other -> ErrorHint(problem.message.ifBlank { null }, onRetry, ErrorClass.UNKNOWN, ErrorAction.RETRY)
             else -> {
                 // Ended, session gone, certificate: the share's own sentence, so a detail page says what its share says.
                 val text = problemText(problem, "")

@@ -36,6 +36,8 @@ import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtShare
+import ch.brickinventoryapp.uistate.ErrorAction
+import ch.brickinventoryapp.uistate.ErrorClass
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
@@ -246,7 +248,8 @@ private fun PdfErrorDisplay(s: PdfLoadState.Error, onAgain: () -> Unit) {
         StateHint { Text(errorText(s.reason), textAlign = TextAlign.Center) }
     } else {
         StateHint {
-            ErrorHint(s.message?.let { stringResource(R.string.pdfview_cause, it) } ?: errorText(s.reason), onAgain, s.kind)
+            val text = s.message?.let { stringResource(R.string.pdfview_cause, it) } ?: errorText(s.reason)
+            ErrorHint(text, onAgain, s.kind, s.kind.wayOut())
         }
     }
 }
@@ -258,3 +261,6 @@ private fun errorText(reason: PdfError): String = when (reason) {
     PdfError.DOWNLOAD -> stringResource(R.string.pdfview_download_failed)
     PdfError.UNKNOWN -> stringResource(R.string.pdfview_unknown_error)
 }
+
+/** An expired download link needs a new sign-in; every other failure passes with another attempt. */
+private fun ErrorClass?.wayOut(): ErrorAction = if (this == ErrorClass.LOGIN) ErrorAction.LOGIN else ErrorAction.RETRY

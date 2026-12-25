@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AccountName, time, outdated, PERCENT_TEXT } from './base';
+import { AccountName, time, outdated, PERCENT_TEXT, NEXT_CURSOR } from './base';
 
 /** A set tile's numbers, computed by the server (tileValues): price shown, its source, P&L and market
  * value of the whole quantity. The same in /sets, the set detail and /finance/pnl, so both clients only
@@ -65,6 +65,8 @@ export const CsvImportResult = z.looseObject({
   skipped: z.number().int().optional(),
   skipped_hint: z.string().optional(),
   currency_note: z.string().nullable().optional(),
+  /** For POST /imports/undo; only when the run wrote something it can take back. */
+  import_id: z.string().optional(),
 });
 
 export const ValuationAcquisition = z.looseObject({
@@ -236,6 +238,9 @@ export const MinifigsResponse = z.looseObject({
   success: z.boolean(),
   total: z.number().int(),
   figs: z.array(Minifig),
+  ...NEXT_CURSOR,
+  /** Only with `changes=1`: where GET /minifigs/changes continues after this list. */
+  changes_cursor: z.string().nullable().optional(),
 });
 
 /** `source` names the origin of the list; `error` why the source was disrupted. */
@@ -264,6 +269,8 @@ export const Part = z.looseObject({
   condition: z.string().nullable().optional(),
   storage: z.string().nullable().optional(),
   category_name: z.string().nullable(),
+  /** Only with `order=category`: the category's name the list is sorted by, null without one. */
+  category_label: z.string().nullable().optional(),
   image_local: z.string().nullable(),
   /** Only with a set filter: the sets the part comes from. */
   in_sets: z.string().nullable().optional(),
@@ -292,6 +299,8 @@ export const PartsResponse = z.looseObject({
   degraded: DEGRADED,
   /** Only with `cursor` in the query: the next page's cursor, null on the last page. */
   next_cursor: z.string().nullable().optional(),
+  /** Only with `changes=1`: where GET /parts/changes continues after this list; null without a summary. */
+  changes_cursor: z.string().nullable().optional(),
 });
 
 export const SetPartsResponse = z.looseObject({
@@ -324,7 +333,7 @@ export const MovedToTrash = GenericResponse.extend({ trash: z.array(z.number().i
 
 /** A sign-in's token wish plus the app's request key with its attestation (Base64 DER, leaf first), challenge from
  * POST /auth/bind-nonce: bound to the new token in the same request, answered as `request_key_bound`
- * (docs/SICHERHEIT.md, “Gerätegebundene App-Tokens”). */
+ * (docs/SECURITY-DESIGN.md, “Device-bound app tokens”). */
 export const withRequestKey = <T extends z.ZodRawShape>(wish: T) => ({
   ...wish,
   request_key: z.strictObject({ chain: z.array(z.string().min(1).max(8192)).min(1).max(8) }).optional(),

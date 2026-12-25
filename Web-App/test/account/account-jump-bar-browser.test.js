@@ -1,5 +1,5 @@
 /**
- * UX review 26 in real Chrome: the jump bar in the account (N5) at phone width and on the desktop, light and
+ * In real Chrome: the jump bar in the account at phone width and on the desktop, light and
  * dark. It sits below the title (not above the bottom bar), never scrolls sideways (on the phone it wraps and
  * shows one section at a time), and every link brings its heading into view.
  *

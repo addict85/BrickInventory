@@ -69,6 +69,9 @@ body{margin:0}:where(#start-skeleton,#start-skeleton *){box-sizing:border-box;li
   <!-- Shared colour tokens, GENERATED from shared/design-tokens.json. First … -->
   <link rel="stylesheet" href="/tokens.css?v=2026.10.27.1901">
   <link rel="stylesheet" href="/styles.css?v=2026.10.27.1901">
+  <!-- Stylesheets of the app and its parts (scripts/split-styles.js): core/part-styles.js inserts one
+       before this template when its part loads, so the themes below still override it. -->
+  <!-- styles of the parts -->
   <!-- Themes: only the active one loads. The server takes it from the template, theme-boot.js the others on a switch. -->
   <template id="theme-styles">
   <link rel="stylesheet" href="/themes/brick.css?v=2026.10.27.1901" data-themes="brick">
@@ -80,6 +83,7 @@ body{margin:0}:where(#start-skeleton,#start-skeleton *){box-sizing:border-box;li
   <!-- Responsive rules, loaded after the themes: the layout is the same in every theme, so the rules apply to all.
        Every rule sits behind one of these queries: a desktop loads the file without waiting for it. -->
   <link rel="stylesheet" href="/mobile.css?v=2026.10.27.1901" media="(max-width: 900px), (max-height: 500px)">
+  <!-- mobile styles of the parts -->
   <!-- Sets data-theme from the localStorage cache before login or app … -->
   <script src="/js/theme-boot.js?v=2026.10.27.1901"></script>
 <!-- include shell/icons.html -->
@@ -104,33 +108,42 @@ body{margin:0}:where(#start-skeleton,#start-skeleton *){box-sizing:border-box;li
   <div class="hint-band" id="rb-hint" role="region" aria-labelledby="rb-hint-text" hidden>
     <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
     <span id="rb-hint-text"><span class="hint-long" data-i18n="rb_key.banner">Ohne Rebrickable-Schlüssel kommen keine neuen Sets, Teile und Bilder dazu.</span><span class="hint-short" data-i18n="rb_key.banner_short">Rebrickable-Schlüssel fehlt</span></span>
-    <button type="button" class="btn bp btn-sm" data-click="openRbHint" aria-label="Schlüssel eintragen" data-i18n-aria="rb_key.banner_link"><span class="hint-long" data-i18n="rb_key.banner_link">Schlüssel eintragen</span><span class="hint-short" data-i18n="rb_key.banner_link_short">Eintragen</span></button>
-    <button type="button" class="btn bs btn-sm hint-close" data-click="dismissRbHint" aria-label="Hinweis ausblenden" data-i18n="rb_key.banner_close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <button type="button" class="btn btn-primary btn-sm" data-click="openRbHint" aria-label="Schlüssel eintragen" data-i18n-aria="rb_key.banner_link"><span class="hint-long" data-i18n="rb_key.banner_link">Schlüssel eintragen</span><span class="hint-short" data-i18n="rb_key.banner_link_short">Eintragen</span></button>
+    <button type="button" class="btn btn-secondary btn-sm hint-close" data-click="dismissRbHint" aria-label="Hinweis ausblenden" data-i18n="rb_key.banner_close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <main id="content" tabindex="-1">
     <div id="match-live" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- include gallery/gallery.html -->
+    <!-- Content: views/gallery/gallery.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab active" id="tab-gallery"></div>
 
-    <!-- include catalog/catalog.html -->
+    <!-- Content: views/catalog/catalog.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-catalog"></div>
 
-    <!-- include wanted/wanted.html -->
+    <!-- Content: views/wanted/wanted.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-wanted"></div>
 
-    <!-- include parts/parts.html -->
+    <!-- Content: views/parts/parts.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-parts"></div>
     <div id="tab-manual-parts" hidden><!-- redirected --></div>
 
-    <!-- include minifigs/minifigs.html -->
+    <!-- Content: views/minifigs/minifigs.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-minifigs"></div>
 
-    <!-- include finances/finances.html -->
+    <!-- Content: views/finances/finances.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-finance"></div>
 
-    <!-- include partslist/partslist.html -->
+    <!-- Content: views/partslist/partslist.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-partslist"></div>
 
-    <!-- include more/more.html -->
+    <!-- Content: views/more/more.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-more"></div>
 
     <!-- Content: views/admin/settings.html, mounted when the admin part loads (on-demand.js). -->
     <div class="tab" id="tab-settings"></div>
 
-    <!-- include profile/profile.html -->
+    <!-- Content: views/profile/profile.html, mounted when its view first opens (views/<view>/part.js). -->
+    <div class="tab" id="tab-profile"></div>
 
     <!-- Content: views/vouchers/vouchers.html, mounted when the vouchers part loads (on-demand.js). -->
     <div class="tab" id="tab-vouchers"></div>
@@ -169,30 +182,35 @@ body{margin:0}:where(#start-skeleton,#start-skeleton *){box-sizing:border-box;li
 
 <!-- include shell/step-up.html -->
 
-<!-- include parts/add-part.html -->
-<!-- include minifigs/add-fig.html -->
-<!-- include gallery/add-set.html -->
-<!-- include gallery/set-detail.html -->
+<!-- Dialogs mount from views/ with the code that opens them (generic/templates.js mountView); the
+     placeholders keep their order, which decides which dialog lies above which. -->
+<div class="ovl" id="add-part-modal" role="dialog" aria-modal="true" hidden></div>
+<div class="ovl" id="add-fig-modal" role="dialog" aria-modal="true" hidden></div>
+<div class="ovl" id="add-set-modal" role="dialog" aria-modal="true" hidden></div>
+<div class="ovl" id="set-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include wanted/wanted-detail.html -->
+<div class="ovl" id="mk-detail-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include wanted/wanted-take.html -->
+<div class="ovl" id="mk-take-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include catalog/catalog-detail.html -->
+<div class="ovl" id="cat-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include wanted/wanted-xml.html -->
+<div class="ovl" id="wanted-xml-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include gallery/csv-preview.html -->
+<div class="ovl" id="csv-preview-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include parts/manual-detail.html -->
+<div class="ovl" id="man-detail-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include gallery/set-item.html -->
+<div class="ovl" id="setitem-modal" role="dialog" aria-modal="true" hidden></div>
 
-<!-- include shell/pdf-viewer.html -->
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" hidden></div>
 
 <!-- include shell/acquisitions.html -->
 
 <!-- include shell/lightbox.html -->
+
+<!-- Content: views/licenses/licenses.html, mounted when the licenses part loads (on-demand.js). -->
+<div class="ovl" id="licenses-modal" role="dialog" aria-modal="true" aria-labelledby="lic-title"></div>
 
 <!-- Content: views/setup/setup-status.html, mounted when the setup part loads (on-demand.js). -->
 <div class="ovl" id="setup-status-modal" role="dialog" aria-modal="true" aria-labelledby="es-title"></div>

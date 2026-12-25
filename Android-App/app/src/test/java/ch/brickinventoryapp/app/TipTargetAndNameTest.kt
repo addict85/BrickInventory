@@ -10,8 +10,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.lifecycle.SavedStateHandle
@@ -54,6 +52,7 @@ import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.loading
@@ -61,7 +60,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,7 +75,6 @@ import java.util.Locale
  * (text, description or field); a role alone only says „Schaltfläche“, not which one.
  * On top, the Accessibility Test Framework (Espresso's AccessibilityChecks for Compose)
  * runs over the whole screen: contrast, touch targets, duplicate descriptions, speakable text.
- * Replaces the source search for small IconButtons (TouchTargetSizeTest).
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
  *   tap-target-small         “Sign out” in settings without heightIn, Material button 40 dp → red “settings”
@@ -93,9 +90,6 @@ class TipTargetAndNameTest {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @Before
-    fun accessibilityChecks() = compose.enableAccessibilityChecks()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))

@@ -16,7 +16,9 @@ on:
       - Android-Release
       - Android-Signieren
       - CI
+      - DCO
       - Image-Updates
+      - Scorecard
       - Sicherheit
       - Web-App
     types: [requested]

@@ -3,8 +3,6 @@ package ch.brickinventoryapp.state.testing
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.dataaccount.testing.testAccountView
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
@@ -18,6 +16,10 @@ import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.datacollection.account.testing.testAccountView
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
@@ -26,8 +28,6 @@ import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.datacollection.testing.testWantedRepository
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.dataremote.testing.PathServer

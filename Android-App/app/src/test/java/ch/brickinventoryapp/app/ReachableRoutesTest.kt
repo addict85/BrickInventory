@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.NavDestination
@@ -25,6 +24,7 @@ import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.ui.components.Tab
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import kotlinx.serialization.descriptors.StructureKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

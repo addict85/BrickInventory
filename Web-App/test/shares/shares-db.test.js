@@ -64,6 +64,11 @@
  *   AD migration 0159 passing created_at and day unmasked → red: “the database masks purchase prices …”
  *      (the day shows without prices)
  *
+ * Counter-checks (planned, verify in test phase):
+ *   AE insertShare() stores s.email instead of the sealed value → red: “the share row holds the guest's
+ *      address and both names only sealed”
+ *   AF sharesOf() returns the rows without opened() → red: the same test (the owner's list shows ciphertext)
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
 const test = require('node:test');
@@ -289,6 +294,26 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       mine.recent.map((/** @type {{ event: unknown }} */ e) => e.event),
       ['confirmed', 'code_sent'],
     );
+  });
+
+  await t.test("the share row holds the guest's address and both names only sealed", async () => {
+    const email = `gast_sealed_${P}@example.org`;
+    const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma Berta', views: ['sets'] });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    const row = await db.get('SELECT email, invitee_name, owner_name FROM shares WHERE id = $1', [
+      created.body.share.id,
+    ]);
+    for (const [value, plain] of [
+      [row.email, email],
+      [row.invitee_name, 'Oma Berta'],
+      [row.owner_name, names[0]],
+    ])
+      assert.ok(value.startsWith('v2:') && !value.includes(plain), `plaintext in the row: ${value}`);
+    const own = (await asOwner('GET', '/api/v2/shares')).body.shares.find(
+      (/** @type {{ id: number }} */ s) => s.id === created.body.share.id,
+    );
+    assert.deepEqual([own.email, own.invitee_name, own.owner_name], [email, 'Oma Berta', names[0]]);
+    assert.ok(tokenFor(email), 'the invitation goes to the plaintext address');
   });
 
   await t.test('a view the share does not hold is 403, every write on the share API is refused', async () => {

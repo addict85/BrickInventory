@@ -54,22 +54,23 @@ export async function encryptLegacyVoucherFiles(o: { all?: boolean } = {}): Prom
   for (const account of accounts.filter(k => /^\d+$/.test(k))) {
     const dir = path.join(VOUCHER_DIR, account);
     if (!(await fs.promises.stat(dir)).isDirectory()) continue;
-    for (const name of (await fs.promises.readdir(dir)).filter(f => /^\d+\.pdf$/.test(f))) {
-      const file = path.join(dir, name);
-      const raw = await fs.promises.readFile(file);
-      if (isEncryptedBuffer(raw)) {
-        const fresh = o.all ? rekeyBuffer(raw, fileContext(file)) : undefined;
-        if (fresh) {
-          await replaceFile(file, fresh);
-          n++;
-        }
-        continue;
-      }
-      const plain = readOldBuffer(raw, fileContext(file));
-      if (!plain) continue;
-      await writeVoucherPdf(file, plain);
-      n++;
-    }
+    for (const name of (await fs.promises.readdir(dir)).filter(f => /^\d+\.pdf$/.test(f)))
+      if (await encryptFile(path.join(dir, name), !!o.all)) n++;
   }
   return n;
+}
+
+/** @returns whether the file was written anew. */
+async function encryptFile(file: string, all: boolean): Promise<boolean> {
+  const raw = await fs.promises.readFile(file);
+  if (isEncryptedBuffer(raw)) {
+    const fresh = all ? rekeyBuffer(raw, fileContext(file)) : undefined;
+    if (!fresh) return false;
+    await replaceFile(file, fresh);
+    return true;
+  }
+  const plain = readOldBuffer(raw, fileContext(file));
+  if (!plain) return false;
+  await writeVoucherPdf(file, plain);
+  return true;
 }

@@ -1,0 +1,19 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/StateBlocksTest.kt
+Breaks: ErrorHint's button always says try again
+Red: an error offers its own way out and leaves the retry alone
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
+index 3faef8b1..875bf0de 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
+@@ -172,8 +172,8 @@ private fun WayOutButton(action: ErrorAction, onAgain: () -> Unit) {
+     val wayOut = LocalErrorWayOut.current
+     val label = when (action) {
+         ErrorAction.RETRY -> R.string.common_retry
+-        ErrorAction.LOGIN -> R.string.login_button
+-        ErrorAction.SETTINGS -> R.string.error_action_settings
++        ErrorAction.LOGIN -> R.string.common_retry
++        ErrorAction.SETTINGS -> R.string.common_retry
+     }
+     Button(onClick = { if (action == ErrorAction.RETRY || wayOut == null) onAgain() else wayOut(action) }) {
+         Text(stringResource(label))

@@ -1,9 +1,9 @@
 // The build list as a PDF (a background job on the server) and as a BrickLink wanted list (XML)
 // of the parts that are missing from the own stock.
 import { registerActions } from '../../core/registry.js';
-import { t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
 import { errorMessage, api, apiRaw, stream } from '../../generic/api.js';
-import { G, buttonBusy, queryAll } from '../../generic/dom.js';
+import { byId, buttonBusy } from '../../generic/dom.js';
 import { toast } from '../../generic/messages.js';
 import { buildWantedXmlPieces } from '../../components/bricklink-xml.js';
 
@@ -38,7 +38,7 @@ function etaCountdown(btn) {
       if (timer || !sec || sec <= 0) return;
       remaining = sec;
       const tick = () => {
-        if (btn) btn.textContent = remaining > 0 ? tRaw('pdf.eta', { sec: remaining }) : tRaw('pdf.almost_done');
+        if (btn) btn.textContent = remaining > 0 ? tText('pdf.eta', { sec: remaining }) : tText('pdf.almost_done');
         if (remaining > 0) remaining--;
       };
       tick();
@@ -73,7 +73,7 @@ function pdfJobDone(jobId, btn) {
           finish(null);
         } else if (status === 'error') {
           s?.close();
-          finish(error || tRaw('pdf.server_error'));
+          finish(error || tText('pdf.server_error'));
         }
       },
       error: () => {
@@ -87,7 +87,7 @@ function pdfJobDone(jobId, btn) {
 /** @param {string} jobId */
 async function downloadPdf(jobId) {
   const dlResp = await apiRaw('GET', `/v2/sets/partslist-pdf/download/${jobId}`);
-  if (!dlResp.ok) throw new Error(tRaw('pdf.download_error', { status: dlResp.status }));
+  if (!dlResp.ok) throw new Error(tText('pdf.download_error', { status: dlResp.status }));
   const url = URL.createObjectURL(await dlResp.blob());
   const a = document.createElement('a');
   a.href = url;
@@ -98,24 +98,24 @@ async function downloadPdf(jobId) {
 
 async function plExportPdf() {
   if (!buildList.parts?.length) return;
-  const btn = G('btn-pl-pdf');
+  const btn = byId('btn-pl-pdf');
   // The release remembers the label instead of setting it anew at the end: the button carries a
   // data-i18n in the markup.
-  const free = btn ? buttonBusy(btn, tRaw('pdf.creating')) : () => {};
+  const free = btn ? buttonBusy(btn, tText('pdf.creating')) : () => {};
   try {
     const startResp = await apiRaw('POST', '/v2/sets/partslist-pdf', {
       body: { sets: buildList.sets, parts: pdfParts() },
     });
     if (!startResp.ok) throw new Error(`HTTP ${startResp.status}`);
     const { jobId } = await startResp.json();
-    if (!jobId) throw new Error(tRaw('pdf.no_job_id'));
-    if (btn) btn.textContent = tRaw('pdf.loading_images');
+    if (!jobId) throw new Error(tText('pdf.no_job_id'));
+    if (btn) btn.textContent = tText('pdf.loading_images');
     await pdfJobDone(jobId, btn);
     await downloadPdf(jobId);
-    toast(tRaw('pdf.created'), 'success');
+    toast(tText('pdf.created'), 'success');
   } catch (e) {
     console.error('PDF error:', e);
-    toast(tRaw('pdf.not_created') + ' ' + errorMessage(e), 'error');
+    toast(tText('pdf.not_created') + ' ' + errorMessage(e), 'error');
   } finally {
     free();
   }
@@ -134,7 +134,7 @@ async function pollPdfStatus(jobId, _btn, finish, startEta) {
       const r = await apiRaw('GET', `/v2/sets/partslist-pdf/status/${jobId}`);
       // An error status (job unknown, server gone) ends the waiting right away.
       if (!r.ok) {
-        finish(tRaw('pdf.server_error'));
+        finish(tText('pdf.server_error'));
         return;
       }
       const { status, error, etaSeconds } = await r.json();
@@ -152,35 +152,37 @@ async function pollPdfStatus(jobId, _btn, finish, startEta) {
       return;
     }
   }
-  finish(tRaw('pdf.timeout'));
+  finish(tText('pdf.timeout'));
 }
 
 /** What is missing according to the table (demand minus available), with BrickLink color. */
 function missingParts() {
   // Collect all fields "available" from the table
-  const inputs = /** @type {HTMLInputElement[]} */ (queryAll('.pl-have-input'));
+  const inputs = [...document.querySelectorAll('.pl-have-input')].filter(e => e instanceof HTMLInputElement);
   /** @type {MissingPart[]} */
   const missing = [];
   inputs.forEach(inp => {
     const need = parseInt(inp.dataset.need ?? '', 10) || 0;
     const have = parseInt(inp.value, 10) || 0;
     const diff = need - have;
-    if (diff > 0) {
-      const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
-      // The map is asked again: it may have arrived after the table was drawn.
-      const raw = inp.dataset.color;
-      const fromCard = buildList.rbToBl[rbColor];
-      const blColor = fromCard ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
-      missing.push({
-        type: inp.dataset.type || 'P',
-        part: inp.dataset.part ?? '',
-        color: blColor != null && Number.isFinite(blColor) ? blColor : null,
-        colorName: inp.dataset.colorName || '',
-        qty: diff,
-      });
-    }
+    if (diff <= 0) return;
+    missing.push({
+      type: inp.dataset.type || 'P',
+      part: inp.dataset.part ?? '',
+      color: blColorOf(inp),
+      colorName: inp.dataset.colorName || '',
+      qty: diff,
+    });
   });
   return missing;
+}
+
+/** The map is asked again: it may have arrived after the table was drawn. @param {HTMLInputElement} inp */
+function blColorOf(inp) {
+  const rbColor = parseInt(inp.dataset.rbColor ?? '', 10) || 0;
+  const raw = inp.dataset.color;
+  const blColor = buildList.rbToBl[rbColor] ?? (raw === '' || raw === undefined ? null : parseInt(raw, 10));
+  return blColor != null && Number.isFinite(blColor) ? blColor : null;
 }
 
 /** @param {Record<string, MissingPart>} blMap @param {string} key @param {MissingPart} item */
@@ -241,7 +243,7 @@ function deliverWantedXml(pieces) {
       a.href = url;
       a.download = 'bricklink-wanted.xml';
       a.click();
-      toast(tRaw('pdf.popup_blocked'), 'info');
+      toast(tText('pdf.popup_blocked'), 'info');
     } else {
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
@@ -265,10 +267,10 @@ async function plExportBricklink() {
       if (cm?.success && cm.map) buildList.rbToBl = /** @type {Record<string, number>} */ (cm.map);
     } catch (_) {}
   }
-  const condition = G('pl-bl-condition')?.value || 'X';
+  const condition = byId('pl-bl-condition')?.value || 'X';
   const missing = missingParts();
   if (!missing.length) {
-    toast(tRaw('pl.none_missing'), 'info');
+    toast(tText('pl.none_missing'), 'info');
     return;
   }
 
@@ -284,13 +286,13 @@ async function plExportBricklink() {
   // before; several are downloaded — one tab per chunk would be a popup storm.
   deliverWantedXml(pieces);
 
-  toast(tRaw('pl.bl_exported', { n: exportable.length }), 'success');
-  if (pieces.length > 1) toast(tRaw('pl.bl_split', { n: pieces.length }), 'info');
+  toast(tText('pl.bl_exported', { n: exportable.length }), 'success');
+  if (pieces.length > 1) toast(tText('pl.bl_split', { n: pieces.length }), 'info');
   // Last and as a message of its own, so that it does not get lost next to the success message: what is missing has to be
   // read.
   if (withoutColor.length) {
     toast(
-      tRaw('pl.bl_no_color', {
+      tText('pl.bl_no_color', {
         n: withoutColor.length,
         list:
           withoutColor

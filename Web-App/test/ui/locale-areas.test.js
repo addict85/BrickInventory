@@ -61,5 +61,5 @@ test('cut moves an entry with its comment and leaves headings and other entries'
 
 test('the real dictionaries keep the layout', () => {
   assert.deepEqual(areaLayoutProblems(L.languages(), L.areas(), L.core, L.area), []);
-  assert.deepEqual(L.areas(), ['admin', 'setup', 'vouchers']);
+  assert.deepEqual(L.areas(), ['admin', 'licenses', 'setup', 'vouchers']);
 });

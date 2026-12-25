@@ -3,7 +3,7 @@ import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area
 import type { InstructionsReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
 import type { ThrottleServices } from '../throttle';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { JobsServices, JobTrackingServices } from '../jobQueue';
 import type { CatalogServices, CatalogPiecesServices } from '../catalog';
@@ -13,7 +13,7 @@ import type { Clock } from '../infra/clock';
 
 export interface InstructionsDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   compartments: Compartments;
   /** Clients, quota and throttles of this set of services (src/externalSources). */
   externalSources: ExternalSourcesServices;
@@ -28,7 +28,7 @@ export interface InstructionsDependencies {
   readContract: InstructionsReadContract;
 }
 
-export const access = (db: Db, l: InstructionsReadContract) => ({
+export const access = (db: Database, l: InstructionsReadContract) => ({
   instructions: {
     ...bindAll(db, instructions, [
       'countInstructions',

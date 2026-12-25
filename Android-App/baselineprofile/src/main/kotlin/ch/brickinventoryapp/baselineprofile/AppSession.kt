@@ -45,8 +45,7 @@ internal fun MacrobenchmarkScope.signIn(account: TestAccount) {
         device.wait(Until.hasObject(By.text(TABS)), WAIT_MS)
     }
     if (!device.hasObject(By.text(TABS))) {
-        logScreen()
-        error("sign-in at ${account.server} did not reach the main tabs")
+        error("sign-in at ${account.server} did not reach the main tabs; on screen: ${screenDump()}")
     }
 }
 
@@ -62,10 +61,13 @@ private fun MacrobenchmarkScope.trustCertificate(fingerprint: String?): Boolean 
     return device.wait(Until.gone(By.text(UNKNOWN)), WAIT_MS)
 }
 
-// The release build logs nothing; the screen's text is the only trace of where the sign-in stopped.
-private fun MacrobenchmarkScope.logScreen() {
+// The release build logs nothing and CI shows only the failure message, not logcat: the screen's texts and
+// content descriptions (a spinner, an icon) in the message are the only trace of where a run stopped.
+internal fun MacrobenchmarkScope.screenDump(): List<String> {
     val dump = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
-    Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(dump).forEach { Log.i(TAG, it.groupValues[1]) }
+    val texts = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(dump).map { it.groupValues[1] }.toList()
+    texts.forEach { Log.i(TAG, it) }
+    return texts.take(SHOWN_TEXTS)
 }
 
 // A tab redrawn between finding and tapping leaves a stale node; find it again.
@@ -111,3 +113,4 @@ private const val DIALOG_MS = 5_000L
 private const val DIALOG_DEPTH = 8
 private const val TAG = "ProfileGenerator"
 private const val TAP_TRIES = 3
+private const val SHOWN_TEXTS = 40

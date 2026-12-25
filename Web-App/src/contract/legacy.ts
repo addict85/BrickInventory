@@ -28,3 +28,11 @@ export function legacyHeaders(l: Legacy, apiLevel: number | null): Record<string
     Sunset: new Date(`${e.sunset}T00:00:00Z`).toUTCString(),
   };
 }
+
+/** The day an entry's fallback ends, as milliseconds; code that grants the fallback stops by itself then,
+ * even on an installation that is not updated in time. */
+export function sunsetTime(entry: string): number {
+  const e = ENTRIES.get(entry);
+  if (!e?.sunset) throw new Error(`compat entry ${entry} without sunset`);
+  return Date.parse(`${e.sunset}T00:00:00Z`);
+}

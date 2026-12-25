@@ -88,10 +88,12 @@ test('barcode scan in the add-set dialog', { concurrency: 1, timeout: 300_000 },
       'app after reload',
       300,
     );
-    await until(`typeof document.getElementById('btn-add')?.onclick === 'function'`, 'add-set dialog bound');
+    // The add-set dialog joins the page with its first opening (views on demand).
+    await until(`!!document.querySelector('[data-click="openCapture"][data-arg="set"]')`, 'add button');
     await settle();
     await b.evaluate(`document.querySelector('[data-click="openCapture"][data-arg="set"]').click(); true`);
     await until(`document.getElementById('add-set-modal').classList.contains('open')`, 'add-set dialog open');
+    await until(`typeof document.getElementById('btn-add')?.onclick === 'function'`, 'add-set dialog bound');
   };
   const buttonShown = `(() => { const el = document.getElementById('btn-add-scan');
     return !el.hidden && el.getBoundingClientRect().width > 0; })()`;

@@ -12,10 +12,10 @@
  *      “default chip without X, „Zum Administrator machen“ in the menu appoints” (name of the button)
  *   D  the appoint button left out in rolle() → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” and “a single administrator: no X”
  *   E  the list no longer output in angekuendigt() → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (Angekündigt missing after the response)
- *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (the body; a login is enough, docs/SICHERHEIT.md)
+ *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (the body; a login is enough, docs/SECURITY-DESIGN.md)
  *   G  (01.12.2026) the appoint button back next to the chip → red: “default chip without X,
  *      „Zum Administrator machen“ …” (not in the menu)
- * Since 02.12.2026 revoking moved from the chip's X into the menu (UX review 6, W11); A–C and F
+ * Since 02.12.2026 revoking moved from the chip's X into the menu; A–C and F
  * now refer to that menu entry:
  *   H  the revoke entry labelled 'users.action.make_admin' again → red: “„Administratorrechte
  *      entziehen“ in the menu …” (the wording)

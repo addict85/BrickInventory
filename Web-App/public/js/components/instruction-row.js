@@ -2,7 +2,7 @@
 // instruction looks and opens alike in both: a file in the in-app viewer, a foreign page in a new tab.
 import { html, safeUrl } from '../core/escaping.js';
 import { ico, newTabHint } from '../generic/dom.js';
-import { t, tRaw } from '../../i18n.js';
+import { t, tText } from '../../i18n.js';
 
 /**
  * @param {{ id: number, description: string | null, href: string, file: boolean, manual?: boolean }} i
@@ -19,7 +19,7 @@ export function instructionRow(i, after = '') {
   const badge = i.manual ? 'file' : i.file ? 'save' : 'globe';
   return html`<div class="ii" id="instr-${i.id}">
       ${link}
-      <span class="ii-kind ii-kind-${kind}">${ico(badge)}<span>${tRaw(`instr.badge_${kind}`)}</span></span>
+      <span class="ii-kind ii-kind-${kind}">${ico(badge)}<span>${tText(`instr.badge_${kind}`)}</span></span>
       ${after}
     </div>`;
 }

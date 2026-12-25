@@ -1,8 +1,8 @@
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { LANG, t, tRaw } from '../../../i18n.js';
+import { LANG, t, tText } from '../../../i18n.js';
 import { errorMessage, api, apiData, stream } from '../../generic/api.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { fmtPct } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import {
@@ -21,10 +21,10 @@ import { viewState } from '../../core/view-state.js';
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.
 // CSV import via SSE stream — choosing a file starts the import directly (like the parts import)
 async function startSetCsvImport() {
-  const fi = G('csv-file');
+  const fi = byId('csv-file');
   const file = fi.files?.[0];
   if (!file) {
-    toast(tRaw('csv.select_file'), 'error');
+    toast(tText('csv.select_file'), 'error');
     return;
   }
   const formData = () => {
@@ -49,7 +49,7 @@ async function startSetCsvImport() {
     fi.value = '';
     return;
   }
-  showProgress(tRaw('csv.import_title'), true);
+  showProgress(tText('csv.import_title'), true);
   try {
     // Start import job (returns immediately)
     const startData = await api('POST', '/v2/sets/import/csv', formData());
@@ -62,12 +62,12 @@ async function startSetCsvImport() {
     // Name any skipped rows — the import keeps running regardless, but anyone who sends 500 rows and
     // gets 498 imported should find out.
     if (startData.skipped_hint) toast(startData.skipped_hint, 'info');
-    G('prog-footer').textContent = tRaw('csv.items_progress', { done: 0, total });
-    G('prog-set-name').textContent = tRaw('csv.waiting');
+    byId('prog-footer').textContent = tText('csv.items_progress', { done: 0, total });
+    byId('prog-set-name').textContent = tText('csv.waiting');
 
     setCsvPollActive(true);
     importBarStart(); // show the global bar (this window and others)
-    G('btn-cancel-import').hidden = false;
+    byId('btn-cancel-import').hidden = false;
 
     // Progress preferably via SSE; a polling fallback only on failure.
     const ctx = { total: total ?? 0, prevDone: /** @type {number | null | undefined} */ (-1), prevResultCount: 0 };
@@ -109,11 +109,11 @@ async function startSetCsvImport() {
 /** The progress bar in the header. @param {number} done @param {number} total */
 function showHeaderProgress(done, total) {
   const _p = total > 0 ? Math.round((done / total) * 100) : 0;
-  const _b = G('global-import-bar');
+  const _b = byId('global-import-bar');
   if (!_b) return;
   _b.hidden = false;
-  G('import-bar-fill').style.width = _p + '%';
-  G('import-bar-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
+  byId('import-bar-fill').style.width = _p + '%';
+  byId('import-bar-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
 }
 
 /** Results not yet in the log, with the same row builder as progress.js. No esc(), because addCsvLog
@@ -134,9 +134,9 @@ function showCsvProgress(s, ctx) {
   ctx.prevDone = s.done;
   const done = s.done ?? 0;
   setProgBar(total > 0 ? (done / total) * 95 : 0);
-  G('prog-footer').textContent = `${tRaw('csv.items_progress', { done, total })} (${importCounter(s)})`;
-  const waiting = done === 0 && s.status === 'running' ? tRaw('csv.waiting') : '';
-  G('prog-set-name').textContent = s.current ? tRaw('csv.processing', { set: s.current, done, total }) : waiting;
+  byId('prog-footer').textContent = `${tText('csv.items_progress', { done, total })} (${importCounter(s)})`;
+  const waiting = done === 0 && s.status === 'running' ? tText('csv.waiting') : '';
+  byId('prog-set-name').textContent = s.current ? tText('csv.processing', { set: s.current, done, total }) : waiting;
   showHeaderProgress(done, total);
   // Show live results as they come in
   if (s.results && s.results.length > ctx.prevResultCount) logNewResults(s, ctx);
@@ -146,9 +146,9 @@ function showCsvProgress(s, ctx) {
  * @param {import('../../components/progress.js').ImportStatus} s @param {CsvOverlayCtx} ctx @param {HTMLInputElement | null} fi */
 function finishCsvImport(s, ctx, fi) {
   // The timeout-retry hint only applies here.
-  logNewResults(s, ctx, tRaw('csv.timeout_retry'));
+  logNewResults(s, ctx, tText('csv.timeout_retry'));
   setCsvImportState.failedRows = (s.results || []).filter(r => !r.success);
-  const failedButton = G('btn-failed-rows');
+  const failedButton = byId('btn-failed-rows');
   if (failedButton) failedButton.hidden = !setCsvImportState.failedRows.length;
   if ((s.err ?? 0) > 0) {
     const errorSets = setCsvImportState.failedRows;
@@ -156,12 +156,12 @@ function finishCsvImport(s, ctx, fi) {
     console.warn('[CSV import] errors: ' + errorList);
   }
   const counter = importCounter(s, 'csv.warnings_n');
-  G('prog-footer').textContent = `${tRaw('csv.rows_read', { n: s.total ?? 0 })} · ${counter}`;
+  byId('prog-footer').textContent = `${tText('csv.rows_read', { n: s.total ?? 0 })} · ${counter}`;
   showImportCompletion(s);
   emit('collectionLoad');
   // The open dialog already says it at the top; a red toast on top repeated it. Minimized, the toast reports.
-  if (!G('progress-overlay').classList.contains('open'))
-    toast(tRaw('csv.import_message', { result: counter }), s.err ? 'error' : s.warn ? 'info' : 'success');
+  if (!byId('progress-overlay').classList.contains('open'))
+    toast(tText('csv.import_message', { result: counter }), s.err ? 'error' : s.warn ? 'info' : 'success');
   if (fi) fi.value = '';
 }
 
@@ -169,9 +169,9 @@ function finishCsvImport(s, ctx, fi) {
 async function undoSetCsvImport() {
   hideProgress();
   if (
-    !(await confirmDelete(tRaw('csv.undo_title'), tRaw('csv.undo_text'), 'delete', {
+    !(await confirmDelete(tText('csv.undo_title'), tText('csv.undo_text'), 'delete', {
       button: 'csv.undo',
-      kind: 'bd',
+      kind: 'btn-danger',
     }))
   )
     return;
@@ -180,8 +180,8 @@ async function undoSetCsvImport() {
     showError(d);
     return;
   }
-  G('btn-undo-import').hidden = true;
-  toast(tRaw('csv.undone', { removed: d.sets_removed, reduced: d.sets_reduced }), 'success');
+  byId('btn-undo-import').hidden = true;
+  toast(tText('csv.undone', { removed: d.sets_removed, reduced: d.sets_reduced }), 'success');
   emit('setsChanged');
 }
 
@@ -217,7 +217,7 @@ function csvApplyOverlayStatus(s, ctx, fi) {
   if (s.done !== ctx.prevDone) showCsvProgress(s, ctx);
   if (s.status !== 'done' && s.status !== 'cancelled' && s.status !== 'error') return false;
   setCsvPollActive(false);
-  G('btn-cancel-import').hidden = true;
+  byId('btn-cancel-import').hidden = true;
   setProgBar(100);
   if (s.status === 'error') {
     hideProgress();

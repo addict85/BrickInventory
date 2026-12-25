@@ -16,12 +16,10 @@ import okio.Buffer
 import java.io.IOException
 
 /**
- * The image loader of one share for the owner's tiles and details: every address goes through [fetch], which
- * asks the share's server with the guest session and keeps the bytes in memory. No network fetcher and no disk
- * cache, so neither the account's session nor a file on the device ever sees an image of a share. [base] is the
- * address the owner's composables put in front of a server path; it comes off again before [fetch].
- * The bytes come from someone else's server: a small file may claim a huge picture, so no bitmap grows beyond
- * [GUEST_BITMAP_MAX] on a side, whatever size a composable asks for (Coil reads the bounds first and samples down).
+ * The image loader of one share: every address goes through [fetch] (guest session, bytes in memory only), with
+ * no network fetcher and no disk cache, so neither the account's session nor a file sees a share's image. [base]
+ * is what the composables put before a server path. The bytes come from someone else's server, where a small
+ * file may claim a huge picture: no bitmap grows beyond [GUEST_BITMAP_MAX] on a side.
  */
 internal fun guestImageLoader(context: Context, base: String, fetch: suspend (address: String) -> ByteArray?): ImageLoader =
     ImageLoader.Builder(context)

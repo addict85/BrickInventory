@@ -1,6 +1,6 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { loggedInAccount } from '../core/state.js';
-import { G, ico, phoneWidth, setHtml } from './dom.js';
+import { byId, ico, phoneWidth, setHtml } from './dom.js';
 import { viewState } from '../core/view-state.js';
 
 // Toasts: short messages at the bottom of the screen. Identical messages count instead of stacking, so that a repeated
@@ -30,7 +30,7 @@ const _expiredSessionMessages = new Set();
  * @param {string} text @param {boolean} error
  */
 function announce(text, error) {
-  const region = G(error ? 'announcement-error' : 'announcement-status');
+  const region = byId(error ? 'announcement-error' : 'announcement-status');
   if (!region) return;
   // Emptied first: the same text again (a second identical error) is otherwise not read.
   region.textContent = '';
@@ -41,7 +41,7 @@ function announce(text, error) {
 
 /** A message without the counting and the deadline. textContent instead of innerHTML: msg regularly contains
  * server error messages and set/part numbers from user input. @param {unknown} msg @param {string} type
- * @param {{ text: string, fn: () => unknown, stays?: boolean } | undefined} action @param {string | undefined} details */
+ * @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean } | undefined} action @param {string | undefined} details */
 function toastElement(msg, type, action, details) {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -74,19 +74,23 @@ function toastDetails(details) {
   const more = document.createElement('details');
   more.className = 'toast-details';
   const header = document.createElement('summary');
-  header.textContent = tRaw('list.details');
+  header.textContent = tText('list.details');
   const content = document.createElement('p');
   content.textContent = details;
   more.append(header, content);
   return more;
 }
 
-/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean }} action */
+/** @param {HTMLElement} el @param {{ text: string, fn: () => unknown, stays?: boolean, undo?: boolean }} action */
 function appendAction(el, action) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'toast-action';
   button.textContent = action.text;
+  if (action.undo) {
+    button.dataset.undo = '';
+    button.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
+  }
   button.onclick = () => {
     el.remove();
     action.fn();
@@ -100,49 +104,52 @@ function closeButton(el) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'toast-close';
-  close.setAttribute('aria-label', tRaw('common.close'));
+  close.setAttribute('aria-label', tText('common.close'));
   setHtml(close, ico('close'));
   close.onclick = () => el.remove();
   return close;
 }
 
-/** @param {{text: string, fn: () => unknown, stays?: boolean}} [action] button in the message, e.g. "undo";
- *  `stays` keeps it across a view switch (discardToasts).
+/** @param {{text: string, fn: () => unknown, stays?: boolean, undo?: boolean}} [action] button in the message, e.g.
+ *  "undo"; `stays` keeps it across a view switch (discardToasts), `undo` puts it on Ctrl+Z.
  * @param {string} [details] expandable cause below the message
  * @param {unknown} msg
  * @param {'info' | 'success' | 'error'} [type]
  */
 export function toast(msg, type = 'info', action, details) {
-  const c = G('toasts');
-  if (type === 'error' && !loggedInAccount && [..._expiredSessionMessages].some(m => String(msg ?? '').startsWith(m)))
-    return null;
+  const c = byId('toasts');
+  const text = String(msg ?? '');
+  if (type === 'error' && afterSessionEnd(text)) return null;
   // The same message once more: count instead of stacking, and the deadline starts anew.
-  const key = `${type}|${String(msg ?? '')}`;
+  const key = `${type}|${text}`;
   const same = action ? null : [...c.children].find(x => _toastStatus.get(x)?.key === key);
-  if (same) {
-    const status =
-      /** @type {{key: string, count: number, timer: ReturnType<typeof setTimeout> | null, duration: number}} */ (
-        _toastStatus.get(same)
-      );
-    status.count++;
-    const number = /** @type {HTMLElement} */ (same.querySelector('.toast-count'));
-    number.textContent = `×${status.count}`;
-    number.hidden = false;
-    startDeadline(/** @type {HTMLElement} */ (same));
-    announce(String(msg ?? ''), type === 'error');
-    return /** @type {HTMLElement} */ (same);
+  if (same instanceof HTMLElement) {
+    countAgain(same);
+    announce(text, type === 'error');
+    return same;
   }
   // A success settles older errors: they would otherwise stay next to the confirmation.
-  if (type === 'success') for (const alt of [...c.children]) if (alt.classList.contains('error')) alt.remove();
+  if (type === 'success') for (const old of c.querySelectorAll(':scope > .error')) old.remove();
   const el = toastElement(msg, type, action, details);
   const stays = type === 'error' || !!action;
   c.appendChild(el);
   // After the caller's own rendering: it often moves the focus right after the message (e.g. to "done").
   placeSoon();
-  announce(action ? `${String(msg ?? '')} — ${action.text}` : String(msg ?? ''), type === 'error');
+  announce(action ? `${text} — ${action.text}` : text, type === 'error');
   _toastStatus.set(el, { key, count: 1, timer: null, duration: stays ? 0 : (TOAST_DURATION[type] ?? 4500) });
   startDeadline(el);
-  // As long as the mouse or focus is on it, the deadline does not run.
+  haltWhileHeld(el);
+  return el;
+}
+
+/** Signed out, the requests still running end in messages about the ended session; they say nothing new.
+ * @param {string} text */
+function afterSessionEnd(text) {
+  return !loggedInAccount && [..._expiredSessionMessages].some(m => text.startsWith(m));
+}
+
+/** As long as the mouse or focus is on it, the deadline does not run. @param {HTMLElement} el */
+function haltWhileHeld(el) {
   const halt = () => {
     const s = _toastStatus.get(el);
     if (s?.timer) {
@@ -154,15 +161,27 @@ export function toast(msg, type = 'info', action, details) {
   el.addEventListener('focusin', halt);
   el.addEventListener('mouseleave', () => startDeadline(el));
   el.addEventListener('focusout', e => {
-    if (!el.contains(/** @type {Node | null} */ (e.relatedTarget))) startDeadline(el);
+    if (!(e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) startDeadline(el);
   });
-  return el;
+}
+
+/** The same message once more: count instead of stacking, and the deadline starts anew.
+ * @param {HTMLElement} same */
+function countAgain(same) {
+  const status = _toastStatus.get(same);
+  if (status) status.count++;
+  const number = same.querySelector('.toast-count');
+  if (number instanceof HTMLElement) {
+    number.textContent = `×${status?.count ?? 1}`;
+    number.hidden = false;
+  }
+  startDeadline(same);
 }
 
 /** On a phone the toasts move to the top while they would cover the focused control; measured at the
  * bottom position so the choice does not flip-flop. */
 function placeToasts() {
-  const c = G('toasts');
+  const c = byId('toasts');
   if (!c) return;
   c.classList.remove('toasts-top');
   const focus = document.activeElement;
@@ -175,7 +194,7 @@ function placeToasts() {
 const toastPlacement = viewState(() => ({ pending: false }));
 /** Focus and scrolling both move the control under the toasts; one measurement per frame. */
 function placeSoon() {
-  if (toastPlacement.pending || !G('toasts')?.children.length) return;
+  if (toastPlacement.pending || !byId('toasts')?.children.length) return;
   toastPlacement.pending = true;
   requestAnimationFrame(() => {
     toastPlacement.pending = false;
@@ -191,8 +210,8 @@ document.addEventListener('scroll', placeSoon, { capture: true, passive: true })
  * @param {{ error?: string | null, errorCode?: number } | null | undefined} result
  */
 export function showError(result) {
-  const code = result?.errorCode ? tRaw('api.error_code', { status: result.errorCode }) : undefined;
-  return toast(result?.error || tRaw('settings.error'), 'error', undefined, code);
+  const code = result?.errorCode ? tText('api.error_code', { status: result.errorCode }) : undefined;
+  return toast(result?.error || tText('settings.error'), 'error', undefined, code);
 }
 
 /**
@@ -200,7 +219,7 @@ export function showError(result) {
  * (undo, change) stay until the deadline.
  */
 export function discardToasts() {
-  for (const el of [...(G('toasts')?.children || [])])
+  for (const el of [...(byId('toasts')?.children || [])])
     if (!(/** @type {HTMLElement} */ (el).hasAttribute('data-stays'))) el.remove();
 }
 
@@ -218,7 +237,7 @@ const _fieldDeadlines = new WeakMap();
  * @param {Element | null | undefined} field the field or button; an ancestor with data-feedback decides the place
  * @param {string} [text]
  */
-export function reportAtField(field, text = tRaw('field.saved')) {
+export function reportAtField(field, text = tText('field.saved')) {
   if (!field) return;
   const holder = field.closest('[data-feedback]');
   let statusEl = holder ? holder.querySelector('.field-status') : field.nextElementSibling;

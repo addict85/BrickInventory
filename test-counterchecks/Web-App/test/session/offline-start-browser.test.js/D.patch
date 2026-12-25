@@ -1,0 +1,18 @@
+Counter-check D of Web-App/test/session/offline-start-browser.test.js
+Breaks: in start-box.js the deviceOffline() branch of showPollFailure() removed
+Red: offline, a reload shows
+
+diff --git a/Web-App/public/js/components/start-box.js b/Web-App/public/js/components/start-box.js
+index 9f27483a..84518da2 100644
+--- a/Web-App/public/js/components/start-box.js
++++ b/Web-App/public/js/components/start-box.js
+@@ -127,8 +127,7 @@ export async function waitForStartup() {
+ /** Without network the card shows at once; an unreachable server only after six seconds, since a
+  * restart is over by then. @param {number} errorSince */
+ function showPollFailure(errorSince) {
+-  if (deviceOffline()) showOffline(true, deviceOfflineTexts());
+-  else if (Date.now() - errorSince >= 6000) showOffline(true);
++  if (Date.now() - errorSince >= 6000) showOffline(true);
+ }
+ 
+ /** The browser knows when the device itself has no network; then the reason is clear without waiting. */

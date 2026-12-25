@@ -42,8 +42,8 @@ function win() {
   /** @type {string[]} */
   const callIt = [];
   w.fetch = async (/** @type {string} */ u, /** @type {{ method?: string }} */ o = {}) => {
-    // The startup query is not part of the measurement.
-    if (!String(u).includes('startup-status')) callIt.push(`${o.method || 'GET'} ${u}`);
+    // The startup queries (status poll and the session check beside it) are not part of the measurement.
+    if (!/startup-status|\/auth\/me/.test(String(u))) callIt.push(`${o.method || 'GET'} ${u}`);
     return {
       ok: true,
       status: 200,

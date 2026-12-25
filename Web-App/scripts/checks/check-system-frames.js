@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Every place that leaves row security is on an allowlist: asSystem(), inSystemContext() and inSystemFrame()
- * run their query as a system role (docs/SICHERHEIT.md, “Zwei Systemrollen”): in the web process the one that
+ * run their query as a system role (docs/SECURITY-DESIGN.md, “Two system roles”): in the web process the one that
  * reaches accounts only through the owner's functions, in the jobs service the one with `system_jobs`. A new
  * one is a decision about who may read every account, so it must be named in scripts/checks/system-frames.json,
  * and a name whose call is gone must leave it.
@@ -91,22 +91,23 @@ function check(root) {
   const found = new Map();
   for (const rel of SEARCHED) collect(root, rel, found);
   const findings = [];
-  /** @param {string[]} list */
-  const counted = list => list.reduce((m, s) => m.set(s, (m.get(s) ?? 0) + 1), new Map());
-  for (const [file, sites] of found) {
-    const listed = counted(allowed.files[file]?.sites ?? []);
-    for (const [s, n] of counted(sites))
-      if (n > (listed.get(s) ?? 0))
-        findings.push(`${file}: ${s} leaves row security without an entry in system-frames.json`);
-  }
+  for (const [file, sites] of found)
+    for (const s of surplus(sites, allowed.files[file]?.sites ?? []))
+      findings.push(`${file}: ${s} leaves row security without an entry in system-frames.json`);
   for (const [file, entry] of Object.entries(allowed.files)) {
     if (!entry.why?.trim()) findings.push(`system-frames.json: ${file} says no why`);
-    const present = counted(found.get(file) ?? []);
-    for (const [s, n] of counted(entry.sites))
-      if (n > (present.get(s) ?? 0))
-        findings.push(`system-frames.json: ${file} lists ${s}, which is no longer called; remove it`);
+    for (const s of surplus(entry.sites, found.get(file) ?? []))
+      findings.push(`system-frames.json: ${file} lists ${s}, which is no longer called; remove it`);
   }
   return findings;
+}
+
+/** The sites `have` holds more often than `against`. @param {string[]} have @param {string[]} against */
+function surplus(have, against) {
+  /** @param {string[]} list @returns {Map<string, number>} */
+  const counted = list => list.reduce((m, s) => m.set(s, (m.get(s) ?? 0) + 1), new Map());
+  const limit = counted(against);
+  return [...counted(have)].filter(([s, n]) => n > (limit.get(s) ?? 0)).map(([s]) => s);
 }
 
 if (require.main === module) {

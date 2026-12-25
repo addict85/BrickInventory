@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/FailureActionsTest.kt
+Breaks: loadError() leaves the action at its default
+Red: a failed fetch carries the action of its kind
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
+index 8387e4da..81649d4f 100644
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/ErrorTexts.kt
+@@ -70,7 +70,7 @@ public fun errorMessage(f: Outcome.Failure): Message {
+ }
+ 
+ /** A failed fetch for the state: kind for icon and advice, message for the string, action for the button. */
+-public fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f), errorAction(f))
++public fun loadError(f: Outcome.Failure): Load.Failure = Load.Failure(errorClass(f), errorMessage(f))
+ 
+ /** A failed action for the state; the string is produced while drawing. */
+ public fun failed(f: Outcome.Failure): Operation.Failed = Operation.Failed(errorMessage(f))

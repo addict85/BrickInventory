@@ -27,9 +27,9 @@ import java.util.Collections
  *
  * Counter-checks (A and D broken by hand on 20.12.2026 and seen red; B, C, E, F are pitest mutants of
  * :core-offline that SURVIVED before these tests and are KILLED by them):
- *   A  RowDecoder reuses a row only when it differs (`before.first == z` negated) → red "an unchanged row is not
+ *   A  IncrementalList reuses a row only when it differs (`before.first == z` negated) → red "an unchanged row is not
  *      decoded again" (row 1 decoded anew, row 2 keeps its old quantity)
- *   B  RowDecoder reports at `discarded >= 0` → red "an unreadable row is counted per emission" (a log line for the
+ *   B  IncrementalList reports at `discarded >= 0` → red "an unreadable row is counted per emission" (a log line for the
  *      readable emission)
  *   C  AreaLists.decode counting `size + read` or reporting at `discarded >= 0` → red "a read counts the unreadable rows and logs
  *      only them"
@@ -136,12 +136,12 @@ class ListObservationTest {
     @Test
     fun `a set is found by its year and its theme`() = runBlocking {
         store.adopt(Slots.SETS, listOf(set("1", year = 1990).copy(theme = "Castle"), set("2", year = null)))
-        assertEquals(listOf("1"), store.filter(Slots.SETS, FilterColumns(searchText = "castle"))!!.list.map { it.setNumber })
-        assertEquals(listOf("1"), store.filter(Slots.SETS, FilterColumns(searchText = "1990"))!!.list.map { it.setNumber })
+        assertEquals(listOf("1"), store.read(Slots.SETS, FilterColumns(searchText = "castle"))!!.list.map { it.setNumber })
+        assertEquals(listOf("1"), store.read(Slots.SETS, FilterColumns(searchText = "1990"))!!.list.map { it.setNumber })
         assertEquals(
             "no year counts as 0",
             listOf("2"),
-            store.filter(Slots.SETS, FilterColumns(searchText = "\n0"))!!.list.map { it.setNumber }
+            store.read(Slots.SETS, FilterColumns(searchText = "\n0"))!!.list.map { it.setNumber }
         )
     }
 

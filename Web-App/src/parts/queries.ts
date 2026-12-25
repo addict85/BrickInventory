@@ -12,6 +12,7 @@ import { guestReading } from '../infra/accountContext';
 import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
+import { changesCursor } from './changeCursor';
 
 /** With fallback levels (CSV cache, Rebrickable), so a set shows a parts list even
  * without its own rows. */
@@ -105,7 +106,7 @@ function resolvedPageSize(pageSize: unknown, withSet: boolean): number {
   return Math.min(upperLimit, Math.max(1, parseInt(String(pageSize), 10) || 100));
 }
 
-function partAsResponse({ sort_key: _key, ...r }: repo.PartRow & { sort_key?: string }) {
+export function partAsResponse({ sort_key: _key, ...r }: repo.PartRow & { sort_key?: string }) {
   // The Kotlin model carries is_spare as a boolean; a '0' would fail the whole page.
   return {
     ...r,
@@ -205,11 +206,14 @@ async function readParts(k: PartsContext, userIdChoice: Viewer | Scope, query: R
   const withSets = query.with_sets === '1' || query.with_sets === true;
   const keyset = keysetRequest(query.cursor, repo.PARTS_KEY_LENGTH, query.with_total);
   const order = repo.partsOrder(query.order);
+  // Before the rows: what commits while they are read comes again with the first call for changes.
+  const changes =
+    query.changes === '1' || query.changes === true ? { changes_cursor: await changesCursor(k, uids) } : {};
   // Live with a set or storage filter: the summary only knows storage in
   // aggregate, and the filter makes the quantity small anyway.
   if (filter.withoutManual && !filter.set_number && !filter.storage) {
     const summary = await tryPartsSummary(k, uids, { ...query, page, withSets }, keyset);
-    if (summary) return { result: summary, unseenBlNumbers: false, fallbackFor: null };
+    if (summary) return { result: { ...summary, ...changes }, unseenBlNumbers: false, fallbackFor: null };
   }
   const size = resolvedPageSize(query.page_size, !!filter.set_number);
   const offset = (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size;
@@ -233,7 +237,7 @@ async function readParts(k: PartsContext, userIdChoice: Viewer | Scope, query: R
   }));
   const unseenBlNumbers = !guestReading() && blCheckDue(k, uids) && (await k.partsList.hasUnseenBlNumber(uids));
   return {
-    result: { parts, ...keysetDetail(keyset, rows, size, order, total), source: 'db', page_size: size },
+    result: { parts, ...keysetDetail(keyset, rows, size, order, total), source: 'db', page_size: size, ...changes },
     unseenBlNumbers,
     fallbackFor: !parts.length && query.set_number ? String(query.set_number) : null,
   };
@@ -314,14 +318,11 @@ export async function manualPartsList(
 // Fills the "Have" column from the stock.
 const MAX_OWNED_PARTS = 5000;
 
-export async function ownedQuantitiesQuery(
-  k: PartsContext,
-  scopeChoice: Viewer | ScopeInput,
+/** Duplicate keys drop out: a list spanning several sets would otherwise ask for the same part
+ * multiple times. */
+function distinctParts(
   parts: Array<{ part_number?: string | number | undefined; color_id?: number | string | null | undefined }>,
-): Promise<Record<string, { total: number; loose: number }>> {
-  const uids = await k.household.scopeFrom(scopeChoice);
-  // Duplicate keys drop out: a list spanning several sets would otherwise ask
-  // for the same part multiple times.
+) {
   const seen = new Set<string>();
   const nums: string[] = [];
   const colors: number[] = [];
@@ -336,6 +337,16 @@ export async function ownedQuantitiesQuery(
     colors.push(color);
     if (nums.length >= MAX_OWNED_PARTS) break;
   }
+  return { nums, colors };
+}
+
+export async function ownedQuantitiesQuery(
+  k: PartsContext,
+  scopeChoice: Viewer | ScopeInput,
+  parts: Array<{ part_number?: string | number | undefined; color_id?: number | string | null | undefined }>,
+): Promise<Record<string, { total: number; loose: number }>> {
+  const uids = await k.household.scopeFrom(scopeChoice);
+  const { nums, colors } = distinctParts(parts);
   if (!nums.length) return {};
 
   // Spare parts count TOO: they sit in the box and can be used

@@ -1,6 +1,6 @@
 // The areas' repositories above the base: the stock (sets, trash, wishlist, price alerts, set files, catalogue,
-// set creation over the event stream, finances; loose parts, storage locations and minifigures in dataparts) and
-// the account (sign-in, devices, settings, household, management, AccountView; package dataaccount). Only the app
+// set creation over the event stream, finances; loose parts, storage locations and minifigures in datacollection.parts) and
+// the account (sign-in, devices, settings, household, management, AccountView; package datacollection.account). Only the app
 // binds them and no area sees them, so one module per area bought lockfile upkeep, not a boundary.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
@@ -8,6 +8,7 @@ plugins {
     // The vouchers' refusal body (BalanceRefusal) is read with kotlinx.serialization.
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -51,4 +52,16 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// pitest (build-logic, Mutation.kt) on the area repositories. Tests on Robolectric or the test server stay out:
+// pitest's minions run neither (docs/CI.md).
+mutation {
+    targetClasses.addAll("ch.brickinventoryapp.datacollection.*", "ch.brickinventoryapp.datacollection.parts.*", "ch.brickinventoryapp.datacollection.account.*")
+    excludedTests.addAll(
+        listOf("ErrorCodeTest", "LogoutJobTest", "LogoutAtServerTest", "SignInRequestKeyTest").map { "ch.brickinventoryapp.datacollection.account.$it" } +
+            listOf("SetCreateStreamTest", "DirectWriteOrderTest", "WithoutNetworkFilterTest", "PdfAndCsvFetchTest", "NewSetTileTest",
+                "CacheAreaTest", "SetCreateUnreadableTest", "finances.VoucherRefusalsTest").map { "ch.brickinventoryapp.datacollection.$it" },
+    )
+    threshold.set(80)
 }

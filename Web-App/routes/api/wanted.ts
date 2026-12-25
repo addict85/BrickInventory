@@ -12,7 +12,7 @@ import type { z } from 'zod';
 import type { WantedXmlResult } from '../../src/contract/wanted';
 
 import { jsonOrNull } from '../../src/infra/validate';
-import { pageFrom } from '../../src/infra/page';
+import { pageByCursor, rowIdentity } from '../../src/infra/page';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
@@ -96,7 +96,7 @@ export function buildWantedRouter(d: WantedDeps) {
       condition: req.queryArgs.condition,
       sort: req.queryArgs.sort,
     });
-    const { entries, ...page } = pageFrom(item, req.queryArgs);
+    const { entries, ...page } = pageByCursor(item, req.queryArgs, rowIdentity);
     return { item: entries, ...page };
   });
 

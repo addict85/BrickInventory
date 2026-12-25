@@ -1,7 +1,7 @@
 // The filters above a list that reload only that list: clear all (empty state without hits),
 // storage location, account choice; and a language change rebuilds the open tab.
 import { registerActions } from '../../core/registry.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { runView } from '../../core/view-hooks.js';
 import { reportFilter } from '../../generic/router.js';
 import { setLocationMode, setScopeMode } from '../../components/account-filter.js';
@@ -14,10 +14,10 @@ import { subscribe, emit } from '../../core/events.js';
  */
 function resetFilter(view) {
   if (view === 'gallery') {
-    G('gs').value = '';
-    G('gtheme').value = '';
+    byId('gs').value = '';
+    byId('gtheme').value = '';
     setLocationMode('gallery', '');
-    if (G('storage-gallery')) G('storage-gallery').value = '';
+    if (byId('storage-gallery')) byId('storage-gallery').value = '';
     emit('collectionLoad', { filterOnly: true });
   } else runView(view, 'reset');
   reportFilter();
@@ -28,7 +28,7 @@ function resetFilter(view) {
  * @param {string} view
  */
 function onStorageChange(view) {
-  const el = G('storage-' + view);
+  const el = byId('storage-' + view);
   if (!el) return;
   setLocationMode(view, el.value);
   if (view === 'gallery') emit('collectionLoad', { filterOnly: true });
@@ -40,7 +40,7 @@ function onStorageChange(view) {
  * @param {string} view
  */
 function onScopeChange(view) {
-  const el = G('scope-' + view);
+  const el = byId('scope-' + view);
   if (!el) return;
   setScopeMode(view, el.value);
   collectionSubtitle(view);

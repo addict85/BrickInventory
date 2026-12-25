@@ -2,22 +2,22 @@
 // the image or the button around a dialog image, closed by the backdrop or Escape.
 import { registerActions } from '../core/registry.js';
 import { fullUrl } from './images.js';
-import { G } from './dom.js';
-import { tRaw } from '../../i18n.js';
+import { byId } from './dom.js';
+import { tText } from '../../i18n.js';
 
 /** @param {string} src @param {string} [name] what the image shows — without it a screen reader heard only "Close" */
 function openImageLightbox(src, name = '') {
   if (!src || src.endsWith('/assets/set-placeholder.svg')) return;
-  G('lightbox-img').src = src;
-  G('lightbox-img').setAttribute('alt', name || tRaw('common.image'));
-  G('img-lightbox').classList.add('open');
+  byId('lightbox-img').src = src;
+  byId('lightbox-img').setAttribute('alt', name || tText('common.image'));
+  byId('img-lightbox').classList.add('open');
 }
 
 // `removeAttribute`, not `src=''`: an empty src is the address of the page, which the browser then
 // tries to load as an image, and the image error listener reports it on every close.
 function closeImageLightbox() {
-  G('img-lightbox').classList.remove('open');
-  G('lightbox-img').removeAttribute('src');
+  byId('img-lightbox').classList.remove('open');
+  byId('lightbox-img').removeAttribute('src');
 }
 
 /**

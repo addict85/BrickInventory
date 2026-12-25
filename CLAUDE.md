@@ -38,7 +38,10 @@ Seit dem 10.12.2026 (Entscheid des Nutzers) sind auch die Umgebungsvariablen und
 in `compose.yaml`). Jede Einstellung geht über `.env`; `compose.yaml` muss der
 Betreiber nie anpassen.
 
-Deutsch bleiben: Commit-Nachrichten und Oberflächentexte (das, was Nutzer auf
+Seit dem 23.12.2026 (Entscheid des Nutzers) sind auch die Commit-Nachrichten
+englisch; ältere deutsche Nachrichten bleiben, wie sie sind.
+
+Deutsch bleiben: Oberflächentexte (das, was Nutzer auf
 Deutsch sehen — `public/locales/de.js`, `values-de/strings.xml`, Mailtexte,
 Fehlermeldungen in der Oberfläche). Diese Texte sind kein Code und bleiben für
 Schweizer Nutzer verständlich. Ausnahme: die deutschen Farb- und Kategoriewörter
@@ -61,7 +64,9 @@ als `strings.xml`.
 - Abdeckung: Grenzen in `Web-App/scripts/coverage-limits.json`, Kover im
   Android-Build, pitest auf `core-security`, `core-network`, `core-offline`,
   `core-data-sync`, `core-auth`, `core-data` (Pakete `data.repository`,
-  `data.session`) und `core-data-remote` (nur `safeCall`). Kein Test für
+  `data.session`), `core-data-remote` (nur `safeCall`), `core-data-collection`,
+  `core-data-share`, `core-state` und `core-ui-state` (Mindestscore je 80 %,
+  festgelegt im `mutation`-Block des Moduls). Kein Test für
   einen Fall, den ein grösserer Verhaltenstest schon abdeckt.
 - Leere Listen prüfen nichts: Testdaten so anlegen, dass die geprüften Felder
   in der Antwort vorkommen.

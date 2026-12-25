@@ -25,11 +25,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,9 +53,10 @@ import ch.brickinventoryapp.ui.components.TabFrame
 import ch.brickinventoryapp.ui.components.TabTopBar
 import ch.brickinventoryapp.ui.components.lowAndLarge
 import ch.brickinventoryapp.ui.components.withBarCollapse
-import ch.brickinventoryapp.ui.navigationMode
+import ch.brickinventoryapp.ui.currentNavigationMode
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 
 /** The owner's three parts of the collection, switched at the top as in the owner's app. */
@@ -90,20 +87,13 @@ public fun ShareScreen(
     /** The open area, drawn with the owner's composables. */
     area: @Composable (SharedView) -> Unit,
 ) {
-    var asking by rememberSaveable { mutableStateOf(false) }
     val owner = state.share?.ownerName.orEmpty()
-    if (asking) {
-        RemovePrompt(owner, onConfirm = {
-            asking = false
-            onRemove()
-        }, onCancel = { asking = false })
-    }
     val frame = GuestFrameParts(state, onSelect)
     val collapse = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val listHeader = remember { ListHeader() }
     LaunchedEffect(state.view) { collapse.state.heightOffset = 0f }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value)
+        val kind = currentNavigationMode()
         val yields = maxWidth.value < MIDDLE_WIDTH_DP || lowAndLarge()
         TabFrame(kind, frame.tabs(), frame::chosen, frame::choose) {
             Scaffold(
@@ -111,7 +101,7 @@ public fun ShareScreen(
                 topBar = {
                     Column {
                         TabTopBar(state.view?.let { titleOf(it) } ?: stringResource(R.string.share_redeem_title), collapse)
-                        state.share?.let { GuestBanner(it) { asking = true } }
+                        state.share?.let { GuestBanner(it, onRemove) }
                         if (kind == NavigationMode.BAR_BOTTOM) frame.Switcher(Modifier.withBarCollapse { collapse.state.collapsedFraction })
                     }
                 },
@@ -128,7 +118,7 @@ public fun ShareScreen(
                         }
                     }
                     CompositionLocalProvider(LocalListHeader provides switcher) {
-                        ShareContent(state, owner, onRetry, onRemove = { asking = true }, area)
+                        ShareContent(state, owner, onRetry, onRemove, area)
                     }
                 }
             }
@@ -225,7 +215,7 @@ private fun GuestBanner(share: ReceivedShare, onEnd: () -> Unit) {
 @Composable
 private fun WholeProblem(problem: ShareProblem, owner: String, onRetry: () -> Unit, onRemove: () -> Unit) {
     if (problem == ShareProblem.Offline) {
-        StateHint { ErrorHint(null, onRetry, ErrorClass.OFFLINE) }
+        StateHint { ErrorHint(null, onRetry, ErrorClass.OFFLINE, ErrorAction.RETRY) }
         return
     }
     val text = problemText(problem, owner)

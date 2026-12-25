@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const FILES = ['pdf.min.mjs', 'pdf.worker.min.mjs'];
+const FILES = ['pdf.min.mjs', 'pdf.worker.min.mjs', 'LICENSE'];
 
 /** @returns the copied version, or null without an installed pdfjs-dist */
 function copyPdfjs(target = ROOT, source = ROOT) {
@@ -22,7 +22,8 @@ function copyPdfjs(target = ROOT, source = ROOT) {
   const version = JSON.parse(fs.readFileSync(path.join(pkg, 'package.json'), 'utf8')).version;
   const folder = path.join(target, 'public', 'vendor', 'pdfjs');
   fs.mkdirSync(folder, { recursive: true });
-  for (const d of FILES) fs.copyFileSync(path.join(pkg, 'build', d), path.join(folder, d));
+  // The license lies at the package root, the scripts under build/; Apache-2.0 asks for the text next to them.
+  for (const d of FILES) fs.copyFileSync(path.join(pkg, d === 'LICENSE' ? '' : 'build', d), path.join(folder, d));
   const boot = path.join(target, 'public', 'js', 'pdfjs-boot.js');
   const previous = fs.readFileSync(boot, 'utf8');
   const fresh = previous.replace(/(\/vendor\/pdfjs\/[\w.]+\.mjs\?v=)[\w.-]+/g, `$1${version}`);

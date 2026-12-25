@@ -9,12 +9,17 @@ import org.junit.Test
  * stay in [CertificatePinTest]; this pins every row of the pure decision, including the rare ones.
  *
  * Counter-checks:
- *   A  in decideTrust() the code-leaf comparison moved behind the pin check → red “a code's leaf beats a fitting pin”
+ *   A  in decideTrust() the code-leaf comparison only without a pin → red “a code's leaf beats a fitting pin”
  *   B  `!f.fromCode &&` dropped from the family switch in carries() → red “public pin from code, family root”
  *   C  `chain.anchored &&` dropped for a user-CA pin → red “private pin via user CA, no anchor”
  *   D  in leafUnderPublicPin() `|| f.fromCode` dropped → red “public pin from code, new leaf”
  *   E  `!f.publicPin &&` dropped before fitsPin() → red “public pin carried in the chain, system rejects”
  *   F  in decideWithoutHost() `&& leafFits` dropped → red “hostless, public pin, other leaf”
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   G  the announced-leaf branch in leafUnderPublicPin() removed → red “public pin, new leaf announced”
+ *   H  that branch made unconditional (`else -> TrustedRecordingLeaf`) → red “public pin, new leaf”
+ *   I  the announced check in decideWithoutHost() removed → red “hostless, public pin, announced leaf”
  */
 class TrustDecisionMatrixTest {
 
@@ -36,6 +41,7 @@ class TrustDecisionMatrixTest {
         override val fromCode: Boolean = false,
         override val codeLeaf: String? = null,
         val knownLeaf: String? = null,
+        val announced: Set<String> = emptySet(),
         val expected: Expect,
     ) : TrustFacts {
         override val key = KEY
@@ -44,17 +50,20 @@ class TrustDecisionMatrixTest {
         override fun fitsPin() = fits
         override fun chain() = kind.state
         override fun leafPin() = knownLeaf
+        override fun announcedLeaves() = announced
         override fun sameOperator(a: String, b: String) = family(a, b)
     }
 
     /** [ch.brickinventoryapp.model.trust.CertificateUnresolved] has no equals, so a question compares by content. */
     private sealed interface Expect {
         data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val sheet: String?) : Expect
+        data class Recording(val leaf: String) : Expect
         data class Other(val decision: TrustDecision) : Expect
     }
 
     private fun TrustDecision.expectForm(): Expect = when (this) {
         is TrustDecision.Ask -> Expect.Ask(question.kind, question.fingerprint, question.expected, question.sheet)
+        is TrustDecision.TrustedRecordingLeaf -> Expect.Recording(leaf)
         else -> Expect.Other(this)
     }
 
@@ -98,7 +107,7 @@ class TrustDecisionMatrixTest {
             "public pin, no leaf pin yet",
             Chain.PUBLIC_ROOT,
             pin = ROOT,
-            expected = Expect.Other(TrustDecision.TrustedRecordingLeaf(LEAF)),
+            expected = Expect.Recording(LEAF),
         ),
         Row(
             "public pin, new leaf",
@@ -113,7 +122,31 @@ class TrustDecisionMatrixTest {
             pin = ROOT,
             fromCode = true,
             knownLeaf = OLD_LEAF,
-            expected = Expect.Other(TrustDecision.TrustedRecordingLeaf(LEAF)),
+            expected = Expect.Recording(LEAF),
+        ),
+        Row(
+            "public pin, new leaf announced",
+            Chain.PUBLIC_ROOT,
+            pin = ROOT,
+            knownLeaf = OLD_LEAF,
+            announced = setOf(OTHER_LEAF, LEAF),
+            expected = Expect.Recording(LEAF),
+        ),
+        Row(
+            "public pin, another leaf announced",
+            Chain.PUBLIC_ROOT,
+            pin = ROOT,
+            knownLeaf = OLD_LEAF,
+            announced = setOf(OTHER_LEAF),
+            expected = ask(Kind.KEY_NEW, LEAF, OLD_LEAF),
+        ),
+        Row(
+            "announced leaf, but the chain left the operator",
+            Chain.PUBLIC_OTHER,
+            pin = ROOT,
+            knownLeaf = OLD_LEAF,
+            announced = setOf(LEAF),
+            expected = ask(Kind.CHANGED, OTHER_ROOT, ROOT, LEAF),
         ),
         Row("public pin, family root", Chain.PUBLIC_FAMILY, pin = ROOT, knownLeaf = LEAF, expected = trusted),
         Row(
@@ -170,8 +203,24 @@ class TrustDecisionMatrixTest {
 
     @Test
     fun `without a host the own pin still has to be carried`() {
-        fun hostless(pin: String?, fits: Boolean = false, root: String = ROOT, leafPin: String? = null) =
-            decideWithoutHost(pin, pin == ROOT, { fits }, { root }, LEAF, { leafPin }, ::family)
+        fun hostless(
+            pin: String?,
+            fits: Boolean = false,
+            root: String = ROOT,
+            leafPin: String? = null,
+            announced: Set<String> = emptySet(),
+        ) = decideWithoutHost(
+            object : HostlessFacts {
+                override val pin = pin
+                override val publicPin = pin == ROOT
+                override val leaf = LEAF
+                override fun fitsPin() = fits
+                override fun root() = root
+                override fun leafPin() = leafPin
+                override fun announcedLeaves() = announced
+                override fun sameOperator(a: String, b: String) = family(a, b)
+            },
+        )
         val table = listOf(
             Triple("hostless, no pin", hostless(null), TrustDecision.SystemOnly),
             Triple("hostless, private pin fits", hostless(OWN_CA, fits = true), TrustDecision.Trusted),
@@ -180,6 +229,11 @@ class TrustDecisionMatrixTest {
             Triple("hostless, public pin, family root", hostless(ROOT, root = FAMILY_ROOT), TrustDecision.Trusted),
             Triple("hostless, public pin, other operator", hostless(ROOT, root = OTHER_ROOT), TrustDecision.Refused),
             Triple("hostless, public pin, other leaf", hostless(ROOT, leafPin = OLD_LEAF), TrustDecision.Refused),
+            Triple(
+                "hostless, public pin, announced leaf",
+                hostless(ROOT, leafPin = OLD_LEAF, announced = setOf(LEAF)),
+                TrustDecision.Trusted,
+            ),
         )
         for ((name, actual, expected) in table) assertEquals(name, expected, actual)
     }
@@ -192,6 +246,7 @@ class TrustDecisionMatrixTest {
         const val OWN_CA = "own-ca"
         const val LEAF = "leaf"
         const val OLD_LEAF = "old-leaf"
+        const val OTHER_LEAF = "other-leaf"
 
         val trusted: Expect = Expect.Other(TrustDecision.Trusted)
 

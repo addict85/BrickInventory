@@ -1,8 +1,8 @@
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
 import { withStepUp, withAdminStepUp } from '../../generic/confirm-prompt.js';
-import { ico, G, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
+import { ico, byId, queryAll, queryOne, setHtml, insertHtml } from '../../generic/dom.js';
 import { passwordRuleText, formError } from '../../generic/form.js';
 import { hideRbHint, showRbHint } from '../../components/account.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
@@ -38,14 +38,14 @@ const SOURCE_FIELDS = {
 };
 
 function render() {
-  const modal = G('setup-modal');
+  const modal = byId('setup-modal');
   for (const el of queryAll('.wiz-step', modal))
     el.classList.toggle('active', el.dataset.step === setupState.steps[setupState.now]);
-  G('wiz-steps').textContent = tRaw('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
-  G('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
-  G('wiz-back').hidden = setupState.now === 0;
-  G('wiz-next').textContent =
-    setupState.now === setupState.steps.length - 1 ? tRaw('setup.finish') : tRaw('setup.next');
+  byId('wiz-steps').textContent = tText('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
+  byId('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
+  byId('wiz-back').hidden = setupState.now === 0;
+  byId('wiz-next').textContent =
+    setupState.now === setupState.steps.length - 1 ? tText('setup.finish') : tText('setup.next');
   // Toasts belong to the step they arose in; they're shown at the field anyway.
   discardToasts();
 }
@@ -55,28 +55,28 @@ function render() {
  * @param {boolean | null} ok  null: not checked yet
  */
 function setStatus(source, ok) {
-  const el = G(`wiz-status-${source}`);
+  const el = byId(`wiz-status-${source}`);
   if (!el) return;
   el.className = ok === null ? '' : ok ? 'wiz-status ok' : 'wiz-status missing';
   setHtml(
     el,
     ok === null
       ? ''
-      : html`${ico(ok ? 'ok' : 'error')}<span class="vh">${tRaw(ok ? 'setup.test_ok' : 'setup.test_failed')}</span>`,
+      : html`${ico(ok ? 'ok' : 'error')}<span class="vh">${tText(ok ? 'setup.test_ok' : 'setup.test_failed')}</span>`,
   );
 }
 
 /** Message on the section; the raw reason sits expandable below it. */
 /** @param {string} source @param {string} text @param {string} [details] @param {string[]} [fields] */
 function sourceError(source, text, details = '', fields = []) {
-  const box = G(`wiz-error-${source}`);
+  const box = byId(`wiz-error-${source}`);
   if (!box) return;
   formError(box, text, fields);
   if (text && details && details !== text)
     insertHtml(
       box,
       'beforeend',
-      html`<details class="error-details"><summary>${tRaw('list.details')}</summary><code>${details}</code></details>`,
+      html`<details class="error-details"><summary>${tText('list.details')}</summary><code>${details}</code></details>`,
     );
 }
 
@@ -98,17 +98,17 @@ async function checkSetup() {
     'brickset',
     'first-set',
   ];
-  G('wiz-currency').value = accountCurrency;
+  byId('wiz-currency').value = accountCurrency;
   setupState.now = 0;
   setupState.saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
   for (const [q, ok] of Object.entries(setupState.saved)) setStatus(q, ok ? true : null);
   render();
-  G('setup-modal').classList.add('open');
+  byId('setup-modal').classList.add('open');
   hideRbHint();
 }
 
 function close() {
-  G('setup-modal').classList.remove('open');
+  byId('setup-modal').classList.remove('open');
 }
 
 async function finish() {
@@ -120,7 +120,7 @@ async function finish() {
 function setupLater() {
   close();
   // Saved in the wizard, the checkmark is already there; the cache doesn't know yet.
-  if (!G('wiz-status-rebrickable')?.classList.contains('ok')) showRbHint();
+  if (!byId('wiz-status-rebrickable')?.classList.contains('ok')) showRbHint();
 }
 
 function setupBack() {
@@ -141,9 +141,9 @@ async function setupNext() {
 }
 
 async function setupPassword() {
-  const newValue = G('wiz-pw-new').value,
-    again = G('wiz-pw-repeat').value;
-  const box = G('wiz-pw-error');
+  const newValue = byId('wiz-pw-new').value,
+    again = byId('wiz-pw-repeat').value;
+  const box = byId('wiz-pw-error');
   formError(box, '');
   const rule = passwordRuleText(newValue);
   if (rule) {
@@ -151,7 +151,7 @@ async function setupPassword() {
     return;
   }
   if (newValue !== again) {
-    formError(box, tRaw('settings.password.mismatch'), ['wiz-pw-repeat']);
+    formError(box, tText('settings.password.mismatch'), ['wiz-pw-repeat']);
     return;
   }
   const d = await withStepUp(
@@ -160,27 +160,27 @@ async function setupPassword() {
   );
   if (!d) return;
   if (!d.success) {
-    formError(box, d?.error || tRaw('settings.error'), ['wiz-pw-new']);
+    formError(box, d?.error || tText('settings.error'), ['wiz-pw-new']);
     return;
   }
   ['wiz-pw-new', 'wiz-pw-repeat'].forEach(id => {
-    G(id).value = '';
+    byId(id).value = '';
   });
-  toast(tRaw('setup.pw_done'), 'success');
+  toast(tText('setup.pw_done'), 'success');
   await setupNext();
 }
 
 /** The admin's own currency and the default for accounts created later, in one write: a
  * fresh installation holds no prices yet, so the switch needs no confirmation. */
 async function saveCurrencyStep() {
-  const value = G('wiz-currency').value;
+  const value = byId('wiz-currency').value;
   if (value === accountCurrency && setupState.currencySaved) return true;
   const d = await withAdminStepUp(proof =>
     api('POST', '/v2/settings', { currency: value, default_currency: value, ...proof }),
   );
   if (!d) return false;
   if (!d.success) {
-    formError(G('wiz-currency-error'), d?.error || tRaw('settings.error'), ['wiz-currency']);
+    formError(byId('wiz-currency-error'), d?.error || tText('settings.error'), ['wiz-currency']);
     return false;
   }
   setupState.currencySaved = true;
@@ -200,14 +200,14 @@ async function setupSource(source) {
   /** @type {string[]} */
   const empty = [];
   for (const [key, id] of Object.entries(fields)) {
-    const v = G(id).value.trim();
+    const v = byId(id).value.trim();
     if (v) values[key] = v;
     else empty.push(id);
   }
   sourceError(source, '');
   // Empty and nothing saved: say so at the field, instead of letting the server report "not configured".
   if (empty.length && !setupState.saved[source]) {
-    sourceError(source, tRaw(empty.length > 1 ? 'setup.fields_missing' : 'setup.key_missing'), '', empty);
+    sourceError(source, tText(empty.length > 1 ? 'setup.fields_missing' : 'setup.key_missing'), '', empty);
     setStatus(source, null);
     return;
   }
@@ -215,7 +215,7 @@ async function setupSource(source) {
   const d = await api('POST', '/v2/settings/test-source', { source: source });
   setStatus(source, !!d?.success);
   if (d?.success) {
-    toast(tRaw('setup.test_ok'), 'success');
+    toast(tText('setup.test_ok'), 'success');
     return;
   }
   sourceTestFailed(source, fields, d);
@@ -228,7 +228,7 @@ async function saveSourceValues(source, fields, values, empty) {
   const s = await withAdminStepUp(proof => api('POST', '/v2/settings', { ...values, ...proof }));
   if (!s) return false;
   if (!s.success) {
-    sourceError(source, s?.error || tRaw('settings.error'), '', Object.values(fields));
+    sourceError(source, s?.error || tText('settings.error'), '', Object.values(fields));
     return false;
   }
   if (!empty.length) setupState.saved[source] = true;
@@ -244,7 +244,7 @@ function sourceTestFailed(source, fields, d) {
     : clearerReason(d);
   sourceError(
     source,
-    reason || tRaw('settings.error'),
+    reason || tText('settings.error'),
     details || '',
     d?.code === 'source_rejected' ? Object.values(fields) : [],
   );
@@ -260,7 +260,7 @@ function setupTarget(target) {
   else {
     tab('gallery');
     // The file picker must open in the same click, otherwise the browser blocks it.
-    if (target === 'csv') G('csv-file')?.click();
+    if (target === 'csv') byId('csv-file')?.click();
     else openCapture();
   }
   finish();

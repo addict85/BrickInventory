@@ -4,12 +4,12 @@ import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
 import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.dataremote.testing.StorageSessionStore
 import ch.brickinventoryapp.model.outcome.Outcome

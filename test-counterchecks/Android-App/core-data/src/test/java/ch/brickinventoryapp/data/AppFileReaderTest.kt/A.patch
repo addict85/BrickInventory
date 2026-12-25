@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/AppFileReaderTest.kt
+Breaks: readAtMost() ignores the size the provider names
+Red: a file named larger than the limit is never opened
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
+index a7b6a334..584eb1cf 100644
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/file/AppFileReader.kt
+@@ -29,7 +29,6 @@ internal class AppFileReader @Inject constructor(
+     override suspend fun readAtMost(file: FileRef, limit: Long): Read? = withContext(io) {
+         val uri = file.value.toUri()
+         catchUnlessCancelled {
+-            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
+             val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+             val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
+             Read.Content(ctx.contentResolver.getType(uri), bytes)

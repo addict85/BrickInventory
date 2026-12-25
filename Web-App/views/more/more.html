@@ -1,8 +1,7 @@
     <!-- ══ MORE ══ -->
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
-      <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Alles, was nicht in der Leiste steht, auch Konto, Haushalt und Freigaben.</p></div></div>
+      <div class="ph" data-page-head data-title="nav.more" data-sub="page.sub.more" data-tab="more"></div>
       <div class="more-page">
         <!-- Every area is reachable from here: on the phone the menu under the user name shows no name and is
              easy to miss, so the account group stands here too (as on "More" in the app). Most used first. -->
@@ -34,5 +33,8 @@
           <a class="more-item" href="#/hintergrund" data-more-id="monitor" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></a>
         </section>
         <p class="start-footer more-version" data-build-version></p>
+        <!-- Attribution of the data sources and the trademark notice, as on the Android settings page. -->
+        <p class="start-footer more-note" data-i18n="footer.data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</p>
+        <p class="start-footer more-note" data-i18n="footer.trademark">LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder unterstützt noch autorisiert oder empfiehlt.</p>
       </div>
     </div>

@@ -11,6 +11,13 @@ public class ListTags internal constructor(private val stock: LocalInventory, pr
     /** The page tags of [domain]'s stored list; null when unknown. */
     public suspend fun of(domain: Domain<*>, area: String): List<String>? = stock.tags(area, domain.kind)
 
+    /**
+     * Where the server's list of changes continues for [domain]'s stored list; null when the list was not built
+     * from one. It lies in the tags' place, so whatever forgets the tags (the list no longer the server's) forgets it.
+     */
+    public suspend fun changesCursor(domain: Domain<*>, area: String): String? =
+        stock.tags(area, domain.kind)?.singleOrNull()?.takeIf { it.startsWith(CURSOR) }?.removePrefix(CURSOR)
+
     /** Every page answered 304: the stored list is the server's, only the time of the delivery moves. */
     public suspend fun confirmUnchanged(domain: Domain<*>, area: String) {
         lists.lock(area, domain.kind).withLock { stock.touch(area, domain.kind, lists.clock()) }
@@ -22,5 +29,12 @@ public class ListTags internal constructor(private val stock: LocalInventory, pr
      */
     public suspend fun forget(kind: StockKind, area: String) {
         lists.lock(area, kind).withLock { stock.rememberTags(area, kind, null) }
+    }
+
+    internal companion object {
+        /** An ETag is quoted; a cursor tag never is, so the two cannot be taken for each other. */
+        private const val CURSOR = "changes:"
+
+        fun cursorTag(cursor: String): String = CURSOR + cursor
     }
 }

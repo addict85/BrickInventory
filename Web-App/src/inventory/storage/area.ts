@@ -1,5 +1,5 @@
 /** The storage locations facade: an account's locations, its default and who may write to them. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, buildArea, type Inspect } from '../../infra/area';
 import { access, type InventoryContext, type InventoryDependencies } from '../context';
 import * as locationService from './storageLocation';
@@ -9,7 +9,7 @@ import * as storageRights from './storageLocationRights';
 export function createStorageLocations(a: InventoryDependencies, inspect?: Inspect<InventoryContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: InventoryContext) => ({
       ...bindAll(k, locationService, [
         'renameStorage',

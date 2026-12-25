@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.security
 
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom

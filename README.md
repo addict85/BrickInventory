@@ -4,144 +4,173 @@
 
 # BrickInventory Manager
 
-**Selbstgehostete Verwaltung für Klemmbaustein-Sammlungen** — Web-Oberfläche,
-Android-App und ein gemeinsamer Server.
+*[Deutsch](README.de.md) · English*
 
-Sets erfassen, Teile und Minifiguren im Blick behalten, Marktwerte über
-BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
+**Self-hosted management for brick collections** — web interface,
+Android app and one shared server.
+
+Record sets, keep track of parts and minifigures, follow market values via
+BrickLink, fetch building instructions automatically from Brickset.
 
 [![Android-App](https://github.com/addict85/BrickInventory/actions/workflows/android.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/android.yml)
 [![Web-App](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/addict85/BrickInventory/actions/workflows/docker-publish.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/addict85/BrickInventory/badge)](https://scorecard.dev/viewer/?uri=github.com/addict85/BrickInventory)
 
 </div>
 
-> **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
-> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
-> bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
-> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.md), Protokoll für einen
-> [Usability-Test](docs/USABILITY-TEST.md) und die
-> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.md). Eine Demo mit
-> Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
+> **For reviewers:** [`docs/REVIEW-GUIDE.md`](docs/REVIEW-GUIDE.md) walks through the architecture,
+> the most important security decisions with evidence (file, line, test), performance budgets, the
+> residual risks carried on purpose and all check commands. In addition: a self-assessment against
+> [OWASP ASVS 4.0.3 Level 2](docs/ASVS-L2.md), a protocol for a
+> [usability test](docs/USABILITY-TEST.md) and the
+> [TalkBack checklist of the app](Android-App/docs/TALKBACK-CHECKLIST.md). A demo with
+> sample data starts with `npm run demo` in the folder `Web-App/`.
+
+The user interface and the emails are available in German, English, French and Italian.
+Most screenshots below show the German interface.
 
 ---
 
-## Die Oberfläche
+## The interface
 
-<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktpreis">
+<img src="docs/screenshots/01-sammlung.png" alt="The collection: sets as tiles with image, condition, purchase date and market price">
 
-*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum, Marktpreis und Gewinn / Verlust;
-über den Umschalter oben rechts auch Teile und Minifiguren. Suchen, nach Thema,
-Konto und Lagerort filtern, sortieren; anlegen einzeln oder über «Importieren»
-(CSV, BrickLink-XML).*
+*The collection: sets as tiles with image, condition, purchase date, market price and profit / loss;
+the switch at the top right also shows parts and minifigures. Search, filter by theme,
+account and storage location, sort; add items one by one or via «Import»
+(CSV, BrickLink XML).*
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn / Verlust und Verlauf der Sammlung mit Tabelle"></td>
-<td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set-Detail mit Kaufpreis, Marktpreis, Preisalarm und Lagerort"></td>
+<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finances: market value, profit / loss and history of the collection with a table"></td>
+<td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set detail with purchase price, market price, price alert and storage location"></td>
 </tr>
 <tr>
-<td><b>Finanzen</b> — Marktwert über BrickLink-Preise, Gewinn oder Verlust,
-Verlauf nach Woche, Monat, Jahr; Kaufpreis gegen Marktwert je Set, Teil und
-Minifigur.</td>
-<td><b>Set-Detail</b> — Anzahl, Lagerort, Kaufpreise je Erfassung,
-Marktpreis mit Verlauf, Preisalarm und die Anleitungen.</td>
+<td><b>Finances</b> — market value from BrickLink prices, profit or loss,
+history by week, month, year; purchase price against market value per set, part and
+minifigure.</td>
+<td><b>Set detail</b> — quantity, storage location, purchase prices per acquisition,
+market price with history, price alert and the instructions.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Marktpreis"></td>
-<td><img src="docs/screenshots/03-minifiguren.png" alt="Minifiguren, manuell erfasst und aus Sets"></td>
+<td><img src="docs/screenshots/02-teile.png" alt="Parts grouped by colour, with condition and market price"></td>
+<td><img src="docs/screenshots/03-minifiguren.png" alt="Minifigures, recorded manually and from sets"></td>
 </tr>
 <tr>
-<td><b>Teile</b> — einzeln erfasst oder aus Sets übernommen, mit Farbe,
-Zustand, Marktpreis und Lagerort.</td>
-<td><b>Minifiguren</b> — manuell erfasst oder aus den Sets der Sammlung
-abgeleitet.</td>
+<td><b>Parts</b> — recorded one by one or taken over from sets, with colour,
+condition, market price and storage location.</td>
+<td><b>Minifigures</b> — recorded manually or derived from the sets in the
+collection.</td>
 </tr>
 </table>
 
-> Das Set-Detail (05) erzeugt `npm run screenshots` aus einem Demo-Konto mit
-> erfundenen Sets; die Bilder 01–04 zeigen Set-Bilder und sind von Hand
-> aufgenommen, die Beträge unkenntlich gemacht. Die Bilder der App
-> (`docs/screenshots/android/`, hell, dunkel und 200 % Schrift) erzeugt
-> `DocsPhotoTest` mit `-Pdocsphotos=true`.
+> The set detail (05) is produced by `npm run screenshots` from a demo account with
+> invented sets; images 01–04 show set images and were taken by hand,
+> with the amounts blurred. The app images
+> (`docs/screenshots/android/`, light, dark and 200 % font size) are produced by
+> `DocsPhotoTest` with `-Pdocsphotos=true`.
 
 ---
 
-## Was drin ist
+## What's inside
 
 | | |
 | --- | --- |
-| **Sammlung** | Sets, Teile und Minifiguren — einzeln, per CSV, per BrickLink-XML oder per Barcode in der App; Lagerorte, Zustand Neu/Gebraucht, mehrere Erfassungen mit eigenem Kaufpreis |
-| **Finanzen** | Portfolio-Wert über BrickLink-Preise, Kaufpreis gegen Marktwert, Verlauf, Preisalarme, Gutscheine |
-| **Merkliste** | gesuchte Sets und Teile, Import der BrickLink-Wanted-Liste |
-| **Katalog** | Set-Suche über Rebrickable, mit Jahres-Regler |
-| **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr») |
-| **Anleitungen** | automatisch geholt (Rebrickable, Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
-| **Haushalt** | Konten verknüpfen: Ein Elternkonto sieht und bearbeitet die Sammlungen seiner direkt verknüpften Kinder; ein Kind kann mehrere Elternkonten haben (z. B. beide Eltern) |
-| **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar |
-| **Sicherheit** | zweiter Faktor (TOTP) mit Wiederherstellungscodes, Anmeldesperre je Konto mit wachsender Wartezeit, Sitzungen mit fester Höchstdauer, App-Tokens mit Ablauf; Verwalteraktionen an fremden Konten nur mit eigenem Passwort und im Protokoll |
-| **Einrichtung** | Assistent beim ersten Start; Verwaltung mit Monitoring der Hintergrundläufe und Protokoll |
-| **Aussehen** | fünf Designs, hell und dunkel, für Telefon und Desktop |
-| **Mehrsprachig** | Deutsch, Englisch, Französisch und Italienisch (Web-App, Android-App und Mails), Währung frei wählbar |
+| **Collection** | Sets, parts and minifigures — one by one, via CSV, via BrickLink XML or via barcode in the app; storage locations, condition new/used, several acquisitions each with its own purchase price |
+| **Finances** | Portfolio value from BrickLink prices, purchase price against market value, history, price alerts, vouchers |
+| **Wanted list** | Sets and parts you are looking for, import of the BrickLink wanted list |
+| **Catalogue** | Set search via Rebrickable, with a year slider |
+| **Parts list** | All parts of a set, comparison with your own stock, PDF export (under «More») |
+| **Instructions** | Fetched automatically (Rebrickable, Brickset and further sources), own PDFs and images can be uploaded |
+| **Household** | Link accounts: a parent account sees and edits the collections of its directly linked children; a child can have several parent accounts (e.g. both parents) |
+| **Trash** | Deleted items stay restorable for 30 days |
+| **Security** | Second factor (TOTP) with recovery codes, sign-in lock per account with growing wait time, sessions with a fixed maximum lifetime, app tokens that expire; administrator actions on other accounts only with one's own password and logged |
+| **Setup** | Wizard on first start; administration with monitoring of background runs and a log |
+| **Appearance** | Five designs, light and dark, for phone and desktop |
+| **Multilingual** | German, English, French and Italian (web app, Android app and emails), currency freely selectable |
 
 ---
 
-## Schnellstart
+## Try it
 
-Der einfachste Weg ist Docker mit Compose. PostgreSQL und Caddy (HTTPS) kommen
-mit; die App selbst veröffentlicht keinen Port. Alles im Ordner `Web-App/`:
+A demo with sample data, only on your own computer, with one command. No own
+certificate authority, no cosign, no secrets:
+
+```bash
+git clone https://github.com/addict85/BrickInventory.git
+cd BrickInventory/Web-App
+docker compose -f compose.demo.yaml up
+```
+
+After the first build (a few minutes) it is available at <http://localhost:3000>; accounts and
+passwords (`demo`, `leer`, `admin` with TOTP) are at the end of the log. `Ctrl+C` ends
+it, and the data is gone afterwards.
+
+> **For viewing only.** The demo runs without TLS and in development mode (session cookie without
+> `Secure`, fixed database password, known demo passwords) and listens only on `127.0.0.1`.
+> For real operation, follow the quick start below with `compose.yaml`.
+
+---
+
+## Quick start
+
+The easiest way is Docker with Compose. PostgreSQL and Caddy (HTTPS) come
+along; the app itself publishes no port. System requirements (RAM, disk, CPU,
+platforms): [`Web-App/docs/ops/REQUIREMENTS.md`](Web-App/docs/ops/REQUIREMENTS.md).
+Everything happens in the folder `Web-App/`:
 
 ```bash
 git clone https://github.com/addict85/BrickInventory.git
 cd BrickInventory/Web-App
 cp .env.example .env
-echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/
-sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
-sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+echo BRICK_HOST=nas.example.lan >> .env   # name or IP address of the server
+echo UPSTREAM_PROXY=none >> .env   # or the address of a proxy in front (README, “Proxy in front of Caddy”)
+sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/
+sudo sh scripts/ops/setup-ca.sh          # own CA that is valid only for BRICK_HOST
+sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull (needs cosign)
 docker compose up -d
-docker compose logs migration | grep "First administrator account"   # nennt die Datei mit dem Startpasswort
+docker compose logs migration | grep "First administrator account"   # names the file with the start password
 ```
 
-→ `https://<BRICK_HOST>` (Port 80 leitet um). Das Wurzelzertifikat der eigenen
-CA liegt unter `https://<BRICK_HOST>/ca.crt` (die Warnung einmal bestätigen); vor dem Installieren auf einem
-Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
+→ `https://<BRICK_HOST>` (port 80 redirects). The root certificate of your own
+CA is at `https://<BRICK_HOST>/ca.crt` (confirm the warning once); before installing it on a
+device, compare the fingerprint that `scripts/ops/setup-ca.sh` prints.
 
-- **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
-  `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
-  kommt von Let's Encrypt.
-- **Geheimnisse** stehen nicht in `.env`, sondern als Dateien in
-  `./secrets/` und gehen als Docker-Secrets in die Container.
-- **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
-  `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (cosign
-  muss installiert sein).
-- **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
-  dann `docker compose up -d --build`.
-- **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; vorher
-  `Web-App/docs/ops/UPGRADE.md` lesen.
+- **Public name instead of your own CA:** `BRICK_TLS=acme` (and optionally
+  `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` is not needed, the certificate
+  comes from Let's Encrypt.
+- **Secrets** are not in `.env` but stored as files in
+  `./secrets/` and reach the containers as Docker secrets.
+- **The image** is pulled by compose only as a digest from `BRICK_IMAGE`;
+  `scripts/ops/check-image.sh` writes it there after the signature check has passed (cosign
+  must be installed).
+- **Build it yourself** instead of pulling: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
+  then `docker compose up -d --build`.
+- **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; read
+  `Web-App/docs/ops/UPGRADE.md` first.
 
-Das Startpasswort des Kontos `admin` steht in `keys/start-password/admin.txt` (nur für den
-Dienst lesbar, ausserhalb der Sicherung von `data/`; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
-Anmeldung geändert werden; danach verschwindet die Datei. Einzelheiten, Sicherung und
-alle Variablen: [`Web-App/README.md`](Web-App/README.md).
+The start password of the account `admin` is in `keys/start-password/admin.txt` (readable only by the
+service, outside the backup of `data/`; the log of the first start names the file) and must be changed
+at the first sign-in; the file disappears afterwards. Details, backup and
+all variables: [`Web-App/README.md`](Web-App/README.md).
 
-### Auf dem Raspberry Pi
+### On the Raspberry Pi
 
-Das Image wird als Multi-Arch-Manifest veröffentlicht, `docker` wählt die
-passende Architektur selbst:
+The image is published as a multi-arch manifest; `docker` picks the
+matching architecture by itself:
 
-| Plattform | deckt ab |
+| Platform | covers |
 | --- | --- |
-| `linux/amd64` | PC, Server, NAS, jede x86-Cloud |
-| `linux/arm64` | Raspberry Pi 3/4/5 und Zero 2 W (**64-Bit-System**), Apple Silicon, ARM-Server |
+| `linux/amd64` | PC, server, NAS, any x86 cloud |
+| `linux/arm64` | Raspberry Pi 3/4/5 and Zero 2 W (**64-bit system**), Apple Silicon, ARM servers |
 
-`docker` holt die passende Fassung. 32-Bit (`armv7`) wird nicht
-unterstützt: Für Alpine (musl) auf armv7 gibt es kein `sharp`, die
-Bildverarbeitung fiele still auf den langsamen Rückfall zurück.
+`docker` fetches the matching variant. 32-bit (`armv7`) is not
+supported: there is no `sharp` for Alpine (musl) on armv7, and image
+processing would silently fall back to the slow fallback.
 
-Jedes veröffentlichte Image ist mit [cosign](https://docs.sigstore.dev/)
-signiert (keyless, aus dem Workflow `docker-publish.yml` auf `main`).
-`scripts/ops/check-image.sh` prüft das vor jeder Übernahme; von Hand:
+Every published image is signed with [cosign](https://docs.sigstore.dev/)
+(keyless, from the workflow `docker-publish.yml` on `main`).
+`scripts/ops/check-image.sh` verifies this before every update; by hand:
 
 ```bash
 cosign verify addict85/brickinventory:latest \
@@ -149,13 +178,13 @@ cosign verify addict85/brickinventory:latest \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Dasselbe gilt für das Caddy-Image `addict85/brickinventory-caddy` (gleiche
-Identität, gleicher Aussteller).
+The same holds for the Caddy image `addict85/brickinventory-caddy` (same
+identity, same issuer).
 
-Dazu tragen die Images eine Herkunftsbescheinigung (SLSA-Provenance: welcher
-Workflow, welcher Commit) und eine Stückliste (SBOM; npm-Pakete als CycloneDX,
-dazu die Pakete des Basis-Images; für Caddy liest Trivy die Stückliste aus dem
-Image). Prüfen mit der GitHub-CLI (für Caddy `brickinventory-caddy`):
+The images also carry a provenance attestation (SLSA provenance: which
+workflow, which commit) and a bill of materials (SBOM; npm packages as CycloneDX,
+plus the packages of the base image; for Caddy, Trivy reads the bill of materials from the
+image). Verify with the GitHub CLI (for Caddy `brickinventory-caddy`):
 
 ```bash
 gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85/BrickInventory
@@ -165,94 +194,109 @@ gh attestation verify oci://docker.io/addict85/brickinventory:latest -R addict85
 
 ---
 
-## Die Android-App
+## The Android app
 
-<img src="docs/screenshots/android-icon.png" width="64" align="left" alt="App-Symbol">
+<img src="docs/screenshots/android-icon.png" width="64" align="left" alt="App icon">
 
-Kotlin und Jetpack Compose, `minSdk 30` (Android 11), `compileSdk`/`targetSdk` 37.
-Spricht ausschliesslich über `/api/v2/` mit Bearer-Token — die
-Geräteverwaltung (Browser und Apps) liegt in der Weboberfläche unter *Konto & Einstellungen → Geräte*.
-Anmeldung wahlweise über den QR-Code unter *Mehr → Android-App*.
+Kotlin and Jetpack Compose, `minSdk 30` (Android 11), `compileSdk`/`targetSdk` 37.
+Talks exclusively via `/api/v2/` with a bearer token — device
+management (browsers and apps) is in the web interface under *Account & settings → Devices*.
+Optionally sign in via the QR code under *More → Android app*.
 
 <br clear="left">
 
-Barcode- und Texterkennung für das Erfassen unterwegs, Sammlung, Teileliste,
-Merkliste, Katalog, Finanzen, Anleitungen als PDF und die Verwaltung des
-zweiten Faktors.
+Barcode and text recognition for recording on the go, collection, parts list,
+wanted list, catalogue, finances, instructions as PDF and management of the
+second factor.
 
-**Verbindung zum Server:** Am besten über HTTPS. Ein selbst ausgestelltes
-Zertifikat geht, sobald die eigene Zertifizierungsstelle auf dem Telefon
-installiert ist (*Einstellungen → Sicherheit → Verschlüsselung und
-Anmeldedaten → Zertifikat installieren*); die App vertraut solchen
-Zertifikaten nur für den eigenen Server, nicht für ihre Updates. Ohne HTTPS
-verbindet sich die App nicht: Klartext (`http://`) lehnt sie ab, auch im
-Heimnetz.
+**Connecting to the server:** preferably via HTTPS. A self-issued
+certificate works as soon as your own certificate authority is installed on the phone
+(*Settings → Security → Encryption & credentials → Install a certificate*);
+the app trusts such certificates only for your own server, not for its updates. Without HTTPS
+the app does not connect: it refuses plain text (`http://`), even in the
+home network.
 
 <p>
-<img src="Android-App/playstore/de-CH/phone/1-collection.png" width="240" alt="Sammlung in der App">
-<img src="Android-App/playstore/de-CH/phone/6-set-detail-dark.png" width="240" alt="Set-Detail im dunklen Design">
+<img src="Android-App/playstore/de-CH/phone/1-collection.png" width="240" alt="Collection in the app">
+<img src="Android-App/playstore/de-CH/phone/6-set-detail-dark.png" width="240" alt="Set detail in the dark design">
 </p>
 
-Die Bilder entstehen in den Robolectric-Tests (`PlayStorePhotoTest`); weitere liegen unter
+The images are produced in the Robolectric tests (`PlayStorePhotoTest`); more are under
 [`Android-App/playstore/`](Android-App/playstore/).
 
-Bauen:
+### Installing
+
+Two ways, with the same app and the same server:
+
+| | Google Play | Free version (without Google services) |
+| --- | --- | --- |
+| Source | <https://play.google.com/store/apps/details?id=ch.brickinventoryapp> | APK attached to every [Android release](https://github.com/addict85/BrickInventory/releases) (`BrickInventory-foss-<version>.apk`); F-Droid has been requested ([`docs/RELEASING.md`](docs/RELEASING.md)) |
+| Updates | via Play | via the releases or F-Droid |
+| Barcode scan | ML Kit (Google Play services) | ZXing |
+| Reading the set number as text | yes | no |
+| Passkeys | from Android 11 | from Android 14 (system provider) |
+
+The two carry different keys: Android does not accept one as an update of the other. Whoever
+switches uninstalls, installs the other and signs in again; the collection lives on the
+server and stays. Verify the APK:
+`gh attestation verify BrickInventory-foss-<version>.apk --repo addict85/BrickInventory`
+(fingerprint of the key in the release text). How it is built and how to rebuild it:
+[`docs/REPRODUCIBLE-BUILDS.md`](docs/REPRODUCIBLE-BUILDS.md).
+
+Build it yourself:
 
 ```bash
 cd Android-App
-./gradlew assembleRelease      # → app/build/outputs/apk/release/
+./gradlew assembleRelease                          # Play version → app/build/outputs/apk/release/
+./gradlew -Pdistribution=foss assembleRelease      # free version, without Google libraries
 ```
 
-Die App kommt **nur über Google Play** und aktualisiert sich dort:
-<https://play.google.com/store/apps/details?id=ch.brickinventoryapp>.
+Every tag `android-v…` on `main` signs the app bundle with the upload key and
+delivers it to Play, builds the free version from the same commit and attaches it signed and
+attested to the release
+([Android release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml),
+[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md)).
 
-Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-Schlüssel und
-liefert es in Play ein
-([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml));
-die GitHub-Release des Etiketts ist nur ein Eintrag ohne APK. Siehe
-[`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
-
-Bis zum 17.12.2026 lag zusätzlich ein APK an jeder Release; die Links
-`…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine neue
-Fassung mehr. Eine so installierte App bekommt Updates über Google Play (gleiche Signatur,
-die Daten bleiben): einmal den Play-Eintrag öffnen und aktualisieren
-(`docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
+Until 17 Dec 2026 every release carried an APK with the former own key; the links
+`…/releases/latest/download/BrickInventory.apk` and `…/apk-neuste/…` no longer deliver a version.
+An app installed that way switches to Play or to the free version as above (uninstall, reinstall,
+sign in again; `docs/ANDROID-RELEASE.md`, “Switch-over of 17 Dec 2026”).
 
 ---
 
-## Aufbau
+## Structure
 
 ```
 Web-App/       Node.js + TypeScript + Express, PostgreSQL, Docker
-Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit
+Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit (play) or ZXing (foss)
 ```
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~69 000 Zeilen im Server, mit Kommentaren) | Kotlin (838 Dateien unter `src/main`) |
-| Tests | 711 Testdateien | 578 Testdateien, ~2 650 Prüfungen (`@Test`) |
-| Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
+| Language | TypeScript (~69,000 lines in the server, with comments) | Kotlin (838 files under `src/main`) |
+| Tests | 711 test files | 578 test files, ~2,650 checks (`@Test`) |
+| Runtime | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
 
-Zahlen Stand 20.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
-bzw. `Web-App/test/**/*.test.js`).
+Figures as of 20 Dec 2026 (`git ls-files` over `src/main` and `src/test`/`src/androidTest`
+or `Web-App/test/**/*.test.js`).
 
-Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
-was Betreiber beim Update tun, in
-[`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.md), eine kurze Liste in
-[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md). Die
-Invarianten der App stehen in
-[`Android-App/INVARIANTEN.md`](Android-App/INVARIANTEN.md).
+The reasoning behind a change is in its commit message (`git log -p`; commit messages are
+written in German); what operators do on an update is in
+[`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.md), a short list in
+[`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.md). The
+invariants of the app are in
+[`Android-App/INVARIANTS.md`](Android-App/INVARIANTS.md).
 
-Das vollständige Datenbankschema steht in
-[`Web-App/db/schema-snapshot.sql`](Web-App/db/schema-snapshot.sql) — erzeugt aus
-einer frischen Datenbank, zum Lesen. Eine neue Installation bekommt ihr
-Schema aus `db/base.sql` und danach die jüngeren `db/migrations/`; nach einer
-Migration beide Dateien mit `npm run build && npm run schema:snapshot` neu
-schreiben (braucht `pg_dump`; der Schema-Test meldet einen veralteten Stand).
+The complete database schema is in
+[`Web-App/db/schema-snapshot.sql`](Web-App/db/schema-snapshot.sql) — generated from
+a fresh database, for reading. A new installation gets its
+schema from `db/base.sql` and then the newer `db/migrations/`; after a
+migration, rewrite both files with `npm run build && npm run schema:snapshot`
+(needs `pg_dump`; the schema test reports an outdated state).
 
 ---
 
-## Entwickeln
+## Development
 
 ```bash
 # Web-App
@@ -264,25 +308,34 @@ TEST_DATABASE_URL=postgres://…  REQUIRE_DB=1  npm test
 cd Android-App && ./gradlew testDebugUnitTest
 ```
 
-`REQUIRE_DB=1` ist nicht optional: Ohne die Variable überspringen die
-Datenbank-Suiten sich selbst, und der Lauf ist grün, ohne die Hälfte geprüft
-zu haben.
+`REQUIRE_DB=1` is not optional: without the variable the
+database suites skip themselves, and the run is green without having checked
+half of it.
 
-Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.md) ·
+Detailed guides: [`Web-App/README.md`](Web-App/README.md) ·
 [`Android-App/README.md`](Android-App/README.md)
 
 ---
 
-## Lizenz und Mitwirken
+## License and contributing
 
-Copyright © 2026 Marco Bigolin und die Mitwirkenden von BrickInventory.
+Copyright © 2026 Marco Bigolin and the contributors of BrickInventory.
 
-BrickInventory steht unter der **GNU Affero General Public License 3.0 oder später**
-([`LICENSE`](LICENSE), SPDX `AGPL-3.0-or-later`): frei nutzbar, änderbar und selbst zu
-betreiben; wer eine veränderte Fassung weitergibt oder als Dienst übers Netz anbietet, legt
-deren Quellcode unter derselben Lizenz offen. Eingebundene Schriften und Bibliotheken behalten
-ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`).
+BrickInventory is licensed under the **GNU Affero General Public License 3.0 or later**
+([`LICENSE`](LICENSE), SPDX `AGPL-3.0-or-later`): free to use, modify and
+run yourself; whoever passes on a modified version or offers it as a service over a network
+discloses its source code under the same license. Bundled fonts and libraries keep
+their own licenses (next to them in each case, e.g. `Web-App/public/vendor/*/LICENSE*`).
 
-Beiträge mit Sign-off nach dem Developer Certificate of Origin:
-[`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich melden:
+Contributions with a sign-off according to the Developer Certificate of Origin:
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Please report security vulnerabilities confidentially:
 [`SECURITY.md`](SECURITY.md).
+
+---
+
+## Trademarks and data sources
+
+LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this project.
+Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
+API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
+what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).

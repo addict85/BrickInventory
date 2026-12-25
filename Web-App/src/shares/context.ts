@@ -1,9 +1,10 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { AppConfig } from '../infra/config';
 import type { Clock } from '../infra/clock';
 import { bindAll, asSystem, type Context } from '../infra/area';
 import * as repository from './repository/shares';
+import * as sealing from './repository/sealing';
 import type { ThrottleServices } from '../throttle';
 import type { SettingsServices } from '../settings';
 import type { MailServices } from '../mail';
@@ -19,7 +20,7 @@ import type { CatalogServices } from '../catalog';
 export interface SharesDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   throttle: ThrottleServices;
   settings: SettingsServices;
   mail: MailServices;
@@ -37,7 +38,7 @@ export interface SharesDependencies {
 // The guest has no account the row security could follow: the token or the session finds the share, through the
 // owner's functions of migration 0220 (one hash or share per call); the web system role holds no share table.
 const GUEST = 'Shares: the guest is found by the hash of a token or session';
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   repository: {
     ...bindAll(db, repository, [
       'sharesOf',
@@ -48,7 +49,7 @@ export const access = (db: Db) => ({
       'shareOf',
       'deleteShare',
       'setExpiry',
-      'setToken',
+      'rotateToken',
       'revoke',
     ]),
   },
@@ -65,6 +66,9 @@ export const access = (db: Db) => ({
     logAccess: asSystem(db, GUEST, repository.logAccess),
     grantImages: asSystem(db, GUEST, repository.grantImages),
     imageGranted: asSystem(db, GUEST, repository.imageGranted),
+  },
+  sealing: {
+    sealStoredShares: asSystem(db, 'Start: seals the guest address and names of every share', sealing.sealStoredShares),
   },
 });
 export type SharesContext = Context<SharesDependencies, ReturnType<typeof access>>;

@@ -1,119 +1,122 @@
-# Dienste in `compose.yaml`
+# Services in `compose.yaml`
 
-`compose.yaml` bleibt beim Betreiber unverändert; jede Einstellung geht über `.env`
-(`.env.example`). Hier steht, was jeder Dienst tut und warum er so gebaut ist; die
-Kommentare in `compose.yaml` verweisen hierher.
+*[Deutsch](COMPOSE.de.md) · English*
 
-## Überblick
+`compose.yaml` stays unchanged at the operator's site; every setting goes through `.env`
+(`.env.example`). This page says what every service does and why it is built that way; the
+comments in `compose.yaml` refer here.
 
-| Dienst | Image | Läuft | Aufgabe |
+## Overview
+
+| Service | Image | Runs | Task |
 |---|---|---|---|
-| `postgres` | `POSTGRES_IMAGE` | dauernd | Datenbank, nur im internen Netz `db-net` |
-| `db-roles` | `POSTGRES_IMAGE` | einmal je `up` | legt die Datenbankrollen an oder gleicht sie an (`postgres/app-role.sh`), vor den Migrationen |
-| `keys` | `BRICK_IMAGE` | einmal je `up` | legt den Datenschlüssel `./keys/data-key` an (`create-keys.sh`) |
-| `data-permissions` | `BRICK_IMAGE` | einmal je `up` | übergibt `./data` an `brickinv` (`data-permissions.sh`) |
-| `migration` | `BRICK_IMAGE` | einmal je `up` | Basisschema beim ersten Start, danach offene Migrationen (`dist/startup/migrate.js`) |
-| `db-grants` | `POSTGRES_IMAGE` | einmal je `up` | dasselbe Rollenskript nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.md#rechte-nach-migration)) |
-| `app` | `BRICK_IMAGE` | dauernd | beantwortet Anfragen (`ROLE=web`) |
-| `jobs` | `BRICK_IMAGE` | dauernd | arbeitet die Auftragstabelle ab (`ROLE=jobs`), nimmt keine Anfragen an |
-| `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-root` und den Schlüssel der eigenen CA |
-| `caddy` | `CADDY_IMAGE` | dauernd | HTTPS vor der App |
+| `postgres` | `POSTGRES_IMAGE` | permanently | database, only in the internal network `db-net` |
+| `db-roles` | `POSTGRES_IMAGE` | once per `up` | creates or adjusts the database roles (`postgres/app-role.sh`), before the migrations |
+| `keys` | `BRICK_IMAGE` | once per `up` | creates the data key `./keys/data-key` (`create-keys.sh`) |
+| `data-permissions` | `BRICK_IMAGE` | once per `up` | hands `./data` over to `brickinv` (`data-permissions.sh`) |
+| `migration` | `BRICK_IMAGE` | once per `up` | base schema at the first start, afterwards open migrations (`dist/startup/migrate.js`) |
+| `db-grants` | `POSTGRES_IMAGE` | once per `up` | the same role script after the migrations ([Privileges after the migrations](UPGRADE.md#rechte-nach-migration)) |
+| `app` | `BRICK_IMAGE` | permanently | answers requests (`ROLE=web`) |
+| `jobs` | `BRICK_IMAGE` | permanently | works through the job table (`ROLE=jobs`), accepts no requests |
+| `caddy-permissions` | `CADDY_IMAGE` | once per `up` | hands Caddy (10443:10443) its folders, the volume `ca-root` and the key of the own CA |
+| `caddy` | `CADDY_IMAGE` | permanently | HTTPS in front of the app |
 
-Reihenfolge beim Start: `keys` → `data-permissions` und `postgres` → `db-roles`;
-nach beiden `migration` → `db-grants` → `app` und `jobs`; `caddy` nach `app` und
+Order at start: `keys` → `data-permissions` and `postgres` → `db-roles`;
+after both `migration` → `db-grants` → `app` and `jobs`; `caddy` after `app` and
 `caddy-permissions`.
 
-## Einmal-Dienste
+## One-off services
 
-Jeder Einmal-Dienst hat genau die Rechte seines Schritts und endet danach; `app`
-und `jobs` laufen dann ohne root und ohne jede Capability.
+Every one-off service has exactly the privileges of its step and ends afterwards; `app`
+and `jobs` then run without root and without any capability.
 
-- `keys` sieht `./keys` schreibend und `./data` nur lesend, ohne Netz. Er legt den
-  Schlüssel einmal an (32 Zufallsbytes, base64, nur für `brickinv` lesbar),
-  benennt ein altes `datenschluessel` um und legt keinen neuen an, solange `./data`
-  schon Daten enthält ([Datenschlüssel](UPGRADE.md#schluessel-ordner)).
-- `data-permissions` sieht nur `./data`, ohne Netz. Er repariert Eigentümer,
-  Markierung und Unterordner (`BRICKINV_CHOWN`). Ein Symlink, den ein Fehler in
-  der App dort hinterlässt, führt `chown` höchstens in das schreibgeschützte Image.
-- `caddy-permissions` nimmt das Caddy-Image, nicht das offizielle: sonst käme ein
-  zweites, ungeprüftes Caddy-Binary in den Betrieb, obwohl nur `chown` läuft.
+- `keys` sees `./keys` writable and `./data` read-only, without a network. It creates the
+  key once (32 random bytes, base64, readable only by `brickinv`),
+  renames an old `datenschluessel` and creates no new one as long as `./data`
+  already contains data ([Data key](UPGRADE.md#schluessel-ordner)).
+- `data-permissions` sees only `./data`, without a network. It repairs owner,
+  marker and sub-folders (`BRICKINV_CHOWN`). A symlink that a bug in
+  the app leaves there leads `chown` at most into the read-only image.
+- `caddy-permissions` takes the Caddy image, not the official one: otherwise a
+  second, unchecked Caddy binary would come into operation although only `chown` runs.
 
-Zusammengelegt sind sie bewusst nicht. `keys` und `data-permissions` laufen zwar
-mit demselben Image als root, ein gemeinsamer Dienst sähe aber `./keys` und
-`./data` zugleich schreibend; `test/ops/compose-hardening.test.js` hält fest, dass
-`data-permissions` nur `./data` sieht. `db-roles` und `db-grants` sind dasselbe
-Skript vor und nach den Migrationen. `caddy-permissions` braucht ein anderes Image.
+They are deliberately not merged. `keys` and `data-permissions` do run
+with the same image as root, but a common service would see `./keys` and
+`./data` writable at the same time; `test/ops/compose-hardening.test.js` pins that
+`data-permissions` sees only `./data`. `db-roles` and `db-grants` are the same
+script before and after the migrations. `caddy-permissions` needs a different image.
 
-## Datenbankrollen
+## Database roles
 
-`brickinventory` ist der Superuser der Datenbank und nur `postgres`, `db-roles`
-und `db-grants` bekannt. Datenbank und Tabellen gehören `brickinventory_migration`
-(Dienst `migration`). `app` verbindet sich als `brickinventory_app` und darf nur
-Zeilen der Konten lesen und schreiben, deren Sitzung oder Token es der Datenbank
-zeigt; `jobs` als `brickinventory_jobs` (dieselben Zeilen, und es darf das Konto
-eines Auftrags nennen). Für Arbeit über Konten hinweg nutzt `jobs` zusätzlich
-`brickinventory_system_jobs` (Tabellenrechte der Systemrolle, fremde Zeilen nur über die Policy
-`system_jobs` auf den Tabellen, die Aufträge brauchen), `app` `brickinventory_system_web` (keine Tabelle
-mit Zeilenschutz, Konten und Zugänge nur über die `sys_*`-Funktionen der Eigentümerin). Keine der beiden hat `BYPASSRLS`; die alte Systemrolle
-`brickinventory_system` bekommt kein Dienst mehr. Jedes Passwort liegt als
-Datei in `./secrets/` (`SECRETS_DIR`) und geht nur an die Dienste, die es brauchen
-([Datenbankrollen](UPGRADE.md#eigene-datenbankrolle)).
+`brickinventory` is the superuser of the database and known only to `postgres`, `db-roles`
+and `db-grants`. Database and tables belong to `brickinventory_migration`
+(service `migration`). `app` connects as `brickinventory_app` and may only
+read and write rows of the accounts whose session or token it shows the database;
+`jobs` as `brickinventory_jobs` (the same rows, and it may name the account
+of a job). For work across accounts `jobs` additionally uses
+`brickinventory_system_jobs` (table privileges of the system role, other accounts' rows only via the policy
+`system_jobs` on the tables that jobs need), `app` uses `brickinventory_system_web` (no table
+with row security, accounts and access only via the owner's `sys_*` functions). Neither of them has `BYPASSRLS`; no service
+receives the old system role `brickinventory_system` any more. Every password lies as a
+file in `./secrets/` (`SECRETS_DIR`) and goes only to the services that need it
+([Database roles](UPGRADE.md#eigene-datenbankrolle)).
 
 ## Caddy
 
-Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
+Three ways to the certificate for `BRICK_HOST`, chosen at start:
 
-- eine eigene, auf `BRICK_HOST` beschränkte CA in `CADDY_DIR/ca` (`scripts/ops/setup-ca.sh`);
-- `BRICK_TLS=acme`: ein öffentlicher Name mit Let's Encrypt, ohne eigene CA;
-- `CA_WITHOUT_NAME_CONSTRAINTS=yes`: Caddys eigene CA, auf jedem Gerät für jede
-  Adresse gültig — nur ausdrücklich, nie als stiller Rückfall.
+- an own CA restricted to `BRICK_HOST` in `CADDY_DIR/ca` (`scripts/ops/setup-ca.sh`);
+- `BRICK_TLS=acme`: a public name with Let's Encrypt, without an own CA;
+- `CA_WITHOUT_NAME_CONSTRAINTS=yes`: Caddy's own CA, valid on every device for every
+  address — only explicitly, never as a silent fallback.
 
-Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, `/ca.crt` gibt es nur
-über HTTPS, und das Log nennt den Fingerabdruck zum Vergleich. Nur `root.crt`
-verlässt Caddy: die Schleife im Startskript (`caddy-entrypoint.sh`, in den Container eingehängt) kopiert sie in das Volume `ca-root`,
-das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
-`caddy-permissions` weg, für einen eigenen Proxy vor der App an `PROXY_IP`
-(README.md, „Eigener Proxy statt Caddy“).
+Without one of them Caddy does not start. Port 80 only redirects, `/ca.crt` is only available
+via HTTPS, and the log names the fingerprint for comparison. Only `root.crt`
+leaves Caddy: the loop in the start script (`caddy-entrypoint.sh`, mounted into the container) copies it into the volume `ca-root`,
+which `app` sees only read-only. `CADDY_ENABLED=0` leaves out `caddy` and
+`caddy-permissions`, for an own proxy in front of the app at `PROXY_IP`
+(README.md, “Own proxy instead of Caddy”).
 
-Mit einem öffentlichen Zertifikat merkt sich die Android-App neben der Wurzel auch
-den Schlüssel des Serverzertifikats (Android-App/docs/SECURITY.md, „Neuer
-Serverschlüssel unter öffentlicher CA“). Jede Erneuerung mit neuem Schlüssel fragt
-deshalb einmal nach dem neuen Fingerabdruck. Caddy erzeugt bei `BRICK_TLS=acme` mit
-jeder Erneuerung (etwa alle 60 Tage) einen neuen Schlüssel. Wer das Zertifikat vor
-einem eigenen Proxy selbst holt, erneuert besser mit demselben Schlüssel (certbot
-`--reuse-key`), damit die Rückfrage selten bleibt und nicht zur Gewohnheit wird. Mit
-der eigenen CA wird die Wurzel gepinnt; dort fragt keine Erneuerung.
+With a public certificate the Android app remembers, besides the root, also
+the key of the server certificate (Android-App/docs/SECURITY.md, “New
+server key under a public CA”). Every renewal with a new key therefore asks
+once for the new fingerprint. Caddy keeps its key when
+renewing (`reuse_private_keys`). Whoever fetches the certificate themselves in front of an own proxy
+renews with the same key (certbot `--reuse-key`) or announces the
+new one beforehand with `TLS_NEXT_SPKI` (UPGRADE.md#schluessel-ankuendigen); then the app switches
+without asking. With the own CA the root is pinned; there no
+renewal asks.
 
 <a id="alte-namen"></a>
 <a id="alte-dienstnamen"></a>
-## Alte Namen
+## Old names
 
-Bis Dezember 2026 trugen Dienste, Volume und Dateien beim Betreiber deutsche
-Namen. Eine bestehende Installation läuft mit ihnen weiter:
+Until December 2026 services, volume and files at the operator's site carried German
+names. An existing installation keeps running with them:
 
-| Alt | Neu | Ausweichweg |
+| Old | New | Fallback |
 | --- | --- | --- |
-| Dienste `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles` | alte Namen als Dienste im Profil `legacy-names`, die nie starten |
-| Volume-Schlüssel `ca-wurzel` | `ca-root` | `name:` zeigt auf das bestehende Docker-Volume `<Projekt>_ca-wurzel`; der alte Schlüssel bleibt für Override-Dateien |
-| Ordner `./geheimnisse` | `./secrets` (nur Vorgabe von `compose.yaml`) | der Ordner bleibt, wo er ist; `check-image.sh`/`setup-secrets.sh` tragen `SECRETS_DIR=./geheimnisse` in `.env` ein |
+| Services `schluessel`, `daten-rechte`, `caddy-rechte`, `db-rolle` | `keys`, `data-permissions`, `caddy-permissions`, `db-roles` | old names as services in the profile `legacy-names` that never start |
+| Volume key `ca-wurzel` | `ca-root` | `name:` points to the existing Docker volume `<project>_ca-wurzel`; the old key stays for override files |
+| Folder `./geheimnisse` | `./secrets` (only the default of `compose.yaml`) | the folder stays where it is; `check-image.sh`/`setup-secrets.sh` enter `SECRETS_DIR=./geheimnisse` into `.env` |
 | Variable `GEHEIMNIS_ORDNER`, `PGDATEN_ORDNER` | `SECRETS_DIR`, `PG_DATA_DIR` | `${NEU:-${ALT:-…}}` in `compose.yaml` |
-| `caddy/ca/zwischen.key`, `zwischen-kette.crt`, `zwischen.crt` | `intermediate.key`, `intermediate-chain.crt`, `intermediate.crt` | `setup-ca.sh` legt die alten Namen als harte Links auf dieselben Dateien an; Caddys Startskript nimmt die alten, solange `intermediate.key` fehlt |
-| Pfade im Container `/ca-wurzel`, `/ca-eigen` | `/ca-root`, `/ca-own` | keiner nötig: nur innerhalb von `compose.yaml` |
+| `caddy/ca/zwischen.key`, `zwischen-kette.crt`, `zwischen.crt` | `intermediate.key`, `intermediate-chain.crt`, `intermediate.crt` | `setup-ca.sh` creates the old names as hard links to the same files; Caddy's start script takes the old ones as long as `intermediate.key` is missing |
+| Paths in the container `/ca-wurzel`, `/ca-eigen` | `/ca-root`, `/ca-own` | none needed: only inside `compose.yaml` |
 
-Eine eigene Compose-Datei nach altem Muster (alte Dienst- und Containernamen,
-`./geheimnisse/…`, `./schluessel`, `caddy/ca/zwischen.*`, Volume `ca-wurzel`)
-läuft mit den Skripten dieser Fassung weiter: Sie benennen nichts beim Betreiber
-um, und die Images behalten ihre Pfade (`/app/schluessel` hat einen Ausweichweg
-in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` prüft das.
+An own Compose file following the old pattern (old service and container names,
+`./geheimnisse/…`, `./schluessel`, `caddy/ca/zwischen.*`, volume `ca-wurzel`)
+keeps running with the scripts of this version: they rename nothing at the operator's
+site, and the images keep their paths (`/app/schluessel` has a fallback
+in `docker-entrypoint.sh`). `test/ops/old-compose-file.test.js` checks this.
 
-Das Docker-Volume behält seinen Namen `<Projekt>_ca-wurzel` auch bei neuen
-Installationen: Compose kann nicht prüfen, ob es schon eines gibt, und ein neues
-Volume liesse das alte verwaist zurück.
+The Docker volume keeps its name `<project>_ca-wurzel` also on new
+installations: Compose cannot check whether one already exists, and a new
+volume would leave the old one orphaned.
 
-Die alten Dienstnamen gibt es nur, damit eine eigene Override-Datei, die einen
-alten Namen nennt, weiter lädt; ohne sie bräche Compose mit „service has neither
-an image nor a build context“ ab. Was eine solche Datei dort einstellt, wirkt
-nicht mehr: auf die neuen Namen umstellen. Die Logzeilen der Skripte sind
-Oberflächentext und bleiben deutsch. `test/ops/compose-legacy-names.test.js`,
+The old service names exist only so that an own override file that names an
+old name still loads; without them Compose would abort with “service has neither
+an image nor a build context”. Whatever such a file configures there no longer
+takes effect: switch to the new names. The log lines of the scripts are
+user-facing text and stay German. `test/ops/compose-legacy-names.test.js`,
 `compose-env-settings.test.js`, `secrets-set-up.test.js`, `image-check.test.js`,
-`ca-own-root.test.js` und `old-compose-file.test.js` prüfen die Ausweichwege.
+`ca-own-root.test.js` and `old-compose-file.test.js` check the fallbacks.

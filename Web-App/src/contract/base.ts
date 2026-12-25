@@ -71,6 +71,8 @@ export const CALLERS = {
   appDevice: ['android'],
   /** A function only the app offers so far (the camera's lookup among them). */
   appFeature: ['android'],
+  /** What changed since the app's offline copy, instead of every page again; the web app holds no copy. */
+  appOfflineSync: ['android'],
   /** Numbers the app reads on their own that the web app takes from the list or detail routes. */
   appOwnRead: ['android'],
   /** Compose health checks, the operator's scripts and diagnostics. */
@@ -165,7 +167,7 @@ type Confirmation<P extends string, C extends string> = { [K in P]: z.ZodOptiona
   [K in C]: typeof factorFields.code;
 } & { passkey: typeof factorFields.passkey };
 /** The password and factor fields older clients still send: accepted so that their
- * requests stay valid, but never checked, since a login is enough (docs/SICHERHEIT.md). */
+ * requests stay valid, but never checked, since a login is enough (docs/SECURITY-DESIGN.md). */
 // compat: contract-outdated-fields
 export function legacyConfirmation<
   F extends z.ZodRawShape = Record<never, z.ZodType>,
@@ -209,7 +211,7 @@ export function query<T extends Record<string, z.ZodType<unknown, string>>>(fiel
   );
 }
 /** Building blocks of the queries; a number arrives as digits and is passed on as a number. */
-export const Q = {
+export const queryField = {
   number: (max = 1_000_000_000) =>
     z
       .string()
@@ -240,7 +242,12 @@ export const added = <T extends Record<string, z.ZodType>>(shape: T) =>
   };
 /** Pages of a long list; without page_size everything (older app versions). */
 // compat: contract-outdated-fields
-export const PAGE = { page: Q.number(), page_size: Q.number() };
+export const PAGE = { page: queryField.number(), page_size: queryField.number() };
+/** Keyset pages: `cursor` empty for the first page, then next_cursor of the previous one; `with_total`
+ * counts again instead of carrying the first page's total. Older clients keep paging with PAGE. */
+export const KEYSET = { cursor: queryField.text(2000), with_total: queryField.toggle };
+/** Only with `cursor` in the query: the next page's cursor, null on the last page. */
+export const NEXT_CURSOR = { next_cursor: z.string().nullable().optional() };
 /** What a page says about the whole list (src/infra/page.ts). */
 export const PAGES_DETAIL = { total: whole, page: whole, page_size: whole };
 /** An identifier in the body; app and UI send a number or digits, the route reads a number. */

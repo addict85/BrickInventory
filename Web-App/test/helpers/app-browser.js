@@ -89,7 +89,15 @@ function start(t, bin, args, opt = {}) {
  */
 const coverageDir = () => (process.env.NODE_V8_COVERAGE && process.env.TEST_BUNDLE ? process.env.NODE_V8_COVERAGE : '');
 const isAppBundle = (/** @type {string} */ url) => /^\/js\/app\.bundle\.js$/.test(new URL(url).pathname);
+/** The page's dictionary (not an area's): `de` for /locales/de.js, else null. @param {string} url */
+const coreLocale = url => /^\/locales\/([a-z]{2})\.js$/.exec(new URL(url).pathname)?.[1] ?? null;
+const isLocale = (/** @type {string} */ url) => new URL(url).pathname.startsWith('/locales/');
 let coverageFiles = 0;
+const PART_STYLES_AT_ONCE = `document.addEventListener('readystatechange', () => {
+  if (document.readyState !== 'interactive') return;
+  for (const t of document.querySelectorAll('template.part-styles'))
+    for (const l of t.content.querySelectorAll('link[data-part]')) t.before(document.importNode(l, true));
+}, { once: true });`;
 
 /**
  * Writes Chrome's precise coverage as a V8 file next to Node's (NODE_V8_COVERAGE), the bundle's URL
@@ -243,6 +251,9 @@ async function launchChrome(bin, after) {
  *        `response` as JSON (without `response` the real one), `delay` ms later
  * @param {'delivered'} [opt.bundle] the delivered modules even when measuring coverage (tests of the chunks)
  * @param {boolean} [opt.ownBrowser] true: a Chrome of its own even when test-run.js shares one
+ * @param {boolean} [opt.serviceWorker] true: requests pass the page's service worker (/sw.js). Otherwise they
+ *        bypass it: CDP's Fetch interception and offline emulation on the page never see what the worker
+ *        fetches, and its offline copy of the lists would answer instead of the network.
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
@@ -354,6 +365,7 @@ async function startApp(t, opt = {}) {
   /** @type {string[]} */
   const rejected = [];
   await b.tab('Network.enable');
+  if (!opt.serviceWorker) await b.tab('Network.setBypassServiceWorker', { bypass: true });
   // Running fetch/XHR requests for settle(); images do not count, they depend on the CDN.
   const running = new Set();
   b.listener.push(d => {
@@ -370,12 +382,20 @@ async function startApp(t, opt = {}) {
     await b.tab('Profiler.enable');
     await b.tab('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
     takeCoverage = () => b.tab('Profiler.takePreciseCoverage');
+    // Its eager views never pass the part loader that adds their stylesheets (part-styles.js): every
+    // part's sheet joins the page before the scripts run, where the loader would have put it.
+    await b.tab('Page.addScriptToEvaluateOnNewDocument', { source: PART_STYLES_AT_ONCE });
   }
   if (intercept.length || measure) {
     await b.tab('Fetch.enable', {
       patterns: [
         ...intercept.map(a => ({ urlPattern: a.pattern, requestStage: 'Request' })),
-        ...(measure ? [{ urlPattern: '*/js/app.bundle.js*', requestStage: 'Request' }] : []),
+        ...(measure
+          ? [
+              { urlPattern: '*/js/app.bundle.js*', requestStage: 'Request' },
+              { urlPattern: '*/locales/*', requestStage: 'Request' },
+            ]
+          : []),
       ],
     });
     b.listener.push(d => {
@@ -387,6 +407,26 @@ async function startApp(t, opt = {}) {
           responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }],
           body: bundleBody,
         }).catch(() => {});
+        return;
+      }
+      // The measurement bundle loads its views eagerly, past the part that fetches the rest of the split
+      // dictionary (i18n.js restOfLanguage): it gets the whole source dictionary, as in jsdom.
+      const lang = measure ? coreLocale(d.params.request.url) : null;
+      if (lang) {
+        b.tab('Fetch.fulfillRequest', {
+          requestId: d.params.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }],
+          body: fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'locales', `${lang}.js`)).toString('base64'),
+        }).catch(() => {});
+        return;
+      }
+      if (
+        measure &&
+        isLocale(d.params.request.url) &&
+        !intercept.some(x => d.params.request.url.includes(x.contains))
+      ) {
+        b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
         return;
       }
       // Requests a test pauses with its own Fetch.enable are that test's to answer.
@@ -479,12 +519,32 @@ async function startApp(t, opt = {}) {
     for (let still = 0; still < 2 && Date.now() < end; await sleep(50)) still = running.size ? 0 : still + 1;
     await b.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
   };
+  /** Opens a view by its address and waits until its page joined (views on demand); `path` as in the address,
+   * German or English. @param {string} view @param {string} path */
+  const openView = async (view, path) => {
+    await b.evaluate(`location.hash = ${JSON.stringify(`#/${path}`)}; true`);
+    await until(`!!document.querySelector('#tab-${view} > *')`, `page ${view}`);
+  };
+  /** The interface language, chosen in the profile like a user does (the field comes with the profile's page).
+   * @param {string} lang */
+  const setLanguage = async lang => {
+    const back = await b.evaluate('location.hash');
+    await openView('profile', 'konto');
+    await until(`!!document.getElementById('lang-select')`, 'language field');
+    await b.evaluate(`(() => { const s = document.getElementById('lang-select'); s.value = '${lang}';
+      s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await until(`document.documentElement.lang === '${lang}'`, `language ${lang}`);
+    await b.evaluate(`location.hash = ${JSON.stringify(back || '#/sammlung')}; true`);
+    await settle();
+  };
   return {
     reason: /** @type {undefined} */ (undefined),
     b,
     until,
     sleep,
     settle,
+    openView,
+    setLanguage,
     port,
     uid,
     db,

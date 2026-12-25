@@ -1,8 +1,6 @@
     <!-- ══ PARTS ══ -->
     <div class="tab" id="tab-wanted">
-      <div class="ph">
-        <div><h1 class="ptitle" data-tab-title="wanted"><span class="ptitle-icon"></span><span data-i18n="wanted.title">Merkliste</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.wanted">Sets, die du kaufen möchtest — mit Marktpreis und Preisalarm.</p></div>
+      <div class="ph" data-page-head data-title="wanted.title" data-sub="page.sub.wanted" data-tab="wanted">
       </div>
 
       <!-- Capturing "like the sets": the same fields in the same order … -->
@@ -11,19 +9,19 @@
         <summary class="wanted-box-header"><h2 class="stit" data-ico="plus" data-i18n="wanted.add.title">Zur Merkliste hinzufügen</h2></summary>
         <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
           <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
-          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
+          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" data-required-message="common.enter_set_number" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg min-180" id="mk-owner-box" hidden><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
-          <button type="submit" class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
+          <button type="submit" class="btn btn-primary" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
           <!-- CSV import, the same shape as for parts and minifigs … -->
-          <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
+          <label class="btn btn-secondary cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
         </form>
         <div class="space-top-8 text-2" id="mk-status" role="status"></div>
       </details>
 
       <!-- Search/filter/sorting — the same row as in the gallery, at … -->
       <div class="filter-bar filter-row">
-        <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
+        <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
         <input type="text" class="si search-field" id="mks" placeholder="Merkliste durchsuchen…" data-i18n="wanted.search" data-i18n-attr="placeholder" data-i18n-aria="wanted.search_aria" aria-label="Merkliste durchsuchen" />
         <select class="w-auto" id="mkcond" aria-label="Zustand" data-i18n="common.condition" data-i18n-attr="aria-label" data-change="loadWanted">
           <option value="" data-i18n="filter.condition_all">Alle Zustände</option>
@@ -43,4 +41,6 @@
       </div>
 
       <div id="mk-list"></div>
+      <p class="list-position" id="mk-position" hidden></p>
+      <div class="load-dot" id="mk-sentinel"></div>
     </div>

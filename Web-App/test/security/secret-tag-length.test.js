@@ -2,9 +2,10 @@
  * AES-GCM only opens with the full 16-byte tag (src/infra/secret.ts): a ciphertext with
  * a shortened tag or a value that is too short is unreadable, a regular one stays readable.
  *
- * Counter-checks (measured 16.11.2026):
- *   A  `authTagLength` and the minimum length deleted in open() → red: “a 4-byte tag …”
- *      (the empty plain text was accepted, value and file)
+ * Counter-checks (measured 16.11.2026; A again 24.12.2026 on Node 26):
+ *   A  open() taking the tag length from the value (`authTagLength` up to 16, no minimum length)
+ *      → red: “a 4-byte tag …” (the empty plain text was accepted, value and file); deleting
+ *      `authTagLength` alone no longer shows, since Node 26 refuses an implicit short tag itself
  *   B  only the minimum length deleted (authTagLength stays) → green: Node then rejects the
  *      short tag itself; the minimum length is the second line, only A turns red
  */

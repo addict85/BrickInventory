@@ -3,7 +3,7 @@
  * on the server module; the Android suite checks the app. The server itself (endpoints, stock,
  * filter, owner list, write scope) is checked by location-db, location-stock-db,
  * location-id-db, location-detail-and-stock-db and location-on-add-db;
- * the management in the settings by forms-feedback-ui.
+ * the management in the settings by storage-locations-form-ui.
  *
  * Counter-checks (measured 10.11.2026, each on its own, bundle rebuilt):
  *   A  the dispatchEvent(change) removed in locationSelected → red: “web app:

@@ -45,9 +45,9 @@ function testPage() {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8">${css}
 <style>/* Gemessen wird der Endzustand, nicht der Übergang (.btn hat transition:all). */ *{transition:none!important}</style></head><body>
 <section id="hell">
-  <button class="btn bp" data-kontrast="hell: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="hell: Primärknopf">Speichern</button>
   <div class="lerr" style="display:block" data-kontrast="Anmeldefehler">Falsches Passwort</div>
-  <button class="btn bd" data-kontrast="Löschknopf">Löschen</button>
+  <button class="btn btn-danger" data-kontrast="Löschknopf">Löschen</button>
   <span class="pnl-neg" data-kontrast="Verlust">-4.0%</span>
   <span class="pnl-pos" data-kontrast="hell: Gewinn">+8.5%</span>
   <span class="cond-badge cond-new" data-kontrast="hell: Etikett Neu">Neu</span>
@@ -59,16 +59,16 @@ function testPage() {
   <div class="collection-choice"><button type="button" data-kontrast="hell: Sammlungswahl">Teile</button></div>
   <span class="spare-tag" data-kontrast="hell: Ersatzteil">Ersatzteil</span>
   <div class="fstat hi"><div class="fsub" data-kontrast="hell: Unterzeile der hellblauen Kachel">Spanne 4'005 – 6'295</div></div>
-  <label class="btn bs" id="csv">CSV<input type="file" class="file-hidden" id="datei"></label>
+  <label class="btn btn-secondary" id="csv">CSV<input type="file" class="file-hidden" id="datei"></label>
   <div class="sc"><div class="scb"><div class="snum" id="snum">10294-1</div><div class="smeta" id="smeta">2021</div></div></div>
-  <div class="lcard" data-focused="hell"><button class="btn bp" type="button">Anmelden</button></div>
-  <button class="btn bp" type="button"><span id="wort">Set hinzufügen</span></button>
+  <div class="lcard" data-focused="hell"><button class="btn btn-primary" type="button">Anmelden</button></div>
+  <button class="btn btn-primary" type="button"><span id="wort">Set hinzufügen</span></button>
 </section>
 <section data-theme="werkbank" style="background:var(--bg)">
-  <div class="lcard" data-focused="dark"><button class="btn bp" type="button">Anmelden</button></div>
+  <div class="lcard" data-focused="dark"><button class="btn btn-primary" type="button">Anmelden</button></div>
 </section>
 <section data-theme="werkbank" style="background:var(--bg)">
-  <button class="btn bp" data-kontrast="werkbank: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="werkbank: Primärknopf">Speichern</button>
   <button class="period-btn active" data-kontrast="werkbank: Zeitraum">Woche</button>
   <span class="cond-badge cond-new" data-kontrast="werkbank: Etikett Neu">Neu</span>
   <span class="pnl-pos" data-kontrast="werkbank: Gewinn">+8.5%</span>
@@ -86,7 +86,7 @@ function testPage() {
   <nav><button type="button" class="ntab" data-kontrast="hochglanz: Reiter">Teile</button></nav>
 </section>
 <section data-theme="classic" data-dark style="background:var(--bg)"><div style="background:var(--sur)">
-  <button class="btn bp" data-kontrast="dark classic: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="dark classic: Primärknopf">Speichern</button>
   <span style="color:var(--txt)" data-kontrast="dark classic: Text">Zeitmaschine</span>
   <span style="color:var(--mut)" data-kontrast="dark classic: Nebentext">2022 · Icons</span>
   <span class="price" data-kontrast="dark classic: Preis">411,90 €</span>
@@ -95,7 +95,7 @@ function testPage() {
   <span style="color:var(--b600)" data-marke="classic" data-kontrast="dark classic: Markenfarbe">10300-1</span>
 </div></section>
 <section data-theme="brick" data-dark style="background:var(--bg)"><div style="background:var(--sur)">
-  <button class="btn bp" data-kontrast="dark brick: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="dark brick: Primärknopf">Speichern</button>
   <span style="color:var(--txt)" data-kontrast="dark brick: Text">Zeitmaschine</span>
   <span style="color:var(--mut)" data-kontrast="dark brick: Nebentext">2022 · Icons</span>
   <span class="price" data-kontrast="dark brick: Preis">411,90 €</span>
@@ -104,7 +104,7 @@ function testPage() {
   <span style="color:var(--b600)" data-marke="brick" data-kontrast="dark brick: Markenfarbe">10300-1</span>
 </div></section>
 <section data-theme="farbfaecher" data-dark style="background:var(--bg)"><div style="background:var(--sur)">
-  <button class="btn bp" data-kontrast="dark farbfaecher: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="dark farbfaecher: Primärknopf">Speichern</button>
   <span style="color:var(--txt)" data-kontrast="dark farbfaecher: Text">Zeitmaschine</span>
   <span style="color:var(--mut)" data-kontrast="dark farbfaecher: Nebentext">2022 · Icons</span>
   <span class="price" data-kontrast="dark farbfaecher: Preis">411,90 €</span>
@@ -113,7 +113,7 @@ function testPage() {
   <span style="color:var(--b600)" data-marke="farbfaecher" data-kontrast="dark farbfaecher: Markenfarbe">10300-1</span>
 </div></section>
 <section data-theme="noppe" data-dark style="background:var(--bg)"><div style="background:var(--sur)">
-  <button class="btn bp" data-kontrast="dark noppe: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="dark noppe: Primärknopf">Speichern</button>
   <span style="color:var(--txt)" data-kontrast="dark noppe: Text">Zeitmaschine</span>
   <span style="color:var(--mut)" data-kontrast="dark noppe: Nebentext">2022 · Icons</span>
   <span class="price" data-kontrast="dark noppe: Preis">411,90 €</span>
@@ -122,7 +122,7 @@ function testPage() {
   <span style="color:var(--b600)" data-marke="noppe" data-kontrast="dark noppe: Markenfarbe">10300-1</span>
 </div></section>
 <section data-theme="hochglanz" data-dark style="background:var(--bg)"><div style="background:var(--sur)">
-  <button class="btn bp" data-kontrast="dark hochglanz: Primärknopf">Speichern</button>
+  <button class="btn btn-primary" data-kontrast="dark hochglanz: Primärknopf">Speichern</button>
   <span style="color:var(--txt)" data-kontrast="dark hochglanz: Text">Zeitmaschine</span>
   <span style="color:var(--mut)" data-kontrast="dark hochglanz: Nebentext">2022 · Icons</span>
   <span class="price" data-kontrast="dark hochglanz: Preis">411,90 €</span>

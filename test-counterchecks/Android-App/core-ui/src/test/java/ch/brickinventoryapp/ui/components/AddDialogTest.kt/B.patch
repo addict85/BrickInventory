@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/AddDialogTest.kt
+Breaks: addFullscreen() is never true
+Red: on a phone at large font the form fills the screen
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
+index 45b4f70f..d57d3ff7 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/Dialogs.kt
+@@ -198,7 +198,7 @@ private val WINDOW_EDGE = 24.dp
+ @Composable
+ internal fun addFullscreen(): Boolean {
+     val widthDp = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
+-    return largeFont() && widthDp < MIDDLE_WIDTH_DP
++    return largeFont() && widthDp < 0f
+ }
+ 
+ /**

@@ -13,7 +13,7 @@
  *      → red: “whoever is invited learns the name …” (the identifier instead of the name)
  *   E  in 0121 household_former_links deleted from the policy → red: “the household view
  *      names sub-accounts and separated …” (former_links empty)
- *   F  (08.12.2026) in 0150 row_security_account() back on current_setting('app.account') → red:
+ *   F  (08.12.2026) in 0280 row_security_account() back on current_setting('app.account') → red:
  *      “… and the web runtime role only with the session …” (set_config opens main's household)
  */
 const test = require('node:test');

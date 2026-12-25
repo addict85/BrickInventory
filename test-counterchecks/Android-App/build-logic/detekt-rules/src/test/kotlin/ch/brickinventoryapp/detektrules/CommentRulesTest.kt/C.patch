@@ -1,0 +1,17 @@
+Counter-check C of Android-App/build-logic/detekt-rules/src/test/kotlin/ch/brickinventoryapp/detektrules/CommentRulesTest.kt
+Breaks: a run of // lines counts every // line of the file, across blank lines and code
+Red: two runs split by a blank line
+
+diff --git a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+index 3feab290..c3868678 100644
+--- a/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
++++ b/Android-App/build-logic/detekt-rules/src/main/kotlin/ch/brickinventoryapp/detektrules/CommentRules.kt
+@@ -32,7 +32,7 @@ public class LongComment(config: Config = Config.empty) : Rule(config) {
+         super.visitKtFile(file)
+         for (comment in file.collectDescendantsOfType<PsiComment>()) {
+             if (comment.tokenType == KtTokens.EOL_COMMENT && previousLineComment(comment) != null) continue
+-            val lines = if (comment.tokenType == KtTokens.EOL_COMMENT) lineRun(comment).size else textLines(comment.text)
++            val lines = if (comment.tokenType == KtTokens.EOL_COMMENT) file.collectDescendantsOfType<PsiComment>().count { it.tokenType == KtTokens.EOL_COMMENT } else textLines(comment.text)
+             if (lines > maxLines) {
+                 report(CodeSmell(issue, Entity.from(comment),
+                     "a comment of $lines lines (allowed: $maxLines): keep the why, the history goes into the commit message."))

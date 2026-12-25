@@ -53,11 +53,9 @@ async function figs(answers) {
 test('the table shows every figure with stand-ins; a second page is appended', async () => {
   const o = await figs({
     '/v2/minifigs': (/** @type {string} */ u) =>
-      /page=2/.test(u)
-        ? { success: true, figs: PAGE2, total: 3 }
-        : /page=3/.test(u)
-          ? { success: true, figs: [], total: 3 }
-          : { success: true, figs: PAGE1, total: 3 },
+      /cursor=f2/.test(u)
+        ? { success: true, figs: PAGE2, total: 3, next_cursor: null }
+        : { success: true, figs: PAGE1, total: 3, next_cursor: 'f2' },
     '/v2/finance/minifigs-valuation': {
       success: true,
       currency: 'EUR',

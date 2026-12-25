@@ -1,31 +1,33 @@
-# ADR 0006: Leitungsfelder ausserhalb der Namensregel
+# ADR 0006: Wire fields outside the naming rule
 
-**Stand:** angenommen, schrumpft mit API-Version 3. **Bereich:** `src/contract`,
+*[Deutsch](0006-wire-names-outside-the-rule.de.md) · English*
+
+**Status:** accepted, shrinks with API version 3. **Scope:** `src/contract`,
 `scripts/generate/contract-naming.js`, `scripts/generate/contract-opaque.js`.
 
-## Regel
+## Rule
 
-Unter `/api/v2` ist alles englisch, Felder `snake_case`, jedes Feld mit Schema. `npm run contract`
-bricht bei einem neuen `camelCase`-Feld oder einem Feld ohne Schema (`z.unknown()`,
-`record(…, unknown)`) ab.
+Under `/api/v2` everything is English, fields `snake_case`, every field with a schema. `npm run contract`
+aborts on a new `camelCase` field or a field without a schema (`z.unknown()`,
+`record(…, unknown)`).
 
-## Ausnahmen und wo sie stehen
+## Exceptions and where they are listed
 
-Die Listen stehen als Daten im Werkzeug, je Eintrag mit Grund, nicht in der Dokumentation:
+The lists are stored as data in the tool, each entry with a reason, not in the documentation:
 
-- **camelCase:** die Ausnahmeliste in `scripts/generate/contract-naming.js`. Sie enthält nur Felder,
-  die die veröffentlichte App (ihre erzeugten Kotlin-Typen) als Pflichtfeld dekodiert, liest oder
-  sendet, dazu gespeicherte Werte (`isWarning` der Importergebnisse) und die BrickLink-Zustände
-  `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr vorkommt, ist ein Fehler.
-- **Ohne Schema:** `scripts/generate/contract-opaque.js` — nur WebAuthn-Optionen und -Antworten,
-  `Diagnose` und die Platzhalterwerte `vars`.
-- **Doppelte Felder** (`currency`/`currency_code`, `total_value` neben `value_total`, `parts-list`
-  neben `partslist-pdf`): `outdated()` markiert sie als `deprecated`. Die Kotlin-Typen tragen dann
-  `@Deprecated(level = ERROR)`, `contract.d.ts` `@deprecated`, und `scripts/checks/check-deprecated.js`
-  lässt die Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3
+- **camelCase:** the exception list in `scripts/generate/contract-naming.js`. It contains only fields
+  that the published app (its generated Kotlin types) decodes as a mandatory field, reads or
+  sends, plus stored values (`isWarning` of the import results) and the BrickLink conditions
+  `N`/`U`. An entry that no longer occurs in the contract is an error.
+- **Without a schema:** `scripts/generate/contract-opaque.js` — only WebAuthn options and responses,
+  `Diagnose` and the placeholder values `vars`.
+- **Duplicate fields** (`currency`/`currency_code`, `total_value` next to `value_total`, `parts-list`
+  next to `partslist-pdf`): `outdated()` marks them as `deprecated`. The Kotlin types then carry
+  `@Deprecated(level = ERROR)`, `contract.d.ts` carries `@deprecated`, and `scripts/checks/check-deprecated.js`
+  does not let the interface read them. The server sends them until API version 3
   (`compat.json`, `contract-outdated-fields`).
 
-## Gründe
+## Reasons
 
-Server und App werden zusammen aktualisiert, aber eine veröffentlichte App läuft weiter, bis
-`API_MIN_APP` sie ausschliesst. Ein umbenanntes Pflichtfeld bräche sie sofort.
+Server and app are updated together, but a published app keeps running until
+`API_MIN_APP` excludes it. A renamed mandatory field would break it immediately.

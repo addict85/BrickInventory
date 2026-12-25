@@ -1,4 +1,4 @@
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as instructions from './instructions';
@@ -15,7 +15,7 @@ export function createInstructions(
 ) {
   return buildArea(
     { ...a, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     instructionServices,
     inspect,
   );

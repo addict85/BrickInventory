@@ -1,8 +1,6 @@
     <!-- ══ PARTS LIST ══ -->
     <div class="tab" id="tab-partslist">
-      <div class="ph">
-        <div><h1 class="ptitle" data-tab-title="partslist"><span class="ptitle-icon"></span><span data-i18n="nav.partslist">Bauliste</span></h1>
-        <p class="ptitle-sub" data-i18n="pl.subtitle">Stellt die Teile eines oder mehrerer Sets zusammen — zum Nachbauen oder um Fehlendes zu bestellen.</p></div>
+      <div class="ph" data-page-head data-title="nav.partslist" data-sub="pl.subtitle" data-tab="partslist">
       </div>
       <!-- The same card as Preisvergleich and Lagerorte: the field no longer hangs right under the subtitle. -->
       <div class="ssec full pl-card">
@@ -11,12 +9,12 @@
             <label for="pl-setnr" data-i18n="pl.field_setnr">Setnummern (mehrere mit Komma trennen)</label>
             <div class="row items-center gap-05">
               <input type="text" id="pl-setnr" class="pl-setnr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
-              <button class="btn bp fest" data-click="plAddSet" id="btn-pl-add" data-i18n="adding.button" data-ico="plus">Hinzufügen</button>
+              <button class="btn btn-primary fest" data-click="plAddSet" id="btn-pl-add" data-i18n="adding.button" data-ico="plus">Hinzufügen</button>
             </div>
           </div>
           <div class="row items-center gap-05 flex-wrap">
-            <button class="btn bs fest" data-click="plGenerate" id="btn-pl-gen" hidden data-i18n="pl.generate" data-ico="refresh">Neu berechnen</button>
-            <button class="btn bs fest" data-click="plReset" id="btn-pl-reset" disabled data-i18n="partslist.reset" data-ico="refresh">Zurücksetzen</button>
+            <button class="btn btn-secondary fest" data-click="plGenerate" id="btn-pl-gen" hidden data-i18n="pl.generate" data-ico="refresh">Neu berechnen</button>
+            <button class="btn btn-secondary fest" data-click="plReset" id="btn-pl-reset" disabled data-i18n="partslist.reset" data-ico="refresh">Zurücksetzen</button>
           </div>
         </div>
       </div>
@@ -30,15 +28,15 @@
         <summary class="pl-options-header" data-i18n="pl.options">Export &amp; Optionen</summary>
         <div class="pl-export" id="pl-export" role="group" aria-labelledby="pl-export-title" hidden>
           <span class="pl-export-title" id="pl-export-title" data-i18n="pl.export">Exportieren</span>
-          <button class="btn bs fest" data-click="plExportPdf" id="btn-pl-pdf"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> PDF</button>
+          <button class="btn btn-secondary fest" data-click="plExportPdf" id="btn-pl-pdf"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg> PDF</button>
           <span class="pl-state"><label for="pl-bl-condition" data-i18n="pl.state_bl">Zustand für BrickLink</label>
             <select id="pl-bl-condition"><option value="X" data-i18n="pl.condition.any">Beliebig</option><option value="N" data-i18n="pl.condition.new">Neuware</option><option value="U" data-i18n="pl.condition.used">Gebraucht</option></select></span>
-          <button class="btn bs fest" data-click="plExportBricklink" id="btn-pl-bl"><svg width="14" height="14" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="pl-bl-char" aria-hidden="true"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><ellipse cx="43" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="37" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="43" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="58" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="52" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="58" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="73" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="67" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="73" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="88" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="82" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="88" cy="17" rx="6" ry="3" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/><text x="52" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="#3b2600">BIM</text></svg>BrickLink XML</button>
+          <button class="btn btn-secondary fest" data-click="plExportBricklink" id="btn-pl-bl"><svg width="14" height="14" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="pl-bl-char" aria-hidden="true"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><ellipse cx="43" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="37" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="43" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="58" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="52" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="58" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="73" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="67" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="73" cy="17" rx="6" ry="3" fill="#b5231c"/><ellipse cx="88" cy="20" rx="6" ry="3" fill="#cc2a21"/><rect x="82" y="17" width="12" height="3" fill="#cc2a21"/><ellipse cx="88" cy="17" rx="6" ry="3" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/><text x="52" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="#3b2600">BIM</text></svg>BrickLink XML</button>
         </div>
           <!-- Own row: the stock writes numbers into the finished list; it belongs
              neither to composing nor to exporting. -->
           <div id="pl-stock-row" class="pl-stock-row">
-            <button class="btn bs fest" data-click="plFillStock" id="btn-pl-stock" data-i18n="pl.fill_owned" data-ico="set">Bereits vorhandene Teile eintragen</button>
+            <button class="btn btn-secondary fest" data-click="plFillStock" id="btn-pl-stock" data-i18n="pl.fill_owned" data-ico="set">Bereits vorhandene Teile eintragen</button>
             <label id="pl-stock-lose-box" class="pl-choice">
               <input class="without-border" type="checkbox" id="pl-stock-lose" data-change="plFillStock"><span data-i18n="pl.only_loose">nur manuell erfasste Teile berücksichtigen</span></label>
             <!-- Which kind of parts counts (above) and whose (here); without a check only

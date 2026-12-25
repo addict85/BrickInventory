@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -97,7 +98,7 @@ public fun ZoomableImageDialog(image: ImageBitmap, contentDescription: String?, 
 
 @Composable
 private fun ZoomFrame(onDismiss: () -> Unit, image: @Composable (Modifier) -> Unit) {
-    var zoomScale by remember { mutableStateOf(1f) }
+    var zoomScale by remember { mutableFloatStateOf(1f) }
     var zoomOffset by remember { mutableStateOf(Offset.Zero) }
     fun setZoom(factor: Float) {
         zoomScale = factor.coerceIn(ZOOM_MIN, ZOOM_MAX)

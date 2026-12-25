@@ -1,5 +1,5 @@
 /**
- * Logging in does not fill the tables arbitrarily (security review round 13, H2):
+ * Logging in does not fill the tables arbitrarily:
  * per account at most 50 sessions and 50 tokens, the one unused the longest
  * drops. Whoever logs in very often from one address only loses the
  * priority in the bcrypt barrier (soft limit), they are not locked out.

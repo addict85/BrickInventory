@@ -23,12 +23,10 @@ place: `app/link/OpenLink.kt`.
   target: the app starts on its normal start screen.
 - `share` is the one form with a query (`ShareLink.kt`): `{host}` is a plain name, an IPv4 (no
   leading zeros) or a bracketed IPv6 literal with an optional port 1–65535 — no user info, path
-  or fragment; `h` is the guest page's sealed handoff (40–400 base64url characters), `t` the 43-character base64url
-  token of older pages, `fp` (optional, percent-encoded) the SHA-256 of the root's public key in Base64. Only `h`, `t`
-  and `fp`, each once, and exactly one of `h` and `t`. `t` opens only until `LEGACY_TOKEN_LINKS_UNTIL` (2027-03-01,
-  UTC, `ShareLink.kt`): a link passes through other apps and the clipboard, and the plaintext token in it opens the
-  share; afterwards the link opens nothing. Once the day has passed, the task `legacyShareLinksGate` stops a release
-  build until the `t` branch is removed. The app always speaks https to `{host}`; `fp` is only a hint, never a
+  or fragment; `h` is the guest page's sealed handoff (40–400 base64url characters), `fp` (optional,
+  percent-encoded) the SHA-256 of the root's public key in Base64. Only `h` and `fp`, each once; `h` is required.
+  A plaintext token (`t=`) never opens (`ShareLinkTest`): a link passes through other apps and the clipboard, and
+  the token in it would open the share. The app always speaks https to `{host}`; `fp` is only a hint, never a
   trust anchor by itself;
   without `fp` the system CAs decide. With `fp` the chain must carry that root (`trustJob`),
   but anyone can make a link, so the root counts only under the QR sign-in's rule

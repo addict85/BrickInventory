@@ -280,13 +280,7 @@ public fun BrickInventoryManagerTheme(
     } else {
         chartColors(theme, dark, colors)
     }
-    // Dark system colors under a design with no dark version: the dark
-    // status colors from classic, otherwise dark green would stand on a dark background.
-    val statusColors = if (dynamic && dark && !hasDarkVersion(theme)) {
-        statusColorsFor(Design.CLASSIC, true)
-    } else {
-        statusColorsFor(theme, dark)
-    }
+    val statusColors = if (dynamic) systemStatusColors(theme, dark, colors) else statusColorsFor(theme, dark)
     val brickDecor = if (dark && isBrick) {
         darkBrickDecor().let { BrickDecor(Color(it.studs), Color(it.slate), Color(it.onSlate)) }
     } else {
@@ -314,3 +308,48 @@ public fun BrickInventoryManagerTheme(
 @android.annotation.SuppressLint("NewApi")
 private fun systemSchema(context: android.content.Context, dark: Boolean): ColorScheme =
     if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
+/**
+ * The status colors under system colors. Dark under a design with no dark version: classic's dark ones, otherwise
+ * dark green would stand on a dark background. The surfaces come from the wallpaper, not from the design, so
+ * each color is then kept readable on all of them ([readableOn]).
+ */
+internal fun systemStatusColors(theme: Design, dark: Boolean, scheme: ColorScheme): StatusColors {
+    val base = if (dark && !hasDarkVersion(theme)) statusColorsFor(Design.CLASSIC, true) else statusColorsFor(theme, dark)
+    return readableOn(base, scheme)
+}
+
+/**
+ * A status color picked for the design's own surfaces can fall below its contrast on a wallpaper's: it moves away
+ * from the surfaces (toward black on light ones, white on dark ones) until it holds on every container step,
+ * profit and error as text (4.5:1), the warning as a graphic (3:1).
+ */
+internal fun readableOn(status: StatusColors, scheme: ColorScheme): StatusColors {
+    val surfaces = listOf(
+        scheme.surface,
+        scheme.background,
+        scheme.surfaceContainerLowest,
+        scheme.surfaceContainerLow,
+        scheme.surfaceContainer,
+        scheme.surfaceContainerHigh,
+        scheme.surfaceContainerHighest,
+    )
+    val away = if (scheme.surface.luminance() > HALF) Color.Black else Color.White
+    fun reach(color: Color, target: Float): Color {
+        var c = color
+        repeat(STEPS) {
+            if (surfaces.all { contrast(c, it) >= target }) return c
+            c = lerp(c, away, STEP)
+        }
+        return c
+    }
+    return StatusColors(
+        success = reach(status.success, TEXT_CONTRAST),
+        warning = reach(status.warning, GRAPHIC_CONTRAST),
+        error = reach(status.error, TEXT_CONTRAST),
+    )
+}
+
+private const val HALF = 0.5f
+private const val STEP = 0.05f
+private const val STEPS = 40

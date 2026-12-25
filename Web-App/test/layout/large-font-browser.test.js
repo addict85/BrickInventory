@@ -8,7 +8,7 @@
  *      (sticks out over the tile: market row, date)
  *   B  white-space:nowrap removed from .snum, together with A (alone nothing
  *      breaks in one column) → red: “390 px, 200 %” (set number on two
- *      lines, in addition to the findings of A)
+ *      lines, in addition to what A turns red)
  *   C  (08.12.) the old two-row bar with names back (@container bar: flex 0 0 33.333 %, no icons)
  *      → red: “390 px, 200 %” and “320 px, 200 %” (bar in two rows)
  *   F  (08.12.) i18n.js without aria-label on the tabs → red: “390 px, 200 %” and “320 px, 200 %”
@@ -53,7 +53,7 @@ const MEASUREMENT = `(() => {
   }
   const tops = [...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => Math.round(t.getBoundingClientRect().top));
   if (new Set(tops).size > 1) findings.push('Leiste: zweizeilig');
-  const button = document.querySelector('#tab-gallery .capture-bar .btn.bp');
+  const button = document.querySelector('#tab-gallery .capture-bar .btn.btn-primary');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   if (button && parseFloat(getComputedStyle(button).fontSize) < rem * 0.8) findings.push('Knopfschrift ' + getComputedStyle(button).fontSize + ' bei ' + rem + ' px Grundschrift');
   const columns = getComputedStyle(document.querySelector('#gallery .sgrid')).gridTemplateColumns.split(' ').length;

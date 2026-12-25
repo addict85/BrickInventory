@@ -5,10 +5,10 @@ import { registerActions, genuine } from '../core/registry.js';
 import { loggedInAccount, openSet } from '../core/state.js';
 import { html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, ico, setHtml, setTone } from '../generic/dom.js';
+import { byId, ico, setHtml, setTone } from '../generic/dom.js';
 import { toast } from '../generic/messages.js';
 import { deleteFinal } from './deletion.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { jumpTo } from '../core/targets.js';
 import { instructionRow } from './instruction-row.js';
 import { isGuest } from '../core/share-mode.js';
@@ -17,7 +17,7 @@ import { isOffline } from '../generic/connection.js';
 /** Without instructions the server says why: still searching, the source unreachable, or none exist.
  * @param {'none' | 'pending' | 'unreachable' | undefined} fetch */
 const emptyText = fetch =>
-  tRaw(
+  tText(
     fetch === 'unreachable'
       ? 'instr.fetch_unreachable'
       : fetch === 'pending'
@@ -43,7 +43,7 @@ function renderInstructions(instr, sn, fetch) {
         manual: !!i.is_manual,
       },
       i.is_manual && !guest
-        ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>`
+        ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tText('instr.delete_tooltip')}" aria-label="${tText('instr.delete_tooltip')}">${ico('delete')}</button>`
         : '',
     ),
   );
@@ -52,14 +52,14 @@ function renderInstructions(instr, sn, fetch) {
     ? ''
     : html`
     <div class="instr-upload" id="instr-upload-form">
-      <div class="instr-label">${tRaw('instr.upload_title')}</div>
+      <div class="instr-label">${tText('instr.upload_title')}</div>
       <div class="row gap-6 flex-wrap items-end">
         <div class="grow min-w-140">
-          <label for="instr-desc" class="field-title-small">${tRaw('instr.desc_placeholder')}</label>
+          <label for="instr-desc" class="field-title-small">${tText('instr.desc_placeholder')}</label>
           <input type="text" id="instr-desc" />
         </div>
-        <label class="btn bs btn-sm cursor-pointer">
-          ${ico('file')} ${tRaw('instr.choose_file')}
+        <label class="btn btn-secondary btn-sm cursor-pointer">
+          ${ico('file')} ${tText('instr.choose_file')}
           <input type="file" id="instr-file" accept=".pdf,.jpg,.jpeg,.png" class="file-hidden" data-change="uploadInstr" data-arg="${sn}" />
         </label>
       </div>
@@ -68,12 +68,12 @@ function renderInstructions(instr, sn, fetch) {
 
   // The empty text is no live region (role=status): it would be read out on every open of a detail.
   // The title with the count is the section's summary (index.html, #m-sec-instr).
-  G('m-instr-count').textContent = instr.length ? `(${instr.length})` : '';
+  byId('m-instr-count').textContent = instr.length ? `(${instr.length})` : '';
   setHtml(
-    G('m-instr'),
+    byId('m-instr'),
     html`
     <div class="row flex-wrap items-center instr-head">
-      ${!guest && (loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual)) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
+      ${!guest && (loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual)) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn btn-secondary btn-sm btn-mini">${tText('instr.reload')}</button>` : ''}
     </div>
     ${items.length ? items : html`<div class="text-medium instr-empty">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
@@ -92,7 +92,7 @@ export function showInstructions(instr, sn, stillOpen) {
   renderInstructions(instr, sn, asks && isOffline() ? 'unreachable' : undefined);
   if (!asks || isOffline()) return;
   api('GET', `/v2/sets/${sn}/instructions/fetch`).then(f => {
-    if (!stillOpen() || !G('set-modal')?.classList.contains('open')) return;
+    if (!stillOpen() || !byId('set-modal')?.classList.contains('open')) return;
     if (f?.success) renderInstructions(instr, sn, f.state);
     else if (f?.networkError) renderInstructions(instr, sn, 'unreachable');
   });
@@ -101,13 +101,13 @@ export function showInstructions(instr, sn, stillOpen) {
 /** @param {string} sn @param {string} instrId */
 async function delInstr(sn, instrId) {
   const d = await deleteFinal({
-    title: tRaw('instr.delete_title'),
-    text: tRaw('instr.delete_text'),
+    title: tText('instr.delete_title'),
+    text: tText('instr.delete_text'),
     icon: 'file',
     request: () => api('DELETE', `/v2/sets/${sn}/instructions/${instrId}`),
   });
   if (!d) return;
-  toast(tRaw('instr.deleted'), 'success');
+  toast(tText('instr.deleted'), 'success');
   jumpTo('setDetail', sn);
 }
 
@@ -115,26 +115,26 @@ async function delInstr(sn, instrId) {
  * @param {string} sn
  */
 async function uploadInstr(sn) {
-  const fi = G('instr-file');
+  const fi = byId('instr-file');
   const file = fi.files?.[0];
   if (!file) return;
-  const status = G('instr-upload-status');
-  status.textContent = tRaw('common.uploading');
+  const status = byId('instr-upload-status');
+  status.textContent = tText('common.uploading');
   const fd = new FormData();
   fd.append('file', file);
-  const desc = G('instr-desc').value.trim();
+  const desc = byId('instr-desc').value.trim();
   if (desc) fd.append('description', desc);
   try {
     const d = await api('POST', `/v2/sets/${sn}/instructions/upload`, fd);
     if (d.success) {
-      toast(tRaw('instr.uploaded'), 'success');
+      toast(tText('instr.uploaded'), 'success');
       jumpTo('setDetail', sn);
     } else {
-      status.textContent = d.error || tRaw('settings.error');
+      status.textContent = d.error || tText('settings.error');
       setTone(status, 'error');
     }
   } catch {
-    status.textContent = tRaw('common.network_error');
+    status.textContent = tText('common.network_error');
   }
 }
 
@@ -142,10 +142,10 @@ async function uploadInstr(sn) {
  * @param {string} sn
  */
 async function redownloadInstr(sn) {
-  toast(tRaw('instr.loading'), 'info');
+  toast(tText('instr.loading'), 'info');
   const d = await api('POST', `/v2/sets/${sn}/instructions`);
   if (d.success) {
-    if (!d.job_id) toast(tRaw('instr.loaded', { count: d.instructions.length }), 'success');
+    if (!d.job_id) toast(tText('instr.loaded', { count: d.instructions.length }), 'success');
     if (openSet) {
       jumpTo('setDetail', sn);
     }

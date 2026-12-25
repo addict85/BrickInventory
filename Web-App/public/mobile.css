@@ -46,7 +46,7 @@
 
   /* Capture bar: main button and import menu side by side; the menu opens across the full width of the bar. */
   .capture-bar { flex-wrap: wrap; position: relative; }
-  .capture-bar .btn.bp { flex: 1 1 auto; justify-content: center; }
+  .capture-bar .btn.btn-primary { flex: 1 1 auto; justify-content: center; }
   .capture-bar .import-menu { flex: 0 0 auto; position: static; }
   .import-toggle { left: 0; right: 0; min-width: 0; }
 
@@ -77,6 +77,8 @@
      title. The import status asks for no width of its own (contain), it takes what is left. */
   .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
+  /* The list position rides above the bottom bar, not under it. */
+  .list-position      { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }
@@ -305,7 +307,7 @@
   /* Wanted detail: the menu shrinks to its icon so the primary action keeps one line next to it. */
   .wanted-detail-footer .more-word { display: none; }
   .wanted-detail-links a { min-height: 44px; }
-  .wanted-detail-footer > .btn.bp { flex: 1 1 auto; justify-content: center; }
+  .wanted-detail-footer > .btn.btn-primary { flex: 1 1 auto; justify-content: center; }
   /* Devices: two lines per device (name, last use) and the logout button; the rest behind "Details". */
   .dt-devices tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
   .dt-devices td.device-name { grid-column: 1; justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: .25rem .4rem; border: none; padding-bottom: 0; }
@@ -329,6 +331,8 @@
     grid-template-areas: "image name value" "image name pnl";
     column-gap: .7rem; row-gap: .1rem; align-items: center;
     padding: .55rem .7rem;
+    /* Rows below the screen are laid out once they come near, like the tiles (styles.css .sc). */
+    content-visibility: auto; contain-intrinsic-size: auto 4.5rem;
   }
   .dt-fin tbody td { display: block; border: none; padding: 0; text-align: left; }
   .dt-fin tbody td::before { content: none; }
@@ -564,6 +568,9 @@
   .header-remove nav { top: var(--band-h, 0px); }
 }
 @media (max-height: 500px) and (max-width: 640px) {
+  /* The collection's title is drawn in the header and leaves with it. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: transform .2s ease; }
+  .header-remove :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transform: translateY(calc(-100% - 1px)); }
   .ntab { padding: 10px 2px; gap: 0; }
   main:not(#login-screen) { padding-bottom: 3.5rem; }
 }
@@ -582,24 +589,37 @@
   .text-large header, .text-large nav:not(.settings-nav) { transition: transform .2s ease; }
   .text-large.header-remove header { transform: translateY(-100%); }
   .text-large.header-remove nav:not(.settings-nav) { transform: translateY(100%); }
+  .text-large :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: transform .2s ease; }
+  .text-large.header-remove :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transform: translateY(calc(-100% - 1px)); }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-  .text-large header, .text-large nav:not(.settings-nav) { transition: none; }
+  .text-large header, .text-large nav:not(.settings-nav),
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1,
+  .text-large :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { transition: none; }
 }
 
 
 /* ── Collection on the phone: the first card above the fold ──
    At 320 × 640 hint, switch, figures, two buttons and two filter rows filled the first screen. Capture becomes
-   a floating button, import an overflow menu next to the title, figures and filters one line each. */
+   a floating button, import an overflow menu next to the switch, figures and filters one line each. */
 @media (max-width: 640px) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) { position: relative; }
-  /* The title is as high as the button next to it: the subtitle only starts below. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { padding-right: 52px; min-height: 44px; }
-  /* The Sets/Parts/Minifigs switch is the visible heading here (aria-current); the title stays for screen
-     readers. Two header lines pushed the first card below 40 % of the height. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { position: absolute; opacity: 0; pointer-events: none; }
-  /* Absolutely positioned it would take the width of its longest word, which widened the window at 200 %. */
-  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { left: 0; right: 0; overflow: hidden; }
+  /* Every page names itself where the eye lands first, but a row of its own pushed the first card out of
+     view. The h1 stays first in the content for readers and focus, and is drawn in the header in place of
+     the brand: the page name costs no height. pointer-events: none keeps the account button clickable. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph { margin-bottom: var(--sp-3); }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph > div:first-child { display: contents; }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 {
+    position: fixed; z-index: 100; top: var(--band-h, 0px); left: calc(.75rem + 37px); right: calc(1.25rem + 4.25rem);
+    height: calc(var(--bar-top, 53px) - var(--band-h, 0px) - 1px); display: flex; align-items: center;
+    font-size: var(--fs-4); line-height: 1.2; pointer-events: none;
+  }
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 .ptitle-icon { display: none; }
+  /* At 200 % font a long name gets an ellipsis instead of being cut off at the account button. */
+  :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  :root:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) header .logo :is(.brand, .header-view) { display: none; }
+  /* While the import status fills the header the name gives way; opacity keeps it for screen readers. */
+  :root:has(#global-import-bar:not([hidden])) :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { opacity: 0; }
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph :is(.ptitle-sub, .breadcrumb) { display: none; }
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph .collection-choice { width: auto; flex: 1 1 auto; margin-right: 52px; }
   .capture-bar { margin: 0; position: static; }
@@ -616,7 +636,7 @@
     position: fixed; z-index: 90; right: 16px; bottom: var(--floating-bottom);
     min-height: var(--floating-height); padding: 0 20px 0 16px; border-radius: 999px; box-shadow: var(--sh2), 0 6px 16px rgba(15, 23, 42, .18);
   }
-  .capture-bar .btn.bp.button-floating { flex: none; }
+  .capture-bar .btn.btn-primary.button-floating { flex: none; }
   /* Catalog expanded: both years side by side, they belong together. */
   #tab-catalog .filter-bar.open > :is(#cat-year-from, #cat-year-to) { flex: 1 1 40%; width: auto; }
   /* Add set: price and currency need the width of the whole row; in half a column nothing was left for the example. */
@@ -700,14 +720,14 @@
   main :is(.account-nav, #global-settings-grid > .settings-nav) .settings-link { flex: 1 1 auto; white-space: normal; }
   main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::after,
   main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::before { content: none; }
-  .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
+  .capture-bar .btn.btn-primary.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
 }
 /* Little height (200 % zoom on 1280 × 900): floating, the button covered part of every third card at 450 px
    height. It then also stands at the title. */
 @media (max-width: 640px) and (max-height: 500px) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { min-height: 96px; }
-  .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
+  .capture-bar .btn.btn-primary.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
   .capture-bar .button-floating > span { display: none; }
 }

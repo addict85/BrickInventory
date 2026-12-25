@@ -1,0 +1,107 @@
+name: Reproduzierbarkeit
+
+# Builds the same source twice and compares the results (docs/REPRODUCIBLE-BUILDS.md): the free Android build
+# (distribution foss) in two folders with two Gradle homes, time zones and locales, optionally against the
+# signed APK of a release (apksigcopier), and the app image twice with SOURCE_DATE_EPOCH on two builders.
+# A difference fails the run and leaves a diffoscope report. No secrets, read access only.
+on:
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etikett android-v… (optional): dessen Release-APK gegen den Neubau vergleichen'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproducible-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-foss:
+    name: Freie Android-Fassung zweimal bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Etikett prüfen
+        if: inputs.tag != ''
+        run: printf '%s' "$TAG" | grep -Eq '^android-v[0-9A-Za-z._-]{1,64}$' || { echo "::error::“$TAG” is no tag android-v…"; exit 1; }
+      # Full history: versionCode counts the commits, versionName comes from `git describe`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+          path: first
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with: { distribution: temurin, java-version: '21' }
+      - name: Gradle-Wrapper und kritische Bibliotheken prüfen
+        working-directory: first/Android-App
+        run: bash ../.github/scripts/android/build-checks.sh
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-disabled: true
+      - name: Vergleichswerkzeuge
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends apksigcopier diffoscope-minimal
+      - name: Zweite Kopie an anderem Ort
+        run: cp -a first "$RUNNER_TEMP/second"
+      - name: Erster Bau
+        working-directory: first/Android-App
+        env: { GRADLE_USER_HOME: '${{ runner.temp }}/gradle-1' }
+        run: |
+          ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/apk" && cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/apk/first.apk"
+      # Other folder, Gradle home, time zone, locale and umask: what leaks into the APK shows here.
+      - name: Zweiter Bau
+        working-directory: ${{ runner.temp }}/second/Android-App
+        env: { GRADLE_USER_HOME: '${{ runner.temp }}/gradle-2', TZ: Pacific/Auckland, LC_ALL: C.UTF-8 }
+        run: |
+          umask 0027
+          ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/apk/second.apk"
+      - name: Beide Bauten vergleichen
+        run: bash first/.github/scripts/foss/compare-apks.sh unsigned "$RUNNER_TEMP/apk/first.apk" "$RUNNER_TEMP/apk/second.apk"
+      - name: Gegen das veröffentlichte APK
+        if: inputs.tag != ''
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'BrickInventory-foss-*.apk' --dir "$RUNNER_TEMP/release"
+          set -- "$RUNNER_TEMP"/release/*.apk
+          bash first/.github/scripts/foss/compare-apks.sh signed "$1" "$RUNNER_TEMP/apk/first.apk"
+      - name: Bericht sichern
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: diffoscope-android
+          path: ${{ runner.temp }}/diffoscope.html
+          if-no-files-found: ignore
+          retention-days: 14
+
+  image:
+    name: App-Image zweimal bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Vergleichswerkzeug
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends diffoscope-minimal
+      # As docker-publish.yml: commit time, clamped file times, no cache; without attestations, which carry the
+      # build's own time and would make every index unique.
+      - name: Zweimal bauen und Digests vergleichen
+        run: bash .github/scripts/docker/rebuild-compare.sh
+      - name: Bericht sichern
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: diffoscope-image
+          path: ${{ runner.temp }}/diffoscope.html
+          if-no-files-found: ignore
+          retention-days: 14

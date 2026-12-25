@@ -13,12 +13,14 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,10 +53,12 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -162,6 +166,23 @@ class ShellPhotoTest {
     @Test fun scaffoldPhone() = scaffoldPhoto("phone")
 
     @Test fun scaffoldTablet() = scaffoldPhoto("tablet")
+
+    /**
+     * A phone held sideways gets the compact rail (height class below „medium“), not a bar taking a fifth of the
+     * little height. Counter-check (planned, verify in test phase): navigationMode() without the height check →
+     * red “the rail on a phone held sideways”.
+     */
+    @Test
+    fun scaffoldLandscape() {
+        scaffoldPhoto("landscape")
+        compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().let { tabs ->
+            // Stacked in one column at the side, not spread along the bottom.
+            assertTrue("the rail on a phone held sideways", tabs.size > 1 && tabs.map { it.boundsInRoot.left }.distinct().size == 1)
+        }
+    }
+
+    /** A foldable opened flat: rail, list and detail side by side as on the tablet. */
+    @Test fun scaffoldFoldable() = scaffoldPhoto("foldable")
 
     /** The bar in the longer Romance texts: every destination keeps its label on a phone. */
     @Test fun scaffoldFrench() = scaffoldPhoto("phone", "scaffold-fr", PhotoStudio.FRENCH)

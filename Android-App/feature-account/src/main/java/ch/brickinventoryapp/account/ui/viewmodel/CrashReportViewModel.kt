@@ -5,17 +5,18 @@ import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
+import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -29,14 +30,19 @@ public class CrashReportViewModel @Inject constructor(
 
     private val changed = Requests()
 
-    public val latest: StateFlow<String?> = merge(flowOf(Unit), changed)
-        .mapLatest { withContext(io) { reports.latest() } }
+    /** The report the person deleted; the file goes only when the snackbar ends without „undo“. */
+    public val removal: DeletionMark<String> = DeletionMark(viewModelScope) {
+        withContext(io) { reports.delete() }
+        changed.request()
+    }
+
+    public val latest: StateFlow<String?> = combine(
+        merge(flowOf(Unit), changed).mapLatest { withContext(io) { reports.latest() } },
+        removal.value,
+    ) { report, gone -> report.takeUnless { it == gone } }
         .stateIn(viewModelScope, WHILE_SHOWN, null)
 
     public fun delete() {
-        viewModelScope.launch {
-            withContext(io) { reports.delete() }
-            changed.request()
-        }
+        latest.value?.let(removal::reserve)
     }
 }

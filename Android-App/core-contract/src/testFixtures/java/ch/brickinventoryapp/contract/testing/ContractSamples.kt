@@ -47,6 +47,7 @@ import ch.brickinventoryapp.contract.ConditionValuation
 import ch.brickinventoryapp.contract.CsvImportResult
 import ch.brickinventoryapp.contract.CsvImportRow
 import ch.brickinventoryapp.contract.CsvImportStatus
+import ch.brickinventoryapp.contract.CsvImportUndone
 import ch.brickinventoryapp.contract.CurrentByCondition
 import ch.brickinventoryapp.contract.CurrentPrice
 import ch.brickinventoryapp.contract.DashboardStats
@@ -195,6 +196,7 @@ import ch.brickinventoryapp.contract.MinifigPartRow
 import ch.brickinventoryapp.contract.MinifigParts
 import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
+import ch.brickinventoryapp.contract.MinifigsChangesResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.NewShare
@@ -221,6 +223,7 @@ import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.PartValuationItem
 import ch.brickinventoryapp.contract.PartsCategoriesResponse
 import ch.brickinventoryapp.contract.PartsCategory
+import ch.brickinventoryapp.contract.PartsChangesResponse
 import ch.brickinventoryapp.contract.PartsFilterColor
 import ch.brickinventoryapp.contract.PartsFilterColorsResponse
 import ch.brickinventoryapp.contract.PartsLoaded
@@ -273,6 +276,8 @@ import ch.brickinventoryapp.contract.RateLimits
 import ch.brickinventoryapp.contract.RawSettings
 import ch.brickinventoryapp.contract.RegisterResponse
 import ch.brickinventoryapp.contract.RegistrationStatusResponse
+import ch.brickinventoryapp.contract.RemovedFig
+import ch.brickinventoryapp.contract.RemovedPart
 import ch.brickinventoryapp.contract.RequestBindingResponse
 import ch.brickinventoryapp.contract.Restored
 import ch.brickinventoryapp.contract.SecondFactorCodes
@@ -289,6 +294,7 @@ import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetItem
 import ch.brickinventoryapp.contract.SetPriceResponse
 import ch.brickinventoryapp.contract.SetResponse
+import ch.brickinventoryapp.contract.SetsChangesResponse
 import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.SettingsResponse
 import ch.brickinventoryapp.contract.Setup
@@ -972,6 +978,7 @@ fun testCsvImportResult(
     skipped: Int = 0,
     skippedHint: String = "",
     currencyNote: String? = null,
+    importId: String = "",
     started: Boolean = false,
     existing: Int = 0,
     existingNumbers: List<String> = emptyList(),
@@ -987,6 +994,7 @@ fun testCsvImportResult(
     skipped = skipped,
     skippedHint = skippedHint,
     currencyNote = currencyNote,
+    importId = importId,
     started = started,
     existing = existing,
     existingNumbers = existingNumbers,
@@ -1020,6 +1028,18 @@ fun testCsvImportStatus(
     err = err,
     error = error,
     finishedAt = finishedAt,
+)
+
+fun testCsvImportUndone(
+    success: Boolean = false,
+    removed: Int = 0,
+    reduced: Int = 0,
+    restored: Int = 0,
+): CsvImportUndone = CsvImportUndone(
+    success = success,
+    removed = removed,
+    reduced = reduced,
+    restored = restored,
 )
 
 fun testCurrentPrice(
@@ -1200,6 +1220,7 @@ fun testFigsValuationResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
+    nextCursor: String? = null,
     currency: CurrencyCode = CurrencyCode.NONE,
     figs: List<FigValuationItem> = emptyList(),
     totalValue: String? = null,
@@ -1212,6 +1233,7 @@ fun testFigsValuationResponse(
     total = total,
     page = page,
     pageSize = pageSize,
+    nextCursor = nextCursor,
     currency = currency,
     figs = figs,
     totalValue = totalValue,
@@ -2186,6 +2208,7 @@ fun testGuestPart(
     imageUrl: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
+    categoryLabel: String? = null,
 ): GuestPart = GuestPart(
     partNumber = partNumber,
     partName = partName,
@@ -2202,6 +2225,7 @@ fun testGuestPart(
     imageUrl = imageUrl,
     imageLocal = imageLocal,
     inSets = inSets,
+    categoryLabel = categoryLabel,
 )
 
 fun testGuestPartCategoriesResponse(
@@ -3353,6 +3377,7 @@ fun testManualFigsResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
+    nextCursor: String? = null,
     figs: List<FigValuationItem> = emptyList(),
     degraded: List<String> = emptyList(),
 ): ManualFigsResponse = ManualFigsResponse(
@@ -3360,6 +3385,7 @@ fun testManualFigsResponse(
     total = total,
     page = page,
     pageSize = pageSize,
+    nextCursor = nextCursor,
     figs = figs,
     degraded = degraded,
 )
@@ -3500,16 +3526,34 @@ fun testMinifigStatsResponse(
     stats = stats,
 )
 
+fun testMinifigsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    figs: List<Minifig> = emptyList(),
+    removed: List<RemovedFig> = emptyList(),
+): MinifigsChangesResponse = MinifigsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    figs = figs,
+    removed = removed,
+)
+
 fun testMinifigsResponse(
     success: Boolean = false,
     total: Int = 0,
     figs: List<Minifig> = emptyList(),
+    nextCursor: String? = null,
+    changesCursor: String? = null,
     source: String = "",
     error: String = "",
 ): MinifigsResponse = MinifigsResponse(
     success = success,
     total = total,
     figs = figs,
+    nextCursor = nextCursor,
+    changesCursor = changesCursor,
     source = source,
     error = error,
 )
@@ -3769,6 +3813,7 @@ fun testPart(
     condition: String? = null,
     storage: String? = null,
     categoryName: String? = null,
+    categoryLabel: String? = null,
     imageLocal: String? = null,
     inSets: String? = null,
     blColorId: Int? = null,
@@ -3785,6 +3830,7 @@ fun testPart(
     condition = condition,
     storage = storage,
     categoryName = categoryName,
+    categoryLabel = categoryLabel,
     imageLocal = imageLocal,
     inSets = inSets,
     blColorId = blColorId,
@@ -3914,6 +3960,20 @@ fun testPartsCategory(
     totalQuantity = totalQuantity,
 )
 
+fun testPartsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    parts: List<Part> = emptyList(),
+    removed: List<RemovedPart> = emptyList(),
+): PartsChangesResponse = PartsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    parts = parts,
+    removed = removed,
+)
+
 fun testPartsFilterColor(
     colorName: String? = null,
     colorHex: String? = null,
@@ -3953,6 +4013,7 @@ fun testPartsResponse(
     parts: List<Part> = emptyList(),
     degraded: List<String> = emptyList(),
     nextCursor: String? = null,
+    changesCursor: String? = null,
     error: String = "",
 ): PartsResponse = PartsResponse(
     source = source,
@@ -3963,6 +4024,7 @@ fun testPartsResponse(
     parts = parts,
     degraded = degraded,
     nextCursor = nextCursor,
+    changesCursor = changesCursor,
     error = error,
 )
 
@@ -3992,6 +4054,7 @@ fun testPartsValuationResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
+    nextCursor: String? = null,
     currency: CurrencyCode = CurrencyCode.NONE,
     parts: List<PartValuationItem> = emptyList(),
     totalValue: String? = null,
@@ -4004,6 +4067,7 @@ fun testPartsValuationResponse(
     total = total,
     page = page,
     pageSize = pageSize,
+    nextCursor = nextCursor,
     currency = currency,
     parts = parts,
     totalValue = totalValue,
@@ -4151,6 +4215,7 @@ fun testPnlResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
+    nextCursor: String? = null,
     currency: CurrencyCode = CurrencyCode.NONE,
     totals: PnlTotals = testPnlTotals(),
     sets: List<PnlSetRow> = emptyList(),
@@ -4159,6 +4224,7 @@ fun testPnlResponse(
     total = total,
     page = page,
     pageSize = pageSize,
+    nextCursor = nextCursor,
     currency = currency,
     totals = totals,
     sets = sets,
@@ -4660,6 +4726,22 @@ fun testRegistrationStatusResponse(
     languages = languages,
 )
 
+fun testRemovedFig(
+    figKey: String = "",
+    source: String = "",
+): RemovedFig = RemovedFig(
+    figKey = figKey,
+    source = source,
+)
+
+fun testRemovedPart(
+    blPartNumber: String = "",
+    colorId: Int = 0,
+): RemovedPart = RemovedPart(
+    blPartNumber = blPartNumber,
+    colorId = colorId,
+)
+
 fun testRequestBindingResponse(
     success: Boolean = false,
     unboundFamilies: Int = 0,
@@ -4930,6 +5012,20 @@ fun testSetResponse(
     set = set,
 )
 
+fun testSetsChangesResponse(
+    success: Boolean = false,
+    reset: Boolean = false,
+    cursor: String? = null,
+    sets: List<SetItem> = emptyList(),
+    removed: List<String> = emptyList(),
+): SetsChangesResponse = SetsChangesResponse(
+    success = success,
+    reset = reset,
+    cursor = cursor,
+    sets = sets,
+    removed = removed,
+)
+
 fun testSetsResponse(
     success: Boolean = false,
     count: Int? = null,
@@ -4937,6 +5033,7 @@ fun testSetsResponse(
     total: Int = 0,
     themes: List<String> = emptyList(),
     nextCursor: String? = null,
+    changesCursor: String? = null,
 ): SetsResponse = SetsResponse(
     success = success,
     count = count,
@@ -4944,6 +5041,7 @@ fun testSetsResponse(
     total = total,
     themes = themes,
     nextCursor = nextCursor,
+    changesCursor = changesCursor,
 )
 
 fun testSettingsResponse(
@@ -5496,6 +5594,7 @@ fun testValuationResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
+    nextCursor: String? = null,
     totalValue: String? = null,
     valueTotal: Double = 0.0,
     pricesPending: Int = 0,
@@ -5513,6 +5612,7 @@ fun testValuationResponse(
     total = total,
     page = page,
     pageSize = pageSize,
+    nextCursor = nextCursor,
     totalValue = totalValue,
     valueTotal = valueTotal,
     pricesPending = pricesPending,
@@ -5810,12 +5910,14 @@ fun testWantedListResponse(
     page: Int = 0,
     pageSize: Int = 0,
     item: List<WantedItem> = emptyList(),
+    nextCursor: String? = null,
 ): WantedListResponse = WantedListResponse(
     success = success,
     total = total,
     page = page,
     pageSize = pageSize,
     item = item,
+    nextCursor = nextCursor,
 )
 
 fun testWantedXmlResult(

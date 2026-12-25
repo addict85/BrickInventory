@@ -1,24 +1,26 @@
-# ADR 0008: Eigene Auftragswarteschlange in PostgreSQL
+# ADR 0008: Own job queue in PostgreSQL
 
-**Stand:** angenommen. **Bereich:** `src/jobQueue`, `jobs/`, Tabelle `jobs`.
+*[Deutsch](0008-own-job-queue.de.md) · English*
 
-## Entscheid
+**Status:** accepted. **Scope:** `src/jobQueue`, `jobs/`, table `jobs`.
 
-Hintergrundarbeit (Preise, Katalog, Bilder, Anleitungen, Importe) steht als Zeile in der Tabelle
-`jobs`. Der Prozess mit `ROLE=jobs` holt Zeilen mit `FOR UPDATE SKIP LOCKED`, führt sie unter dem
-Konto des Auftrags aus (`runAsJobAccount`) und meldet Fortschritt über `LISTEN/NOTIFY`. Es gibt keinen
-Broker (Redis, RabbitMQ) und keine fremde Warteschlangenbibliothek.
+## Decision
 
-## Gründe
+Background work (prices, catalogue, images, instructions, imports) is stored as a row in the table
+`jobs`. The process with `ROLE=jobs` fetches rows with `FOR UPDATE SKIP LOCKED`, runs them under the
+account of the job (`runAsJobAccount`) and reports progress via `LISTEN/NOTIFY`. There is no
+broker (Redis, RabbitMQ) and no third-party queue library.
 
-- Ein Auftrag entsteht in derselben Transaktion wie die Daten, die ihn auslösen: kein verlorener oder
-  doppelter Auftrag zwischen Datenbank und Broker.
-- Der Zeilenschutz gilt auch für Aufträge (`assert_account`); ein Broker sähe ihn nicht.
-- Eine Selbsthosting-Installation hat einen Dienst weniger zu betreiben und zu sichern.
-- Die Last (einige tausend Aufträge am Tag) liegt weit unter dem, was `SKIP LOCKED` trägt.
+## Reasons
 
-## Folgen
+- A job is created in the same transaction as the data that triggers it: no lost or
+  duplicate job between database and broker.
+- Row security also applies to jobs (`assert_account`); a broker would not see it.
+- A self-hosted installation has one service less to run and back up.
+- The load (a few thousand jobs per day) is far below what `SKIP LOCKED` can carry.
 
-Zeitpläne, Pausen, Wiederholungen und exklusive Sperren sind eigener Code (`jobQueue/state`,
-`jobQueue/tracking`, `jobQueue/admin`). Wächst die Last um Grössenordnungen, ist ein Broker neu zu
-bewerten.
+## Consequences
+
+Schedules, pauses, retries and exclusive locks are own code (`jobQueue/state`,
+`jobQueue/tracking`, `jobQueue/admin`). If the load grows by orders of magnitude, a broker has to be
+re-evaluated.

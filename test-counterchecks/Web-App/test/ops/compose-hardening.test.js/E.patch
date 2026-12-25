@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/ops/compose-hardening.test.js
+Breaks: jobs gets db_password under secrets
+Red: only postgres, db-roles and db-grants know the superuser
+
+diff --git a/Web-App/compose.yaml b/Web-App/compose.yaml
+index ba2b8ec8..c28ee710 100644
+--- a/Web-App/compose.yaml
++++ b/Web-App/compose.yaml
+@@ -466,7 +466,7 @@ services:
+       # row security (UPGRADE.md#jobs-systemrolle). It parses foreign CSV, PDF and images.
+       PGSYSTEM_USER: brickinventory_system_jobs
+       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_jobs_password
+-    secrets: [db_jobs_password, db_system_jobs_password, data_key]
++    secrets: [db_jobs_password, db_system_jobs_password, data_key, db_password]
+     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
+     healthcheck:
+       test: ["CMD", "node", "-e",

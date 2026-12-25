@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.detektrules
 
+import io.github.detekt.psi.absolutePath
 import io.gitlab.arturbosch.detekt.api.CodeSmell
 import io.gitlab.arturbosch.detekt.api.Config
 import io.gitlab.arturbosch.detekt.api.Debt
@@ -11,6 +12,7 @@ import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtConstructor
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -19,12 +21,12 @@ import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern
 import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
-/** The rules that hold INVARIANTEN.md's architecture; BrickInventoryRules adds them to its set. */
+/** The rules that hold INVARIANTS.md's architecture; BrickInventoryRules adds them to its set. */
 internal fun architectureRules(config: Config): List<Rule> = listOf(OneJson(config), InjectDefaults(config),
-    OutcomeWhenElse(config), ViewModelParameter(config), BackHandlerWithoutDeviceTest(config))
+    OutcomeWhenElse(config), ViewModelParameter(config), BackHandlerWithoutDeviceTest(config), PackageFollowsModule(config))
 
 /**
- * One Json configuration (INVARIANTEN.md, „Eine Json-Konfiguration“): a second `Json { }` reads what the first
+ * One Json configuration (INVARIANTS.md, “One Json configuration”): a second `Json { }` reads what the first
  * wrote with other rules (unknown keys, defaults). Only BrickJson.kt builds it; everyone else takes the injected
  * `Json`, and only the DI module names `BrickJson` (detekt.yml excludes both files).
  */
@@ -69,7 +71,7 @@ public class InjectDefaults(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Outcome has two variants on purpose (INVARIANTEN.md, „Outcome hat zwei Varianten“): a new one shall break
+ * Outcome has two variants on purpose (INVARIANTS.md, “Outcome has two variants”): a new one shall break
  * the build where it must be handled, which an `else` branch prevents. Without type resolution the rule takes a
  * branch `is Outcome.Success` or `is Outcome.Failure` as the sign that the subject is an Outcome.
  */
@@ -95,7 +97,7 @@ public class OutcomeWhenElse(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Screens are stateless (INVARIANTEN.md, „Bildschirme sind zustandslos“): only a composable `…Route` takes a
+ * Screens are stateless (INVARIANTS.md, “Screens are stateless”): only a composable `…Route` takes a
  * ViewModel and hands values and callbacks on, so everything below it can be shown in a test or preview.
  * [allowed] names the exceptions, each with its reason in detekt.yml.
  */
@@ -120,7 +122,7 @@ public class ViewModelParameter(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * An own BackHandler changes the back gesture, which only a device shows (INVARIANTEN.md, „SDK“): each one is
+ * An own BackHandler changes the back gesture, which only a device shows (INVARIANTS.md, “SDK”): each one is
  * named under [allowed] by its file, together with the device test that swipes it.
  */
 public class BackHandlerWithoutDeviceTest(config: Config = Config.empty) : Rule(config) {
@@ -141,3 +143,38 @@ public class BackHandlerWithoutDeviceTest(config: Config = Config.empty) : Rule(
                 "under BackHandlerWithoutDeviceTest.allowed."))
     }
 }
+
+/**
+ * A file's package starts with its module's stem (`core-data-remote` → `ch.brickinventoryapp.dataremote`), so an
+ * import names the module it reaches into and no package spreads over two modules. moduleEdgesCheck checks the
+ * folders below `ch/brickinventoryapp`; this checks the package each file declares.
+ */
+public class PackageFollowsModule(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "A file's package starts with the package stem of its module.", Debt.FIVE_MINS)
+
+    private val rootPackage: String by config("ch.brickinventoryapp")
+
+    override fun visitKtFile(file: KtFile) {
+        super.visitKtFile(file)
+        val module = moduleOf(pathOf(file)) ?: return
+        val stem = "$rootPackage.${packageStem(module)}"
+        val declared = file.packageFqName.asString()
+        if (declared == stem || declared.startsWith("$stem.")) return
+        report(CodeSmell(issue, Entity.atPackageOrFirstDecl(file),
+            "package ${declared.ifEmpty { "<none>" }} in module $module: it belongs under $stem."))
+    }
+
+    // detekt sets the absolute path on the files it reads; a file built in a test only has its name.
+    private fun pathOf(file: KtFile): String = runCatching { file.absolutePath().toString() }.getOrNull() ?: file.name
+}
+
+/** The module directory a source path lies in: the directory right above its last `src`. */
+internal fun moduleOf(path: String): String? {
+    val parts = path.replace('\\', '/').split('/')
+    val src = parts.lastIndexOf("src")
+    return if (src > 0) parts[src - 1] else null
+}
+
+/** The same rule as ModuleEdges.packageStem in build-logic: without `core-`/`feature-` and without hyphens. */
+internal fun packageStem(module: String): String = module.removePrefix("core-").removePrefix("feature-").replace("-", "")

@@ -2,11 +2,11 @@
 // household), and from here delete or take over.
 import { emit } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
-import { locale, t, tRaw } from '../../../i18n.js';
+import { locale, t, tText } from '../../../i18n.js';
 import { html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, setDialogImage } from '../../generic/images.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { detailRow } from '../../components/components.js';
@@ -24,6 +24,10 @@ import {
 import { background, reportTo } from '../../generic/error-capture.js';
 import { viewState } from '../../core/view-state.js';
 import { isGuest } from '../../core/share-mode.js';
+import { mountView } from '../../generic/templates.js';
+import wantedDetailTemplate from '../../../../views/wanted/wanted-detail.html';
+
+mountView(wantedDetailTemplate);
 /** @typedef {import('../../../../frontend-types/contract').WantedItem} WantedRow */
 const wantedDetailState = viewState(() => ({
   /**
@@ -44,21 +48,21 @@ async function openWantedDetail(arg) {
   if (!w) return;
   wantedDetailState.detail = arg;
 
-  G('mk-m-tit').textContent = w.name || w.set_number;
+  byId('mk-m-tit').textContent = w.name || w.set_number;
   // Without a name, the number is already in the title.
-  G('mk-m-sub').textContent = [w.name ? w.set_number : '', conditionText(w.condition)].filter(Boolean).join(' · ');
+  byId('mk-m-sub').textContent = [w.name ? w.set_number : '', conditionText(w.condition)].filter(Boolean).join(' · ');
   // Full resolution, but also through our own server: fullUrl() sends an absolute CDN address through the
   // image proxy (images.js). The local image takes priority — it's already there.
   const img = w.image_local || w.image_url ? fullUrl(w.image_local || w.image_url) : '/assets/set-placeholder.svg';
-  setDialogImage(G('mk-m-img'), img, img);
-  setHtml(G('mk-m-sparkline-content'), html`<span class="text-mut text-1">${tRaw('common.loading')}</span>`);
-  G('mk-m-market-rows').replaceChildren();
-  setHtml(G('mk-m-det'), detailRows(w));
-  G('mk-m-bricklink').hidden = true;
+  setDialogImage(byId('mk-m-img'), img, img);
+  setHtml(byId('mk-m-sparkline-content'), html`<span class="text-mut text-1">${tText('common.loading')}</span>`);
+  byId('mk-m-market-rows').replaceChildren();
+  setHtml(byId('mk-m-det'), detailRows(w));
+  byId('mk-m-bricklink').hidden = true;
   // The price comparison link hangs off the wanted item, not the catalog: a set unknown there still has its own address.
   showLink('mk-m-comparison', w.price_comparison_url);
   document.querySelector('#mk-detail-modal .more-menu')?.removeAttribute('open');
-  G('mk-detail-modal').classList.add('open');
+  byId('mk-detail-modal').classList.add('open');
   // From here on, the alert handlers mean THIS dialog.
   if (isGuest()) {
     guestDetail(arg, w);
@@ -109,14 +113,14 @@ function showHistory(arg, w, ph) {
       'mk-m-market-rows',
     );
   setHtml(
-    G('mk-m-sparkline-content'),
+    byId('mk-m-sparkline-content'),
     ph?.success
       ? priceChartSVG(
           /** @type {Parameters<typeof priceChartSVG>[0]} */ (ph),
           'wl' + w.set_number.replace(/[^a-zA-Z0-9]/g, ''),
-          chartWidth(G('mk-m-sparkline-content')),
+          chartWidth(byId('mk-m-sparkline-content')),
         )
-      : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
+      : html`<span class="text-mut text-1">${tText(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
   );
 }
 
@@ -151,7 +155,7 @@ function loadMarketPrices(arg, set_number) {
  * @param {string | null | undefined} url
  */
 function showLink(id, url) {
-  const el = G(id);
+  const el = byId(id);
   if (!el) return;
   if (url) {
     el.href = url;
@@ -161,7 +165,7 @@ function showLink(id, url) {
 
 const DASH = '—';
 // A dash reads as "no value"; while the catalog is still coming the row shimmers instead.
-const PENDING = html`<span class="pending-value"><span class="skeleton-row skeleton-value" aria-hidden="true"></span><span class="vh">${tRaw('common.loading')}</span></span>`;
+const PENDING = html`<span class="pending-value"><span class="skeleton-row skeleton-value" aria-hidden="true"></span><span class="vh">${tText('common.loading')}</span></span>`;
 const formatNumber = (/** @type {unknown} */ n) => (n == null ? DASH : Number(n).toLocaleString(locale()));
 
 /**
@@ -179,7 +183,7 @@ function detailRows(w) {
         ['detail.pieces', formatNumber(w.num_parts), 'mk-m-pieces'],
         ['detail.minifigs', PENDING, 'mk-m-minifigs'],
       ]
-    : [['nav.catalog', tRaw('wanted.unknown'), null]];
+    : [['nav.catalog', tText('wanted.unknown'), null]];
   // One account: nothing to choose, and an empty labelled row looked like missing data.
   /** @type {[string, string | import('../../core/escaping.js').SafeHtml, string | null][]} */
   const owner = !isGuest() && householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
@@ -207,15 +211,15 @@ function detailRows(w) {
 /** @param {WantedRow} w */
 function ownerSelect(w) {
   const accounts = householdAccounts();
-  return html`${html`<select id="mk-m-owner" class="alert-field" aria-label="${tRaw('household.for_account')}"
-                  data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tRaw('household.me')}` : ''}</option>`}`)}${html`</select>`}`;
+  return html`${html`<select id="mk-m-owner" class="alert-field" aria-label="${tText('household.for_account')}"
+                  data-change="wantedOwnerSelected" data-arg="${`${w.set_number}|${w.condition}|${w.user_id}`}">`}${accounts.map(k => html`${html`<option value="${k.id}"${k.id === w.user_id ? ' selected' : ''}>`}${html`${k.username}${k.is_self ? html`${' '}${tText('household.me')}` : ''}</option>`}`)}${html`</select>`}`;
 }
 
 /** data-arg carries the old owner; the select only knows the target. */
 /** @param {string} arg */
 async function wantedOwnerSelected(arg) {
   const { set_number, condition, owner_user_id } = parseKey(arg);
-  const sel = G('mk-m-owner');
+  const sel = byId('mk-m-owner');
   const next = parseInt(sel?.value || '', 10);
   if (!Number.isFinite(next) || next === owner_user_id) return;
   const d = await api('PUT', `/v2/wanted/${encodeURIComponent(set_number)}/${encodeURIComponent(condition)}/owner`, {
@@ -227,7 +231,7 @@ async function wantedOwnerSelected(arg) {
     return;
   }
   // "was already there" is no move; settings.saved reuses the existing "Saved".
-  toast(tRaw(d.merged ? 'wanted.already' : 'settings.saved'), 'success');
+  toast(tText(d.merged ? 'wanted.already' : 'settings.saved'), 'success');
   emit('wantedChanged');
   // The detail is tied to the old key (it carries the owner) — reopen with the new one, otherwise it shows
   // an entry that no longer exists in that form.
@@ -239,7 +243,7 @@ async function wantedOwnerSelected(arg) {
 /** @param {{ theme_name?: string | null, num_parts?: number | null, minifigs?: number | null } | null | undefined} catalog @param {WantedRow} w */
 function fillCatalogInfo(catalog, w) {
   const set = (/** @type {string} */ id, /** @type {string} */ value) => {
-    const el = G(id);
+    const el = byId(id);
     if (el) el.textContent = value;
   };
   set('mk-m-theme', catalog?.theme_name || DASH);
@@ -248,7 +252,7 @@ function fillCatalogInfo(catalog, w) {
 }
 
 function closeWantedDetail() {
-  G('mk-detail-modal').classList.remove('open');
+  byId('mk-detail-modal').classList.remove('open');
   wantedDetailState.detail = null;
 }
 

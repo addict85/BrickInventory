@@ -2,7 +2,7 @@
  * An administrator's first start: the profile saves without a dialog; the mandatory change
  * asks in its mask only for the new password, and neither it nor the forced “set up” opens the
  * step-up dialog — the fresh login and then the change are the proof for exactly these steps
- * (docs/SICHERHEIT.md, onboarding-step-up-db). The code field submits with the Enter key, the
+ * (docs/SECURITY-DESIGN.md, onboarding-step-up-db). The code field submits with the Enter key, the
  * QR image has a name and a wrong code stands at the field instead of as a toast.
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
@@ -27,6 +27,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { startApp, sleep } = require('../helpers/app-browser');
+const { buildAndRequire } = require('../helpers/sources');
+const { openedUser } = require('../helpers/personal');
 
 const ROOT = path.join(__dirname, '..', '..');
 const ENTER = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
@@ -50,17 +52,14 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
 
   await t.test('the profile saves without a dialog', async () => {
     await b.evaluate(`location.hash = '#/konto'; true`);
-    await until(`document.getElementById('prof-user')?.value !== ''`, 'Profile loaded');
+    // The profile page comes with its part: a missing field is not a loaded one.
+    await until(`!!document.getElementById('prof-user')?.value`, 'Profile loaded');
     await b.evaluate(
       `document.getElementById('prof-first').value = 'Erika'; document.getElementById('btn-sav-prof').click(); true`,
     );
-    for (
-      let i = 0;
-      i < 50 && (await db.get('SELECT first_name FROM users WHERE id = $1', [app.uid])).first_name !== 'Erika';
-      i++
-    )
+    for (let i = 0; i < 50 && (await openedUser(buildAndRequire(), db, app.uid))?.first_name !== 'Erika'; i++)
       await sleep(100);
-    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [app.uid])).first_name, 'Erika');
+    assert.equal((await openedUser(buildAndRequire(), db, app.uid))?.first_name, 'Erika');
     assert.equal(await b.evaluate(open('confirm-modal')), false, 'a dialog opened');
   });
 

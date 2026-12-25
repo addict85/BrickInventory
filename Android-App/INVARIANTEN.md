@@ -1,5 +1,7 @@
 # Invarianten — bitte vor Änderungen lesen
 
+*Deutsch · [English](INVARIANTS.md)*
+
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
 (`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).
@@ -102,6 +104,11 @@ Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
 kein `running: Boolean`; alte Formen sind Review-Sache.
 Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
+**Jede Fehlerart hat Text und Ausweg.** `errorTextId()` und `errorAction()` (`state/ui/ErrorTexts.kt`) bilden
+jede Art von `Outcome.Failure` ohne `else` ab: Wiederholen, Anmelden (`Rejected`) oder Einstellungen
+(`Plaintext`); `loadError()` gibt den Ausweg im `Load.Failure` mit.
+Test: `FailureActionsTest`
+
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
 (per DI als `Json`); keine zweite `Json { }`, und `BrickJson` nennt nur das DI-Modul.
 Datei: `model/json/BrickJson.kt` · Test: `BrickJsonTest` · Prüfung: detekt `brickinventory: OneJson`
@@ -133,8 +140,16 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 Liste beobachtet darum Revision und Stand dieser Liste (`observeMark`) und liest die Zeilen erst,
 wenn sich diese bewegen. Jeder Schreibweg, der Zeilen ändert, erhöht die Revision; eine
 unveränderte Liste vom Server schreibt keine Zeile. Dekodiert werden nur Zeilen, deren Text sich
-geändert hat (`RowDecoder`). Dateien: `offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`,
-`offline/AreaLists.kt` · Tests: `TargetedObservationTest`, `StoreObservationTest`
+geändert hat, und nur sie werden in die vorige Reihenfolge eingesetzt (`IncrementalList`). Dateien:
+`offline/room/RoomStores.kt`, `offline/room/InventoryDatabase.kt`, `offline/IncrementalList.kt` · Tests:
+`TargetedObservationTest`, `StoreObservationTest`, `IncrementalListTest`
+
+**Teile, Sets und Minifiguren gleichen per Änderungsfeed ab.** Mit gehaltenem Cursor holt eine Aktualisierung
+nur `/parts/changes`, `/sets/changes` bzw. `/minifigs/changes` und schreibt die geänderten Zeilen einzeln; der
+Cursor liegt am Platz der Seiten-Tags und geht mit ihnen. Ohne Cursor oder bei `reset` kommt die Liste ganz. Der
+Schlüssel der Zeile ist der des Servers (Minifiguren: Nummer getrimmt und klein), sonst trifft `removed` nichts.
+Dateien: `data/repository/ChangesFetch.kt`, `offline/OfflineStore.kt` (`adoptChanges`) · Tests:
+`PartsChangesTest`, `SetsChangesTest`, `FiguresChangesTest`
 
 **„Unverändert“ nur für den Stand des Servers.** Die gespeicherten Seiten-Tags (`stock_tag`)
 gelten nur, solange die Liste der Server-Stand samt wartender Posten ist. Verlässt ein Posten
@@ -199,7 +214,14 @@ Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtu
 Fachtypen in `Web-App/scripts/generate/contract-kotlin-mapping.js`). Nur die Datenschicht (core-data-remote, core-data,
 core-data-collection, core-data-sync, core-data-share) bindet es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
 zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
-Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+Datei: `uishell/navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
+
+**Paket = Modul, höchstens 6000 Zeilen.** Jede Datei liegt im Paketstamm ihres Moduls (`core-data-remote` →
+`ch.brickinventoryapp.dataremote`), auch Tests und testFixtures; ein Modul hält höchstens 6000 Zeilen Code in
+`src/main`, erzeugter Code ausgenommen (docs/MODULES.md). Wer eine Worker-Klasse verschiebt, trägt den alten Namen
+in `RENAMED_WORKERS` ein: WorkManager speichert ihn mit jedem Auftrag.
+Datei: `datasync/services/RenamedWorkerFactory.kt` · Tests: `moduleEdgesCheck`, `detekt PackageFollowsModule`,
+`RenamedWorkerFactoryTest`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
 Zustand und eine `…Aktionen`-Schnittstelle weiter (detekt `brickinventory: ViewModelParameter`); `hiltViewModel()` steht nur in
@@ -244,13 +266,13 @@ solange „läuft nicht“ gilt. Datei: `account/csv/CsvImportViewModel.kt` · T
 
 **Meldungen lokalisiert.** Texte aus den Ressourcen über
 `AppLanguage.localizedContext(…)` (injiziert); `setSmallIcon()` nur mit monochromem Drawable.
-Dateien: `services/service/CsvImportNotifier.kt`, `services/service/PdfExportNotifier.kt`,
-`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
+Dateien: `datasync/services/service/CsvImportNotifier.kt`, `datasync/services/service/PdfExportNotifier.kt`,
+`datasync/services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
 
 **Keine Vordergrunddienste.** CSV-Import und PDF-Export laufen nach dem Verlassen der App als
 gewöhnliche Worker ohne `setForeground()` weiter und melden ihr Ende; `FOREGROUND_SERVICE`
-nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWorker.kt`,
-`services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
+nimmt das Manifest auch WorkManager weg. Dateien: `datasync/services/service/CsvImportWorker.kt`,
+`datasync/services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
 `PdfFollowUpTest`
 
 **Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
@@ -258,7 +280,7 @@ nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im S
 (Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt. Die Grösse kommt ohne Entschlüsseln
 aus der Dateilänge (`PartListVault.size`); ist die Liste weg (Frist, Abmelden), entzieht
 `PartListsProvider.revokeGrants` jedes Leserecht.
-Dateien: `services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
+Dateien: `datasync/services/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
@@ -267,7 +289,7 @@ App-Schlüssel, Bundle mit Upload-Schlüssel) und installiert nichts selbst: kei
 Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
-`applyStatus()` samt Anlaufschutz. Dateien: `services/service/CsvImportWorker.kt`,
+`applyStatus()` samt Anlaufschutz. Dateien: `datasync/services/service/CsvImportWorker.kt`,
 `data/stream/CsvImportSseClient.kt` · Test: `CsvImportWatchTest`
 
 **PDF-Cache mit Budget.** `prunePdfCache()` hält `PDF_CACHE_BUDGET_BYTES`, älteste zuerst,
@@ -294,14 +316,23 @@ Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
-mit `lockedColors()` (4,5:1). Dateien: `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
-Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`
+mit `lockedColors()` (4,5:1). Pflichtfelder laufen über `FormChecks`: geprüft beim Verlassen
+des Felds, beim Absenden Fokus ins erste fehlende, Fehler als `error()`-Semantik und angesagt.
+Dateien: `ui/components/FormChecks.kt`, `ui/components/PasswordSwitch.kt`, `ui/theme/LockedState.kt` ·
+Tests: `PasswordSwitchTest`, `LockedContrastTest`, `ScaffoldAndFormTest`, `LoginFormChecksTest`,
+`LocationFormChecksTest`, `PriceAlertsDisplayTest`
 
 **Einfachwahl ist kein Chip.** Zwei bis vier Möglichkeiten: `SegmentChoice` (bei grosser Schrift
 untereinander); mehr: `SelectionField`. Chips nur für Filter. Test: `UisRulesTest`
 
 **Tippziel und Name.** Jedes antippbare Element der Hauptbildschirme hat 48 dp und einen Namen.
-Test: `TipTargetAndNameTest`
+Jedes `clickable`/`combinedClickable` nennt `role` und `onClickLabel`, damit TalkBack sagt, was
+passiert. Test: `TipTargetAndNameTest` · Prüfung: detekt `brickinventory: ClickSemantics`
+
+**Jeder Bildschirmtest prüft die Bedienbarkeit.** Die Compose-Regeln der Tests kommen aus
+`core-ui` (`ui/testing/AccessibleCompose.kt`) und schalten das Accessibility Test Framework
+ein; jede Aktion prüft das ganze Fenster. Befunde werden behoben, nicht stummgeschaltet.
+Prüfung: detekt `brickinventory: ComposeRuleWithChecks`
 
 ## Darstellung von Zahlen
 
@@ -326,6 +357,10 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 Erlaubnisliste in detekt `brickinventory: BackHandlerWithoutDeviceTest`);
 kein `screenOrientation` oder `resizeableActivity`. Prüfung: detekt, sonst Review
 
+**Zurück mit Vorschau.** Jede Seite des NavHost nutzt `AppTransitions`: Die Rückgeste spult
+`popExit` mit dem Finger ab, die Seite darunter scheint durch, ein abgebrochener Wisch federt
+zurück. Sheets sind `ModalBottomSheet` (Vorschau von Material). Test: `BackGestureOnTheDeviceTest`
+
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
 Belegt wird es nur am fertigen APK (CI). Prüfung: Review
@@ -342,6 +377,11 @@ Prüfung: detekt `brickinventory: StableModelValues`
 (Dateien, Schlüssel, Aliase, Zwecke, WorkManager-Namen), steht je Modul in einem `LegacyNames` und bleibt so; ein
 neuer gespeicherter Name ist englisch. Umbenennen verlöre die Daten bestehender Installationen.
 Dateien: `data/LegacyNames.kt`, `security/LegacyNames.kt`, `offline/LegacyNames.kt` · Prüfung: Review
+
+**Kurze Kommentare.** Ein Kommentar im Produktivcode hat höchstens fünf Zeilen (ohne die Zeilen, die nur `/**`,
+`/*` oder `*/` tragen; eine Folge von `//`-Zeilen zählt als ein Kommentar). Er sagt das Warum, die Geschichte
+steht in der Commit-Nachricht. Erzeugte Dateien sind ausgenommen.
+Prüfung: detekt `brickinventory: LongComment`
 
 ## Daten auf dem Gerät
 

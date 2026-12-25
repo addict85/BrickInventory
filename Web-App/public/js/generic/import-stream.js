@@ -1,7 +1,7 @@
 // A write that answers as a server-sent stream (adding a set, CSV import): the request, the
 // line-by-line reading and the one running stream, which "Cancel" aborts.
 import { apiRaw } from './api.js';
-import { G } from './dom.js';
+import { byId } from './dom.js';
 import { viewState } from '../core/view-state.js';
 /** @typedef {import('./progress-steps.js').SseEvent} SseEvent */
 const importStreamState = viewState(() => ({
@@ -12,7 +12,7 @@ const importStreamState = viewState(() => ({
 
 export function streamDone() {
   importStreamState.activeAbort = null;
-  G('btn-cancel-import').hidden = true;
+  byId('btn-cancel-import').hidden = true;
 }
 
 /** Cancelable event stream (POST with JSON body); a cancel ends without an error.
@@ -21,7 +21,7 @@ export function streamDone() {
 export function streamRequest(path, body, onEvent) {
   const ac = new AbortController();
   importStreamState.activeAbort = ac;
-  G('btn-cancel-import').hidden = false;
+  byId('btn-cancel-import').hidden = false;
   return apiRaw('POST', path, { body, signal: ac.signal })
     .then(res => readSSE(res, onEvent, ac.signal))
     .catch(e => {
@@ -41,6 +41,24 @@ function dispatchLines(lines, onEvent) {
 }
 
 /**
+ * @param {ReadableStreamDefaultReader<Uint8Array>} reader
+ * @param {(ev: SseEvent) => void} onEvent
+ * @param {AbortSignal | undefined} signal
+ */
+async function readLines(reader, onEvent, signal) {
+  const dec = new TextDecoder();
+  let buf = '';
+  while (!signal?.aborted) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    dispatchLines(lines, onEvent);
+  }
+}
+
+/**
  * @param {Response} res
  * @param {(ev: SseEvent) => void} onEvent
  * @param {AbortSignal} signal
@@ -53,21 +71,11 @@ async function readSSE(res, onEvent, signal) {
     return;
   }
   if (!res.body) return;
-  const reader = res.body.getReader(),
-    dec = new TextDecoder();
-  let buf = '';
+  const reader = res.body.getReader();
   try {
-    while (true) {
-      if (signal?.aborted) break;
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const lines = buf.split('\n');
-      buf = lines.pop() ?? '';
-      dispatchLines(lines, onEvent);
-    }
+    await readLines(reader, onEvent, signal);
   } catch (e) {
-    if (/** @type {Error} */ (e).name !== 'AbortError') throw e;
+    if (!(e instanceof Error) || e.name !== 'AbortError') throw e;
   } finally {
     try {
       reader.cancel();

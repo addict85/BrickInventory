@@ -7,24 +7,36 @@ import { failDomain } from '../../infra/errorTexts';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import { type PriceData, type PriceLeader, type PriceSource, fetchPriceWithFallback, numberFrom } from './prices';
-import { blColorResolver, resolveBlColorId, resolveBlPartNumber } from './blLookup';
+import {
+  blColorResolver,
+  loadBlNumbersBefore,
+  resolveBlColorId,
+  resolveBlPartNumber,
+  type BlNumberOf,
+} from './blLookup';
 
 /** Otherwise every part would ask per condition individually. Keys as in fetchPartPrice:
- * BrickLink number|BrickLink color|condition. @param given the color translation of the caller's
- * valuation (blColorResolver); without it the chart is read here once. */
+ * BrickLink number|BrickLink color|condition. @param given the color and number translations of the caller's
+ * valuation (blColorResolver, loadBlNumbersBefore); without them both are read here once. */
 export async function preloadPartPrices(
   k: FinancesContext,
   parts: { partNumber: string; rbColorId: number }[],
   currency: string,
-  given?: (rbColorId: number) => number | null,
+  given?: { colorOf: (rbColorId: number) => number | null; numberOf: BlNumberOf },
 ): Promise<Map<string, CachedPriceRow>> {
-  const colorOf = given ?? (await blColorResolver(k));
+  const colorOf = given?.colorOf ?? (await blColorResolver(k));
+  const numberOf =
+    given?.numberOf ??
+    (await loadBlNumbersBefore(
+      k,
+      parts.map(t => t.partNumber),
+    ));
   const numbers: string[] = [],
     colors: number[] = [];
   for (const t of parts) {
     const color = colorOf(t.rbColorId);
     if (color === null) continue;
-    numbers.push(await resolveBlPartNumber(k, t.partNumber));
+    numbers.push(numberOf(t.partNumber));
     colors.push(color);
   }
   const stock = new Map<string, CachedPriceRow>();

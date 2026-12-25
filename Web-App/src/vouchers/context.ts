@@ -1,6 +1,6 @@
 /** What the services get; kept apart from area.ts so no import cycle forms. */
 import type { ThrottleServices } from '../throttle';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, asSystem, bound, type Context } from '../infra/area';
 import * as balanceThrottle from './repository/balanceThrottle';
 import * as vouchers from './repository/vouchers';
@@ -14,7 +14,7 @@ import type { Clock } from '../infra/clock';
 
 export interface VoucherDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   settings: SettingsServices;
   accountAdmin: AccountAdminServices;
   throttle: ThrottleServices;
@@ -25,7 +25,7 @@ export interface VoucherDependencies {
   compartments: Compartments;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   balanceThrottle: {
     ...bindAll(db, balanceThrottle, ['openThrottle', 'lockThrottle']),
   },

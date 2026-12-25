@@ -1,9 +1,6 @@
     <!-- ══ GALLERY ══ -->
     <div class="tab active" id="tab-gallery">
-      <div class="ph">
-        <div><div class="breadcrumb" role="navigation" aria-label="Pfad" data-i18n="common.path" data-i18n-attr="aria-label"><span data-i18n="nav.collection">Sammlung</span> <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="header.sets">Sets</span></div>
-        <h1 class="ptitle" data-tab-title="gallery"><span class="ptitle-icon"></span><span data-i18n="header.sets">Sets</span></h1>
-        <p class="ptitle-sub" id="gallery-sub" data-i18n="gallery.subtitle">Alle Sets deiner Sammlung — mit Kaufpreis, Marktwert und Lagerort.</p></div>
+      <div class="ph" data-page-head data-title="header.sets" data-sub="gallery.subtitle" data-sub-id="gallery-sub" data-tab="gallery" data-crumb="collection-root">
         <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" aria-current="page" data-click="openTab" data-arg="gallery" data-share-view="sets"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" data-click="openTab" data-arg="parts" data-share-view="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" data-click="openTab" data-arg="minifigs" data-share-view="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
       </div>
 
@@ -18,9 +15,9 @@
       <!-- Content first: capturing is an action, not a permanent form.
          The form is in the dialog #add-set-modal. -->
       <div class="capture-bar" data-owner-only>
-        <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="set" aria-label="Set hinzufügen" data-i18n="gallery.add.title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="gallery.add.title">Set hinzufügen</span></button>
+        <button class="btn btn-primary button-floating" type="button" data-click="openCapture" data-arg="set" aria-label="Set hinzufügen" data-i18n="gallery.add.title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="gallery.add.title">Set hinzufügen</span></button>
         <details class="import-menu">
-          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <summary class="btn btn-secondary"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div class="import-toggle">
             <label for="csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv" class="file-hidden" data-change="startSetCsvImport" /></label>
             <a class="import-entry" id="btn-set-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
@@ -33,7 +30,7 @@
 
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
       <div class="filter-bar filter-row">
-          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="gallery-filter-number" hidden></span></button>
+          <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="gallery-filter-number" hidden></span></button>
           <input type="text" class="si search-field" id="gs" placeholder="Sets suchen…" data-i18n="gallery.search" data-i18n-attr="placeholder" data-i18n-aria="gallery.search_aria" aria-label="Sets suchen">
           <select class="w-auto" id="gtheme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label" data-change="renderGallery">
             <option value="" data-i18n="gallery.filter.all">Alle Themen</option>

@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "npm run mutation (web-ci-nightly.yml): mutants in finances, parts and sets, killed by their test folders. The TAP runner runs each test file with node; per-test coverage picks the files that reach a mutant. One worker: the files share the test database. Below 80 % the run is red.",
+  "packageManager": "npm",
+  "mutate": ["src/finances/**/*.ts", "src/parts/**/*.ts", "src/sets/**/*.ts"],
+  "testRunner": "tap",
+  "tap": {
+    "testFiles": [
+      "test/finances/*.test.js",
+      "test/parts/*.test.js",
+      "test/collection/*.test.js",
+      "!test/**/*-browser.test.js"
+    ],
+    "nodeArgs": ["--require", "./test/helpers/text-output.js", "-r", "{{hookFile}}", "--test-reporter=tap"],
+    "forceBail": true
+  },
+  "buildCommand": "node scripts/build-ts.js --outdir dist",
+  "coverageAnalysis": "perTest",
+  "concurrency": 1,
+  "timeoutMS": 120000,
+  "thresholds": { "high": 90, "low": 80, "break": 80 },
+  "reporters": ["clear-text", "progress-append-only", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "ignorePatterns": ["/dist", "/coverage", "/reports", "/data"],
+  "tempDirName": ".stryker-tmp"
+}

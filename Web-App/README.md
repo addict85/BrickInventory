@@ -1,159 +1,160 @@
 # BrickInventory Manager — Web-App
 
-Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
-aufgebaut ist und den Schnellstart beschreibt das
-[README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
-Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
-hingehört: [`docs/architecture.md`](docs/architecture.md); der Weg einer ersten Änderung:
+*[Deutsch](README.de.md) · English*
+
+The server and the web interface. What the app can do, how the repository
+is structured and the quick start are described in the
+[README in the root folder](../README.md); this page covers operation in detail:
+Compose, HTTPS, variables, backup, development and tests. Where things belong in the code:
+[`docs/architecture.md`](docs/architecture.md); the path of a first change:
 [`docs/first-change.md`](docs/first-change.md).
 
-## Docker (empfohlen)
+## Docker (recommended)
 
-Was jeder Dienst in `compose.yaml` tut und warum: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.md).
+What every service in `compose.yaml` does and why: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.md).
 
-Im Ordner mit `compose.yaml`, Schritt für Schritt:
+In the folder with `compose.yaml`, step by step:
 
 ```bash
 cp .env.example .env
-echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
-sh scripts/ops/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./secrets/; fragt, ob der Datenschlüssel als Docker-Secret dorthin soll (empfohlen, Enter = ja)
-sudo sh scripts/ops/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
-sh scripts/ops/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
+echo BRICK_HOST=nas.example.lan >> .env   # name or IP address of the server
+echo UPSTREAM_PROXY=none >> .env         # or the address of a proxy in front (README, “Proxy in front of Caddy”)
+sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/; asks whether the data key should go there as a Docker secret (recommended, Enter = yes)
+sudo sh scripts/ops/setup-ca.sh          # own CA that is valid only for BRICK_HOST (see below)
+sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull (needs cosign)
 docker compose up -d
-docker compose exec app cat /app/keys/start-password/admin.txt   # Erstpasswort von admin
+docker compose exec app cat /app/keys/start-password/admin.txt   # initial password of admin
 ```
 
-Danach unter `https://<BRICK_HOST>` (Port 80 leitet auf HTTPS um). Was dabei
-entsteht und warum:
+Afterwards at `https://<BRICK_HOST>` (port 80 redirects to HTTPS). What this
+creates and why:
 
-1. **`.env`** braucht `BRICK_HOST`: den Namen oder die IP-Adresse, unter
-   der Geräte den Server erreichen (für Passkeys ein Name), und
-   `UPSTREAM_PROXY`: `none` oder die Adresse eines Proxys vor Caddy
-   (Abschnitt „Proxy vor Caddy“). Alle anderen Variablen haben Vorgaben
+1. **`.env`** needs `BRICK_HOST`: the name or IP address under
+   which devices reach the server (a name for passkeys), and
+   `UPSTREAM_PROXY`: `none` or the address of a proxy in front of Caddy
+   (section “Proxy in front of Caddy”). All other variables have defaults
    (`.env.example`).
-2. **`./secrets/`** (Ordner 700) hält Sitzungsgeheimnis und Passwörter als
-   Dateien; `compose.yaml` hängt sie als Docker-Secrets unter `/run/secrets/`
-   ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
-3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
-   Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
-   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten)). Die App selbst veröffentlicht keinen Port.
-4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
-   `data-permissions` und `migration`. `scripts/ops/check-image.sh` prüft mit `cosign verify` die
-   Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
-   Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
-   startet compose nicht. cosign muss dafür installiert sein ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), dazu `addict85/brickinventory-postgres`
-   (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
+2. **`./secrets/`** (folder 700) holds the session secret and passwords as
+   files; `compose.yaml` mounts them as Docker secrets under `/run/secrets/`,
+   so `docker inspect` does not show them. They do not belong in `.env`.
+3. **`./caddy/ca/`** holds the own CA (section below). Without it
+   Caddy starts only with `BRICK_TLS=acme` (public name, Let's Encrypt) or the
+   explicit switch `CA_WITHOUT_NAME_CONSTRAINTS=yes` ([UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten)). The app itself publishes no port.
+4. **The image** `addict85/brickinventory` is used for `app`, `jobs`, `keys`,
+   `data-permissions` and `migration`. `scripts/ops/check-image.sh` verifies with `cosign verify` the
+   signature of the tag (`BRICK_TAG`, default `latest`), enters the checked
+   digest as `BRICK_IMAGE` into `.env` and pulls it; without `BRICK_IMAGE`
+   compose does not start. cosign must be installed for this ([UPGRADE.md#image-digest](docs/ops/UPGRADE.md#image-digest)). Likewise it checks `addict85/brickinventory-caddy` and enters
+   it as `CADDY_IMAGE` ([UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)), plus `addict85/brickinventory-postgres`
+   (PostgreSQL with the role script) as `POSTGRES_IMAGE`. Whoever builds themselves sets
    `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
-   und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
+   and `POSTGRES_IMAGE=brickinventory-postgres:lokal` and uses
    `docker compose up -d --build`.
-5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort in
-   `keys/start-password/admin.txt` (nur für den Dienst lesbar und neben dem Datenschlüssel,
-   also nie in der Sicherung von `data/`; der letzte Befehl oben zeigt es), das bei der
-   ersten Anmeldung geändert werden muss; danach verschwindet die Datei. Den ersten Start macht der Dienst `migration`; sein Protokoll
-   (`docker compose logs migration`) nennt nur den Pfad, nicht das Passwort.
+5. **The account `admin`** receives at the very first start a random password in
+   `keys/start-password/admin.txt` (readable only by the service and next to the data key,
+   so never in the backup of `data/`; the last command above shows it), which must be changed at the
+   first sign-in; the file disappears afterwards. The first start is done by the service `migration`; its log
+   (`docker compose logs migration`) names only the path, not the password.
 
-**Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (selbst gebaut:
-`docker compose up -d --build`). Vorher `UPGRADE.md` lesen; die Abschnitte
-stehen in zeitlicher Reihenfolge.
+**Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (built yourself:
+`docker compose up -d --build`). Read `UPGRADE.md` first; its sections
+are in chronological order.
 
-### HTTPS mit eigener CA (Caddy)
+### HTTPS with an own CA (Caddy)
 
-Vor der App steht Caddy (`compose.yaml`, `Caddyfile`). Er macht TLS mit einer
-eigenen, lokalen CA (`tls internal`) für `BRICK_HOST` und leitet an die App
-weiter; die App selbst veröffentlicht keinen Port mehr. Caddy kommt aus
-`Dockerfile.caddy` (offizielle Basis per Digest, Go-Module nachgezogen),
-gebaut und signiert wie das App-Image (`CADDY_IMAGE`,
-[UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)); selbst gebaut dauert es einige Minuten. Die CA liegt unter
-`./caddy/data/` — mitsichern. Der App-Container sieht davon nur das öffentliche
-Wurzelzertifikat (Volume `ca-root`), nie den Schlüssel der CA.
+Caddy stands in front of the app (`compose.yaml`, `Caddyfile`). It does TLS with an
+own, local CA (`tls internal`) for `BRICK_HOST` and forwards to the app;
+the app itself no longer publishes a port. Caddy comes from
+`Dockerfile.caddy` (official base by digest, Go modules updated),
+built and signed like the app image (`CADDY_IMAGE`,
+[UPGRADE.md#caddy-image](docs/ops/UPGRADE.md#caddy-image)); building it yourself takes a few minutes. The CA lies under
+`./caddy/data/` — back it up too. The app container only sees the public
+root certificate of it (volume `ca-root`), never the key of the CA.
 
-Damit Browser und Telefone dem Zertifikat vertrauen, kommt das
-**Wurzelzertifikat** einmal auf jedes Gerät: Es liegt unter
-`https://<BRICK_HOST>/ca.crt`, nur über HTTPS: Die Zertifikatswarnung des
-Browsers einmal bestätigen. Weil das Gerät dieser Verbindung noch nicht traut,
-kann die Datei unterwegs ausgetauscht sein; **vor dem Installieren den
-SHA-256-Fingerabdruck auf dem Gerät mit dem auf dem Server vergleichen**
-(`docker compose logs caddy | grep Fingerabdruck` oder die Ausgabe von
-`scripts/ops/setup-ca.sh`). Er steht auch in den Einstellungen unter „Sicherheit“; die
-Android-App braucht das nicht: Sie pinnt den Fingerabdruck aus dem QR-Code und
-vertraut der Wurzel ohne systemweite Installation. Schritt für
-Schritt: `UPGRADE.md#wurzelzertifikat`.
+So that browsers and phones trust the certificate, the
+**root certificate** goes onto every device once: it is at
+`https://<BRICK_HOST>/ca.crt`, only via HTTPS: confirm the browser's
+certificate warning once. Because the device does not yet trust this connection,
+the file may have been swapped on the way; **before installing, compare the
+SHA-256 fingerprint on the device with the one on the server**
+(`docker compose logs caddy | grep Fingerabdruck` or the output of
+`scripts/ops/setup-ca.sh`). It is also shown in the settings under “Security”; the
+Android app does not need this: it pins the fingerprint from the QR code and
+trusts the root without a system-wide installation. Step by
+step: `UPGRADE.md#wurzelzertifikat`.
 
-**Das Risiko der Wurzel und die beschränkte CA.** Ein installiertes
-Wurzelzertifikat gilt auf dem Gerät für jede Adresse, die es nicht
-ausdrücklich ausschliesst. Caddys eigene CA schliesst nichts aus: Wer ihren
-Schlüssel aus `./caddy/data/` oder einer Sicherung davon bekommt, stellt
-Zertifikate für Bank und Mail aus, denen jedes Gerät mit dieser Wurzel
-traut. Deshalb vor dem ersten Start `sudo sh scripts/ops/setup-ca.sh`: Es legt
-unter `./caddy/ca/` eine Wurzel an, die nur für `BRICK_HOST` gilt (Name
-Constraints; bei einem Namen sind IP-Adressen ganz ausgeschlossen), und eine
-Zwischenstelle (rund zehn Jahre), mit der Caddy signiert. Den Schlüssel der
-Wurzel verwirft das Skript; wer ihn behalten will, gibt mit
-`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/ops/setup-ca.sh` einen Ort ausserhalb des Servers
-an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
-(`./caddy/ca/intermediate.key`, wie ein Passwort behandeln); auch er taugt nur
-für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
-`BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
-eigene Wurzel auf den Geräten) oder ausdrücklich mit
-`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation:
+**The risk of the root and the constrained CA.** An installed
+root certificate applies on the device to every address it does not
+explicitly exclude. Caddy's own CA excludes nothing: whoever gets its
+key from `./caddy/data/` or a backup of it issues
+certificates for bank and mail that every device with this root
+trusts. Therefore run `sudo sh scripts/ops/setup-ca.sh` before the first start: it creates
+under `./caddy/ca/` a root that is valid only for `BRICK_HOST` (name
+constraints; with a name, IP addresses are excluded entirely), and an
+intermediate (around ten years) with which Caddy signs. The script discards the
+root's key; whoever wants to keep it gives a location outside the server with
+`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/ops/setup-ca.sh`.
+Only the key of the intermediate then lies on the server
+(`./caddy/ca/intermediate.key`, treat it like a password); it too is only good
+for `BRICK_HOST`. Without `./caddy/ca/` Caddy does not start — except with
+`BRICK_TLS=acme` (a public name, certificate from Let's Encrypt, no
+own root on the devices) or explicitly with
+`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddy's unconstrained CA). Switching an existing installation:
 [UPGRADE.md#ca-einrichten](docs/ops/UPGRADE.md#ca-einrichten).
 
-### Proxy vor Caddy
+### Proxy in front of Caddy
 
-Die Kette ist **Client → (eigener Proxy) → Caddy → App**. Die App glaubt
-`X-Forwarded-For` nur Caddy (`TRUST_PROXY`, feste Adresse `172.28.73.10`);
-Caddy gibt ihr genau eine Adresse weiter: die des Clients, wie er sie sieht.
-Steht davor ein weiterer Proxy, etwa **Nginx Proxy Manager**, sieht Caddy
-ohne weitere Angabe nur dessen Adresse. Dann teilen sich alle Clients eine
-Adresse: Fehlversuche eines Fremden sperren alle aus, Registrierung und
-„Passwort vergessen“ sind für alle zusammen gedrosselt.
+The chain is **client → (own proxy) → Caddy → app**. The app believes
+`X-Forwarded-For` only from Caddy (`TRUST_PROXY`, fixed address `172.28.73.10`);
+Caddy passes it exactly one address: that of the client, as Caddy sees it.
+If there is a further proxy in front, such as **Nginx Proxy Manager**, Caddy
+without further configuration only sees its address. Then all clients share one
+address: failed attempts of a stranger lock everyone out, registration and
+“Forgot password” are throttled for all of them together.
 
-Deshalb ist `UPSTREAM_PROXY` in `.env` eine Pflichtangabe; ohne sie
-startet Caddy nicht und sagt, was fehlt. Zwei Möglichkeiten:
+Therefore `UPSTREAM_PROXY` in `.env` is mandatory; without it
+Caddy does not start and says what is missing. Two options:
 
 ```
-UPSTREAM_PROXY=none            # Caddy ist direkt erreichbar (Ports 80/443)
-UPSTREAM_PROXY=172.28.73.20    # Adresse des Proxys davor, wie Caddy sie sieht
+UPSTREAM_PROXY=none            # Caddy is directly reachable (ports 80/443)
+UPSTREAM_PROXY=172.28.73.20    # address of the proxy in front, as Caddy sees it
 ```
 
-Mehrere Adressen stehen durch Leerzeichen getrennt. Mit einer Adresse glaubt Caddy nur ihm `X-Forwarded-For` und liest es von rechts; ein
-Client kann sich keine Adresse voranstellen. `TRUST_PROXY` bleibt, wie es ist.
-Am sichersten hängt der Proxy mit fester Adresse im Netz `brickinventory-net`
-(`ipv4_address`, wie Caddy) und leitet an `https://caddy:443` weiter. Läuft er
-auf einem anderen Rechner, dessen feste LAN-Adresse. **Nie** das
-Docker-Gateway (`172.x.0.1`) oder ein ganzes Netz eintragen: Über das Gateway
-kommen auch Clients selbst herein und könnten sich jede Adresse geben. Netze
-über 8 Adressen (weiter als `/29`, IPv6 `/120`) nimmt Caddy nur mit
-`PROXY_NETWORK_CONFIRMED=1` in `.env`. Der
-Proxy muss `X-Forwarded-For` setzen (bei Nginx Proxy Manager die Vorgabe).
+Several addresses are separated by spaces. With an address, Caddy believes `X-Forwarded-For` only from it and reads it from the right; a
+client cannot prepend an address. `TRUST_PROXY` stays as it is.
+Safest is to attach the proxy with a fixed address to the network `brickinventory-net`
+(`ipv4_address`, like Caddy) and forward to `https://caddy:443`. If it runs
+on another computer, use its fixed LAN address. **Never** enter the
+Docker gateway (`172.x.0.1`) or a whole network: clients themselves also come in via the gateway
+and could give themselves any address. Networks
+of more than 8 addresses (wider than `/29`, IPv6 `/120`) are accepted by Caddy only with
+`PROXY_NETWORK_CONFIRMED=1` in `.env`. The
+proxy must set `X-Forwarded-For` (the default for Nginx Proxy Manager).
 
-Kommen über eine Stunde und mindestens 300 Anfragen alle mit derselben
-Client-Adresse an, meldet die App im Protokoll `[sicherheit] Seit … Minuten
-kommen alle … Anfragen … mit derselben Client-Adresse` — meist genau dieser Fall
-(etwa `none` eingetragen, obwohl ein Proxy davor steht). Verwalter sehen
-denselben Hinweis unter **Hintergrundarbeiten**. Wer sich von einem Gerät schon
-angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
-ausgesperrt.
+If over one hour at least 300 requests all arrive with the same
+client address, the app reports in the log `[sicherheit] Seit … Minuten
+kommen alle … Anfragen … mit derselben Client-Adresse` (since … minutes all … requests come with the same client address) — usually exactly this case
+(for instance `none` entered although a proxy is in front). Administrators see
+the same hint under **Background work**. Whoever has already signed in from a device
+is not locked out by failed attempts of strangers via the same address.
 
 <a id="eigener-proxy"></a>
-### Eigener Proxy statt Caddy
+### Own proxy instead of Caddy
 
-Übernimmt ein eigener Proxy (Nginx Proxy Manager, Traefik …) das HTTPS, braucht es
-Caddy nicht. Alles steht in `.env`; `compose.yaml` bleibt unverändert:
+If an own proxy (Nginx Proxy Manager, Traefik …) takes over HTTPS,
+Caddy is not needed. Everything is in `.env`; `compose.yaml` stays unchanged:
 
 ```
-CADDY_ENABLED=0                        # Caddy und caddy-permissions starten nicht
-BRICK_NETWORK_NAME=brickinventory-net  # fester Netzname, dem der Proxy beitritt
-PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz
-APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert
+CADDY_ENABLED=0                        # Caddy and caddy-permissions do not start
+BRICK_NETWORK_NAME=brickinventory-net  # fixed network name that the proxy joins
+PROXY_IP=172.28.73.10                  # fixed address of the proxy in this network
+APP_BASE_URL=https://lego.example.org  # the address under which the proxy serves the app
 ```
 
-Der Proxy tritt dem Netz mit genau dieser Adresse bei und leitet an
-`http://brickinventory-app:3000` weiter; er muss `X-Forwarded-For` und
-`X-Forwarded-Proto` setzen (bei Nginx Proxy Manager die Vorgabe). Die App glaubt
-nur dieser Adresse (`TRUST_PROXY` folgt `PROXY_IP`). In der Compose-Datei des Proxys:
+The proxy joins the network with exactly this address and forwards to
+`http://brickinventory-app:3000`; it must set `X-Forwarded-For` and
+`X-Forwarded-Proto` (the default for Nginx Proxy Manager). The app believes
+only this address (`TRUST_PROXY` follows `PROXY_IP`). In the proxy's Compose file:
 
 ```yaml
 services:
@@ -166,282 +167,300 @@ networks:
     external: true
 ```
 
-Läuft der Proxy im selben Compose-Projekt, entfällt der Block `networks:` unten.
-Überschneidet sich der Bereich `172.28.73.0/24` mit einem anderen Netz, setzt
-`BRICK_SUBNET` einen anderen und `PROXY_IP` eine Adresse darin. Ohne Caddy gibt es
-keine eigene CA und kein `/ca.crt`; das Zertifikat kommt vom Proxy.
+If the proxy runs in the same Compose project, the `networks:` block at the bottom is not needed.
+If the range `172.28.73.0/24` overlaps with another network,
+`BRICK_SUBNET` sets a different one and `PROXY_IP` an address in it. Without Caddy there is
+no own CA and no `/ca.crt`; the certificate comes from the proxy.
 
-### Ohne HTTPS (bewusste Ausnahme)
+### Without HTTPS (deliberate exception)
 
-Wer ohne TLS betreiben will (etwa zum Ausprobieren auf `localhost`), nimmt in
-`compose.yaml` beim Dienst `app` die Zeilen `ports:` ein und setzt in `.env`
-`COOKIE_SECURE=0` und `APP_BASE_URL=http://…`. Passwort, Sitzung und App-Token
-gehen dann lesbar durchs Netz; Passkeys gibt es
-dann nicht. Browser erreichen den Server dann nur unter dem Namen aus
-`APP_BASE_URL` (oder `localhost`); ein anderer Name oder die blosse IP-Adresse
-bekommt 421 (UPGRADE.md#startpruefungen).
+Whoever wants to run without TLS (for instance to try it out on `localhost`) uncomments in
+`compose.yaml` the lines `ports:` of the service `app` and sets in `.env`
+`COOKIE_SECURE=0`, `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE` and
+`APP_BASE_URL=http://…`. Without the confirmation production refuses to start;
+with it every start names the exception in the log (UPGRADE.md#schutz-aus).
+Whoever also switches off HSTS (`HSTS_MAX_AGE=0`) names `HSTS_MAX_AGE` as well.
+Password, session and app token then go readable through the network; passkeys are then
+not available. Browsers then reach the server only under the name from
+`APP_BASE_URL` (or `localhost`); another name or the bare IP address
+gets 421 (UPGRADE.md#startpruefungen).
 
-### Pfade anpassen
+### Adjusting paths
 
 ```yaml
 volumes:
-  - /mnt/data:/app/data   # eigener Datenpfad — enthält auch alle Bilder
+  - /mnt/data:/app/data   # own data path — also contains all images
 ```
 
-Bilder brauchen **kein eigenes Volume**: Sie liegen unter `data/images/`
-(Sets in `data/images/sets/`, Teile in `data/images/parts/`, Minifiguren in
-`data/images/minifigs/`), Vorschaubilder
-jeweils daneben: `<name>_thumb.jpg` (200 px, JPEG oder PNG, für ältere Apps und als
-Rückfall) sowie `<name>_thumb.webp` und `<name>_thumb-400.webp` (200 und 400 px, die
-der Browser je nach Bildschirm wählt). Fehlende WebP-Fassungen erzeugt der Server beim
-ersten Abruf nach. Ein Backup von `data/` erfasst damit alles.
+Images need **no separate volume**: they lie under `data/images/`
+(sets in `data/images/sets/`, parts in `data/images/parts/`, minifigures in
+`data/images/minifigs/`), thumbnails
+next to them in each case: `<name>_thumb.jpg` (200 px, JPEG or PNG, for older apps and as a
+fallback) as well as `<name>_thumb.webp` and `<name>_thumb-400.webp` (200 and 400 px, which
+the browser chooses depending on the screen). Missing WebP variants are generated by the server at the
+first request. A backup of `data/` therefore captures everything.
 
-### Datenbankpasswörter
-`scripts/ops/setup-secrets.sh` legt in `./secrets/` je eine Datei an:
-`db_password` (Superuser `brickinventory`, nur `postgres`, `db-roles` und `db-grants`),
-`db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
-verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
-oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
-`brickinventory_jobs`, nur im Dienst `jobs`: wie die Laufzeitrolle, darf aber
-Aufträge im Namen eines Kontos ausführen), `db_migration_password`
-(Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
-Tabellen, nur im Dienst `migration`), `db_system_password` (Systemrolle
-`brickinventory_system`: dieselben Rechte wie die Laufzeitrolle, aber am
-Zeilenschutz vorbei; kein Dienst nutzt sie, nur Reparaturen mit `psql`),
-`db_system_web_password` (Web-Systemrolle für Anmeldung und Verwaltung im Dienst
-`app`), `db_system_jobs_password` (Jobs-Systemrolle für Arbeit über Konten hinweg
-im Dienst `jobs`, ohne `BYPASSRLS`), `session_secret` und das der Leserolle.
-Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
-(`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) oder
-erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
-ersten Start: Liegt `./pgdata18` schon da und steht kein `DB_PASSWORD` in
-`.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-roles`
-setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jedem
-`docker compose up` neu; zum Wechseln genügt es, die Datei zu ersetzen.
+### Database passwords
+`scripts/ops/setup-secrets.sh` creates one file each in `./secrets/`:
+`db_password` (superuser `brickinventory`, only `postgres`, `db-roles` and `db-grants`),
+`db_app_password` (runtime role `brickinventory_app`, with which the app
+connects: only read and write rows, and account rows only with the session
+or token of the account), `db_jobs_password` (jobs role
+`brickinventory_jobs`, only in the service `jobs`: like the runtime role, but may
+run jobs on behalf of an account), `db_migration_password`
+(migration role `brickinventory_migration`, owner of database and
+tables, only in the service `migration`), `db_system_password` (system role
+`brickinventory_system`: the same privileges as the runtime role, but past
+row security; no service uses it, only repairs with `psql`),
+`db_system_web_password` (web system role for sign-in and administration in the service
+`app`), `db_system_jobs_password` (jobs system role for work across accounts
+in the service `jobs`, without `BYPASSRLS`), `session_secret` and the one of the read role.
+Existing files stay; missing ones are taken over from an old `.env`
+(`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) or
+generated randomly. An **existing** database keeps its password from the
+first start: if `./pgdata18` already exists and there is no `DB_PASSWORD` in
+`.env`, the script aborts instead of generating a mismatching one. `db-roles`
+sets the passwords of the runtime, jobs, system and migration roles anew at every
+`docker compose up`; to change one it is enough to replace the file.
 
-Läuft die Datenbank noch mit dem alten Beispielpasswort `brickinventory_secret`,
-verweigert der Server in Produktion den Start. Ändern: `docker compose exec
+If the database still runs with the old example password `brickinventory_secret`,
+the server refuses to start in production. Change it: `docker compose exec
 postgres psql -U brickinventory -c "ALTER USER brickinventory PASSWORD
-'neues-passwort'"`, dann den Wert in `secrets/db_password` schreiben
-(`printf %s 'neues-passwort' > secrets/db_password`) und `docker compose up
--d` ausführen.
+'new-password'"`, then write the value into `secrets/db_password`
+(`printf %s 'new-password' > secrets/db_password`) and run `docker compose up
+-d`.
 
-### Web- und Job-Prozess
-`compose.yaml` startet zwei Dienste aus demselben Bau: `app` (`ROLE: web`)
-beantwortet Anfragen, `jobs` (`ROLE: jobs`) arbeitet die Hintergrundarbeit
-ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
-Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
-„Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
-abbrechen, wiederholen oder vorziehen. Ohne `ROLE` (oder mit `ROLE=both`)
-übernähme ein Prozess beides; im Betrieb verweigert der Start das, denn derselbe
-Prozess beantwortete Anfragen und hielte Jobs- und Systemrolle der Datenbank. Wer
-bewusst einen einzigen Prozess betreibt (`npm start`), setzt
-`ROLE_COMBINED_CONFIRMED=1`. Eine eigene Compose-Datei mit getrennten Diensten setzt
-`ROLE: web` beim Web-Dienst und `ROLE: jobs` beim Job-Dienst. `npm run dev` startet
-kombiniert ohne Bestätigung. Ein Update von einer Fassung mit
-Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
+### Web and job process
+`compose.yaml` starts two services from the same build: `app` (`ROLE: web`)
+answers requests, `jobs` (`ROLE: jobs`) works through the background work
+— prices, instructions, images, PDF, imports, catalogue sync, clean-up.
+All of it is stored as a job in the table `jobs`, the schedules too;
+“Monitoring → Background work” shows them including errors and lets you
+cancel, retry or bring them forward. Without `ROLE` (or with `ROLE=both`)
+one process would take over both; in production the start refuses that, because the same
+process would answer requests and hold the jobs and system roles of the database. Whoever
+deliberately runs a single process (`npm start`) sets
+`ROLE_COMBINED_CONFIRMED=1`. An own Compose file with separate services sets
+`ROLE: web` on the web service and `ROLE: jobs` on the job service. `npm run dev` starts
+combined without confirmation. An update from a version with a
+cluster is described in UPGRADE.md#mehrere-web-prozesse.
 
-Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
-`docker compose up --scale app=2` hinter einem Lastverteiler): Anfragebudget,
-PDF-Tickets und Anmeldebremsen zählen in PostgreSQL, Zwischenspeicher leeren
-sich über `LISTEN/NOTIFY` in allen Prozessen (UPGRADE.md#mehrere-web-prozesse).
+Several `app` processes on the same database are allowed (for example
+`docker compose up --scale app=2` behind a load balancer): request budget,
+PDF tickets and sign-in brakes count in PostgreSQL, caches are cleared
+via `LISTEN/NOTIFY` in all processes (UPGRADE.md#mehrere-web-prozesse).
 
-### Metriken und Protokoll
-Jeder Prozess zählt im Prometheus-Textformat: HTTP-Antworten je Routenmuster
-und Status samt Dauer (`http_requests_total`, `http_request_duration_seconds`),
-Auftragsläufe und Warteschlange (`jobs_runs_total`, `job_duration_seconds`,
-`jobs_queue`, `jobs_heartbeat_age_seconds`), Verbindungspools
-(`db_pool_connections`) und Abrufe bei Rebrickable, BrickLink, Brickset, EZB …
-(`external_requests_total`, `external_request_duration_seconds`). Namen, Arten und Labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
+### Metrics and log
+Every process counts in the Prometheus text format: HTTP responses per route pattern
+and status including duration (`http_requests_total`, `http_request_duration_seconds`),
+job runs and queue (`jobs_runs_total`, `job_duration_seconds`,
+`jobs_queue`, `jobs_heartbeat_age_seconds`), connection pools
+(`db_pool_connections`) and requests to Rebrickable, BrickLink, Brickset, ECB …
+(`external_requests_total`, `external_request_duration_seconds`). Names, types and labels: [`docs/ops/METRICS.md`](docs/ops/METRICS.md).
 
-- `app` liefert sie unter `/metrics`. Caddy gibt den Pfad nicht nach aussen
-  (404). Ohne `METRICS_TOKEN` antwortet er nur einem Aufruf vom selben Rechner
-  ohne Proxy, mit Token nur mit `Authorization: Bearer <Token>` – so fragt ein
-  Prometheus im Docker-Netz `http://app:3000/metrics` ab.
-- `jobs` hat keinen HTTP-Server; mit `METRICS_PORT` (z. B. 9464) öffnet er nur
-  `/metrics` darauf, mit denselben Regeln.
+- `app` serves them under `/metrics`. Caddy does not expose the path to the outside
+  (404). Without `METRICS_TOKEN` it only answers a call from the same machine
+  without a proxy, with a token only with `Authorization: Bearer <token>` – this is how a
+  Prometheus in the Docker network queries `http://app:3000/metrics`.
+- `jobs` has no HTTP server; with `METRICS_PORT` (e.g. 9464) it opens only
+  `/metrics` on it, with the same rules.
 
-Das Protokoll ist eine JSON-Zeile je Meldung (`time`, `level`, `message`,
-`pid`, `rid`, `context`) auf stdout/stderr, daneben in `app_logs` für
-„Monitoring → Protokoll“. `rid` ist die Kennung der Anfrage: Caddy setzt
-`X-Request-Id`, die App übernimmt sie (sonst eine eigene), schickt sie in jeder
-Antwort zurück und nennt sie in Fehlerantworten als `request_id`. Ein
-Zeilenumbruch in einer Meldung wird zu `⏎`: Eine Meldung bleibt ein Eintrag.
+The log is one JSON line per message (`time`, `level`, `message`,
+`pid`, `rid`, `context`) on stdout/stderr, in addition in `app_logs` for
+“Monitoring → Log”. `rid` is the identifier of the request: Caddy sets
+`X-Request-Id`, the app takes it over (otherwise its own), sends it back in every
+response and names it in error responses as `request_id`. A
+line break in a message becomes `⏎`: one message stays one entry.
 
-### DB-Pool-Grösse anpassen
-Normalerweise **nicht nötig**: Ein Prozess hält über alle seine Verbindungspools zusammen
-höchstens 15 Verbindungen (`DEFAULT_POOL` in `db/database.ts`). Er hat einen Pool je
-Datenbankrolle, die er nutzt (Laufzeit-, System- und System-Web-Rolle; ohne eigene Rolle teilen
-sie einen). Jede Systemrolle erhält davon einen Fünftel (mindestens 2), die Laufzeitrolle den
-Rest (`poolShares()`): bei 15 und zwei Systemrollen 9 + 3 + 3. Mit `app` und `jobs` sind es
-also höchstens 30 Verbindungen. Wer mehr oder weniger braucht, etwa bei einem kleinen
-`max_connections`, setzt den Wert in `.env`; `compose.yaml` reicht ihn an `app` und `jobs`
-weiter:
+### Adjusting the DB pool size
+Normally **not necessary**: a process holds at most 15 connections across all its connection pools
+(`DEFAULT_POOL` in `db/database.ts`). It has one pool per
+database role it uses (runtime, system and system web role; without separate roles they
+share one). Every system role gets a fifth of it (at least 2), the runtime role the
+rest (`poolShares()`): with 15 and two system roles 9 + 3 + 3. With `app` and `jobs` that is
+at most 30 connections. Whoever needs more or fewer, for example with a small
+`max_connections`, sets the value in `.env`; `compose.yaml` passes it on to `app` and `jobs`:
 ```bash
-PG_POOL_MAX=40   # Höchstzahl je Prozess, über alle Pools
+PG_POOL_MAX=40   # maximum per process, across all pools
 ```
 
-## Manuell starten (ohne Compose)
+## Starting manually (without Compose)
 
 ```bash
-npm ci --ignore-scripts && npm rebuild esbuild   # exakt die Lockfile, Install-Skripte nur für esbuild
-npm run build      # .ts → dist/, Oberfläche → dist/public/ (Seiten, Bündel, Kopien aus public/)
+npm ci --ignore-scripts && npm rebuild esbuild   # exactly the lockfile, install scripts only for esbuild
+npm run build      # .ts → dist/, interface → dist/public/ (pages, bundle, copies from public/)
 npm start          # → node dist/server.js, NODE_ENV=production
-# → http://localhost:3000  (PostgreSQL muss separat laufen)
+# → http://localhost:3000  (PostgreSQL must run separately)
 ```
 
-`npm start` verlangt wie im Betrieb `SESSION_SECRET` (mindestens 32 Zeichen),
-`APP_BASE_URL` und eine Datenbank. Die Verbindung kommt aus `DATABASE_URL`
-oder aus `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`; ohne beides
-ist der Host `postgres`, den es nur im Compose-Netz gibt.
+Like production, `npm start` requires `SESSION_SECRET` (at least 32 characters),
+`APP_BASE_URL` and a database. The connection comes from `DATABASE_URL`
+or from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`; without either
+the host is `postgres`, which only exists in the Compose network.
 
-## Lokal entwickeln
+### External database
+A database on another machine (a host name with a dot or an IP address other than loopback) must
+be reached over TLS with a checked certificate. Otherwise the start warns with `[database]`, and in
+production it refuses to start unless `PROTECTION_OFF_CONFIRMED` names `PGSSLMODE`.
+```bash
+PGSSLMODE=verify-full          # or ?sslmode=verify-full in DATABASE_URL
+# Certificate from an own CA: name the file in the URL …
+DATABASE_URL='postgres://bim:secret@db.example.net:5432/bim?sslmode=verify-full&sslrootcert=/etc/ssl/db-ca.pem'
+# … or trust it for the whole Node process
+NODE_EXTRA_CA_CERTS=/etc/ssl/db-ca.pem
+```
+`verify-ca` is accepted too, but checks only the CA, not the host name. The roles and grants come
+from `postgres/app-role.sh`, run once as superuser against the external database (see
+“Database passwords”).
+
+## Developing locally
 
 ```bash
-# PostgreSQL 18 lokal (eigene Installation oder ein Container mit veröffentlichtem Port)
+# PostgreSQL 18 locally (own installation or a container with a published port)
 export DATABASE_URL=postgres://bim:geheim@127.0.0.1:5432/bim
 npm ci --ignore-scripts && npm rebuild esbuild
-npm run dev        # baut das Bündel, startet den Server mit tsx watch (NODE_ENV=development)
-# → http://localhost:3000, Konto `admin`: Passwort aus ADMIN_PASSWORD oder in keys/start-password/admin.txt
+npm run dev        # builds the bundle, starts the server with tsx watch (NODE_ENV=development)
+# → http://localhost:3000, account `admin`: password from ADMIN_PASSWORD or in keys/start-password/admin.txt
 ```
 
-Ohne `npm run dev` geht es auch gebaut: `npm run build`, dann
-`NODE_ENV=development node dist/server.js`. In der Entwicklung sind
-`SESSION_SECRET` und `APP_BASE_URL` nicht Pflicht.
+Without `npm run dev` it also works built: `npm run build`, then
+`NODE_ENV=development node dist/server.js`. In development
+`SESSION_SECRET` and `APP_BASE_URL` are not mandatory.
 
-### Demo mit Beispieldaten
+<a id="demo-mit-beispieldaten"></a>
+### Demo with sample data
 
-Für eine Prüfung oder Vorführung startet ein Befehl den Server mit drei fertigen Konten:
+For a review or a demonstration one command starts the server with three ready-made accounts:
 
 ```bash
-# Ein PostgreSQL-Benutzer, der Datenbanken anlegen darf, z. B.:
+# A PostgreSQL user who may create databases, e.g.:
 docker run -d --name bim-demo-pg -e POSTGRES_PASSWORD=demo -p 5432:5432 postgres:18-alpine
 DEMO_DATABASE_URL=postgres://postgres:demo@127.0.0.1:5432/postgres npm run demo
-# Optionen: npm run demo -- --port=3001 --keep
+# Options: npm run demo -- --port=3001 --keep
 ```
 
-`scripts/ops/demo.js` legt die Datenbank `brickinventory_demo` neu an, führt die Migrationen
-aus, baut `dist/` bei Bedarf und startet `dist/server.js` mit `NODE_ENV=development`. Auf der
-Konsole stehen danach die Zugänge (alle mit dem Passwort `Demo-Passwort-2026`):
+`scripts/ops/demo.js` creates the database `brickinventory_demo` afresh, runs the migrations,
+builds `dist/` if needed and starts `dist/server.js` with `NODE_ENV=development`. The
+console then shows the accounts (all with the password `Demo-Passwort-2026`):
 
-| Konto | Inhalt |
+| Account | Content |
 |---|---|
-| `demo` | 300 erfundene Sets (Nummern 91xxx/92xxx) mit Kaufpreis, Lagerort und einem Jahr Preisverlauf |
-| `leer` | leeres Konto (erster Eindruck, leere Zustände) |
-| `admin` | Verwalter mit zweitem Faktor; TOTP-Geheimnis, `otpauth://`-Adresse und ein Wiederherstellungscode werden ausgegeben |
+| `demo` | 300 invented sets (numbers 91xxx/92xxx) with purchase price, storage location and one year of price history |
+| `leer` | empty account (first impression, empty states) |
+| `admin` | administrator with a second factor; TOTP secret, `otpauth://` address and a recovery code are printed |
 
-Ctrl+C beendet den Server und löscht die Datenbank (mit `--keep` bleibt sie). Statt
-`DEMO_DATABASE_URL` genügt `TEST_DATABASE_URL`. Mit `NODE_ENV=production` verweigert das Skript
-den Start. Ohne Internet melden Hintergrundläufe (Anleitungen, Wechselkurse) Abruffehler im
-Log; die Oberfläche ist davon nicht betroffen.
+Ctrl+C ends the server and deletes the database (with `--keep` it stays). Instead of
+`DEMO_DATABASE_URL`, `TEST_DATABASE_URL` is enough. With `NODE_ENV=production` the script refuses
+to start. Without internet, background runs (instructions, exchange rates) report fetch errors in the
+log; the interface is not affected.
 
-## Entwickeln
+## Development
 
 ```bash
-npm run dev             # tsx watch, baut das Frontend-Bündel selbst
-npm run typecheck       # Server; :frontend Oberfläche, :tests Tests
-npm run lint            # Biome mit den Regeln in biome.json und biome/*.grit
-npm run format:check    # Biome: nicht formatierte Dateien
-npm run deps            # dependency-cruiser: Schichten und Importe (.dependency-cruiser.cjs)
-npm test                # siehe „Tests“
-npm run check-contract  # Vertrag gegen einen laufenden Server (BASE_URL), nur von Hand
+npm run dev             # tsx watch, builds the frontend bundle itself
+npm run typecheck       # server; :frontend interface, :tests tests
+npm run lint            # Biome with the rules in biome.json and biome/*.grit
+npm run format:check    # Biome: files that are not formatted
+npm run deps            # dependency-cruiser: layers and imports (.dependency-cruiser.cjs)
+npm test                # see “Tests”
+npm run check-contract  # contract against a running server (BASE_URL), only by hand
 ```
 
-Lint, Format und Typprüfungen sind ohne Befund grün, jeder Befund ist rot. Import-Kanten
-zwischen Ansichten kennt `npm run deps` keine: Ansichten reden über `events.js` und
-`view-hooks.js`, Geteiltes ist ein Baustein.
+Lint, format and type checks are green without findings; every finding is red. `npm run deps`
+knows no import edges between views: views talk via `events.js` and
+`view-hooks.js`, and whatever is shared is a building block.
 
-**Fassungen.** Massgeblich ist, was ausgeliefert und in der CI geprüft wird:
+**Versions.** What counts is what is delivered and checked in the CI:
 
-| | Image (`Dockerfile`, `compose.yaml`) | CI (`web-ci.yml`) | lokal |
+| | Image (`Dockerfile`, `compose.yaml`) | CI (`web-ci.yml`) | local |
 |---|---|---|---|
-| Node | 26 | 26 | `.nvmrc` nennt 26 (`nvm use`) |
-| PostgreSQL | 18 | 18 (Dienst), `pg_dump` 18 | auch 16 läuft; `db-role-db` braucht `psql` ab 15, `backup-restore-db` ein `pg_dump` in der Hauptversion des Servers |
+| Node | 26 | 26 | `.nvmrc` names 26 (`nvm use`) |
+| PostgreSQL | 18 | 18 (service), `pg_dump` 18 | 16 also runs; `db-role-db` needs `psql` 15 or later, `backup-restore-db` a `pg_dump` of the server's major version |
 
-Ein lokaler Lauf mit einer älteren Fassung (etwa Node 22, PostgreSQL 16) ist
-eine Plausibilisierung; ein Unterschied zwischen den Hauptversionen zeigt sich
-erst in der CI. `.github/scripts/release-guard.js` hält Dockerfile, CI, `.nvmrc` und
-`@types/node` auf derselben Node-Hauptversion.
+A local run with an older version (for example Node 22, PostgreSQL 16) is
+a plausibility check; a difference between the major versions only shows up
+in the CI. `.github/scripts/release-guard.js` keeps Dockerfile, CI, `.nvmrc` and
+`@types/node` on the same Node major version.
 
-**Versionsnummer.** `package.json` trägt `0.0.0` und `"private": true`: Das Paket wird nirgends
-veröffentlicht, und die Fassung eines Baus kommt nicht von dort. `scripts/version.js` nimmt beim Bau
-`APP_VERSION` (CI, Build-Argument im `Dockerfile`), sonst `git describe`, und schreibt sie nach
-`dist/version.json`; der Server meldet diese.
+**Version number.** `package.json` carries `0.0.0` and `"private": true`: the package is not
+published anywhere, and the version of a build does not come from there. At build time `scripts/version.js` takes
+`APP_VERSION` (CI, build argument in the `Dockerfile`), otherwise `git describe`, and writes it to
+`dist/version.json`; the server reports that one.
 
-Der Server liefert nur `dist/public/` aus, das Erzeugnis des Oberflächenbaus: die Seiten aus
-`views/`, das Bündel `js/app.bundle.js` mit seinen Chunks und Kopien aller Dateien aus `public/`.
-`public/` selbst ist nur Quelle. Nach Änderungen an `public/` (auch an CSS) oder `views/` muss
-deshalb `npm run build:frontend` laufen. `dist/` liegt nicht in git: `npm run build`,
-`npm run dev`, `npm test` und der Docker-Bau erzeugen es, und ein einzelner
-`node --test test/<datei>` baut es selbst, wenn es fehlt oder älter als die Quellen ist.
+The server only serves `dist/public/`, the output of the interface build: the pages from
+`views/`, the bundle `js/app.bundle.js` with its chunks and copies of all files from `public/`.
+`public/` itself is only a source. After changes to `public/` (CSS too) or `views/`,
+`npm run build:frontend` must therefore run. `dist/` is not in git: `npm run build`,
+`npm run dev`, `npm test` and the Docker build create it, and a single
+`node --test test/<file>` builds it itself if it is missing or older than the sources.
 
-## Sicherung
+## Backup
 
 ```bash
-./scripts/ops/backup.sh            # pg_dump + data/ nach ./backups, mit age verschlüsselt
+./scripts/ops/backup.sh            # pg_dump + data/ to ./backups, encrypted with age
 ```
-Sicherungen sind **immer verschlüsselt**: Die öffentlichen age-Schlüssel der
-Empfänger stehen in `./backup-recipients.txt` (einer je Zeile); der private
-Schlüssel liegt auf einem anderen Rechner und wird nur zum Wiederherstellen
-gebraucht (`BACKUP_AGE_IDENTITY=… ./scripts/ops/restore.sh …`). Ohne Empfänger
-sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_PLAINTEXT=yes`.
-Einrichten: UPGRADE.md#ca-einrichten.
-Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
+Backups are **always encrypted**: the public age keys of the
+recipients are in `./backup-recipients.txt` (one per line); the private
+key lies on another computer and is only needed for restoring
+(`BACKUP_AGE_IDENTITY=… ./scripts/ops/restore.sh …`). Without recipients
+the script backs up nothing, except with an explicit `BACKUP_PLAINTEXT=yes`.
+Setup: UPGRADE.md#backup-empfaenger.
+A file-copy backup of `pgdata/` while PostgreSQL is running is **worthless**.
 
-**Regelmässig sichern** — der Server tut es nicht von selbst. Ein Eintrag in
-der crontab des Rechners (`crontab -e`), täglich um 3:10 Uhr:
+**Back up regularly** — the server does not do it by itself. An entry in
+the machine's crontab (`crontab -e`), daily at 3:10:
 ```
 10 3 * * * cd /opt/brickinventory && ./scripts/ops/backup.sh >> backups/backup.log 2>&1
 ```
-Ältere Sicherungen als `BACKUP_KEEP_DAYS` (Standard 30) räumt das Skript selbst weg.
+The script itself removes backups older than `BACKUP_KEEP_DAYS` (default 30).
 
-**Das Wiederherstellen einmal ausprobieren**, solange nichts passiert ist —
-eine Sicherung, die sich nicht einspielen lässt, merkt man sonst erst im
-Ernstfall: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` auf einer
-Testinstallation (eigenes Verzeichnis, eigene `compose.yaml`), danach
-anmelden und eine Sammlung durchsehen.
+**Try restoring once** while nothing has happened —
+otherwise you only notice a backup that cannot be restored in an
+emergency: `./scripts/ops/restore.sh <db_….sql.gz> <data_….tar.gz>` on a
+test installation (own directory, own `compose.yaml`), then
+sign in and look through a collection.
 
-Dump und `data/`-Archiv entstehen nacheinander, nicht im selben Augenblick.
-Wer während der Sicherung ein Bild oder eine Anleitung hochlädt, findet nach
-dem Wiederherstellen schlimmstenfalls eine Datei ohne Eintrag oder einen
-Eintrag ohne Datei; die Sammlung selbst ist davon nicht betroffen. Nachts
-gesichert, kommt das praktisch nicht vor.
+Dump and `data/` archive are created one after the other, not at the same moment.
+Whoever uploads an image or instructions during the backup finds after
+restoring at worst a file without an entry or an
+entry without a file; the collection itself is not affected. Backed up at
+night, this practically does not happen.
 
-**Sicherungen sind Geheimnisse.** API-Schlüssel, SMTP-Passwort,
-Gutscheinnummern und -PINs und die Geheimnisse des zweiten Faktors liegen verschlüsselt im
-Dump; der Schlüssel dazu steht in `keys/data-key` (Ordner `DATA_KEY_DIR`; ältere Installationen: `schluessel/datenschluessel` oder `data/.datenschluessel`, siehe UPGRADE.md#schluessel-ordner; oder in `DATA_KEY`).
-**Diese Datei mitsichern, aber getrennt vom Dump** — ohne sie lassen sich die
-Werte nach einer Wiederherstellung nicht mehr lesen und müssen neu eingegeben
-werden; Konten mit zweitem Faktor kommen dann nicht mehr herein. `backup.sh`
-lässt sie deshalb aus dem `data/`-Archiv weg und legt sie nur mit
-`BACKUP_KEY_TARGET=/anderer/ort` (früher `BACKUP_SCHLUESSEL_ZIEL`) dort ab (etwa ein USB-Stick oder ein
-anderes Laufwerk als das der Sicherungen); ohne die Angabe meldet es bei jedem
-Lauf, dass der Schlüssel fehlt. `restore.sh` fragt nach, bevor es ohne
-`keys/data-key` neu startet. Die Passwort-Hashes stehen trotzdem im Dump. `backup.sh` legt die Dateien deshalb nur für den
-Besitzer lesbar an (`umask 077`) und warnt, wenn das Zielverzeichnis für
-andere offen ist.
+**Backups are secrets.** API keys, SMTP password,
+voucher numbers and PINs and the secrets of the second factor lie encrypted in the
+dump; the key for them is in `keys/data-key` (folder `DATA_KEY_DIR`; older installations: `schluessel/datenschluessel` or `data/.datenschluessel`, see UPGRADE.md#schluessel-ordner; or in `DATA_KEY`).
+**Back up this file too, but separately from the dump** — without it the
+values can no longer be read after a restore and must be entered again;
+accounts with a second factor then can no longer get in. `backup.sh`
+therefore leaves it out of the `data/` archive and stores it only with
+`BACKUP_KEY_TARGET=/other/place` (formerly `BACKUP_SCHLUESSEL_ZIEL`) there (for example a USB stick or a
+drive other than the one of the backups); without the setting it reports on every
+run that the key is missing. `restore.sh` asks before it restarts without
+`keys/data-key`. The password hashes are in the dump nevertheless. `backup.sh` therefore creates the files readable only by the
+owner (`umask 077`) and warns if the target directory is open to
+others.
 
-**`keys/` und `secrets/` gehören nicht in dieselbe Sicherung wie Dump und `data/`.**
-Wer den ganzen Installationsordner sichert (rsync, NAS-Schnappschuss, Cloud-Ordner),
-nimmt beide Ordner dort aus — etwa `rsync -a --exclude keys/ --exclude secrets/ …` —
-und bewahrt den Datenschlüssel einmal getrennt auf (USB-Stick, Passwortmanager, Ausdruck
-im Tresor). Sonst liegt in einer gestohlenen Sicherung neben den verschlüsselten Werten
-auch der Schlüssel dazu. Mit dem Datenschlüssel als Docker-Secret
-(`DATA_KEY_SECRET=yes sh scripts/ops/setup-secrets.sh`, UPGRADE.md#datenschluessel-secret)
-liegt er in `secrets/` statt in `keys/`; die Regel gilt dann für `secrets/`.
+**`keys/` and `secrets/` do not belong in the same backup as dump and `data/`.**
+Whoever backs up the whole installation folder (rsync, NAS snapshot, cloud folder)
+excludes both folders there — for example `rsync -a --exclude keys/ --exclude secrets/ …` —
+and keeps the data key once separately (USB stick, password manager, printout
+in a safe). Otherwise a stolen backup contains, next to the encrypted values,
+also the key for them. The data key is the Docker secret `data_key`
+(UPGRADE.md#datenschluessel-secret): on new installations `secrets/data_key`,
+on older ones `keys/data-key` (`DATA_KEY_SECRET_FILE` in `.env`).
 
-### Automatische Kopie vor einem Update
+### Automatic copy before an update
 
-Bringt ein Update neue Migrationen mit, kopiert der Server vorher alle
-Tabellen mit Nutzerdaten (`users`, jede Tabelle mit `user_id` und jede mit Fremdschlüssel auf `users`, etwa die Haushaltsverknüpfungen) in ein
-eigenes Schema `pre_migration_<Datum Uhrzeit>` (vor Dezember 2026: `vor_migration_…`) derselben Datenbank. Die drei
-jüngsten bleiben, keine länger als 30 Tage; ein gelöschtes Konto verschwindet
-auch aus ihnen, und `backup.sh` nimmt sie nicht mit. Das ersetzt `backup.sh` nicht — Katalog und Bilder fehlen
-darin —, aber ein misslungenes Update lässt sich damit zurücknehmen:
+If an update brings new migrations, the server first copies all
+tables with user data (`users`, every table with `user_id` and every one with a foreign key to `users`, such as the household links) into a
+separate schema `pre_migration_<date time>` (before December 2026: `vor_migration_…`) of the same database. The three
+most recent stay, none longer than 30 days; a deleted account also disappears
+from them, and `backup.sh` does not take them along. This does not replace `backup.sh` — catalogue and images are missing
+from it — but a failed update can be undone with it:
 
 ```bash
 docker compose exec postgres psql -U brickinventory -c '\dn *_migration_*'
-# eine Tabelle zurückholen, z. B. die Set-Erfassungen:
+# restore one table, e.g. the set acquisitions:
 docker compose exec postgres psql -U brickinventory -c "
   BEGIN;
   DELETE FROM set_acquisitions;
@@ -449,109 +468,109 @@ docker compose exec postgres psql -U brickinventory -c "
   COMMIT;"
 ```
 
-Hat die Migration Spalten der Tabelle geändert, im `INSERT` die Spalten
-ausdrücklich nennen (`INSERT INTO t (a, b) SELECT a, b FROM …`).
+If the migration changed columns of the table, name the columns
+explicitly in the `INSERT` (`INSERT INTO t (a, b) SELECT a, b FROM …`).
 
-## Manuell erfasste Teile löschen
+## Deleting manually recorded parts
 
-Aufräumen nach einem schiefgegangenen Import — zwei Anweisungen, kein Skript:
+Clean-up after an import that went wrong — two statements, no script:
 
 ```bash
 docker exec -i brickinventory-db psql -U brickinventory -d brickinventory <<'SQL'
 BEGIN;
--- 1. Die Kaufpreis-Erfassungen ZUERST. part_acquisitions hat keine Spalte
---    source; welche Erfassung zu einer MANUELL erfassten Position gehört,
---    sagt nur die Bestandszeile. Ist die zuerst weg, bleiben die Kaufpreise
---    liegen und zählen in den Finanzsummen weiter mit.
+-- 1. The purchase price acquisitions FIRST. part_acquisitions has no column
+--    source; which acquisition belongs to a MANUALLY recorded item is
+--    only told by the stock row. If that is gone first, the purchase prices
+--    stay behind and keep counting in the finance totals.
 DELETE FROM part_acquisitions a
  WHERE EXISTS (SELECT 1 FROM parts p
                 WHERE p.user_id = a.user_id AND p.part_number = a.part_number
                   AND COALESCE(p.color_id, 0) = COALESCE(a.color_id, 0)
                   AND p.source = 'manual'
                   AND p.part_number NOT IN ('31000', '31001'));
--- 2. Dann die Bestandszeilen. `source = 'manual'` ist die Eintrittskarte:
---    Teile AUS Sets hängen am Set und verschwinden mit ihm.
+-- 2. Then the stock rows. `source = 'manual'` is the entry ticket:
+--    parts FROM sets hang on the set and disappear with it.
 DELETE FROM parts
  WHERE source = 'manual' AND part_number NOT IN ('31000', '31001');
 COMMIT;
 SQL
 ```
-Die Nummern in den beiden `NOT IN`-Listen **bleiben** stehen. Vorher
-`./scripts/ops/backup.sh` — Löschen lässt sich nicht zurücknehmen; zum Nachsehen
-`BEGIN;` … `ROLLBACK;` statt `COMMIT;` laufen lassen, die Zeilenzahlen kommen
-trotzdem.
+The numbers in the two `NOT IN` lists are **kept**. Run
+`./scripts/ops/backup.sh` first — deleting cannot be undone; to look first,
+run `BEGIN;` … `ROLLBACK;` instead of `COMMIT;`, the row counts still
+appear.
 
-Nicht angetastet werden die Kataloge (`part_catalog`, `part_color_catalog`,
-`bl_zuordnung`, Preis-Cache und -Verlauf): Sie gelten für alle Konten und für
-Set-Teile, und jede Zeile darin hat einmal einen API-Abruf gekostet.
+The catalogues are not touched (`part_catalog`, `part_color_catalog`,
+`bl_zuordnung`, price cache and history): they apply to all accounts and to
+set parts, and every row in them once cost an API request.
 
-Ein Hinweis zum Vergleich: Die Anweisungen prüfen die **Rebrickable**-Nummer.
-Auf der Kachel steht die BrickLink-Nummer, wenn sie abweicht — wer „31000" von
-einer Kachel abliest, deren Teil intern `3002` heisst, muss `3002` eintragen
-(`SELECT rb_id, bl_id FROM bl_zuordnung WHERE art='part'` zeigt die
-Abweichungen).
+A note on comparing: the statements check the **Rebrickable** number.
+The tile shows the BrickLink number if it differs — whoever reads “31000” from
+a tile whose part is internally called `3002` must enter `3002`
+(`SELECT rb_id, bl_id FROM bl_zuordnung WHERE art='part'` shows the
+differences).
 
-## Datenbank ansehen
+## Looking at the database
 
-Ein Werkzeug im Browser gibt es nicht mehr (pgweb lief auf Debian 11 ohne
-Pflege). Zum Nachsehen dient `psql` im Postgres-Container, am besten als
-Leserolle `brickinventory_lesen`: nur `SELECT`, ohne Passwort-Hashes, Tokens,
-Sitzungen, Schlüssel des zweiten Faktors und Einstellungswerte.
+There is no longer a tool in the browser (pgweb ran on Debian 11 without
+maintenance). For looking things up, use `psql` in the Postgres container, preferably as the
+read role `brickinventory_lesen`: only `SELECT`, without password hashes, tokens,
+sessions, keys of the second factor and setting values.
 
 ```bash
-PGWEB=ja sh scripts/ops/setup-secrets.sh   # einmal: Passwort der Leserolle
-docker compose up -d db-roles                    # setzt es
+PGWEB=ja sh scripts/ops/setup-secrets.sh   # once: password of the read role
+docker compose up -d db-roles                    # sets it
 docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d brickinventory
 ```
 
-Das Passwort steht in `./secrets/pgweb_db_password` (der Name stammt aus
-der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
-`postgres/app-role.sql` (`read_columns`). Reparaturen an Zeilen gehen mit
-`psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
-Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
+The password is in `./secrets/pgweb_db_password` (the name dates from
+the pgweb era). What the read role sees is listed as an allow list per table in
+`postgres/app-role.sql` (`read_columns`). Repairs to rows are done with
+`psql` as `brickinventory_system` (the runtime role sees account rows only with
+the session or token of the account), to the schema only as `brickinventory_migration`.
 
-## Empfohlene Umgebungsvariablen
+## Recommended environment variables
 
-| Variable | Wirkung |
+| Variable | Effect |
 |---|---|
-| `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, App-Token, `/ca.crt` und die Gesundheitspfade). |
-| `ROLE_COMBINED_CONFIRMED` | Nur `1`: erlaubt im Betrieb einen Prozess mit `ROLE=both` (auch ohne `ROLE`), der Anfragen und Hintergrundarbeit zugleich übernimmt; ohne sie verweigert der Start mit `[start] ROLE=both`. `compose.yaml` trennt `web` und `jobs` und braucht sie nicht. |
-| `SERVICE_WORKER` | Vorgabe `1`: Die installierte Web-App startet ohne Netz aus einer Kopie der Startseite (Service Worker `/sw.js`, nur Startseite und gestempelte Dateien, nie API, Freigaben oder Bilder). `0` ist der Notschalter: `/sw.js` liefert dann einen Worker, der seinen Speicher leert und sich abmeldet, und die Seite meldet einen installierten ab. |
-| `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
-| `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `UPSTREAM_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
-| `UPSTREAM_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `none` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
-| `UPLOAD_QUOTA_MB` | Wie viel Platz eigene Anleitungen (PDF/JPG/PNG) je Konto belegen dürfen, in MB (Vorgabe `2048`). Der Inhalt jeder Datei wird geprüft; eine Datei, deren Inhalt nicht zum Typ passt, wird abgewiesen. |
-| `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
-| `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
-| `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
-| `DATA_KEY_CREATE` | Nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält, und ein Server ohne diesen Dienst legt einen an, obwohl die Datenbank schon Geheimnisse hielt (sonst verweigert er den Start) — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
-| `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `keys/start-password/admin.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
-| `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
-| `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
-| `PGSSLMODE` | TLS zur Datenbank. Liegt sie auf einem anderen Rechner (nicht `postgres`, nicht Loopback), `verify-full` setzen (oder `sslmode=verify-full` in `DATABASE_URL`); sonst warnt der Start mit `[datenbank]`. |
-| `DATA_KEY_ALT_FILE` | Nur während eines Schlüsselwechsels: der vorige Datenschlüssel (`scripts/ops/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
-| `MAIL_CONSOLE_WITH_TOKEN` | Ohne SMTP schreibt der Server jede Mail ins Log, den Link darin **ohne Token** — das Log sieht jeder Verwalter, und ein Rücksetz-Link ist ein Zugang zum Konto. Die Empfängeradresse steht dort maskiert (`m…@example.org`). `1` zeigt den vollständigen Link und die volle Adresse, etwa auf einem Entwicklungsrechner ohne Mailserver. Mit `NODE_ENV=production` verweigert der Server damit den Start. |
-| `BRICK_HOST` | Name oder IP-Adresse des Servers für Caddy (Pflicht mit `compose.yaml`). Ohne `APP_BASE_URL` gilt `https://BRICK_HOST`. Passkeys brauchen einen Namen, keine IP-Adresse. |
-| `CA_CERTIFICATE` | Pfad zum Wurzelzertifikat der internen CA (setzt `compose.yaml`). Daraus kommen `/ca.crt` und der Fingerabdruck `fp` im QR-Code. |
-| `TOKEN_IDLE_DAYS` | Tage ohne Nutzung, nach denen ein Gerätezugang (Token) verfällt (Vorgabe `90`, mindestens `1`). Jede Nutzung schiebt die Frist nach; geschrieben wird höchstens einmal je Tag. Daneben endet jeder Zugang spätestens nach `TOKEN_MAX_DAYS`. |
-| `REQUIRE_SECOND_FACTOR` | `all` (Vorgabe) oder `admins`: Wer nach der Anmeldung zuerst einen Code-Generator einrichten muss, bevor die Anwendung öffnet. Mit `all` gilt das für jedes Konto; ein Konto mit „Nur Passkey“ und mindestens einem Passkey ist ausgenommen. Mit `admins` nur für Verwalter; dann warnt jeder Start. |
-| `TOKEN_MAX_DAYS` | Höchstdauer eines Gerätezugangs ab der Anmeldung in Tagen (Vorgabe `90`, `1` bis `365`). Der Tausch (Rotation) verlängert sie nicht; danach meldet sich die App neu an. Einen Zugang ohne Ablauf gibt es nicht. |
-| `WEB_TOKEN_MAX_DAYS` | Höchstdauer eines im Browser angelegten Gerätezugangs (Einstellungen, `token-create`) in Tagen (Vorgabe `30`, `1` bis `365`, nie über `TOKEN_MAX_DAYS`): Ein solcher Token trägt keinen Anfrageschlüssel. |
-| `REQUEST_PROOF_REQUIRED_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss jeder App-Zugang seine Anfragen mit dem Geräteschlüssel signieren. Ein Zugang ohne Anfrageschlüssel (App vor der Anfragesignatur, Gerät ohne Key Attestation, über die API angelegter Token) bekommt zehn Minuten nach seiner Anmeldung — beim Tausch wie bei jeder Anfrage — `401 request_proof_required` und muss sich mit einer aktuellen App neu anmelden. Leer: `2027-02-01`. `off`: solche Zugänge arbeiten weiter unsigniert, und jeder Start meldet dazu eine Warnung. Ob ein Zugang gebunden ist, zeigt die Geräteliste im Konto. |
-| `APP_DELETION_STEP_UP_FROM` | Ab diesem Tag (`JJJJ-MM-TT`, UTC) muss auch die App vor „Papierkorb leeren“ und „Alle Daten löschen“ mit Passwort, Code oder Passkey bestätigen; der Browser fragt immer. Vorgabe `2027-03-01`; Apps bis android-v2026.12.10.3 können die Rückfrage nicht beantworten. `off`: Für die App genügt die Anmeldung, jeder Start meldet dazu eine Warnung. |
-| `SESSION_IDLE_MINUTES` | Minuten ohne Betrieb, nach denen eine **Webapp-Sitzung** abgemeldet wird (Vorgabe `240`, also vier Stunden). Betrifft nur den Browser — die Android-App kommt mit Bearer-Token und ohne Cookie, für sie gilt `TOKEN_IDLE_DAYS`. Die Frist GLEITET: Solange jemand arbeitet, läuft sie nicht ab; sie zählt ab der letzten Anfrage. Abschalten lässt sie sich nicht: `0` ist ungültig und verweigert wie jeder ungültige Wert den Start. |
-| `SESSION_MAX_HOURS` | Stunden ab der Anmeldung, nach denen eine **Webapp-Sitzung** endet, auch wenn sie benutzt wird (Vorgabe `168`, eine Woche). Anders als `SESSION_IDLE_MINUTES` gleitet diese Frist nicht. Ein ungültiger Wert verweigert den Start mit einer Meldung, die die Variable nennt. |
-| `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Kürzere Fristen für **Verwaltersitzungen** im Browser: Leerlauf in Minuten (Vorgabe `30`) und Höchstdauer ab der Anmeldung in Stunden (Vorgabe `12`). Höchstens so lang wie `SESSION_IDLE_MINUTES` bzw. `SESSION_MAX_HOURS`. Jede Anfrage der offenen Seite zählt als Betrieb. |
+| `APP_BASE_URL` | The address under which the server is reachable from **outside** (e.g. `https://lego.example.org`). It is part of the links in the emails and of the **QR code for linking the app**. Without it **no links go out by mail** (the address is never derived from the host header — a forged one would otherwise receive the reset link), “Forgot password” answers 503; the QR code is **not even generated** — it would otherwise carry the address from the browser bar, and the app would never find the server again outside the home network. If it is set, the app answers only under this name (otherwise 421; exempt are `localhost`, app tokens, `/ca.crt` and the health paths). |
+| `ROLE_COMBINED_CONFIRMED` | Only `1`: allows in production a process with `ROLE=both` (also without `ROLE`) that takes over requests and background work at the same time; without it the start refuses with `[start] ROLE=both`. `compose.yaml` separates `web` and `jobs` and does not need it. |
+| `SERVICE_WORKER` | Default `1`: the installed web app starts without a network from a copy of the start page (service worker `/sw.js`: start page and stamped files; plus the collection lists network-first as a copy, so that an open app keeps showing them offline — never tokens, vouchers, settings, accounts, shares or images; the copy disappears at every sign-in and sign-out). `0` is the emergency switch: `/sw.js` then delivers a worker that clears its storage and unregisters, and the page unregisters an installed one. |
+| `APP_BASE_URL_MISSING_OK` | Only `1`: in production (`NODE_ENV=production`) the web process otherwise does not start without `APP_BASE_URL`, because the host filter would be missing. `compose.yaml` always sets `APP_BASE_URL`. |
+| `TRUST_PROXY` | Whom the server believes `X-Forwarded-For`/`-Proto` — only **explicitly named** addresses. `compose.yaml` sets the fixed address of Caddy (`172.28.73.10`). Without a value (outside Compose) **only loopback** (`127.0.0.0/8`, `::1`). If a proxy is in front, enter its **fixed** address: in the Compose network `brickinventory-net` (`172.28.73.0/24`) e.g. `172.28.73.10` via `ipv4_address`, on another computer e.g. `192.168.1.5`. Several separated by commas; networks only up to 8 addresses (IPv4 from `/29`, IPv6 from `/120`), wider ones up to `/16` or `/64` only with `PROXY_NETWORK_CONFIRMED=1` (also applies to `UPSTREAM_PROXY`). `false` switches it off completely. `docker`, `true` and hop counts refuse the start: with them every container or client in the network could state its own sender address and bypass the sign-in lock. |
+| `UPSTREAM_PROXY` | Mandatory with `compose.yaml`, only for Caddy: `none` (Caddy directly reachable, believes no `X-Forwarded-For`) or the address(es) of a proxy **in front of** Caddy (e.g. Nginx Proxy Manager), separated by spaces. See “Proxy in front of Caddy”. |
+| `UPLOAD_QUOTA_MB` | How much space own instructions (PDF/JPG/PNG) may take per account, in MB (default `2048`). The content of every file is checked; a file whose content does not match its type is rejected. |
+| `DATA_KEY` | Key (32 bytes, Base64) for the encrypted secrets in the database: `openssl rand -base64 32`. Takes precedence over `DATA_KEY_FILE`. |
+| `DATA_KEY_FILE` | File with the key, outside `data/` (compose.yaml: `/app/keys/data-key`, default `<APP_ROOT>/keys/data-key`). If it is missing, the server takes the same file under its old name `datenschluessel` (with a warning); if that is missing too, the first start creates it (readable only by the owner). |
+| `DATA_KEY_DIR` | Only `compose.yaml`: folder on the machine with the data key (default `./keys`, in the container `/app/keys`). Older installations set `./schluessel` or rename the folder (UPGRADE.md#schluessel-ordner). |
+| `DATA_KEY_CREATE` | Only `1`: the service `keys` creates a new key although `./data` already contains data, and a server without this service creates one although the database already held secrets (otherwise it refuses to start) — only if the key is in `DATA_KEY` or lost. |
+| `ADMIN_PASSWORD` | Password of the admin created at the first start (only `npm start`; `compose.yaml` does not pass it on). Otherwise a random password is generated and stored in `keys/start-password/admin.txt` (mode 0600); the log names only the path, and the file disappears with the first password change. |
+| `SESSION_SECRET` | Mandatory in production (otherwise the start aborts). With Docker as a file: `SESSION_SECRET_FILE` (set by `compose.yaml`). |
+| `NODE_ENV` | Only `development` and `test` relax the rules (start bans, superuser ban, error texts, secure cookie). **Without a value the production rules apply** as with `production`. |
+| `PGSSLMODE` | TLS to the database. If it lies on another computer (not `postgres`, not loopback), set `verify-full` (or `sslmode=verify-full` in `DATABASE_URL`); otherwise the start warns with `[database]` (“External database”). |
+| `DATA_KEY_ALT_FILE` | Only during a key change: the previous data key (`scripts/ops/rotate-data-key.sh`, UPGRADE.md#datenschluessel-wechseln). |
+| `MAIL_CONSOLE_WITH_TOKEN` | Without SMTP the server writes every mail into the log, the link in it **without a token** — every administrator sees the log, and a reset link is access to the account. The recipient address appears there masked (`m…@example.org`). `1` shows the complete link and the full address, for instance on a development machine without a mail server. With `NODE_ENV=production` the server refuses to start with it. |
+| `BRICK_HOST` | Name or IP address of the server for Caddy (mandatory with `compose.yaml`). Without `APP_BASE_URL`, `https://BRICK_HOST` applies. Passkeys need a name, not an IP address. |
+| `CA_CERTIFICATE` | Path to the root certificate of the internal CA (set by `compose.yaml`). `/ca.crt` and the fingerprint `fp` in the QR code come from it. |
+| `TOKEN_IDLE_DAYS` | Days without use after which a device access (token) expires (default `90`, at least `1`). Every use pushes the deadline back; it is written at most once per day. In addition every access ends at the latest after `TOKEN_MAX_DAYS`. |
+| `REQUIRE_SECOND_FACTOR` | `all` (default) or `admins`: who must first set up a code generator after sign-in before the application opens. With `all` this applies to every account; an account with “Passkey only” and at least one passkey is exempt. With `admins` only for administrators; in production that starts only with `REQUIRE_SECOND_FACTOR` in `PROTECTION_OFF_CONFIRMED`. |
+| `TOKEN_MAX_DAYS` | Maximum lifetime of a device access from sign-in, in days (default `90`, `1` to `365`). The exchange (rotation) does not extend it; afterwards the app signs in again. There is no access without expiry. |
+| `WEB_TOKEN_MAX_DAYS` | Maximum lifetime of a device access created in the browser (settings, `token-create`), in days (default `30`, `1` to `365`, never above `TOKEN_MAX_DAYS`): such a token carries no request key. |
+| `REQUEST_PROOF_REQUIRED_FROM` | From this day (`YYYY-MM-DD`, UTC) every app access must sign its requests with the device key. An access without a request key (app before request signing, device without key attestation, token created via the API) receives, ten minutes after its sign-in — at the exchange as at every request — `401 request_proof_required` and must sign in again with a current app. Empty: `2027-02-01`. `off`: such accesses keep working unsigned; in production that starts only with `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED`. Whether an access is bound is shown in the device list in the account. |
+| `PROTECTION_OFF_CONFIRMED` | Names of the settings that deliberately switch off a protective layer (`COOKIE_SECURE`, `HSTS_MAX_AGE`, `REQUEST_PROOF_REQUIRED_FROM`, `REQUIRE_SECOND_FACTOR`, `DB_SUPERUSER_ALLOWED`, `PGSSLMODE`, `DATA_KEY_FILE`), separated by commas. Without naming them production refuses to start (UPGRADE.md#schutz-aus). Final deletion (trash, all data) always requires password, code or passkey, also from the app; `APP_DELETION_STEP_UP_FROM` no longer exists. |
+| `SESSION_IDLE_MINUTES` | Minutes without activity after which a **web app session** is signed out (default `240`, i.e. four hours). Only affects the browser — the Android app comes with a bearer token and without a cookie; `TOKEN_IDLE_DAYS` applies to it. The deadline SLIDES: as long as someone works, it does not expire; it counts from the last request. It cannot be switched off: `0` is invalid and, like every invalid value, refuses the start. |
+| `SESSION_MAX_HOURS` | Hours from sign-in after which a **web app session** ends, even if it is being used (default `168`, one week). Unlike `SESSION_IDLE_MINUTES` this deadline does not slide. An invalid value refuses the start with a message that names the variable. |
+| `SESSION_ADMIN_IDLE_MINUTES`, `SESSION_ADMIN_MAX_HOURS` | Shorter deadlines for **administrator sessions** in the browser: idle time in minutes (default `30`) and maximum lifetime from sign-in in hours (default `12`). At most as long as `SESSION_IDLE_MINUTES` or `SESSION_MAX_HOURS`. Every request of the open page counts as activity. |
 
-Siehe `UPGRADE.md` für die Änderungen gegenüber der Vorgängerfassung.
+See `UPGRADE.md` for the changes compared to the previous version.
 
-## API-Keys einrichten
+## Setting up API keys
 **BrickLink:** https://www.bricklink.com/v2/api/register_consumer.page  
 → IP Address: `0.0.0.0`, IP Mask: `0.0.0.0`
 
 **Brickset:** https://brickset.com/tools/webservices/requestkey
 
-## CSV Format
+## CSV format
 ```csv
 set_number,quantity
 75192,1
@@ -563,98 +582,98 @@ set_number,quantity
 
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
-REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/devices/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
-REQUIRE_DB=1 npm test -- test/qr-address.test.js  # dasselbe: ein Name findet die Datei in ihrem Ordner
-REQUIRE_DB=1 npm test -- test/devices         # alle Dateien eines Bereichs
-npm run test:serial                          # alles nacheinander auf der Basis-DB
-npm run test:unit                            # nur Dateien ohne Datenbank und Browser
+REQUIRE_DB=1 npm test                         # whole suite, in parallel
+REQUIRE_DB=1 npm test -- test/devices/qr-address.test.js  # single files, same setup
+REQUIRE_DB=1 npm test -- test/qr-address.test.js  # the same: a name finds the file in its folder
+REQUIRE_DB=1 npm test -- test/devices         # all files of an area
+npm run test:serial                          # everything one after the other on the base DB
+npm run test:unit                            # only files without database and browser
 ```
 
-`npm test` (`scripts/test-run.js`) baut einmal nach `dist/`, legt aus
-`TEST_DATABASE_URL` eine Vorlage-Datenbank `<name>_template` an (Basis und
-Migrationen) und gibt jeder Testdatei eine eigene Kopie davon. Die Dateien
-laufen parallel (`TEST_PARALLEL`, Vorgabe doppelte Kernzahl, höchstens 8),
-Browser-Tests und Dateien mit der Marke `@serial` danach einzeln. Was die
-Suite an Datenbanken und Rollen anlegt, heisst `<name>_template_…`; der nächste
-Lauf räumt Reste davon ab. Der Benutzer der Test-DB braucht `CREATEDB`, einige
-Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
+`npm test` (`scripts/test-run.js`) builds once into `dist/`, creates from
+`TEST_DATABASE_URL` a template database `<name>_template` (base and
+migrations) and gives every test file its own copy of it. The files
+run in parallel (`TEST_PARALLEL`, default twice the number of cores, at most 8),
+browser tests and files with the mark `@serial` afterwards one by one. Whatever databases and roles the
+suite creates are called `<name>_template_…`; the next
+run removes leftovers of them. The user of the test DB needs `CREATEDB`; some
+files (database role, backup) need superuser rights.
 
-Den Bau überspringt der Lauf, wenn sich die Quellen seit dem letzten Bau nicht
-geändert haben: `dist/.test-build-hash` hält einen Inhalts-Hash über Server-
-Quellen, Migrationen, `public/js`, Sprachdateien, Bauskripte und
-`package-lock.json`. `npm run test:unit` (`--unit`) wählt die Dateien, die keinen
-Datenbank-, Server- oder Browser-Helfer nennen, und legt keine Vorlage an; sie
-laufen gegen eine unerreichbare Datenbank mit `REQUIRE_DB=1`, eine falsch
-eingeordnete Datei wird also rot statt übersprungen.
+The run skips the build if the sources have not changed since the last build:
+`dist/.test-build-hash` holds a content hash over server
+sources, migrations, `public/js`, language files, build scripts and
+`package-lock.json`. `npm run test:unit` (`--unit`) chooses the files that name no
+database, server or browser helper, and creates no template; they
+run against an unreachable database with `REQUIRE_DB=1`, so a wrongly
+classified file turns red instead of being skipped.
 
-| Variable | Wirkung |
+| Variable | Effect |
 |---|---|
-| `TEST_DATABASE_URL` | Basis-Datenbank. Ohne sie laufen nur die Tests ohne Datenbank. |
-| `REQUIRE_DB=1` | Eine fehlende Datenbank (oder fehlende Rechte, `psql`, `pg_dump`) ist ein Fehler statt eines Überspringens. In der CI gesetzt. |
-| `REQUIRE_BROWSER=1` | Dasselbe für Chrome: Ohne Browser schlagen die Browser-Tests fehl, statt still zu überspringen. `npm test` setzt es selbst. |
-| `SKIP_BROWSER=1` | Erlaubt `npm test` ausdrücklich, Browser-Dateien ohne Chrome zu überspringen (sonst rot). |
-| `CHROME_BIN` | Pfad zu Chrome/Chromium, falls nicht unter `/usr/bin/google-chrome` oder `/usr/bin/chromium`. |
-| `CADDY_BIN` | Pfad zu `caddy` für die Caddyfile-Tests; ohne ihn übersprungen. |
-| `REQUIRE_CADDY=1` | Ein fehlender Caddy ist ein Fehler. In der CI gesetzt (Caddy aus dem Image in `compose.yaml`). |
-| `REQUIRE_BASE_TEXT=1` | Der Textvergleich von `db/base.sql` ist rot statt übersprungen, wenn `pg_dump` eine andere Hauptversion hat als die im Kopf der Datei. In der CI gesetzt. |
-| `TEST_PARALLEL_BROWSER` | Browser-Dateien gleichzeitig (Vorgabe 1; je Datei eigene Datenbank, Port und Chrome-Profil). In der CI 2. |
-| `TEST_CHROME_SHARED` | `1`: ein Chrome für alle Browser-Dateien, je Test ein eigener Browser-Kontext (Versuch; gemessen nicht schneller, Vorgabe aus). |
-| `TEST_NACHLAUF=aus` | Eine Fristüberschreitung ist rot. Sonst läuft die Datei einzeln nach und erscheint als Warnung am Ende des Laufs. |
+| `TEST_DATABASE_URL` | Base database. Without it only the tests without a database run. |
+| `REQUIRE_DB=1` | A missing database (or missing rights, `psql`, `pg_dump`) is an error instead of a skip. Set in the CI. |
+| `REQUIRE_BROWSER=1` | The same for Chrome: without a browser the browser tests fail instead of silently skipping. `npm test` sets it itself. |
+| `SKIP_BROWSER=1` | Explicitly allows `npm test` to skip browser files without Chrome (otherwise red). |
+| `CHROME_BIN` | Path to Chrome/Chromium, if not under `/usr/bin/google-chrome` or `/usr/bin/chromium`. |
+| `CADDY_BIN` | Path to `caddy` for the Caddyfile tests; skipped without it. |
+| `REQUIRE_CADDY=1` | A missing Caddy is an error. Set in the CI (Caddy from the image in `compose.yaml`). |
+| `REQUIRE_BASE_TEXT=1` | The text comparison of `db/base.sql` is red instead of skipped if `pg_dump` has a different major version from the one in the file's header. Set in the CI. |
+| `TEST_PARALLEL_BROWSER` | Browser files at the same time (default 1; each file with its own database, port and Chrome profile). 2 in the CI. |
+| `TEST_CHROME_SHARED` | `1`: one Chrome for all browser files, a separate browser context per test (experiment; measured not faster, default off). |
+| `TEST_NACHLAUF=aus` | An exceeded deadline is red. Otherwise the file is re-run on its own and appears as a warning at the end of the run. |
 
-Ohne `REQUIRE_DB=1` (bzw. mit `SKIP_BROWSER=1`) ist ein grüner Lauf kein Beleg:
-Die betroffenen Dateien überspringen sich dann selbst.
+Without `REQUIRE_DB=1` (or with `SKIP_BROWSER=1`) a green run is no proof:
+the affected files then skip themselves.
 
-**Aufbau:** Die Testdateien liegen in Ordnern nach Bereich, wie `src/` und
-`views/` gegliedert; die Art steht im Namen. Ein Dateiname kommt im Baum nur
-einmal vor (`scripts/checks/check-counter-checks.js` prüft das), damit ein Verweis
-`x.test.js` in einer Gegenprobe eindeutig bleibt.
+**Structure:** the test files lie in folders by area, organised like `src/` and
+`views/`; the kind is in the name. A file name occurs only once in the tree
+(`scripts/checks/check-counter-checks.js` checks this), so that a reference
+`x.test.js` in a counter-check stays unambiguous.
 
-| Ordner | Inhalt |
+| Folder | Content |
 |---|---|
-| `account`, `login`, `session`, `devices` | Konten und Verwaltung der Konten, Anmeldung samt Passwort, zweitem Faktor und Passkeys, Sitzungen und Geräte-Token, Geräte (Kopplung, Attestierung, Anfragesignatur) |
-| `household`, `shares` | Haushalt, Freigaben |
-| `collection`, `parts`, `wanted`, `catalog` | Sets, Erfassungen, Lagerorte, CSV-Import und -Export; Teile, Minifiguren, Bauliste; Wunschliste; Katalog und Barcode |
-| `finances`, `vouchers` | Finanzen, Preise, Preisalarme; Gutscheine |
-| `images`, `instructions`, `jobs`, `mail` | Bilder und Bild-Proxy, Anleitungen und PDF, Hintergrundaufträge, Mail |
-| `clients` | ausgehende Abrufe (`clients/`, Weiterleitungen, Grenzen) |
-| `management` | Einstellungen, Einrichtung, Verwaltungsseite, Monitor, Datenexport |
-| `security` | Zugriffsschutz quer über die Bereiche (fremde Konten, CSRF, Grenzen, Drosselung, Idempotenz, Geheimnisse) |
-| `db` | Schema, Migrationen, Transaktionen, Rollen, Zeilenschutz |
-| `contract` | API-Vertrag, OpenAPI, erzeugte Typen |
-| `ui`, `layout` | Oberfläche allgemein (jsdom und Chrome); Masse in allen Designs, Breiten und Schriftgrössen |
-| `ops` | Betrieb und Werkzeuge: Compose, Caddy, Sicherung, Schlüssel, Start, CI-Skripte, Bündel, Abdeckung, Strukturregeln |
+| `account`, `login`, `session`, `devices` | Accounts and account administration, sign-in including password, second factor and passkeys, sessions and device tokens, devices (pairing, attestation, request signing) |
+| `household`, `shares` | Household, shares |
+| `collection`, `parts`, `wanted`, `catalog` | Sets, acquisitions, storage locations, CSV import and export; parts, minifigures, parts list; wanted list; catalogue and barcode |
+| `finances`, `vouchers` | Finances, prices, price alerts; vouchers |
+| `images`, `instructions`, `jobs`, `mail` | Images and image proxy, instructions and PDF, background jobs, mail |
+| `clients` | Outbound requests (`clients/`, redirects, limits) |
+| `management` | Settings, setup, administration page, monitor, data export |
+| `security` | Access protection across the areas (other accounts, CSRF, limits, throttling, idempotency, secrets) |
+| `db` | Schema, migrations, transactions, roles, row security |
+| `contract` | API contract, OpenAPI, generated types |
+| `ui`, `layout` | Interface in general (jsdom and Chrome); dimensions in all designs, widths and font sizes |
+| `ops` | Operation and tools: Compose, Caddy, backup, keys, start, CI scripts, bundle, coverage, structure rules |
 
-| Art | Woran erkennbar |
+| Kind | Recognisable by |
 |---|---|
-| mit Datenbank | Name endet auf `-db.test.js` |
-| im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
-| Oberfläche in jsdom | Name endet meist auf `-ui.test.js`, `helpers/ui` (Antworten gegen den API-Vertrag geprüft) |
+| with a database | name ends in `-db.test.js` |
+| in a real Chrome (layout, keyboard, CSP) | name ends in `-browser.test.js`, `helpers/app-browser` |
+| interface in jsdom | name usually ends in `-ui.test.js`, `helpers/ui` (responses checked against the API contract) |
 
-**Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
-(`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)
-und schreibt `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json` und
-`coverage/areas.json`. `node scripts/coverage.js check` vergleicht die
-Bereiche mit `scripts/coverage-limits.json`.
+**Coverage:** `npm run coverage` (= `npm test -- --coverage`) measures the server
+(`dist/`) and the interface (via an instrumented bundle with a source map back to `public/js/`)
+and writes `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json` and
+`coverage/areas.json`. `node scripts/coverage.js check` compares the
+areas with `scripts/coverage-limits.json`.
 
-**In der CI** läuft die Suite in vier Teilen (`npm test -- --shard i/4 --summary
-<datei>`). Die Dateien werden nach ihrer gemessenen Laufzeit verteilt
-(`scripts/test-durations.json`): die längste zuerst auf den Teil mit der wenigsten
-Arbeit, Browser-, `@serial`- und übrige Dateien nach ihrer Parallelität gewichtet;
-eine ungemessene Datei zählt mit dem Median ihrer Art. Der Pflicht-Job `test`
-wartet auf alle Teile und die Prüfungen, gibt mit `node scripts/test-run.js
---aggregate <ordner>` die gemeinsame Abschlusszeile samt Sekunden je Teil aus und
-prüft die mit `node scripts/coverage.js merge <ordner>` zusammengeführte
-Abdeckung. Als Artefakt `test-durations` legt er die Laufzeiten dieses Laufs über
-die eingecheckten; laufen die Teile auseinander, ersetzt diese Datei
-`scripts/test-durations.json`. Lokal schreibt `npm test -- --durations
-scripts/test-durations.json` dieselbe Messung.
+**In the CI** the suite runs in five parts (`npm test -- --shard i/5 --summary
+<file>`). The files are distributed by their measured run time
+(`scripts/test-durations.json`): the longest first onto the part with the least
+work, browser, `@serial` and other files weighted by their parallelism;
+an unmeasured file counts with the median of its kind. The mandatory job `test`
+waits for all parts and the checks, prints with `node scripts/test-run.js
+--aggregate <folder>` the common summary line including seconds per part and
+checks the coverage merged with `node scripts/coverage.js merge <folder>`.
+As the artefact `test-durations` it lays the run times of this run over
+the checked-in ones; if the parts drift apart, this file replaces
+`scripts/test-durations.json`. Locally `npm test -- --durations
+scripts/test-durations.json` writes the same measurement.
 
-Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
-`src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich
-mit der Android-App liest `shared/app-interface.json` (aus dem Quelltext der App erzeugt;
+The API exists only under `/api/v2/`. Its contract (zod schemas in
+`src/contract/`) is checked against every response during the test run; the comparison
+with the Android app reads `shared/app-interface.json` (generated from the app's source code;
 `test/contract/app-interface.test.js`).
 
-Regeln für neue Tests stehen in `CLAUDE.md` im Wurzelordner: Ein Test prüft
-Verhalten, nicht Quelltext; er nennt im Kopf seine Gegenprobe (was kaputt
-gemacht wurde und welcher Teil dann rot war); leere Listen prüfen nichts.
+Rules for new tests are in `CLAUDE.md` in the root folder (in German): a test checks
+behaviour, not source text; it names its counter-check in its header (what was broken
+and which part then turned red); empty lists check nothing.

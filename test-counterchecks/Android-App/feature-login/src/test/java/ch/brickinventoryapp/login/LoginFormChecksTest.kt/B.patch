@@ -1,0 +1,16 @@
+Counter-check B of Android-App/feature-login/src/test/java/ch/brickinventoryapp/login/LoginFormChecksTest.kt
+Breaks: FormChecks.submit() marks the fields but moves no focus
+Red: sending moves the focus into the first missing field and its error is read there
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FormChecks.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FormChecks.kt
+index 1ac037c2..9ca11c5f 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FormChecks.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/FormChecks.kt
+@@ -45,7 +45,6 @@ public class FormChecks internal constructor(tried: Boolean) {
+     public fun submit(): Boolean {
+         tried = true
+         val first = fields.firstOrNull { it.missing } ?: return true
+-        first.focus.requestFocus()
+         return false
+     }
+ }

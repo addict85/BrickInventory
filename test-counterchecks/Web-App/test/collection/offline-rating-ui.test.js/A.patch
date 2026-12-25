@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/collection/offline-rating-ui.test.js
+Breaks: 'revokeToken' deleted from WRITING_ACTIONS
+Red: every registered action is classified exactly once
+Red: one button per action
+
+diff --git a/Web-App/public/js/generic/action-kinds.js b/Web-App/public/js/generic/action-kinds.js
+index eed16a89..d56477a7 100644
+--- a/Web-App/public/js/generic/action-kinds.js
++++ b/Web-App/public/js/generic/action-kinds.js
+@@ -89,7 +89,6 @@ export const WRITING_ACTIONS = new Set([
+   'retryBricksetQueueEntry',
+   'revokeOtherTokens',
+   'revokeSession',
+-  'revokeToken',
+   'saveJobMinutes',
+   'saveJobTime',
+   'saveManualFigBl',

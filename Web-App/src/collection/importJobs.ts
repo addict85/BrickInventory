@@ -7,6 +7,8 @@ import { z } from 'zod';
 import type { JobRow, JobContext, Progress } from '../jobQueue';
 import { SetCsvPayload } from '../sets';
 import { importWantedXml } from './wantedXmlImport';
+import type { ImportJournal } from '../infra/importJournal';
+import { journalEntry, type JournalSource } from './repository/importJournal';
 import type { CollectionContext } from './context';
 
 const ACCOUNT = z.number().int().positive();
@@ -64,26 +66,45 @@ export function runImport<T = Record<string, unknown>, Q extends ImportSource = 
 
 type ImportPayload = z.output<typeof ImportPayloadSchema>;
 
-async function resultFrom(kx: CollectionContext, n: ImportPayload, k: JobContext): Promise<Record<string, unknown>> {
+/** The run is the job: a retried attempt journals under the same id, so its undo takes back every attempt. */
+async function journalledRun(kx: CollectionContext, uid: number, run: string, source: JournalSource) {
+  await kx.importJournal.forgetOtherRuns(uid, run);
+  let entries = 0;
+  const journal: ImportJournal = (db, e) => {
+    entries++;
+    return journalEntry(db, uid, run, source, e);
+  };
+  return { journal, offer: () => (entries ? { import_id: run } : {}) };
+}
+
+async function resultFrom(
+  kx: CollectionContext,
+  n: ImportPayload,
+  k: JobContext,
+  run: string,
+): Promise<Record<string, unknown>> {
   const uid = n.user_id;
+  if (n.source === 'wanted_xml') return importWantedXml(kx, uid, n.input, k);
+  const { journal, offer } = await journalledRun(kx, uid, run, n.source);
   switch (n.source) {
     case 'parts_csv':
-      return csvImportReport(await kx.parts.importPartsCsv(uid, n.input.text));
+      return { ...csvImportReport(await kx.parts.importPartsCsv(uid, n.input.text, journal)), ...offer() };
     case 'minifigs_csv':
-      return csvImportReport(await kx.minifigs.importMinifigsCsv(uid, n.input.text));
+      return { ...csvImportReport(await kx.minifigs.importMinifigsCsv(uid, n.input.text, journal)), ...offer() };
     case 'wanted_csv':
-      return csvImportReport(await kx.wanted.importWantedListCsv(n.input.owner, n.input.text));
+      return {
+        ...csvImportReport(await kx.wanted.importWantedListCsv(n.input.owner, n.input.text, journal)),
+        ...offer(),
+      };
     case 'alerts_csv':
-      return kx.priceAlerts.alertsFromCsv(uid, n.input.currency, n.input.text);
-    case 'wanted_xml':
-      return importWantedXml(kx, uid, n.input, k);
+      return { ...(await kx.priceAlerts.alertsFromCsv(uid, n.input.currency, n.input.text, journal)), ...offer() };
   }
 }
 
 /** A business error is a result (the request reports it with a code), not a job failure. */
 async function runImportFrom(kx: CollectionContext, n: ImportPayload, k: JobContext, a: JobRow): Promise<void> {
   try {
-    await kx.jobTracking.setResult(a.id, await resultFrom(kx, n, k));
+    await kx.jobTracking.setResult(a.id, await resultFrom(kx, n, k, String(a.id)));
   } catch (e) {
     if (!(e instanceof DomainError)) throw e;
     await kx.jobTracking.setSlotError(a.id, e);

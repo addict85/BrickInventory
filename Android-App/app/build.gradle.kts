@@ -60,6 +60,7 @@ android {
         device = "Pixel 6"
         apiLevel = 34
         systemImageSource = "aosp-atd"
+        testedAbi = "x86_64"
     }
 
     buildTypes {
@@ -69,10 +70,11 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "application_id", "ch.brickinventoryapp.debug")
+            // en-XA (long, accented) and ar-XB (mirrored) for the overflow tests and by hand; never in the release.
+            isPseudoLocalesEnabled = true
         }
         release {
             isMinifyEnabled = true
-            // Removes unused resources (icons, layouts) from the APK
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -120,12 +122,18 @@ android {
     }
 }
 
+// play (default) or foss: -Pdistribution=foss builds the app without Google Play services (build-logic,
+// Distribution.kt; docs/REPRODUCIBLE-BUILDS.md). Sources, assets and lock file follow it there.
+val distribution = providers.gradleProperty("distribution").getOrElse("play")
+
 // Release and debug drop the profile receiver (LibraryComponentsTest reads the debug manifest);
 // benchmarkRelease and nonMinifiedRelease read src/release as well and need it.
 androidComponents.onVariants { variant ->
     if (variant.buildType in setOf("release", "debug")) {
         variant.sources.manifests.addStaticManifestFile("src/shipped/AndroidManifest.xml")
     }
+    // ML Kit's model download and the removal of what Play services export.
+    if (distribution == "play") variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
 }
 
 // Pin DataStore to the catalog's version: a transitive bump would yield
@@ -159,13 +167,17 @@ dependencies {
     implementation(project(":core-network"))
     implementation(project(":core-security"))
     implementation(project(":core-ui"))
+    implementation(project(":core-ui-inventory"))
     implementation(project(":core-auth"))
     implementation(project(":core-ui-shell"))
     implementation(project(":core-state"))
     implementation(project(":feature-login"))
     implementation(project(":feature-collection"))
+    implementation(project(":feature-parts"))
+    implementation(project(":feature-catalog"))
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
+    implementation(project(":feature-management"))
     implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
     // The guest's repository as the app builds it (testShares).
@@ -181,7 +193,7 @@ dependencies {
         testFixturesCompileOnly(lib)
     }
     for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-data-remote", ":core-network", ":core-security", ":core-data-sync", ":core-ui", ":core-auth", ":core-ui-shell", ":core-offline",
-        ":core-state", ":feature-collection", ":feature-finances", ":feature-account", ":feature-share")) {
+        ":core-state", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account", ":feature-share")) {
         testFixturesCompileOnly(project(m))
     }
     // The same lower bounds as for the module's other classpaths (build-logic, androidxAtLeast).
@@ -214,8 +226,17 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
 
-    // Network, DataStore, camera and ML Kit come with core-data and the features;
+    // Network and DataStore come with core-data and the features;
     // only what app/src/main imports itself is listed here.
+    // The scanners' engine of either distribution takes CameraX frames (FrameReader in core-ui).
+    implementation(libs.bundles.camera)
+    // Google Play services only in play: ML Kit reads codes and text (src/play/…/DistributionModule.kt), and the
+    // Credential Manager finds Play's passkey provider before Android 14. foss uses ZXing from core-ui.
+    if (distribution == "play") {
+        implementation(libs.mlkit.barcode)
+        implementation(libs.mlkit.textrec)
+        implementation(libs.androidx.credentials.play.services)
+    }
     implementation(libs.kotlinx.serialization.json)
     // WorkManager: the hourly fetch of the triggered price alerts.
     // No native library — the 16 KB alignment stays untouched.

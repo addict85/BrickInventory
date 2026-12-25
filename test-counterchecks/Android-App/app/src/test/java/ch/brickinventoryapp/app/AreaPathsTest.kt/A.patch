@@ -1,0 +1,17 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/AreaPathsTest.kt
+Breaks: loggedOut() keeps the app below the sign-in
+Red: signing in and out leave no way back
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
+index f608bda7..d986f212 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
+@@ -86,7 +86,7 @@ class TargetEnvironment(
+     }
+ 
+     /** Signed out from "More": back to sign-in, with no way back into the app. */
+-    fun loggedOut() = navController.navigate(LoginTarget.Login) { popUpTo(0) { inclusive = true } }
++    fun loggedOut() = navController.navigate(LoginTarget.Login)
+ 
+     override fun openSetup() = navController.navigate(LoginTarget.Setup)
+ 

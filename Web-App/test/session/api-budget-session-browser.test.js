@@ -174,6 +174,8 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
   for (const view of ['vouchers', 'alerts', 'locations', 'trash'])
     await at('more', async () => {
       await tab('more');
+      // The page "Mehr" comes with its first opening (views on demand).
+      await until(`!!document.querySelector('#tab-more .more-item[data-more-id="${view}"]')`, `more: ${view}`);
       await click(`#tab-more .more-item[data-more-id="${view}"]`);
       await sleep(600);
     });

@@ -1,0 +1,16 @@
+Counter-check B of Android-App/app/src/test/java/ch/brickinventoryapp/app/AreaPathsTest.kt
+Breaks: openWantedItem() opens the item without the wishlist below
+Red: a wishlist item opens above its wishlist
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
+index f608bda7..4479b178 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/nav/TargetEnvironment.kt
+@@ -93,7 +93,6 @@ class TargetEnvironment(
+     override fun openSet(setNumber: String) = navController.navigate(CollectionTarget.SetDetail(setNumber))
+ 
+     override fun openWantedItem(setNumber: String, condition: Condition) {
+-        navController.navigate(CollectionTarget.Wanted)
+         navController.navigate(CollectionTarget.WantedItemDetail(setNumber, condition))
+     }
+ 

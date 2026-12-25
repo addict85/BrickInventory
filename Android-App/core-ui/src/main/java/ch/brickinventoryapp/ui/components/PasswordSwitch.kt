@@ -3,13 +3,8 @@ package ch.brickinventoryapp.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -28,26 +23,24 @@ internal fun passwordSwitchError(current: String?, newValue: String, retried: St
 }
 
 /**
- * The state of submitting: the button stays tappable and then marks every wrong
- * field, the cursor goes into the first of them (as in the set dialog). A locked button left
+ * The state of submitting, on [FormChecks]: a field says what is wrong once it is left, the button stays
+ * tappable and then marks every wrong field, the cursor goes into the first of them. A locked button left
  * you guessing what's missing.
  */
-public class PasswordSwitchCheck {
-    public var checked: Boolean by mutableStateOf(false)
-        private set
-    internal val focus = PasswordFieldError.entries.associateWith { FocusRequester() }
+public class PasswordSwitchCheck internal constructor(internal val form: FormChecks) {
+    public val checked: Boolean get() = form.tried
 
+    /** [next] only when nothing is wrong; the values are read again, a keyboard action may hold old ones. */
     public fun submit(current: String?, newValue: String, retried: String, next: () -> Unit) {
-        checked = true
-        val first = passwordSwitchError(current, newValue, retried).firstOrNull() ?: return next()
-        try { focus.getValue(first).requestFocus() } catch (_: IllegalStateException) { /* not arranged */ }
+        if (form.submit() && passwordSwitchError(current, newValue, retried).isEmpty()) next()
     }
-
-    public fun reset() { checked = false }
 }
 
 @Composable
-public fun rememberPasswordSwitchCheck(): PasswordSwitchCheck = remember { PasswordSwitchCheck() }
+public fun rememberPasswordSwitchCheck(): PasswordSwitchCheck {
+    val form = rememberFormChecks()
+    return remember(form) { PasswordSwitchCheck(form) }
+}
 
 /**
  * Current, new and repeated password, with the errors from [check]. Without [current]
@@ -64,17 +57,22 @@ public fun PasswordSwitchFields(
     check: PasswordSwitchCheck,
     next: KeyboardActions = KeyboardActions.Default,
 ) {
-    val error = if (check.checked) passwordSwitchError(current, newValue, retried) else emptyList()
-    val currentMissing = PasswordFieldError.CURRENT in error
-    // Too short and different show up while typing already, empty only after submitting.
-    val newWrong = PasswordFieldError.NEW in error || (newValue.isNotEmpty() && passwordToShort(newValue))
-    val different = PasswordFieldError.RETRY in error || (retried.isNotEmpty() && retried != newValue)
+    val wrong = passwordSwitchError(current, newValue, retried)
+    val currentField = current?.let {
+        check.form.required(PasswordFieldError.CURRENT in wrong, stringResource(R.string.login_password_missing))
+    }
+    val newField = check.form.required(PasswordFieldError.NEW in wrong, stringResource(R.string.register_password_short))
+    val retryField = check.form.required(PasswordFieldError.RETRY in wrong, stringResource(R.string.start_password_different))
+    val currentMissing = currentField?.showsError == true
+    // Too short and different show up while typing already, empty once left or sent.
+    val newWrong = newField.showsError || (newValue.isNotEmpty() && passwordToShort(newValue))
+    val different = retryField.showsError || (retried.isNotEmpty() && retried != newValue)
     if (current != null) {
         PasswordField(
             current,
             onCurrent,
             stringResource(R.string.account_password_current),
-            Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.CURRENT)),
+            Modifier.fillMaxWidth().then(currentField?.let { Modifier.checked(it) } ?: Modifier),
             hint = if (currentMissing) stringResource(R.string.login_password_missing) else null,
             faulty = currentMissing,
             imeAction = ImeAction.Next,
@@ -83,7 +81,7 @@ public fun PasswordSwitchFields(
     }
     PasswordField(
         newValue, onNew, stringResource(R.string.account_password_new),
-        Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.NEW)),
+        Modifier.fillMaxWidth().checked(newField),
         kind = PasswordKind.NEW,
         hint = if (newWrong) {
             stringResource(R.string.register_password_short)
@@ -96,7 +94,7 @@ public fun PasswordSwitchFields(
         retried,
         onRepeated,
         stringResource(R.string.register_password_repeat),
-        Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.RETRY)),
+        Modifier.fillMaxWidth().checked(retryField),
         kind = PasswordKind.RETRY,
         hint = if (different) stringResource(R.string.start_password_different) else null,
         faulty = different

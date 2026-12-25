@@ -1,7 +1,5 @@
-<div class="ph row items-center spread flex-wrap gap-05">
-  <div><h1 class="ptitle" data-tab-title="monitor"><span class="ptitle-icon"></span><span data-i18n="monitor.title">Hinter­grund­arbeiten</span></h1>
-  <p class="ptitle-sub" data-i18n="page.sub.monitor">Was im Hintergrund läuft: Abgleiche, Preise und Bilder.</p></div>
-  <button class="btn bs btn-sm text-2" data-click="openLogViewer" data-i18n="monitor.logs_btn" data-ico="list">Protokoll anzeigen</button>
+<div class="ph row items-center spread flex-wrap gap-05" data-page-head data-title="monitor.title" data-sub="page.sub.monitor" data-tab="monitor">
+  <button class="btn btn-secondary btn-sm text-2" data-click="openLogViewer" data-i18n="monitor.logs_btn" data-ico="list">Protokoll anzeigen</button>
 </div>
 <!-- Hidden stubs so existing JS references don't break -->
 <div hidden>
@@ -49,8 +47,8 @@
   </dl>
   <div class="mon-actions danger-zone" role="group" aria-labelledby="mon-danger-title">
     <h3 class="mon-danger-title" id="mon-danger-title" data-i18n="monitor.danger_zone">Zwischenspeicher leeren</h3>
-    <button class="btn bd" type="button" id="btn-clr-prices" data-writing data-i18n="settings.clear_price_cache" data-ico="delete">Gespeicherte Preise löschen</button>
-    <button class="btn bd" type="button" id="btn-clr-all-cache" data-writing data-i18n="monitor.clear_all" data-ico="delete">Zwischenspeicher ganz leeren (Preise, Teile, Katalog)</button>
+    <button class="btn btn-danger" type="button" id="btn-clr-prices" data-writing data-i18n="settings.clear_price_cache" data-ico="delete">Gespeicherte Preise löschen</button>
+    <button class="btn btn-danger" type="button" id="btn-clr-all-cache" data-writing data-i18n="monitor.clear_all" data-ico="delete">Zwischenspeicher ganz leeren (Preise, Teile, Katalog)</button>
   </div>
 </section>
 

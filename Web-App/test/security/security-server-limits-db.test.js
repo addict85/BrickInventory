@@ -1,28 +1,27 @@
 /**
- * Findings of the tenth security review on the real server (dist/server.js):
- * slow requests, error texts on 4xx, oracle for acquisition IDs, foreign
+ * Limits of the real server (dist/server.js): slow requests, error texts on 4xx, oracle for acquisition IDs, foreign
  * Host header, email confirmation only via POST.
  *
  * Counter-checks (measured 04.11.2026, each on its own, built afterwards):
- *   M1a `headersTimeout` deleted from the deadlines in server.ts → red: „ein
+ *   A   `headersTimeout` deleted from the deadlines in server.ts → red: „ein
  *       stockender Kopf …“ (Node default 60 s, check after 18 s)
- *   M1b `onlyIf(anonymous, bodyDeadline)` deleted from readBody → red:
+ *   B   `onlyIf(anonymous, bodyDeadline)` deleted from readBody → red:
  *       „ein stockender Rumpf ohne Anmeldung …“
- *   M1c the condition `anonymous` left out (deadline for everybody) → red: „ein
+ *   C   the condition `anonymous` left out (deadline for everybody) → red: „ein
  *       stockender Rumpf mit Anmeldung …“
- *   H1  in handleRouteError the branch for 4xx without code deleted → red:
+ *   D   in handleRouteError the branch for 4xx without code deleted → red:
  *       „GET /% …“ (response „Failed to decode param '%'“); `fail()` in
  *       validate.ts again with `new Error` → red: „ein eigener Satz …“
- *   H2  in moveSource again 403 no_write_access for foreign
+ *   E   in moveSource again 403 no_write_access for foreign
  *       rows → red: “a foreign entry responds like a missing one”
- *   H4  `app.use(onlyOwnHost)` deleted in server.ts → red: „ein fremder
+ *   F   `app.use(onlyOwnHost)` deleted in server.ts → red: „ein fremder
  *       Host-Kopf …“; the exception for IP addresses deleted → red: “a foreign Host header is rejected, the own one is not”; bearer again
  *       as an exception → red: „öffnet einen fremden Namen nicht“
- *   H5  GET /verify confirms by itself again (verifyEmailToken in the handler)
+ *   G   GET /verify confirms by itself again (verifyEmailToken in the handler)
  *       → red: „der Link allein bestätigt nichts“
  *
  * Token in the fragment instead of in the query (measured 13.11.2026):
- *   N2  tokenToFragment() never redirects → red: „ein
+ *   H   tokenToFragment() never redirects → red: „ein
  *       alter Link mit ?token= wird umgeleitet“ (200 instead of 303)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

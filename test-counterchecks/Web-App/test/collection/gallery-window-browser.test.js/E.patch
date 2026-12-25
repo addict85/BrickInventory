@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/collection/gallery-window-browser.test.js
+Breaks: window-rows-geometry.js stepped() returns the band uncut, so the buffered pass draws all of it in one frame
+Red: tiles arrive a screen first, then in steps
+
+diff --git a/Web-App/public/js/components/window-rows-geometry.js b/Web-App/public/js/components/window-rows-geometry.js
+index df3f4019..c3f53dc7 100644
+--- a/Web-App/public/js/components/window-rows-geometry.js
++++ b/Web-App/public/js/components/window-rows-geometry.js
+@@ -75,7 +75,7 @@ export function measure(w) {
+  * the screen shows outside that reach (a jump) is drawn at once. @param {Win} w @param {{ u0: number, u1: number }} band
+  * @param {import('./windowed-rows.js').Geometry} g @param {number} step */
+ export function stepped(w, { u0, u1 }, { origin, lo, hi }, step) {
+-  if (!w.buffered || w.to <= w.from) return { u0, u1, more: false };
++  if (w) return { u0, u1, more: false };
+   const rows = rowCount(w);
+   const reach0 = rowFrom(w, Math.max(0, w.from - step));
+   const reach1 = rowAfter(w, Math.min(w.count, w.to + step));

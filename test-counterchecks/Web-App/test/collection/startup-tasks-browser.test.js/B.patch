@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/collection/startup-tasks-browser.test.js
+Breaks: windowRowsInSteps() draws one step after the first instead of looping until all are drawn
+Red: every card of the first page
+
+diff --git a/Web-App/public/js/components/windowed-rows.js b/Web-App/public/js/components/windowed-rows.js
+index df4daeac..b65f2384 100644
+--- a/Web-App/public/js/components/windowed-rows.js
++++ b/Web-App/public/js/components/windowed-rows.js
+@@ -302,7 +302,7 @@ export function windowRowsInSteps(spec, step, done) {
+     handle.grow(drawn);
+   };
+   const rest = async () => {
+-    while (drawn < total) {
++    if (drawn < total) {
+       await yieldToMain();
+       if (!handle.connected()) return;
+       grow(Math.min(total, drawn + step));

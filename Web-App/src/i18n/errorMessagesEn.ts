@@ -90,7 +90,7 @@ export const EN: Record<keyof typeof DE, string> = {
   no_account_access: 'No access to this account',
   invite_code_invalid: 'Invalid invitation code.',
   too_many_invites: 'There are already {n} open invitations. Have one redeemed or wait up to 24 hours.',
-  invite_code_expired: 'Invalid or expired invitation code.',
+  invite_code_expired: 'Invalid, expired or already used invitation code. Ask for a new code.',
   account_with_itself: 'An account cannot be linked to itself.',
   account_already_linked: 'This account is already linked to the inviting account.',
   link_creates_cycle:
@@ -169,6 +169,8 @@ export const EN: Record<keyof typeof DE, string> = {
   field_too_high: '{field} is implausibly high',
   field_not_boolean: '{field} must be true or false',
   no_import_running: 'No import is running',
+  csv_import_undo_unavailable:
+    'This import can no longer be undone: it is older than 30 minutes, a newer import replaced it or it was already taken back.',
   import_undo_unavailable:
     'This import can no longer be undone: it is older than 24 hours, still running or already taken back.',
   pdf_not_ready: 'The PDF is not ready yet',
@@ -209,6 +211,7 @@ export const EN: Record<keyof typeof DE, string> = {
   balance_pin_missing: 'The card PIN is required for the balance query.',
   balance_interval: 'At most one card is queried every {seconds} seconds. Please wait another {wait} seconds.',
   balance_bot_protection: 'LEGO rejected the query (bot protection). The query is paused for another {min} minutes.',
+  balance_lookup_off: 'The balance lookup at LEGO is switched off on this server.',
   balance_failed: 'The balance could not be queried: {reason}',
   balance_country_invalid: 'The configured card country is unknown. Please choose one under Menu → Vouchers.',
   wanted_number_unknown: 'No Rebrickable number is known for this BrickLink number',

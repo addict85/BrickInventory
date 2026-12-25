@@ -1,0 +1,17 @@
+Counter-check F of Web-App/test/collection/gallery-window-browser.test.js
+Breaks: windowed-rows.js plan() draws FIRST entries again on a new column count, also in the first pass
+Red: tiles arrive a screen first, then in steps
+
+diff --git a/Web-App/public/js/components/windowed-rows.js b/Web-App/public/js/components/windowed-rows.js
+index 67dc8d10..1e08061e 100644
+--- a/Web-App/public/js/components/windowed-rows.js
++++ b/Web-App/public/js/components/windowed-rows.js
+@@ -233,7 +233,7 @@ function plan(w) {
+     w.cols = c;
+     layout(w);
+     const keep = w.rowStart[rowFrom(w, w.from)] ?? 0;
+-    const end = Math.min(w.count, keep + (w.buffered ? FIRST : FIRST_PASS));
++    const end = Math.min(w.count, keep + FIRST);
+     // Unchanged entries need only new spacers, and those come with the draw: written here, the reads
+     // below would lay the page out once more.
+     if (keep !== w.from || end !== w.to) apply(w, keep, end);

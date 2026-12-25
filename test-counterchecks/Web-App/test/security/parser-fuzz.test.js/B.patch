@@ -1,0 +1,23 @@
+Counter-check B of Web-App/test/security/parser-fuzz.test.js
+Breaks: the try/catch around csvReadIn() in csvRowsFromRequest() removed
+Red: CSV imports
+
+diff --git a/Web-App/src/contract/csvFormat.ts b/Web-App/src/contract/csvFormat.ts
+index aad9fd18..59874165 100644
+--- a/Web-App/src/contract/csvFormat.ts
++++ b/Web-App/src/contract/csvFormat.ts
+@@ -200,13 +200,7 @@ export async function csvRowsFromRequest(text: string): Promise<{
+   cleaned: CsvRow[];
+   skipped: number[];
+ }> {
+-  let read: Awaited<ReturnType<typeof csvReadIn>>;
+-  try {
+-    read = await csvReadIn(text);
+-  } catch (e) {
+-    // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
+-    failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
+-  }
++  const read = await csvReadIn(text);
+   return {
+     records: read.records,
+     // The apostrophe before formula characters is set by the own export; it is removed here.

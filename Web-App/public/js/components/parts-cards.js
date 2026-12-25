@@ -1,12 +1,13 @@
 // How the parts tab draws a part (card and table row), groups parts by color and fills the
 // counters above the list.
 import { partsBreakdown, rowsButton, tileName, tileOpen } from './components.js';
-import { colorName, locale, partName, t, tRaw } from '../../i18n.js';
+import { locale, t, tText } from '../../i18n.js';
+import { colorName, partName } from '../core/foreign-words.js';
 import { escHex, html } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from '../generic/images.js';
-import { G, setHtml } from '../generic/dom.js';
-import { fmtBig } from '../generic/format.js';
+import { byId, setHtml } from '../generic/dom.js';
+import { fmtBig, numberFormat } from '../generic/format.js';
 import { scopeQuery } from './account-filter.js';
 import { catLabel } from './parts-filter.js';
 /** @typedef {import('../../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
@@ -16,26 +17,26 @@ const VALUE_SKELETON = html`<span class="skeleton-row skeleton-value" aria-hidde
 
 export async function loadPartsStats() {
   const fields = ['ps-total', 'ps-unique', 'ps-colors'];
-  const box = G('parts-stats-bar');
-  if (!G('ps-total').dataset.loaded) {
-    for (const id of fields) setHtml(G(id), VALUE_SKELETON);
+  const box = byId('parts-stats-bar');
+  if (!byId('ps-total').dataset.loaded) {
+    for (const id of fields) setHtml(byId(id), VALUE_SKELETON);
     box?.setAttribute('aria-busy', 'true');
   }
   const d = await api('GET', `/v2/parts/stats${scopeQuery('parts')}`);
   box?.removeAttribute('aria-busy');
   if (!d.success) {
-    if (!G('ps-total').dataset.loaded) for (const id of fields) G(id).textContent = '—';
+    if (!byId('ps-total').dataset.loaded) for (const id of fields) byId(id).textContent = '—';
     return;
   }
-  G('ps-total').dataset.loaded = '1';
+  byId('ps-total').dataset.loaded = '1';
   const s = d.stats;
   if (!s) return;
   // Like the collection's tile: parts from sets and individually captured ones together.
   const single = s.manual_parts || 0;
-  G('ps-total').textContent = fmtBig((s.total_parts || 0) + single);
-  G('ps-total-sub').textContent = partsBreakdown(s.total_parts || 0, single);
-  G('ps-unique').textContent = fmtBig(s.unique_parts || 0);
-  G('ps-colors').textContent = String(s.unique_colors || 0);
+  byId('ps-total').textContent = fmtBig((s.total_parts || 0) + single);
+  byId('ps-total-sub').textContent = partsBreakdown(s.total_parts || 0, single);
+  byId('ps-unique').textContent = fmtBig(s.unique_parts || 0);
+  byId('ps-colors').textContent = String(s.unique_colors || 0);
 }
 
 /** @param {Element} el */
@@ -92,7 +93,7 @@ export function partsCard(p) {
     <div class="part-name"${englishTitle(p.part_name)}>${open}</div>
     <div class="part-color" aria-hidden="true"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
     <div class="tile-more"${k.part(0)}>
-    <div class="part-qty">×${(p.total_quantity || 0).toLocaleString(locale())}</div>
+    <div class="part-qty">×${numberFormat(locale()).format(p.total_quantity || 0)}</div>
     ${sparePartBadge(p)}
     </div>
   </div>`;
@@ -107,12 +108,22 @@ export function partsTableRow(p) {
     <td>${rowsButton(
       { click: 'openSetItemDetail', arg: 'part', arg2: p.part_number, arg3: p.color_id || 0 },
       html`<span class="item-number-small" title="${p.part_number}">${p.bl_part_number || p.part_number}</span>`,
-      tRaw('row.open', { name: partName(p.part_name) || p.part_number, nr: p.bl_part_number || p.part_number }),
+      tText('row.open', { name: partName(p.part_name) || p.part_number, nr: p.bl_part_number || p.part_number }),
     )}</td>
     <td class="max-200"${englishTitle(p.part_name)}>${partName(p.part_name) || '—'} ${sparePartBadge(p)}</td>
     <td><div class="inline-row-5"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div></td>
     <td>${catLabel(p.category_name)}</td>
-    <td><span class="item-number">${(p.total_quantity || 0).toLocaleString(locale())}</span></td>
+    <td><span class="item-number">${numberFormat(locale()).format(p.total_quantity || 0)}</span></td>
     <td class="text-small">${(p.in_sets || '').replace(/,/g, ', ')}</td>
   </tr>`;
+}
+
+/** A colour header: a row of its own in the one grid of all parts (a grid per colour made twelve parts in
+ * twelve colours twelve almost empty grids). @param {{ color: string, hex: string | null | undefined, n: number, id: number }} g */
+export function groupHead(g) {
+  return html`<div class="group-hd" data-group="${g.id}">
+    <div class="color-dot large" data-color-hex="${escHex(g.hex, 'var(--s300)')}"></div>
+    <span class="group-title">${g.color ? colorName(g.color) : tText('parts.color_unknown')}</span>
+    <span class="group-sub">${tText('parts.group_types', { n: g.n })}</span>
+  </div>`;
 }

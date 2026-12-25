@@ -1,11 +1,11 @@
 <div class="ovl" id="add-fig-modal" role="dialog" aria-modal="true" aria-labelledby="add-fig-tit">
   <div class="modal max-720">
-    <div class="mhd"><h2 class="mtit" id="add-fig-tit" data-i18n="figs.add_title">Minifigur hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="fig" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="mhd"><h2 class="mtit" id="add-fig-tit" data-i18n="figs.add_title">Minifigur hinzufügen</h2><button class="btn btn-secondary btn-sm" data-click="closeCapture" data-arg="fig" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="add-fig-inline" data-submit="btn-add-fig" novalidate>
         <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
         <div class="grid-160">
           <div class="fg"><label for="af-num-inline"><span data-i18n="figs.num_label">Figur-Nummer *</span> <span class="text-small" data-i18n="figs.num_hint">(Rebrickable-Nummer)</span></label>
-            <input type="text" id="af-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. fig-007357" data-i18n="figs.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
+            <input type="text" id="af-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. fig-007357" data-i18n="figs.num_ph" data-i18n-attr="placeholder" aria-required="true" data-required-message="figs.number_required" /></div>
           <div class="fg"><label for="af-blnum-inline"><span data-i18n="figs.blnum_label">BrickLink-Nr. (optional)</span> <span class="text-small" data-i18n="parts.add.bl_hint">für Marktpreis</span></label>
             <input type="text" id="af-blnum-inline" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. sw0001" data-i18n="figs.blnum_ph" data-i18n-attr="placeholder" /></div>
           <div class="fg"><label for="af-qty-inline" data-i18n="figs.qty_label">Anzahl</label>
@@ -16,7 +16,7 @@
           <div class="fg"><label for="af-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="af-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg"><label for="af-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="af-date" data-today data-date-echo /></div>
             <div class="fg max-150" id="af-owner-box" hidden><label for="af-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="af-owner"></select></div><div class="fg max-220" id="af-storage-box"><span class="field-title" id="af-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="af-storage-slot"></span></div>
-          <div class="fg bottom-aligned"><button type="button" class="btn bs full-wide height-38" data-click="closeCapture" data-arg="fig" data-i18n="common.cancel">Abbrechen</button></div><div class="fg bottom-aligned"><button type="submit" class="btn bp full-wide height-38" id="btn-add-fig" data-writing data-i18n="gallery.add.submit">Hinzufügen</button></div>
+          <div class="fg bottom-aligned"><button type="button" class="btn btn-secondary full-wide height-38" data-click="closeCapture" data-arg="fig" data-i18n="common.cancel">Abbrechen</button></div><div class="fg bottom-aligned"><button type="submit" class="btn btn-primary full-wide height-38" id="btn-add-fig" data-writing data-i18n="gallery.add.submit">Hinzufügen</button></div>
         </div>
         <div class="text-small space-top-05" data-i18n="figs.add.hint" data-ico="idea">Rebrickable- und BrickLink-Nummern unterscheiden sich meist. Ohne BrickLink-Nr. wird der Marktpreis aus den Teilen geschätzt.</div>
         <div class="text-2 space-top-05 status-row" id="af-inline-result" role="status"></div>

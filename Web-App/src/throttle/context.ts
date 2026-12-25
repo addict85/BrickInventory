@@ -1,16 +1,16 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import { bindAll, bound, type Context } from '../infra/area';
 import type { Clock } from '../infra/clock';
 import * as repository from './repository/attempts';
 
 export interface ThrottleDependencies {
-  db: Db;
+  db: Database;
   /** The in-memory fallback's clock. */
   clock: Clock;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   counter: {
     ...bindAll(db, repository, [
       'read',

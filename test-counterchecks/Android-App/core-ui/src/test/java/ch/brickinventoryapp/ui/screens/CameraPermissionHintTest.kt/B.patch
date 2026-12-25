@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/screens/CameraPermissionHintTest.kt
+Breaks: rememberCameraPermission() does not re-read on resume
+Red: the permission is read again on return
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
+index 5adfe9b8..dca10636 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
+@@ -81,7 +81,7 @@ public fun rememberCameraPermission(): CameraPermission {
+             !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+     }
+     LifecycleResumeEffect(context) {
+-        granted.value = cameraGranted(context)
++        if (!granted.value) granted.value = false
+         onPauseOrDispose { }
+     }
+     return remember(starter, context) {

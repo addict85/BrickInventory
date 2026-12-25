@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/account/email-verify-db.test.js
+Breaks: sys_account_address_adopt() (0260) without registration_pending = false
+Red: valid token
+
+diff --git a/Web-App/db/migrations/0260-personal-data-sealed.sql b/Web-App/db/migrations/0260-personal-data-sealed.sql
+index b22610aa..8a741d5f 100644
+--- a/Web-App/db/migrations/0260-personal-data-sealed.sql
++++ b/Web-App/db/migrations/0260-personal-data-sealed.sql
+@@ -125,7 +125,7 @@ BEGIN
+     RETURN false;
+   END IF;
+   UPDATE public.users u SET email = u.new_email, email_search = u.new_email_search, email_verified = true,
+-         registration_pending = false, new_email = NULL, new_email_search = NULL, new_email_token = NULL,
++         new_email = NULL, new_email_search = NULL, new_email_token = NULL,
+          new_email_until = NULL, reset_token = NULL, reset_token_expires = NULL
+    WHERE u.id = p_id;
+   RETURN true;

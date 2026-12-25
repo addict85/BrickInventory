@@ -1,4 +1,6 @@
-# Release und Signatur
+# Release and signing
 
-Steht jetzt zusammen mit den Einstellungen in GitHub in einer Datei:
-[`docs/ANDROID-RELEASE.md`](../../docs/ANDROID-RELEASE.md), Teil 2.
+*[Deutsch](RELEASE.de.md) · English*
+
+Now documented together with the settings in GitHub in one file:
+[`docs/ANDROID-RELEASE.md`](../../docs/ANDROID-RELEASE.md), part 2.

@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/db/explain-gate-db.test.js
+Breaks: quantityJoin() in minifigStats() without the account filter: the sum reads every account's purchases
+Red: per-account tables read by Seq Scan
+
+diff --git a/Web-App/src/minifigs/repository/minifigsList.ts b/Web-App/src/minifigs/repository/minifigsList.ts
+index 91f261df..0db9b9e9 100644
+--- a/Web-App/src/minifigs/repository/minifigsList.ts
++++ b/Web-App/src/minifigs/repository/minifigsList.ts
+@@ -219,7 +219,7 @@ export function minifigStats(db: DbInterface, uids: number[]) {
+         SELECT m.source, SUM(${subsetFrom('m', 'fig')} * ${quantityFrom('sm', 1)}) AS quantity
+           FROM ${minifigsTable()} m
+           ${setQuantityJoin('m', 'sm', '= ANY($1)')}
+-          ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
++          ${quantityJoin('m', 'fig')}
+          WHERE m.user_id = ANY($1)
+          GROUP BY LOWER(TRIM(m.fig_number)), m.source
+       ) g`,

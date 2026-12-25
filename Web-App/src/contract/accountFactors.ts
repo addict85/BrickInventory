@@ -19,8 +19,7 @@ export const SecondFactorState = z.looseObject({
   success: z.boolean(),
   active: z.boolean(),
   codes_left: z.number().int(),
-  /** Open codes could be of the old kind (before 01.11.2026) and then only apply until then. */
-  /** Always null since 0148 (codes of the old kind deleted); the app's type still requires it. */
+  /** Always null: codes of the old kind are deleted (migration 0148); the app's type still requires it. */
   old_codes_until: time.nullable(),
   error: z.string().nullable().optional(),
 });

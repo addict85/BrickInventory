@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/IncrementalListTest.kt
+Breaks: IncrementalList decodes every unchanged row anew (the fingerprint check negated)
+Red: one changed row is decoded and placed alone
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
+index 1832ded9..14c8e7ce 100644
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/IncrementalList.kt
+@@ -33,7 +33,7 @@ internal class IncrementalList<T : Any>(
+         for ((i, z) in l.list.withIndex()) {
+             val fingerprint = RowFingerprint.of(z)
+             val before = known[z.key]
+-            val k = if (before != null && before.fingerprint == fingerprint) {
++            val k = if (before != null && before.fingerprint != fingerprint) {
+                 val was = ranks.getValue(z.key)
+                 if (was < lastRank) reordered = true
+                 lastRank = was

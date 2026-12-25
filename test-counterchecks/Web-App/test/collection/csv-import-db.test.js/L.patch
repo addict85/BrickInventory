@@ -1,0 +1,17 @@
+Counter-check L of Web-App/test/collection/csv-import-db.test.js
+Breaks: uniqueInBlock() returns the block unchanged
+Red: a key twice in one block
+
+diff --git a/Web-App/src/catalogSync/csvImport.ts b/Web-App/src/catalogSync/csvImport.ts
+index 2d3b1515..1c976e9a 100644
+--- a/Web-App/src/catalogSync/csvImport.ts
++++ b/Web-App/src/catalogSync/csvImport.ts
+@@ -25,7 +25,7 @@ export const BLOCK_ROWS = 5000;
+ /** Within one block a key may appear once only: ON CONFLICT DO UPDATE refuses to touch a row twice in one
+  * statement. The later row wins, as it would across blocks; 'ignore' keeps the earlier one. */
+ function uniqueInBlock(block: unknown[][], columns: string[], conflict: repo.Conflict | undefined): unknown[][] {
+-  if (!conflict) return block;
++  return block;
+   const keyAt = conflict === 'ignore' ? null : conflict.map(c => columns.indexOf(c));
+   if (!keyAt) return block;
+   const byKey = new Map<string, unknown[]>();

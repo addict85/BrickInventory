@@ -1,0 +1,18 @@
+Counter-check J of Web-App/test/household/household-db.test.js
+Breaks: sys_household_link() (0273) without the reverse-link check
+Red: two mutual joins at once: one wins, the other is a cycle and keeps its code
+
+diff --git a/Web-App/db/migrations/0273-household-link-checks-under-lock.sql b/Web-App/db/migrations/0273-household-link-checks-under-lock.sql
+index bf4f1286..a57c416e 100644
+--- a/Web-App/db/migrations/0273-household-link-checks-under-lock.sql
++++ b/Web-App/db/migrations/0273-household-link-checks-under-lock.sql
+@@ -16,9 +16,6 @@ BEGIN
+   IF EXISTS (SELECT 1 FROM public.account_links l WHERE l.main_user_id = p_main AND l.sub_user_id = p_sub) THEN
+     RETURN 'already_linked';
+   END IF;
+-  IF EXISTS (SELECT 1 FROM public.account_links l WHERE l.main_user_id = p_sub AND l.sub_user_id = p_main) THEN
+-    RETURN 'cycle';
+-  END IF;
+   INSERT INTO public.account_links (main_user_id, sub_user_id) VALUES (p_main, p_sub);
+   DELETE FROM public.household_former_links f WHERE f.main_user_id = p_main AND f.sub_user_id = p_sub;
+   RETURN 'linked';

@@ -1,6 +1,6 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
-import { G } from '../generic/dom.js';
+import { byId } from '../generic/dom.js';
 import { formError } from '../generic/form.js';
 import { viewState } from '../core/view-state.js';
 
@@ -13,28 +13,28 @@ const mailLinkState = viewState(() => ({
 // Spelled out, so the dictionary check finds every key as a call.
 const TEXTS = {
   cancel: () => ({
-    title: tRaw('maillink.cancel.title'),
-    text: tRaw('maillink.cancel.text'),
-    button: tRaw('maillink.cancel.button'),
-    ok: tRaw('maillink.cancel.ok'),
+    title: tText('maillink.cancel.title'),
+    text: tText('maillink.cancel.text'),
+    button: tText('maillink.cancel.button'),
+    ok: tText('maillink.cancel.ok'),
   }),
   release: () => ({
-    title: tRaw('maillink.release.title'),
-    text: tRaw('maillink.release.text'),
-    button: tRaw('maillink.release.button'),
-    ok: tRaw('maillink.release.ok'),
+    title: tText('maillink.release.title'),
+    text: tText('maillink.release.text'),
+    button: tText('maillink.release.button'),
+    ok: tText('maillink.release.ok'),
   }),
   notMe: () => ({
-    title: tRaw('maillink.not_me.title'),
-    text: tRaw('maillink.not_me.text'),
-    button: tRaw('maillink.not_me.button'),
-    ok: tRaw('maillink.not_me.ok'),
+    title: tText('maillink.not_me.title'),
+    text: tText('maillink.not_me.text'),
+    button: tText('maillink.not_me.button'),
+    ok: tText('maillink.not_me.ok'),
   }),
   lock: () => ({
-    title: tRaw('maillink.lock.title'),
-    text: tRaw('maillink.lock.text'),
-    button: tRaw('maillink.lock.button'),
-    ok: tRaw('maillink.lock.ok'),
+    title: tText('maillink.lock.title'),
+    text: tText('maillink.lock.text'),
+    button: tText('maillink.lock.button'),
+    ok: tText('maillink.lock.ok'),
   }),
 };
 /** @type {Record<string, 'cancel' | 'release' | 'notMe' | 'lock'>} */
@@ -57,18 +57,18 @@ export function acceptMailLink(token, path) {
   if (!kind) return false;
   mailLinkState.open = { token, kind };
   const t = TEXTS[kind]();
-  G('maillink-title').textContent = t.title;
-  G('maillink-text').textContent = t.text;
-  G('btn-maillink').textContent = t.button;
+  byId('maillink-title').textContent = t.title;
+  byId('maillink-text').textContent = t.text;
+  byId('btn-maillink').textContent = t.button;
   return true;
 }
 
 export const openMailLink = () => mailLinkState.open !== null;
 
-G('btn-maillink')?.addEventListener('click', async () => {
+byId('btn-maillink')?.addEventListener('click', async () => {
   if (!mailLinkState.open) return;
-  const err = G('maillink-err'),
-    btn = G('btn-maillink');
+  const err = byId('maillink-err'),
+    btn = byId('btn-maillink');
   formError(err, '');
   btn.disabled = true;
   const body = { token: mailLinkState.open.token };
@@ -82,11 +82,11 @@ G('btn-maillink')?.addEventListener('click', async () => {
           : await api('POST', '/v2/auth/email-not-me', body);
   btn.disabled = false;
   if (!d.success) {
-    formError(err, d.error || tRaw('settings.error'));
+    formError(err, d.error || tText('settings.error'));
     return;
   }
   btn.hidden = true;
-  const ok = G('maillink-ok');
+  const ok = byId('maillink-ok');
   ok.textContent = TEXTS[mailLinkState.open.kind]().ok;
   ok.hidden = false;
   mailLinkState.open = null;

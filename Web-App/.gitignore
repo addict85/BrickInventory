@@ -52,3 +52,7 @@ Thumbs.db
 
 # Abdeckungsbericht (npm run coverage)
 coverage
+
+# Mutationstests (npm run mutation)
+.stryker-tmp
+reports/mutation

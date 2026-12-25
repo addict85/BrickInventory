@@ -1,4 +1,4 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { toast } from './messages.js';
 import { viewState } from '../core/view-state.js';
 
@@ -15,9 +15,9 @@ function reportUnexpected(source, error) {
   const now = Date.now();
   if (now - errorCaptureState.lastErrorAt < 5000) return;
   errorCaptureState.lastErrorAt = now;
-  // tRaw instead of t: the result goes through toast() into textContent — t() escapes the inserted
+  // tText instead of t: the result goes through toast() into textContent — t() escapes the inserted
   // values, and that escaping would then show up LITERALLY (see frontend-escaping.test.js).
-  toast(tRaw('api.unexpected'), 'error');
+  toast(tText('api.unexpected'), 'error');
 }
 
 /**

@@ -26,6 +26,12 @@
  *   J  in importWithSwap() the target table cleared before db.transaction (the classic “clear,
  *      then fill”) → red: “an error in the middle of the file leaves the old state”
  *
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   L  uniqueInBlock() returns the block unchanged → red: “a key twice in one block …”
+ * Counter-checks (planned, verify in test phase):
+ *   K  csvFileRows() splits the file at line breaks before parsing (the former csvRow per line) → red:
+ *      “a line break inside quotes stays in the field”
+ *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL.
  * Without DB: skip.
  */
@@ -191,6 +197,28 @@ test('catalog import swaps instead of clearing', async t => {
     await worker.TASKS.colors();
     const row = await db.get('SELECT name FROM rb_colors WHERE id=7');
     assert.equal(row.name, 'Trans "Neon" Grün');
+  });
+
+  await t.test('a line break inside quotes stays in the field', async () => {
+    await db.run('DELETE FROM rb_colors');
+    writeCsv('colors.csv.tmp', ['id,name,rgb,is_trans', '8,"Zwei\nZeilen, ein Feld",C91A09,t', '9,Danach,FFFFFF,f']);
+    const worker = _req('jobs/csvImportWorker.js');
+    assert.equal(await worker.TASKS.colors(), 2);
+    assert.deepEqual(await db.all('SELECT id, name, rgb, is_trans FROM rb_colors ORDER BY id'), [
+      { id: 8, name: 'Zwei\nZeilen, ein Feld', rgb: 'C91A09', is_trans: true },
+      { id: 9, name: 'Danach', rgb: 'FFFFFF', is_trans: false },
+    ]);
+  });
+
+  await t.test('a key twice in one block: the later row wins', async () => {
+    await db.run('DELETE FROM rb_colors');
+    writeCsv('colors.csv.tmp', ['id,name,rgb,is_trans', '5,erst,C91A09,f', '6,anders,C91A09,f', '5,zuletzt,C91A09,f']);
+    const worker = _req('jobs/csvImportWorker.js');
+    await worker.TASKS.colors();
+    assert.deepEqual(await db.all('SELECT id, name FROM rb_colors ORDER BY id'), [
+      { id: 5, name: 'zuletzt' },
+      { id: 6, name: 'anders' },
+    ]);
   });
 
   await t.test('rb_sets mirrors the dump: new, changed, with reference, without reference', async () => {

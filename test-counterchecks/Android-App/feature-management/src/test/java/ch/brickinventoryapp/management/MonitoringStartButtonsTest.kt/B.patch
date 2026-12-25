@@ -1,0 +1,15 @@
+Counter-check B of Android-App/feature-management/src/test/java/ch/brickinventoryapp/management/MonitoringStartButtonsTest.kt
+Breaks: withoutQueueEntry leaves the marked entry in the list
+Red: undo keeps a queue entry that was removed and sends nothing
+
+diff --git a/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/MonitoringViewModel.kt b/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/MonitoringViewModel.kt
+index ee270b9a..420d5bac 100644
+--- a/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/MonitoringViewModel.kt
++++ b/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/MonitoringViewModel.kt
+@@ -257,5 +257,5 @@ private const val STARTED_MS = 4_000L
+ /** The queue without the entry that waits for „undo“. */
+ private fun withoutQueueEntry(state: MonitoringUiState, gone: String?): MonitoringUiState {
+     val entries = state.queue.dataOrNull() ?: return state
+-    return if (gone == null) state else state.copy(queue = Load.Data(entries.filter { it.setNumber != gone }))
++    return if (gone == null) state else state.copy(queue = Load.Data(entries))
+ }

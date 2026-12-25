@@ -37,6 +37,7 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { routerServer, adminProven } = require('../helpers/server');
 const { mailFake } = require('../helpers/mail-fake');
+const { openedUser } = require('../helpers/personal');
 mailFake();
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', '..', 'node_modules', 'bcryptjs'));
@@ -176,8 +177,9 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     const r = await callIt('PUT', `/auth/users/${fresh}/approve`, {});
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const entry = await row();
+    const opened = await openedUser(_req, db, fresh);
     assert.deepEqual(
-      [entry.email, entry.email_verified, entry.registration_pending, entry.new_email],
+      [opened?.email, entry.email_verified, entry.registration_pending, opened?.new_email],
       [`${NEW}@example.org`, true, false, null],
     );
     assert.equal(assertLoginAllowed(entry), null);

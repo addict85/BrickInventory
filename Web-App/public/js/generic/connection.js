@@ -1,7 +1,11 @@
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { toast } from './messages.js';
 import { fmtDate } from './format.js';
 import { viewState } from '../core/view-state.js';
+import { WRITING_ACTIONS } from './action-kinds.js';
+import { queryAll } from './dom.js';
+/** @internal the offline test reads both lists from here */
+export { READING_ACTIONS, WRITING_ACTIONS } from './action-kinds.js';
 
 const connectionState = viewState(() => ({
   // The API wrapper reports every response here; the views know nothing about it. Offline the banner says
@@ -19,289 +23,43 @@ export function showConnection(reachable) {
   const band = typeof document !== 'undefined' ? document.getElementById('offline-band') : null;
   if (!band) return;
   if (reachable) {
-    if (connectionState.offline) toast(tRaw('net.back'), 'success');
-    if (connectionState.offline) lockWrites(false);
-    // Whatever could not load without network now loads by itself.
-    if (connectionState.offline)
-      document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
-        /** @type {HTMLElement} */ (k).click();
-      });
+    if (connectionState.offline) backOnline();
     connectionState.offline = false;
     band.hidden = true;
     return;
   }
   connectionState.offline = true;
-  const today =
-    connectionState.lastResponse && new Date(connectionState.lastResponse).toDateString() === new Date().toDateString();
-  const since = today
-    ? tRaw('net.today', { time: fmtDate(connectionState.lastResponse, 'time') })
-    : fmtDate(connectionState.lastResponse, 'datetime');
   // The app page keeps its "Why?" next to the text; the share page's band is the text itself.
   const text = band.querySelector('.offline-text') || band;
   text.textContent =
-    (connectionState.lastResponse ? tRaw('net.offline_since', { time: since }) : tRaw('net.offline')) +
+    offlineSince() +
     ' ' +
     // The page may name its own consequence: a share's guest has no changes to lock (views/share.html).
-    tRaw(band.dataset.reasonKey || 'net.offline_locked');
+    tText(band.dataset.reasonKey || 'net.offline_locked');
   band.hidden = false;
   lockWrites(true);
+}
+
+function backOnline() {
+  toast(tText('net.back'), 'success');
+  lockWrites(false);
+  // Whatever could not load without network now loads by itself.
+  document.querySelectorAll('.tab.active .error-state [data-reading]').forEach(k => {
+    if (k instanceof HTMLElement) k.click();
+  });
+}
+
+function offlineSince() {
+  const last = connectionState.lastResponse;
+  if (!last) return tText('net.offline');
+  const today = new Date(last).toDateString() === new Date().toDateString();
+  const since = today ? tText('net.today', { time: fmtDate(last, 'time') }) : fmtDate(last, 'datetime');
+  return tText('net.offline_since', { time: since });
 }
 
 // Offline the writing controls are locked and name the banner via aria-describedby. Whether a button
 // writes is decided by its action, not its name; autosave fields count too.
 const SERVED = 'button, input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
-
-/**
- * Handlers that change server state, plus openers of forms that can only save.
- * @internal the offline test checks every registered handler against both lists
- */
-export const WRITING_ACTIONS = new Set([
-  'acqDelete',
-  'acqSave',
-  'changeAlertThreshold',
-  'alertTyped',
-  'cancelJob',
-  'runJobKindNow',
-  'emptyJobKind',
-  'autosaveSet',
-  'renameLocation',
-  'confirmTakeover',
-  'resendConfirmation',
-  'clickJobTrigger',
-  'createHouseholdInvite',
-  'createShare',
-  'extendShare',
-  'resendShare',
-  'revokeShare',
-  'deleteBricksetQueueEntry',
-  'deleteManualFig',
-  'deleteManualFigStop',
-  'deleteManualPartStop',
-  'delInstr',
-  'delSet',
-  'delSetStop',
-  'delUser',
-  'withdrawAnnounced',
-  'dismissFormerLink',
-  'setupPassword',
-  'setupSource',
-  'queryBalance',
-  'queryAllBalances',
-  'editVoucher',
-  'saveVoucherCountry',
-  'saveRemoveEmpty',
-  'deleteVoucher',
-  'saveVoucher',
-  'importAlertsCsv',
-  'importConfig',
-  'importFigsCsv',
-  'importWantedCsv',
-  'importPartsCsv',
-  'catalogToWanted',
-  'unlockAccount',
-  'locationSelected',
-  'locationKeydown',
-  'createAlert',
-  'createLocation',
-  'deleteAlert',
-  'deleteLocation',
-  'manAcqDelete',
-  'manAcqSave',
-  'manQtyChange',
-  'manQtySave',
-  'quantityPerAccount',
-  'deleteWantedDetail',
-  'takeOverWantedDetail',
-  'addWantedItem',
-  'wantedOwnerSelected',
-  'deleteWantedItem',
-  'stopDeleteWantedItem',
-  'takeOverWantedItem',
-  'mQtyDec',
-  'mQtyInc',
-  'openCapture',
-  'openRpw',
-  'deleteFromTrashPermanently',
-  'emptyTrash',
-  'restoreFromTrash',
-  'passkeyLogin',
-  'addPasskey',
-  'deletePasskey',
-  'setPasskeyOnly',
-  'plFillStock',
-  'rejectQrPairing',
-  'confirmQrPairing',
-  'queueCatalogImages',
-  'redeemHouseholdInvite',
-  'redownloadInstr',
-  'redownloadMissingImages',
-  'reimportMissingInstructions',
-  'reimportParts',
-  'retryBricksetQueueEntry',
-  'revokeOtherTokens',
-  'revokeSession',
-  'revokeToken',
-  'saveJobMinutes',
-  'saveJobTime',
-  'saveManualFigBl',
-  'saveRegEnabled',
-  'toggleLocationDefault',
-  'setLangFromEl',
-  'setOwnDesign',
-  'saveAlert',
-  'saveAppDesign',
-  'saveCacheTtl',
-  'saveSetLocation',
-  'saveStandardState',
-  'saveDefaultCurrency',
-  'savePartColor',
-  'savePartLocation',
-  'saveCurrency',
-  'saveState',
-  'startSetCsvImport',
-  'undoSetCsvImport',
-  'reimportOpenSetParts',
-  'toggleAdmin',
-  'toggleActive',
-  'triggerCsvSync',
-  'unlinkFromParent',
-  'unlinkHousehold',
-  'uploadInstr',
-  'writeWantedXml',
-  'disableSecondFactor',
-  'confirmSecondFactor',
-  'setupSecondFactor',
-  'newRecoveryCodes',
-  'resetSecondFactor',
-]);
-
-// Reading, checking without saving (test source, preview, plaintext) and everything purely local stays free offline.
-// setupNext only reports "done" in the last step; before that it only pages.
-/** @internal the offline test checks every registered handler against both lists */
-export const READING_ACTIONS = new Set([
-  'chooseView',
-  'userMenu',
-  'blurOnEnter',
-  'closeAcqModal',
-  'closeCatModal',
-  'closeImageLightbox',
-  'closeImportProgress',
-  'closeManDetail',
-  'closeModal',
-  'closePdfViewer',
-  'closePwModal',
-  'closeSetItemDetail',
-  'copyHouseholdInvite',
-  'checkSetup',
-  'setupLater',
-  'setupStatusNew',
-  'closeSetupStatus',
-  'setupNext',
-  'setupTarget',
-  'setupBack',
-  'settingsSection',
-  'checkSettingsSource',
-  'showCompareCode',
-  'captureForSet',
-  'focusField',
-  'filterFigs',
-  'toggleFilter',
-  'resetFilter',
-  'clearPartsFilter',
-  'finFilter',
-  'finSort',
-  'finShowAll',
-  'finSearch',
-  'toggleSecret',
-  'sharePricesState',
-  'toggleDeviceDetails',
-  'importBarToggle',
-  'cancelVoucher',
-  'voucherFileSelected',
-  'exportVouchers',
-  'downloadFailedRows',
-  'copyVoucher',
-  'openVoucherPdf',
-  'toggleVoucherPin',
-  'hideProgress',
-  'jumpToAccount',
-  'openDevices',
-  'loadVouchers',
-  'loadWanted',
-  'loadPasskeys',
-  'loadSecondFactor',
-  'locationTyped',
-  'lightboxBackdrop',
-  'loadCatalogSets',
-  'loadFinance',
-  'loadGallery',
-  'loadMinifigs',
-  'loadParts',
-  'loadPortfolioChart',
-  'loadTokens',
-  'openWantedDetail',
-  'openTab',
-  'toTop',
-  'openView',
-  'importInto',
-  'openComparison',
-  'onScopeChange',
-  'onStorageChange',
-  'openAcqModal',
-  'openCatModal',
-  'quickAddCatalogSet',
-  'openImageLightboxFromEl',
-  'openLogViewer',
-  'openManAcqModal',
-  'openManDetail',
-  'openModal',
-  'openPdfViewerLink',
-  'openSetFromItem',
-  'openSetItemDetail',
-  'pdfZoomIn',
-  'pdfZoomOut',
-  'pdfZoomReset',
-  'requiredLogout',
-  'plAddSet',
-  'plExportBricklink',
-  'plExportPdf',
-  'plGenerate',
-  'plRemoveSet',
-  'plReset',
-  'printPdfViewer',
-  'openRbHint',
-  'enterRbKeyFromAdd',
-  'openBricklinkSettings',
-  'dismissRbHint',
-  'renderFigsAll',
-  'renderGallery',
-  'closeCapture',
-  'closeWantedDetail',
-  'closeTakeover',
-  'setCatFilter',
-  'setChartPeriod',
-  'setColorFilter',
-  'sortSets',
-  'setDark',
-  'showPanel',
-  'viewFromDialog',
-  'stopEvent',
-  'toggleBricksetQueue',
-  'updateColorDot',
-  'checkCurrency',
-  'wantedCorrectionColor',
-  'wantedCorrectionNumber',
-  'wantedCorrectionValue',
-  'wantedXmlSelected',
-  'rereadWantedXml',
-  'closeWantedXml',
-  'toggleAlertState',
-  'showLastImport',
-  'copyRecoveryCodes',
-  'saveRecoveryCodes',
-  'secondFactorRequiredDone',
-  'copySecondFactorKey',
-]);
 
 // File choice and import menu always lead to an upload; buttons without data-click (wired by id)
 // carry data-writing in the markup. Login needs no lock offline, it shows its own error.
@@ -376,7 +134,7 @@ function lockWrites(on) {
   }
   connectionState.lockObserver?.disconnect();
   connectionState.lockObserver = null;
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-offline-locked]')).forEach(k => {
+  queryAll('[data-offline-locked]').forEach(k => {
     if (knowsDisabled(k)) k.disabled = false;
     else k.removeAttribute('aria-disabled');
     delete k.dataset.offlineLocked;

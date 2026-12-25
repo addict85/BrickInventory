@@ -138,17 +138,23 @@ export type Check =
 
 const spki = (c: X509Certificate) => c.publicKey.export({ format: 'der', type: 'spki' }) as Buffer;
 
+function checkLink(chain: X509Certificate[], raw: Buffer[], i: number, now: Date): string | null {
+  const c = chain[i] as X509Certificate;
+  // Issuers only with the CA bit (ca also checks keyCertSign) and without KeyDescription: otherwise
+  // an ordinary keystore key would sign a leaf with an invented description.
+  if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `glied_${i}_kein_aussteller`;
+  // The leaf carries the validity the keystore inserts, not a real one.
+  if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `glied_${i}_abgelaufen`;
+  const issuer = chain[i + 1];
+  if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `glied_${i}_signatur`;
+  return null;
+}
+
 function checkLinks(chain: X509Certificate[], raw: Buffer[], e: Expectation): string | null {
   const { now } = e;
   for (let i = 0; i < chain.length; i++) {
-    const c = chain[i] as X509Certificate;
-    // Issuers only with the CA bit (ca also checks keyCertSign) and without KeyDescription: otherwise
-    // an ordinary keystore key would sign a leaf with an invented description.
-    if (i > 0 && (!c.ca || attestationExtension(raw[i] as Buffer))) return `glied_${i}_kein_aussteller`;
-    // The leaf carries the validity the keystore inserts (often 1970–2048), not a real one.
-    if (i > 0 && (new Date(c.validFrom) > now || new Date(c.validTo) < now)) return `glied_${i}_abgelaufen`;
-    const issuer = chain[i + 1];
-    if (issuer && (c.issuer !== issuer.subject || !c.verify(issuer.publicKey))) return `glied_${i}_signatur`;
+    const broken = checkLink(chain, raw, i, now);
+    if (broken) return broken;
   }
   const last = chain[chain.length - 1] as X509Certificate;
   const anchor =

@@ -2,7 +2,7 @@
  * At most as many concurrent password hash runs (argon2id, old bcrypt) as the barrier allows
  * (src/account/credentials/hashLimit.ts); behind it a bounded queue with a
  * deadline, everything beyond gets 503 server_busy at login. (A signed-in
- * session checks no password any more, docs/SICHERHEIT.md.)
+ * session checks no password any more, docs/SECURITY-DESIGN.md.)
  *
  * Counter-checks (measured on 03.11.2026, each alone):
  *   A  in newLimit() the queue limit removed → red: both
@@ -10,7 +10,7 @@
  *   B  checkCredentials() without hashGate.run() → red: “with a full limit, the login answers 503” (the login got through)
  *
  * Whoever last logged in from this address with this name waits
- * at the front and is not rejected because of the queue length (round 12, H3).
+ * at the front and is not rejected because of the queue length.
  * Counter-checks (measured 04.11.2026):
  *   D  in newLimit() `priority` ignored → red: “priority …” and “with a full limit, the login answers 503” (the known login is not in the queue)
  *   E  checkCredentials() without knownLogin() (always false) → red:

@@ -15,7 +15,7 @@
  *      mail), “the mail at most once a day”
  *   E  accountThrottled() before the mail removed → red: “the mail at most once a day”
  *   F  `name` passed along in reportLoginEvent() → red: “an unknown name …”
- * Counter-checks round 17 (measured 05.11.2026, each on its own):
+ * Counter-checks (measured 05.11.2026, each on its own):
  *   G  accountKey() again returns the plaintext for unknown names →
  *      red: “an unknown name is only stored as an HMAC …” (part 1)
  *   H  reportLogin() removed in checkCredentials() → red: “a

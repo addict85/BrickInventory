@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/shares/shares-db.test.js
+Breaks: CODE_ATTEMPTS = 1000
+Red: five wrong codes end the code
+
+diff --git a/Web-App/src/shares/rules.ts b/Web-App/src/shares/rules.ts
+index 2102ffb0..f42f6fef 100644
+--- a/Web-App/src/shares/rules.ts
++++ b/Web-App/src/shares/rules.ts
+@@ -10,7 +10,7 @@ export const MAX_VALID_DAYS = 365;
+ /** Long enough to switch to the mailbox and back, short enough that a code read later is worthless. */
+ export const CODE_TTL_MS = 15 * 60 * 1000;
+ /** Eight digits and five tries: one guess in twenty million per code. */
+-export const CODE_ATTEMPTS = 5;
++export const CODE_ATTEMPTS = 1000;
+ /** A guest session unused this long ends; prove_share() in migration 0156 holds the same. */
+ export const SESSION_IDLE_MS = 30 * 86_400_000;
+ /** An app session without a device key (older apps) can be copied off the device and used elsewhere: it ends

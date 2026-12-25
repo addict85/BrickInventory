@@ -1,0 +1,19 @@
+Counter-check A of Web-App/test/ui/field-error-grid-browser.test.js
+Breaks: errorPlace() without the branch for grid cells
+Red: field errors in the two-column dialog below their field
+
+diff --git a/Web-App/public/js/generic/field-error.js b/Web-App/public/js/generic/field-error.js
+index 37c7e3ec..dd29d4fe 100644
+--- a/Web-App/public/js/generic/field-error.js
++++ b/Web-App/public/js/generic/field-error.js
+@@ -45,10 +45,6 @@ function errorPlace(field, message) {
+   let group = anchor.parentElement?.closest('.fg') ?? null;
+   if (group && !group.contains(anchor)) group = null;
+   // In a grid the field group is the cell, so the message stays in its column; top aligned only next to fields.
+-  if (group && fieldCell(group)) {
+-    if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
+-    return;
+-  }
+   anchor = lineEnd(group ?? anchor, anchor);
+   if (anchor.nextElementSibling !== message) anchor.insertAdjacentElement('afterend', message);
+ }

@@ -70,7 +70,7 @@
       ]
     },
     "src/account/context.ts": {
-      "why": "Sign-in, registration, address change and administration of accounts: the account is not proven yet, or a foreign one is the target. Through the owner's functions of 0221/0222 (one account, name or hash per call); lists for administrators check the request's secret in the database (admin_proven). Due admin takeovers (takeDue), token cleanup and sign-in notices run only in the jobs service, whose system role holds those tables.",
+      "why": "Sign-in, registration, address change and administration of accounts: the account is not proven yet, or a foreign one is the target. Through the owner's functions of 0221/0222 (one account, name or hash per call); lists for administrators check the request's secret in the database (admin_proven). Due admin takeovers (takeDue), token cleanup and sign-in notices run only in the jobs service, whose system role holds those tables. The jobs service seals the addresses and names of every account and of the copies before migrations at its start (policies system_jobs).",
       "sites": [
         "asSystem: setup.accountsStatus",
         "asSystem: accounts.accountShort",
@@ -163,7 +163,9 @@
         "asSystem: signIns.claim",
         "asSystem: signIns.release",
         "asSystem: signIns.cleanup",
-        "asSystem: endShares"
+        "asSystem: endShares",
+        "asSystem: sealing.sealStoredAccounts",
+        "asSystem: sealing.sealAccountCopies"
       ]
     },
     "src/account/accesses/accessEnd.ts": {
@@ -205,13 +207,12 @@
         "asSystem: repository.cleanInvitationsOn",
         "asSystem: repository.receiptsInvitation",
         "asSystem: repository.inviterToCode",
-        "asSystem: repository.giveInvitationFree",
         "asSystem: repository.link",
         "asSystem: repository.resolveSubAccountAndInvitations"
       ]
     },
     "src/household/household.ts": {
-      "why": "Joining a household: the currency check and the link in one transaction under the household lock, through the owner's functions (the main account is not yet in the redeemer's scope).",
+      "why": "Joining a household: claiming the code, the checks and the link in one transaction under the household lock, through the owner's functions (the main account is not yet in the redeemer's scope).",
       "sites": [
         "inSystemContext: household join"
       ]
@@ -257,7 +258,7 @@
       ]
     },
     "src/shares/context.ts": {
-      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret, through the functions of migration 0220 (the web system role holds no share table).",
+      "why": "Guests of a share are not signed in; the share and its sessions are found by their secret, through the functions of migration 0220 (the web system role holds no share table). The jobs service seals the guest's address and names of every share at its start (policy system_jobs).",
       "sites": [
         "asSystem: repository.shareByToken",
         "asSystem: repository.claimShare",
@@ -270,7 +271,8 @@
         "asSystem: repository.deleteSession",
         "asSystem: repository.logAccess",
         "asSystem: repository.grantImages",
-        "asSystem: repository.imageGranted"
+        "asSystem: repository.imageGranted",
+        "asSystem: sealing.sealStoredShares"
       ]
     },
     "src/shares/guest.ts": {

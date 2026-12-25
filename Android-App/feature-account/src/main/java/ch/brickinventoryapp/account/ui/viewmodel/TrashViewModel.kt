@@ -28,7 +28,6 @@ import ch.brickinventoryapp.uistate.StepUpPrompt
 import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -39,8 +38,8 @@ import javax.inject.Inject
 
 /**
  * The trash, as on the web: list, restore, delete one entry for good and empty it.
- * The page asks before the irreversible actions; the two bulk ones also take a step-up
- * proof once the server asks for it (a stolen session must not wipe everything).
+ * The page asks before the irreversible actions; they also take a step-up proof once the
+ * server asks for it (a stolen session must not destroy what only a backup brings back).
  */
 @HiltViewModel
 public class TrashViewModel @Inject constructor(
@@ -59,17 +58,17 @@ public class TrashViewModel @Inject constructor(
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /**
-     * Sent without a proof first: app accesses stay exempt until the day in
-     * APP_DELETION_STEP_UP_FROM (or with `off`), and asking for a password nobody needs would only train a reflex.
+     * Sent without a proof first: a server of an earlier version does not ask for one, and asking
+     * for a password nobody needs would only train a reflex.
      */
     private val gate = StepUpGate(viewModelScope) { account.stepUpKind() }
 
-    /** The open step-up dialog of a bulk deletion; null = none. */
+    /** The open step-up dialog of an irreversible deletion; null = none. */
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
 
     /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */
     public val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, WHILE_SHOWN, false)
 
     public fun load() {
         viewModelScope.launch {
@@ -98,18 +97,24 @@ public class TrashViewModel @Inject constructor(
         }
     }
 
+    /** Through the gate like the bulk steps: the server wants the proof here too. */
     public fun deleteFinally(id: Int) {
-        if (_state.value.busy) return
+        if (_state.value.busy || gate.open) return
         _state.update { it.copy(restoring = id) }
-        viewModelScope.launch {
-            when (val r = sets.deleteFromTrash(id)) {
+        gate.run(asked = false) { proof ->
+            val refusal = when (val r = sets.deleteFromTrash(id, proof)) {
                 is Outcome.Success -> {
                     _state.update { s -> s.copy(entries = s.entries.filterNot { it.id == id }) }
                     messages.show(Message.Resource(R.string.trash_deleted))
+                    null
                 }
-                is Outcome.Failure -> messages.show(errorMessage(r))
+                is Outcome.Failure -> r
             }
-            _state.update { it.copy(restoring = null) }
+            if (refusal == null || !stepUpRefusal(refusal)) {
+                refusal?.let { messages.show(errorMessage(it)) }
+                _state.update { it.copy(restoring = null) }
+            }
+            refusal
         }
     }
 
@@ -161,7 +166,7 @@ public class TrashViewModel @Inject constructor(
 
     override fun stepUpCancel() {
         gate.cancel()
-        _state.update { it.copy(clear = Operation.Done) }
+        _state.update { it.copy(clear = Operation.Done, restoring = null) }
     }
 
     override fun stepUpPasskey(ask: PasskeyAsk): Unit = gate.confirmWithPasskey(account, session, ask, passkeyOrigin)

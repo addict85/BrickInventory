@@ -31,6 +31,7 @@ import ch.brickinventoryapp.ui.components.EmptySymbol
 import ch.brickinventoryapp.ui.components.HiddenInRecents
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
@@ -51,6 +52,7 @@ import ch.brickinventoryapp.uiinventory.finances.financeSetRows
 import ch.brickinventoryapp.uiinventory.finances.fmtDateTime
 import ch.brickinventoryapp.uiinventory.finances.rememberNumbersLocale
 import ch.brickinventoryapp.uiinventory.ui.ScopeFilterChip
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
@@ -91,8 +93,10 @@ internal fun FinanceScreen(
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     listState: LazyListState = rememberLazyListState(),
 ) {
-    // Values and purchase prices stay out of the app overview even with the app lock off.
+    // Values and purchase prices stay out of the app overview even with the app lock off, and out of
+    // screenshots and recordings: they tell a thief what is worth taking.
     HiddenInRecents()
+    PrivacyShield()
     val state = uiState.state
     val financeState = uiState.financeState
 
@@ -221,6 +225,7 @@ private fun FinanceWithoutValuation(isLoading: Boolean, valuationError: Load.Fai
         error = errorText,
         onAgain = onRefresh,
         errorClass = valuationError?.kind,
+        errorAction = valuationError?.action ?: ErrorAction.RETRY,
         loading = {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {

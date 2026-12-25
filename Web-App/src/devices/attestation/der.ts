@@ -21,23 +21,8 @@ export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
     return b[p++] as number;
   };
   const first = byte();
-  let number = first & 0x1f;
-  if (number === 0x1f) {
-    number = 0;
-    for (let b7 = byte(); ; b7 = byte()) {
-      number = number * 128 + (b7 & 0x7f);
-      if (number >= HIGHEST_NUMBER) throw new TheError('DER: tag too large');
-      if (!(b7 & 0x80)) break;
-    }
-  }
-  let length = byte();
-  if (length === 0x80) throw new TheError('DER: indefinite length');
-  if (length > 0x80) {
-    const n = length & 0x7f;
-    if (n > 3) throw new TheError('DER: length too large');
-    length = 0;
-    for (let i = 0; i < n; i++) length = length * 256 + byte();
-  }
+  const number = tagNumber(first, byte);
+  const length = tagLength(byte);
   if (p + length > b.length) throw new TheError('DER: length past the end');
   const tlv = { tagClass: first >> 6, number, constructed: !!(first & 0x20), content: b.subarray(p, p + length) };
   return { tlv, end: p + length };
@@ -84,4 +69,27 @@ export function theNumber(t: Tlv): number {
   if (!t.content.length || (t.content[0] as number) & 0x80) throw new TheError('DER: negative or empty integer');
   if (t.content.length > 7) throw new TheError('DER: integer too large');
   return t.content.reduce((n, x) => n * 256 + x, 0);
+}
+
+/** High tag numbers continue in base-128 bytes while the top bit is set. */
+function tagNumber(first: number, byte: () => number): number {
+  if ((first & 0x1f) !== 0x1f) return first & 0x1f;
+  let number = 0;
+  for (let b7 = byte(); ; b7 = byte()) {
+    number = number * 128 + (b7 & 0x7f);
+    if (number >= HIGHEST_NUMBER) throw new TheError('DER: tag too large');
+    if (!(b7 & 0x80)) return number;
+  }
+}
+
+/** DER allows only the definite form; more than three length bytes never occur in a certificate. */
+function tagLength(byte: () => number): number {
+  const length = byte();
+  if (length === 0x80) throw new TheError('DER: indefinite length');
+  if (length < 0x80) return length;
+  const n = length & 0x7f;
+  if (n > 3) throw new TheError('DER: length too large');
+  let long = 0;
+  for (let i = 0; i < n; i++) long = long * 256 + byte();
+  return long;
 }

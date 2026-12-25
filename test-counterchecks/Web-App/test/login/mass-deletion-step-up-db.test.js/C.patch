@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/login/mass-deletion-step-up-db.test.js
+Breaks: DELETE /api/v2/trash/:id decides no step-up (stepUpNotNeeded instead of guardEntryDeletion)
+Red: one entry goes for good only with the password
+
+diff --git a/Web-App/routes/api/trash.ts b/Web-App/routes/api/trash.ts
+index 9caa3516..d61138bd 100644
+--- a/Web-App/routes/api/trash.ts
++++ b/Web-App/routes/api/trash.ts
+@@ -41,7 +41,7 @@ export function buildTrashRouter(
+   });
+ 
+   router.endpoint('DELETE /api/v2/trash/:id', async (req, res) => {
+-    await guardEntryDeletion(req, res);
++    stepUpNotNeeded(res);
+     await d.inventoryTrash.deleteFinal({ writer: req.apiUser.user_id }, req.pathArgs.id);
+     return {};
+   });

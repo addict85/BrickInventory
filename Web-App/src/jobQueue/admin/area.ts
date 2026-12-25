@@ -1,5 +1,5 @@
 /** The administrator's facade on the queue: overview, tiles per kind, cancel, retry, empty and clean up. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, buildArea, type Inspect } from '../../infra/area';
 import { access, type JobsContext, type JobsDependencies } from '../context';
 import * as background from './background';
@@ -7,7 +7,7 @@ import * as background from './background';
 export function createJobAdmin(a: JobsDependencies, inspect?: Inspect<JobsContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readContract),
+    (db: Database) => access(db, a.readContract),
     (k: JobsContext) => ({
       ...bindAll(k, background),
       // Per kind the running job, otherwise the most recently finished one: the admin's tiles.

@@ -387,7 +387,13 @@ async function switchTab(w, name) {
  * @param {string} name
  */
 async function view(w, name) {
-  w.document.querySelector(`.more-item[data-arg="${name}"], #umenu-pop [data-arg="${name}"]`).click();
+  const entry = `.more-item[data-arg="${name}"], #umenu-pop [data-arg="${name}"]`;
+  // The More page joins the document with its first opening (views on demand): open it once.
+  if (!w.document.querySelector(entry)) {
+    await switchTab(w, 'more');
+    await waitFor(() => w.document.querySelector(entry));
+  }
+  w.document.querySelector(entry).click();
   await tick(50);
 }
 

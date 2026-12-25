@@ -52,6 +52,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.WantedLoads
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -117,6 +118,8 @@ public fun GuestManualRoute(vm: ShareViewModel, number: String, colorId: Int?, e
  */
 @Composable
 public fun GuestManualScreen(part: ManualPartView?, fig: ManualMinifigView?, number: String, env: GuestEnv, onBack: () -> Unit) {
+    // The owner's purchase prices: no screenshot or recording, as in the owner's own app.
+    PrivacyShield()
     val isFig = fig != null
     val title = fig?.figName ?: part?.partName ?: number
     val imageUrl = resolveFullUrlViaProxy(env.serverUrl, fig?.imageLocal ?: part?.imageLocal, fig?.imageUrl ?: part?.imageUrl)

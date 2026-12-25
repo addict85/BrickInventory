@@ -17,3 +17,6 @@ brickinventory:
   ServiceLocal:
     active: false
     allowed: []
+  LongComment:
+    active: false
+    maxLines: 5

@@ -30,6 +30,8 @@ COPY . .
 # as a build argument (docker-publish.yml) because the context has no .git; without it
 # dist/version.json says "unbekannt".
 ARG APP_VERSION=
+# The commit time for dist/version.json (scripts/version.js); buildx passes it from the environment.
+ARG SOURCE_DATE_EPOCH
 RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 
 # Frontend into the web root dist/public: copies of public/, the pages and one ES module plus chunks

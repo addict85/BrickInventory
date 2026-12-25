@@ -1,14 +1,58 @@
 {
   "$comment": "Database cost per request of `npm run loadtest -- --budget` (mean of five calls): statements and pool connections, the entrance (session, password change, second factor, throttle) included. A route reads in one transaction; the connections beyond the entrance's four are its own. Lower a number when a change makes it cheaper, raise it only with a reason in the commit message.",
   "endpoints": {
-    "gallery-1": { "statements": 28, "connections": 5 },
-    "gallery-5": { "statements": 27, "connections": 5 },
-    "parts-list": { "statements": 22, "connections": 5 },
-    "parts-search": { "statements": 22, "connections": 5 },
-    "parts-stats": { "statements": 24, "connections": 5 },
-    "minifigs": { "statements": 22, "connections": 5 },
-    "valuation": { "statements": 29, "connections": 5 },
-    "pnl": { "statements": 32, "connections": 5 },
-    "overview": { "statements": 32, "connections": 5 }
+    "gallery-1": {
+      "statements": 28,
+      "connections": 5
+    },
+    "gallery-5": {
+      "statements": 27,
+      "connections": 5
+    },
+    "parts-list": {
+      "statements": 22,
+      "connections": 5
+    },
+    "parts-search": {
+      "statements": 22,
+      "connections": 5
+    },
+    "parts-stats": {
+      "statements": 24,
+      "connections": 5
+    },
+    "minifigs": {
+      "statements": 22,
+      "connections": 5
+    },
+    "valuation": {
+      "statements": 29,
+      "connections": 5
+    },
+    "pnl": {
+      "statements": 32,
+      "connections": 5
+    },
+    "overview": {
+      "statements": 32,
+      "connections": 5
+    }
+  },
+  "concurrent": {
+    "$comment": "`npm run loadtest -- --concurrent` (web-ci.yml, job load-concurrent): 50 users (the default with --concurrent), each pausing think_ms on average between two calls as a person reading does, for duration_s, then the same load for import_duration_s while the catalog import loads import_rows rows of inventory_parts in its own process. Lists (ids from `endpoints`) under lists_p95_ms at p95 without the import; no error in either pass; the event-loop delay p99 under event_loop_p99_ms in both. The first pass is the longer one: its p95 needs some 150 calls per list, with 50 it is the third slowest call.",
+    "duration_s": 60,
+    "import_duration_s": 20,
+    "import_rows": 300000,
+    "lists": [
+      "gallery-1",
+      "gallery-5",
+      "parts-list",
+      "parts-search",
+      "minifigs"
+    ],
+    "lists_p95_ms": 150,
+    "max_error_rate": 0,
+    "event_loop_p99_ms": 50,
+    "think_ms": 2000
   }
 }

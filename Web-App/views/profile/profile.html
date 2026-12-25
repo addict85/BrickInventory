@@ -1,7 +1,6 @@
     <!-- ══ PROFILE (menu) ══ -->
     <div class="tab" id="tab-profile">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="more.profile">Konto &amp; Einstellungen</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.profile">Hell/Dunkel, Farbschema, Profil und Anmeldung deines Kontos.</p></div></div>
+      <div class="ph" data-page-head data-title="more.profile" data-sub="page.sub.profile" data-icon="profile"></div>
 
       <!-- ── ACCOUNT (profile) ───────────────────────────────────────────────── -->
       <div class="account-nav" role="navigation" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
@@ -72,7 +71,7 @@
               <div class="text-small space-top-3" id="prof-email-hint"></div>
             </div>
           </div>
-          <div class="account-footer"><button type="submit" class="btn bp btn-save" id="btn-sav-prof" data-writing data-i18n="settings.save" data-ico="save">Speichern</button></div>
+          <div class="account-footer"><button type="submit" class="btn btn-primary btn-save" id="btn-sav-prof" data-writing data-i18n="settings.save" data-ico="save">Speichern</button></div>
         </form>
       </section>
 
@@ -80,14 +79,14 @@
         <h2 class="stit" id="account-t-password" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="settings.password.change">Passwort ändern</span></h2>
         <form class="only-content sform" data-submit="btn-sav-pw" novalidate>
           <div class="profile-grid">
-            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-n" aria-pressed="false" aria-controls="pw-n" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="pw-n" aria-pressed="false" aria-controls="pw-n" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
               <div class="text-small" id="pw-n-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="pw-r" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-r" aria-pressed="false" aria-controls="pw-r" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="pw-r" autocomplete="new-password" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="pw-r" aria-pressed="false" aria-controls="pw-r" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
           </div>
           <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
           <p class="hint-warning" id="pw-signout-hint" data-i18n="settings.password.signs_out">Alle Geräte dieses Kontos werden abgemeldet – ausser diesem Browser.</p>
-          <div class="account-footer"><button type="submit" class="btn bp" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
+          <div class="account-footer"><button type="submit" class="btn btn-primary" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
         </form>
       </section>
 
@@ -112,8 +111,8 @@
         <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
         <div id="tokens-tbl"></div>
         <div class="row gap-10 flex-wrap items-center space-top-075">
-          <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
-          <button class="btn bd" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
+          <button class="btn btn-secondary" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
+          <button class="btn btn-danger" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
         </div>
       </div>
 
@@ -121,8 +120,8 @@
       <div class="sgroup-label text-danger" id="account-t-danger" data-account-section="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
       <div class="ssec danger-zone" data-account-section="account-t-danger">
         <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Mehr → Papierkorb) und wird danach endgültig entfernt.</p>
-        <button class="btn bd" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
+        <button class="btn btn-danger" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
         <p class="text-medium space-top-125 space-bottom-075" data-i18n="settings.delete_account.hint">Das Konto selbst löschen: endgültig, ohne Papierkorb.</p>
-        <button class="btn bd" id="btn-account-delete" data-writing data-i18n="settings.delete_account.btn" data-ico="delete">Konto endgültig löschen</button>
+        <button class="btn btn-danger" id="btn-account-delete" data-writing data-i18n="settings.delete_account.btn" data-ico="delete">Konto endgültig löschen</button>
       </div>
     </div>

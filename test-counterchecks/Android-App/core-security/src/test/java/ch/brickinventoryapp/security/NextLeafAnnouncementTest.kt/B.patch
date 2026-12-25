@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/NextLeafAnnouncementTest.kt
+Breaks: adoptAnnouncement() takes values that are no SPKI fingerprint
+Red: a malformed announcement is ignored as a whole
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/NextLeafAnnouncement.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/NextLeafAnnouncement.kt
+index a4fdaefa..b6e87905 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/NextLeafAnnouncement.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/NextLeafAnnouncement.kt
+@@ -26,7 +26,7 @@ internal fun adoptAnnouncement(pins: PinStore, key: String, connectionLeaf: Stri
+     if (header == null || connectionLeaf == null) return false
+     if (pins.pin(sheetPinKey(key)) != connectionLeaf) return false
+     val values = header.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+-    if (values.isEmpty() || values.size > MAX_ANNOUNCED || !values.all(::isSpki)) return false
++    if (values.isEmpty() || values.size > MAX_ANNOUNCED) return false
+     val joined = values.joinToString(",")
+     if (pins.pin(announcedLeafKey(key)) != joined) pins.rememberPin(announcedLeafKey(key), joined)
+     return true

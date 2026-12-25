@@ -2,6 +2,7 @@ package ch.brickinventoryapp.account
 
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOn
@@ -9,10 +10,10 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,15 +22,18 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
+import ch.brickinventoryapp.account.ui.screens.PASSKEY_ADD
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SessionFake
+import ch.brickinventoryapp.ui.components.LocalPasskeysOnDevice
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtTag
 import org.json.JSONObject
@@ -51,7 +55,7 @@ import org.robolectric.annotation.Config
  *   removePasskeyConfirm() with `asked = false` → red "a passkey is removed only after the question and the
  *     proof" (DELETE before the step-up dialog, without a password)
  *   the passkeys hint shown only when `available == false` → red "the card says where new passkeys are set up"
- *   DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
+ *   A  DeleteAllDataCard's button calling onDelete directly → red "emptying the collection asks once …"
  *   DeleteAllDataRoute without its StepUpRoute → red "once the server demands it, emptying the collection takes …"
  *   PasskeyRow / DeviceRow gluing „noch nie“ / „nie“ into the dated template again → red "rows say never used …"
  *   PasswordCard sending `false` instead of the ticked box → red "with passkeys the password change removes them …";
@@ -60,6 +64,8 @@ import org.robolectric.annotation.Config
  *     with its own button …"; the prompt's onConfirm left out → red there too (no DELETE)
  *   DevicesViewModel.loadDevices() not reading binding.state() → red "a binding that ran out says so …" (no notice);
  *     relogin() not calling logout() → red there on the count
+ *   (planned, verify in test phase) PasskeysCard ignoring LocalPasskeysOnDevice → red "without a passkey
+ *     provider on the device the card says why and offers no adding" (the add button is there)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -76,7 +82,7 @@ class AccountAccessCardsTest {
 
     private val onePasskey = """{"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":null}"""
 
-    private fun show(passkeys: String = onePasskey, binding: BindingState = BindingState.NONE) {
+    private fun show(passkeys: String = onePasskey, binding: BindingState = BindingState.NONE, passkeysOnDevice: Boolean = true) {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","email_verified":true}}"""
         world.paths.responses["/api/v2/auth/second-factor"] = """{"success":true,"active":false,"codes_left":0}"""
@@ -107,17 +113,19 @@ class AccountAccessCardsTest {
         )
         compose.setContent {
             BrickInventoryManagerTheme {
-                AccountRoute(
-                    snackbarHostState = remember {
-                        SnackbarHostState()
-                    },
-                    profile = account.profile,
-                    devices = account.devices,
-                    secondFactor = account.secondFactor,
-                    passkeys = account.passkeys,
-                    dataDeletion = { DeleteAllDataRoute(trash) },
-                    onBack = {}
-                )
+                CompositionLocalProvider(LocalPasskeysOnDevice provides passkeysOnDevice) {
+                    AccountRoute(
+                        snackbarHostState = remember {
+                            SnackbarHostState()
+                        },
+                        profile = account.profile,
+                        devices = account.devices,
+                        secondFactor = account.secondFactor,
+                        passkeys = account.passkeys,
+                        dataDeletion = { DeleteAllDataRoute(trash) },
+                        onBack = {}
+                    )
+                }
             }
         }
         world.settle("account page", { account.passkeys.passkeysState.value.available != null }, { account.passkeys.passkeysState.value })
@@ -184,6 +192,15 @@ class AccountAccessCardsTest {
     fun `the card says where new passkeys are set up`() {
         show()
         compose.onNodeWithText(ctx.getString(R.string.passkeys_add_in_web)).performScrollTo()
+    }
+
+    @Test
+    fun `without a passkey provider on the device the card says why and offers no adding`() {
+        show(passkeysOnDevice = false)
+        compose.onNodeWithText(ctx.getString(R.string.passkeys_device_needs_android14)).performScrollTo()
+        compose.onAllNodes(hasTestTag(PASSKEY_ADD)).assertCountEquals(0)
+        // Removing stays: a passkey made elsewhere can still be dropped from here.
+        compose.onNodeWithContentDescription(ctx.getString(R.string.passkeys_remove_for, "Pixel 8")).performScrollTo()
     }
 
     @Test

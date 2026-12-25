@@ -1,0 +1,10 @@
+Suchen… · Suchen…
+Button | Sortieren: Neueste zuerst
+Button | Barcode scannen
+Checkbox | selected | Alle
+Checkbox | Neuware
+Checkbox | Gebraucht
+Button | action: Details öffnen | Lion Knights' Castle · 10305-1 · 2022 · Neuware · fällt unter CHF 349.00 · CHF 399.90
+Button | action: Details öffnen | Lamborghini Sián FKP 37 · 42115-1 · 2020 · Gebraucht · Kein Marktpreis
+Button | action: Details öffnen | Titanic · 10294-1 · 2021 · Neuware · Schon vorhanden · CHF 449.95
+Button | Set merken

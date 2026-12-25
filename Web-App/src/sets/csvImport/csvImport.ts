@@ -92,6 +92,13 @@ async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]
 
 type PreviewError = { row: number | null; set_number: string; code: ErrorCode; error: string };
 
+function rowError(r: ImportRow, sn: string, language: Language): PreviewError | null {
+  const code: ErrorCode | null = r.error ? r.error.code : possibleSetNumber(sn) ? null : 'set_number_invalid';
+  if (!code) return null;
+  const vars = r.error?.value !== undefined ? { value: r.error.value } : undefined;
+  return { row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, vars) };
+}
+
 /** What the import would do, row by row, without writing: a new set, another copy of a set already
  * there (or earlier in the file), or an error with its line. */
 function previewOf(rows: ImportRow[], present: Set<string>, language: Language) {
@@ -101,11 +108,9 @@ function previewOf(rows: ImportRow[], present: Set<string>, language: Language) 
     increased = 0;
   for (const r of rows) {
     const sn = r.error ? '' : normalizeSetNumber(r.sn);
-    const code: ErrorCode | null = r.error ? r.error.code : possibleSetNumber(sn) ? null : 'set_number_invalid';
-    if (code) {
-      const vars = r.error?.value !== undefined ? { value: r.error.value } : undefined;
-      errors.push({ row: r.row ?? null, set_number: r.sn, code, error: errorText(code, language, vars) });
-    } else if (seen.has(sn)) increased++;
+    const error = rowError(r, sn, language);
+    if (error) errors.push(error);
+    else if (seen.has(sn)) increased++;
     else {
       fresh++;
       seen.add(sn);

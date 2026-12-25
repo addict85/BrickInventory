@@ -15,6 +15,8 @@
  *   N  --chart-value back to var(--chart-new) → red: “value line in the color of the amounts” (hochglanz blue)
  *   Q  (08.12.) the second button of the empty collection removed (set-cards.js) → red: “empty collection
  *      on the phone” (no import button of its own)
+ *   R  (planned, verify in test phase) the phone rule hiding the collection's h1 restored (opacity 0) → red:
+ *      “empty collection on the phone” (title invisible)
  *
  * The date field formats by the browser's language, not by `lang`; what is checked is only that the page
  * sets its language correctly.
@@ -47,7 +49,7 @@ async function brick320(_t, a) {
       const r = s => document.querySelector(s).getBoundingClientRect();
       return { lines: Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)),
         rows: new Set([...document.querySelectorAll('#tab-gallery .collection-choice button')].map(k => Math.round(k.getBoundingClientRect().top))).size,
-        closed: r('#rb-hint .hint-close').top, button: r('#rb-hint .btn.bp').top, band: r('#rb-hint').height,
+        closed: r('#rb-hint .hint-close').top, button: r('#rb-hint .btn.btn-primary').top, band: r('#rb-hint').height,
         breit: document.documentElement.scrollWidth }; })()`);
     assert.equal(m.lines, 1, `aktiver Reiter bricht um: ${JSON.stringify(m)}`);
     assert.equal(m.rows, 1, `Sammlungswahl zweireihig: ${JSON.stringify(m)}`);
@@ -230,8 +232,8 @@ async function emptyCollection(_t, a, kid) {
       const w = document.querySelector('#tab-gallery .collection-choice').getBoundingClientRect();
       const imp = document.querySelector('#gallery .empty [data-click="importInto"]');
       return { text: ${text('#gallery .empty p')}, button: imp?.checkVisibility() ? imp.textContent.trim() : '', right: innerWidth - s.right, upper: s.top - w.top,
-        title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
-    assert.equal(m.title, '0', 'Test data: title invisible on the phone');
+        title: document.querySelector('#tab-gallery .ph h1').checkVisibility({ opacityProperty: true }) }; })()`);
+    assert.equal(m.title, true, 'the page title is visible on the phone');
     assert.match(m.text, /CSV-Datei/);
     assert.equal(m.button, 'Importieren', 'no import button of its own in the empty state');
     await b.evaluate(`document.querySelector('#gallery .empty [data-click="importInto"]').click(); true`);

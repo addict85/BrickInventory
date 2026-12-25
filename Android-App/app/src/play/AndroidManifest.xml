@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Distribution play only (app/build.gradle.kts): what ML Kit and Google Play services bring along. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <!--
+          ML Kit is unbundled: the models live in Play services, so the app ships no
+          libbarhopper_v3.so, the one native library not 16-KB aligned (INVARIANTS.md), and no
+          text model of its own. This entry downloads both modules at install time; otherwise the
+          first scan or text recognition needs a network.
+        -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode,ocr" />
+
+        <!--
+          ML Kit reports usage data through datatransport ("cct" backend); without the backend it
+          drops them and scanning keeps working. Lint cannot see the class (MissingClass);
+          tools/manifest-check.py checks the finished APK for a leftover backend.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
+
+        <!--
+          Exported library components the app does not need, and each is attack surface
+          (tools/manifest-check.py): Google Sign-in's revocation service (passkeys only).
+        -->
+        <service
+            android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
+    </application>
+</manifest>

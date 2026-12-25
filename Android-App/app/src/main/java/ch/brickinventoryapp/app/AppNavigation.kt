@@ -1,11 +1,6 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -18,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
+import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.account.ui.accountGraph
 import ch.brickinventoryapp.app.link.navigateTo
 import ch.brickinventoryapp.app.nav.ActivityState
@@ -40,9 +36,11 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.shareGraph
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
+import ch.brickinventoryapp.ui.components.LocalErrorWayOut
 import ch.brickinventoryapp.ui.components.LocalMessages
 import ch.brickinventoryapp.ui.components.Tab
 import ch.brickinventoryapp.ui.components.TransitionFrame
+import ch.brickinventoryapp.uistate.ErrorAction
 import coil3.ImageLoader
 
 /**
@@ -106,18 +104,26 @@ fun BrickInventoryRoute(
     // Before the store is read every user looks signed out: a graph started on setup would be
     // rebuilt a moment later, showing setup and dropping a back stack restored after process death.
     if (!loginKnown) return
+    // A refused session leads to a new sign-in, a wrong address to the settings with „Server wechseln“.
+    val wayOut: (ErrorAction) -> Unit = remember(navController, vm) {
+        fun(action: ErrorAction) {
+            when (action) {
+                ErrorAction.RETRY -> Unit
+                ErrorAction.LOGIN -> vm.logout()
+                ErrorAction.SETTINGS -> navController.navigate(AccountTarget.Settings) { launchSingleTop = true }
+            }
+        }
+    }
     // Every destination shows its messages on this one host, also a detail page outside the tab scaffold.
-    CompositionLocalProvider(LocalMessages provides snackbarHostState) {
+    CompositionLocalProvider(LocalMessages provides snackbarHostState, LocalErrorWayOut provides wayOut) {
         TransitionFrame {
-            // Subtle transitions: fade in briefly and move up a bit, back in the
-            // opposite direction. The default (700 ms pure crossfade) felt sluggish.
             NavHost(
                 navController,
                 startDestination = root,
-                enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
-                exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
-                popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
-                popExitTransition = { fadeOut(tween(TRANSITION_MS / 2)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 16 } },
+                enterTransition = AppTransitions.enter,
+                exitTransition = AppTransitions.exit,
+                popEnterTransition = AppTransitions.popEnter,
+                popExitTransition = AppTransitions.popExit,
             ) {
                 // No state passed in: the NavHost builder runs only once, a passed-in
                 // value would stay the snapshot of the first frame. The destinations read themselves.
@@ -206,6 +212,3 @@ internal fun Message.asSet(ctx: Context, appLanguage: LocalizedLanguage): String
         )
     }
 }
-
-/** Duration of a page change; short enough not to hold things up. */
-private const val TRANSITION_MS = 220

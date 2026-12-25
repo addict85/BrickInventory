@@ -1,180 +1,184 @@
-# Architektur der Web-App
+# Architecture of the web app
 
-Wo was hingehört. Die Regeln selbst prüfen Werkzeuge, nicht diese Seite: Schichten und Importe
-dependency-cruiser (`npm run deps`, Rangfolge in `scripts/checks/layers.js`), Verbote im Code Biome
-(`biome/*.grit`), Typen `tsc` (streng). Alle eigenen Regeln mit Werkzeug und Gegenprobe:
-[`checks.md`](checks.md). Wer zum ersten Mal etwas ändert: [`first-change.md`](first-change.md).
-Die Oberfläche: [`frontend.md`](frontend.md). Entscheide mit Begründung: [`adr/`](adr/).
+*[Deutsch](architecture.de.md) · English*
 
-## Prozesse
+Where things belong. The rules themselves are checked by tools, not by this page: layers and imports by
+dependency-cruiser (`npm run deps`, ranking in `scripts/checks/layers.js`), bans in the code by Biome
+(`biome/*.grit`), types by `tsc` (strict). All own rules with tool and counter-check:
+[`checks.md`](checks.md). Whoever changes something for the first time: [`first-change.md`](first-change.md).
+The interface: [`frontend.md`](frontend.md). Decisions with reasoning: [`adr/`](adr/).
 
-Ein Image, drei Rollen (`ROLE`): `web` (HTTP: Oberfläche, `/api/v2`, Bild-Proxy, `/metrics`), `jobs`
-(Tabelle `jobs`, Zeitpläne) und `both` (nur Entwicklung; im Betrieb nur mit
-`ROLE_COMBINED_CONFIRMED=1`). Prozesse sprechen über PostgreSQL (Tabellen, `LISTEN/NOTIFY` in
-`db/pgNotify.ts`) oder Advisory Locks, nie über Speicher; mehrere Web-Prozesse auf einer Datenbank sind
-vorgesehen (was sie teilen und was je Prozess bleibt: [UPGRADE.md](ops/UPGRADE.md#mehrere-web-prozesse)).
-Bewusst prozessweiter Zustand nennt seinen Grund in `REASONS` (`src/infra/processWide.ts`).
+## Processes
 
-## Schichten
+One image, three roles (`ROLE`): `web` (HTTP: interface, `/api/v2`, image proxy, `/metrics`), `jobs`
+(table `jobs`, schedules) and `both` (development only; in production only with
+`ROLE_COMBINED_CONFIRMED=1`). Processes talk via PostgreSQL (tables, `LISTEN/NOTIFY` in
+`db/pgNotify.ts`) or advisory locks, never via memory; several web processes on one database are
+intended (what they share and what stays per process: [UPGRADE.md](ops/UPGRADE.md#mehrere-web-prozesse)).
+State that is deliberately process-wide names its reason in `REASONS` (`src/infra/processWide.ts`).
 
-```
-server.ts       startet nur: Konfiguration, Datenbank, Jobs, Metriken, Herunterfahren
-startup/        baut ein: app.ts (buildApp, ROUTERS), wiring.ts (buildServices)
-routes/         HTTP: Eingabe über den Vertrag, Dienst rufen, antworten
-jobs/           Auftrags-Worker, keine Fachlogik
-src/<bereich>/  Dienste (Fachlogik), repository/ (SQL), http/ (HTTP-Seite des Bereichs)
-db/, clients/   Datenbank und Aussenwelt
-src/http/       HTTP-Hülle: Fehlerantwort, Upload, Drossel, Vertragsrouter
-src/contract/   API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt
-src/infra/      Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf, Uhr
-src/i18n/       unterste Stufe: Fehler-, Mail- und PDF-Texte, nur Daten
-```
-
-- Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS`), andere nur über ihre `index.ts`.
-  `src/infra` kennt keinen Bereich.
-- Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen nichts
-  (`biome/thin-routes.grit`) und fassen keine Dateien an. Entscheidungen trifft der Dienst.
-- Zeit kommt über `k.clock` (`biome/clock.grit`), Konfiguration über `k.config`; `config()` liest
-  nur der Start (`biome/config-at-start.grit`). Abrufe nach draussen nur über `src/infra/fetch.ts`.
-
-## Vorlage eines Bereichs
+## Layers
 
 ```
-index.ts        öffentliche Seite: andere importieren nur sie (dazu http/index.ts)
-area.ts         Fabrik createX (buildArea): bindet die Dienste an den Kontext
-context.ts      Abhängigkeiten und gebundene Repositories (k)
-<name>.ts       Dienste; ein Dienst nimmt den Kontext k als ersten Parameter
-repository/     SQL über die eigenen Tabellen, eine Datei je Tabellengruppe
-readPort.ts     SQL-Bausteine über eigene Tabellen für höhere Bereiche (optional)
-readContract.ts / readModel.ts   was dieser Bereich von höheren liest (optional)
-http/           Express-Seite des Bereichs (optional)
-jobs.ts         die Auftragsarten des Bereichs (optional)
+server.ts       only starts: configuration, database, jobs, metrics, shutdown
+startup/        wires up: app.ts (buildApp, ROUTERS), wiring.ts (buildServices)
+routes/         HTTP: input via the contract, call a service, respond
+jobs/           job workers, no domain logic
+src/<area>/     services (domain logic), repository/ (SQL), http/ (HTTP side of the area)
+db/, clients/   database and the outside world
+src/http/       HTTP shell: error response, upload, throttle, contract router
+src/contract/   API contract (zod) and the value formats it shares with the areas
+src/infra/      technology without domain knowledge: errors, configuration, log, fetch, clock
+src/i18n/       lowest level: error, mail and PDF texts, data only
 ```
 
-`startup/wiring.ts` baut alle Bereiche in `buildServices`; Server und Tests rufen dieselbe
-Funktion. Ein grosser Bereich bildet Teilbereiche mit eigener `index.ts`, die Kontext und
-Repositories teilen; Vorbild ist `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
-`session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` über dem Kern im
-Wurzelordner). Eine Fassade bleibt schmal: `scripts/checks/check-facade-width.js` lässt ohne Ausnahme
-höchstens 30 Dienste je `area.ts` zu. Ein breiterer Bereich teilt eine Aufgabe in `<bereich>/<teil>/`
-ab (`SUB_AREAS` in `layers.js`): eigene `area.ts` mit dem `access` und den Abhängigkeiten der Wurzel,
-eigener Schlüssel in `Services`. Regeln: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
-`area-root-below-sub-areas`, `sub-area-not-to-assembly`. Heute: `jobQueue` (`jobTracking`, `jobState`,
+- An area imports only areas of lower levels (`LEVELS`), others only via their `index.ts`.
+  `src/infra` knows no area.
+- Routes are factories (`buildXRouter(d)`), call services only via `d`, catch nothing
+  (`biome/thin-routes.grit`) and touch no files. The service makes the decisions.
+- Time comes via `k.clock` (`biome/clock.grit`), configuration via `k.config`; only the start reads
+  `config()` (`biome/config-at-start.grit`). Outbound requests only via `src/infra/fetch.ts`.
+
+<a id="vorlage-eines-bereichs"></a>
+
+## Template of an area
+
+```
+index.ts        public side: others import only this (plus http/index.ts)
+area.ts         factory createX (buildArea): binds the services to the context
+context.ts      dependencies and bound repositories (k)
+<name>.ts       services; a service takes the context k as its first parameter
+repository/     SQL over the own tables, one file per table group
+readPort.ts     SQL building blocks over own tables for higher areas (optional)
+readContract.ts / readModel.ts   what this area reads from higher ones (optional)
+http/           Express side of the area (optional)
+jobs.ts         the job kinds of the area (optional)
+```
+
+`startup/wiring.ts` builds all areas in `buildServices`; server and tests call the same
+function. A large area forms sub-areas with their own `index.ts` that share context and
+repositories; the model is `src/account/` (`ACCOUNT_LAYERS` in `layers.js`: `credentials`,
+`session`, `deviceAuth`, `accesses`, `accounts`, `login`, `registration`, `admin` above the core in the
+root folder). A facade stays narrow: `scripts/checks/check-facade-width.js` allows, without exception,
+at most 30 services per `area.ts`. A wider area splits off a task into `<area>/<part>/`
+(`SUB_AREAS` in `layers.js`): its own `area.ts` with the `access` and the dependencies of the root,
+its own key in `Services`. Rules: `sub-area-only-via-index`, `sub-area-to-sibling-via-index`,
+`area-root-below-sub-areas`, `sub-area-not-to-assembly`. Today: `jobQueue` (`jobTracking`, `jobState`,
 `jobAdmin`), `catalog` (`bricklink`, `catalogPieces`), `sets` (`setCsvImport`, `setPrices`),
 `inventory` (`storageLocations`, `inventoryTrash`), `finances` (`priceAlerts`), `shares`
-(`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). Ein Teilordner ohne eigene
-Fassade (`sets/instructions`) liefert sein Modul über die `index.ts`, die Wurzel bindet es.
+(`guestViews`), `images` (`imageMisses`), `management` (`instanceSetup`). A sub-folder without its own
+facade (`sets/instructions`) delivers its module via the `index.ts`, and the root binds it.
 
-Eine Fassade mit nur einem oder zwei Aufrufern wird mit ihrer Wurzel zusammengelegt, solange die
-Wurzel unter 30 Diensten bleibt. Die übrigen kleinen Fassaden (`instanceSetup`, `setCsvImport`,
-`setPrices`, `imageMisses`, `jobAdmin`) bleiben eigen, weil ihre Wurzel sonst über die Grenze ginge;
-`idempotency` ist ein eigener Bereich mit eigenen Tabellen.
+A facade with only one or two callers is merged with its root as long as the
+root stays below 30 services. The remaining small facades (`instanceSetup`, `setCsvImport`,
+`setPrices`, `imageMisses`, `jobAdmin`) stay separate because their root would otherwise exceed the limit;
+`idempotency` is an area of its own with its own tables.
 
-Gebunden werden Dienste mit `bindAll(k, modul, [namen])` (`src/infra/area.ts`), ohne Namen alle
-Exporte eines reinen Dienstmoduls; `bound(k)(f)` nur für generische Funktionen, deren Typparameter
-ein abgebildeter Typ verlöre.
+Services are bound with `bindAll(k, module, [names])` (`src/infra/area.ts`), without names all
+exports of a pure service module; `bound(k)(f)` only for generic functions whose type parameters
+a mapped type would lose.
 
-## Datenzugriff
+## Data access
 
-- **SQL** steht nur in `src/<bereich>/repository*`, `readPort.ts` und `db/`
+- **SQL** lives only in `src/<area>/repository*`, `readPort.ts` and `db/`
   (`biome/sql-in-repositories.grit`).
-- **Mehrstufiges Schreiben** ist ein Dienst mit `k.transact(async t => …)`; der Rumpf schreibt nur
-  über `t` (`biome/transaction-body.grit`), verschachtelt wird ein Savepoint. Eine Abfrage am
-  ungebundenen Zugang mitten in einer Transaktion wirft `UnboundQuery`.
-- **Besitzer:** Jede Tabelle gehört einem Bereich (`scripts/checks/table-owners.js`); nur er schreibt
-  hinein, `check-table-owners.js` meldet fremde Schreib- und Lesezugriffe. Wer fremde Daten liest:
+- **Multi-step writing** is a service with `k.transact(async t => …)`; the body writes only
+  via `t` (`biome/transaction-body.grit`), nesting creates a savepoint. A query on the
+  unbound handle in the middle of a transaction throws `UnboundQuery`.
+- **Owner:** every table belongs to one area (`scripts/checks/table-owners.js`); only that area writes
+  into it, and `check-table-owners.js` reports foreign write and read accesses. Whoever reads foreign data:
 
-| Leser | braucht | Weg |
+| Reader | needs | Way |
 |---|---|---|
-| über dem Besitzer | Zeilen oder eine Antwort | Dienst des Besitzers (`k.<bereich>.…`) |
-| über dem Besitzer | die Tabelle in der eigenen Abfrage | Lese-Port `src/<besitzer>/readPort.ts` |
-| unter dem Besitzer | die Tabelle in der eigenen Abfrage | `readContract.ts`, `wiring.ts` reicht die Ports hinein |
-| unter dem Besitzer | nur fertige Zeilen | Lesemodell `readModel.ts`, umgesetzt beim Besitzer |
+| above the owner | rows or an answer | service of the owner (`k.<area>.…`) |
+| above the owner | the table in its own query | read port `src/<owner>/readPort.ts` |
+| below the owner | the table in its own query | `readContract.ts`, `wiring.ts` passes the ports in |
+| below the owner | only finished rows | read model `readModel.ts`, implemented by the owner |
 
-  Der Dienst ist der Normalfall. Warum `src/inventory` die Bestandstabellen besitzt:
+  The service is the normal case. Why `src/inventory` owns the stock tables:
   [ADR 0002](adr/0002-inventory-owns-stock-tables.md).
-- **Schema:** Die Wahrheit sind die Migrationen (`db/migrations/`, Regeln und Nummern in
-  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). Die übrigen Quellen haben je eine Aufgabe; keine ersetzt
-  eine andere:
+- **Schema:** the truth is the migrations (`db/migrations/`, rules and numbers in
+  [`ops/MIGRATIONS.md`](ops/MIGRATIONS.md)). The other sources each have one task; none replaces
+  another:
 
-  | Datei | Rolle | entsteht |
+  | File | Role | Created by |
   |---|---|---|
-  | `db/base.sql` | wird in eine leere Datenbank geladen: Schema bis zum Stichtag, danach laufen nur jüngere Migrationen. Eingefroren bis zum jährlichen Abschneiden, zeigt also ältere Namen, die jüngere Migrationen umbenennen | `npm run schema:snapshot` (`pg_dump` 18) |
-  | `db/schema-snapshot.sql` | nur zum Lesen: das ganze Schema nach allen Migrationen, für Durchsicht und Diff | `npm run schema:snapshot` |
-  | `db/foldedMigrations.ts` | Prüfsummen der abgeschnittenen Migrationen: eine alte Datenbank mit veränderter Geschichte stoppt weiter | von Hand beim Abschneiden |
-  | `db/rows.ts` | Zeilentypen je Tabelle für TypeScript | `npm run schema:rows` |
+  | `db/base.sql` | is loaded into an empty database: schema up to the cut-off, afterwards only newer migrations run. Frozen until the yearly cut-off, so it shows older names that newer migrations rename | `npm run schema:snapshot` (`pg_dump` 18) |
+  | `db/schema-snapshot.sql` | for reading only: the whole schema after all migrations, for review and diff | `npm run schema:snapshot` |
+  | `db/foldedMigrations.ts` | checksums of the cut-off migrations: an old database with a changed history still stops | by hand at the cut-off |
+  | `db/rows.ts` | row types per table for TypeScript | `npm run schema:rows` |
 
-  `NUMERIC` kommt als `number`, Zählungen mit `::int`.
-- **Abgeleitete Stände:** Was über eine ganze Sammlung teuer ist, hält der Bereich als Tabelle samt
-  dem Stand, aus dem sie gebaut wurde: die Teilezusammenfassung (`parts_summary`, ein Job je Konto)
-  und die Setbewertung je Betrachter und Sicht (`set_valuation`, Migration 0212; die Galerie sortiert
-  und blättert darüber in SQL, `/pnl` und die Finanzübersicht lesen sie). Zähler, die Trigger bei
-  jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`, `valuation_price_state`),
-  sagen, ob der Stand noch gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preiszähler
-  hat 16 Zeilen, gewählt nach `pg_backend_pid() % 16` (Migration 0250), damit Preisschreiber nicht aufeinander warten;
-  gelesen wird die Summe. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
-  ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
-  eigenen Rechnung.
-- **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
-  nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
+  `NUMERIC` arrives as `number`, counts with `::int`.
+- **Derived states:** whatever is expensive over a whole collection is kept by the area as a table together with
+  the state it was built from: the parts summary (`parts_summary`, one job per account)
+  and the set valuation per viewer and view (`set_valuation`, migration 0212; the gallery sorts
+  and pages over it in SQL, `/pnl` and the finance overview read it). Counters that triggers increment at
+  every change (`parts_version_user`, `valuation_version_user`, `valuation_price_state`)
+  say whether the state is still valid; an outdated one is recalculated, never delivered. The price counter
+  has 16 rows, chosen by `pg_backend_pid() % 16` (migration 0250), so that price writers do not wait for each other;
+  the sum is read. Storing the valuation is secondary: in a reading transaction
+  a savepoint, otherwise a separate short transaction; if it fails, the request answers from its
+  own calculation.
+- **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
+  use `settings.globalSetting(key)` instead of their own defaults.
 
-## Fehler
+## Errors
 
-- Eine Absage ist ein `DomainError` mit `ErrorKind` (`failDomain()`, `notFound()`). Den Status wählt
-  nur `src/http/errorKind.ts`, die Antwort schreibt nur `errorResponse` (mit `request_id`).
-  Dienste geben keine Absage als Ergebnis zurück.
-- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder `Degradations` und nennen
-  sie in `degraded`.
-- `logAndContinue('kennwort')` nur für Nebenwirkungen ohne Folgen fürs Ergebnis; stumme Fänge
-  verbietet `biome/silent-catch.grit`. Signale sind Fehlerklassen, keine Zeichenketten.
-- Jede Protokollzeile ist JSON mit der Kennung der Anfrage (`X-Request-Id`); Metriken zählen je
-  Routenmuster des Vertrags.
+- A refusal is a `DomainError` with an `ErrorKind` (`failDomain()`, `notFound()`). Only
+  `src/http/errorKind.ts` chooses the status, only `errorResponse` writes the response (with `request_id`).
+  Services do not return a refusal as a result.
+- Read paths with parts that may fail use `attempts()` or `Degradations` and name
+  them in `degraded`.
+- `logAndContinue('label')` only for side effects without consequences for the result; silent catches
+  are forbidden by `biome/silent-catch.grit`. Signals are error classes, not strings.
+- Every log line is JSON with the identifier of the request (`X-Request-Id`); metrics count per
+  route pattern of the contract.
 
-## Zeilenschutz (RLS)
+## Row security (RLS)
 
-Der Zeilenschutz fängt einen vergessenen Filter auf `user_id`. „Wer fragt“ steht an einer Stelle,
-im Aufrufrahmen (`src/infra/accountContext.ts`, der einzige `AsyncLocalStorage`): Die Anfrage setzt
-ihn, ein Auftrag ebenso (`runAsJobAccount`), Arbeit über Konten betritt den Systemrahmen
-(`inSystemContext`). Daraus weist `db/transaction.ts` je Transaktion das Konto nach: eine Anfrage
-mit dem Klartext ihrer Sitzung oder ihres Tokens (`prove_account`), ein Auftrag mit
-`assert_account`, das nur die Jobs-Rolle darf. Eingeschleustes SQL wählt so kein anderes Konto.
+Row security catches a forgotten filter on `user_id`. “Who is asking” lives in one place,
+in the calling frame (`src/infra/accountContext.ts`, the only `AsyncLocalStorage`): the request sets
+it, a job too (`runAsJobAccount`), work across accounts enters the system frame
+(`inSystemContext`). From this, `db/transaction.ts` proves the account per transaction: a request
+with the plain text of its session or token (`prove_account`), a job with
+`assert_account`, which only the jobs role may use. Injected SQL thus chooses no other account.
 
-- In Tabellen mit Kontodaten sieht die Laufzeitrolle nur Zeilen des nachgewiesenen Kontos und
-  seiner direkten Unterkonten; Zugangsdaten nur das Konto selbst. Tabellen mit Policies erzwingen
-  den Schutz auch für ihre Eigentümerin (`FORCE`).
-- Der Gast einer Freigabe weist seine Gastsitzung nach (`prove_share`); nur `share_read` und die
-  maskierenden Views in `guest_read` öffnen dann Zeilen des Besitzers ([`sharing.md`](sharing.md)).
-- Ohne Zeilenschutz (`users`, `global_settings`, Kataloge, Zwischenspeicher) schützen der Filter im
-  Repository und die Rechte der Rolle (`postgres/app-role.sh`). Die Systemrollen prüfen die
-  Berechtigung selbst. Mehr: [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
+- In tables with account data the runtime role sees only rows of the verified account and
+  its direct sub-accounts; credentials only the account itself. Tables with policies enforce
+  the protection for their owner too (`FORCE`).
+- The guest of a share proves their guest session (`prove_share`); only `share_read` and the
+  masking views in `guest_read` then open the owner's rows ([`sharing.md`](sharing.md)).
+- Without row security (`users`, `global_settings`, catalogues, caches) the filter in the
+  repository and the role privileges (`postgres/app-role.sh`) protect. The system roles check the
+  authorisation themselves. More: [`docs/SECURITY-DESIGN.md`](../../docs/SECURITY-DESIGN.md).
 
-## API-Vertrag
+## API contract
 
-`src/contract/` beschreibt jede Route mit zod. `npm run contract` schreibt daraus
-`docs/openapi-v2.json`, `frontend-types/contract.d.ts`, die Kotlin-Typen und Retrofit-Schnittstellen
-der App und `shared/app-interface.json`; die CI ist rot, wenn danach etwas abweicht. Eine Route
-registriert sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`), der
-Vertrag prüft die Eingabe, der Dienst nimmt das typisierte Ergebnis. Neue Pfade englisch im Plural
-mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
+`src/contract/` describes every route with zod. `npm run contract` writes from it
+`docs/openapi-v2.json`, `frontend-types/contract.d.ts`, the Kotlin types and Retrofit interfaces
+of the app and `shared/app-interface.json`; the CI is red if anything deviates afterwards. A route
+registers via its key (`router.endpoint('GET /api/v2/sets/:setNumber', …)`), the
+contract checks the input, and the service takes the typed result. New paths in English, plural,
+with hyphens, fields `snake_case`; exceptions for published clients:
 [ADR 0006](adr/0006-wire-names-outside-the-rule.md).
 
-## Entscheide (ADR)
+## Decisions (ADR)
 
-| ADR | Thema |
+| ADR | Topic |
 |---|---|
-| [0001](adr/0001-frontend-stays-javascript.md) | Die Oberfläche bleibt JavaScript mit JSDoc-Typen |
-| [0002](adr/0002-inventory-owns-stock-tables.md) | `src/inventory` besitzt die Bestandstabellen |
-| [0003](adr/0003-two-pdf-libraries.md) | Zwei PDF-Bibliotheken |
-| [0004](adr/0004-german-names-that-stay.md) | Deutsche Namen, die bleiben (gespeicherte Werte) |
-| [0005](adr/0005-trash-kinds-english.md) | Papierkorb-Arten `teil`/`figur` werden englisch |
-| [0006](adr/0006-wire-names-outside-the-rule.md) | Leitungsfelder ausserhalb der Namensregel |
-| [0007](adr/0007-row-security-with-account-proof.md) | Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage |
-| [0008](adr/0008-own-job-queue.md) | Eigene Auftragswarteschlange in PostgreSQL |
-| [0009](adr/0009-frontend-without-framework.md) | Oberfläche ohne Framework |
-| [0010](adr/0010-web-processes.md) | Ein Image, getrennte Rollen, mehrere Web-Prozesse möglich |
-| [0011](adr/0011-request-signing.md) | Gerätegebundene Tokens mit signierten Anfragen |
-| [0012](adr/0012-contract-first-api.md) | Vertrag zuerst: Zod, OpenAPI, Kotlin |
-| [0013](adr/0013-conditional-sync-and-outbox.md) | Bedingte Listen und gebündelte Outbox |
+| [0001](adr/0001-frontend-stays-javascript.md) | The interface stays JavaScript with JSDoc types |
+| [0002](adr/0002-inventory-owns-stock-tables.md) | `src/inventory` owns the stock tables |
+| [0003](adr/0003-two-pdf-libraries.md) | Two PDF libraries |
+| [0004](adr/0004-german-names-that-stay.md) | German names that stay (stored values) |
+| [0005](adr/0005-trash-kinds-english.md) | Trash kinds `teil`/`figur` become English |
+| [0006](adr/0006-wire-names-outside-the-rule.md) | Wire fields outside the naming rule |
+| [0007](adr/0007-row-security-with-account-proof.md) | Row security with account proof, one connection per request |
+| [0008](adr/0008-own-job-queue.md) | Own job queue in PostgreSQL |
+| [0009](adr/0009-frontend-without-framework.md) | Interface without a framework |
+| [0010](adr/0010-web-processes.md) | One image, separate roles, several web processes possible |
+| [0011](adr/0011-request-signing.md) | Device-bound tokens with signed requests |
+| [0012](adr/0012-contract-first-api.md) | Contract first: Zod, OpenAPI, Kotlin |
+| [0013](adr/0013-conditional-sync-and-outbox.md) | Conditional lists and batched outbox |
 
-Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
-eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).
+A new decision gets the next number, states status, decision and reasons and is entered
+here. The history of a place in the code belongs in the commit message (CLAUDE.md).

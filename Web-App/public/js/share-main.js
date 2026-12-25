@@ -1,10 +1,11 @@
 // The guest page of a share (docs/sharing.md) in a small bundle; the token arrives in the fragment and
 // leaves the address bar at once.
 
-import { LANG, applyLang, tRaw } from '../i18n.js';
+import { LANG, applyLang, loadAreaTexts, registerAreaTexts, restOfLanguage, tText } from '../i18n.js';
 import { apiRaw } from './generic/api-raw.js';
 import { tabStored } from './core/storage.js';
 import { subscribe } from './core/events.js';
+import { queryAll } from './generic/dom.js';
 
 /** The release build of the Android app; a debug build is not offered the hand-over. */
 const APP_PACKAGE = 'ch.brickinventoryapp';
@@ -12,14 +13,14 @@ const TOKEN_KEY = 'bim_share_token';
 
 /** By id, without dom.js: whatever this page shares with the guest view lands in the code page's start.
  * @param {string} id */
-const G = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
+const byId = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 
 /**
  * Locked while it runs; a second click would mail a second code.
  * @template T @param {string} id @param {() => Promise<T>} work @returns {Promise<T>}
  */
 async function busy(id, work) {
-  const b = G(id);
+  const b = byId(id);
   b.disabled = true;
   b.setAttribute('aria-busy', 'true');
   try {
@@ -56,7 +57,7 @@ async function call(method, path, body) {
     const data = await r.json().catch(() => ({}));
     return { status: r.status, ...data };
   } catch (_) {
-    return { status: 0, success: false, error: tRaw('api.unreachable') };
+    return { status: 0, success: false, error: tText('api.unreachable') };
   }
 }
 
@@ -65,7 +66,7 @@ async function call(method, path, body) {
 /** One page at a time: the ones in views/share.html marked data-page.
  * @param {Page} which @param {boolean} [moved] the guest's step led here: the focus follows */
 function show(which, moved) {
-  const pages = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-page]'));
+  const pages = queryAll('[data-page]');
   for (const el of pages) el.hidden = el.id !== `share-${which}`;
   // The bar and the open dialogs belong to the viewer alone.
   document.documentElement.toggleAttribute('data-viewing', which === 'viewer');
@@ -91,13 +92,13 @@ function focusPage(page) {
 function ended(r, moved) {
   const key =
     r.code === 'share_revoked' ? 'share.revoked' : r.code === 'share_expired' ? 'share.expired' : 'share.no_link';
-  G('share-ended-text').textContent = tRaw(key);
+  byId('share-ended-text').textContent = tText(key);
   show('ended', moved);
 }
 
 /** @param {string} id @param {string} text */
 function message(id, text) {
-  const el = G(id);
+  const el = byId(id);
   el.textContent = text;
   el.hidden = !text;
 }
@@ -124,7 +125,7 @@ const android = () => /Android/i.test(navigator.userAgent) && !state.web;
 /** The button „In der App öffnen“ wherever a token is known; the handoff is made on the tap, not before.
  * @param {string} box */
 function offerApp(box) {
-  G(box).hidden = !(android() && state.token);
+  byId(box).hidden = !(android() && state.token);
 }
 
 /** @param {MouseEvent} e */
@@ -149,31 +150,31 @@ async function sendCode() {
   message('share-error', '');
   const r = await call('POST', '/share/open', { token: state.token, client: 'web' });
   if (r.status === 410) return ended(r, true);
-  if (!r.success) return message('share-error', r.error || tRaw('share.failed'));
-  message('share-hint', tRaw('share.code_sent'));
-  G('share-request').hidden = true;
-  G('share-code-form').hidden = false;
-  G('share-code').focus();
+  if (!r.success) return message('share-error', r.error || tText('share.failed'));
+  message('share-hint', tText('share.code_sent'));
+  byId('share-request').hidden = true;
+  byId('share-code-form').hidden = false;
+  byId('share-code').focus();
 }
 
 /** A wrong or missing code stands at its field, as fieldError() does in the app; typing clears it.
  * @param {string} text */
 function codeError(text) {
   message('share-error', text);
-  G('share-code').setAttribute('aria-invalid', 'true');
+  byId('share-code').setAttribute('aria-invalid', 'true');
 }
 
 /** @param {Event} e */
 async function confirmCode(e) {
   e.preventDefault();
   message('share-error', '');
-  const code = G('share-code').value.trim();
-  if (!code) return codeError(tRaw('share.code_missing'));
+  const code = byId('share-code').value.trim();
+  if (!code) return codeError(tText('share.code_missing'));
   const r = await busy('share-confirm', () =>
     call('POST', '/share/confirm', { token: state.token, code, client: 'web' }),
   );
   if (r.status === 410) return ended(r, true);
-  if (!r.success) return codeError(r.error || tRaw('share.failed'));
+  if (!r.success) return codeError(r.error || tText('share.failed'));
   tabStored.remove(TOKEN_KEY);
   // The session now holds; its information names the owner's currency as well.
   const info = await call('GET', '/share/info');
@@ -181,16 +182,22 @@ async function confirmCode(e) {
   focusPage('viewer');
 }
 
+// The owner's views need the texts the delivered dictionary leaves out (i18n.js restOfLanguage), in
+// every language switched to later as well.
+registerAreaTexts((area, lang) =>
+  area === 'app' ? restOfLanguage(lang) : Promise.reject(new Error(`area ${area} is not on the share page`)),
+);
+
 /** The owner's views as a chunk: the code page needs none of them. */
 function guestView() {
-  state.guest ??= import('./guest-app.js');
+  state.guest ??= loadAreaTexts('app').then(() => import('./guest-app.js'));
   return state.guest;
 }
 
-/** @param {any} share */
+/** @param {Parameters<Awaited<ReturnType<typeof guestView>>['startGuestApp']>[0]} share */
 async function viewer(share) {
   show('viewer');
-  G('share-logout').hidden = false;
+  byId('share-logout').hidden = false;
   offerApp('share-viewer-app');
   (await guestView()).startGuestApp(share);
 }
@@ -198,21 +205,21 @@ async function viewer(share) {
 async function logout() {
   await call('POST', '/share/logout', {});
   tabStored.remove(TOKEN_KEY);
-  G('share-logout').hidden = true;
-  G('share-ended-text').textContent = tRaw('share.logged_out');
+  byId('share-logout').hidden = true;
+  byId('share-ended-text').textContent = tText('share.logged_out');
   show('ended', true);
 }
 
 function bind() {
-  G('share-request').addEventListener('click', requestCode);
-  G('share-again').addEventListener('click', requestCode);
-  G('share-code-form').addEventListener('submit', confirmCode);
-  G('share-code').addEventListener('input', () => G('share-code').removeAttribute('aria-invalid'));
-  G('share-retry').addEventListener('click', () => openShare(true));
-  G('share-logout').addEventListener('click', logout);
-  G('share-app-link').addEventListener('click', handToApp);
-  G('share-viewer-app').addEventListener('click', handToApp);
-  const lang = G('share-lang');
+  byId('share-request').addEventListener('click', requestCode);
+  byId('share-again').addEventListener('click', requestCode);
+  byId('share-code-form').addEventListener('submit', confirmCode);
+  byId('share-code').addEventListener('input', () => byId('share-code').removeAttribute('aria-invalid'));
+  byId('share-retry').addEventListener('click', () => openShare(true));
+  byId('share-logout').addEventListener('click', logout);
+  byId('share-app-link').addEventListener('click', handToApp);
+  byId('share-viewer-app').addEventListener('click', handToApp);
+  const lang = byId('share-lang');
   lang.value = LANG;
   lang.addEventListener('change', () => applyLang(lang.value, false));
   // The view, its search and filter stay; only the words change (applyLang may first load the file).
@@ -221,7 +228,7 @@ function bind() {
   });
   // Revoked or expired while the viewer is open: its next call says so, and the page with it.
   subscribe('shareEnded', async res => {
-    if (G('share-viewer').hidden) return;
+    if (byId('share-viewer').hidden) return;
     ended(await res.json().catch(() => ({})), true);
   });
 }
@@ -241,7 +248,7 @@ async function start() {
     if (link) location.replace(link);
   }
   window.addEventListener('online', () => {
-    if (!G('share-unreachable').hidden) void openShare();
+    if (!byId('share-unreachable').hidden) void openShare();
   });
   await openShare();
 }
@@ -253,7 +260,7 @@ const RETRY_MS = 15_000;
  * Which page the share opens on: its viewer, its end, the code, or that the server is away.
  * @param {boolean} [moved] the guest was on the page about the server, which now gives way
  */
-async function openShare(moved = G('share-unreachable').contains(document.activeElement)) {
+async function openShare(moved = byId('share-unreachable').contains(document.activeElement)) {
   clearTimeout(state.retry);
   // Off the page about the server while asking: the button, `online` and the timer cannot meet.
   show('loading');

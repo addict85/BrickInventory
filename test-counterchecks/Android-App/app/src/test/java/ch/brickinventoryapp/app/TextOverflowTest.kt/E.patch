@@ -1,0 +1,16 @@
+Counter-check E of Android-App/app/src/test/java/ch/brickinventoryapp/app/TextOverflowTest.kt
+Breaks: section titles limited to one line without an ellipsis
+Red: more (font200-large-display): cut text
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
+index fcb256df..ae02bd5f 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/SectionTitle.kt
+@@ -45,6 +45,7 @@ public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: Ima
+             fontWeight = FontWeight.Bold,
+             color = MaterialTheme.colorScheme.onSurfaceVariant,
+             letterSpacing = 0.8.sp,
++            maxLines = 1,
+         )
+     }
+ }

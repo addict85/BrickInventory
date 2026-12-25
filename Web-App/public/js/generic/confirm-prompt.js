@@ -1,8 +1,8 @@
 // Questions before destructive steps: confirm, choose, and the step-up proof of the four
-// account-takeover steps (docs/SICHERHEIT.md). One level above the core, so every view can use them.
-import { G, ico, setHtml } from './dom.js';
+// account-takeover steps (docs/SECURITY-DESIGN.md). One level above the core, so every view can use them.
+import { byId, ico, setHtml } from './dom.js';
 import { html } from '../core/escaping.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { viewState } from '../core/view-state.js';
 
 /**
@@ -32,27 +32,27 @@ export function deleteWithChoice(title, msg, choice) {
  * @returns {Promise<string | null>} the chosen value, null on cancel
  */
 export function chooseOne(title, msg, button, choice) {
-  return openDialog(title, msg, 'warning', { button, kind: 'bp', choice });
+  return openDialog(title, msg, 'warning', { button, kind: 'btn-primary', choice });
 }
 
 /**
- * Main button of the question dialog: text, kind (bp blue, bd red).
+ * Main button of the question dialog: text, kind (btn-primary blue, btn-danger red).
  * @typedef {{ button?: string, kind?: string, values?: Record<string, unknown>, choice?: { value: string, text: string }[] }} Button
  */
 
 /** Title, text, button and choice of the dialog; @returns the choice field.
  * @param {string} title @param {string} msg @param {string | undefined} icon @param {Button | null | undefined} button */
 function confirmTexts(title, msg, icon, button) {
-  G('cd-title').textContent = title || tRaw('common.delete_title');
-  G('cd-msg').textContent = msg || tRaw('common.delete_text');
-  setHtml(G('cd-icon'), ico(icon || 'delete'));
-  const btnYes = G('cd-confirm');
-  const danger = (button?.kind || 'bd') === 'bd';
-  btnYes.textContent = tRaw(button?.button || 'confirm.delete_btn', button?.values);
-  btnYes.classList.toggle('bd', danger);
-  btnYes.classList.toggle('bp', !danger);
-  G('cd-icon').classList.toggle('neutral', !danger);
-  const choiceField = G('cd-choice');
+  byId('cd-title').textContent = title || tText('common.delete_title');
+  byId('cd-msg').textContent = msg || tText('common.delete_text');
+  setHtml(byId('cd-icon'), ico(icon || 'delete'));
+  const btnYes = byId('cd-confirm');
+  const danger = (button?.kind || 'btn-danger') === 'btn-danger';
+  btnYes.textContent = tText(button?.button || 'confirm.delete_btn', button?.values);
+  btnYes.classList.toggle('btn-danger', danger);
+  btnYes.classList.toggle('btn-primary', !danger);
+  byId('cd-icon').classList.toggle('neutral', !danger);
+  const choiceField = byId('cd-choice');
   choiceField.hidden = !button?.choice;
   setHtml(
     choiceField,
@@ -70,11 +70,11 @@ function confirmTexts(title, msg, icon, button) {
  */
 function openDialog(title, msg, icon, button = null) {
   return new Promise(resolve => {
-    const modal = G('confirm-modal');
+    const modal = byId('confirm-modal');
     const choiceField = confirmTexts(title, msg, icon, button);
     modal.classList.add('open');
-    const btnYes = G('cd-confirm');
-    const btnNo = G('cd-cancel');
+    const btnYes = byId('cd-confirm');
+    const btnNo = byId('cd-cancel');
     /** @param {string | null} result */
     function cleanup(result) {
       modal.classList.remove('open');
@@ -145,7 +145,7 @@ function nextProof(a, attempt, about) {
   return askProof(
     a.step_up === 'password',
     !!a.passkey && !!confirmPromptState.fetchPasskey,
-    attempt ? (a.code === 'current_password_wrong' ? tRaw('stepup.password_wrong') : a.error) : '',
+    attempt ? (a.code === 'current_password_wrong' ? tText('stepup.password_wrong') : a.error) : '',
     about,
   );
 }
@@ -160,7 +160,7 @@ async function passkeyAtOnce() {
 /** The refusal under its field, linked for screen readers; an empty text clears it.
  * @param {HTMLInputElement} field @param {string} text */
 function proofError(field, text) {
-  const message = G(`${field.id}-error`);
+  const message = byId(`${field.id}-error`);
   message.textContent = text;
   message.hidden = !text;
   if (text) {
@@ -187,19 +187,19 @@ function proofText(password, passkey, explained) {
  */
 function askProof(password, passkey, error, about) {
   return new Promise(resolve => {
-    const modal = G('stepup-modal');
-    const pw = /** @type {HTMLInputElement} */ (G('su-pw')),
-      code = /** @type {HTMLInputElement} */ (G('su-code'));
-    G('su-pw-wrap').hidden = !password;
-    G('su-code-wrap').hidden = password;
-    G('su-passkey').hidden = !passkey;
+    const modal = byId('stepup-modal');
+    const pw = /** @type {HTMLInputElement} */ (byId('su-pw')),
+      code = /** @type {HTMLInputElement} */ (byId('su-code'));
+    byId('su-pw-wrap').hidden = !password;
+    byId('su-code-wrap').hidden = password;
+    byId('su-passkey').hidden = !passkey;
     pw.value = code.value = '';
     const text = proofText(password, passkey, !!about);
-    G('su-title').textContent = about?.title ?? tRaw('stepup.title');
+    byId('su-title').textContent = about?.title ?? tText('stepup.title');
     // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
-    G('su-confirm').textContent = about?.confirm ?? tRaw('stepup.confirm');
+    byId('su-confirm').textContent = about?.confirm ?? tText('stepup.confirm');
     // The explanation stays; a refusal stands under the field it concerns, like any field error.
-    G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
+    byId('su-msg').textContent = about ? `${about.text} ${tText(text)}` : tText(text);
     const field = password ? pw : code;
     for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
     modal.classList.add('open');
@@ -213,12 +213,12 @@ function askProof(password, passkey, error, about) {
       eye?.setAttribute('aria-pressed', 'false');
       eye?.querySelector('use')?.setAttribute('href', '#i-eye');
       modal.classList.remove('open');
-      for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
+      for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) byId(id).onclick = null;
       resolve(result);
     };
-    G('su-confirm').onclick = () => done(password ? { password: pw.value } : { code: code.value.trim() });
-    G('su-cancel').onclick = () => done(null);
-    G('su-passkey').onclick = async () => {
+    byId('su-confirm').onclick = () => done(password ? { password: pw.value } : { code: code.value.trim() });
+    byId('su-cancel').onclick = () => done(null);
+    byId('su-passkey').onclick = async () => {
       const assertion = await confirmPromptState.fetchPasskey?.();
       if (assertion) done({ passkey: assertion });
     };

@@ -3,7 +3,7 @@
  * on its way stays logged in: the late answer „nein“ must not throw the app
  * back to the login form.
  *
- * Counter-check (measured 31.10.2026): in checkAuth() the line `if (angemeldetesKonto) return;`
+ * Counter-check (measured 31.10.2026): in checkAuth() the line `if (loggedInAccount) return;`
  * removed → red: “a late startup response "not logged in" does not end the fresh login” (#app has display: none, the
  * login form stands there again). On 11.11.2026 repeated with settle() instead of a 5 s pause:
  * red as well.
@@ -35,7 +35,8 @@ test('a late startup response "not logged in" does not end the fresh login', {
   await app.settle(15_000);
   const state = await app.b.evaluate(`({
     app: getComputedStyle(document.getElementById('app')).display,
-    mask: getComputedStyle(document.getElementById('login-screen')).display })`);
+    mask: (e => (e ? getComputedStyle(e).display : 'none'))(document.getElementById('login-screen')) })`);
   assert.notEqual(state.app, 'none', 'the app stays visible');
+  // Signed in, the form leaves the page (parkLoginScreen): absent counts as hidden.
   assert.equal(state.mask, 'none', 'the sign-in form stays hidden');
 });

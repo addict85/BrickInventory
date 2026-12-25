@@ -1,0 +1,17 @@
+Counter-check B of Android-App/app/src/test/java/ch/brickinventoryapp/app/AppPinSwitchTest.kt
+Breaks: unlock() does not restore the wiped holders
+Red: locking wipes the secrets, the right PIN restores them
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+index c6078a85..90d5f07b 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+@@ -42,7 +42,7 @@ internal class AppPinSwitch @Inject constructor(
+     override val locked: StateFlow<Boolean> = _locked.asStateFlow()
+ 
+     override suspend fun unlock(pin: String): PinOutcome = step {
+-        this.pin.unlock(pin, ::erase).also { if (it == PinOutcome.Ok) lockWipe.restore() }
++        this.pin.unlock(pin, ::erase)
+     }
+ 
+     override suspend fun turnOn(pin: String, repeated: String): PinOutcome = step { this.pin.turnOn(pin, repeated, store) }

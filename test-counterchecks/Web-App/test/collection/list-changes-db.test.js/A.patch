@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/list-changes-db.test.js
+Breaks: the list_changes triggers on set_acquisitions (0263) dropped
+Red: a purchase, a removal and a price name only their sets
+
+diff --git a/Web-App/db/migrations/0263-list-changes.sql b/Web-App/db/migrations/0263-list-changes.sql
+index f0db9f3e..5df44e35 100644
+--- a/Web-App/db/migrations/0263-list-changes.sql
++++ b/Web-App/db/migrations/0263-list-changes.sql
+@@ -159,7 +159,6 @@ BEGIN
+       ('minifig_acquisitions', 'list_changes_account', 'figs', 'LOWER(TRIM(r.fig_number))'),
+       ('minifig_custom', 'list_changes_account', 'figs', 'LOWER(TRIM(r.fig_number))'),
+       ('sets', 'list_changes_set_holding', NULL, NULL),
+-      ('set_acquisitions', 'list_changes_set_holding', NULL, NULL),
+       ('user_settings', 'list_changes_currency', NULL, NULL),
+       ('rb_sets', 'list_changes_catalog', 'sets', 'r.set_num'),
+       ('rb_themes', 'list_changes_catalog', 'sets', '''*'''),

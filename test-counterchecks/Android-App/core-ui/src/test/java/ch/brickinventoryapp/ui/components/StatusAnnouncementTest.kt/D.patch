@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/StatusAnnouncementTest.kt
+Breaks: ErrorHint without its live region
+Red: an error is announced
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
+index 3faef8b1..a401edf6 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/LoadState.kt
+@@ -141,7 +141,7 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?, act
+     val code = status.takeIf { generic }
+     val showSet = (kind == null || kind == ErrorClass.SERVER || kind == ErrorClass.UNKNOWN) && !generic
+     Column(
+-        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
++        Modifier.fillMaxWidth(),
+         horizontalAlignment = Alignment.CenterHorizontally,
+         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+     ) {

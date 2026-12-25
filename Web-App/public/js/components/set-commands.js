@@ -2,7 +2,7 @@
 // alike, so the question about other accounts' copies and the undo stay the same everywhere.
 import { emit } from '../core/events.js';
 import { registerActions } from '../core/registry.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { counted } from '../generic/format.js';
 import { api } from '../generic/api.js';
 import { toast } from '../generic/messages.js';
@@ -18,7 +18,7 @@ import { gallerySets, loggedInAccount, openSet } from '../core/state.js';
  * @returns {Promise<string | null>} '' for all accounts, an account id, or null if cancelled
  */
 async function deletionChoice(sn, name, set) {
-  const title = tRaw('gallery.delete.title');
+  const title = tText('gallery.delete.title');
   const foreign = (set?.owners || []).some(o => o.id !== loggedInAccount?.id);
   if (!foreign) return '';
   const ad = await api('GET', `/v2/sets/${encodeURIComponent(sn)}/acquisitions`);
@@ -34,12 +34,12 @@ async function deletionChoice(sn, name, set) {
   const order = [...accounts].sort(
     (x, y) => Number(y.id === loggedInAccount?.id) - Number(x.id === loggedInAccount?.id),
   );
-  return deleteWithChoice(title, tRaw('gallery.delete.accounts', { name, accounts: list }), [
+  return deleteWithChoice(title, tText('gallery.delete.accounts', { name, accounts: list }), [
     ...order.map(k => ({
       value: String(k.id),
-      text: tRaw('gallery.delete.only', { account: accountDisplay(k), n: k.n }),
+      text: tText('gallery.delete.only', { account: accountDisplay(k), n: k.n }),
     })),
-    { value: '', text: tRaw('gallery.delete.all', { n: total }) },
+    { value: '', text: tText('gallery.delete.all', { n: total }) },
   ]);
 }
 
@@ -58,7 +58,7 @@ export async function delSet(sn) {
   const nr = CSS.escape(sn);
   const d = await deleteRestorable({
     request: () => api('DELETE', `/v2/sets/${sn}${account ? `?accounts=${account}` : ''}`),
-    message: `${tRaw('users.deleted', { name })}${owner ? ` · ${accountDisplay(owner)}` : ''}`,
+    message: `${tText('users.deleted', { name })}${owner ? ` · ${accountDisplay(owner)}` : ''}`,
     focus: `.sc[data-arg="${nr}"] .tile-open, tr[data-arg="${nr}"] .row-open`,
   });
   if (!d) return false;
@@ -69,12 +69,12 @@ export async function delSet(sn) {
 /** @param {string} sn */
 export async function reimportParts(sn) {
   // The result replaces the progress message instead of standing next to it.
-  const progress = toast(tRaw('detail.importing_parts', { sn }), 'info');
+  const progress = toast(tText('detail.importing_parts', { sn }), 'info');
   const d = await api('POST', `/v2/sets/${sn}/parts`);
   progress?.remove();
   if (d.success) {
     toast(
-      tRaw('detail.parts_imported', { count: d.count, pieces: counted('common.n_parts', Number(d.pieces) || 0) }),
+      tText('detail.parts_imported', { count: d.count, pieces: counted('common.n_parts', Number(d.pieces) || 0) }),
       'success',
     );
     emit('loadParts');

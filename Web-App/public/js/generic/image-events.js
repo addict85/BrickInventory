@@ -9,6 +9,52 @@ import {
   retryNearView,
 } from './images.js';
 
+/** The full-size original before any placeholder; @returns whether it is being tried.
+ * @param {HTMLImageElement} el */
+function tryOriginal(el) {
+  const orig = el.dataset.orig;
+  if (!orig || el.dataset.origTried || el.getAttribute('src') === orig) return false;
+  el.dataset.origTried = '1';
+  el.src = orig;
+  zoomStatus(el);
+  return true;
+}
+
+/** Images from templates (imageTag) get their kind's placeholder; the fixed dialog images get the
+ * set's, otherwise a broken-image icon would show up.
+ * @param {HTMLImageElement} el */
+function showFallback(el) {
+  if (el.dataset.ph) imagePlaceholder(el);
+  else if (el.classList.contains('zoombar')) {
+    el.src = PLACEHOLDER_SET;
+    zoomStatus(el);
+  } else {
+    el.removeAttribute('src');
+    el.classList.add('loaded');
+  }
+}
+
+// .loaded on every img[loading=lazy], not just on data-fade: styles.css fades out all lazy images, and
+// without the extra attribute they would otherwise stay invisible despite being loaded.
+/** @param {EventTarget | null} el */
+function markLoaded(el) {
+  if (!(el instanceof HTMLImageElement)) return;
+  if (el.getAttribute('loading') === 'lazy') el.classList.add('loaded');
+  if (el.hidden && el.dataset.ph) imageLoaded(el);
+}
+
+/** An image that arrived already loaded fires no load event. @param {Node} node */
+function markLoadedIn(node) {
+  if (!(node instanceof Element)) return;
+  if (node instanceof HTMLImageElement) {
+    if (node.complete) markLoaded(node);
+    return;
+  }
+  node.querySelectorAll('img[loading=lazy]').forEach(i => {
+    if (i instanceof HTMLImageElement && i.complete) markLoaded(i);
+  });
+}
+
 /** Catches error and load on document (they do not bubble) and images that arrive already complete. */
 export function watchImages() {
   /**
@@ -51,57 +97,19 @@ export function watchImages() {
         console.warn('[img] failed to load:', el.src);
         return;
       }
-      const orig = el.dataset.orig;
-      if (orig && !el.dataset.origTried && el.getAttribute('src') !== orig) {
-        el.dataset.origTried = '1';
-        el.src = orig;
-        zoomStatus(el);
-        return;
-      }
-      if (el.dataset.fallbackDone) return;
+      if (tryOriginal(el) || el.dataset.fallbackDone) return;
       el.dataset.fallbackDone = '1';
-      // Images from templates (imageTag) get their kind's placeholder; the fixed dialog images get the
-      // set's, otherwise a broken-image icon would show up.
-      if (el.dataset.ph) imagePlaceholder(el);
-      else if (el.classList.contains('zoombar')) {
-        el.src = PLACEHOLDER_SET;
-        zoomStatus(el);
-      } else {
-        el.removeAttribute('src');
-        el.classList.add('loaded');
-      }
+      showFallback(el);
     },
     true,
   );
-
-  // .loaded on every img[loading=lazy], not just on data-fade: styles.css fades out all lazy images, and
-  // without the extra attribute they would otherwise stay invisible despite being loaded.
-  /** @param {EventTarget | null} el */
-  function markLoaded(el) {
-    if (el instanceof HTMLImageElement && el.getAttribute('loading') === 'lazy') {
-      el.classList.add('loaded');
-    }
-    const img = /** @type {HTMLImageElement} */ (el);
-    if (img?.tagName === 'IMG' && img.hidden && img.dataset.ph) imageLoaded(img);
-  }
 
   document.addEventListener('load', ev => markLoaded(ev.target), true);
 
   // Images served from the browser cache are already complete when inserted — their load event has
   // already fired and would never arrive.
   const imgObserver = new MutationObserver(muts => {
-    for (const m of muts) {
-      for (const node of m.addedNodes) {
-        if (!(node instanceof Element)) continue;
-        if (node instanceof HTMLImageElement) {
-          if (node.complete) markLoaded(node);
-          continue;
-        }
-        /** @type {NodeListOf<HTMLImageElement>} */ (node.querySelectorAll('img[loading=lazy]')).forEach(i => {
-          if (i.complete) markLoaded(i);
-        });
-      }
-    }
+    for (const m of muts) for (const node of m.addedNodes) markLoadedIn(node);
   });
 
   if (document.body) imgObserver.observe(document.body, { childList: true, subtree: true });

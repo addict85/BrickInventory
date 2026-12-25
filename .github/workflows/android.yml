@@ -60,7 +60,29 @@ jobs:
               - '.github/actions/android-setup/**'
               - '.github/scripts/android/**'
               - '.github/scripts/release/**'
+              - '.github/scripts/foss/**'
               - '.github/scripts/android-red-tests.sh'
+
+  # An incremental debug build after a change in core-ui, against a fixed limit: configuration cache,
+  # build cache and compile avoidance keep it short, and a plugin or script that breaks one shows as time.
+  incremental-build:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: Android-App
+    permissions:
+      contents: read
+    steps:
+      # Full history: versionCode counts the commits, as in the build job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/android-setup
+      - name: Inkrementeller Build nach Änderung in core-ui
+        id: incremental
+        run: bash ../.github/scripts/android/incremental-build-time.sh 90
 
   build:
     needs: changes
@@ -109,11 +131,12 @@ jobs:
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/test.log"
           testDebugUnitTest :core-model:test :core-contract:test
           $([ -n "$(git ls-files '*/src/test/screenshots/*.png')" ] && echo verifyRoborazziDebug || echo recordRoborazziDebug)
-      # Coverage, mutation tests (security, network, offline store, outbox, step guard, repository rules), module edges, generated Room schema.
+      # Coverage, mutation tests (security, network, offline store, outbox, step guard, repositories, state), module edges, generated Room schema.
       - name: Abdeckung, Mutationen, Modulkanten
         run: |
           ./gradlew --no-daemon koverXmlReportApp koverHtmlReportApp koverVerifyApp moduleEdgesCheck \
-            :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest
+            :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest \
+            :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest
           git diff --exit-code -- core-offline/schemas
       - name: Fehlschlag beschreiben
         if: failure()
@@ -131,9 +154,37 @@ jobs:
         run: |
           echo "sha256_apk=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "sha256_aab=$(sha256sum app/build/outputs/bundle/release/app-release.aab | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise.
-      - name: Lint und detekt
-        run: ./gradlew --no-daemon --continue :app:lintRelease detekt
+      # The newest size from main; a tag reads no cache (the bytes it ships are checked above).
+      - name: Referenzgrösse holen
+        if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bundle-size # zizmor: ignore[cache-poisoning] skipped on tags
+          key: bundle-size-${{ github.run_id }}
+          restore-keys: bundle-size-
+      # What an arm64 phone downloads from the bundle; more than 3 % above main is red.
+      - name: Download-Grösse arm64 prüfen
+        if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
+        env:
+          RECORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('{0}/bundle-size/size.json', runner.temp) || '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle-size"
+          python3 ../.github/scripts/android/bundle-size.py app/build/outputs/bundle/release/app-release.aab \
+            --reference "$RUNNER_TEMP/bundle-size/size.json" ${RECORD:+--record "$RECORD"}
+      - name: Referenzgrösse ablegen
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bundle-size
+          key: bundle-size-${{ github.run_id }}
+      # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise. licenseCheck: every
+      # library may ship under the AGPL and the license screen's report is current (build-logic, Licenses.kt).
+      - name: Lint, detekt und Lizenzen
+        run: ./gradlew --no-daemon --continue :app:lintRelease detekt :app:licenseCheck
+      # Unstable parameters and composables that cannot skip, read from the Compose compiler's reports of the
+      # feature modules; exceptions with their reason in config/compose-stability-exceptions.txt.
+      - name: Compose-Stabilität
+        run: ./gradlew --no-daemon -PcomposeCompilerReports=true composeStabilityCheck
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
       - name: Sind die Abhängigkeiten auf der neuesten Fassung?
         if: ${{ !cancelled() }}
@@ -274,6 +325,52 @@ jobs:
             ${{ runner.temp }}/device.log
             ${{ runner.temp }}/logcat.txt
 
+  # The security-relevant device tests (Keystore, SQLCipher stock, stock lock, outbox) at both ends of the
+  # supported range: minSdk 30 and the newest level. The usual device-tests job stays on 34.
+  device-matrix:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 36]
+    defaults:
+      run:
+        working-directory: Android-App
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/android-setup
+      - name: KVM freigeben
+        run: bash ../.github/scripts/android/kvm.sh
+      - name: Gerätetests
+        timeout-minutes: 35
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          ( while true; do "$ANDROID_HOME/platform-tools/adb" wait-for-device \
+              && "$ANDROID_HOME/platform-tools/adb" logcat -v threadtime >> "$RUNNER_TEMP/logcat.txt"; sleep 2; done ) &
+          logcat_loop=$!
+          trap 'kill "$logcat_loop" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" kill-server 2>/dev/null || true' EXIT
+          device="pixel6Api${API}"
+          bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" \
+            ":core-security:${device}DebugAndroidTest" ":core-offline:${device}DebugAndroidTest" \
+            ":core-data-sync:${device}DebugAndroidTest" \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ failure() }}
+        with:
+          name: device-matrix-reports-${{ matrix.api }}
+          path: |
+            Android-App/*/build/outputs/androidTest-results
+            ${{ runner.temp }}/device.log
+            ${{ runner.temp }}/logcat.txt
+
   # verification-metadata.xml pins the SHA-256 of every dependency; generating it needs
   # dl.google.com, so by hand after a version jump, reviewed as a pull request (below).
   checksums:
@@ -295,8 +392,14 @@ jobs:
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
             :app:assembleDebugAndroidTest :core-offline:assembleDebugAndroidTest :core-security:assembleDebugAndroidTest \
-            koverXmlReportApp :baselineprofile:assemble :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest resolveLockedClasspaths \
+            koverXmlReportApp :baselineprofile:assemble :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest \
+            :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest resolveLockedClasspaths \
+            :app:licenseReport \
             || echo "::warning::Gradle reported an error (lint or test); the checksums are written anyway."
+          # The free build resolves its own classpaths (gradle-foss.lockfile) and its own license report.
+          ./gradlew --no-daemon --continue -Pdistribution=foss --write-verification-metadata sha256,pgp --export-keys --write-locks \
+            :app:assembleRelease :app:testDebugUnitTest :app:lintRelease :app:resolveLockedClasspaths :app:licenseReport \
+            || echo "::warning::Gradle reported an error in the free build; the checksums are written anyway."
           test -s gradle/verification-metadata.xml && test -s gradle/verification-keyring.keys
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -310,7 +413,10 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: gradle-lockfiles
-          path: Android-App/*/gradle.lockfile
+          path: |
+            Android-App/*/gradle.lockfile
+            Android-App/app/gradle-foss.lockfile
+            Android-App/app/src/*/assets/third_party_licenses.json
           if-no-files-found: error
 
   # The summary the review relies on is made without Gradle and without write access.

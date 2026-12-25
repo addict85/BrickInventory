@@ -145,7 +145,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
         path,
       );
       assert.match(k('permissions-policy'), /camera=\(self\).*geolocation=\(\)/, path);
-      // Images only from the own server (image proxy), the PDF.js worker covered, no foreign host.
+      // Images only from the own server (image proxy), the PDF.js worker from a file, no blob: and no foreign host.
       const csp = Object.fromEntries(
         k('content-security-policy')
           .split(/;\s*/)
@@ -153,7 +153,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
       );
       assert.deepEqual(
         [csp['script-src'], csp['img-src'], csp['worker-src']],
-        ["'self'", "'self' data: blob:", "'self' blob:"],
+        ["'self'", "'self' data:", "'self'"],
         path,
       );
       assert.doesNotMatch(k('content-security-policy'), /https?:/, path);
@@ -238,7 +238,12 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const others = `name_${MAIL}`;
     const taken = await register(NAME, others);
     assert.equal(taken.status, 200, JSON.stringify(taken.body));
-    assert.equal(await db.get('SELECT id FROM users WHERE email = $1', [others]), undefined, 'account created');
+    const search = _req('src/infra/personalData.js').addressSearch(others);
+    assert.equal(
+      await db.get('SELECT id FROM users WHERE email_search = $1 OR new_email_search = $1', [search]),
+      undefined,
+      'account created',
+    );
     assert.ok(
       await until(() => sent.some(m => m.to === others && /Benutzername schon vergeben/.test(m.subject))),
       sent.map(m => m.subject).join(' | '),

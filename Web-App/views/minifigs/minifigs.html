@@ -1,9 +1,6 @@
     <!-- ══ MINIFIGS ══ -->
     <div class="tab" id="tab-minifigs">
-      <div class="ph">
-        <div><div class="breadcrumb" role="navigation" aria-label="Pfad" data-i18n="common.path" data-i18n-attr="aria-label"><a href="#/sammlung" data-i18n="nav.collection">Sammlung</a> <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="nav.minifigs">Minifiguren</span></div>
-        <h1 class="ptitle" data-tab-title="minifigs"><span class="ptitle-icon"></span><span data-i18n="nav.minifigs">Minifiguren</span></h1>
-        <p class="ptitle-sub" id="minifigs-sub" data-i18n="figs.subtitle">Alle Minifiguren deiner Sammlung — aus Sets und einzeln erfasst.</p></div>
+      <div class="ph" data-page-head data-title="nav.minifigs" data-sub="figs.subtitle" data-sub-id="minifigs-sub" data-tab="minifigs" data-crumb="collection">
         <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" data-click="openTab" data-arg="gallery" data-share-view="sets"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" data-click="openTab" data-arg="parts" data-share-view="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" aria-current="page" data-click="openTab" data-arg="minifigs" data-share-view="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
       </div>
 
@@ -16,9 +13,9 @@
 
       <!-- ── Manually captured minifigs — large box as for parts ── -->
       <div class="capture-bar" data-owner-only>
-        <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="fig" aria-label="Minifigur hinzufügen" data-i18n="figs.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="figs.add_title">Minifigur hinzufügen</span></button>
+        <button class="btn btn-primary button-floating" type="button" data-click="openCapture" data-arg="fig" aria-label="Minifigur hinzufügen" data-i18n="figs.add_title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="figs.add_title">Minifigur hinzufügen</span></button>
         <details class="import-menu">
-          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <summary class="btn btn-secondary"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-import"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div class="import-toggle">
             <label for="fig-csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="fig-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importFigsCsv" /></label>
             <a class="import-entry" id="btn-fig-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
@@ -55,5 +52,6 @@
       <div id="figs-list"></div>
       <!-- Loading point for the minifigs' endless scroll. It stands NEXT TO
          #figs-list, whose content is replaced on every filter change. -->
+      <p class="list-position" id="figs-position" hidden></p>
       <div class="load-dot" id="figs-sentinel"></div>
     </div>

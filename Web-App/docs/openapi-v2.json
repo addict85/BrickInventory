@@ -6496,6 +6496,29 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -6660,6 +6683,29 @@
               "type": "string",
               "pattern": "^\\d{1,10}$"
             }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
           }
         ],
         "responses": {
@@ -6738,6 +6784,29 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
             }
           }
         ],
@@ -6820,6 +6889,29 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
             }
           }
         ],
@@ -6944,6 +7036,65 @@
         },
         "x-clients": [
           "ops"
+        ]
+      }
+    },
+    "/api/v2/imports/undo": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvImportUndone"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "import_id": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}$"
+                  }
+                },
+                "required": [
+                  "import_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-clients": [
+          "web"
         ]
       }
     },
@@ -7121,6 +7272,43 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
             }
           },
           {
@@ -8126,6 +8314,89 @@
         }
       }
     },
+    "/api/v2/minifigs/changes": {
+      "get": {
+        "tags": [
+          "minifigs"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinifigsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true,
+        "x-clients": [
+          "android"
+        ]
+      }
+    },
     "/api/v2/minifigs/import/csv": {
       "post": {
         "tags": [
@@ -8239,6 +8510,29 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
             }
           },
           {
@@ -8596,7 +8890,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -8611,6 +8906,20 @@
           },
           {
             "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "changes",
             "in": "query",
             "required": false,
             "schema": {
@@ -9909,6 +10218,80 @@
         "x-small": true
       }
     },
+    "/api/v2/parts/changes": {
+      "get": {
+        "tags": [
+          "parts"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true,
+        "x-clients": [
+          "android"
+        ]
+      }
+    },
     "/api/v2/parts/colors": {
       "get": {
         "tags": [
@@ -10398,6 +10781,20 @@
           },
           {
             "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "changes",
             "in": "query",
             "required": false,
             "schema": {
@@ -12372,6 +12769,80 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/sets/changes": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "own",
+                    "subs",
+                    ""
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetsChangesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true,
+        "x-clients": [
+          "android"
+        ]
       }
     },
     "/api/v2/sets/exists/{setNumber}": {
@@ -16045,7 +16516,8 @@
               "enum": [
                 "color",
                 "name",
-                "quantity"
+                "quantity",
+                "category"
               ]
             }
           },
@@ -18043,6 +18515,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -19122,6 +19597,29 @@
             "schema": {
               "type": "string",
               "pattern": "^\\d{1,10}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          {
+            "name": "with_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
             }
           },
           {
@@ -21782,6 +22280,37 @@
         ],
         "additionalProperties": {}
       },
+      "CsvImportUndone": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reduced": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "restored": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "success",
+          "removed",
+          "reduced",
+          "restored"
+        ],
+        "additionalProperties": {}
+      },
       "CurrentByCondition": {
         "type": "object",
         "properties": {
@@ -22214,6 +22743,7 @@
           "field_too_high",
           "field_not_boolean",
           "no_import_running",
+          "csv_import_undo_unavailable",
           "import_undo_unavailable",
           "pdf_not_ready",
           "pdf_not_available",
@@ -22251,6 +22781,7 @@
           "balance_pin_missing",
           "balance_interval",
           "balance_bot_protection",
+          "balance_lookup_off",
           "balance_failed",
           "balance_country_invalid",
           "wanted_number_unknown",
@@ -22348,6 +22879,12 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "currency": {
             "type": "string"
@@ -23649,6 +24186,18 @@
               ],
               "additionalProperties": {}
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -23838,99 +24387,7 @@
           "parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "part_number": {
-                  "type": "string"
-                },
-                "bl_part_number": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "part_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "color_id": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "color_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "color_hex": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "image_url": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "total_quantity": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "is_spare": {
-                  "type": "boolean"
-                },
-                "condition": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "storage": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "category_name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "image_local": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "in_sets": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "part_number",
-                "bl_part_number",
-                "part_name",
-                "color_id",
-                "color_name",
-                "color_hex",
-                "image_url",
-                "total_quantity",
-                "is_spare",
-                "category_name",
-                "image_local"
-              ],
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/Part"
             }
           },
           "degraded": {
@@ -23940,6 +24397,12 @@
             }
           },
           "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes_cursor": {
             "type": [
               "string",
               "null"
@@ -25787,6 +26250,12 @@
             ]
           },
           "in_sets": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_label": {
             "type": [
               "string",
               "null"
@@ -29253,6 +29722,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "figs": {
             "type": "array",
             "items": {
@@ -29919,6 +30394,193 @@
           "success",
           "source",
           "parts"
+        ],
+        "additionalProperties": {}
+      },
+      "MinifigsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "figs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "in_sets": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "set_number": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "storage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unit_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fig_number": {
+                  "type": "string"
+                },
+                "condition": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "conditions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "owners": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "username": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "username"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "owner_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "avg_purchase_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "fig_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "total_quantity": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "image_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "image_local": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "set_added_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "in_sets",
+                "set_number",
+                "storage",
+                "unit_price",
+                "fig_number",
+                "condition",
+                "conditions",
+                "fig_name",
+                "quantity",
+                "total_quantity",
+                "image_url",
+                "image_local",
+                "source",
+                "set_added_at"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovedFig"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "figs",
+          "removed"
         ],
         "additionalProperties": {}
       },
@@ -30607,6 +31269,107 @@
         ],
         "additionalProperties": {}
       },
+      "Part": {
+        "type": "object",
+        "properties": {
+          "part_number": {
+            "type": "string"
+          },
+          "bl_part_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "part_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "color_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_quantity": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "is_spare": {
+            "type": "boolean"
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category_label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image_local": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "in_sets": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "part_number",
+          "bl_part_number",
+          "part_name",
+          "color_id",
+          "color_name",
+          "color_hex",
+          "image_url",
+          "total_quantity",
+          "is_spare",
+          "category_name",
+          "image_local"
+        ],
+        "additionalProperties": {}
+      },
       "PartColorResponse": {
         "type": "object",
         "properties": {
@@ -30734,6 +31497,43 @@
           "label",
           "unique_parts",
           "total_quantity"
+        ],
+        "additionalProperties": {}
+      },
+      "PartsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovedPart"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "parts",
+          "removed"
         ],
         "additionalProperties": {}
       },
@@ -30894,6 +31694,12 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "currency": {
             "type": "string"
@@ -31782,6 +32588,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "currency": {
             "type": "string"
           },
@@ -32134,6 +32946,9 @@
               "string",
               "null"
             ]
+          },
+          "import_id": {
+            "type": "string"
           }
         },
         "required": [
@@ -33209,6 +34024,40 @@
         ],
         "additionalProperties": {}
       },
+      "RemovedFig": {
+        "type": "object",
+        "properties": {
+          "fig_key": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fig_key",
+          "source"
+        ],
+        "additionalProperties": {}
+      },
+      "RemovedPart": {
+        "type": "object",
+        "properties": {
+          "bl_part_number": {
+            "type": "string"
+          },
+          "color_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "bl_part_number",
+          "color_id"
+        ],
+        "additionalProperties": {}
+      },
       "RequestBindingResponse": {
         "type": "object",
         "properties": {
@@ -34256,6 +35105,43 @@
         ],
         "additionalProperties": {}
       },
+      "SetsChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetItem"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "reset",
+          "cursor",
+          "sets",
+          "removed"
+        ],
+        "additionalProperties": {}
+      },
       "SetsResponse": {
         "type": "object",
         "properties": {
@@ -34287,6 +35173,12 @@
             }
           },
           "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes_cursor": {
             "type": [
               "string",
               "null"
@@ -35555,6 +36447,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "total_value": {
             "type": "string",
             "deprecated": true,
@@ -36537,6 +37435,12 @@
             "items": {
               "$ref": "#/components/schemas/WantedItem"
             }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

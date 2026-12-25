@@ -33,6 +33,23 @@ data_tar_rename() {
   printf '%s\n' "$base"
 }
 
+# The host file compose.yaml mounts as Docker secret data_key: DATA_KEY_SECRET_FILE, else data_key in
+# the secrets folder. Read without secrets_dir(), which may write .env.
+data_key_source() {
+  src=$(setting DATA_KEY_SECRET_FILE "" "")
+  [ -n "$src" ] || src="$(setting SECRETS_DIR GEHEIMNIS_ORDNER ./secrets)/data_key"
+  printf '%s\n' "$src"
+}
+
+# Whether host path $1 lies inside the data folder $2 (both may be relative to the compose folder).
+inside_data_dir() {
+  [ -d "$2" ] || return 1
+  parent=$(cd "$(dirname "$1")" 2>/dev/null && pwd -P) || return 1
+  data=$(cd "$2" && pwd -P)
+  case "$parent/" in "$data"/*) return 0 ;; esac
+  return 1
+}
+
 # The current key file in that folder; the old name only while the new one is missing.
 data_key_file() {
   if [ ! -e "$1/data-key" ] && [ -e "$1/datenschluessel" ]; then

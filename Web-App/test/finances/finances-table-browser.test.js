@@ -107,10 +107,7 @@ test('finance table can be recalculated and without wrapping in the header', {
     const error = [];
     for (const language of ['de', 'en']) {
       if (language === 'en') {
-        await b.evaluate(
-          `(() => { const s = document.getElementById('lang-select'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
-        );
-        await until(`document.documentElement.lang === 'en'`, 'Englisch');
+        await app.setLanguage('en');
         await b.evaluate(`location.hash = '#/sammlung'; true`);
         await sleep(300);
         await b.evaluate(`location.hash = '#/finanzen'; true`);

@@ -34,9 +34,11 @@ const { createDb } = _req('db/database.js');
 
 const EXPECTED_POLICIES = [
   ...['account_link_invites', 'account_links', 'admin_takeovers', 'api_budget', 'api_tokens', 'api_tokens_consumed'],
-  ...['bl_mapping_custom', 'device_keys', 'household_former_links', 'idempotency', 'import_status', 'instructions'],
+  ...['bl_mapping_custom', 'device_keys', 'household_former_links', 'idempotency', 'import_journal'],
+  ...['import_status', 'instructions', 'list_changes'],
   ...['jobs', 'minifig_acquisitions', 'minifig_custom', 'minifigs', 'part_acquisitions', 'part_color_custom'],
-  ...['part_custom', 'parts', 'parts_summary', 'parts_summary_state', 'parts_version_user', 'passkeys'],
+  ...['part_custom', 'parts', 'parts_summary', 'parts_summary_removed', 'parts_summary_state'],
+  ...['parts_version_user', 'passkeys'],
   ...['pdf_tickets', 'price_alerts', 'qr_login_tokens', 'request_keys', 'request_proof_nonces', 'second_factor'],
   ...['second_factor_codes', 'set_acquisitions', 'set_import_journal', 'sets', 'share_access_log', 'share_codes'],
   ...['share_image_grants', 'share_sessions', 'shares', 'storage_locations', 'trash', 'user_settings', 'users'],

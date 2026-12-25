@@ -1,37 +1,37 @@
 // The user menu (keyboard per APG menu button: arrows, Home/End, Escape) and the import menus
 // (close on a choice or a click beside them).
 import { registerActions } from '../core/registry.js';
-import { G } from './dom.js';
+import { byId } from './dom.js';
 
 export function closeMenu(focusBack = false) {
-  const pop = G('umenu-pop');
+  const pop = byId('umenu-pop');
   const inside = !!pop && pop.contains(document.activeElement);
   if (pop) pop.hidden = true;
-  const button = G('btn-umenu');
+  const button = byId('btn-umenu');
   if (button) button.setAttribute('aria-expanded', 'false');
   if (button && focusBack && inside) button.focus();
 }
 
 /** The visible entries; `admin-only` is hidden for other accounts. */
 function menuEntries() {
-  return /** @type {HTMLElement[]} */ ([...(G('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
+  return /** @type {HTMLElement[]} */ ([...(byId('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
     e => !e.hidden,
   );
 }
 
 /** Opens the menu and sets the focus on the first (or last) entry. */
 function openMenu(last = false) {
-  const pop = G('umenu-pop');
+  const pop = byId('umenu-pop');
   if (!pop) return;
   pop.hidden = false;
-  G('btn-umenu')?.setAttribute('aria-expanded', 'true');
+  byId('btn-umenu')?.setAttribute('aria-expanded', 'true');
   const e = menuEntries();
   (last ? e[e.length - 1] : e[0])?.focus();
 }
 
 /** Open and close the menu. */
 function userMenu() {
-  const pop = G('umenu-pop');
+  const pop = byId('umenu-pop');
   if (!pop) return;
   if (!pop.hidden) {
     closeMenu();
@@ -66,7 +66,7 @@ document.addEventListener('keydown', ev => {
 // Close when someone taps next to it or presses Escape. Escape brings the focus back to the menu button,
 // otherwise it would fall to the page start.
 document.addEventListener('click', ev => {
-  const pop = G('umenu-pop');
+  const pop = byId('umenu-pop');
   if (!pop || pop.hidden) return;
   if (ev.target instanceof Element && ev.target.closest('.umenu-wrap')) return;
   closeMenu();

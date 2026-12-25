@@ -1,6 +1,6 @@
 /** The short comparison code of a QR pairing (shared/pairing-compare-code.json, CompareCode.kt in the app).
  * The app picks the nonce after it has read the key from the code, so a planted code cannot be ground to
- * match: whoever planted it committed to their key before the nonce existed (docs/SICHERHEIT.md). */
+ * match: whoever planted it committed to their key before the nonce existed (docs/SECURITY-DESIGN.md). */
 import crypto from 'node:crypto';
 
 export const COMPARE_NONCE = /^\d{6}$/;

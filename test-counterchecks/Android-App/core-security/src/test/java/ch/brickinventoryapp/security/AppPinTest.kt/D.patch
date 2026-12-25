@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/AppPinTest.kt
+Breaks: failed() no longer records the wrong try in the attempts file
+Red: from the third wrong try on, the next one waits
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+index a7b7a121..f7cd32b1 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+@@ -112,7 +112,6 @@ public class AppPin(
+             forget()
+             return PinOutcome.Exhausted
+         }
+-        attempts.record(count)
+         return attempts.waitSeconds()?.let { PinOutcome.Wait(it) } ?: PinOutcome.Wrong(MAX_ATTEMPTS - count)
+     }
+ 

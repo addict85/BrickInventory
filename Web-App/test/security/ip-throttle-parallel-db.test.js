@@ -7,7 +7,7 @@
  * ── Counter-check (performed, finding MEASURED) ─────────────────────────────
  *
  *   ipThrottle again with _read + _bump (old version), run four times
- *   → 1 red every time (6 to 9 of 25 let through, in round 1 or 2);
+ *   → 1 red every time (6 to 9 of 25 let through, in the first or second burst);
  *     2 red four times (6 to 10 responses with 200). A single burst did not
  *     always hit the race, hence case 1 runs five rounds.
  *

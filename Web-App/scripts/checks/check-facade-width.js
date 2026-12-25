@@ -99,6 +99,20 @@ function boundCount(/** @type {any} */ value, /** @type {Map<string, string>} */
   return valueExports(file);
 }
 
+/** A literal counts by its leaves, a local group by its returned object, unless it is already on the way.
+ * @param {any} value @param {any} group @param {Set<any>} seen */
+function nestedObject(value, group, seen) {
+  if (value?.type === 'ObjectExpression') return value;
+  return group && !seen.has(group) ? returnedObject(group) : null;
+}
+
+/** The local function a property value calls, whose returned object then counts.
+ * @param {any} value @param {Map<string, any>} fns */
+function calledFunction(value, fns) {
+  if (value?.type !== 'CallExpression' || value.callee.type !== 'Identifier') return null;
+  return fns.get(value.callee.value);
+}
+
 /** Leaf services of an object literal: nested literals and local groups count by their own leaves. */
 function countLeaves(
   /** @type {any} */ obj,
@@ -114,9 +128,8 @@ function countLeaves(
       n += bound;
       continue;
     }
-    const group =
-      value?.type === 'CallExpression' && value.callee.type === 'Identifier' ? fns.get(value.callee.value) : null;
-    const inner = value?.type === 'ObjectExpression' ? value : group && !seen.has(group) ? returnedObject(group) : null;
+    const group = calledFunction(value, fns);
+    const inner = nestedObject(value, group, seen);
     if (inner) n += countLeaves(inner, fns, modules, new Set([...seen, group]));
     else if (p.type !== 'SpreadElement') n += 1;
   }

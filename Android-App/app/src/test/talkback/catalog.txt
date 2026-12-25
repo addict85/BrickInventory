@@ -1,0 +1,9 @@
+Nummer oder Name… · Nummer oder Name…
+Button | Sortieren: Jahr ↓
+Checkbox | Thema
+Checkbox | Jahr
+4 Sets im Katalog
+Button | action: Details öffnen | Set 10301-1 · Jahr 2021 · Beispielset 1 · 500 Teile
+Button | action: Details öffnen | Set 10302-1 · Jahr 2022 · Beispielset 2 · 1'000 Teile
+Button | action: Details öffnen | Set 10303-1 · Jahr 2023 · Beispielset 3 · 1'500 Teile
+Button | action: Details öffnen | Set 10304-1 · Jahr 2024 · Beispielset 4 · 2'000 Teile

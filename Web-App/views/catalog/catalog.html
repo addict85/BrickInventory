@@ -1,12 +1,10 @@
     <!-- ══ CATALOG ══ -->
     <div class="tab" id="tab-catalog">
-      <div class="ph">
-        <div><h1 class="ptitle" data-tab-title="catalog"><span class="ptitle-icon"></span><span data-i18n="catalog.title">Katalog</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.catalog">Alle bekannten Sets — suchen, ansehen und auf die Merkliste setzen.</p></div>
+      <div class="ph" data-page-head data-title="catalog.title" data-sub="page.sub.catalog" data-tab="catalog">
       </div>
       <!-- Search/filter below the title — like gallery, parts, minifigs … -->
       <div class="filter-bar filter-row">
-          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
+          <button type="button" class="btn btn-secondary filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
           <input type="text" class="si search-field" id="cat-search" placeholder="Setnummer / Name…" data-i18n="catalog.search" data-i18n-attr="placeholder" data-i18n-aria="catalog.search_aria" aria-label="Katalog nach Setnummer oder Name durchsuchen">
           <select class="w-auto max-240" id="cat-theme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label">
             <option value="" data-i18n="catalog.filter.all_themes">Alle Themen</option>

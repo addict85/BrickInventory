@@ -49,23 +49,23 @@ test('minifigures and parts with 2,000 entries draw a window', { concurrency: 1,
     intercept: [
       {
         pattern: '*v2/minifigs?*',
-        contains: 'page=2&page_size=60',
-        response: { success: true, figs: figs(HALF), total: N },
+        contains: 'cursor=f2&page_size=60',
+        response: { success: true, figs: figs(HALF), total: N, next_cursor: null },
       },
       {
         pattern: '*v2/minifigs?*',
-        contains: 'page=1&page_size=60',
-        response: { success: true, figs: figs(0), total: N },
+        contains: 'cursor=&page_size=60',
+        response: { success: true, figs: figs(0), total: N, next_cursor: 'f2' },
       },
       {
         pattern: '*v2/parts?*',
-        contains: 'page=2&page_size=100',
-        response: { success: true, parts: parts(HALF), total: N },
+        contains: 'cursor=p2&page_size=100',
+        response: { success: true, parts: parts(HALF), total: N, next_cursor: null },
       },
       {
         pattern: '*v2/parts?*',
-        contains: 'page=1&page_size=100',
-        response: { success: true, parts: parts(0), total: N },
+        contains: 'cursor=&page_size=100',
+        response: { success: true, parts: parts(0), total: N, next_cursor: 'p2' },
       },
     ],
   });

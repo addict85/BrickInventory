@@ -1,202 +1,205 @@
-# Freigaben zum Ansehen
+# View-only shares
 
-Ein Konto lädt eine Person ohne Konto per E-Mail ein. Sie sieht ausgewählte Bereiche der eigenen
-Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sql`, Vertrag
-`src/contract/shares.ts`, Gastseite `views/share.html` mit `public/js/share-main.js` und
-`public/js/guest-app.js`, Besitzerseite
-`public/js/views/shares/shares.js` (Menü → Freigaben). Bedrohungsmodell: `docs/SICHERHEIT.md` (Abschnitt
-„Freigaben zum Ansehen“).
+*[Deutsch](sharing.de.md) · English*
 
-## Ablauf
+An account invites a person without an account by email. They see selected areas of the owner's
+collection and can change nothing. Code: `src/shares/`, migration `0156-shares.sql`, contract
+`src/contract/shares.ts`, guest page `views/share.html` with `public/js/share-main.js` and
+`public/js/guest-app.js`, owner page
+`public/js/views/shares/shares.js` (Menu → Shares). Threat model: `docs/SECURITY-DESIGN.md` (section
+“View-only shares”).
 
-1. Das Konto legt eine Freigabe an: E-Mail, Name der Person, angezeigter eigener Name, Bereiche
-   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), „Kaufpreise zeigen“ (Vorgabe an),
-   Gültigkeit (Vorgabe 90 Tage, höchstens 365). Gutscheine gibt es nicht als Bereich.
-   Ohne Mailserver und `APP_BASE_URL` (`mailReady`) ist das Anlegen gesperrt (503
-   `share_mail_not_ready`): Der Code erreicht den Gast nur per Mail. Eine Freigabe ist ein
-   dauerhafter Zugang: Anlegen und Verlängern verlangen den Step-up-Beweis (Passwort, mit zweitem
-   Faktor dessen Code oder ein Passkey; Web `withStepUp()`, App `StepUpGate`), und der Inhaber
-   bekommt eine Hinweis-Mail mit „Das war ich nicht – Konto sperren“. Beide Namen stehen in der
-   Einladungsmail und folgen der Regel der Gerätenamen (keine Adressen, Domains, Anführungszeichen).
-2. Der Server mailt den Link. Er speichert nur den SHA-256 des Tokens; „Erneut senden“ erzeugt
-   deshalb einen neuen Token, der alte Link gilt dann nicht mehr. Schon bestätigte Geräte bleiben.
-3. Der Gast öffnet den Link. Die Seite liest den Token aus dem Fragment, nimmt ihn aus der
-   Adresszeile und schickt ihn per POST. `GET /share` verbraucht nichts (Mail-Scanner).
-4. `POST /api/v2/share/open` mailt einen achtstelligen Code (15 Minuten, fünf Versuche) an die
-   eingeladene Adresse. Die Antwort ist immer `{ sent: true }`; nur ein bekannter Token einer
-   widerrufenen oder abgelaufenen Freigabe bekommt 410.
-5. `POST /api/v2/share/confirm` mit Token und Code öffnet eine Gastsitzung: im Browser ein Cookie
-   `__Host-bim.share` (httpOnly, SameSite=Strict, Secure; ohne TLS `bim.share`), in der App ein
-   `guest_token`. Das Cookie trägt das Gastgeheimnis mit AES-256-GCM verschlüsselt (Datenschlüssel,
-   `encryptCookie()` in `src/infra/secret.ts`); ein veränderter oder unverschlüsselter Wert gilt
-   als keine Sitzung (401 `share_session_invalid`).
-6. Die Lese-Routen unter `/api/v2/share/…` laufen unter dem Freigabe-Nachweis der Datenbank
-   (`prove_share()`): nur `SELECT`, nur die Zeilen der freigegebenen Bereiche, nie Gutscheine.
+## Flow
 
-Widerruf löscht Gastsitzungen und offenen Code; ein abgelaufener oder widerrufener Link und jede
-Gastsitzung antworten sofort mit 401/410. Verlängern gilt ab heute und weckt bestätigte Geräte
-wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung, eine App-Sitzung ohne
-Geräteschlüssel (ältere App) nach 7 Tagen. Sperrlink, Passwortwechsel,
-„Passwort vergessen“, Deaktivieren und jedes andere Beenden aller Zugänge des Kontos widerrufen
-alle seine Freigaben; ein deaktiviertes Besitzerkonto beendet die Freigabe auch für die Gastprüfung
+1. The account creates a share: email, name of the person, displayed own name, areas
+   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), “Show purchase prices” (default on),
+   validity (default 90 days, at most 365). Vouchers do not exist as an area.
+   Without a mail server and `APP_BASE_URL` (`mailReady`) creating is blocked (503
+   `share_mail_not_ready`): the code reaches the guest only by mail. A share is a
+   lasting access: creating and extending require the step-up proof (password, with a second
+   factor its code or a passkey; web `withStepUp()`, app `StepUpGate`), and the owner
+   receives a notice mail with “That was not me – lock account”. Both names appear in the
+   invitation mail and follow the rule of device names (no addresses, domains, quotation marks).
+2. The server mails the link. It stores only the SHA-256 of the token; “Send again” therefore
+   creates a new token, and the old link is then no longer valid. As with revocation, the
+   guest sessions and an open code end too: confirmed devices open the new link once more.
+3. The guest opens the link. The page reads the token from the fragment, removes it from the
+   address bar and sends it by POST. `GET /share` consumes nothing (mail scanners).
+4. `POST /api/v2/share/open` mails an eight-digit code (15 minutes, five attempts) to the
+   invited address. The answer is always `{ sent: true }`; only a known token of a
+   revoked or expired share gets 410.
+5. `POST /api/v2/share/confirm` with token and code opens a guest session: in the browser a cookie
+   `__Host-bim.share` (httpOnly, SameSite=Strict, Secure; without TLS `bim.share`), in the app a
+   `guest_token`. The cookie carries the guest secret encrypted with AES-256-GCM (data key,
+   `encryptCookie()` in `src/infra/secret.ts`); a modified or unencrypted value counts
+   as no session (401 `share_session_invalid`).
+6. The read routes under `/api/v2/share/…` run under the database's share proof
+   (`prove_share()`): only `SELECT`, only the rows of the shared areas, never vouchers.
+
+Revocation deletes guest sessions and an open code; an expired or revoked link and every
+guest session answer immediately with 401/410. Extending applies from today and wakes confirmed devices
+up again. A guest session ends after 30 days without use, an app session without a
+device key (older app) after 7 days. Lock link, password change,
+“Forgot password”, deactivation and every other ending of all of the account's access revoke
+all its shares; a deactivated owner account ends the share for the guest check too
 (410 `share_revoked`).
 
 ## API
 
-Besitzer (angemeldet, Sitzung oder Token):
+Owner (signed in, session or token):
 
-| Route | Wirkung |
+| Route | Effect |
 |---|---|
-| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`/`revoked`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`): die zehn neuesten Anmeldeereignisse und daneben die zehn neuesten Öffnungen |
-| `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language?, password?, code?, passkey? }` → `{ share }`, mailt den Link; Step-up (400 `current_password_required`/`second_factor_required` mit `step_up`), Namen sonst 400 `share_name_invalid`/`share_owner_name_invalid` |
-| `POST /api/v2/shares/:id/extend` | `{ valid_days?, password?, code?, passkey? }` (Vorgabe 90) → `{ share }`; Step-up wie oben |
+| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; per share the status (`active`/`expired`/`revoked`), last opened, devices, recent accesses (`code_sent`/`confirmed`/`opened`, `web`/`app`): the ten newest sign-in events and next to them the ten newest openings |
+| `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language?, password?, code?, passkey? }` → `{ share }`, mails the link; step-up (400 `current_password_required`/`second_factor_required` with `step_up`), names otherwise 400 `share_name_invalid`/`share_owner_name_invalid` |
+| `POST /api/v2/shares/:id/extend` | `{ valid_days?, password?, code?, passkey? }` (default 90) → `{ share }`; step-up as above |
 | `POST /api/v2/shares/:id/revoke` | → `{ share }` |
-| `POST /api/v2/shares/:id/resend` | neuer Token, neue Mail → `{ share }`; höchstens 3 je Freigabe und Tag |
+| `POST /api/v2/shares/:id/resend` | new token, new mail → `{ share }`; at most 3 per share and day |
 
-Einladungsmails (Anlegen und Erneut senden zusammen) sind je Konto auf 10 je Stunde und 30 je Tag
-begrenzt (429 `too_many_requests`).
+Invitation mails (creating and “Send again” together) are limited per account to 10 per hour and 30 per day
+(429 `too_many_requests`).
 
-Gast (ohne Konto; offen am Eingang, im Vertrag `access` 'public' oder 'guest'):
+Guest (without an account; open at the entrance, in the contract `access` 'public' or 'guest'):
 
-| Route | Wirkung |
+| Route | Effect |
 |---|---|
-| `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; gedrosselt je Adresse (20/h) und je Freigabe (5/h) |
-| `POST /api/v2/share/confirm` | `{ token, code, client?, request_key? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; `request_key` nur von der App (P-256, SPKI, Base64), bindet die Sitzung ans Gerät; gedrosselt je Adresse (30/h) |
-| `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
-| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, zählt als „geöffnet“, höchstens einmal je Gastsitzung und Stunde |
-| `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; die Filter und Sortierungen der Besitzerseite (Sets: `theme`, `sort`, nach Preis und Kaufdatum nur mit Kaufpreisen; Teile: `color`, `category`, `spare`, `order`, `exclude_manual`, `with_sets`; Figuren: `source`; Merkliste: `condition`, `sort`); ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
-| `GET /api/v2/share/stats` | die Zähler über der Sammlung; Teile und Figuren nur, wenn die Freigabe sie zeigt, sonst 0 |
-| `GET /api/v2/share/parts/stats` · `colors` · `categories` · `manual` | Zähler, Farb- und Kategorienfilter, einzeln erfasste Teile (Kaufpreise nur mit „Kaufpreise zeigen“) |
-| `GET /api/v2/share/minifigs/stats` · `manual` | dasselbe für Figuren |
-| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | ein Set mit seinen Anleitungen in der Reihenfolge des Besitzers (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), `pnl_amount` (Marktpreis minus durchschnittlicher Kaufpreis wie `/sets/:setNumber/price`, nur mit „Kaufpreise zeigen“), sein Preisverlauf; ein Set, das die Freigabe nicht zeigt, ist 404 |
-| `GET /api/v2/share/sets/:setNumber/acquisitions` | die Käufe des Sets: Tag, Zustand, Anzahl, Preis, Währung, geschätzt; leer ohne „Kaufpreise zeigen“ |
-| `GET /api/v2/share/sets/:setNumber/instructions/:id` | das PDF einer Katalog-Anleitung mit `has_file` (Anhang, Range-Anfragen; nur die erste Anfrage zählt gegen das Gastbudget) |
-| `GET /api/v2/share/sets/:setNumber/uploads/:id` | die Datei einer eigenen Anleitung des Besitzers (`manual`, `has_file`) zu diesem Set, sonst 404; wie oben |
-| `GET /api/v2/share/wanted/:setNumber` | die Einträge eines gewünschten Sets, sein Preisverlauf und ein Katalogblock (`theme_name`, `num_parts`, `minifigs`, `bricklink_url`, `price_comparison_url`) aus den Tabellen des Servers |
-| `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis (für die App); Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
-| `GET /api/v2/share/finances/sets` · `parts` · `minifigs` | die Bewertung wie `/finance/valuation` des Besitzers, ohne `page_size` alle Zeilen; `search`, `sort` (`name`, `value`, mit Kaufpreisen auch `purchase`, `pnl`); Käufe, Kaufpreise und Gewinn nur mit „Kaufpreise zeigen“ |
-| `GET /api/v2/share/finances/overview` | Karten und Wertkurve wie `/finance/overview` (`period`); was nur Kaufpreise ergeben, ist `null` oder 0 |
+| `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; throttled per address (20/h) and per share (5/h) |
+| `POST /api/v2/share/confirm` | `{ token, code, client?, request_key? }` → `{ share, guest_token? }`; `guest_token` only with `client: "app"`, otherwise a cookie; `request_key` only from the app (P-256, SPKI, Base64), binds the session to the device; throttled per address (30/h) |
+| `POST /api/v2/share/logout` | ends the guest session of this device |
+| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at, currency } }`, counts as “opened”, at most once per guest session and hour |
+| `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | own projections, `search`, `page`, `page_size`; the filters and sort orders of the owner page (sets: `theme`, `sort`, by price and purchase date only with purchase prices; parts: `color`, `category`, `spare`, `order`, `exclude_manual`, `with_sets`; figures: `source`; wanted list: `condition`, `sort`); an area that is not shared is 403 `share_view_not_allowed` |
+| `GET /api/v2/share/stats` | the counters above the collection; parts and figures only if the share shows them, otherwise 0 |
+| `GET /api/v2/share/parts/stats` · `colors` · `categories` · `manual` | counters, colour and category filters, individually recorded parts (purchase prices only with “Show purchase prices”) |
+| `GET /api/v2/share/minifigs/stats` · `manual` | the same for figures |
+| `GET /api/v2/share/sets/:setNumber` · `…/price-history` | a set with its instructions in the owner's order (`instructions[]`: `id`, `description`, `url`, `has_file`, `manual`), `pnl_amount` (market price minus average purchase price like `/sets/:setNumber/price`, only with “Show purchase prices”), its price history; a set that the share does not show is 404 |
+| `GET /api/v2/share/sets/:setNumber/acquisitions` | the purchases of the set: day, condition, quantity, price, currency, estimated; empty without “Show purchase prices” |
+| `GET /api/v2/share/sets/:setNumber/instructions/:id` | the PDF of a catalogue instruction with `has_file` (attachment, range requests; only the first request counts against the guest budget) |
+| `GET /api/v2/share/sets/:setNumber/uploads/:id` | the file of an own instruction of the owner (`manual`, `has_file`) for this set, otherwise 404; as above |
+| `GET /api/v2/share/wanted/:setNumber` | the entries of a wanted set, its price history and a catalogue block (`theme_name`, `num_parts`, `minifigs`, `bricklink_url`, `price_comparison_url`) from the server's tables |
+| `GET /api/v2/share/finances` | market value, history, sets with market price (for the app); purchase prices, cost basis and profit only with “Show purchase prices”, otherwise `null` |
+| `GET /api/v2/share/finances/sets` · `parts` · `minifigs` | the valuation like the owner's `/finance/valuation`, without `page_size` all rows; `search`, `sort` (`name`, `value`, with purchase prices also `purchase`, `pnl`); purchases, purchase prices and profit only with “Show purchase prices” |
+| `GET /api/v2/share/finances/overview` | cards and value curve like `/finance/overview` (`period`); whatever only purchase prices yield is `null` or 0 |
 
-Die Antworten haben die Form der Besitzerrouten (dieselben Feldnamen), jedes Feld einzeln benannt;
-die älteren Felder der App bleiben. Nur die Wertkurve (`/finances/overview`, `/finances`) zählt als
-teure Anfrage gegen das kleinere Budget.
+The responses have the shape of the owner routes (the same field names), every field named individually;
+the app's older fields stay. Only the value curve (`/finances/overview`, `/finances`) counts as an
+expensive request against the smaller budget.
 
-Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Beim Bestätigen legt sie
-einen eigenen Schlüssel je Freigabe an (EC P-256 im Keystore, ohne Attestierung) und schickt den
-öffentlichen Teil als `request_key`; jede weitere Anfrage dieser Sitzung trägt dann
-`X-Request-Proof` wie ein gebundenes App-Token (Migration 0163, `src/shares/guest.ts`). Ein vom
-Gerät kopierter `guest_token` öffnet so nichts. Sitzungen älterer Apps ohne Schlüssel gelten weiter,
-enden aber nach 7 Tagen ohne Nutzung, und der Besitzer sieht sie als `unbound_devices`; ab
-`REQUEST_PROOF_REQUIRED_FROM` enden sie, und eine App-Bestätigung ohne Schlüssel wird abgelehnt.
-Bilder (`/images/…`, `/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Über den Bild-Proxy
-holt ein Gast nur Adressen, die eine Antwort seiner Freigabe genannt hat (sonst 403): Der Server
-merkt sich die Bildadressen jeder Gastantwort vor dem Versand (`share_image_grants`, Migration 0160);
-am Client ändert sich nichts. Das Budget zählt je Freigabe.
+The app sends the guest session as `Authorization: Share <guest_token>`. When confirming it creates
+a separate key per share (EC P-256 in the keystore, without attestation) and sends the
+public part as `request_key`; every further request of this session then carries
+`X-Request-Proof` like a bound app token (migration 0163, `src/shares/guest.ts`). A `guest_token`
+copied from the device thus opens nothing. Sessions of older apps without a key remain valid,
+but end after 7 days without use, and the owner sees them as `unbound_devices`; from
+`REQUEST_PROOF_REQUIRED_FROM` they end, and an app confirmation without a key is rejected.
+Images (`/images/…`, `/api/v2/img-proxy`) take the cookie and header likewise. Via the image proxy
+a guest only fetches addresses that a response of their share has named (otherwise 403): the server
+remembers the image addresses of every guest response before sending (`share_image_grants`, migration 0160);
+nothing changes on the client. The budget counts per share.
 
-## Gastseite
+## Guest page
 
-Die Gastseite ist die Seite des Besitzers: `views/share.html` setzt sich wie `index.html` aus den
-Vorlagen unter `views/` zusammen (`scripts/build-frontend.js`), mit dem Kopf der Freigabe (Sprache,
-„Auf diesem Gerät beenden“, Gültigkeit, „In der App öffnen“), Code-Schritt und Ende. Nach dem Code
-lädt `share-main.js` den Teil `guest-app.js`; der startet die Ansichten, Dialoge und den Router des
-Besitzers (`guestShown` statt `appShown`, damit nichts des Kontos anläuft). Gleich bleiben Kacheln,
-Tabellen, Filter, Sortierung, das Nachladen am Listenende, die Detaildialoge und die Adressen
-(`#/sammlung`, `#/teile` …).
+The guest page is the owner's page: `views/share.html` is assembled like `index.html` from the
+templates under `views/` (`scripts/build-frontend.js`), with the header of the share (language,
+“End on this device”, validity, “Open in the app”), code step and end. After the code
+`share-main.js` loads the part `guest-app.js`; it starts the owner's views, dialogs and router
+(`guestShown` instead of `appShown`, so that nothing of the account starts). Tiles,
+tables, filters, sorting, loading more at the end of the list, the detail dialogs and the addresses
+(`#/sammlung`, `#/teile` …) stay the same.
 
-- `<html data-guest>` (`core/share-mode.js`): Die Module der Besitzerseite zeichnen dann lesend,
-  etwa die Anzahl als „×2“, Käufe ohne „Kaufpreise bearbeiten“, keinen Lagerort, keinen Preisalarm,
-  einen erfassten Teil im Dialog eines Set-Teils.
-- Jede Leseanfrage geht über die Tabelle in `generic/guest-api.js` an ihre Gastroute; was dort
-  fehlt und jedes Schreiben beantwortet `generic/api-raw.js` auf der Seite mit 403, ohne Anfrage.
-  401 und 410 zeigen das Ende der Freigabe.
-- `generic/read-only.js` blendet aus, was schreibt (dieselbe Regel wie das Sperren ohne Netz,
-  `writes()` in `generic/connection.js`), dazu jeden Bereich `data-owner-only` in den Vorlagen
-  (Erfassen, Import, Kontenwahl, Fusszeilen der Dialoge, Katalog und „Mehr“).
-- `data-share-view` an Leiste, Sammlungsumschalter und Zählern blendet aus, was die Freigabe nicht
-  zeigt; `data-share-prices` (Gewinnkarte, Kaufpreise und Preisspanne, Sortierung nach Preis) ohne
-  „Kaufpreise zeigen“. Eine Adresse eines nicht gezeigten Bereichs öffnet den ersten gezeigten.
+- `<html data-guest>` (`core/share-mode.js`): the modules of the owner page then draw read-only,
+  for example the quantity as “×2”, purchases without “Edit purchase prices”, no storage location, no price alert,
+  a recorded part in the dialog of a set part.
+- Every read request goes via the table in `generic/guest-api.js` to its guest route; whatever is missing
+  there and every write is answered by `generic/api-raw.js` on the page with 403, without a request.
+  401 and 410 show the end of the share.
+- `generic/read-only.js` hides whatever writes (the same rule as locking without a network,
+  `writes()` in `generic/connection.js`), plus every area `data-owner-only` in the templates
+  (recording, import, account choice, dialog footers, catalogue and “More”).
+- `data-share-view` on the bar, collection switch and counters hides what the share does not
+  show; `data-share-prices` (profit card, purchase prices and price range, sorting by price) without
+  “Show purchase prices”. An address of an area not shown opens the first shown one.
 
-Ein Gast mit „Sets“ sieht im Set-Dialog dieselben Anleitungen wie der Besitzer: die Katalogdaten
-(`shared_instructions`, je Set für alle Konten gleich) und danach die eigenen des Besitzers
-(Tabelle `instructions`, `manual: true`; Uploads unter `data/uploads/`, wo nur eigene Anleitungen
-liegen, gemerkte Links nur mit `url`). Die Nummern beider Tabellen können gleich sein, deshalb hat jede ihre Dateiroute. Das PDF
-öffnet im Betrachter der App: im Web über die Gastroute (Cookie), in der App über dieselbe Route
-mit der Gastsitzung, nur im Speicher (memfd, höchstens 64 MB) wie ein Gutschein-PDF, damit nichts
-einer Freigabe auf dem Gerät bleibt. Gutscheine sieht ein Gast nie. Fehlercodes: `share_revoked`,
+A guest with “Sets” sees in the set dialog the same instructions as the owner: the catalogue data
+(`shared_instructions`, the same per set for all accounts) and after that the owner's own ones
+(table `instructions`, `manual: true`; uploads under `data/uploads/`, where only own instructions
+lie, remembered links only with `url`). The numbers of both tables can be equal, therefore each has its own file route. The PDF
+opens in the app's viewer: on the web via the guest route (cookie), in the app via the same route
+with the guest session, only in memory (memfd, at most 64 MB) like a voucher PDF, so that nothing
+of a share stays on the device. A guest never sees vouchers. Error codes: `share_revoked`,
 `share_expired` (410), `share_session_invalid` (401), `share_code_invalid` (400),
 `share_view_not_allowed` (403), `too_many_requests` (429).
 
-## Link und Übergabe an die App
+## Link and hand-over to the app
 
-Link in der Einladung:
+Link in the invitation:
 
 ```
-https://<APP_BASE_URL-Host>/share#t=<token>[&fp=<fingerabdruck>]
+https://<APP_BASE_URL host>/share#t=<token>[&fp=<fingerprint>]
 ```
 
-- `t`: 32 Zufallsbytes, base64url (43 Zeichen).
-- `fp`: nur bei einer internen CA (`CA_CERTIFICATE`) und `https`-Basis, wie `fp` im QR-Code der
-  Kopplung: Base64 des SHA-256 über den öffentlichen Schlüssel (SPKI) der Wurzel,
-  prozentkodiert (`encodeURIComponent`). Mit öffentlichem Zertifikat fehlt `fp`, die App vertraut
-  dann dem System. Für die App gelten die Regeln der QR-Kopplung (AS-2): kein Pin ohne Bestätigung;
-  ist die Kette öffentlich gültig, muss `fp` zu ihr passen.
+- `t`: 32 random bytes, base64url (43 characters).
+- `fp`: only with an internal CA (`CA_CERTIFICATE`) and an `https` base, like `fp` in the QR code of
+  pairing: Base64 of the SHA-256 over the public key (SPKI) of the root,
+  percent-encoded (`encodeURIComponent`). With a public certificate `fp` is missing, and the app then trusts
+  the system. The rules of QR pairing (AS-2) apply to the app: no pin without confirmation;
+  if the chain is publicly valid, `fp` must match it.
 
-Auf Android bietet die Gastseite vor dem Code-Schritt „In der App öffnen“ an, mit genau diesem
-Verweis (Paket der Release-App `ch.brickinventoryapp`):
+On Android the guest page offers “Open in the app” before the code step, with exactly this
+reference (package of the release app `ch.brickinventoryapp`):
 
 ```
 intent://share/<host[:port]>?h=<handoff>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
 ```
 
-`<handoff>` holt die Seite unmittelbar davor mit `POST /api/v2/share/handoff`: der Token, mit dem
-Datenschlüssel versiegelt (`encryptCookie`, Zweck `share-handoff`), zwei Minuten gültig. Die App tauscht
-ihn mit `POST /api/v2/share/handoff/redeem` gegen den Token, genau einmal (`src/shares/handoff.ts`).
-Eine andere App, die das Schema ebenfalls anmeldet, bekäme so nur einen verbrauchten oder abgelaufenen
-Verweis. Zusätzlich gehört die Freigabe dem ersten App-Gerät, das ihren Code bestätigt
-(`shares.bound_request_key`, Migration 0193): ein anderes Gerät und der Browser bekommen danach
-`share_bound_elsewhere` (403), bis der Besitzer einen neuen Link schickt („Erneut senden“ setzt die
-Bindung zurück).
+The page fetches `<handoff>` right before with `POST /api/v2/share/handoff`: the token, sealed with the
+data key (`encryptCookie`, purpose `share-handoff`), valid for two minutes. The app exchanges
+it with `POST /api/v2/share/handoff/redeem` for the token, exactly once (`src/shares/handoff.ts`).
+Another app that also registers the scheme would thus only get a used or expired
+reference. In addition the share belongs to the first app device that confirms its code
+(`shares.bound_request_key`, migration 0193): another device and the browser afterwards get
+`share_bound_elsewhere` (403) until the owner sends a new link (“Send again” resets the
+binding).
 
-Kam der Token frisch aus dem Fragment (Link aus der Einladung), ruft die Seite denselben Verweis
-einmal selbst auf, ohne Tippen (`location.replace`), nur mit `tried=1` statt `web=1` in der
-Rückfall-Adresse. Das geschieht gleich beim Laden, vor `GET /share/info`, und auch mit bestehender
-Gastsitzung: ein Telefon, das den Link schon einmal im Browser bestätigt hat, soll trotzdem die App
-öffnen. Mit bekanntem Token bietet auch die Web-Ansicht den Knopf an.
+If the token came fresh from the fragment (link from the invitation), the page calls the same reference
+once itself, without a tap (`location.replace`), only with `tried=1` instead of `web=1` in the
+fallback address. This happens right at load, before `GET /share/info`, and also with an existing
+guest session: a phone that has already confirmed the link in the browser should still open the app.
+With a known token the web view also offers the button.
 
-- Chrome (`ExternalNavigationHandler`, `RedirectHandler`) lässt eine Navigation ohne Geste nur
-  dann zu einer App, wenn die Navigationskette von einer anderen App kam (Link in der Mail-App,
-  auch Custom Tab) oder mit einer Geste begann, höchstens 15 Sekunden alt ist und kein Neuladen
-  oder Zurück enthält. Sonst und ohne installierte App lädt Chrome die Rückfall-Adresse im Tab.
-  Geprüft ist nur der Quelltext von Chromium und das Verhalten der Seite in Headless Chrome
-  (`test/shares/share-handover-browser.test.js`), nicht auf einem Gerät.
-- Die Seite mit `tried=1` versucht es nie wieder und zeigt den Knopf; die Rückfall-Adresse
-  unterscheidet sich nur im Fragment, `hashchange` lädt die Seite neu. Ohne Rückfall-Adresse
-  schickte Chrome bei fehlender App in den Play Store.
-- Kein Versuch nach Neuladen, Tab-Wiederherstellung oder Rückkehr aus der App (das Fragment ist
-  dann weg), mit `web=1`, auf iPhone und Desktop.
+- Chrome (`ExternalNavigationHandler`, `RedirectHandler`) lets a navigation without a gesture go to an app only
+  if the navigation chain came from another app (link in the mail app,
+  also a Custom Tab) or began with a gesture, is at most 15 seconds old and contains no reload
+  or back. Otherwise and without an installed app, Chrome loads the fallback address in the tab.
+  Only Chromium's source code and the behaviour of the page in headless Chrome have been checked
+  (`test/shares/share-handover-browser.test.js`), not on a device.
+- The page with `tried=1` never tries again and shows the button; the fallback address
+  differs only in the fragment, and `hashchange` reloads the page. Without a fallback address
+  Chrome would send to the Play Store if the app is missing.
+- No attempt after a reload, tab restoration or return from the app (the fragment is
+  gone then), with `web=1`, on iPhone and desktop.
 
-- Android baut daraus ein `ACTION_VIEW` mit den Daten
-  `brickinventory://share/<host[:port]>?h=<handoff>[&fp=<fp>]` und dem festen Paket; nur die echte
-  App kann es empfangen. Es nimmt der bestehende Link-Filter der App (`LinkEntryPoint`, Host
-  `share`); einen https-Filter gibt es nicht, er müsste jeden Host annehmen.
-- Der App-Link trägt keinen Token, nur den einmaligen Verweis (`h`); ältere Seiten mit `t=` öffnen
-  weiterhin. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
-  `Intent.parseUri` sucht die Extras ab dem letzten, deshalb ist die Rückfall-Adresse
-  vollständig prozentkodiert.
-- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; nach dem Knopf sagt
-  `web=1` der Seite, die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
-- In der App (`feature-share`, siehe `Android-App/docs/APP-LINKS.md`): `AppLink.Share` prüft
-  Host (nur Name oder IP, optional Port, kein userinfo) und Token-Form; der Server ist immer
-  `https://<host[:port]>`. Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe,
-  `POST /api/v2/share/confirm` mit `client: "app"`; den `guest_token` verschlüsselt ablegen,
-  getrennt vom Anmelde-Token, Daten nur im Speicher halten. Mit `fp` pinnt die App die Wurzel
-  (Regeln der QR-Kopplung), ohne `fp` gilt das Systemvertrauen. 410 zeigt einen Hinweis und
-  bietet „Entfernen“ an (das ruft `POST /api/v2/share/logout` und löscht den Zugang), 401 verlangt
-  den Link aus der Einladung neu, 403 blendet den Bereich aus. Mehrere Freigaben, auch von
-  verschiedenen Servern, stehen in der App unter „Mit mir geteilt“.
-- Die Ansicht einer Freigabe in der App ist wie im Web die des Besitzers: dieselbe Leiste (nur mit den
-  freigegebenen Bereichen), derselbe Umschalter Sets | Teile | Figuren, dieselben Kacheln, Filter,
-  Sortierungen, Zähler und Detailseiten aus `core-ui` (Paket `uiinventory`), ohne Erfassen, Ändern und Löschen.
-  Bilder lädt ein eigener Bildlader nur über die Gastsitzung in den Speicher, ohne Plattencache.
+- Android builds an `ACTION_VIEW` from it with the data
+  `brickinventory://share/<host[:port]>?h=<handoff>[&fp=<fp>]` and the fixed package; only the genuine
+  app can receive it. It is taken by the app's existing link filter (`LinkEntryPoint`, host
+  `share`); there is no https filter, as it would have to accept every host.
+- The app link carries no token, only the one-time reference (`h`); older pages with `t=` still
+  open. Mail link and fallback address keep the fragment. The reference has exactly one `#`;
+  `Intent.parseUri` looks for the extras from the last one, so the fallback address is
+  completely percent-encoded.
+- If the app is not installed, Chrome opens `S.browser_fallback_url`; after the button
+  `web=1` tells the page not to offer the app again. The guest stays in the web view.
+- In the app (`feature-share`, see `Android-App/docs/APP-LINKS.md`): `AppLink.Share` checks
+  host (only a name or IP, optional port, no userinfo) and token form; the server is always
+  `https://<host[:port]>`. Then `POST /api/v2/share/open` with `client: "app"`, code entry,
+  `POST /api/v2/share/confirm` with `client: "app"`; store the `guest_token` encrypted,
+  separately from the sign-in token, keep data only in memory. With `fp` the app pins the root
+  (rules of QR pairing), without `fp` the system trust applies. 410 shows a hint and
+  offers “Remove” (which calls `POST /api/v2/share/logout` and deletes the access), 401 asks
+  for the link from the invitation again, 403 hides the area. Several shares, also from
+  different servers, are listed in the app under “Shared with me”.
+- The view of a share in the app is, as on the web, that of the owner: the same bar (only with the
+  shared areas), the same switch sets | parts | figures, the same tiles, filters,
+  sort orders, counters and detail pages from `core-ui` (package `uiinventory`), without recording, changing and deleting.
+  Images are loaded by a separate image loader only via the guest session into memory, without a disk cache.
 
-Eine Debug-App (`ch.brickinventoryapp.debug`) bekommt die Übergabe nicht; sie öffnet Links von Hand.
+A debug app (`ch.brickinventoryapp.debug`) does not receive the hand-over; it opens links by hand.

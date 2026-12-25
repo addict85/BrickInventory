@@ -1,0 +1,17 @@
+Counter-check A of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/WantedFormChecksTest.kt
+Breaks: the wish dialog sends without checks.submit()
+Red: the button stays tappable, the focus goes into the number and nothing is sent
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/WantedListDialogs.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/WantedListDialogs.kt
+index 7516b454..1cf6602b 100644
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/WantedListDialogs.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/WantedListDialogs.kt
+@@ -124,7 +124,7 @@ internal fun WantedItemAddDialog(
+         // server writes to one's own account. A bare name is no set number:
+         // it waits for a picked suggestion, as in AddSetDialog.
+         onConfirm = {
+-            if (checks.submit() && numberError(number, byName = true) == null) {
++            if (numberError(number, byName = true) == null) {
+                 createOn(number, condition, if (householdMembers.size > 1) owner else null)
+             }
+         },

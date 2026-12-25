@@ -16,7 +16,17 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const SCRIPT = path.join(__dirname, '..', '..', 'scripts', 'checks', 'check-bundle-size.js');
-const ENTRIES = ['page', 'startupJs', 'largestChunk', 'shareBundle', 'guestViewer', 'styles', 'largestLocale'];
+const ENTRIES = [
+  'page',
+  'startupJs',
+  'signedOutJs',
+  'largestChunk',
+  'localeRest',
+  'shareBundle',
+  'guestViewer',
+  'styles',
+  'largestLocale',
+];
 
 /** Runs the check against a budget file with these entries. @param {Record<string, number>} budget */
 function check(budget) {

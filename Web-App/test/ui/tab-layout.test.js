@@ -58,13 +58,13 @@ function measured(t) {
     _result = null;
     return null;
   }
-  const html = require('../helpers/sources').withoutHtmlComments(
-    fs.readFileSync(path.join(PUBLIC, '..', 'dist', 'public', 'index.html'), 'utf8'),
-  );
+  // Every tab as a session ends up with it: the views mount on demand (helpers/page.js).
+  const html = require('../helpers/sources').withoutHtmlComments(require('../helpers/page').pageWithViews());
   const payload = html
     .slice(html.indexOf('<body'), html.lastIndexOf('</body>'))
     .replace(/<script[\s\S]*?<\/script>/g, '')
-    .replace(/ hidden(?=[ >])/g, '')
+    // The mounted views come serialised (`hidden=""`), the page itself as written (`hidden`).
+    .replace(/ hidden(?:="")?(?=[ >])/g, '')
     .replace(/<details /g, '<details open ');
   const css = STILE.map(s => `<link rel="stylesheet" href="file://${path.join(PUBLIC, s)}">`).join('\n');
   const page = `<!doctype html><html lang="de"><head><meta charset="utf-8">${css}

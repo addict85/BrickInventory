@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetDetailSecureWindowTest.kt
+Breaks: PrivacyShield() left out of the set detail
+Red: the set detail secures its window
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/SetDetailScreen.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/SetDetailScreen.kt
+index 2c0f5b05..f563aa69 100644
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/SetDetailScreen.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/screens/SetDetailScreen.kt
+@@ -118,7 +118,6 @@ internal fun SetDetailScreen(
+     addresses: AddressRules,
+ ) {
+     // Purchase price and value: no screenshot or recording, like the finances tab.
+-    PrivacyShield()
+     val state       = uiState.state
+     val detailState = uiState.detailState
+     // The gallery list only serves as a fallback here, while the detail is still

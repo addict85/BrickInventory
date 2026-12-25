@@ -10,6 +10,7 @@ import type { Sources } from '../externalSources';
 import * as V from '../contract/input';
 import { NewManualMinifig } from '../contract/manualInput';
 import { failDomain } from '../infra/errorTexts';
+import type { ImportJournal } from '../infra/importJournal';
 import type { MinifigsContext } from './context';
 import { readManualMinifigs } from './queries';
 
@@ -275,6 +276,7 @@ async function importMinifigRow(
   uid: number,
   row: CsvRow,
   figNumber: string,
+  journal?: ImportJournal,
 ): Promise<FigImportResult> {
   const fig = V.parsedInput(NewManualMinifig, {
     fig_number: figNumber,
@@ -302,27 +304,38 @@ async function importMinifigRow(
     condition: effectiveCondition || 'N',
     createdAt: acquiredAt || k.clock.date().toISOString().slice(0, 10),
   };
-  if (await findManualMinifig(k, uid, figNumber)) {
-    await k.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
-    return { fig_number: figNumber, action: 'updated' };
-  }
+  const created = !(await findManualMinifig(k, uid, figNumber));
   // A name from the file is an input of this account (catalogMaintenance.ts).
-  await k.catalogPieces.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
-  await k.inventory.manual.createRow('fig', uid, [figNumber]);
-  if (blFigNumber) await k.bricklink.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
-  await k.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
-  return { fig_number: figNumber, action: 'added', fig_name: figName };
+  if (created) {
+    await k.catalogPieces.rememberMinifig(figNumber, figName, imageUrl, null, k.db, typed ? uid : null);
+    if (blFigNumber) await k.bricklink.rememberOwnBlNumber(uid, 'fig', figNumber, blFigNumber);
+  }
+  await k.transact(async t => {
+    if (created) await t.inventory.manual.createRow('fig', uid, [figNumber]);
+    const booked = await t.inventory.bookDailyEntry('fig', uid, [figNumber], acquisition);
+    if (journal && booked.id !== null)
+      await journal(t.db, {
+        owner: uid,
+        item: { fig_number: figNumber },
+        acquisitionId: booked.id,
+        quantity: Math.max(1, Math.trunc(qty) || 1),
+        created,
+      });
+  });
+  return created
+    ? { fig_number: figNumber, action: 'added', fig_name: figName }
+    : { fig_number: figNumber, action: 'updated' };
 }
 
 /** Same pricing rule as adding by hand, estimate from parts included. */
-export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string) {
+export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
   const { records, cleaned, skipped } = await csvRowsFromRequest(text);
   const results: FigImportResult[] = [];
   for (const row of cleaned) {
     const figNumber = String(csvFirst(row, 'fig_number', 'Nummer', 'fig_num') || Object.values(row)[0] || '').trim();
     if (!figNumber) continue;
     try {
-      results.push(await importMinifigRow(k, uid, row, figNumber));
+      results.push(await importMinifigRow(k, uid, row, figNumber, journal));
     } catch (e) {
       results.push({ fig_number: figNumber, action: 'error', error: publicError(e, 'figs-csv:row').error });
     }

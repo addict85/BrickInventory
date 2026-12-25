@@ -7,12 +7,13 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.StrictDataState
 import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
-import ch.brickinventoryapp.log.AppLog
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.log.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,6 +29,7 @@ internal class ForegroundEffects @Inject constructor(
     private val priceAlarms: PriceAlertRepository,
     private val strict: StrictDataState,
     private val lockWipe: LockWipe,
+    private val appPin: AppPinMode,
 ) : DefaultLifecycleObserver {
     override fun onStart(owner: LifecycleOwner) {
         appLock.inForeground()
@@ -48,6 +50,8 @@ internal class ForegroundEffects @Inject constructor(
         appLock.inBackground()
         // The keys leave memory with the app: reopening needs the time-bound key, i.e. a recent authentication.
         if (strict.enabled()) lockWipe.wipe()
+        // Without a screen lock the PIN is the lock: leaving the app closes the data until it is entered again.
+        appPin.lockNow()
         redrawWidget(owner)
     }
 

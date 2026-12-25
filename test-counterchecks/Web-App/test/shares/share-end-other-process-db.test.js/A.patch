@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/shares/share-end-other-process-db.test.js
+Breaks: rotateToken() without the DELETE of share_sessions
+Red: rotating the link ends the guest session in the other process
+
+diff --git a/Web-App/src/shares/repository/shares.ts b/Web-App/src/shares/repository/shares.ts
+index fed71ee4..a7c3a88f 100644
+--- a/Web-App/src/shares/repository/shares.ts
++++ b/Web-App/src/shares/repository/shares.ts
+@@ -151,7 +151,6 @@ export async function rotateToken(
+     ),
+   );
+   if (!row) return undefined;
+-  await db.run('DELETE FROM share_sessions WHERE share_id = $1', [id]);
+   await db.run('DELETE FROM share_codes WHERE share_id = $1', [id]);
+   return row;
+ }

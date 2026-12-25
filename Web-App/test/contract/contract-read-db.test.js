@@ -11,7 +11,7 @@
  *      “every route answers” (/api/v2/sets: 500 contract_violated, text instead of
  *      number) and “that many routes checked”
  *   B  MIN_CHECKED set to 59 → red: “that many routes checked”
- *   C  in src/sets/content.ts `...einePage(…)` removed from the parts list →
+ *   C  in src/sets/content.ts `...onePage(…)` removed from the parts list →
  *      red: “every route answers” (parts-list: 500 contract_violated)
  *   D  in src/infra/page.ts slice() replaced by the whole list → red:
  *      “long lists page” (05.11.2026)
@@ -49,6 +49,15 @@ const OMITTED = new Map([
   ['/api/v2/sets/barcode/{barcode}', 'fragt die Barcode-Dienste im Netz'],
   ['/api/v2/wanted/{setNumber}/prices', 'fragt BrickLink im Netz'],
   ['/api/v2/startup-status', 'steht direkt in server.ts, nicht in einem Router'],
+  ['/api/v2/parts/changes', 'braucht den Cursor einer früheren Antwort; test/parts/parts-changes-db.test.js liest sie'],
+  [
+    '/api/v2/sets/changes',
+    'braucht den Cursor einer früheren Antwort; test/collection/list-changes-db.test.js prüft sie',
+  ],
+  [
+    '/api/v2/minifigs/changes',
+    'braucht den Cursor einer früheren Antwort; test/collection/list-changes-db.test.js prüft sie',
+  ],
   ['/api/v2/sets/partslist-pdf/status/{jobId}', 'braucht einen laufenden PDF-Auftrag'],
   ['/api/v2/admin/logs', 'liest app_logs; der Inhalt hängt an fremden Läufen'],
   // The guest's routes need a confirmed guest session, not the owner's: test/shares/shares-db.test.js reads them.

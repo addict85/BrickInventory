@@ -1,10 +1,10 @@
 // The last loaded vouchers and what the voucher modules share (grouping, currency, revealed number and PIN).
 import { api } from '../generic/api.js';
 import { html } from '../core/escaping.js';
-import { G } from '../generic/dom.js';
+import { byId } from '../generic/dom.js';
 import { accountCurrency, settingsSnapshot } from '../core/state.js';
 import { toast } from '../generic/messages.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { viewState } from '../core/view-state.js';
 import { withStepUp } from '../generic/confirm-prompt.js';
 
@@ -30,7 +30,7 @@ export async function fetchPlaintext(id) {
   const d = await revealing(proof => api('POST', `/v2/vouchers/${id}/plaintext`, proof));
   if (d === null) return null;
   if (!d?.success) {
-    if (d) toast(d.error || tRaw('vouchers.load_error'), 'error');
+    if (d) toast(d.error || tText('vouchers.load_error'), 'error');
     return null;
   }
   _plaintext.set(id, { number: d.number, pin: d.pin });
@@ -43,9 +43,9 @@ export async function fetchPlaintext(id) {
  */
 export function revealing(call) {
   return withStepUp(call, 'password', 'code', {
-    title: tRaw('vouchers.release_title'),
-    text: tRaw('vouchers.release_text'),
-    confirm: tRaw('vouchers.release_confirm'),
+    title: tText('vouchers.release_title'),
+    text: tText('vouchers.release_text'),
+    confirm: tText('vouchers.release_confirm'),
   });
 }
 
@@ -75,6 +75,6 @@ const COUNTRY_CURRENCY = {
   'en-US': 'USD',
 };
 export function countryCurrency() {
-  const country = G('voucher-country')?.value || settingsSnapshot?.voucher_country || '';
+  const country = byId('voucher-country')?.value || settingsSnapshot?.voucher_country || '';
   return COUNTRY_CURRENCY[country] || accountCurrency;
 }

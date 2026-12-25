@@ -13,15 +13,13 @@ import java.util.Base64
  * strictly, compared over all 32 bytes.
  *
  * Counter-checks:
- *   (a) check() compares only the last 12 bytes → red “a code that differs only in the front
- *       does not fit” (certificate-code-only-end.patch)
- *   (b) parse() without the version check → red “a different version is refused as unknown”
- *       (certificate-code-any-version.patch)
- *   (c) parse() accepts fewer than 64 hex digits → red “a shortened code is not a code”
- *       (certificate-code-short.patch)
- *   (d) the sign-in code's leaf compared with `question.fingerprint` instead of `shownLeaf` → red
+ *   A  check() compares only the last 12 bytes → red “a code that differs only in the front
+ *      does not fit”
+ *   B  parse() without the version check → red “a different version is refused as unknown”
+ *   C  parse() accepts fewer than 64 hex digits → red “a shortened code is not a code”
+ *   D  the sign-in code's leaf compared with `question.fingerprint` instead of `shownLeaf` → red
  *       “a sign-in code fits by the server's own key …” (run locally, seen red; pitest covers sameKey)
- *   (e) confirmByLeaf() without the PUBLIC_CHAIN check → red “a scanned server key answers only a publicly valid
+ *   E  confirmByLeaf() without the PUBLIC_CHAIN check → red “a scanned server key answers only a publicly valid
  *       chain” (UNKNOWN_CA adopted; the same patch as LoginViewModelTest AM, seen red there)
  */
 class CertificateCodeTest {

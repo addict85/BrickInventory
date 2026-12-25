@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
+import ch.brickinventoryapp.ui.components.rememberFormChecks
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.NumericInput
@@ -108,7 +109,8 @@ internal fun WantedItemAddDialog(
 
     // "Add to watchlist" stays tappable and then marks the field: gray with no
     // reason left you guessing why nothing happened.
-    var numberMissing by rememberSaveable { mutableStateOf(false) }
+    val checks = rememberFormChecks()
+    val numberField = setNumberField(checks, number, byName = true)
     val numberFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(120)
@@ -122,20 +124,15 @@ internal fun WantedItemAddDialog(
         // server writes to one's own account. A bare name is no set number:
         // it waits for a picked suggestion, as in AddSetDialog.
         onConfirm = {
-            if (numberError(number, checked = true, byName = true) != null) {
-                numberMissing = true
-            } else {
+            if (checks.submit() && numberError(number, byName = true) == null) {
                 createOn(number, condition, if (householdMembers.size > 1) owner else null)
             }
         },
         onCancel = onDismiss,
         changed = number.isNotBlank() || condition != defaultCondition,
     ) {
-        SetNumberField(number, { number = it }, numberMissing, byName = true, onScan = null, focus = numberFocus)
-        SetSuggestions(number, suggest) { picked ->
-            number = picked
-            numberMissing = false
-        }
+        SetNumberField(number, { number = it }, numberField, byName = true, onScan = null, focus = numberFocus)
+        SetSuggestions(number, suggest) { picked -> number = picked }
         // Labeled "Condition": two chips with no heading didn't say what they ask about.
         ConditionRow(condition, { condition = it })
         // The same picker as when entering a set. On a

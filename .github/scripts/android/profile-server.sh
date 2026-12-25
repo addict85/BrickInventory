@@ -15,9 +15,10 @@ CA_DIR="$RUNNER_TEMP/ca" sh scripts/ops/setup-ca.sh "$PROFILE_HOST"
 fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
 # One process for the run; outside development the start refuses ROLE=both without this confirmation.
-# The profile account has no factor and the benchmark cannot type a code: admins only, as before 20.12.
+# The profile account has no factor and the benchmark cannot type a code: admins only, confirmed, since
+# operation refuses a switched-off protection otherwise.
 SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_ALLOW_SUPERUSER=1 ROLE_COMBINED_CONFIRMED=1 \
-  REQUIRE_SECOND_FACTOR=admins \
+  REQUIRE_SECOND_FACTOR=admins PROTECTION_OFF_CONFIRMED=REQUIRE_SECOND_FACTOR \
   nohup node dist/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
 cat > "$RUNNER_TEMP/Caddyfile" <<EOF
 {
@@ -56,7 +57,10 @@ sets=$(api -H "Authorization: Bearer $token" "$server/api/v2/sets" | jq -e '.set
 if [ "$sets" -lt 1 ]; then echo "::error::the profile account sees no sets"; exit 1; fi
 # The benchmark's large stock: a seed that silently failed would let it measure a short list.
 if [ "${PROFILE_PARTS:-0}" -gt 0 ]; then
+  started=$(date +%s%3N)
   parts=$(api -H "Authorization: Bearer $token" "$server/api/v2/parts/manual" | jq -e '.parts | length')
+  # The app gives up on an answer after 60 s and retries, so its list then stays on "Loading…".
+  echo "manual parts list: $parts rows in $(($(date +%s%3N) - started)) ms"
   if [ "$parts" -lt "$PROFILE_PARTS" ]; then echo "::error::the profile account sees $parts of $PROFILE_PARTS parts"; exit 1; fi
 fi
 { echo "PROFILE_SERVER=$server"; echo "PROFILE_USER=$user"; echo "PROFILE_PASSWORD=$password"

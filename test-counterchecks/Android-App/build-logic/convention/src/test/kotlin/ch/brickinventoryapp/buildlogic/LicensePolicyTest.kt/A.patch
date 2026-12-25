@@ -1,0 +1,17 @@
+Counter-check A of Android-App/build-logic/convention/src/test/kotlin/ch/brickinventoryapp/buildlogic/LicensePolicyTest.kt
+Breaks: Google's terms count as allowed for every group in play
+Red: Google's terms ship only with Play services, only in play
+
+diff --git a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/LicensePolicy.kt b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/LicensePolicy.kt
+index 2f7a2cc6..fc4cf70c 100644
+--- a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/LicensePolicy.kt
++++ b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/LicensePolicy.kt
+@@ -77,7 +77,7 @@ internal fun licenseProblems(module: ShippedModule, distribution: Distribution):
+         val unknown = module.licenses.filter { it.spdx == null }.joinToString { "${it.name} (${it.url})" }
+         return listOf("$coordinates: unknown license $unknown (map it in spdxOf or add an override)")
+     }
+-    val playOnly = distribution == Distribution.PLAY && PLAY_GROUPS.any { module.group == it || module.group.startsWith("$it.") }
++    val playOnly = distribution == Distribution.PLAY
+     val ok = ids.any { it in FREE_LICENSES || (playOnly && it in PLAY_ONLY) }
+     return if (ok) emptyList() else listOf("$coordinates: ${ids.joinToString(" OR ")} may not ship in ${distribution.id}")
+ }

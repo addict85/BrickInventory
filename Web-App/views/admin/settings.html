@@ -1,5 +1,4 @@
-<div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="more.settings">Server-Verwaltung</span></h1>
-  <p class="ptitle-sub" data-i18n="page.sub.settings">Einstellungen für alle Konten dieses Servers.</p></div></div>
+<div class="ph" data-page-head data-title="more.settings" data-sub="page.sub.settings" data-tab="settings"></div>
 <div id="settings-no-access" hidden></div>
 
 
@@ -38,13 +37,13 @@
     <div class="sform">
       <p class="text-small" id="bl-names" data-i18n="settings.bl.names">BrickLink nennt die vier Werte in dieser Reihenfolge Consumer Key, Consumer Secret, Token Value und Token Secret.</p>
       <div class="fg"><label for="bl-ck" data-i18n="settings.bl.ck">Anwendungsschlüssel</label><input type="text" id="bl-ck" autocomplete="off" /></div>
-      <div class="fg"><label for="bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis</label><div class="secret-field"><input type="password" id="bl-cs" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bl-cs" aria-pressed="false" aria-controls="bl-cs" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis</label><div class="secret-field"><input type="password" id="bl-cs" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="bl-cs" aria-pressed="false" aria-controls="bl-cs" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="bl-tok" data-i18n="settings.bl.tv">Zugangsschlüssel</label><input type="text" id="bl-tok" autocomplete="off" /></div>
-      <div class="fg"><label for="bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis</label><div class="secret-field"><input type="password" id="bl-ts" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bl-ts" aria-pressed="false" aria-controls="bl-ts" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis</label><div class="secret-field"><input type="password" id="bl-ts" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="bl-ts" aria-pressed="false" aria-controls="bl-ts" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="lim-bl"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"4000"}'>(Standard: 4000)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-bl" min="1" max="100000" value="4000" /></div>
       <div class="row items-center gap-8 flex-wrap">
-        <button class="btn bp btn-save" id="btn-sav-bl" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
-        <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="bricklink" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+        <button class="btn btn-primary btn-save" id="btn-sav-bl" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="bricklink" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
       </div>
       <div class="source-status" id="check-bricklink" role="status"></div>
     </div>
@@ -53,11 +52,11 @@
     <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Rebrickable API <span class="ao" id="rb-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
     <div class="sform">
       <div class="ibox space-bottom-4"><a href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.rebrickable_link">rebrickable.com → API → Schlüssel erzeugen (Generate Key)</span></a><br><span class="text-1" data-i18n="settings.rebrickable_hint">Set-Infos, Teile &amp; Bilder</span></div>
-      <div class="fg"><label for="rb-key">Rebrickable API Key</label><div class="secret-field"><input type="password" id="rb-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="rb-key" aria-pressed="false" aria-controls="rb-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="rb-key">Rebrickable API Key</label><div class="secret-field"><input type="password" id="rb-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="rb-key" aria-pressed="false" aria-controls="rb-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="lim-rb"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"25000"}'>(Standard: 25000)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-rb" min="1" max="100000" value="25000" /></div>
       <div class="row items-center gap-8 flex-wrap">
-        <button class="btn bp btn-save" id="btn-sav-rb" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
-        <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="rebrickable" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+        <button class="btn btn-primary btn-save" id="btn-sav-rb" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="rebrickable" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
       </div>
       <div class="source-status" id="check-rebrickable" role="status"></div>
     </div>
@@ -66,11 +65,11 @@
     <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg> Brickset API <span class="ao" id="bs-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
     <div class="sform">
       <div class="ibox space-bottom-4"><a href="https://brickset.com/tools/webservices/requestkey" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.brickset_link">brickset.com → Tools → API Key anfordern</span></a><br><span class="text-1" data-i18n="settings.brickset_hint">Anleitungen, Ersatzquelle für Set-Infos</span></div>
-      <div class="fg"><label for="bs-key">Brickset API Key</label><div class="secret-field"><input type="password" id="bs-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bs-key" aria-pressed="false" aria-controls="bs-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="bs-key">Brickset API Key</label><div class="secret-field"><input type="password" id="bs-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="bs-key" aria-pressed="false" aria-controls="bs-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="lim-bs"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"100"}'>(Standard: 100)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-bs" min="1" max="100000" value="100" /></div>
       <div class="row items-center gap-8 flex-wrap">
-        <button class="btn bp btn-save" id="btn-sav-bs" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
-        <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="brickset" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+        <button class="btn btn-primary btn-save" id="btn-sav-bs" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+        <button class="btn btn-secondary" type="button" data-click="checkSettingsSource" data-arg="brickset" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
       </div>
       <div class="source-status" id="check-brickset" role="status"></div>
     </div>
@@ -107,7 +106,7 @@
              (and pointed at a foreign field here by accident). -->
           <label><input class="w-auto" type="checkbox" id="nu-a" /> <span data-i18n="users.role.admin">Administrator</span></label>
         </div>
-        <button type="submit" class="btn bp" id="btn-cu" data-writing data-i18n="settings.users_create" data-ico="plus">Erstellen</button>
+        <button type="submit" class="btn btn-primary" id="btn-cu" data-writing data-i18n="settings.users_create" data-ico="plus">Erstellen</button>
       </div>
       </form>
     </div>
@@ -121,16 +120,16 @@
         <div class="fg"><label for="smtp-port" data-i18n="settings.smtp.port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
       </div>
       <div class="fg"><label for="smtp-user" data-i18n="settings.smtp.user">Benutzername</label><input type="text" id="smtp-user" autocomplete="off" /></div>
-      <div class="fg"><label for="smtp-pass" data-i18n="settings.smtp.pass">Passwort</label><div class="secret-field"><input type="password" id="smtp-pass" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="smtp-pass" aria-pressed="false" aria-controls="smtp-pass" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+      <div class="fg"><label for="smtp-pass" data-i18n="settings.smtp.pass">Passwort</label><div class="secret-field"><input type="password" id="smtp-pass" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-secondary secret-button" data-click="toggleSecret" data-arg="smtp-pass" aria-pressed="false" aria-controls="smtp-pass" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
       <div class="fg"><label for="smtp-from" data-i18n="settings.smtp.from">Absender (Von)</label><input type="text" id="smtp-from" placeholder="BrickInventory Manager &lt;noreply@example.com&gt;" /></div>
       <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="smtp-secure" aria-label="SMTP-Verschlüsselung" data-i18n="settings.smtp.secure_label" data-i18n-attr="aria-label" /> TLS/SSL (Port 465)</label></div>
       <p class="hint-warning" id="smtp-tls-legacy" role="status" hidden data-i18n="settings.smtp.tls_legacy">Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
       <div class="fg"><label for="smtp-tls-fp" data-i18n="settings.smtp.tls_fp">SHA-256-Fingerabdruck des Serverzertifikats (optional)</label><input type="text" id="smtp-tls-fp" autocomplete="off" spellcheck="false" placeholder="AB:CD:…" /></div>
       <div class="fg"><label for="smtp-tls-ca" data-i18n="settings.smtp.tls_ca">Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)</label><textarea id="smtp-tls-ca" rows="3" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
-      <button class="btn bp btn-save" id="btn-sav-smtp" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+      <button class="btn btn-primary btn-save" id="btn-sav-smtp" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
       <div class="row gap-8 items-end flex-wrap space-top-05">
         <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="name@example.org" data-i18n="settings.smtp.test_to_ph" data-i18n-attr="placeholder" /></div>
-        <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
+        <button class="btn btn-secondary space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
       </div>
       <div id="smtp-test-result" role="status" hidden></div>
     </div>
@@ -169,8 +168,8 @@
         <div class="admin-only" hidden>
           <p class="hint-paragraph" data-i18n="settings.cfg_hint">API-Keys und Einstellungen als JSON exportieren/importieren.</p>
           <div class="row gap-10 flex-wrap items-center space-bottom-1">
-            <button class="btn bs" id="btn-cfg-export" data-i18n="settings.cfg_export" data-ico="export">Konfiguration exportieren</button>
-            <label for="cfg-import-file" class="btn bs cursor-pointer"><span data-i18n="settings.cfg_import" data-ico="import">Konfiguration importieren</span><input type="file" id="cfg-import-file" accept=".json" class="file-hidden" data-change="importConfig" /></label>
+            <button class="btn btn-secondary" id="btn-cfg-export" data-i18n="settings.cfg_export" data-ico="export">Konfiguration exportieren</button>
+            <label for="cfg-import-file" class="btn btn-secondary cursor-pointer"><span data-i18n="settings.cfg_import" data-ico="import">Konfiguration importieren</span><input type="file" id="cfg-import-file" accept=".json" class="file-hidden" data-change="importConfig" /></label>
             <span class="text-medium" id="cfg-import-status" role="status"></span>
           </div>
         </div>

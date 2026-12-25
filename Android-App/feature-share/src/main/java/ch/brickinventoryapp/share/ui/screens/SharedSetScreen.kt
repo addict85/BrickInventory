@@ -35,6 +35,7 @@ import ch.brickinventoryapp.share.ui.viewmodel.SetDetailLoads
 import ch.brickinventoryapp.share.ui.viewmodel.SharedSetState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.LoadCircle
+import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -71,6 +72,8 @@ public fun SharedSetScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
+    // The owner's purchase prices: no screenshot or recording, as in the owner's own app.
+    PrivacyShield()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current

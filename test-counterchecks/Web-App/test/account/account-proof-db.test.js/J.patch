@@ -1,0 +1,16 @@
+Counter-check J of Web-App/test/account/account-proof-db.test.js
+Breaks: migration 0280: row_security_account() counts a proof of any transaction
+Red: a proof counts in its own transaction only
+
+diff --git a/Web-App/db/migrations/0280-proof-without-commit-flush.sql b/Web-App/db/migrations/0280-proof-without-commit-flush.sql
+--- a/Web-App/db/migrations/0280-proof-without-commit-flush.sql
++++ b/Web-App/db/migrations/0280-proof-without-commit-flush.sql
+@@ -50,7 +50,7 @@ BEGIN
+   IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+     RETURN NULL;
+   END IF;
+-  SELECT p.account INTO found FROM pg_temp.account_proof_tx p WHERE p.xact = pg_current_xact_id_if_assigned();
++  SELECT p.account INTO found FROM pg_temp.account_proof_tx p;
+   RETURN found;
+ END $$;
+ 

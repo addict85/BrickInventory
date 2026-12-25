@@ -3,8 +3,13 @@ name: Web-App
 # Builds docker.io/addict85/brickinventory (Dockerfile), …/brickinventory-caddy (Dockerfile.caddy) and
 # …/brickinventory-postgres (Dockerfile.postgres), one job per architecture on a native runner; `merge` joins the digests per image, checks, signs,
 # attests and only then tags them. Only after green CI on exactly this commit on main; upload and
-# signing run in the environment `docker-hub` (docs/SICHERHEIT.md). Steps: .github/scripts/docker/.
+# signing run in the environment `docker-hub` (docs/SECURITY-DESIGN.md). Steps: .github/scripts/docker/.
+# A tag vX.Y.Z builds nothing: `release-dispatch` starts this workflow on main with that tag (the
+# environment docker-hub admits main only), `promote` gives the signed image of the tagged commit the tags
+# X.Y.Z, X.Y and latest, `github-release` records it with its CHANGELOG section (docs/RELEASING.md).
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_run: # zizmor: ignore[dangerous-triggers] only push runs on main of this repository (if: below)
     workflows: ["CI"]
     types: [completed]
@@ -13,6 +18,10 @@ on:
     inputs:
       tag:
         description: "Zusaetzlicher Tag (optional, z. B. 2026.08.29)"
+        type: string
+        required: false
+      release:
+        description: "Release-Etikett vX.Y.Z freigeben (setzt release-dispatch; nichts wird gebaut)"
         type: string
         required: false
 
@@ -47,13 +56,32 @@ jobs:
       sha: ${{ steps.p.outputs.sha }}
       short: ${{ steps.p.outputs.short }}
       tag: ${{ steps.p.outputs.tag }}
+      release: ${{ steps.r.outputs.release }}
+      source: ${{ steps.r.outputs.source }}
+      latest: ${{ steps.r.outputs.latest }}
+      minor: ${{ steps.r.outputs.minor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          fetch-depth: 2
+          ref: ${{ inputs.release || github.event.workflow_run.head_sha || github.sha }}
+          # A release looks for the last commit with an image and for the other version tags.
+          fetch-depth: ${{ inputs.release != '' && '0' || '2' }}
           persist-credentials: false
+      - id: r
+        if: inputs.release != ''
+        env:
+          RELEASE: ${{ inputs.release }}
+          WORKFLOW_REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/docker/release-gate.sh
+      # A release tag on a commit only counts while tags cannot be set or moved by anyone with write access.
+      - name: Etiketten sind geschützt
+        if: inputs.release != ''
+        env: { TAG: '${{ steps.r.outputs.tag_name }}', GH_TOKEN: '${{ github.token }}' }
+        run: bash .github/scripts/release/repo-protected.sh
       - id: p
+        if: inputs.release == ''
         env:
           EVENT: ${{ github.event_name }}
           RESULT: ${{ github.event.workflow_run.conclusion }}
@@ -62,6 +90,23 @@ jobs:
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/docker/gate.sh
+
+  # The tag push itself holds no secret and builds nothing: it only asks for the run on main.
+  release-dispatch:
+    name: Release ${{ github.ref_name }} auf main anstossen
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts/docker
+          persist-credentials: false
+      - name: Lauf auf main starten
+        env: { TAG: '${{ github.ref_name }}', REPO: '${{ github.repository }}', GH_TOKEN: '${{ github.token }}' }
+        run: bash .github/scripts/docker/release-dispatch.sh
 
   build:
     name: ${{ matrix.image.name }} ${{ matrix.platform.name }}
@@ -97,9 +142,14 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with: { images: '${{ matrix.image.ref }}' }
+      # The commit time instead of the clock: image and layer times then follow the source, not the build.
+      - name: Zeitstempel aus dem Commit
+        id: epoch
+        run: echo "value=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
       - name: Bauen und als Digest hochladen
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        env: { SOURCE_DATE_EPOCH: '${{ steps.epoch.outputs.value }}' }
         with:
           context: Web-App
           file: Web-App/${{ matrix.image.file }}
@@ -109,7 +159,8 @@ jobs:
           build-args: |
             APP_VERSION=${{ needs.check.outputs.tag != '' && needs.check.outputs.tag || format('sha-{0}', needs.check.outputs.short) }}
           # Without a tag: the merge job tags, otherwise one architecture would overwrite the other.
-          outputs: type=image,name=${{ matrix.image.ref }},push-by-digest=true,name-canonical=true,push=true
+          # rewrite-timestamp clamps file times to SOURCE_DATE_EPOCH (env above): docs/REPRODUCIBLE-BUILDS.md.
+          outputs: type=image,name=${{ matrix.image.ref }},push-by-digest=true,name-canonical=true,push=true,rewrite-timestamp=true
           # Without cache: CI writes the GHA cache on main too; a poisoned layer would carry the signature.
           no-cache: true
           provenance: mode=max
@@ -159,7 +210,7 @@ jobs:
         with:
           images: ${{ matrix.image.ref }}
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=edge,enable={{is_default_branch}}
             type=raw,value=sha-${{ needs.check.outputs.short }}
             type=raw,value=${{ needs.check.outputs.tag }},enable=${{ needs.check.outputs.tag != '' }}
       - name: Manifest nur per Digest pushen und Plattformen prüfen
@@ -187,7 +238,7 @@ jobs:
       # and PostgreSQL have no npm, Trivy reads them from the signed digest.
       - if: matrix.image.name == 'app'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with: { node-version: '26' }
+        with: { node-version: '26', package-manager-cache: false }
       - name: Stückliste der App
         if: matrix.image.name == 'app'
         working-directory: Web-App
@@ -224,3 +275,66 @@ jobs:
         id: tags
         env: { META: '${{ steps.meta.outputs.json }}', DIGEST: '${{ steps.signature.outputs.digest }}' }
         run: bash .github/scripts/docker/set-tags.sh
+
+  # A release tag: the image main already built and signed for this commit gets the version tags.
+  # Nothing is built, so signature, provenance and bill of materials of that digest stay valid.
+  promote:
+    name: Freigabe ${{ matrix.image.name }} ${{ needs.check.outputs.release }}
+    needs: check
+    if: needs.check.outputs.release != ''
+    runs-on: ubuntu-latest
+    environment: docker-hub
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - { name: app, ref: addict85/brickinventory }
+          - { name: caddy, ref: addict85/brickinventory-caddy }
+          - { name: postgres, ref: addict85/brickinventory-postgres }
+    permissions:
+      contents: read
+    env: { IMAGE: '${{ matrix.image.ref }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with: { username: '${{ secrets.DOCKERHUB_USERNAME }}', password: '${{ secrets.DOCKERHUB_TOKEN }}' }
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Signiertes Image des Commits finden
+        id: verify
+        env: { SOURCE: '${{ needs.check.outputs.source }}', REPO: '${{ github.repository }}' }
+        run: bash .github/scripts/docker/promote.sh
+      - name: Versions-Tags festlegen
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ matrix.image.ref }}
+          tags: |
+            type=semver,pattern={{version}},value=v${{ needs.check.outputs.release }}
+            type=semver,pattern={{major}}.{{minor}},value=v${{ needs.check.outputs.release }},enable=${{ needs.check.outputs.minor == 'true' }}
+            type=raw,value=latest,enable=${{ needs.check.outputs.latest == 'true' }}
+      - name: Tags setzen
+        id: tags
+        env: { META: '${{ steps.meta.outputs.json }}', DIGEST: '${{ steps.verify.outputs.digest }}' }
+        run: bash .github/scripts/docker/set-tags.sh
+
+  # The release record with the CHANGELOG section; write access here only, and no secret.
+  github-release:
+    name: GitHub-Release ${{ needs.check.outputs.release }}
+    needs: [check, promote]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Release mit CHANGELOG-Abschnitt anlegen
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.release }}
+          LATEST: ${{ needs.check.outputs.latest }}
+          IMAGES: addict85/brickinventory addict85/brickinventory-caddy addict85/brickinventory-postgres
+        run: bash .github/scripts/docker/github-release.sh

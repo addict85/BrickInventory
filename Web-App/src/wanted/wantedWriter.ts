@@ -78,6 +78,31 @@ export function reportRow(a: Resolution): ItemResult {
   };
 }
 
+function create(creator: NonNullable<WriteOptions['creator']>, uid: number, a: Resolution, rbId: string) {
+  // `undefined` instead of `null`: the creators distinguish "nothing specified" (market price) from an explicit zero.
+  const price = a.items.maxPrice !== null ? { unit_price: a.items.maxPrice } : {};
+  if (a.items.kind === 'part')
+    // The color name travels along: the parts list reads it from the row; without it
+    // it does not fall back to the catalog.
+    return creator.part(uid, {
+      part_number: rbId,
+      color_id: a.rbColor ?? 0,
+      ...(a.rbColorName ? { color_name: a.rbColorName } : {}),
+      ...(a.rbColorHex ? { color_hex: a.rbColorHex } : {}),
+      quantity: a.items.quantity,
+      condition: a.items.condition ?? undefined,
+      ...price,
+    });
+  if (a.items.kind === 'fig')
+    return creator.minifig(uid, {
+      fig_number: rbId,
+      quantity: a.items.quantity,
+      condition: a.items.condition ?? undefined,
+      ...price,
+    });
+  return creator.set(uid, rbId, a.items.quantity, a.items.condition, a.items.maxPrice);
+}
+
 /** Creates a resolved item. @returns whether it is new or was topped up */
 export async function writeItem(
   uid: number,
@@ -86,31 +111,7 @@ export async function writeItem(
   opt: WriteOptions,
 ): Promise<'created' | 'topped_up'> {
   if (!opt.creator) throw new Error('no creator passed — see Creator');
-  let feedback: unknown;
-  if (a.items.kind === 'part') {
-    // The color name travels along: the parts list reads it from the row; without it
-    // it does not fall back to the catalog.
-    feedback = await opt.creator.part(uid, {
-      part_number: rbId,
-      color_id: a.rbColor ?? 0,
-      ...(a.rbColorName ? { color_name: a.rbColorName } : {}),
-      ...(a.rbColorHex ? { color_hex: a.rbColorHex } : {}),
-      quantity: a.items.quantity,
-      condition: a.items.condition ?? undefined,
-      // `undefined` instead of `null`: the creators distinguish "nothing specified"
-      // (market price) from an explicit zero.
-      ...(a.items.maxPrice !== null ? { unit_price: a.items.maxPrice } : {}),
-    });
-  } else if (a.items.kind === 'fig') {
-    feedback = await opt.creator.minifig(uid, {
-      fig_number: rbId,
-      quantity: a.items.quantity,
-      condition: a.items.condition ?? undefined,
-      ...(a.items.maxPrice !== null ? { unit_price: a.items.maxPrice } : {}),
-    });
-  } else {
-    feedback = await opt.creator.set(uid, rbId, a.items.quantity, a.items.condition, a.items.maxPrice);
-  }
+  const feedback = await create(opt.creator, uid, a, rbId);
   // 'rebrickable' is remembered too: blPartToRb checks every hit against the
   // searched BL number; it is a mapping, not a guess.
   if ((a.confidence === 'corrected' || a.confidence === 'rebrickable') && opt.rememberNumber) {

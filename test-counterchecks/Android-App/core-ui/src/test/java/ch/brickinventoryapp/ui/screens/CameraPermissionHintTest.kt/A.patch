@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/screens/CameraPermissionHintTest.kt
+Breaks: CameraPermissionHint never says where to allow the camera
+Red: a permanent denial says where to allow the camera
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
+index 5adfe9b8..927bc74e 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/screens/CameraPermission.kt
+@@ -125,7 +125,7 @@ public fun CameraPermissionHint(
+             )
+             Spacer(Modifier.height(Spacing.small))
+             Text(purpose, color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+-            if (denied) {
++            if (denied && purpose.isEmpty()) {
+                 Spacer(Modifier.height(Spacing.small))
+                 Text(
+                     stringResource(R.string.scanner_camera_locked),

@@ -1,0 +1,27 @@
+# PostgreSQL for the test suite only, the same image and superuser as the CI service (web-ci.yml):
+#   docker compose -f compose.test-db.yaml up -d
+#   export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest REQUIRE_DB=1
+# The suite creates its own roles and one database per test file from this superuser
+# (scripts/test-run.js, test/helpers/own-db.js). Never point it at a database with real data.
+name: brickinventory-test-db
+
+services:
+  test-db:
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    environment:
+      POSTGRES_USER: tester
+      POSTGRES_PASSWORD: tester
+      POSTGRES_DB: cattest
+    # Only on loopback: a superuser with a known password.
+    ports:
+      - 127.0.0.1:5432:5432
+    # Parallel test files each hold a pool; the default 100 is tight above 8 files.
+    command: postgres -c max_connections=200
+    # Throwaway data: tmpfs is faster and leaves nothing behind.
+    tmpfs:
+      - /var/lib/postgresql:size=2g
+    healthcheck:
+      test: [CMD, pg_isready, -U, tester, -d, cattest]
+      interval: 2s
+      timeout: 5s
+      retries: 30

@@ -36,7 +36,7 @@
 [data-theme="farbfaecher"] .sc .snum{color:var(--mut)}
 
 /* The controls stay grey — the main button too. */
-[data-theme="farbfaecher"] .btn.bp{background:var(--b600);box-shadow:none}
+[data-theme="farbfaecher"] .btn.btn-primary{background:var(--b600);box-shadow:none}
 [data-theme="farbfaecher"] nav .ntab.active{color:var(--b600)}
 
 /* And the condition colours stay what they are everywhere. */

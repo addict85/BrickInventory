@@ -140,44 +140,64 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
 
   return sk.transact(async t => {
     await repo.addLockSet(t.db, sn, owner);
-    const followUp = (kind: ReworkKind) =>
-      // In the same transaction: a created set without a job would stay without a catalog forever.
-      t.jobQueue.enqueueOwn(
-        'rework',
-        { set_number: sn, user_id: owner, kind: e.rework ?? kind },
-        {
-          userId: owner,
-          key: `rework:${owner}:${sn}`,
-          maxAttempts: 5,
-          afterSeconds: e.supplementAfterSeconds ?? 0,
-        },
-      );
-    const journal = (setCreated: boolean) => (e.importRun ? { run: e.importRun, setCreated } : undefined);
-    if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) {
-      await bookEntry(t, acquisition, journal(false));
-      // Only a named place: the account's default would otherwise move an already sorted set.
-      if (location && e.storage) await t.storageLocations.setLocation('set', [owner], [sn], location);
-      await followUp('zweit');
-      return { action: 'updated' as const, set_number: sn, owner };
-    }
+    const step: Capture = { t, e, sn, owner, acquisition, location };
+    if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) return topUp(step);
     if (e.ifPresent !== 'aufstocken') {
       const present = await findSetInScope(t, e.requester, sn);
       if (present) return { action: 'exists' as const, ...present };
     }
-    const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
-    await t.inventory.createSet(owner, sn);
-    await bookEntry(t, acquisition, journal(true));
-    if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
-    await followUp('ergaenzen');
-    return {
-      action: 'added' as const,
-      set_number: sn,
-      name: catalog?.name ?? `Set ${sn}`,
-      catalog_pending: !catalog || catalog.placeholder,
-      supplement: 'pending' as const,
-      owner,
-    };
+    return createSet(step);
   });
+}
+
+type Capture = {
+  t: Parameters<Parameters<SetsContext['transact']>[0]>[0];
+  e: NewSet;
+  sn: string;
+  owner: number;
+  acquisition: Acquisition;
+  location: Awaited<ReturnType<SetsContext['storageLocations']['locationForNewEntry']>>;
+};
+
+/** In the same transaction: a created set without a job would stay without a catalog forever. */
+const followUp = ({ t, e, sn, owner }: Capture, kind: ReworkKind) =>
+  t.jobQueue.enqueueOwn(
+    'rework',
+    { set_number: sn, user_id: owner, kind: e.rework ?? kind },
+    {
+      userId: owner,
+      key: `rework:${owner}:${sn}`,
+      maxAttempts: 5,
+      afterSeconds: e.supplementAfterSeconds ?? 0,
+    },
+  );
+
+const journal = ({ e }: Capture, setCreated: boolean) => (e.importRun ? { run: e.importRun, setCreated } : undefined);
+
+async function topUp(c: Capture): Promise<SetRecorded> {
+  const { t, e, sn, owner, acquisition, location } = c;
+  await bookEntry(t, acquisition, journal(c, false));
+  // Only a named place: the account's default would otherwise move an already sorted set.
+  if (location && e.storage) await t.storageLocations.setLocation('set', [owner], [sn], location);
+  await followUp(c, 'zweit');
+  return { action: 'updated' as const, set_number: sn, owner };
+}
+
+async function createSet(c: Capture): Promise<SetRecorded> {
+  const { t, sn, owner, acquisition, location } = c;
+  const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
+  await t.inventory.createSet(owner, sn);
+  await bookEntry(t, acquisition, journal(c, true));
+  if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
+  await followUp(c, 'ergaenzen');
+  return {
+    action: 'added' as const,
+    set_number: sn,
+    name: catalog?.name ?? `Set ${sn}`,
+    catalog_pending: !catalog || catalog.placeholder,
+    supplement: 'pending' as const,
+    owner,
+  };
 }
 
 export type Progress = (n: { step: string; set: string }) => void;

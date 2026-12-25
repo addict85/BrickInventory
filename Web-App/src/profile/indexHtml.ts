@@ -11,6 +11,14 @@ import type { ProfileContext } from './context';
 import { processWide } from '../infra/processWide';
 
 const INDEX_PATH = path.join(WEB_DIR, 'index.html');
+const PRELOAD_PATH = path.join(WEB_DIR, 'js', 'preload.json');
+
+/** The build's chunk lists (scripts/frontend-delivery.js writePreloads). */
+interface Preloads {
+  entry: string[];
+  parts: Record<string, string[]>;
+  locales: Record<string, string>;
+}
 
 /** index.html and its style hash, last-read theme: once per process. */
 const Z = processWide('indexHtml', () => ({
@@ -19,6 +27,7 @@ const Z = processWide('indexHtml', () => ({
   mtime: 0,
   theme: null as string | null,
   themeAt: 0,
+  preloads: null as { mtime: number; value: Preloads | null } | null,
 }));
 
 /** CSP source for the one inline block <style id="start-style"> (start skeleton), else ''. */
@@ -100,6 +109,66 @@ async function currentTheme(k: ProfileContext, userId?: number): Promise<string>
 
 const LANGS: readonly string[] = LANGUAGES;
 
+/** Chunk addresses only: anything else in the file would end up in an attribute. */
+const chunkList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string' && /^\/js\/chunks\/[\w.-]+\.js$/.test(c)) : [];
+
+/** preload.json, read again when it changes; a build without it (or a broken one) means no preloads. */
+function readPreloads(production: boolean): Preloads | null {
+  const mtime =
+    production && Z.preloads ? Z.preloads.mtime : (fs.statSync(PRELOAD_PATH, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+  if (Z.preloads && Z.preloads.mtime === mtime) return Z.preloads.value;
+  let value: Preloads | null = null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(PRELOAD_PATH, 'utf8')) as Record<string, unknown>;
+    const parts = (raw.parts ?? {}) as Record<string, unknown>;
+    const locales = (raw.locales ?? {}) as Record<string, unknown>;
+    value = {
+      entry: chunkList(raw.entry),
+      parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, chunkList(v)])),
+      locales: Object.fromEntries(Object.entries(locales).flatMap(([k, v]) => chunkList([v]).map(c => [k, c]))),
+    };
+  } catch {
+    value = null;
+  }
+  Z.preloads = { mtime, value };
+  return value;
+}
+
+const moduleLink = (href: string) => `<link rel="modulepreload" href="${href}">`;
+/** `/js/chunks/x.js` → `x`, as core/on-demand.js preloadPart reads it back. */
+const chunkName = (href: string) => href.slice('/js/chunks/'.length, -'.js'.length);
+
+/**
+ * Module preloads in the head: the bundle and the entry's chunks for everyone, and with a session the
+ * app's chunks, its texts and its stylesheets, which otherwise each wait for the module before them.
+ * The views' chunks stay in <template id="part-preloads">: only the page knows its address
+ * (core/on-demand.js preloadPart).
+ */
+export function insertPreloads(html: string, preloads: Preloads | null, signedIn: boolean, lang: string): string {
+  if (!preloads) return html;
+  const bundle = /<script type="module" src="(\/js\/app\.bundle\.js[^"]*)"/.exec(html)?.[1];
+  const links = [...(bundle ? [moduleLink(bundle)] : []), ...preloads.entry.map(c => moduleLink(c))];
+  if (signedIn) {
+    links.push(...(preloads.parts.app ?? []).map(c => moduleLink(c)));
+    const texts = preloads.locales[lang];
+    if (texts) links.push(moduleLink(texts));
+    const styles = [...html.matchAll(/<template class="part-styles">([\s\S]*?)<\/template>/g)].map(m => m[1]).join('');
+    for (const m of styles.matchAll(/<link rel="stylesheet" (href="[^"]+")([^>]*\sdata-part="app"[^>]*)>/g)) {
+      const media = /\smedia="[^"]*"/.exec(m[2] ?? '')?.[0] ?? '';
+      links.push(`<link rel="preload" as="style" ${m[1]}${media}>`);
+    }
+    // One element per part with its chunks' names: a link per chunk made the page cross another
+    // round trip's worth of bytes.
+    const views = Object.entries(preloads.parts)
+      .filter(([name, chunks]) => name !== 'app' && chunks.length)
+      .map(([name, chunks]) => `<i data-part="${name.replace(/[^\w-]/g, '')}">${chunks.map(chunkName).join(' ')}</i>`);
+    links.push(`<template id="part-preloads">${views.join('')}</template>`);
+  }
+  // In the head: the bundle's script stands at the end of the page, after every stylesheet.
+  return html.replace(/<\/head>/i, `${links.join('\n')}\n</head>`);
+}
+
 /** Pulls the theme's stylesheets out of <template id="theme-styles"> and in front of the
  * template: as part of the HTML they hold the first paint like any stylesheet, so the page
  * appears in the right theme right away. The rest stay in the template and don't load. */
@@ -116,12 +185,12 @@ export function releaseThemeStyles(html: string, theme: string): string {
 }
 
 /** Without a session (login page) 'de'. */
-async function currentLang(k: ProfileContext, userId?: number): Promise<string> {
-  if (!userId) return 'de';
+async function currentLang(k: ProfileContext, userId?: number): Promise<{ lang: string; own: boolean }> {
+  if (!userId) return { lang: 'de', own: false };
   // Only the user's own setting: without it German applies, not a global default.
   // A read error goes to startPageHtml(), which then serves the file unchanged.
-  const language = String((await k.settings.userSettings(userId)).language ?? 'de');
-  return LANGS.includes(language) ? language : 'de';
+  const language = String((await k.settings.userSettings(userId)).language ?? '');
+  return LANGS.includes(language) ? { lang: language, own: true } : { lang: 'de', own: false };
 }
 
 // Theme and language already in the HTML.
@@ -148,11 +217,15 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
     if (userId == null) out = out.replace(/<html\b/i, '<html data-signed-out');
 
     // data-i18n-locale marks the tag so no script path needs guessing.
-    const lang = await currentLang(k, userId);
+    const { lang, own } = await currentLang(k, userId);
+    // The account's choice for i18n.js on a device that has none stored yet, instead of the browser's.
+    if (own) out = out.replace(/<html\b/i, `<html data-account-lang="${lang}"`);
     if (lang !== 'de') {
       out = out.replace(/(<script src="\/locales\/)[a-z]{2}(\.js)/i, `$1${lang}$2`);
       out = out.replace(/(<html[^>]*\slang=")[^"]*(")/i, `$1${lang}$2`);
     }
+
+    out = insertPreloads(out, readPreloads(k.config.production), userId != null, lang);
 
     // No version in the shell every visitor gets: the "More" page asks /health, which names it to administrators.
     out = insertSourceLink(out, k.config.sourceUrl);

@@ -1,8 +1,5 @@
-/** The one place where areas and clients arise from one database access; the entry point holds the
- * result and passes it on, so there is no process store. */
-import path from 'node:path';
-import { createJobs, type JobKindRegistration, type JobKind } from '../src/jobQueue';
-import { dbConfigFromEnvironment, createDb, type Db, type DbInterface } from '../db/database';
+import { createJobs } from '../src/jobQueue';
+import { dbConfigFromEnvironment, createDb, type Database, type DbInterface } from '../db/database';
 import { createSets } from '../src/sets';
 import { createHousehold } from '../src/household';
 import { createMail } from '../src/mail';
@@ -35,6 +32,8 @@ import * as inventoryRead from '../src/inventory/readPort';
 import * as setsRead from '../src/sets/readPort';
 import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
+import { registerJobKinds } from './jobKinds';
+export { DECLARED_KINDS, JobKindNotRegistered } from './jobKinds';
 
 export type { Services } from '../src/services';
 
@@ -49,12 +48,9 @@ interface Components {
 }
 type Assigned = Components & { config: Readonly<AppConfig>; clock: Clock };
 
-// The catalog import runs in a process of its own; its entry point lives in the build under jobs/.
-const IMPORT_PROCESS = path.join(__dirname, '..', 'jobs', 'csvImportWorker.js');
-
 /** Bottom to top, each area with the lower services it needs; upward only through events
  * (e.g. atSetImageLoaded), so there is no late binding. */
-export function buildServices(db: Db, components: Components = {}): Services {
+export function buildServices(db: Database, components: Components = {}): Services {
   const d = buildAreas(db, {
     ...components,
     config: components.config ?? config(),
@@ -62,55 +58,6 @@ export function buildServices(db: Db, components: Components = {}): Services {
   });
   registerJobKinds(d);
   return d;
-}
-
-/** Every declared kind (JobPayloads): the compiler requires each here, startup checks their registration. */
-export const DECLARED_KINDS: Record<JobKind, true> = {
-  account_files: true,
-  brickset: true,
-  catalog_followup: true,
-  cleanup: true,
-  cleanup_daily: true,
-  csv_import: true,
-  csv_sync: true,
-  exchange_rates: true,
-  followup: true,
-  image_demand: true,
-  image_followup: true,
-  images: true,
-  images_reload: true,
-  instruction_pdf: true,
-  instructions: true,
-  parts_summary: true,
-  pdf: true,
-  price_refresh: true,
-  prices: true,
-  revocation_list: true,
-  rework: true,
-  sign_in_notices: true,
-  voucher_balances: true,
-};
-
-export class JobKindNotRegistered extends Error {}
-
-/** The queue knows no kinds; every area registers its own. */
-function registerJobKinds(d: Services): void {
-  const kinds: JobKindRegistration[] = [
-    ...d.images.jobKinds(),
-    ...d.account.jobKinds(),
-    ...d.instructions.jobKinds(),
-    ...d.catalogSync.jobKinds(IMPORT_PROCESS),
-    ...d.finances.jobKinds(),
-    ...d.sets.jobKinds(),
-    ...d.collection.jobKinds(),
-    ...d.parts.jobKinds(),
-    ...d.vouchers.jobKinds(),
-    ...d.management.jobKinds(),
-  ];
-  for (const a of kinds) d.jobQueue.registerKind(a);
-  const registered = new Set(d.jobQueue.registeredKinds().map(a => a.kind));
-  const isMissing = Object.keys(DECLARED_KINDS).filter(a => !registered.has(a as JobKind));
-  if (isMissing.length) throw new JobKindNotRegistered(`job kinds not registered: ${isMissing.join(', ')}`);
 }
 
 type Show = ReturnType<typeof inspectIn>;
@@ -125,7 +72,7 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
 }
 
 /** The areas up to the catalog: they only need each other and the access. */
-function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
+function buildFoundation(db: Database, { imageWorker, sources, config, clock }: Assigned, show: Show) {
   const throttle = createThrottle({ db, clock }, show('throttle'));
   const settings = createSettings({ db, clock, throttle }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
@@ -146,7 +93,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
   const profile = createProfile({ db, clock, config, settings, account, mail }, show('profile'));
   const idempotency = createIdempotency({ db, clock }, show('idempotency'));
   const externalSources = createForeignSources(
-    { db, clock, settings, jobQueue, jobState, spare: sources },
+    { db, clock, settings, jobQueue, jobState, spare: sources, legoComRequests: () => config.legoComRequests },
     show('externalSources'),
   );
   const { images, imageMisses } = createImages(
@@ -232,7 +179,7 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
 
 type Foundation = ReturnType<typeof buildFoundation>;
 
-function buildAreas(db: Db, components: Assigned): Services {
+function buildAreas(db: Database, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
   const holdings = buildHoldings(db, foundation, components, show);
@@ -242,7 +189,7 @@ function buildAreas(db: Db, components: Assigned): Services {
 }
 
 /** Finances and the inventory: the valuation and the tables every item area builds on. */
-function buildHoldings(db: Db, f: Foundation, { config, clock }: Assigned, show: Show) {
+function buildHoldings(db: Database, f: Foundation, { config, clock }: Assigned, show: Show) {
   const { settings, mail, jobQueue, jobState, household, account, externalSources, catalog, bricklink } = f;
   const { catalogSync } = f;
   // The finances read the inventory and the wanted list through the owners' own repositories.
@@ -285,11 +232,11 @@ function buildHoldings(db: Db, f: Foundation, { config, clock }: Assigned, show:
 type Holdings = ReturnType<typeof buildHoldings>;
 
 /** Sets, parts and figures over the inventory. */
-function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
+function buildItems(db: Database, f: Foundation & Holdings, { config, clock }: Assigned, show: Show) {
   const { settings, jobQueue, jobState, jobTracking, household, account, externalSources, images } = f;
   const { catalog, bricklink, catalogPieces, catalogSync, instructions } = f;
   const { finances, priceAlerts, inventory, storageLocations, inventoryTrash } = f;
-  const { sets, setCsvImport, setPrices } = createSets(
+  const { sets, setCsvImport, setPrices, setChanges } = createSets(
     {
       db,
       clock,
@@ -352,11 +299,11 @@ function buildItems(db: Db, f: Foundation & Holdings, { config, clock }: Assigne
     },
     show('minifigs'),
   );
-  return { sets, setCsvImport, setPrices, parts, minifigs };
+  return { sets, setCsvImport, setPrices, setChanges, parts, minifigs };
 }
 
 /** The wanted list, vouchers, the collection, administration and shares on top. */
-function buildTop(db: Db, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
+function buildTop(db: Database, f: Foundation & Holdings & ReturnType<typeof buildItems>, a: Assigned, show: Show) {
   const { config, clock } = a;
   const { throttle, settings, mail, jobQueue, jobState, jobTracking, jobAdmin, household, factors } = f;
   const { account, accountAdmin, idempotency, externalSources, images, imageMisses } = f;
@@ -430,7 +377,7 @@ function buildTop(db: Db, f: Foundation & Holdings & ReturnType<typeof buildItem
 }
 
 /** Wired access; the first start creates the first account through the services built on it. */
-export function wireProcess(): { db: Db; services: Services } {
+export function wireProcess(): { db: Database; services: Services } {
   const finished: { d: Services | null } = { d: null };
   const k = config();
   const db = createDb(dbConfigFromEnvironment(k), {

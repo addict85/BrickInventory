@@ -9,9 +9,11 @@ import {
   TEXT,
   CONDITION,
   query,
-  Q,
+  queryField,
   PAGE,
   PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
   CALLERS,
 } from './base';
 import { CsvImportResult, DEGRADED, GenericResponse } from './shared';
@@ -69,6 +71,7 @@ export const WantedListResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
   item: z.array(WantedItem),
+  ...NEXT_CURSOR,
 });
 
 export const WantedItemReply = z.looseObject({
@@ -155,11 +158,12 @@ export const routes = {
     conditional: true,
     response: WantedListResponse,
     query: query({
-      accounts: Q.accounts,
-      search: Q.text(),
+      accounts: queryField.accounts,
+      search: queryField.text(),
       condition: z.enum(['N', 'U', 'n', 'u', '']),
-      sort: Q.text(40),
+      sort: queryField.text(40),
       ...PAGE,
+      ...KEYSET,
     }),
   },
   'GET /api/v2/wanted/:setNumber/prices': { access: 'login', small: true, response: WantedItemPricesResponse },
@@ -181,7 +185,7 @@ export const routes = {
     access: 'login',
     input: WITHOUT_BODY,
     response: WantedItemDeleted,
-    query: query({ owner_user_id: Q.account }),
+    query: query({ owner_user_id: queryField.account }),
   },
   'POST /api/v2/wanted/:setNumber/:condition/take-over': {
     access: 'login',
@@ -198,7 +202,7 @@ export const routes = {
     access: 'login',
     form: true,
     response: CsvImportResult,
-    input: z.strictObject({ owner_user_id: Q.account.optional() }),
+    input: z.strictObject({ owner_user_id: queryField.account.optional() }),
   },
   'POST /api/v2/wanted-list/import/xml': {
     access: 'login',
@@ -206,6 +210,6 @@ export const routes = {
     response: WantedXmlResult,
     form: true,
     input: z.strictObject({ corrections: z.string().max(5_000_000).optional() }),
-    query: query({ write: Q.toggle, rebrickable: Q.toggle, stream: Q.toggle }),
+    query: query({ write: queryField.toggle, rebrickable: queryField.toggle, stream: queryField.toggle }),
   },
 } satisfies Record<string, Route>;

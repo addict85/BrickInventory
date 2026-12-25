@@ -1,11 +1,13 @@
-// The PDF viewer is a file of its own: it only depends on G and esc and is called via openPdfViewer().
+// The PDF viewer is a file of its own: it only depends on byId and esc and is called via openPdfViewer().
 import { registerActions } from '../core/registry.js';
-import { G, setHtml } from './dom.js';
-import { tRaw } from '../../i18n.js';
+import { byId, setHtml, queryAll } from './dom.js';
+import { tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
 import { attachZoomGestures } from './zoom-gestures.js';
 import { viewState } from '../core/view-state.js';
 import { fmtPct } from './format.js';
+import { mountView } from './templates.js';
+import viewerTemplate from '../../../views/shell/pdf-viewer.html';
 
 const pdfviewerState = viewState(() => ({
   /** @type {PdfDocument | null} */
@@ -54,12 +56,11 @@ async function loadPdfjs() {
  * a one-time ticket: a second fetch would fail), `url` then only serves the download.
  * @param {string} url @param {string} title */
 export async function openPdfViewer(url, title, opt = {}) {
-  const modal = G('pdf-viewer-modal');
-  if (!modal) return;
-  const loading = G('pdf-viewer-loading'),
-    pages = G('pdf-viewer-pages'),
-    dl = G('pdf-viewer-download');
-  G('pdf-viewer-title').textContent = title || 'PDF';
+  const modal = mountView(viewerTemplate);
+  const loading = byId('pdf-viewer-loading'),
+    pages = byId('pdf-viewer-pages'),
+    dl = byId('pdf-viewer-download');
+  byId('pdf-viewer-title').textContent = title || 'PDF';
   const fname = opt.fileName || decodeURIComponent(url.split('?')[0].split('/').pop() || 'anleitung.pdf');
   dl.href = url;
   dl.setAttribute('download', fname);
@@ -74,14 +75,14 @@ export async function openPdfViewer(url, title, opt = {}) {
   }
   if (loading) {
     loading.hidden = false;
-    setHtml(loading, html`${html`<div class="spin"></div><span>`}${tRaw('pdf.loading')}${html`</span>`}`);
+    setHtml(loading, html`${html`<div class="spin"></div><span>`}${tText('pdf.loading')}${html`</span>`}`);
   }
   modal.classList.add('open');
   document.body.classList.add('pdf-open');
 
   const pdfjsLib = await loadPdfjs();
   if (!pdfjsLib) {
-    if (loading) setHtml(loading, html`<span class="pdf-load-error">${tRaw('pdf.lib_missing')}</span>`);
+    if (loading) setHtml(loading, html`<span class="pdf-load-error">${tText('pdf.lib_missing')}</span>`);
     return;
   }
   try {
@@ -118,9 +119,9 @@ export async function openPdfViewer(url, title, opt = {}) {
  */
 function loadFailureText(e) {
   const status = e && typeof e === 'object' && 'status' in e ? Number(e.status) : 0;
-  if (status === 404) return tRaw('pdf.file_missing');
-  if (status >= 500) return tRaw('pdf.server_status', { status });
-  return `${tRaw('pdf.error')}: ${e instanceof Error ? e.message : String(e)}`;
+  if (status === 404) return tText('pdf.file_missing');
+  if (status >= 500) return tText('pdf.server_status', { status });
+  return `${tText('pdf.error')}: ${e instanceof Error ? e.message : String(e)}`;
 }
 
 /** Placeholder size at the current zoom, in CSS pixels. */
@@ -157,7 +158,7 @@ async function _renderPdfLazy(pdf, container) {
     ph.dataset.page = String(n);
     // The page is an image without a text layer; its name at least tells screen readers where they are.
     ph.setAttribute('role', 'img');
-    ph.setAttribute('aria-label', tRaw('pdf.page_of', { n, m: pdf.numPages }));
+    ph.setAttribute('aria-label', tText('pdf.page_of', { n, m: pdf.numPages }));
     _pdfMassPlaceholder(ph);
     container.appendChild(ph);
   }
@@ -251,7 +252,7 @@ function _unloadPdfPage(n, ph) {
  * @param {number|null} anchorY like anchorX, vertically
  */
 function _pdfSetZoom(newValue, anchorX, anchorY) {
-  const container = G('pdf-viewer-pages');
+  const container = byId('pdf-viewer-pages');
   if (!container) return;
   const alt = pdfviewerState.zoom;
   const target = Math.min(PDF_ZOOM_MAX, Math.max(PDF_ZOOM_MIN, newValue));
@@ -267,7 +268,7 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   pdfviewerState.zoomGen++;
 
   // Canvases first, then placeholders, or a width:100% canvas shows distorted for a moment.
-  /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll('.pdf-page-ph')).forEach(ph => {
+  queryAll('.pdf-page-ph', container).forEach(ph => {
     _unloadPdfPage(parseInt(ph.dataset.page ?? '', 10), ph);
     _pdfMassPlaceholder(ph);
   });
@@ -285,14 +286,14 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
 
 /** Show the factor as a percentage — not as a color or bar. */
 function _pdfShowFactor() {
-  const el = G('pdf-viewer-zoom');
+  const el = byId('pdf-viewer-zoom');
   // The name starts with the visible number (WCAG 2.5.3): voice control hits the button with "100 %".
   if (el) {
     el.textContent = fmtPct(Math.round(pdfviewerState.zoom * 100), { sign: false, places: 0 });
-    el.setAttribute('aria-label', tRaw('pdf.zoom_reset_n', { p: el.textContent }));
+    el.setAttribute('aria-label', tText('pdf.zoom_reset_n', { p: el.textContent }));
   }
-  const minus = G('pdf-viewer-zoom-out'),
-    plus = G('pdf-viewer-zoom-in');
+  const minus = byId('pdf-viewer-zoom-out'),
+    plus = byId('pdf-viewer-zoom-in');
   // `disabled` is what screen readers and keyboard rely on; the grey is only its look.
   if (minus) minus.disabled = pdfviewerState.zoom <= PDF_ZOOM_MIN + 1e-4;
   if (plus) plus.disabled = pdfviewerState.zoom >= PDF_ZOOM_MAX - 1e-4;
@@ -311,7 +312,7 @@ function pdfZoomReset() {
 /** Keyboard: + / − / 0, while the PDF window is open. */
 /** @param {KeyboardEvent} ev */
 function _pdfKey(ev) {
-  const modal = G('pdf-viewer-modal');
+  const modal = byId('pdf-viewer-modal');
   if (!modal?.classList.contains('open')) return;
   // In an input field + has a different meaning.
   const a = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -333,7 +334,7 @@ function _pdfKey(ev) {
  * wheel turn would zoom tenfold. passive:false, so that preventDefault() applies and the browser does not zoom along.
  */
 function _pdfAttachListenerOne() {
-  const container = G('pdf-viewer-pages');
+  const container = byId('pdf-viewer-pages');
   if (!container || container.dataset.zoomReady === '1') return;
   container.dataset.zoomReady = '1';
   attachZoomGestures(container, { zoom: () => pdfviewerState.zoom, setZoom: _pdfSetZoom, step: PDF_ZOOM_STEP });
@@ -346,7 +347,7 @@ if (typeof document !== 'undefined') {
 }
 
 function closePdfViewer() {
-  const modal = G('pdf-viewer-modal');
+  const modal = byId('pdf-viewer-modal');
   if (!modal) return;
   if (pdfviewerState.observer) {
     pdfviewerState.observer.disconnect();
@@ -358,7 +359,7 @@ function closePdfViewer() {
     } catch (_) {}
   });
   _pdfRenderTasks.clear();
-  const pages = G('pdf-viewer-pages');
+  const pages = byId('pdf-viewer-pages');
   if (pages) pages.replaceChildren();
   if (pdfviewerState.doc) {
     try {

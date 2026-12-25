@@ -6,13 +6,13 @@ import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
-import ch.brickinventoryapp.dataparts.testing.testMinifigsRepository
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
@@ -54,17 +54,16 @@ import org.junit.Test
  * first responds 404 and delivers content after „Erneut versuchen“.
  *
  * Counter-checks:
- *   A  ladeanzeige(): `error != null` after `filtered` → red “an error comes
+ *   A  loadingIndicator(): `failed` checked after `filtered` → red “an error comes
  *      before Empty and No hit …”
- *   B  WantedListViewModel: `error = message(r)` removed → red “the wishlist …”
- *   C  FinanceViewModel: `valuationFehler = null` removed on reload → red
+ *   B  WantedListViewModel: the failed fetch no longer stored as Load.Failure → red “the wishlist …”
+ *   C  FinanceViewModel: the reload keeps the previous `valuationLoad` instead of `loadOf(v)` → red
  *      “the valuation …” (the old error would stay after the success)
- *   D  parts: `partsFehler = beschreibeFehler(r)` removed → red “parts and figures …”
- *   E  SetDetailViewModel: `setDetailFehler = message(r)` removed → red “the set detail …”
- *   F  VoucherViewModel: `error = texts.message(r)` removed → red “the vouchers …”
- * Counter-checks: in FinanceViewModel `valuationFehlerKlasse = …`
- *   removed → red “the valuation …”; in Parts.kt `minifigsFehlerKlasse = …`
- *   removed → red “parts and figures …”.
+ *   D  Parts.kt: `partsFetch` always Load.Data(Unit) → red “parts and figures …”
+ *   E  SetDetailViewModel: the failed fetch no longer stored in `detailFetch` → red “the set detail …”
+ *   F  VoucherViewModel: the failed fetch no longer stored in `fetch` → red “the vouchers …”
+ *   G  loadError() with ErrorClass.UNKNOWN instead of errorClass(f) → red “the valuation …” and
+ *      “parts and figures …” (errorKind)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ErrorStateTest {

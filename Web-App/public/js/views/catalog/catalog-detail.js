@@ -3,10 +3,10 @@
 import { emit } from '../../core/events.js';
 import { detailRow } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
-import { locale, tRaw } from '../../../i18n.js';
+import { locale, tText } from '../../../i18n.js';
 import { errorMessage, api } from '../../generic/api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from '../../generic/images.js';
-import { G, setHtml } from '../../generic/dom.js';
+import { byId, setHtml } from '../../generic/dom.js';
 import { amountFromField, quantityFromField } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
 import { setLastImportAt } from '../../core/state-store.js';
@@ -15,12 +15,27 @@ import { handleSseEvent } from '../../generic/progress-steps.js';
 import { streamDone, streamRequest } from '../../generic/import-stream.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import catalogDetailTemplate from '../../../../views/catalog/catalog-detail.html';
+
+mountView(catalogDetailTemplate);
 
 const catalogDetailState = viewState(() => ({
   /** The set in the detail dialog. @type {import('../../../../frontend-types/contract').CatalogSetDetail | null} */
   curSet: null,
 }));
 // ── Detail-Modal ──────────────────────────────────────────────────────────────
+/** @param {NonNullable<import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/catalog/sets/{set_number}'>['set']>} s */
+function showBricklinkLink(s) {
+  const bl = s.bricklink;
+  const blBtn = byId('cat-m-bricklink');
+  blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
+  const search = bl?.exact === false;
+  blBtn.textContent = search ? tText('catalog.search_bricklink') : tText('catalog.buy_bricklink');
+  if (search) blBtn.title = tText('catalog.search_bricklink_hint');
+  else blBtn.title = bl && bl.type !== 'SET' ? `BrickLink: ${bl.type} ${bl.number}` : '';
+}
+
 /** @param {string} setNumber */
 async function openCatModal(setNumber) {
   const d = await api('GET', `/v2/catalog/sets/${encodeURIComponent(setNumber)}`);
@@ -31,44 +46,35 @@ async function openCatModal(setNumber) {
   const s = d.set;
   if (!s) return;
   catalogDetailState.curSet = s;
-  G('cat-m-tit').textContent = s.name || s.set_number;
-  G('cat-m-sub').textContent = s.set_number;
+  byId('cat-m-tit').textContent = s.name || s.set_number;
+  byId('cat-m-sub').textContent = s.set_number;
   emptyLocationField('cat-m-storage');
   // The full resolution in the detail directly from the CDN, not via the proxy: for a one-off large image
   // that is faster and relieves the server; the proxy only pays off for the many small previews.
   const detailSrc = s.image_local || s.image_url;
-  setDialogImage(G('cat-m-img'), detailSrc ? fullUrl(detailSrc) : PLACEHOLDER_SET, PLACEHOLDER_SET);
+  setDialogImage(byId('cat-m-img'), detailSrc ? fullUrl(detailSrc) : PLACEHOLDER_SET, PLACEHOLDER_SET);
   /** @type {[string, string | number][]} */
   const rows = [
-    [tRaw('detail.year'), s.year || '—'],
-    [tRaw('detail.theme'), s.theme_name || '—'],
-    [tRaw('detail.pieces'), s.num_parts ? s.num_parts.toLocaleString(locale()) : '—'],
-    [tRaw('detail.minifigs'), s.minifigs || '—'],
+    [tText('detail.year'), s.year || '—'],
+    [tText('detail.theme'), s.theme_name || '—'],
+    [tText('detail.pieces'), s.num_parts ? s.num_parts.toLocaleString(locale()) : '—'],
+    [tText('detail.minifigs'), s.minifigs || '—'],
   ];
-  if (s.owned) rows.push([tRaw('catalog.owned'), '×' + s.owned_quantity]);
+  if (s.owned) rows.push([tText('catalog.owned'), '×' + s.owned_quantity]);
   setHtml(
-    G('cat-m-det'),
+    byId('cat-m-det'),
     rows.map(([k, v]) => detailRow(k, String(v))),
   );
   // The link comes from the server (bricklinkLink.ts); when ambiguous it points to the search, never hidden.
-  const bl = s.bricklink;
-  const blBtn = G('cat-m-bricklink');
-  blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
-  blBtn.textContent = bl && bl.exact === false ? tRaw('catalog.search_bricklink') : tRaw('catalog.buy_bricklink');
-  blBtn.title =
-    bl && bl.exact === false
-      ? tRaw('catalog.search_bricklink_hint')
-      : bl && bl.type !== 'SET'
-        ? `BrickLink: ${bl.type} ${bl.number}`
-        : '';
+  showBricklinkLink(s);
   // Button state: already owned → label "add again"
-  G('cat-m-add').textContent = s.owned ? tRaw('catalog.add_again') : tRaw('catalog.add_to_gallery');
-  G('cat-m-qty').value = '1';
-  G('cat-m-price').value = '';
+  byId('cat-m-add').textContent = s.owned ? tText('catalog.add_again') : tText('catalog.add_to_gallery');
+  byId('cat-m-qty').value = '1';
+  byId('cat-m-price').value = '';
   // The set number is attached to the modal: the wishlist button lives in another module, and the modal knows
   // what it shows anyway. An export of _catCurSet would be a second path to the same state.
-  G('cat-modal').dataset.setNumber = s.set_number;
-  G('cat-modal').classList.add('open');
+  byId('cat-modal').dataset.setNumber = s.set_number;
+  byId('cat-modal').classList.add('open');
 }
 
 /**
@@ -80,16 +86,16 @@ async function openCatModal(setNumber) {
 async function quickAddCatalogSet(setNumber, ev) {
   ev?.stopPropagation();
   await openCatModal(setNumber);
-  if (!G('cat-modal').classList.contains('open')) return;
+  if (!byId('cat-modal').classList.contains('open')) return;
   requestAnimationFrame(() => {
-    const qty = /** @type {HTMLInputElement} */ (G('cat-m-qty'));
+    const qty = byId('cat-m-qty');
     qty.focus();
     qty.select();
   });
 }
 
 function closeCatModal() {
-  G('cat-modal').classList.remove('open');
+  byId('cat-modal').classList.remove('open');
   catalogDetailState.curSet = null;
 }
 
@@ -102,14 +108,14 @@ async function addCatalogSetToGallery() {
   if (!price.ok || !quantity.ok) return;
   const qty = quantity.value;
   const purchase_price = price.value;
-  const condition = G('cat-m-cond').value || 'N';
+  const condition = byId('cat-m-cond').value || 'N';
   // The account, like every other capture path: without it a set from the catalog silently lands in
   // the own account.
   const owner_user_id = selectedOwner('cat-m-owner');
   // Read before closing: closeCatModal() clears the dialog.
   const storage = selectedStorage('cat-m-storage');
   closeCatModal();
-  showProgress(tRaw('gallery.adding_set', { num }), false);
+  showProgress(tText('gallery.adding_set', { num }), false);
   try {
     await streamRequest(
       '/v2/sets/add-stream',
@@ -121,7 +127,7 @@ async function addCatalogSetToGallery() {
           setTimeout(() => {
             hideProgress();
             toast(
-              tRaw(ev.action === 'added' ? 'gallery.set_added' : 'gallery.set_updated', {
+              tText(ev.action === 'added' ? 'gallery.set_added' : 'gallery.set_updated', {
                 num: ev.set_number,
               }),
               'success',
@@ -140,16 +146,16 @@ async function addCatalogSetToGallery() {
       },
     );
   } catch (e) {
-    if (/** @type {Error} */ (e).name !== 'AbortError') {
+    if (!(e instanceof Error && e.name === 'AbortError')) {
       hideProgress();
       toast(errorMessage(e), 'error');
     }
   }
 }
 
-G('cat-modal').addEventListener('click', e => {
+byId('cat-modal').addEventListener('click', e => {
   if (e.target === e.currentTarget) closeCatModal();
 });
-G('cat-m-add').onclick = addCatalogSetToGallery;
+byId('cat-m-add').onclick = addCatalogSetToGallery;
 
 registerActions({ closeCatModal, openCatModal, quickAddCatalogSet });

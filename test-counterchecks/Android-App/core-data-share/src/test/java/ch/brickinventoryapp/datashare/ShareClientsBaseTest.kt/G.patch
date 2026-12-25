@@ -1,0 +1,17 @@
+Counter-check G of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareClientsBaseTest.kt
+Breaks: build() gives the pinned host the public-only DNS too
+Red: each host keeps its own trust
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+index 6c403dc4..785875c1 100644
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareClients.kt
+@@ -94,7 +94,7 @@ internal class ShareClients(
+         val system = system()
+         val trust = fingerprint?.let { trustJob(system, system, checkNotNull(pinKey(base.toString())), it) } ?: system
+         val http = shareBase.newBuilder()
+-            .dns(if (fingerprint == null) PublicOnlyDns(dns) else dns)
++            .dns(PublicOnlyDns(dns))
+             .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
+             .build()
+         val api = Retrofit.Builder()

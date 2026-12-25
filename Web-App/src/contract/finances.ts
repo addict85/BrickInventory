@@ -3,16 +3,35 @@ import {
   type Route,
   AccountName,
   time,
-  whole,
   query,
-  Q,
+  queryField,
   outdated,
   PERCENT_TEXT,
   PAGE,
   PAGES_DETAIL,
+  KEYSET,
+  NEXT_CURSOR,
   CALLERS,
 } from './base';
 import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
+import { FinanceCurveResponse, FinanceOverviewResponse } from './financesOverview';
+export {
+  FinanceCurveResponse,
+  FinanceOverviewResponse,
+  OverviewCards,
+  OverviewChange,
+  OverviewChart,
+  OverviewChartPoint,
+  OverviewDayChange,
+  OverviewExcluded,
+  OverviewPositions,
+  OverviewPriceRange,
+  OverviewReferenceLine,
+  OverviewSection,
+  OverviewSections,
+  OverviewXTick,
+  OverviewYTick,
+} from './financesOverview';
 
 export const ConditionValuation = z.looseObject({
   market_price: z.number().nullable(),
@@ -39,6 +58,7 @@ export const FigsValuationResponse = z.looseObject({
   converted_purchase_prices: z.number().int(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   figs: z.array(FigValuationItem),
   // compat: contract-outdated-fields
@@ -52,6 +72,7 @@ export const PartsValuationResponse = z.looseObject({
   converted_purchase_prices: z.number().int(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   parts: z.array(PartValuationItem),
   // compat: contract-outdated-fields
@@ -110,6 +131,7 @@ export const PnlSetRow = z.looseObject({
 export const PnlResponse = z.looseObject({
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   currency: z.string(),
   totals: PnlTotals,
   sets: z.array(PnlSetRow),
@@ -134,115 +156,6 @@ export const PriceChartSeries = z.looseObject({
 export const PriceChartData = z.looseObject({
   values: z.array(PriceChartSeries),
   x: z.array(z.string()),
-});
-
-const MONEY = z.number();
-const FRACTION = z.number().min(0).max(1);
-const CALENDAR_DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-
-/** The four cards over one basis: cost basis + P/L is exactly the market value shown. */
-export const OverviewCards = z.looseObject({
-  cost_basis: MONEY.nullable(),
-  market_value: MONEY,
-  pnl_amount: MONEY.nullable(),
-  pnl_percent: z.number().nullable(),
-  total_paid: MONEY,
-  total_market_value: MONEY,
-  cost_partial: z.boolean(),
-  value_partial: z.boolean(),
-});
-
-export const OverviewPositions = z.looseObject({
-  total: whole,
-  valued: whole,
-  without_market_price: whole,
-  without_purchase_price: whole,
-  estimated_purchase_prices: whole,
-  foreign_currency_purchases: whole,
-});
-
-export const OverviewExcluded = z.looseObject({
-  without_market_price_cost: MONEY,
-  without_purchase_price_value: MONEY,
-});
-
-export const OverviewSection = z.looseObject({ purchase: MONEY, value: MONEY });
-
-export const OverviewSections = z.looseObject({
-  sets: OverviewSection,
-  parts: OverviewSection,
-  figs: OverviewSection,
-});
-
-/** Over exactly the positions of the cards: `avg` is the market value. */
-export const OverviewPriceRange = z.looseObject({ min: MONEY, avg: MONEY, max: MONEY });
-
-export const OverviewChartPoint = z.looseObject({
-  date: CALENDAR_DAY,
-  value: MONEY,
-  x_frac: FRACTION,
-  y_frac: FRACTION,
-});
-
-export const OverviewXTick = z.looseObject({
-  date: CALENDAR_DAY,
-  x_frac: FRACTION,
-  label_kind: z.enum(['day', 'month']),
-});
-
-export const OverviewYTick = z.looseObject({ value: MONEY, frac: FRACTION });
-
-export const OverviewReferenceLine = z.looseObject({ value: MONEY, frac: FRACTION });
-
-export const OverviewChange = z.looseObject({
-  percent: z.number(),
-  since: CALENDAR_DAY,
-  from: MONEY,
-  to: MONEY,
-});
-
-/** Today's market value against the last recorded day before it, whatever the chart's period. */
-export const OverviewDayChange = z.looseObject({
-  amount: MONEY,
-  percent: z.number().nullable(),
-  since: CALENDAR_DAY,
-});
-
-/** Placed by fractions of the drawing area (0 left/bottom, 1 right/top); the clients only draw. */
-export const OverviewChart = z.looseObject({
-  period: z.enum(['week', 'month', 'year', 'max']),
-  resolution: z.enum(['day', 'month']),
-  enough_history: z.boolean(),
-  points: z.array(OverviewChartPoint),
-  x_ticks: z.array(OverviewXTick),
-  y_ticks: z.array(OverviewYTick),
-  reference_line: OverviewReferenceLine.nullable(),
-  change: OverviewChange.nullable(),
-});
-
-export const FinanceOverviewResponse = z.looseObject({
-  success: z.boolean(),
-  as_of: time,
-  currency: z.string(),
-  prices_oldest_at: time.nullable(),
-  cards: OverviewCards,
-  positions: OverviewPositions,
-  excluded: OverviewExcluded,
-  sections: OverviewSections,
-  price_range: OverviewPriceRange.nullable(),
-  day_change: OverviewDayChange.nullable(),
-  chart: OverviewChart,
-  /** Only with `pieces=1`: the valued manual parts and figures of the same snapshot, so the web's finance
-   * table needs no second valuation of them. */
-  pieces: z.looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) }).optional(),
-});
-
-/** A period change: only the chart, from the same basis as the last overview's cards. */
-export const FinanceCurveResponse = z.looseObject({
-  success: z.boolean(),
-  as_of: time,
-  currency: z.string(),
-  chart: OverviewChart,
 });
 
 export const PriceHistoryPoint = z.looseObject({
@@ -353,6 +266,7 @@ export const ValuationResponse = z.looseObject({
   ttl_hours: z.string(),
   success: z.boolean(),
   ...PAGES_DETAIL,
+  ...NEXT_CURSOR,
   // compat: contract-outdated-fields
   total_value: outdated(z.string(), 'value_total'),
   value_total: z.number(),
@@ -371,8 +285,8 @@ export const routes = {
     clients: CALLERS.appOwnRead,
     response: SetPriceResponse,
     query: query({
-      accounts: Q.accounts,
-      currency: Q.text(8).meta({
+      accounts: queryField.accounts,
+      currency: queryField.text(8).meta({
         deprecated: true,
         description: 'not evaluated: the account currency applies',
       }),
@@ -382,53 +296,53 @@ export const routes = {
     access: 'login',
     small: true,
     response: PriceHistoryResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/parts/:partNumber/:colorId/price-history': {
     access: 'login',
     small: true,
     response: PriceHistoryResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/minifigs/:figNumber/price-history': {
     access: 'login',
     small: true,
     response: PriceHistoryResponse,
-    query: query({ accounts: Q.accounts }),
+    query: query({ accounts: queryField.accounts }),
   },
   'GET /api/v2/finance/parts-valuation': {
     access: 'login',
     response: PartsValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/minifigs-valuation': {
     access: 'login',
     response: FigsValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/pnl': {
     access: 'login',
     clients: CALLERS.appOwnRead,
     response: PnlResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/valuation': {
     access: 'login',
     response: ValuationResponse,
-    query: query({ accounts: Q.accounts, ...PAGE }),
+    query: query({ accounts: queryField.accounts, ...PAGE, ...KEYSET }),
   },
   'GET /api/v2/finance/overview': {
     access: 'login',
     small: true,
     response: FinanceOverviewResponse,
-    query: query({ accounts: Q.accounts, period: Q.text(20), pieces: Q.toggle }),
+    query: query({ accounts: queryField.accounts, period: queryField.text(20), pieces: queryField.toggle }),
   },
   'GET /api/v2/finance/curve': {
     access: 'login',
     clients: CALLERS.webFeature,
     small: true,
     response: FinanceCurveResponse,
-    query: query({ accounts: Q.accounts, period: Q.text(20) }),
+    query: query({ accounts: queryField.accounts, period: queryField.text(20) }),
   },
-  'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: Q.accounts }) },
+  'GET /api/v2/stats': { access: 'login', response: StatsResponse, query: query({ accounts: queryField.accounts }) },
 } satisfies Record<string, Route>;

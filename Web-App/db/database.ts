@@ -1,14 +1,13 @@
 /** Access to PostgreSQL: pool, queries, transactions. Transaction state in
  * transaction.ts, retry in retry.ts, first start in schemaStart.ts. */
 
-import { Pool, types as pgTypes, Client } from 'pg';
-import type { PoolClient, PoolConfig, QueryResult } from 'pg';
-import { Notification, type Signals } from './pgNotify';
+import { type Pool, types as pgTypes, Client } from 'pg';
+import type { PoolClient, QueryResult } from 'pg';
+import { Notification } from './pgNotify';
 import type { DbInterface } from './types';
-import { errorCode, logAndContinue, reportError } from '../src/infra/error';
-import { type AppConfig, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
+import { errorCode, reportError } from '../src/infra/error';
 import { queryWithRetry, isReading } from './retry';
-import { inTransactionPath, rowsContext } from '../src/infra/accountContext';
+import { inTransactionPath, noteQuery, rowsContext } from '../src/infra/accountContext';
 import {
   runningTx,
   contextProof,
@@ -22,13 +21,17 @@ import {
   newTxStatus,
   TransactionEnded,
   UnboundQuery,
-  type TxHandleOf,
   type TxState,
 } from './transaction';
 import { initSchema, initSchemaOnce, MAY_SCHEMA_CHANGE, type FirstStart } from './schemaStart';
 import { lockInventories } from './txLock';
-import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
-import { log } from '../src/infra/log';
+import type { HoldingLock, TxOptions } from '../src/infra/access';
+import { createPools, hasSystemPolicy, liftsRowSecurity, settingOpensAccount } from './pools';
+import type { DbConfig } from './pools';
+import type { Database, TxHandle } from './db';
+export type { Database } from './db';
+export { dbConfigFromEnvironment } from './pools';
+export type { DbConfig } from './pools';
 
 export { TransactionEnded, SecondConnectionInTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
@@ -47,50 +50,6 @@ function numericAsNumber(v: string | null): number | null {
 const EXACT_UNTIL = Number.MAX_SAFE_INTEGER / 10_000;
 pgTypes.setTypeParser(pgTypes.builtins.NUMERIC, numericAsNumber);
 
-// A process holds at most this many connections across all its pools (runtime, system, system web), so two
-// processes (web and jobs) stay at 30, far below max_connections, with room for tools and the CSV import.
-const DEFAULT_POOL = 15;
-/** Pool timings no installation had a reason to change, so .env no longer offers them. connectMs is what the
- * image always set (5 s): a database that does not answer sooner is down. A hanging transaction ends after
- * idleTxMs, otherwise it would hold advisory and row locks indefinitely. */
-const POOL_TUNING = { min: 2, idleMs: 30_000, connectMs: 5_000, idleTxMs: 60_000, lockMs: 10_000 } as const;
-
-/** What a connection needs; the process reads it once and passes it on. */
-export interface DbConfig {
-  connection: PoolConfig;
-  pool: PoolConfig;
-  /** The system role for the system frame; without it the frame runs over `connection`. */
-  system?: PoolConfig | null;
-  /** The system role for the system frame of HTTP requests (access tables only); without it `system`. */
-  systemWeb?: PoolConfig | null;
-  /** In tests a fallback value inside a transaction throws even outside the database (src/infra/error.ts). */
-  strict?: boolean;
-}
-
-/** What the body of a transaction gets: its queries and an access `db` over its
- * connection, from which the context `t` is built. */
-interface TxHandle extends TxHandleOf<Db> {}
-
-export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
-  return {
-    connection: databaseConnection(),
-    system: systemConnection(),
-    systemWeb: systemWebConnection(),
-    strict: K.nodeEnv === 'test',
-    pool: {
-      max: K.pgPoolMax ?? DEFAULT_POOL,
-      min: POOL_TUNING.min,
-      idleTimeoutMillis: POOL_TUNING.idleMs,
-      connectionTimeoutMillis: POOL_TUNING.connectMs,
-      // Via the connection options instead of per request. The time zone of the
-      // entry day is stored in the database (settings.syncEntryTimeZone).
-      options: `-c statement_timeout=${K.pgStmtMs} -c idle_in_transaction_session_timeout=${POOL_TUNING.idleTxMs} -c lock_timeout=${POOL_TUNING.lockMs}`,
-      keepAlive: true,
-      keepAliveInitialDelayMillis: 10000,
-    },
-  };
-}
-
 /** A row with the columns the caller reads; further ones travel along as `unknown`. */
 export type Row<T extends object = object> = T & Record<string, unknown>;
 
@@ -101,86 +60,6 @@ export type { Hit } from './types';
 // Inside an outer transaction repeatAtConflict has no effect; there its option decides.
 const TX_CONFLICT = new Set(['40P01', '40001']);
 const TX_RETRIES = 2;
-
-export interface Db extends DbInterface, Access<Db> {
-  readonly pool: Pool;
-  /** The pool of the system role; without a role of its own the same as `pool`. */
-  readonly systemPool: Pool;
-  /** The pool for the system frame of HTTP requests; without a role of its own the same as `systemPool`. */
-  readonly systemWebPool: Pool;
-  /** Whether the system frame really reaches across accounts (BYPASSRLS, ownership, superuser, the
-   *  policy `system_jobs` of the jobs system role, or the owner's `sys_*` functions of the web system role). */
-  systemFrameActs(): Promise<boolean>;
-  /** Whether the system frame's role lifts row security outright (BYPASSRLS, ownership or superuser). */
-  systemRoleEscapes(): Promise<{ escapes: boolean; superuser: boolean }>;
-  /** LISTEN/NOTIFY of this access (db/pgNotify.ts); only listens on the first listen(). Inside a
-   * transaction it sends over its connection: the signal takes effect with the COMMIT. */
-  readonly notification: Signals;
-  transaction<T>(fn: (tx: TxHandle) => Promise<T>, o?: TxOptions): Promise<T>;
-  /** Whether this access is bound to a transaction or this call path holds one open. */
-  inTransaction(): boolean;
-  getPoolStats(): { total: number; idle: number; waiting: number; active: number };
-  databaseResponds(): Promise<boolean>;
-  asSuperuserConnected(): Promise<boolean>;
-  /** Whether the runtime role itself already lifts row-level security (BYPASSRLS, ownership
-   *  or superuser): an installation with one role for everything would silently defeat RLS. */
-  escapesRowSecurity(): Promise<boolean>;
-  /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
-  mayAssertAccount(): Promise<boolean>;
-  /** The tables the role of the HTTP system frame still reaches directly instead of through the owner's
-   * functions: the sign-in tables of 0171, then every table with row security (0221–0225). Empty in the
-   * role form of postgres/app-role.sh; also whether that role is a superuser, which no REVOKE can narrow. */
-  webSignInTablesOpen(): Promise<{ tables: string[]; superuser: boolean }>;
-  /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
-  settingOpensAccount(): Promise<boolean>;
-  ownConnection(): Promise<Client>;
-  /** See withCommitCompanion (transaction.ts): applies to the transactions of this call path. */
-  withCommitCompanion<T>(companion: (tx: DbInterface) => Promise<void>, work: () => T): T;
-  initSchema(): Promise<boolean>;
-  initSchemaOnce(): Promise<void>;
-  /** Whether the connection may create schema objects: owner or superuser, not the runtime role. */
-  changeMaySchema(): Promise<boolean>;
-}
-
-// SQL goes to PostgreSQL unchanged.
-
-/** Splits the process budget `total` over the runtime pool and `beside` pools of the system roles. The
- * system frames are short (sign-in tables, job bookkeeping), so each gets a fifth, at least 2; the runtime
- * role carries the requests and keeps the rest. Together they never exceed `total` (from 6 up). */
-function poolShares(total: number, beside: number): { runtime: number; system: number } {
-  if (!beside) return { runtime: total, system: 0 };
-  const system = Math.max(2, Math.floor(total / 5));
-  return { runtime: Math.max(2, total - beside * system), system };
-}
-
-const withMax = (c: PoolConfig, max: number): PoolConfig => ({ ...c, max, min: Math.min(c.min ?? 0, max) });
-
-/** Pool of the runtime role and, if configured, of the system roles. */
-function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool: Pool } {
-  const shares = poolShares(k.pool.max ?? DEFAULT_POOL, (k.system ? 1 : 0) + (k.systemWeb ? 1 : 0));
-  // Pipeline: query() sends BEGIN with context, query and COMMIT at once, one round trip instead of three.
-  const pool = new Pool({ ...k.connection, ...withMax(k.pool, shares.runtime), pipeline: true });
-  // Without a listener, the drop of an idle connection would bring down the process.
-  pool.on('error', err => {
-    log.error('[db-pool] idle client error:', err.message);
-  });
-  const others: Pool[] = [];
-  const beside = (c: PoolConfig | null | undefined, name: string, otherwise: Pool): Pool => {
-    if (!c) return otherwise;
-    const p = new Pool({ ...withMax(k.pool, shares.system), ...c });
-    p.on('error', err => log.error(`[db-pool] idle client error (${name}):`, err.message));
-    others.push(p);
-    return p;
-  };
-  const systemPool = beside(k.system, 'System', pool);
-  const systemWebPool = beside(k.systemWeb, 'System, Web', systemPool);
-  if (others.length) {
-    // Whoever closes the access closes pool; the system connections would otherwise keep the process alive.
-    const close = pool.end.bind(pool);
-    pool.end = (() => Promise.all([close(), ...others.map(p => p.end())]).then(() => undefined)) as Pool['end'];
-  }
-  return { pool, systemPool, systemWebPool };
-}
 
 /** What query() and oneTimeTransaction() need to know about their access. */
 interface Frame {
@@ -223,6 +102,7 @@ function watch(r: Frame): void {
  * connection only goes back into the pool when idle, i.e. without proof. */
 async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryResult> {
   watch(r);
+  noteQuery();
   const proof = contextProof();
   const p = poolOfFrame(r);
   if (!proof) return p.query(sql, params);
@@ -329,10 +209,16 @@ async function withRetry<T>(once: () => Promise<T>, o: TxOptions): Promise<T> {
 
 /** The handle of a transaction or one of its savepoints (`point`): queries over
  * its connection and an access on top; a transaction inside it becomes a savepoint. */
-function handle(r: Frame, access: Db, counter: { savepoints: number }, state: TxState, point: string | null): TxHandle {
+function handle(
+  r: Frame,
+  access: Database,
+  counter: { savepoints: number },
+  state: TxState,
+  point: string | null,
+): TxHandle {
   const q = txQueries(state, () => checkFrame(r, state));
   if (point === null) return { ...q, db: connectionAccess(r, access, counter, state) };
-  const tdb: Db = {
+  const tdb: Database = {
     ...access,
     ...q,
     transaction: (fn, o = {}) =>
@@ -346,15 +232,15 @@ function handle(r: Frame, access: Db, counter: { savepoints: number }, state: Tx
 }
 
 /** Per connection one persistent access for the outermost level of its transaction: the areas
- * on top of it (Area.over) are built once per connection instead of per transaction (measured a good 1 ms
- * per transaction). It queries over the transaction currently running on the connection, and only from
+ * on top of it (Area.over) are built once per connection instead of per transaction, where building them
+ * would cost every short transaction again. It queries over the transaction currently running on the connection, and only from
  * its call path; a straggler of an earlier one gets TransactionEnded. */
 interface ConnectionSlot {
   state: TxState | null;
   q: DbInterface | null;
-  db: Db;
+  db: Database;
 }
-function connectionAccess(r: Frame, access: Db, counter: { savepoints: number }, state: TxState): Db {
+function connectionAccess(r: Frame, access: Database, counter: { savepoints: number }, state: TxState): Database {
   const found = r.perConnection.get(state.client);
   const slot = found ?? newSpace(r, access, counter);
   if (!found) r.perConnection.set(state.client, slot);
@@ -363,7 +249,7 @@ function connectionAccess(r: Frame, access: Db, counter: { savepoints: number },
   return slot.db;
 }
 
-function newSpace(r: Frame, access: Db, counter: { savepoints: number }): ConnectionSlot {
+function newSpace(r: Frame, access: Database, counter: { savepoints: number }): ConnectionSlot {
   const active = (): { state: TxState; q: DbInterface } => {
     const { state, q } = slot;
     if (!state || !q || runningTx() !== state) throw new TransactionEnded();
@@ -394,52 +280,9 @@ function newSpace(r: Frame, access: Db, counter: { savepoints: number }): Connec
   return slot;
 }
 
-/** Whether the given pool's current_user already lifts row-level security on `public.sets`
- *  (superuser, BYPASSRLS or ownership) — the shared check behind systemFrameActs/escapesRowSecurity. */
-async function liftsRowSecurity(pool: Pool): Promise<boolean> {
-  return (
-    (
-      await pool.query<{ free: boolean }>(
-        `SELECT r.rolsuper OR r.rolbypassrls OR pg_has_role(current_user, c.relowner, 'USAGE') AS free
-           FROM pg_roles r, pg_class c WHERE r.rolname = current_user AND c.oid = 'public.sets'::regclass`,
-      )
-    ).rows[0]?.free === true
-  );
-}
-
-/** Neither system role of web or jobs has BYPASSRLS: the jobs system role carries a named policy
- *  `system_jobs` on `public.sets` (app-role.sh), the web system role the owner's functions of 0221–0225
- *  (`sys_account_short` stands for them; a policy `system_web` from before still counts until db-grants ran). */
-async function hasSystemPolicy(pool: Pool): Promise<boolean> {
-  return (
-    (
-      await pool.query<{ yes: boolean }>(
-        `SELECT EXISTS (SELECT 1 FROM pg_policy p, pg_roles r
-                         WHERE p.polrelid = 'public.sets'::regclass AND p.polname IN ('system_web', 'system_jobs')
-                           AND r.rolname = current_user AND r.oid = ANY (p.polroles))
-                OR COALESCE(has_function_privilege(to_regprocedure('public.sys_account_short(integer)'), 'EXECUTE'), false)
-                   AS yes`,
-      )
-    ).rows[0]?.yes === true
-  );
-}
-
-/** In a transaction that is rolled back: what row security would make of a forged setting. */
-async function settingOpensAccount(pool: Pool): Promise<boolean> {
-  const c = await pool.connect();
-  try {
-    await c.query('BEGIN');
-    await c.query(`SELECT set_config('app.account', '1', true)`);
-    return (await c.query<{ a: number | null }>('SELECT public.row_security_account() AS a')).rows[0]?.a != null;
-  } finally {
-    await c.query('ROLLBACK').catch(logAndContinue('db:start-check rollback'));
-    c.release();
-  }
-}
-
 /** An access to the database with a pool of its own. The pool is created here, not
  * on import: whoever knows the address calls the factory. */
-export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
+export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Database {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
     self: {},
@@ -481,7 +324,7 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   }
   const initBase = () => initSchema(ownConnection);
 
-  const access: Db = {
+  const access: Database = {
     pool,
     systemPool,
     systemWebPool,

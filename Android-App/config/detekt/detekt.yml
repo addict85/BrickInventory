@@ -78,10 +78,12 @@ style:
     # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
     # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay in
     # core-data-remote, core-data and its area modules, core-network and core-contract, so areas and state work on
-    # domain types. In core-data-sync only the outbox (datasync) sends; its other jobs (services) stay checked.
+    # domain types. In core-data-sync only the outbox (datasync, datasync.di) sends; its other jobs (datasync.services)
+    # stay checked.
     active: true
     excludes: ['**/core-contract/**', '**/core-data-remote/**', '**/core-data/**', '**/core-data-collection/**',
-      '**/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
+      '**/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/*.kt',
+      '**/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/di/**', '**/core-data-share/**', '**/core-network/**', '**/core-security/**', '**/src/test/**',
       '**/src/androidTest/**', '**/src/testFixtures/**']
     imports:
       - value: 'androidx.lifecycle.AndroidViewModel'
@@ -168,7 +170,7 @@ brickinventory:
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   LoadInComposable:
-    # Screens load in the ViewModel while the state is observed (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    # Screens load in the ViewModel while the state is observed (INVARIANTS.md, “Screens are stateless”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
   LogicInModule:
@@ -184,17 +186,22 @@ brickinventory:
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/model/time/Clock.kt', '**/auth/Uptime.kt']
   AlertDialogSurface:
-    # Every AlertDialog on windowSurface() (INVARIANTEN.md); the default container loses its edge on the page.
+    # Every AlertDialog on windowSurface() (INVARIANTS.md); the default container loses its edge on the page.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   RememberedResource:
-    # An executor or ML Kit client from remember {} is closed in a DisposableEffect (INVARIANTEN.md, „Aufräumen“).
+    # An executor or ML Kit client from remember {} is closed in a DisposableEffect (INVARIANTS.md, “Cleanup”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   LifecycleCollect:
     # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  EagerSharing:
+    # A screen's flow shared Eagerly keeps fetching and recomputing for a screen nobody sees; WHILE_SHOWN stops it.
+    # The session-wide holders in core-state and core-data live as long as the account and are not screens.
+    active: true
+    includes: ['**/feature-*/src/main/**']
   RawLog:
     # Logcat reaches adb, bug reports and OEM collectors; only AppLog writes there. Tests and the baseline
     # profile generator run on a developer's device, never in the release.
@@ -209,6 +216,14 @@ brickinventory:
       - 'StockGate.open'
       # Session sets it on a fresh sign-in, in the same module; everyone else reads isDue.
       - 'KeyBindingDue.due'
+  ClickSemantics:
+    # Every Compose clickable names role and action for TalkBack (INVARIANTS.md, “Interaction”).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  ComposeRuleWithChecks:
+    # Screen tests run with the Accessibility Test Framework; the rules come from core-ui's test fixtures.
+    active: true
+    includes: ['**/src/test/**']
   OwnMessageHost:
     # The app's one host lives in AppNavigation; rememberMessages gives previews and tests one of their own.
     # The guest screens (feature-share) still keep theirs: their ViewModels report nothing to the app's host.
@@ -245,6 +260,8 @@ brickinventory:
       # The app's one message host: every screen shows ViewModel messages there, also outside the tab scaffold.
       - 'LocalMessages'
       - 'LocalShownMessages'
+      # Navigation out of an error: sign-in and settings are app routes, and ErrorHint sits deep in every area.
+      - 'LocalErrorWayOut'
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
@@ -253,8 +270,14 @@ brickinventory:
       - 'LocalAppLock'
       # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
       - 'LocalStrictMode'
+      # Activity-scoped like the strict mode, beside it in the same settings group; the lock screen covers the window.
+      - 'LocalAppPin'
+      # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
+      # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
+      - 'LocalFrameReaders'
+      - 'LocalPasskeysOnDevice'
   OneJson:
-    # One Json configuration (INVARIANTEN.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
+    # One Json configuration (INVARIANTS.md): built in BrickJson.kt, named only by the DI module, injected elsewhere.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/model/json/BrickJson.kt', '**/data/di/DataModule.kt']
   InjectDefaults:
@@ -265,39 +288,52 @@ brickinventory:
     # A new Outcome variant shall break the build where it must be handled.
     active: true
   ViewModelParameter:
-    # Only a …Route takes a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    # Only a …Route takes a ViewModel (INVARIANTS.md, “Screens are stateless”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
   BackHandlerWithoutDeviceTest:
-    # Each own back handler has a device test of the swipe gesture (INVARIANTEN.md, „SDK“).
+    # Each own back handler has a device test of the swipe gesture (INVARIANTS.md, “SDK”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
     allowed:
       - 'ListAndDetail.kt:BackGestureOnTheDeviceTest'
+  PackageFollowsModule:
+    # Package = module (docs/MODULES.md): every file, tests and fixtures included, lies under its module's stem,
+    # so an import names its module. moduleEdgesCheck holds the folders, this the declared package.
+    active: true
   StableModelValues:
     # What compose-stability.conf declares stable holds only vals of immutable types; Detekt.kt adds the conf's
     # lines as `entries` (build/detekt/stability.yml), so the list has one source.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   CameraFocus:
-    # Tap-to-focus from the one touch listener in the factory, with disableAutoCancel() (INVARIANTEN.md, „Kamera“).
+    # Tap-to-focus from the one touch listener in the factory, with disableAutoCancel() (INVARIANTS.md, “Camera”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   CameraBinding:
-    # Binding inside a try, one session with continuous autofocus, YUV analysis (INVARIANTEN.md, „CameraX 1.6“).
+    # Binding inside a try, one session with continuous autofocus, YUV analysis (INVARIANTS.md, “CameraX 1.6”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   KeyedLazyItems:
-    # An item { } beside keyed items carries a key too (INVARIANTEN.md, „Schlüssel“).
+    # An item { } beside keyed items carries a key too (INVARIANTS.md, “Keys”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   ViewModelInRoute:
-    # Only a …Route or a navigation destination fetches a ViewModel (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    # Only a …Route or a navigation destination fetches a ViewModel (INVARIANTS.md, “Screens are stateless”).
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
     allowed:
       # Holds the session's ViewModelStore for the activity; no screen and no state of its own.
       - 'SessionScope'
+  LongComment:
+    # A comment says why in two to five lines; the history belongs in the commit message (CLAUDE.md).
+    # Generated files take their comments from the generators in Web-App/scripts/generate.
+    active: true
+    maxLines: 5
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/contract/Contract*.kt',
+      '**/dataremote/api/*Api.kt', '**/model/api/ApiAddresses.kt', '**/model/util/PasswordRule.kt',
+      '**/uistate/ColorWords.kt', '**/uistate/CategoryWords.kt', '**/uistate/PartWords.kt',
+      '**/ui/theme/DesignTokens.kt', '**/ui/theme/DarkTokens.kt']
 
 formatting:
   NoMultipleSpaces:

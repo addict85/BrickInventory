@@ -1,0 +1,72 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "https://localhost:3443/?page=gallery#/sammlung",
+        "https://localhost:3443/?page=parts#/teile",
+        "https://localhost:3443/?page=minifigs#/minifiguren",
+        "https://localhost:3443/?page=catalog#/katalog",
+        "https://localhost:3443/?page=wanted#/merkliste",
+        "https://localhost:3443/?page=finances#/finanzen",
+        "https://localhost:3443/?page=set-detail#/set/91126-1"
+      ],
+      "numberOfRuns": 5,
+      "settings": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        },
+        "onlyCategories": [
+          "performance",
+          "accessibility"
+        ],
+        "chromeFlags": "--no-sandbox --headless=new --ignore-certificate-errors"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 2500,
+            "aggregationMethod": "median"
+          }
+        ],
+        "cumulative-layout-shift": [
+          "error",
+          {
+            "maxNumericValue": 0.1,
+            "aggregationMethod": "median"
+          }
+        ],
+        "total-blocking-time": [
+          "error",
+          {
+            "maxNumericValue": 200,
+            "aggregationMethod": "median"
+          }
+        ],
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 1,
+            "aggregationMethod": "median-run"
+          }
+        ]
+      }
+    },
+    "upload": {
+      "target": "filesystem"
+    }
+  }
+}

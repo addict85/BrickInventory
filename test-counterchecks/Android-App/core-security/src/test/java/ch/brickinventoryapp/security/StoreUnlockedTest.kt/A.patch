@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StoreUnlockedTest.kt
+Breaks: StoreKey reads a stale wrapping without wrapping it anew
+Red: a legacy stock without condition goes under the unlocked one on first read
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+index 115fb1a2..695d283b 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+@@ -37,7 +37,6 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
+             if (hex != null) {
+                 try {
+                     hexToBytes(hex)?.let {
+-                        if (vault.stale(wrapped)) wrapNew(hex)
+                         known = it
+                         return it
+                     }

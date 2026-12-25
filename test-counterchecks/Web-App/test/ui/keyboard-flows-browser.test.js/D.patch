@@ -1,0 +1,24 @@
+Counter-check D of Web-App/test/ui/keyboard-flows-browser.test.js
+Breaks: the Delete shortcut of a tile (roving-grid.js) removed
+Red: delete and undo
+
+diff --git a/Web-App/public/js/core/roving-grid.js b/Web-App/public/js/core/roving-grid.js
+index 4ff8ca56..9abfa76b 100644
+--- a/Web-App/public/js/core/roving-grid.js
++++ b/Web-App/public/js/core/roving-grid.js
+@@ -118,15 +118,6 @@ if (typeof document !== 'undefined') {
+     // Ctrl+Home and Ctrl+End mean the same here: a tile grid has no row of its own to stay in.
+     const edge = (ev.key === 'Home' || ev.key === 'End') && !ev.metaKey;
+     if (!(open instanceof HTMLElement) || !grid || ev.altKey || ((ev.ctrlKey || ev.metaKey) && !edge)) return;
+-    // The key named in aria-keyshortcuts runs the corner button; the undo message names it (js/components/deletion.js).
+-    if ((ev.key === 'Delete' || ev.key === '+') && open.matches(`[aria-keyshortcuts~="${ev.key}"]`)) {
+-      const corner = cornerOf(open.closest(TILE));
+-      if (!corner) return;
+-      ev.preventDefault();
+-      if (ev.key === 'Delete') document.dispatchEvent(new CustomEvent('bim:delete-key'));
+-      corner.click();
+-      return;
+-    }
+     if (!KEYS.has(ev.key)) return;
+     ev.preventDefault();
+     move(ev.key, open, grid);

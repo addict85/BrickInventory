@@ -1,0 +1,33 @@
+BrickInventory Manager est l’app de ton propre serveur BrickInventory. Ta collection reste chez toi : l’app ne parle qu’au serveur que tu gères toi-même – pas de compte chez nous, pas de publicité, pas de suivi.
+
+COLLECTION
+• Ajouter des sets par code-barres ou numéro de set ; si le scanner ne trouve rien, tu tapes le numéro
+• Pièces et minifigurines à côté des sets, avec emplacement et état (neuf ou occasion)
+• Recherche, filtres par thème, année et emplacement, tri
+• Lisible aussi hors ligne ; les modifications attendent et partent vers le serveur à la prochaine connexion
+
+VALEUR ET PRIX
+• Valeur marchande de toute la collection et de chaque set, avec historique des prix
+• Saisir les prix d’achat et voir le gain ou la perte
+• Alertes de prix : une notification quand un set passe sous ou au-dessus de ton prix limite
+• Comparaison de prix et bons avec solde restant
+
+LISTE DE SOUHAITS ET OUTILS
+• Liste de souhaits pour les sets qui te manquent encore
+• Liste de montage : quelles pièces te manquent pour un set ?
+• Import CSV et export PDF
+• Ménage : voir ensemble les collections de plusieurs personnes
+
+SÉCURITÉ
+• Connexion par mot de passe, clé d’accès et deuxième facteur
+• Verrouillage de l’app facultatif avec le verrouillage de l’appareil
+• Données chiffrées sur l’appareil ; tu confirmes les certificats de serveur auto-signés par code QR ou empreinte
+
+Pour tablettes avec liste et détail côte à côte, avec mode sombre, grande police et TalkBack.
+
+CETTE VERSION (F-DROID)
+• Sans services Google : ZXing lit les codes-barres et les codes QR ; la reconnaissance de texte des numéros de set n’existe que dans la version Play
+• Clés d’accès dès Android 14 via le fournisseur du système ; avant, mot de passe et second facteur
+• Clé de signature propre : passer de la version Play à la version F-Droid demande de désinstaller et de se reconnecter
+
+Prérequis : un serveur BrickInventory en service (web app). Les mails et messages du serveur sont en allemand ou en anglais. BrickInventory est un projet indépendant, sans lien avec le groupe LEGO. LEGO® est une marque du groupe LEGO, qui ne parraine, n’autorise ni n’approuve cette app.

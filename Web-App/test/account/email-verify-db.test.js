@@ -2,7 +2,7 @@
  * E-mail verification against a REAL database.
  *
  * ── Counter-checks (measured 04.11.2026, each alone) ────────────────────────
- * Since round 13 a registration carries address and link in new_email*.
+ * A registration carries address and link in new_email*.
  *   A  in adoptEmailNew() `AND new_email_until > NOW()` deleted → red:
  *      “expired token is rejected …”
  *   B  adoptEmailNew() without `registration_pending = false` → red: “valid
@@ -22,6 +22,7 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:t
 
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { noDb } = require('../helpers/db');
 const db = testData();
 const { verifyEmailToken } = _req('src/account/login/loginCheck.js');
@@ -67,11 +68,21 @@ async function newUser(name, { minutesValid = 60, email = `${name}@example.ch` }
 }
 
 /** @param {string} id */
-const condition = id =>
-  db.get(
-    'SELECT email, email_verified, registration_pending, new_email, new_email_token, new_email_until FROM users WHERE id=$1',
+const condition = async id => {
+  const row = await db.get(
+    'SELECT email_verified, registration_pending, new_email_token, new_email_until FROM users WHERE id=$1',
     [id],
   );
+  const u = await openedUser(_req, db, Number(id));
+  return {
+    email: u?.email ?? null,
+    email_verified: row.email_verified,
+    registration_pending: row.registration_pending,
+    new_email: u?.new_email ?? null,
+    new_email_token: row.new_email_token,
+    new_email_until: row.new_email_until,
+  };
+};
 
 test('email verification against a real database', async t => {
   if (!(await dbReachable())) {

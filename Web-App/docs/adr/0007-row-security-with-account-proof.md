@@ -1,31 +1,33 @@
-# ADR 0007: Zeilenschutz mit Kontonachweis, eine Verbindung je Anfrage
+# ADR 0007: Row security with account proof, one connection per request
 
-**Stand:** angenommen. **Bereich:** `db/transaction.ts`, `src/infra/accountContext.ts`, `src/infra/area.ts`,
+*[Deutsch](0007-row-security-with-account-proof.de.md) · English*
+
+**Status:** accepted. **Scope:** `db/transaction.ts`, `src/infra/accountContext.ts`, `src/infra/area.ts`,
 `postgres/app-role.sh`.
 
-## Entscheid
+## Decision
 
-Jede Tabelle mit Kontodaten hat Row-Level-Security (`FORCE`). Wer fragt, weist das Konto je
-Transaktion in der Datenbank nach: eine Anfrage mit dem Klartext ihrer Sitzung oder ihres Tokens
-(`prove_account`), ein Auftrag mit `assert_account`, das nur die Jobs-Rolle darf. Arbeit über alle
-Konten läuft in einem benannten Systemrahmen, jeder auf einer Liste mit Grund
+Every table with account data has row-level security (`FORCE`). Whoever asks proves the account per
+transaction in the database: a request with the plain text of its session or token
+(`prove_account`), a job with `assert_account`, which only the jobs role may use. Work across all
+accounts runs in a named system frame, each on a list with a reason
 (`scripts/checks/system-frames.json`).
 
-Die Lesezugriffe einer Anfrage laufen zusammen in einer Transaktion auf einer Verbindung
-(`readTogether`). Ein `Promise.all` darin (etwa `setList` in `src/sets/repository/sets.ts`) ist nicht
-parallel: `pg` stellt die Abfragen einer Verbindung hintereinander an. Das bleibt so.
+The read accesses of a request run together in one transaction on one connection
+(`readTogether`). A `Promise.all` in it (for example `setList` in `src/sets/repository/sets.ts`) is not
+parallel: `pg` queues the queries of one connection one after the other. That stays so.
 
-## Gründe
+## Reasons
 
-- Ein vergessener `WHERE user_id = …` gibt keine fremden Zeilen heraus; eingeschleustes SQL kann das
-  Konto nicht wählen, weil der Nachweis ein Geheimnis braucht, das nur die Anfrage hat.
-- Mehrere Verbindungen je Anfrage hiessen je Verbindung ein Nachweis und eine Prüfung vor COMMIT,
-  mehr Plätze im Pool unter Last und Lesestände aus verschiedenen Zeitpunkten. Die schweren Lesewege
-  (Setliste, Bewertung) sind durch gespeicherte Stände (`set_valuation`, `parts_summary`) schnell
-  genug; ein messbarer Gewinn durch Parallelität stand dem nicht gegenüber.
+- A forgotten `WHERE user_id = …` does not give out other accounts' rows; injected SQL cannot choose the
+  account, because the proof needs a secret that only the request has.
+- Several connections per request would mean one proof and one check before COMMIT per connection,
+  more slots in the pool under load and read states from different points in time. The heavy read paths
+  (set list, valuation) are fast enough thanks to stored states (`set_valuation`, `parts_summary`);
+  there was no measurable gain from parallelism to set against this.
 
-## Folgen
+## Consequences
 
-Ein Dienst, der über alle Konten arbeitet, betritt `asSystem(…)` mit Grund; `check-system-frames.js`
-hält die Liste. Wer einen Leseweg parallelisieren will, braucht eigene Transaktionen mit eigenem
-Nachweis und nimmt verschiedene Lesestände in Kauf.
+A service that works across all accounts enters `asSystem(…)` with a reason; `check-system-frames.js`
+keeps the list. Whoever wants to parallelise a read path needs separate transactions with their own
+proof and accepts different read states.

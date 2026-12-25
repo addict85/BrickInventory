@@ -8,6 +8,7 @@ import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
 import ch.brickinventoryapp.offline.room.StockGate
+import ch.brickinventoryapp.security.AppPin
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.StrictLock
 import dagger.Binds
@@ -35,11 +36,14 @@ internal abstract class OfflineModule {
             lockWipe: LockWipe,
             gate: StockGate,
             strict: StrictLock,
+            pin: AppPin,
         ): InventoryDatabase =
             InventoryDatabase.build(
                 Room.databaseBuilder(context, InventoryDatabase::class.java, InventoryDatabase.NAME)
                     // Encrypted with SQLCipher; a plaintext legacy stock is taken over on first opening.
-                    .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe, gate, strictLocked = strict::locked)),
+                    .openHelperFactory(
+                        EncryptedInventoryFactory(context, store, lockWipe, gate, strictLocked = { strict.locked() || pin.locked() }),
+                    ),
             )
     }
 }

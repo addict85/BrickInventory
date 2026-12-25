@@ -1,12 +1,24 @@
 name: Android-Benchmark
 
-# Weekly the Macrobenchmarks (cold and warm start, frames while scrolling the gallery, start and scrolling with
-# a stock of 20,000 parts) run on the same emulator and test server as the Baseline Profile, against the release
-# build with its profile. Too slow for every pull request; a time above benchmark-thresholds.json turns the run red.
+# The Macrobenchmarks (cold and warm start, frames while scrolling the gallery, start, scrolling, reordering,
+# one change and memory with a stock of 20,000 parts) run on the same emulator and test server as the Baseline
+# Profile, against the release build with its profile: weekly, and on every pull request that touches the store,
+# the UI or the app. A metric more than 15 % worse than the median of the last three passing runs on main turns
+# the run red (benchmark-gate.json); those runs live in the Actions cache.
 on:
   schedule:
     - cron: '23 3 * * 0'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Android-App/core-offline/**'
+      - 'Android-App/core-ui/**'
+      - 'Android-App/core-ui-inventory/**'
+      - 'Android-App/feature-*/**'
+      - 'Android-App/app/**'
+      - 'Android-App/baselineprofile/**'
+      - '.github/workflows/android-benchmark.yml'
+      - '.github/scripts/android/benchmark-*'
 
 permissions: {}
 
@@ -17,8 +29,8 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    # Emulator start 5–10 min, then five benchmarks of five iterations each.
-    timeout-minutes: 100
+    # Emulator start 5–10 min, then eight benchmarks of five iterations each.
+    timeout-minutes: 140
     permissions:
       contents: read
     services:
@@ -48,9 +60,27 @@ jobs:
         run: bash ../.github/scripts/android/profile-server.sh
       - name: KVM freigeben
         run: bash .github/scripts/android/kvm.sh
-      - name: Benchmarks messen und mit den Schwellen vergleichen
+      # The newest history from main; a pull request reads it but never writes one.
+      - name: Referenzläufe holen
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/benchmark-history
+          key: benchmark-history-${{ github.run_id }}
+          restore-keys: benchmark-history-
+      - name: Benchmarks messen und mit den Referenzläufen vergleichen
         working-directory: Android-App
-        run: bash ../.github/scripts/android/benchmark-run.sh
+        env:
+          BENCHMARK_HISTORY: ${{ runner.temp }}/benchmark-history/history.json
+          BENCHMARK_RECORD: ${{ github.event_name != 'pull_request' && format('{0}/benchmark-history/history.json', runner.temp) || '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/benchmark-history"
+          bash ../.github/scripts/android/benchmark-run.sh
+      - name: Referenzlauf ablegen
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/benchmark-history
+          key: benchmark-history-${{ github.run_id }}
       - name: Testserver-Protokoll
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
@@ -60,9 +90,10 @@ jobs:
         working-directory: Android-App
         run: |
           find baselineprofile/build -name 'TEST-*.xml' -exec grep -h -B1 -A12 '<failure' {} + | head -n 150 || true
-          # Medians of the benchmarks that did measure, so a red run still calibrates the thresholds.
+          # Medians of the benchmarks that did measure and their references, so a red run still says how far off.
           find baselineprofile/build/outputs -name '*benchmarkData.json' \
-            -exec node ../.github/scripts/android/benchmark-check.js baselineprofile/benchmark-thresholds.json {} + || true
+            -exec node ../.github/scripts/android/benchmark-check.js baselineprofile/benchmark-gate.json \
+            --history "$RUNNER_TEMP/benchmark-history/history.json" {} + || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

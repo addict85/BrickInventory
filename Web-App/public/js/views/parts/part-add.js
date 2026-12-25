@@ -1,18 +1,30 @@
-import { closeCapture, uploadCsv } from '../../components/components.js';
+import { closeCapture, registerCapture } from '../../components/components.js';
+import { uploadCsv } from '../../components/csv-upload.js';
 import { registerActions } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
 import { rawHex, html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
-import { G, setHtml, setTone } from '../../generic/dom.js';
+import { byId, setHtml, setTone } from '../../generic/dom.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from '../../generic/form.js';
 import { toast } from '../../generic/messages.js';
 import { csvImportStatus, priceOriginHint } from '../../components/manual-items.js';
 import { loadBrickColors } from '../../components/brick-colors.js';
-import { emit } from '../../core/events.js';
+import { emit, subscribe } from '../../core/events.js';
 import { applyStyles } from '../../core/styles.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
+import { mountView } from '../../generic/templates.js';
+import addPartTemplate from '../../../../views/parts/add-part.html';
+
+registerCapture('part', () => mountView(addPartTemplate));
+// The dialog joins the page with its first opening; its controls and color list are filled then.
+subscribe('templateMounted', id => {
+  if (id !== 'add-part-modal') return;
+  byId('btn-add-part')?.addEventListener('click', addFromDialog);
+  if (partAddState.brickColors.length) renderColorDropdown();
+});
 
 /** @typedef {import('../../../../frontend-types/contract').BrickColor} BrickColor */
 const partAddState = viewState(() => ({
@@ -30,8 +42,8 @@ async function fillColorDropdown() {
 }
 
 function updateColorDot() {
-  const sel = G('ap-color-select');
-  const dot = G('ap-color-dot');
+  const sel = byId('ap-color-select');
+  const dot = byId('ap-color-dot');
   if (!sel || !dot) return;
   const hex = sel.options[sel.selectedIndex]?.dataset.hex;
   // Through the checked runtime attribute (styles.js): the hex comes from the catalog, not from the source.
@@ -40,12 +52,12 @@ function updateColorDot() {
 }
 
 function renderColorDropdown() {
-  const sel = G('ap-color-select');
+  const sel = byId('ap-color-select');
   if (!sel) return;
   // data-name stays the English Rebrickable name for BrickLink matching; only the text is translated.
   setHtml(
     sel,
-    html`${html`<option value="">${tRaw('parts.no_color_dash')}</option>`}${partAddState.brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,
+    html`${html`<option value="">${tText('parts.no_color_dash')}</option>`}${partAddState.brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,
   );
 }
 
@@ -67,10 +79,10 @@ function partAdded(d, res, colorSel) {
     `${d.part_number} ${d.action === 'added' ? t('common.added') : t('common.updated')}` + (hintT ? ` — ${hintT}` : '');
   closeCapture('part');
   toast(res.textContent.replace(/^\u2705\s*/, ''), 'success');
-  G('ap-num-inline').value = '';
-  G('ap-qty-inline').value = '1';
-  G('ap-price-inline').value = '';
-  G('ap-date').value = '';
+  byId('ap-num-inline').value = '';
+  byId('ap-qty-inline').value = '1';
+  byId('ap-price-inline').value = '';
+  byId('ap-date').value = '';
   emptyLocationField('ap-storage');
   if (colorSel) colorSel.selectedIndex = 0;
   emit('manualPartsChanged');
@@ -83,25 +95,25 @@ function partAdded(d, res, colorSel) {
   );
 }
 
-G('btn-add-part')?.addEventListener('click', async () => {
-  const num = G('ap-num-inline')?.value.trim();
-  const res = G('ap-inline-result');
+async function addFromDialog() {
+  const num = byId('ap-num-inline')?.value.trim();
+  const res = byId('ap-inline-result');
   setTone(res, 'error');
   if (!num) {
-    res.textContent = tRaw('parts.number_required');
+    res.textContent = tText('parts.number_required');
     return;
   }
-  const colorSel = G('ap-color-select');
+  const colorSel = byId('ap-color-select');
   const { colorId, colorName, colorHex } = selectedColor(colorSel);
   const price = amountFromField('ap-price-inline');
   const dateOk = purchaseDateValid('ap-date');
   const quantity = quantityFromField('ap-qty-inline');
   if (!price.ok || !quantity.ok || !dateOk) return;
-  const btn = G('btn-add-part');
+  const btn = byId('btn-add-part');
   btn.disabled = true;
   btn.textContent = '…';
   setTone(res, 'mut');
-  res.textContent = tRaw('adding.progress');
+  res.textContent = tText('adding.progress');
   const d = await api('POST', '/v2/parts', {
     part_number: num,
     color_id: colorId,
@@ -109,31 +121,32 @@ G('btn-add-part')?.addEventListener('click', async () => {
     color_hex: colorHex,
     quantity: quantity.value,
     unit_price: price.value,
-    condition: G('ap-condition')?.value || 'N',
-    acquired_at: G('ap-date')?.value || null,
+    condition: byId('ap-condition')?.value || 'N',
+    acquired_at: byId('ap-date')?.value || null,
     owner_user_id: selectedOwner('ap-owner'),
     storage: selectedStorage('ap-storage'),
   });
   btn.disabled = false;
-  btn.textContent = tRaw('gallery.add.submit');
+  btn.textContent = tText('gallery.add.submit');
   if (d.success) partAdded(d, res, colorSel);
   else {
     setTone(res, 'error');
-    res.textContent = d.error || tRaw('settings.error');
+    res.textContent = d.error || tText('settings.error');
   }
-});
+}
 
 // CSV import
 async function importPartsCsv() {
   const d = await uploadCsv({
     field: 'part-csv-file',
     path: '/v2/parts/import/csv',
-    show: l => csvImportStatus('part-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
+    show: l => csvImportStatus('part-csv-status', l ? 'running' : 'hide', tText('import.running')),
+    after: () => emit('manualPartsChanged'),
   });
   if (d) emit('manualPartsChanged');
 }
 
-G('btn-csv-template').onclick = e => {
+byId('btn-csv-template').onclick = e => {
   e.preventDefault();
   const csv =
     'part_number,quantity,color_id,color_name,unit_price,condition,acquired_at\n3001,5,4,Red,,N,2024-01-15\n3003,2,0,White,0.15,U,\n';

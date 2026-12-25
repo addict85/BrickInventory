@@ -1,5 +1,4 @@
-<div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg></span><span data-i18n="more.shares">Freigaben</span></h1>
-  <p class="ptitle-sub" data-i18n="page.sub.shares">Personen ohne Konto Teile deiner Sammlung zeigen – nur ansehen.</p></div></div>
+<div class="ph" data-page-head data-title="more.shares" data-sub="page.sub.shares" data-icon="mail"></div>
 <div class="ssec space-bottom-125 sform" id="shares-new">
   <h2 class="stit" data-ico="plus" data-i18n="shares.new_title">Person einladen</h2>
   <p class="text-medium" data-i18n="shares.intro">Lade eine Person per E-Mail ein.</p>
@@ -7,8 +6,8 @@
   <!-- A form so Enter in a field invites (generic/actions.js); the fieldset locks it without mail. -->
   <form data-submit="share-invite" novalidate>
   <fieldset class="sform without-border" id="shares-form">
-    <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" /></div>
-    <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" /></div>
+    <div class="fg"><label for="share-email" data-i18n="shares.email">E-Mail-Adresse</label><input type="email" id="share-email" autocomplete="off" maxlength="254" aria-required="true" data-required-message="shares.email_missing" /></div>
+    <div class="fg"><label for="share-invitee" data-i18n="shares.invitee_name">Name der Person</label><input type="text" id="share-invitee" autocomplete="off" maxlength="80" aria-required="true" data-required-message="shares.name_missing" /></div>
     <div class="fg"><label for="share-owner" data-i18n="shares.owner_name">Dein Name in der Einladung</label><input type="text" id="share-owner" autocomplete="off" maxlength="80" /></div>
     <fieldset class="fg without-border">
       <legend data-i18n="shares.views">Was sie sehen darf</legend>
@@ -23,7 +22,7 @@
     </fieldset>
     <div class="fg"><label for="share-days" data-i18n="shares.validity">Gültig</label>
       <select class="w-auto" id="share-days"><option value="30">30</option><option value="90" selected>90</option><option value="180">180</option><option value="365">365</option></select></div>
-    <button type="submit" class="btn bp top-aligned" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
+    <button type="submit" class="btn btn-primary top-aligned" id="share-invite" data-click="createShare"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> <span data-i18n="shares.invite">Einladen</span></button>
   </fieldset>
   </form>
 </div>

@@ -87,6 +87,8 @@ test('the web app checks before submitting', async () => {
       fields: { 'required-new': SHORT, 'required-repeat': SHORT },
       button: 'btn-required',
       where: '#required-err',
+      // The forced change is a panel of the sign-in page, which the signed-in page no longer carries.
+      signedOut: true,
     },
   };
   for (const [name, f] of Object.entries(forms)) {

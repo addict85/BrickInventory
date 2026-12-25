@@ -1,6 +1,6 @@
 // The data layer's background work. Package datasync sends the outbox: Reconcile keeps the order, ServerSender
 // talks to the server, OutboxWorker and WorkManagerPlanner run it, StoreStockReconciliation reports to the screens.
-// Package services holds the other components with their own entry point: the jobs following CSV import and PDF
+// Package datasync.services holds the other components with their own entry point: the jobs following CSV import and PDF
 // export, the price alert and the ContentProvider of the parts list. Above core-data, which never knows it: it
 // works with the Retrofit interfaces and request builders the repositories use.
 plugins {
@@ -32,6 +32,24 @@ android {
         device = "Pixel 6"
         apiLevel = 34
         systemImageSource = "aosp-atd"
+        testedAbi = "x86_64"
+    }
+    // minSdk and the newest level beside it (android.yml, job device-matrix): Keystore, SQLCipher and
+    // storage rules changed between them, and a test green on 34 says nothing about either end.
+    testOptions.managedDevices.allDevices.create("pixel6Api30", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 30
+        systemImageSource = "aosp-atd"
+        // Below 31 AGP would pick x86, whose ATD image is under a preview licence the runners have not accepted.
+        // The image follows require64Bit; testedAbi only names the ABI the tests are built for.
+        require64Bit = true
+        testedAbi = "x86_64"
+    }
+    testOptions.managedDevices.allDevices.create("pixel6Api36", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 36
+        systemImageSource = "aosp"
+        testedAbi = "x86_64"
     }
 }
 
@@ -71,7 +89,7 @@ dependencies {
     testImplementation(testFixtures(project(":core-contract")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
-    // The workers of package services under WorkManager's test driver.
+    // The workers of package datasync.services under WorkManager's test driver.
     testImplementation(libs.androidx.work.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
@@ -96,7 +114,9 @@ tasks.withType<Test>().configureEach {
 mutation {
     targetClasses.add("ch.brickinventoryapp.datasync.*")
     excludedClasses.addAll("ch.brickinventoryapp.datasync.OutboxWorker", "ch.brickinventoryapp.datasync.OutboxWorker$*",
-        "ch.brickinventoryapp.datasync.OutboxWorker_*", "ch.brickinventoryapp.datasync.WorkManager*")
+        "ch.brickinventoryapp.datasync.OutboxWorker_*", "ch.brickinventoryapp.datasync.WorkManager*",
+        // The other background jobs share the stem since the package follows the module; the target stays the outbox.
+        "ch.brickinventoryapp.datasync.services.*")
     targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
         "OutboxLockTest", "OutboxLockedRetryTest", "OutboxKeyExpiryTest", "OutboxBatchTest", "BatchItemsTest").map { "ch.brickinventoryapp.datasync.$it" })
     threshold.set(80)

@@ -108,6 +108,7 @@ function start(role, port) {
       NODE_ENV: 'production',
       JOB_DEADLINE_SEC: '600',
       DB_SUPERUSER_ALLOWED: '1',
+      PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED',
       APP_BASE_URL_MISSING_OK: '1',
       ...jobsSystemRole(role),
     },

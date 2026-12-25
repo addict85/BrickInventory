@@ -61,14 +61,7 @@ function showCrosshair(svg, i, announce = false) {
   if (!line || !text || !shield) return;
   line.setAttribute('x1', String(p.x));
   line.setAttribute('x2', String(p.x));
-  g.querySelectorAll('.fk-dot').forEach((c, k) => {
-    const y = p.y[k];
-    c.setAttribute('visibility', y == null ? 'hidden' : 'visible');
-    if (y != null) {
-      c.setAttribute('cx', String(p.x));
-      c.setAttribute('cy', String(y));
-    }
-  });
+  placeDots(g, p);
   text.replaceChildren(
     ...p.t.map((line, k) => {
       const ts = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
@@ -100,16 +93,32 @@ function showCrosshair(svg, i, announce = false) {
     ts.setAttribute('x', String(x + 8 * f));
   });
   g.setAttribute('visibility', 'visible');
-  if (announce) {
-    let announcement = svg.parentElement?.querySelector(':scope > .chart-announcement');
-    if (!announcement && svg.parentElement) {
-      announcement = document.createElement('span');
-      announcement.className = 'vh chart-announcement';
-      announcement.setAttribute('aria-live', 'polite');
-      svg.after(announcement);
-    }
-    if (announcement) announcement.textContent = p.t.join(', ');
+  if (announce) announcePoint(svg, p);
+}
+
+/** One dot per row; a row without a value at this point hides its dot.
+ * @param {Element} g @param {Point} p */
+function placeDots(g, p) {
+  g.querySelectorAll('.fk-dot').forEach((c, k) => {
+    const y = p.y[k];
+    c.setAttribute('visibility', y == null ? 'hidden' : 'visible');
+    if (y == null) return;
+    c.setAttribute('cx', String(p.x));
+    c.setAttribute('cy', String(y));
+  });
+}
+
+/** Keyboard users hear the point they moved to.
+ * @param {SVGSVGElement} svg @param {Point} p */
+function announcePoint(svg, p) {
+  let announcement = svg.parentElement?.querySelector(':scope > .chart-announcement');
+  if (!announcement && svg.parentElement) {
+    announcement = document.createElement('span');
+    announcement.className = 'vh chart-announcement';
+    announcement.setAttribute('aria-live', 'polite');
+    svg.after(announcement);
   }
+  if (announcement) announcement.textContent = p.t.join(', ');
 }
 
 /**

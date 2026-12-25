@@ -1,12 +1,14 @@
 // Tabs, user menu and views; each view registers its hooks (view-hooks.js), the router uses targets.js.
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
+import { byId, queryAll, queryOne, rollKind, elementById } from '../../generic/dom.js';
 import { lastImportAt, loggedInAccount } from '../../core/state.js';
 import { registerView, runView } from '../../core/view-hooks.js';
+import { pendingPartOf } from '../../core/on-demand.js';
+import { pageTitle } from '../../generic/page-head.js';
 import { reportView } from '../../generic/router.js';
 import { setScrollLabel } from '../../generic/scrollbar.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { subscribe, emit } from '../../core/events.js';
 import { esc } from '../../core/escaping.js';
 import { fieldError } from '../../generic/form.js';
@@ -53,7 +55,13 @@ function markGroup(tab) {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  // "Collection" counts as current only where the view's own tab is hidden (phone).
+  // Asking whether a tab is shown lays out the page; in the next frame that layout is due anyway, while
+  // here the view about to open would dirty it again and cost a second one.
+  requestAnimationFrame(markCurrentTab);
+}
+
+/** "Collection" counts as current only where the view's own tab is hidden (phone). */
+function markCurrentTab() {
   const open = document.querySelector('.ntab.active');
   const openVisible = !!open?.getClientRects().length;
   document.querySelectorAll('.ntab').forEach(x => {
@@ -69,17 +77,17 @@ function openTab(name, ev) {
   const fromMenu = fromList();
   closeMenu();
   queryOne(`.ntab[data-tab="${name}"]`)?.click();
-  if (fromMenu) focusOnTitle(G('tab-' + name));
+  if (fromMenu) focusOnTitle(byId('tab-' + name));
 }
 
 /** The focus would fall to the page start; the new page's heading is where keyboard and reader continue. */
 /** @param {HTMLElement | null} surface */
 function focusOnTitle(surface) {
-  const title = /** @type {HTMLElement|null} */ (surface?.querySelector('.ptitle') ?? null);
+  const title = surface ? queryOne('.ptitle', surface) : null;
   if (!title) {
     // A part still loading fills the page later; its heading takes the focus then (templateMounted).
     navigationState.titleFocusFor = surface?.childElementCount === 0 ? surface.id : '';
-    G('btn-umenu')?.focus();
+    byId('btn-umenu')?.focus();
     return;
   }
   if (!title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
@@ -89,7 +97,7 @@ function focusOnTitle(surface) {
 /** Chosen in the user menu or on "More": the button just used disappears with its page. */
 function fromList() {
   const active = document.activeElement;
-  return !!(G('umenu-pop')?.contains(active) || G('tab-more')?.contains(active));
+  return !!(byId('umenu-pop')?.contains(active) || byId('tab-more')?.contains(active));
 }
 
 /** If the import was only just now, load once more after the background job. @param {() => void} load */
@@ -101,7 +109,8 @@ const afterImportAgain = load => {
  * @param {string} tab */
 function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  if (tab === 'gallery') emit('collectionLoad');
+  // A view whose part has not arrived yet loads it and opens through its 'open' hook.
+  if (tab === 'gallery' && !pendingPartOf('gallery')) emit('collectionLoad');
   else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }
@@ -124,11 +133,11 @@ function bindTabs() {
       // Invisible tabs (build list, settings, monitoring) are opened through "More", which then stays marked.
       const sub = t.classList.contains('ntab-sub');
       t.classList.add('active');
-      G('tab-' + t.dataset.tab).classList.add('active');
+      byId('tab-' + t.dataset.tab).classList.add('active');
       const tab = t.dataset.tab ?? '';
       reportView(tab);
       markGroup(tab);
-      showPageName(G('tab-' + tab), sub);
+      showPageName(byId('tab-' + tab), sub);
       syncTabTitleIcon(tab);
       // The year label belongs only to the catalog; unregistered it would label the gallery too.
       if (tab !== 'catalog') setScrollLabel(null);
@@ -179,7 +188,7 @@ function inPlace(ev) {
 function openView(name, ev) {
   if (!inPlace(ev)) return;
   if (!VIEWS.has(name)) return;
-  const surface = G('tab-' + name);
+  const surface = byId('tab-' + name);
   if (!surface) return;
   const fromMenu = fromList();
   document.querySelectorAll('.ntab').forEach(x => {
@@ -207,8 +216,8 @@ function openView(name, ev) {
  */
 function showPageName(surface, inHeader) {
   // Without soft hyphens: in the page title and in the tab bar they become visible or disturb the search.
-  const title = (surface?.querySelector('.ptitle')?.textContent || '').replace(/\u00AD/g, '').trim();
-  const header = G('header-view');
+  const title = pageTitle(surface);
+  const header = byId('header-view');
   if (header) {
     header.textContent = inHeader ? title : '';
     header.hidden = !(inHeader && title);
@@ -227,11 +236,13 @@ const navigationState = viewState(() => ({
    * @type {IntersectionObserver | null}
    */
   titleObserver: null,
+  /** Counts observeTitle() calls: only the latest one's frame sets the observer up. */
+  titleTurn: 0,
 }));
 /** The window title names the open set; observed instead of hooked into every close path. */
 function observeSetDetail() {
-  const dialog = G('set-modal'),
-    title = G('m-tit');
+  const dialog = byId('set-modal'),
+    title = byId('m-tit');
   if (navigationState.setDetailObserver || !dialog || !title || typeof MutationObserver !== 'function') return;
   let open = false;
   const setUp = () => {
@@ -259,29 +270,33 @@ function refreshPageName() {
 
 /** @param {Element | null} surface */
 function observeTitle(surface) {
-  const header = G('header-view'),
+  const header = byId('header-view'),
     h1 = surface?.querySelector('.ptitle');
   navigationState.titleObserver?.disconnect();
+  navigationState.titleObserver = null;
+  const turn = ++navigationState.titleTurn;
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
-  // Measured at once on the real header: until the first callback the title stood twice. Never below 0,
-  // IntersectionObserver throws on a negative margin.
-  const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
-  header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
-  navigationState.titleObserver = new IntersectionObserver(
-    ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
-    {
-      rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
-    },
-  );
-  navigationState.titleObserver.observe(h1);
+  // Measured in the next frame, whose layout the browser does anyway: right after a page mounted it forced
+  // a layout of its own. Measured before the first callback, or the title stood twice until it came.
+  requestAnimationFrame(() => {
+    if (turn !== navigationState.titleTurn || !h1.isConnected) return;
+    // Never below 0: IntersectionObserver throws on a negative margin.
+    const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
+    header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
+    navigationState.titleObserver = new IntersectionObserver(
+      ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
+      {
+        rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
+      },
+    );
+    navigationState.titleObserver.observe(h1);
+  });
 }
 
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.
 document.querySelector('.skip-link')?.addEventListener('click', ev => {
-  if (G('content')?.checkVisibility?.() !== false) return;
-  const fields = /** @type {HTMLElement[]} */ ([
-    ...document.querySelectorAll('#login-screen input:not([type=hidden])'),
-  ]);
+  if (byId('content')?.checkVisibility?.() !== false) return;
+  const fields = queryAll('#login-screen input:not([type=hidden])');
   const field = fields.find(f => f.checkVisibility?.() !== false);
   if (!field) return;
   ev.preventDefault();
@@ -300,8 +315,8 @@ function viewFromDialog(name) {
  * @param {string} tab */
 function importInto(tab) {
   openTab(tab);
-  const menu = /** @type {HTMLDetailsElement | null} */ (G('tab-' + tab)?.querySelector('details.import-menu') ?? null);
-  if (!menu) return;
+  const menu = byId('tab-' + tab)?.querySelector('details.import-menu');
+  if (!(menu instanceof HTMLDetailsElement)) return;
   // After the click has bubbled: the document listener closes every import menu the click is outside of.
   setTimeout(() => {
     menu.open = true;
@@ -311,10 +326,10 @@ function importInto(tab) {
 
 /** The shop address comes from the server's catalog entry; a name finds its set through the search first. */
 async function openComparison() {
-  const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
+  const field = elementById('comparison-query', HTMLInputElement);
   const query = field?.value.trim() ?? '';
   if (!query) {
-    fieldError('comparison-query', tRaw('comparison.empty'));
+    fieldError('comparison-query', tText('comparison.empty'));
     return;
   }
   let number = /^\d{3,7}(-\d+)?$/.test(query) ? (query.includes('-') ? query : `${query}-1`) : '';
@@ -325,7 +340,7 @@ async function openComparison() {
   const d = number ? await api('GET', `/v2/catalog/sets/${encodeURIComponent(number)}`) : null;
   const url = d?.set?.price_comparison_url;
   if (!url) {
-    fieldError('comparison-query', tRaw('comparison.unknown'));
+    fieldError('comparison-query', tText('comparison.unknown'));
     return;
   }
   window.open(url, '_blank', 'noopener');
@@ -348,7 +363,13 @@ subscribe('guestShown', () => bindTabs());
 subscribe('appRouted', () => refreshPageName());
 // A part fills an opened tab only after the click: its title then gets the icon and names the page.
 subscribe('templateMounted', id => {
-  const surface = G(id);
+  // The set detail comes with its first opening and replaces its placeholder: observe the real dialog.
+  if (id === 'set-modal') {
+    navigationState.setDetailObserver?.disconnect();
+    navigationState.setDetailObserver = null;
+    observeSetDetail();
+  }
+  const surface = byId(id);
   const title = surface?.querySelector('.ptitle[data-tab-title]');
   if (title instanceof HTMLElement) syncTabTitleIcon(title.dataset.tabTitle);
   if (!surface?.classList.contains('active')) return;

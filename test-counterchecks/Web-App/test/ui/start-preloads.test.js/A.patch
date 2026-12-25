@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ui/start-preloads.test.js
+Breaks: frontend-split.js gives part roots only the 'app' barrel, not 'boot'
+Red: the entry's modules share a few chunks
+
+diff --git a/Web-App/scripts/frontend-split.js b/Web-App/scripts/frontend-split.js
+index 88c4b0b8..1a6a563f 100644
+--- a/Web-App/scripts/frontend-split.js
++++ b/Web-App/scripts/frontend-split.js
+@@ -32,7 +32,7 @@ function barrels() {
+   for (const [name, imports] of partImports())
+     for (const rel of imports) {
+       const file = path.join(PUBLIC, 'js', rel);
+-      roots.set(file, [...(roots.get(file) ?? []), 'boot', ...(BEFORE_APP.has(name) ? [] : ['app'])]);
++      roots.set(file, [...(roots.get(file) ?? []), ...(BEFORE_APP.has(name) ? [] : ['app'])]);
+     }
+   return { modules: { boot, app }, roots };
+ }

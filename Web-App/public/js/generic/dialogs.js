@@ -1,4 +1,6 @@
 import { viewState } from '../core/view-state.js';
+import { subscribe } from '../core/events.js';
+import { queryAll, queryOne } from './dom.js';
 // Keyboard handling for all dialogs in one place: Escape, focus moving in, Tab stays inside, focus moving back.
 // Closing happens via the data-dialog-close button, so the same cleanup runs as a click on ✕.
 
@@ -16,16 +18,18 @@ export function isOpen(el) {
 }
 
 function dialogs() {
-  return /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.ovl[role="dialog"]')]);
+  return queryAll('.ovl[role="dialog"]');
 }
 
 /** The topmost open dialog: highest z-index, and on a tie the later one in the markup. */
 export function topDialog() {
+  const open = dialogs().filter(isOpen);
+  // A single open dialog needs no comparison: the computed z-index of a container forces a layout.
+  if (open.length < 2) return open[0] ?? null;
   /** @type {HTMLElement | null} */
   let best = null;
   let bestZ = -Infinity;
-  for (const el of dialogs()) {
-    if (!isOpen(el)) continue;
+  for (const el of open) {
     const layer = parseInt(el.style.zIndex || getComputedStyle(el).zIndex, 10) || 0;
     if (layer >= bestZ) {
       best = el;
@@ -43,7 +47,7 @@ function visible(el) {
 
 /** @param {HTMLElement} dialog */
 function focusTargets(dialog) {
-  return /** @type {HTMLElement[]} */ ([...dialog.querySelectorAll(FOCUSABLE)]).filter(visible);
+  return queryAll(FOCUSABLE, dialog).filter(visible);
 }
 
 /**
@@ -53,7 +57,7 @@ function focusTargets(dialog) {
  */
 function focusInto(dialog) {
   if (dialog.contains(document.activeElement)) return;
-  const target = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-first-focus]'));
+  const target = queryOne('[data-first-focus]', dialog);
   if (target && visible(target)) {
     target.focus();
     return;
@@ -69,6 +73,8 @@ function focusPanel(dialog) {
 }
 
 const _before = new WeakMap();
+/** Where the trigger's entry stands (location()), for when a change in the dialog redrew the list under it. */
+const _beforeAt = new WeakMap();
 const dialogsState = viewState(() => ({
   /**
    * The element that last lost focus to nowhere. A choice in "More actions" collapses the menu, and Chrome
@@ -122,33 +128,43 @@ function stateChanged(dialog) {
   updateInert();
   for (const h of _listeners) h(dialog, open);
   if (open) {
-    if (trigger && trigger !== document.body && !dialog.contains(trigger)) _before.set(dialog, trigger);
+    if (trigger && trigger !== document.body && !dialog.contains(trigger)) {
+      _before.set(dialog, trigger);
+      _beforeAt.set(dialog, location(trigger.closest(ENTRY)));
+    }
     focusInto(dialog);
-  } else {
-    const back = _before.get(dialog);
-    _before.delete(dialog);
-    // Only when focus is still inside the now-closed dialog (or nowhere) — whoever clicked elsewhere in
-    // the meantime is not yanked back.
-    const active = document.activeElement;
-    const orphaned = !active || active === document.body || dialog.contains(active);
-    if (!orphaned) return;
-    const target = returnTarget(back);
-    if (target) {
-      target.focus({ preventScroll: true });
-      return;
-    }
-    const under = topDialog();
-    if (under) {
-      focusPanel(under);
-      return;
-    }
-    // Opened via an address, there is no trigger: then the view's heading instead of <body>.
-    focusHeading();
+  } else focusBack(dialog);
+}
+
+/** After closing: back to the trigger, or to its entry redrawn meanwhile, else the dialog below or the
+ * heading. @param {HTMLElement} dialog */
+function focusBack(dialog) {
+  const back = _before.get(dialog);
+  const at = _beforeAt.get(dialog);
+  _before.delete(dialog);
+  _beforeAt.delete(dialog);
+  // Only when focus is still inside the now-closed dialog (or nowhere) — whoever clicked elsewhere in
+  // the meantime is not yanked back.
+  const active = document.activeElement;
+  const orphaned = !active || active === document.body || dialog.contains(active);
+  if (!orphaned) return;
+  const redrawn = at ? queryOne(`#app .tab.active ${at}`) : null;
+  const target = returnTarget(back) ?? returnTarget(redrawn?.querySelector(':scope .tile-open') ?? redrawn);
+  if (target) {
+    target.focus({ preventScroll: true });
+    return;
   }
+  const under = topDialog();
+  if (under) {
+    focusPanel(under);
+    return;
+  }
+  // Opened via an address, there is no trigger: then the view's heading instead of <body>.
+  focusHeading();
 }
 
 function focusHeading() {
-  const heading = /** @type {HTMLElement|null} */ (document.querySelector('#app .tab.active h1'));
+  const heading = queryOne('#app .tab.active h1');
   if (heading && visible(heading)) {
     if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -201,7 +217,7 @@ function focusLost() {
 /**
  * Where focus goes back to after closing. If the trigger sat inside a <details> that has since collapsed
  * ("More actions"), it is invisible and would not take focus — then its <summary> instead.
- * @param {HTMLElement} el
+ * @param {HTMLElement | null | undefined} el
  */
 function returnTarget(el) {
   if (!el?.isConnected) return null;
@@ -220,41 +236,49 @@ const comboboxOpen = el => el?.getAttribute('role') === 'combobox' && el.getAttr
 function keyPressed(ev) {
   const dialog = topDialog();
   if (!dialog) return;
-  if (ev.key === 'Escape') {
-    // Escape closes at once, except in table fields (wanted-list corrections), where it only leaves the cell.
-    const active = /** @type {HTMLElement | null} */ (document.activeElement);
-    if (
-      active &&
-      dialog.contains(active) &&
-      /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
-      active.closest('table')
-    ) {
-      ev.preventDefault();
-      active.blur();
-      // To the panel, not to the initial focus target: if that's a text field, you'd be back inside it,
-      // and Escape would never get you out of the dialog.
-      focusPanel(dialog);
-      return;
-    }
-    if (comboboxOpen(active)) return;
-    // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
-    // only the next Escape closes the dialog.
-    const menu = /** @type {HTMLDetailsElement | null | undefined} */ (active?.closest('details[open]'));
-    if (menu && dialog.contains(menu)) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      menu.open = false;
-      /** @type {HTMLElement | null} */ (menu.querySelector(':scope > summary'))?.focus();
-      return;
-    }
-    const closeBtn = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-dialog-close]'));
-    if (!closeBtn) return;
+  if (ev.key === 'Escape') escapePressed(ev, dialog);
+  else if (ev.key === 'Tab') tabPressed(ev, dialog);
+}
+
+/** Escape closes at once, except in table fields (wanted-list corrections), where it only leaves the cell.
+ * @param {KeyboardEvent} ev @param {HTMLElement} dialog */
+function escapePressed(ev, dialog) {
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  if (
+    active &&
+    dialog.contains(active) &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
+    active.closest('table')
+  ) {
     ev.preventDefault();
-    ev.stopPropagation();
-    closeBtn.click();
+    active.blur();
+    // To the panel, not to the initial focus target: if that's a text field, you'd be back inside it,
+    // and Escape would never get you out of the dialog.
+    focusPanel(dialog);
     return;
   }
-  if (ev.key !== 'Tab') return;
+  if (comboboxOpen(active)) return;
+  // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
+  // only the next Escape closes the dialog.
+  const menu = active?.closest('details[open]');
+  if (menu instanceof HTMLDetailsElement && dialog.contains(menu)) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    menu.open = false;
+    const summary = menu.querySelector(':scope > summary');
+    if (summary instanceof HTMLElement) summary.focus();
+    return;
+  }
+  const closeBtn = dialog.querySelector('[data-dialog-close]');
+  if (!(closeBtn instanceof HTMLElement)) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  closeBtn.click();
+}
+
+/** Tab stays inside the dialog: past either end it wraps around.
+ * @param {KeyboardEvent} ev @param {HTMLElement} dialog */
+function tabPressed(ev, dialog) {
   const targets = focusTargets(dialog);
   if (!targets.length) {
     ev.preventDefault();
@@ -279,10 +303,17 @@ function initDialogs() {
   const observer = new MutationObserver(entries => {
     for (const e of entries) stateChanged(/** @type {HTMLElement} */ (e.target));
   });
-  for (const el of dialogs()) {
-    _wasOpen.set(el, isOpen(el));
-    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
-  }
+  const watch = () => {
+    for (const el of dialogs()) {
+      if (_wasOpen.has(el)) continue;
+      _wasOpen.set(el, isOpen(el));
+      observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+  };
+  watch();
+  // A dialog that joins with its part replaces its placeholder (generic/templates.js): a new element to watch,
+  // or focus would neither move in on opening nor return on closing.
+  subscribe('templateMounted', watch);
   // Capture: ahead of individual modules' own Escape handlers (user menu etc.).
   document.addEventListener('keydown', keyPressed, true);
   document.addEventListener('focusin', focusRemembered, true);

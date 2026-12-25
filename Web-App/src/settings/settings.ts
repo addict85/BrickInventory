@@ -176,7 +176,7 @@ export async function notifyGlobalChange(k: SettingsContext): Promise<void> {
   await globalChange(k).report(k.db.notification);
 }
 
-/** Stored key (German like all values from before round 30), read by the trigger acquisition_day(). */
+/** Stored key, read by the trigger acquisition_day(): values already in the database keep their German names. */
 const ENTRY_TIME_ZONE_KEY = 'erfassung_zeitzone';
 
 /** The trigger acquisition_day() reads the zone from the table, so every connection computes the same

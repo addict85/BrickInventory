@@ -26,8 +26,8 @@
  *      username applies across all addresses” (no doubling)
  *   O  (20.12.2026) _key() or _addressKey() again with the plain address → red: “lock per
  *      username applies across all addresses” (“a login counter stores the plain address”)
- *   N  (01.12.2026) the account's brake answers silently (401 like a failed login, security review 4,
- *      W2); loginAllowed() without the brake per account → red: both tests (200 instead of 401)
+ *   N  (01.12.2026) the account's brake answers silently (401 like a failed login);
+ *      loginAllowed() without the brake per account → red: both tests (200 instead of 401)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -280,6 +280,7 @@ test('server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored', { concurrenc
       NODE_ENV: 'production',
       TRUST_PROXY: 'false',
       DB_SUPERUSER_ALLOWED: '1',
+      PROTECTION_OFF_CONFIRMED: 'DB_SUPERUSER_ALLOWED',
       APP_BASE_URL_MISSING_OK: '1',
       ROLE_COMBINED_CONFIRMED: '1',
       // The combined process runs jobs; the test run's system role has BYPASSRLS.

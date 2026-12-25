@@ -2,8 +2,8 @@
  * The service only touches uploads below its own storage: multer determines the path
  * from the request, chmod/rm afterwards must not land elsewhere.
  *
- * Counter-check (measured 08.11.2026): the startsWith check deleted in belowRoot()
- * → red „outside: ../“.
+ * Counter-checks:
+ *   A  the startsWith check deleted in belowRoot() → red „outside: ../“.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

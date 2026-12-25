@@ -1,8 +1,7 @@
 /**
- * A new e-mail address only applies after the link to it (security review
- * round 12, N1). Until then the old one stays, and the new one occupies nothing: its
+ * A new e-mail address only applies after the link to it. Until then the old one stays, and the new one occupies nothing: its
  * owner can register with it, and forgot-password finds no account via
- * an unconfirmed address. Since round 13 (N1) a … also creates
+ * an unconfirmed address. A … also creates
  *
  * Counter-checks (measured 04.11.2026, each alone):
  *   A  PUT /profile writes the address to users.email immediately again → red:
@@ -39,6 +38,7 @@ process.env.APP_BASE_URL = 'http://localhost';
 const ROOT = path.join(__dirname, '..', '..');
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { noDb } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { enterMailServer } = require('../helpers/mail-fake');
@@ -138,9 +138,22 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     });
     return { status: r.status, body: await r.json() };
   };
-  const carol = () => db.get('SELECT email, email_verified, new_email, reset_token FROM users WHERE id = $1', [uid]);
+  const carol = async () => {
+    const row = await db.get('SELECT email_verified, reset_token FROM users WHERE id = $1', [uid]);
+    const u = await openedUser(_req, db, uid);
+    return {
+      email: u?.email,
+      email_verified: row.email_verified,
+      new_email: u?.new_email,
+      reset_token: row.reset_token,
+    };
+  };
   /** @param {string} name */
-  const account = name => db.get('SELECT id, email, new_email FROM users WHERE username = $1', [`${name}_${P}`]);
+  const account = async name => {
+    const row = await db.get('SELECT id FROM users WHERE username = $1', [`${name}_${P}`]);
+    const u = row && (await openedUser(_req, db, row.id));
+    return u && { id: u.id, email: u.email, new_email: u.new_email };
+  };
   /** @param {string} name @param {string} email */
   const register = (name, email) =>
     callFn('POST', '/register', { username: `${name}_${P}`, email, password: 'Opfer-Passwort-2026!' });

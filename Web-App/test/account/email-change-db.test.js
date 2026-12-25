@@ -1,6 +1,6 @@
 /**
  * A new e-mail address needs the step-up proof (here the password; refusals in
- * step-up-db, docs/SICHERHEIT.md), and the old
+ * step-up-db, docs/SECURITY-DESIGN.md), and the old
  * address learns of it; the new one applies only after its link.
  *
  * Counter-checks (measured on 27.10.):
@@ -15,8 +15,8 @@
  *
  * Counter-checks for account enumeration (measured 03.11.2026):
  *   F  accountThrottled() removed in PUT /profile → red: “availability checks are throttled”
- * Counter-check round 17 (measured 05.11.2026):
- *   H  the pre-check `emailVergeben → 400 email_taken` rebuilt →
+ * Counter-check (measured 05.11.2026):
+ *   H  the pre-check of a taken address (`failDomain('invalid', 'email_taken')` before adoptEmailNew) rebuilt →
  *      red: “a taken address answers like a free one”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -31,6 +31,7 @@ environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 
 const ROOT = path.join(__dirname, '..', '..');
 const _req = require('../helpers/sources').buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 
@@ -98,7 +99,7 @@ test('change email', { concurrency: 1 }, async t => {
     });
     return { status: r.status, body: await r.json() };
   };
-  const address = async () => (await db.get('SELECT email FROM users WHERE id = $1', [uid])).email;
+  const address = async () => (await openedUser(_req, db, uid))?.email;
 
   await t.test('a new address needs the proof, the old one learns of it', async () => {
     const r = await profileData({ email: `${NAME}@neu.example` });
@@ -115,7 +116,7 @@ test('change email', { concurrency: 1 }, async t => {
   await t.test('other fields too', async () => {
     const r = await profileData({ email: `${NAME}@neu.example`, first_name: 'Neu' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal((await db.get('SELECT first_name FROM users WHERE id = $1', [uid])).first_name, 'Neu');
+    assert.equal((await openedUser(_req, db, uid))?.first_name, 'Neu');
   });
 
   await t.test('in production without APP_BASE_URL no link from the Host header', async () => {

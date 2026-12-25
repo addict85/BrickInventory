@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +19,7 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
+import ch.brickinventoryapp.ui.testing.createComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +44,12 @@ import java.lang.reflect.Proxy
  * Counter-checks for the source link (08.12.2026, run locally):
  *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
  *   openExtern() with http instead of the resource → red the same check (no intent)
+ * Counter-checks (measured 22.12.2026, each alone):
+ *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
+ *      sources and the LEGO trademark …”
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   B  the Text with about_data_sources removed → red the same check
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h2400dp-port-xxhdpi")
@@ -116,6 +122,16 @@ class SettingsGroupsTest {
         assertEquals(Intent.ACTION_VIEW, started?.action)
         assertEquals(ctx.getString(R.string.source_url), started?.data?.toString())
         assertTrue("only browsable apps answer", started?.hasCategory(Intent.CATEGORY_BROWSABLE) == true)
+    }
+
+    @Test
+    fun `the privacy card names the data sources and the LEGO trademark below the source link`() {
+        show()
+        compose.onNode(hasText(ctx.getString(R.string.about_trademark))).performScrollTo()
+        val link = top(R.string.source_code)
+        val sources = top(R.string.about_data_sources)
+        assertTrue("data sources below the source link", link < sources)
+        assertTrue("trademark below the data sources", sources < top(R.string.about_trademark))
     }
 
     @Test

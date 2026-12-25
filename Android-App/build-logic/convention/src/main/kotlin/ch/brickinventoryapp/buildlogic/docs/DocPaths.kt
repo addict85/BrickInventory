@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.buildlogic.docs
 
 /**
- * What INVARIANTEN.md and docs/MODULES.md name in backticks must exist: a `….kt` path ends a source
- * file's path, a `…Test` is a test class, a `tools/…` file lies there, and a type named in a module's row
- * of the module table lies in that module. A rule whose file was moved otherwise points nowhere, and nobody
+ * What INVARIANTS.md (and its German version) and docs/MODULES.md name in backticks must exist: a `….kt`
+ * path ends a source file's path, a `…Test` is a test class, a `tools/…` file lies there, and a type named in
+ * a module's row of the module table lies in that module. A rule whose file was moved otherwise points nowhere, and nobody
  * notices until they need it.
  */
 object DocPaths {

@@ -11,15 +11,22 @@ const SUPPLEMENT_TTL_MS = 10 * 60 * 1000;
 // When exceeded it is cleared instead of evicted one by one: a handful of
 // users, small tables (like _tokenCache in src/account/deviceAuth/tokenCache.ts).
 const SUPPLEMENT_MAX = 5000;
+// A number without a mapping row is remembered only this long: long enough for one valuation, which asks for
+// it per row, short enough that a mapping added by the next catalog lookup applies soon.
+const MISS_TTL_MS = 30 * 1000;
 
-/** A `null` (nothing found) is not remembered. The loader comes with each call, not with the table:
- * the table outlives the request, the loader belongs to its access (inside a transaction its `t`). */
+/** A `null` (nothing found) from ask() is not remembered, only a miss of the bulk load (rememberMiss). The
+ * loader comes with each call, not with the table: the table outlives the request, the loader belongs to its
+ * access (inside a transaction its `t`). */
 function lookupTable<S, W>(clock: Clock) {
   const memo = new Map<S, { value: W; time: number }>();
+  const misses = new Map<S, number>();
+  const missFresh = (key: S, now: number) => now - (misses.get(key) ?? -Infinity) < MISS_TTL_MS;
   const ask = async (key: S, load: (key: S) => Promise<W | null>): Promise<W | null> => {
     const now = clock.now();
     const hits = memo.get(key);
     if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
+    if (missFresh(key, now)) return null;
     const value = await load(key);
     if (value == null) {
       memo.delete(key);
@@ -30,9 +37,16 @@ function lookupTable<S, W>(clock: Clock) {
     return value;
   };
   // No clearing: the source tables are only extended, a hit stays correct.
-  ask.has = (key: S) => {
+  /** What is remembered without asking: the value, null for a fresh miss, undefined for neither. */
+  ask.known = (key: S): W | null | undefined => {
+    const now = clock.now();
     const hits = memo.get(key);
-    return !!hits && clock.now() - hits.time < SUPPLEMENT_TTL_MS;
+    if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
+    return missFresh(key, now) ? null : undefined;
+  };
+  ask.rememberMiss = (key: S) => {
+    if (misses.size >= SUPPLEMENT_MAX) misses.clear();
+    misses.set(key, clock.now());
   };
   ask.remember = (key: S, value: W) => {
     if (memo.size >= SUPPLEMENT_MAX) memo.clear();
@@ -94,11 +108,28 @@ export async function resolveBlPartNumber(k: FinancesContext, partNumber: string
   return (await blPart(k)(partNumber, n => k.bricklink.blFetchNumber('part', n))) ?? partNumber;
 }
 
-/** In two queries, because the memory does not help within a valuation:
- * every part has a different number. */
-export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<void> {
-  const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
-  if (!open.length) return;
+/** Translates a part number to BrickLink's without a query, for the numbers it was built with. */
+export type BlNumberOf = (partNumber: string) => string;
+
+/** All numbers of one valuation in one query. The caller translates through the returned function, not through
+ * the shared memory: that one holds SUPPLEMENT_MAX numbers and misses for seconds, so a larger stock would fall
+ * back to one query per part. The memory is filled along for later single lookups. */
+export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<BlNumberOf> {
+  const memory = blPart(k);
+  const numbers = new Map<string, string>();
+  const open: string[] = [];
+  for (const n of new Set(partNumbers.filter(Boolean).map(String))) {
+    const known = memory.known(n);
+    if (known === undefined) open.push(n);
+    else numbers.set(n, known ?? n);
+  }
   // The query lives in src/catalog/bricklink/blMapping.ts.
-  for (const [rb, bl] of await k.bricklink.blFetchNumbers('part', open)) blPart(k).remember(rb, bl);
+  const found = new Map(open.length ? await k.bricklink.blFetchNumbers('part', open) : []);
+  for (const n of open) {
+    const bl = found.get(n);
+    if (bl != null) memory.remember(n, bl);
+    else memory.rememberMiss(n);
+    numbers.set(n, bl ?? n);
+  }
+  return n => numbers.get(n) ?? n;
 }

@@ -16,6 +16,12 @@ import org.junit.Test
  *   removeSuffix("?") → "a nullable ViewModel".
  *   BackHandlerWithoutDeviceTest ignoring `allowed` → "the named file"; without PredictiveBackHandler → "predictive";
  *   comparing the whole path → "the named file by its path".
+ *
+ * Counter-checks (planned, verify in test phase):
+ *   A  PackageFollowsModule without `declared == stem ||` → red „the module's own stem“
+ *   B  startsWith("$stem.") as startsWith(stem) → red „a stem that only begins alike“
+ *   C  packageStem without replace("-", "") → red „a hyphenated module“
+ *   D  moduleOf on the first instead of the last `src` → red „a module below a folder named src“
  */
 class ArchitectureRulesTest {
 
@@ -77,6 +83,27 @@ class ArchitectureRulesTest {
         tableIn("Other.kt", rule,
             "another file" to ("@Composable fun L() { BackHandler { } }" to 1),
             "predictive" to ("@Composable fun L() { PredictiveBackHandler { } }" to 1),
+        )
+    }
+
+    @Test
+    fun `PackageFollowsModule keeps each file under its module's package stem`() {
+        val rule = PackageFollowsModule(config("PackageFollowsModule" to emptyMap()))
+        tableIn("/repo/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/PartsScreen.kt", rule,
+            "the module's own stem" to ("package ch.brickinventoryapp.parts\nclass A" to 0),
+            "below the stem" to ("package ch.brickinventoryapp.parts.ui.screens\nclass A" to 0),
+            "another module's stem" to ("package ch.brickinventoryapp.collection.ui\nclass A" to 1),
+            "a stem that only begins alike" to ("package ch.brickinventoryapp.partsextra\nclass A" to 1),
+            "no package" to ("class A" to 1),
+        )
+        tableIn("/repo/Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ClientTest.kt", rule,
+            "a hyphenated module" to ("package ch.brickinventoryapp.dataremote.client\nclass A" to 0),
+        )
+        tableIn("/home/src/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/StepLock.kt", rule,
+            "a module below a folder named src" to ("package ch.brickinventoryapp.uishell.auth\nclass A" to 0),
+        )
+        tableIn("Loose.kt", rule,
+            "a file outside any module" to ("package anything\nclass A" to 0),
         )
     }
 }

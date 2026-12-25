@@ -13,7 +13,8 @@ const assert = require('node:assert/strict');
 const { startApp } = require('../helpers/app-browser');
 
 /** @param {string} id */
-const shown = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
+// After sign-in the login screen leaves the page (parkLoginScreen): a missing element is not shown.
+const shown = id => `(e => !!e && getComputedStyle(e).display !== 'none')(document.getElementById('${id}'))`;
 
 test('login button while signing in', { timeout: 180_000 }, async t => {
   const name = `anmeldelast_${process.pid}`;

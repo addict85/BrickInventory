@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/list-cursor-db.test.js
+Breaks: groupedMinifigs(): the page joined by the number alone, without the source
+Red: a page of figures
+
+diff --git a/Web-App/src/minifigs/repository/minifigsList.ts b/Web-App/src/minifigs/repository/minifigsList.ts
+--- a/Web-App/src/minifigs/repository/minifigsList.ts
++++ b/Web-App/src/minifigs/repository/minifigsList.ts
+@@ -78,7 +78,7 @@
+        WHERE ${where}
+        GROUP BY LOWER(TRIM(m.fig_number)), m.source${having}
+        ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${figLimit})`;
+-    pageJoin = `JOIN page ON page.fig_key = LOWER(TRIM(m.fig_number)) AND page.source IS NOT DISTINCT FROM m.source`;
++    pageJoin = `JOIN page ON page.fig_key = LOWER(TRIM(m.fig_number))`;
+   }
+   // The count needs no join on sets.
+   const figCount =

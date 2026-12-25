@@ -1,6 +1,6 @@
 /**
  * With an active second factor, password change, deleting a passkey and changing
- * the e-mail take a recovery code as step-up proof, no password (docs/SICHERHEIT.md;
+ * the e-mail take a recovery code as step-up proof, no password (docs/SECURITY-DESIGN.md;
  * the refusals are in step-up-db). A new address, the administrator's too, only
  * applies after its link.
  *
@@ -24,6 +24,7 @@ process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 const ROOT = path.join(__dirname, '..', '..');
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { routerServer } = require('../helpers/server');
 
@@ -114,7 +115,7 @@ test('sensitive account changes with second factor take the code', { concurrency
   await t.test('change e-mail', async () => {
     const r = await callFn(basis, 'PUT', '/profile', { username: NAME, email: `${NAME}@neu.example`, code: codes[2] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal((await db.get('SELECT new_email FROM users WHERE id = $1', [uid])).new_email, `${NAME}@neu.example`);
+    assert.equal((await openedUser(_req, db, uid))?.new_email, `${NAME}@neu.example`);
   });
 
   await t.test('administrator address only applies after the link', async () => {
@@ -124,7 +125,7 @@ test('sensitive account changes with second factor take the code', { concurrency
       password_current: PASS,
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    const row = await db.get('SELECT email, new_email FROM users WHERE id = $1', [chef]);
+    const row = /** @type {{ email: string | null, new_email: string | null }} */ (await openedUser(_req, db, chef));
     assert.deepEqual(
       [row.email, row.new_email],
       [`${CHEF}@alt.example`, `${CHEF}@neu.example`],

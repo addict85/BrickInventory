@@ -36,6 +36,7 @@ nodemailer.createTransport = () => ({
 
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
@@ -126,7 +127,7 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
   await t.test('the profile only accepts plain addresses', async () => {
     const r = await callIt('PUT', '/profile', { email: 'x<opfer@example.org>', password_current: PASS });
     assert.deepEqual(r, { status: 400, code: 'email_invalid' });
-    assert.equal((await db.get('SELECT email FROM users WHERE id = $1', [uid])).email, `${NAME}@example.org`);
+    assert.equal((await openedUser(_req, db, uid))?.email, `${NAME}@example.org`);
   });
 
   await t.test('sending rejects a stored list', async () => {
@@ -169,6 +170,6 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
     assert.ok(ids.includes(previous) && !ids.includes(uid), JSON.stringify(ids));
     assert.match(lines.join('\n'), new RegExp(`IDs [0-9, ]*\\b${previous}\\b`));
     assert.doesNotMatch(lines.join('\n'), /opfer@/, 'the message names no address');
-    assert.equal((await db.get('SELECT email FROM users WHERE id = $1', [previous])).email, 'x1<opfer@example.org>');
+    assert.equal((await openedUser(_req, db, previous))?.email, 'x1<opfer@example.org>');
   });
 });

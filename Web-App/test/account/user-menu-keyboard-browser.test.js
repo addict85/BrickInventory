@@ -25,7 +25,9 @@ const { patternCollection } = require('../helpers/inventory');
 const KEYS = { Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35, Tab: 9 };
 
 test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, async t => {
-  const app = await startApp(t, { name: `umenu_${process.pid}`, holding: patternCollection });
+  // The heading takes the focus when the profile's part has mounted it (navigation.js templateMounted):
+  // a path only the delivered, lazy bundle has; the measurement bundle mounts every view at once.
+  const app = await startApp(t, { name: `umenu_${process.pid}`, holding: patternCollection, bundle: 'delivered' });
   if (app.reason) {
     t.skip(app.reason);
     return;
@@ -51,7 +53,7 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
     .filter(e => !e.hidden).map(e => e.id || e.getAttribute('data-arg'))`);
   // Only the profile and the source link (AGPL section 13): everything else is on "Mehr".
-  assert.deepEqual(entries, ['profile', 'umenu-source', 'btn-logout']);
+  assert.deepEqual(entries, ['profile', 'umenu-source', 'umenu-licenses', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');

@@ -33,8 +33,8 @@ import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
-import ch.brickinventoryapp.uiauth.NoConfirmation
-import ch.brickinventoryapp.uiauth.SecretCopyWarning
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.SecretCopyWarning
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
@@ -258,7 +258,7 @@ private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: ()
     if (uiState.vouchers.isNotEmpty() || uiState.fetch.loading) return
     val error = uiState.fetch as? Load.Failure
     if (error != null) {
-        ErrorHint(error.message.sentence(), onAgain, error.kind)
+        ErrorHint(error.message.sentence(), onAgain, error.kind, error.action)
     } else {
         Column(
             Modifier.fillMaxWidth().padding(vertical = Spacing.medium),

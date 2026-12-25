@@ -2,13 +2,15 @@
 import { registerActions } from '../core/registry.js';
 import { html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
-import { G, setHtml } from '../generic/dom.js';
+import { byId, setHtml } from '../generic/dom.js';
+import { collator } from '../generic/format.js';
 import { reportAtField, showError } from '../generic/messages.js';
 import { gallerySets, openSet } from '../core/state.js';
 import { setOpenSet } from '../core/state-store.js';
 import { scopeQuery, LOCATION_VIEWS, locationMode, setLocationMode } from './account-filter.js';
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { viewState } from '../core/view-state.js';
+import { subscribe } from '../core/events.js';
 
 /**
  * Save a set's storage location when the field is left, like the quantity next to it: a location is
@@ -16,7 +18,7 @@ import { viewState } from '../core/view-state.js';
  * @param {string} sn
  */
 async function saveSetLocation(sn) {
-  const el = G('m-storage');
+  const el = byId('m-storage');
   if (!el) return;
   const d = await api('PUT', `/v2/sets/${encodeURIComponent(sn)}/storage`, { storage: el.value });
   if (!d?.success) {
@@ -43,18 +45,32 @@ const isNewEntry = (/** @type {Pick<HTMLSelectElement, 'selectedOptions'> | null
 const detailFieldsState = viewState(() => ({
   /** @type {string[]} */
   locations: [],
+  /** Whether `locations` is in order yet (places()). */
+  sorted: true,
   /** The accounts whose storage locations are up for choice when capturing; set by loading the household. @type {number[]} */
   stockAccounts: [],
+  /** The places in use, for the filter of a view mounted later. @type {import('../../../frontend-types/contract').Storage[] | null} */
+  used: null,
 }));
+
+/** Place names in the browser's order, as localeCompare sorted them. @param {string} a @param {string} b */
+const byName = (a, b) => collator().compare(a, b);
+
+/** The stock in order, sorted when a field first shows it: the first collator is a long task on a phone,
+ * and the views that load the stock at their start show no place yet. */
+function places() {
+  if (!detailFieldsState.sorted) detailFieldsState.locations.sort(byName);
+  detailFieldsState.sorted = true;
+  return detailFieldsState.locations;
+}
 
 /**
  * The dialog is open before the places arrive; without the update its first display was empty.
  * @param {unknown[] | null | undefined} names
  */
 function setLocationStock(names) {
-  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  detailFieldsState.locations = [...new Set((names || []).filter(Boolean).map(String))];
+  detailFieldsState.sorted = false;
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     document.querySelectorAll('select[data-place-selection]')
   )) {
@@ -71,14 +87,14 @@ function setLocationStock(names) {
  * @param {string} value
  */
 function locationOptions(value) {
-  const known = detailFieldsState.locations.includes(value);
+  const known = places().includes(value);
   return [
-    html`<option value="">${tRaw('detail.storage_none')}</option>`,
+    html`<option value="">${tText('detail.storage_none')}</option>`,
     // A place just typed in is not in the stock yet; without it the display jumps back to "—".
     ...(value && !known ? [html`<option value="${value}" selected>${value}</option>`] : []),
-    ...detailFieldsState.locations.map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
+    ...places().map(o => html`<option value="${o}"${o === value ? ' selected' : ''}>${o}</option>`),
     // ALWAYS last: setLocationStock() picks it up via options.length - 1.
-    html`<option value="" ${LOCATION_NEW_BRAND}>${tRaw('detail.storage_new')}</option>`,
+    html`<option value="" ${LOCATION_NEW_BRAND}>${tText('detail.storage_new')}</option>`,
   ];
 }
 
@@ -91,10 +107,10 @@ function locationOptions(value) {
 export function locationBlock(id, value, attrs = '') {
   const place = String(value || '');
   return html`
-      <select id="${id}-sel" class="alert-field" aria-label="${tRaw('detail.storage')}" data-place-selection="1"
+      <select id="${id}-sel" class="alert-field" aria-label="${tText('detail.storage')}" data-place-selection="1"
               data-change="locationSelected" data-arg="${id}">${locationOptions(place)}</select>
-      <input type="text" id="${id}" class="alert-field" maxlength="60" aria-label="${tRaw('detail.storage')}" hidden
-             placeholder="${tRaw('detail.storage_ph')}" value="${place}"
+      <input type="text" id="${id}" class="alert-field" maxlength="60" aria-label="${tText('detail.storage')}" hidden
+             placeholder="${tText('detail.storage_ph')}" value="${place}"
              data-blur="locationTyped" ${attrs} />
     `;
 }
@@ -104,8 +120,8 @@ export function locationBlock(id, value, attrs = '') {
  * @param {string} id identifier of the text field; the selection is called id + "-sel".
  */
 function locationSelected(id) {
-  const sel = G(`${id}-sel`),
-    field = G(id);
+  const sel = byId(`${id}-sel`),
+    field = byId(id);
   if (!sel || !field) return;
   if (isNewEntry(sel)) {
     // Clear, show, focus: whoever chooses "new place" wants to type — not delete the old name first.
@@ -125,11 +141,10 @@ function locationSelected(id) {
  * @this {HTMLInputElement}
  */
 function locationTyped() {
-  const sel = G(`${this?.id}-sel`);
+  const sel = byId(`${this?.id}-sel`);
   if (!sel) return;
   const place = String(this.value || '').trim();
-  if (!detailFieldsState.locations.includes(place) && place)
-    detailFieldsState.locations = [...detailFieldsState.locations, place].sort((a, b) => a.localeCompare(b));
+  if (!places().includes(place) && place) detailFieldsState.locations = [...places(), place].sort(byName);
   setHtml(sel, locationOptions(place));
   sel.value = place;
   if (place) this.hidden = true;
@@ -141,7 +156,7 @@ function locationTyped() {
  * @param {({ id: number } | number)[] | null | undefined} owner
  */
 export async function loadLocationSelection(owner) {
-  const dl = G('locations');
+  const dl = byId('locations');
   if (!dl) return;
   const ids = (owner || [])
     .map((/** @type {{ id: number } | number} */ o) => (typeof o === 'number' ? o : (o?.id ?? o)))
@@ -173,7 +188,7 @@ export async function loadLocations(accounts) {
   ]);
   if (supply?.success) {
     const names = (supply.locations || []).map(o => o.name);
-    const dl = G('locations');
+    const dl = byId('locations');
     if (dl)
       setHtml(
         dl,
@@ -181,29 +196,37 @@ export async function loadLocations(accounts) {
       );
     setLocationStock(names);
   }
-  if (used?.success) initStorageSelects(used.locations || []);
+  if (used?.success) {
+    detailFieldsState.used = used.locations || [];
+    initStorageSelects(detailFieldsState.used);
+  }
 }
+
+// A view mounted after the places arrived gets the same filter as the views before it.
+subscribe('templateMounted', () => {
+  if (detailFieldsState.used) initStorageSelects(detailFieldsState.used);
+});
 
 /**
  * For one copy "−" would delete; the button stays reachable and says where that is done.
  * @param {number} [quantity] new value; without it only align the button with the field
  */
 export function setQuantitiesField(quantity) {
-  const field = G('m-qty'),
-    minus = G('m-qty-dec');
+  const field = byId('m-qty'),
+    minus = byId('m-qty-dec');
   if (!field) return;
   if (quantity !== undefined) field.value = String(quantity);
   if (!minus) return;
   const last = (parseInt(field.value, 10) || 1) <= 1;
   minus.setAttribute('aria-disabled', String(last));
-  minus.title = last ? tRaw('detail.qty_last') : '';
+  minus.title = last ? tText('detail.qty_last') : '';
   if (last) minus.setAttribute('aria-describedby', 'm-qty-last');
   else minus.removeAttribute('aria-describedby');
 }
 
 // Here, because the purchase price dialog below in the import graph closes it too.
 export function closeModal() {
-  G('set-modal').classList.remove('open');
+  byId('set-modal').classList.remove('open');
   setOpenSet(null);
 }
 
@@ -223,14 +246,14 @@ function initStorageSelects(locations) {
   // Long names shortened: a select field is as wide as its longest option; the full name is in the title.
   const short = (/** @type {string} */ s) => (s.length > 32 ? s.slice(0, 30) + '…' : s);
   const opts = joinHtml([
-    html`<option value="">${tRaw('filter.storage_all')}</option>`,
+    html`<option value="">${tText('filter.storage_all')}</option>`,
     ...locations.map(
       o =>
         html`<option value="${o.location}"${o.location.length > 32 ? html` title="${o.location}"` : ''}>${short(o.location)}</option>`,
     ),
   ]);
   for (const view of LOCATION_VIEWS) {
-    const el = G('storage-' + view);
+    const el = byId('storage-' + view);
     if (!el) continue;
     if (!locations.length) {
       el.hidden = true;

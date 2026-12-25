@@ -40,6 +40,7 @@ const FINANCE_LAYERS = [
   'piecePrices',
   'valuation',
   'pieceValuation',
+  'setMarketValues',
   'profitLoss',
 ];
 
@@ -69,7 +70,7 @@ const SUB_AREAS = {
   'src/inventory': ['storage', 'trash'],
   'src/jobQueue': ['tracking', 'state', 'admin'],
   'src/management': ['setup'],
-  'src/sets': ['csvImport', 'prices', 'instructions'],
+  'src/sets': ['csvImport', 'prices', 'instructions', 'changes'],
   'src/shares': ['views'],
 };
 

@@ -3,7 +3,7 @@
  * instead of PDF.js's “Unexpected server response (500) while retrieving PDF …”.
  *
  * Counter-check (seen red on 05.12.2026): the `catch` in openPdfViewer (pdfviewer.js) again
- * shows `${tRaw('pdf.error')}: ${e.message}` → red: all three cases (the English PDF.js
+ * shows `${tText('pdf.error')}: ${e.message}` → red: all three cases (the English PDF.js
  * sentence appears, the German text is missing).
  */
 const test = require('node:test');

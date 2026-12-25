@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.state
 
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.state.session.followUpRights
 import ch.brickinventoryapp.state.testing.TestServices

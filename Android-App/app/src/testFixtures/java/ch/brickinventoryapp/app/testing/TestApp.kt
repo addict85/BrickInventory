@@ -19,13 +19,13 @@ import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
@@ -52,7 +52,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
-import ch.brickinventoryapp.uiauth.NoConfirmation
+import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
@@ -137,7 +137,7 @@ class TestApp(
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
             // More asks whether the device holds received shares; the sample device holds none.
-            put { ReceivedViewModel(NoShares) }
+            put { ReceivedViewModel(NoShares, t.deletions) }
             put<TrashViewModel> {
                 t.track(
                     TrashViewModel(

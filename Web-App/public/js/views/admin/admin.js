@@ -1,14 +1,15 @@
 // Background work for admins: job worker status, catalog and image follow-ups, Brickset queue.
 import { genuine, registerActions } from '../../core/registry.js';
-import { locale, tRaw } from '../../../i18n.js';
+import { locale, tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, setHtml, ifVisible } from '../../generic/dom.js';
+import { ico, byId, setHtml, ifVisible } from '../../generic/dom.js';
 import { fmtDate } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html } from '../../core/escaping.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
+import { frameEmpty, frameFailed } from '../../components/view-frame.js';
 
 const adminState = viewState(() => ({
   /** @type {ReturnType<typeof setInterval> | null} */
@@ -29,29 +30,29 @@ function formatDuration(ms) {
 function showJobProgress(progress) {
   if (!progress) return;
   const pct = progress.total ? ((progress.current ?? 0) / progress.total) * 100 : 0;
-  G('job-progress-wrap').hidden = false;
-  G('job-prog-bar').style.width = pct + '%';
-  G('job-prog-txt').textContent = `${progress.current}/${progress.total}`;
-  G('job-status-detail').textContent = progress.set ? tRaw('monitor.current', { set: progress.set }) : '';
+  byId('job-progress-wrap').hidden = false;
+  byId('job-prog-bar').style.width = pct + '%';
+  byId('job-prog-txt').textContent = `${progress.current}/${progress.total}`;
+  byId('job-status-detail').textContent = progress.set ? tText('monitor.current', { set: progress.set }) : '';
 }
 
 /** The last run with its result, or the wait for the first one. @param {import('../../../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-status'>['job']} j */
 function showLastJobRun(j) {
-  const dot = G('job-dot');
-  const stxt = G('job-status-txt');
-  const sdet = G('job-status-detail');
-  const nextRun = j.next_run ? `${tRaw('monitor.next_run')} ${fmtDate(j.next_run, 'when')}` : '';
+  const dot = byId('job-dot');
+  const stxt = byId('job-status-txt');
+  const sdet = byId('job-status-detail');
+  const nextRun = j.next_run ? `${tText('monitor.next_run')} ${fmtDate(j.next_run, 'when')}` : '';
   if (!j.last_run) {
     dot.dataset.state = 'idle';
-    stxt.textContent = tRaw('monitor.waiting_first');
+    stxt.textContent = tText('monitor.waiting_first');
     sdet.textContent = nextRun;
     return;
   }
   dot.dataset.state = j.last_errors > 0 ? 'warn' : 'ok';
-  stxt.textContent = tRaw('monitor.last_run_at', { time: fmtDate(j.last_run, 'datetime') });
+  stxt.textContent = tText('monitor.last_run_at', { time: fmtDate(j.last_run, 'datetime') });
   const parts = [];
-  if (j.last_updated) parts.push(`${j.last_updated} ${tRaw('common.updated')}`);
-  if (j.last_errors) parts.push(tRaw('monitor.errors_n', { n: j.last_errors }));
+  if (j.last_updated) parts.push(`${j.last_updated} ${tText('common.updated')}`);
+  if (j.last_errors) parts.push(tText('monitor.errors_n', { n: j.last_errors }));
   if (j.last_duration) parts.push(formatDuration(Number(j.last_duration)));
   sdet.textContent = parts.join(' · ') + (nextRun ? ` · ${nextRun}` : '');
 }
@@ -60,18 +61,18 @@ async function pollJobStatus() {
   const d = await api('GET', '/v2/admin/job-status');
   if (!d.success) return;
   const j = d.job;
-  const dot = G('job-dot');
-  const btn = G('btn-job-trigger');
+  const dot = byId('job-dot');
+  const btn = byId('btn-job-trigger');
   btn.disabled = !!j.running;
   if (j.running) {
     dot.dataset.state = 'running';
-    G('job-status-txt').textContent = tRaw('monitor.job_running');
+    byId('job-status-txt').textContent = tText('monitor.job_running');
     showJobProgress(/** @type {{ total?: number, current?: number, set?: string } | undefined} */ (j.progress));
     // Every 5 s, not 2: a price run over hundreds of sets lasts minutes, and each poll costs a budget unit.
     nextJobPoll(5000);
     return;
   }
-  G('job-progress-wrap').hidden = true;
+  byId('job-progress-wrap').hidden = true;
   showLastJobRun(j);
   nextJobPoll(30000);
 }
@@ -85,19 +86,19 @@ function nextJobPoll(ms) {
 /** @param {HTMLButtonElement} btn */
 async function triggerCsvSync(btn) {
   btn.disabled = true;
-  btn.textContent = tRaw('monitor.starting');
+  btn.textContent = tText('monitor.starting');
   const d = await api('POST', '/v2/admin/trigger-csv-sync');
   if (d?.success) {
-    toast(tRaw('monitor.sync_started'), 'success');
-    btn.textContent = tRaw('monitor.started');
+    toast(tText('monitor.sync_started'), 'success');
+    btn.textContent = tText('monitor.started');
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = tRaw('monitor.sync_now');
+      btn.textContent = tText('monitor.sync_now');
     }, 5000);
   } else {
     showError(d);
     btn.disabled = false;
-    btn.textContent = tRaw('monitor.sync_now');
+    btn.textContent = tText('monitor.sync_now');
   }
 }
 
@@ -108,7 +109,7 @@ async function triggerCsvSync(btn) {
 /** @param {HTMLButtonElement} btn */
 async function queueCatalogImages(btn) {
   btn.disabled = true;
-  btn.textContent = tRaw('monitor.starting');
+  btn.textContent = tText('monitor.starting');
   // The contract doesn't name these numbers (GenericAdminResponse); the service supplies them this way.
   const d =
     /** @type {{ success?: boolean, error?: string, pending?: number, skipped?: number, discarded?: number, duration_minutes?: number } | null} */ (
@@ -121,121 +122,117 @@ async function queueCatalogImages(btn) {
     const done = d.skipped ?? 0;
     const parts = [
       done > 0
-        ? tRaw('monitor.catalog_images_queued_skipped', { n, done: done.toLocaleString(locale()) })
-        : tRaw('monitor.catalog_images_queued', { n }),
+        ? tText('monitor.catalog_images_queued_skipped', { n, done: done.toLocaleString(locale()) })
+        : tText('monitor.catalog_images_queued', { n }),
     ];
     // Only name retried failures and the estimated duration when there's something to name — otherwise
     // the message grows by two zeros.
     if (d.discarded && d.discarded > 0)
-      parts.push(tRaw('monitor.catalog_images_retried', { n: d.discarded.toLocaleString(locale()) }));
+      parts.push(tText('monitor.catalog_images_retried', { n: d.discarded.toLocaleString(locale()) }));
     if (d.duration_minutes && d.duration_minutes > 0)
-      parts.push(tRaw('monitor.catalog_images_eta', { n: d.duration_minutes.toLocaleString(locale()) }));
+      parts.push(tText('monitor.catalog_images_eta', { n: d.duration_minutes.toLocaleString(locale()) }));
     toast(parts.join(' · '), 'success');
     setHtml(btn, ico('ok'));
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = tRaw('monitor.catalog_images');
+      btn.textContent = tText('monitor.catalog_images');
     }, 5000);
   } else {
     showError(d);
     btn.disabled = false;
-    btn.textContent = tRaw('monitor.catalog_images');
+    btn.textContent = tText('monitor.catalog_images');
   }
 }
 
 /** @param {HTMLButtonElement} btn */
 async function redownloadMissingImages(btn) {
   btn.disabled = true;
-  btn.textContent = tRaw('monitor.starting');
+  btn.textContent = tText('monitor.starting');
   const d = await api('POST', '/v2/admin/redownload-missing-images');
   if (d?.success) {
-    toast(tRaw('monitor.redownload_started'), 'success');
+    toast(tText('monitor.redownload_started'), 'success');
     setHtml(btn, ico('ok'));
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = tRaw('monitor.redownload_missing');
+      btn.textContent = tText('monitor.redownload_missing');
     }, 5000);
   } else {
     showError(d);
     btn.disabled = false;
-    btn.textContent = tRaw('monitor.redownload_missing');
+    btn.textContent = tText('monitor.redownload_missing');
   }
 }
 
 /** @param {HTMLButtonElement} btn */
 async function reimportMissingInstructions(btn) {
   btn.disabled = true;
-  btn.textContent = tRaw('common.loading');
+  btn.textContent = tText('common.loading');
   const d = await api('POST', '/v2/admin/reimport-instructions');
   if (d?.success) {
-    toast(tRaw('monitor.enqueued', { n: d.enqueued }), 'success');
-    btn.textContent = tRaw('monitor.enqueued_short', { n: d.enqueued });
+    toast(tText('monitor.enqueued', { n: d.enqueued }), 'success');
+    btn.textContent = tText('monitor.enqueued_short', { n: d.enqueued });
     setTimeout(() => {
       btn.disabled = false;
-      btn.textContent = tRaw('monitor.import_missing');
+      btn.textContent = tText('monitor.import_missing');
     }, 4000);
   } else {
     showError(d);
     btn.disabled = false;
-    btn.textContent = tRaw('monitor.import_missing');
+    btn.textContent = tText('monitor.import_missing');
   }
 }
 
 /** @param {HTMLButtonElement} btn */
 async function toggleBricksetQueue(btn) {
-  const panel = G('brickset-queue-panel');
+  const panel = byId('brickset-queue-panel');
   if (!panel) return;
   if (!panel.hidden) {
     panel.hidden = true;
     const lbl = btn.querySelector('span') || btn;
-    lbl.textContent = tRaw('monitor.show');
+    lbl.textContent = tText('monitor.show');
     return;
   }
-  btn.textContent = tRaw('common.loading');
+  btn.textContent = tText('common.loading');
   await loadBricksetQueue();
-  btn.textContent = tRaw('monitor.collapse');
+  btn.textContent = tText('monitor.collapse');
 }
 
 /** Without toggling, so retry and delete can reload the list instead of collapsing it. */
 async function loadBricksetQueue() {
-  const panel = G('brickset-queue-panel');
+  const panel = byId('brickset-queue-panel');
   if (!panel) return;
   const d = await api('GET', '/v2/admin/brickset-queue');
-  if (!d?.success) {
-    setHtml(panel, html`<div class="text-error">${tRaw('monitor.load_error')}</div>`);
-    panel.hidden = false;
-    return;
-  }
+  panel.hidden = false;
+  if (frameFailed(panel, d, { again: 'loadBricksetQueue', title: tText('monitor.load_error') })) return;
   if (!d.entries?.length) {
-    setHtml(panel, html`<div class="text-medium">${tRaw('monitor.no_entries')}</div>`);
-    panel.hidden = false;
+    frameEmpty(panel, { ico: 'list', titleKey: 'monitor.no_entries', compact: true });
     return;
   }
   setHtml(
     panel,
     html`
-    <div class="overline">${tRaw('monitor.queue_entries', { n: d.count })}</div>
+    <div class="overline">${tText('monitor.queue_entries', { n: d.count })}</div>
     <div class="job-error-list">
       ${d.entries.map(
         e => html`
         <div class="job-error-item" id="bsq-${e.set_number}">
           <div class="grow min-w-0">
             <div class="fw-600">${e.set_number}${e.name ? html` — ${e.name}` : ''}</div>
-            <div class="text-mut space-top-015">${tRaw('monitor.attempt', { a: e.attempts, r: e.retry_after })}</div>
+            <div class="text-mut space-top-015">${tText('monitor.attempt', { a: e.attempts, r: e.retry_after })}</div>
             ${
               e.last_error
                 ? html`
             <details class="space-top-025">
-              <summary class="job-error-toggle">${tRaw('monitor.show_last_error')}</summary>
+              <summary class="job-error-toggle">${tText('monitor.show_last_error')}</summary>
               <div class="job-error-text">${e.last_error}</div>
             </details>`
                 : ''
             }
           </div>
           <div class="job-error-actions">
-            <button class="btn bs btn-sm btn-compact"
+            <button class="btn btn-secondary btn-sm btn-compact"
               data-click="retryBricksetQueueEntry" data-arg="${e.set_number}" data-self="1">${ico('refresh')}</button>
-            <button class="btn bd btn-sm btn-compact"
+            <button class="btn btn-danger btn-sm btn-compact"
               data-click="deleteBricksetQueueEntry"${genuine()} data-arg="${e.set_number}" data-self="1">${ico('delete')}</button>
           </div>
         </div>`,
@@ -253,7 +250,7 @@ async function retryBricksetQueueEntry(btn, setNumber) {
   const d = await api('POST', `/v2/admin/brickset-queue/${setNumber}/retry`);
   if (d?.success) {
     setHtml(btn, ico('ok'));
-    toast(tRaw('monitor.retrying', { set: setNumber }), 'success');
+    toast(tText('monitor.retrying', { set: setNumber }), 'success');
     // Redraw the queue — retry_after and the attempt counter have changed. Before, the entry stayed with
     // its old values, which looked like a click with no effect.
     loadBricksetQueue();
@@ -264,7 +261,7 @@ async function retryBricksetQueueEntry(btn, setNumber) {
   } else {
     btn.disabled = false;
     setHtml(btn, ico('refresh'));
-    toast(tRaw('monitor.retry_error'), 'error');
+    toast(tText('monitor.retry_error'), 'error');
   }
 }
 
@@ -272,20 +269,20 @@ async function retryBricksetQueueEntry(btn, setNumber) {
 /** @param {HTMLButtonElement} btn @param {string} setNumber */
 async function deleteBricksetQueueEntry(btn, setNumber) {
   const yes = await confirmDelete(
-    tRaw('monitor.bsq_delete_title'),
-    tRaw('monitor.bsq_delete_text', { set: setNumber }),
+    tText('monitor.bsq_delete_title'),
+    tText('monitor.bsq_delete_text', { set: setNumber }),
     'delete',
     { button: 'confirm.btn.remove' },
   );
   if (!yes) return;
-  const row = G(`bsq-${setNumber}`);
+  const row = byId(`bsq-${setNumber}`);
   row?.classList.add('is-pending');
   btn.disabled = true;
   setHtml(btn, ico('clock'));
   const d = await api('DELETE', `/v2/admin/brickset-queue/${setNumber}`);
   if (d?.success) {
     if (row) row.remove();
-    toast(tRaw('monitor.removed_fallback', { set: setNumber }), 'success');
+    toast(tText('monitor.removed_fallback', { set: setNumber }), 'success');
   } else {
     row?.classList.remove('is-pending');
     btn.disabled = false;
@@ -294,17 +291,18 @@ async function deleteBricksetQueueEntry(btn, setNumber) {
   }
 }
 
-G('btn-job-trigger').onclick = async () => {
+byId('btn-job-trigger').onclick = async () => {
   const d = await api('POST', '/v2/admin/trigger-price-job');
   if (d.success && d.started) {
-    toast(tRaw('monitor.job_started'), 'info');
+    toast(tText('monitor.job_started'), 'info');
     setTimeout(pollJobStatus, 1000);
-  } else if (d.success && !d.started) toast(tRaw('monitor.job_already'), 'info');
+  } else if (d.success && !d.started) toast(tText('monitor.job_already'), 'info');
   else showError(d);
 };
 
 // ── Register handlers with the dispatcher (see js/core/registry.js) ──────────────
 registerActions({
+  loadBricksetQueue,
   deleteBricksetQueueEntry,
   redownloadMissingImages,
   queueCatalogImages,

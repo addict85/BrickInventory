@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultKeySpecTest.kt
+Breaks: strictSpec lets the strict key survive a new fingerprint
+Red: the strict key needs authentication
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+index ff9545f3..04ec61f1 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -69,7 +69,7 @@ internal fun strictSpec(alias: String): KeyGenParameterSpec =
+             StrictLock.TIMEOUT_SECONDS,
+             KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+         )
+-        .setInvalidatedByBiometricEnrollment(true)
++        .setInvalidatedByBiometricEnrollment(false)
+         .setUnlockedDeviceRequired(true)
+         .build()
+ 

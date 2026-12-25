@@ -29,6 +29,7 @@ import ch.brickinventoryapp.contract.SecondFactorRequest
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
 import ch.brickinventoryapp.contract.SetResponse
+import ch.brickinventoryapp.contract.SetsChangesResponse
 import ch.brickinventoryapp.contract.SetsResponse
 import ch.brickinventoryapp.contract.StorageRequest
 import ch.brickinventoryapp.contract.StorageResponse
@@ -130,9 +131,18 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Query("page_size") pageSize: Int? = null,
         /** Storage location — its own parameter, not part of the search (see server). */
         @Query("storage") storage: String? = null,
+        /** "1": the answer also names `changes_cursor`, where [SetsApi.getSetsChanges] continues. */
+        @Query("changes") changes: String? = null,
         /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
         @Header("If-None-Match") tag: String? = null,
     ): Response<SetsResponse>
+
+    /** The rows of the offline set list changed or removed since [since] (`changes_cursor` or the last `cursor`). */
+    @GET("api/v2/sets/changes")
+    public suspend fun getSetsChanges(
+        @Query("since") since: String,
+        @Query("accounts") accounts: String? = null,
+    ): Response<SetsChangesResponse>
 
     @GET("api/v2/sets/{setNumber}")
     public suspend fun getSet(
@@ -317,10 +327,11 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
         @Path("id") id: Int,
     ): Response<Restored>
 
-    /** Without a body: the login is enough, the app asks before deleting for good. */
-    @DELETE("api/v2/trash/{id}")
+    /** Irreversible, so the body carries the step-up proof like emptyTrash. */
+    @HTTP(method = "DELETE", path = "api/v2/trash/{id}", hasBody = true)
     public suspend fun deleteFromTrash(
         @Path("id") id: Int,
+        @Body proof: SecondFactorRequest,
     ): Response<Done>
 
     /** The body carries the step-up proof; app accesses may send it empty until the operator requires it. */

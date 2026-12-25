@@ -2,7 +2,7 @@
  * A set card with a gift says „Erhalten“ before its date, a bought one „Gekauft“: next to the badge
  * „Geschenk“ the word „Gekauft“ contradicted it.
  *
- * Counter-check: gridBuyText() back to `tRaw('detail.added')` for every single purchase → red at the gift's
+ * Counter-check: gridBuyText() back to `tText('detail.added')` for every single purchase → red at the gift's
  * word („Gekauft“ instead of „Erhalten“).
  */
 const test = require('node:test');

@@ -11,6 +11,7 @@ const { spawn } = require('node:child_process');
 const GROUPS = {
   lint: [
     'check-counter-checks.js',
+    'check-test-names.js',
     'check-facade-width.js',
     'check-bundle-size.js',
     'check-security-doc.js',
@@ -20,6 +21,10 @@ const GROUPS = {
     'check-contrast.js',
     'check-system-frames.js',
     'check-renamed-variables.js',
+    'check-licenses.js',
+    'check-file-length.js',
+    'check-comment-history.js',
+    'check-names.js',
   ],
   deps: ['check-table-owners.js', 'check-unused.js'],
 };

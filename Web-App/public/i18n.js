@@ -1,9 +1,6 @@
 import { stored } from './js/core/storage.js';
 import { emit } from './js/core/events.js';
 import { SafeHtml } from './js/core/escaping.js';
-import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
-import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
-import { PART_WORDS_DE } from './part-words.js';
 
 // Minimal translation system: t('key', {name}) delivers the text. The language is remembered in localStorage
 // so that nothing is delayed on the next load. Only the active language is delivered.
@@ -24,6 +21,19 @@ for (const [lang, name] of Object.entries(GLOBALS)) if (window[name]) I18N[lang]
  * @type {{ load: ((area: string, lang: string) => Promise<{ default: Record<string, string> }>) | null, areas: Map<string, Set<string>> }}
  */
 const _areaTexts = { load: null, areas: new Map() };
+
+/**
+ * The texts the delivered dictionary leaves out: the build keeps in <lang>.js only what the signed-out pages
+ * use and names a hashed module with the rest (scripts/build-frontend.js splitLocales). A dictionary read
+ * from the sources is whole and names none. Pages load it as the area 'app' before the app's code.
+ * @param {string} lang
+ * @returns {Promise<{ default: Record<string, string> }>}
+ */
+export function restOfLanguage(lang) {
+  const name = GLOBALS[/** @type {keyof typeof GLOBALS} */ (lang)];
+  const url = name ? /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (window))[`${name}_REST`] : null;
+  return typeof url === 'string' ? import(url) : Promise.resolve({ default: {} });
+}
 
 /** @param {(area: string, lang: string) => Promise<{ default: Record<string, string> }>} load */
 export function registerAreaTexts(load) {
@@ -67,7 +77,16 @@ function areaIn(area, lang) {
  */
 function loadLang(lang) {
   if (!LANGUAGES.includes(lang)) return Promise.resolve();
-  const areas = () => Promise.all([..._areaTexts.areas.keys()].map(a => areaIn(a, lang))).then(() => undefined);
+  // A part may register its area while the language file loads; without a second pass applyLang
+  // found the area incomplete and silently kept the old language.
+  const tried = new Set();
+  /** @returns {Promise<void>} */
+  const areas = () => {
+    const next = [..._areaTexts.areas.keys()].filter(a => !tried.has(a));
+    if (!next.length) return Promise.resolve();
+    for (const a of next) tried.add(a);
+    return Promise.all(next.map(a => areaIn(a, lang))).then(areas);
+  };
   if (I18N[lang]) return areas();
   return new Promise(resolve => {
     const s = document.createElement('script');
@@ -94,7 +113,10 @@ const _browserLang = LANGUAGES.find(l => navigator.language?.toLowerCase().start
 /** @param {unknown} lang */
 const knownLang = lang => (typeof lang === 'string' && LANGUAGES.includes(lang) ? lang : _browserLang);
 
-export let LANG = knownLang(stored.get('bim_lang'));
+// Signed in, the server names the account's language (src/profile/indexHtml.ts): a new device then starts in
+// it instead of loading the browser's language first and switching once the settings arrive.
+const _accountLang = typeof document === 'undefined' ? null : document.documentElement.dataset.accountLang;
+export let LANG = knownLang(stored.get('bim_lang') ?? _accountLang);
 
 /**
  * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
@@ -171,7 +193,7 @@ function pluralKey(dict, key, vars) {
 /**
  * Get translated text as markup: the values are escaped and the result is SafeHtml, so that tsc
  * reports when it ends up in textContent, toast() or a dialog text — there it would show "&amp;". For
- * plain text there is tRaw().
+ * plain text there is tText().
  * @param {string} key
  * @param {Record<string, unknown>} [vars]
  * @returns {SafeHtml}
@@ -203,7 +225,7 @@ export function t(key, vars) {
  * @param {Record<string, unknown>} [vars]
  * @returns {string}
  */
-export function tRaw(key, vars) {
+export function tText(key, vars) {
   // Both may be missing (only one language file loaded) — {} as the last level, then the fallback to
   // the key itself applies.
   const dict = I18N[LANG] || I18N.de || I18N.en || {};
@@ -228,110 +250,6 @@ let _langApplied = null;
 // Colour names are translated only in the display: data and BrickLink queries need the English names.
 // The vocabulary is generated from shared/color-words.json, the same source as the app's.
 
-/**
- * Color name in the UI language; without a name an empty text.
- * @param {string | null | undefined} en
- * @returns {string}
- */
-export function colorName(en) {
-  if (!en) return '';
-  if (LANG !== 'de') return en;
-
-  // Hyphens are kept ("Trans-Clear" → "Trans-Klar").
-  const parts = String(en).split(/(\s+|-)/);
-  const out = [];
-  for (const tok of parts) {
-    if (/^\s+$/.test(tok)) {
-      out.push(' ');
-      continue;
-    }
-    if (tok === '-') {
-      out.push('-');
-      continue;
-    }
-    const de = COLOR_WORDS_DE[tok.toLowerCase()];
-    out.push(de === undefined ? tok : de); // unknown: leave it English
-  }
-
-  // Attach known modifiers to the next word (dark + bluish + grey become one word), leave unknown words separate.
-  // Decided on the previous token, not on the compound — otherwise the chain would break after the second link
-  // ab.
-  let res = '';
-  let joinNext = false;
-  for (const cur of out) {
-    if (cur === ' ') {
-      if (!joinNext) res += ' ';
-      continue;
-    }
-    if (cur === '-') {
-      res += '-';
-      joinNext = false;
-      continue;
-    }
-    res += joinNext ? cur.charAt(0).toLowerCase() + cur.slice(1) : cur;
-    joinNext = COLOR_PREFIX_DE.has(cur);
-  }
-  return res.replace(/\s{2,}/g, ' ').trim();
-}
-
-/**
- * Part category name in the UI language, word by word like the app's CategoryGerman: „Bricks Sloped“ →
- * „Steine schräg“. Commas and dashes stay as separators; unknown words stay English. The vocabulary is
- * generated from shared/category-words.json, the same source as the app's.
- * @param {string | null | undefined} en
- * @returns {string}
- */
-export function categoryName(en) {
-  if (!en) return '';
-  if (LANG !== 'de') return en;
-  const text = String(en).trim();
-  const words = text.split(/\s+|,|-/).filter(w => w.trim());
-  const separators = [...text.matchAll(/\s*(,|-)\s*|\s+/g)].map(m => m[0].trim());
-  const german = (/** @type {string} */ w) =>
-    Object.hasOwn(CATEGORY_WORDS_DE, w.toLowerCase()) ? CATEGORY_WORDS_DE[w.toLowerCase()] : undefined;
-  let res = '';
-  words.forEach((word, i) => {
-    const before = i > 0 ? german(words[i - 1]) : undefined;
-    if (i > 0 && !(before && CATEGORY_PREFIX_DE.has(before))) {
-      const sep = separators[i - 1] ?? '';
-      res += sep === '' ? ' ' : sep === ',' ? ', ' : ` ${sep} `;
-    }
-    res += german(word) ?? word;
-  });
-  return res;
-}
-
-/**
- * Part name in the UI language, word by word like the app's GermanPartNames: „Brick 2 x 4 with Hole“ →
- * „Stein 2 x 4 mit Loch“. Measures, signs and unknown words stay; the data stays English, so search and
- * BrickLink keep working, and the card shows the part number beside it. From shared/part-words.json.
- * @param {string | null | undefined} en
- * @returns {string}
- */
-export function partName(en) {
-  if (!en) return '';
-  if (LANG !== 'de') return en;
-  return String(en).replace(/\p{L}+/gu, w =>
-    Object.hasOwn(PART_WORDS_DE, w.toLowerCase()) ? PART_WORDS_DE[w.toLowerCase()] : w,
-  );
-}
-
-/** A shown German word → the English one it stands for; where two share one (tyre, tire), the first. */
-const PART_WORDS_EN = new Map();
-for (const [en, de] of Object.entries(PART_WORDS_DE))
-  if (!PART_WORDS_EN.has(de.toLowerCase())) PART_WORDS_EN.set(de.toLowerCase(), en);
-
-/**
- * Search text for parts: the server searches the English names, the card shows them translated. Whole
- * words of the translation go back, so «Stein 2 x 4» finds what the card says; other words stay. The lists
- * are windowed and paged, so this field, not the browser's in-page search, has to find every part.
- * @param {string} q
- */
-export function partSearch(q) {
-  if (LANG !== 'de') return q;
-  return q.replace(/\p{L}+/gu, w => PART_WORDS_EN.get(w.toLowerCase()) ?? w);
-}
-
 /** Rewrite an element with data-i18n. @param {HTMLElement} el */
 function writeI18n(el) {
   const key = el.dataset.i18n;
@@ -351,7 +269,7 @@ function writeI18n(el) {
         Number(el.dataset.i18nAmount),
       ),
     };
-  const val = tRaw(key ?? '', vars);
+  const val = tText(key ?? '', vars);
   if (attr) el.setAttribute(attr, val);
   else if (el.dataset.ico) {
     // Icon before the text: data-ico names it, the text stays translatable.
@@ -386,7 +304,7 @@ function markNewTab(a) {
     a.appendChild(hint);
   }
   const text = hint.querySelector('.vh');
-  if (text) text.textContent = tRaw('common.new_tab');
+  if (text) text.textContent = tText('common.new_tab');
 }
 
 /**
@@ -398,7 +316,7 @@ export function translateWithin(root) {
   /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(writeI18n);
   // A second attribute per element, usually the name of a field next to its placeholder.
   /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n-aria]')).forEach(el => {
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
+    el.setAttribute('aria-label', tText(el.dataset.i18nAria ?? ''));
   });
   // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
   // the pass runs after data-i18n because that replaces the link's children.
@@ -434,9 +352,9 @@ export function applyLang(lang, persist) {
   // Re-render nav tab labels
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.ntab[data-i18n-tab]')).forEach(el => {
     const label = el.querySelector('.tab-label');
-    if (label) label.textContent = tRaw(el.dataset.i18nTab ?? '');
+    if (label) label.textContent = tText(el.dataset.i18nTab ?? '');
     // On a narrow screen with large text the bar shows icons only; the name stays the link's name.
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nTab ?? ''));
+    el.setAttribute('aria-label', tText(el.dataset.i18nTab ?? ''));
   });
 
   // Sync the language dropdown in settings (if rendered)

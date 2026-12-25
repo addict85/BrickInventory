@@ -3,7 +3,7 @@ package ch.brickinventoryapp.detektrules
 import org.junit.Test
 
 /**
- * Table tests of the rules that hold INVARIANTEN.md's former review checks: each row is a piece of Kotlin and the
+ * Table tests of the rules that hold INVARIANTS.md's former review checks: each row is a piece of Kotlin and the
  * findings it must give.
  *
  * Counter-checks (each alone, this test red on the named row):

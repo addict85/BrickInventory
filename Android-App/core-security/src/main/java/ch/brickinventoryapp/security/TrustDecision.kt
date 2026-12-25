@@ -5,23 +5,24 @@ import ch.brickinventoryapp.model.trust.CertificateUnresolved
 /**
  * The outcome of one trust check for the own server. [PinTrust] gathers the facts and carries the decision out;
  * the decision itself is a pure function ([decideTrust], [decideWithoutHost]) so every path can be tested
- * as a table without certificates.
+ * as a table without certificates. Plain objects and classes, not data ones: generated equals and toString would
+ * be mutants no decision depends on (pitest demands every mutant here killed).
  */
 internal sealed interface TrustDecision {
     /** The chain is trusted as it is. */
-    data object Trusted : TrustDecision
+    object Trusted : TrustDecision
 
     /** Trusted, and the leaf's key becomes the second pin (an install or job that knew only the root, or a code). */
-    data class TrustedRecordingLeaf(val leaf: String) : TrustDecision
+    class TrustedRecordingLeaf(val leaf: String) : TrustDecision
 
     /** Not the own server (or no pin to compare without a host): only the system CAs decide. */
-    data object SystemOnly : TrustDecision
+    object SystemOnly : TrustDecision
 
     /** Nothing goes out; a human decides via [question]. */
-    data class Ask(val question: CertificateUnresolved) : TrustDecision
+    class Ask(val question: CertificateUnresolved) : TrustDecision
 
     /** Nothing goes out and nobody can be asked (no host known to name in a question). */
-    data object Refused : TrustDecision
+    object Refused : TrustDecision
 }
 
 /** How a chain is valid: only with the system CAs, only via a user CA, or not at all; plus its anchor. */
@@ -72,6 +73,9 @@ internal interface TrustFacts {
     /** The remembered leaf pin (`host:port#blatt`), or null. */
     fun leafPin(): String?
 
+    /** Leaf keys the server announced over a connection with the pinned leaf ([NextLeafAnnouncement]). */
+    fun announcedLeaves(): Set<String>
+
     /** Two system roots of the same known operator ([CA_FAMILIES]). */
     fun sameOperator(a: String, b: String): Boolean
 }
@@ -83,9 +87,9 @@ internal interface TrustFacts {
  */
 internal fun decideTrust(f: TrustFacts): TrustDecision {
     if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
-        return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf)
+        return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
     }
-    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, sheet = f.leaf) }
+    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
     if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
     val chain = f.chain()
     if (!carries(f, chain, pin)) {
@@ -105,44 +109,61 @@ private fun carries(f: TrustFacts, chain: ChainState, pin: String): Boolean =
     }
 
 /**
- * Under a public root any chain from that CA passes; only the leaf's key narrows it to this server. A new key always
- * asks, even under an intermediate seen before: whoever briefly controls the DNS gets a certificate from it.
+ * Under a public root any chain from that CA passes; only the leaf's key narrows it to this server. A new key
+ * asks unless the server announced it while it still showed the pinned one: whoever briefly controls the DNS
+ * gets a certificate from the CA, but cannot speak with the old key.
  */
 private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
     val wanted = f.leafPin()
     return when {
         wanted == f.leaf -> TrustDecision.Trusted
         wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
-        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted)
+        f.leaf in f.announcedLeaves() -> TrustDecision.TrustedRecordingLeaf(f.leaf)
+        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null)
     }
+}
+
+/** What [decideWithoutHost] knows without a handshake session; as in [TrustFacts], the costly facts are functions. */
+internal interface HostlessFacts {
+    /** The remembered root pin of the own server, or null. */
+    val pin: String?
+
+    /** The pin is a system root; the caller has run the system check before deciding. */
+    val publicPin: Boolean
+
+    /** SPKI fingerprint of the leaf, null for an empty chain. */
+    val leaf: String?
+
+    /** The chain carries the pin, validly signed below it. */
+    fun fitsPin(): Boolean
+
+    /** The anchor the system check found, else the topmost sent certificate. */
+    fun root(): String
+
+    fun leafPin(): String?
+
+    fun announcedLeaves(): Set<String>
+
+    fun sameOperator(a: String, b: String): Boolean
 }
 
 /**
  * Without a host (no handshake session) it is unknown whether this is the own server. With an own pin the chain
- * must carry it all the same, or a system CA would do where the pin demands one authority. For a public [pin] the
- * caller runs the system check first; [root] is then the anchor it found.
+ * must carry it all the same, or a system CA would do where the pin demands one authority.
  */
-internal fun decideWithoutHost(
-    pin: String?,
-    publicPin: Boolean,
-    fitsPin: () -> Boolean,
-    root: () -> String,
-    leaf: String?,
-    leafPin: () -> String?,
-    sameOperator: (String, String) -> Boolean,
-): TrustDecision {
-    if (pin == null) return TrustDecision.SystemOnly
-    if (!publicPin) return if (fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
-    val anchor = root()
-    val wanted = leafPin()
-    val leafFits = wanted == null || leaf == wanted
-    return if ((anchor == pin || sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
+    val pin = f.pin ?: return TrustDecision.SystemOnly
+    if (!f.publicPin) return if (f.fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
+    val anchor = f.root()
+    val wanted = f.leafPin()
+    val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
+    return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
 }
 
 private fun ask(
     key: String,
     fingerprint: String,
     kind: CertificateUnresolved.Kind,
-    expected: String? = null,
-    sheet: String? = null,
+    expected: String?,
+    sheet: String?,
 ): TrustDecision.Ask = TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, sheet = sheet))

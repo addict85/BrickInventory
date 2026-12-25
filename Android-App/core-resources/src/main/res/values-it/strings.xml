@@ -136,6 +136,7 @@
     <string name="setup_url_label">Indirizzo</string>
     <string name="setup_url_placeholder">https://brick.fritz.box</string>
     <string name="setup_url_supporting">L’indirizzo della web app BrickInventory Manager, ad es. brick.fritz.box o brick.example.com – https:// si può omettere</string>
+    <string name="setup_url_missing">Inserisci l’indirizzo del server</string>
     <string name="api_app_too_old">Questa app è troppo vecchia per il server. Aggiornala su Google Play.</string>
     <string name="api_server_too_old">Il server è più vecchio di questa app. Alcune funzioni potrebbero mancare — aggiorna il server.</string>
     <string name="setup_continue">Continua</string>
@@ -815,7 +816,6 @@
     <string name="register_last_name">Cognome (facoltativo)</string>
     <string name="register_password_repeat">Ripeti password</string>
     <string name="register_button">Registrati</string>
-    <string name="register_req_fields">Nome utente, e-mail e password sono obbligatori.</string>
     <string name="register_password_short">La password deve avere almeno 12 caratteri.</string>
     <string name="register_password_mismatch">Le password non coincidono.</string>
     <string name="register_done">Account creato. Conferma il tuo indirizzo e-mail.</string>
@@ -952,8 +952,6 @@
     <string name="alerts_fired">Scattato</string>
     <string name="alerts_last">ultimo %1$s</string>
     <string name="alerts_bad_value">Il prezzo limite deve essere maggiore di 0.</string>
-    <string name="alerts_delete">Eliminare l’avviso di prezzo?</string>
-    <string name="alerts_confirm_delete">L’avviso di prezzo per %1$s verrà eliminato. Dovresti impostare di nuovo il prezzo limite.</string>
 
     <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Buoni</string>
@@ -989,6 +987,28 @@
     <string name="app_lock_unlock">Sblocca</string>
     <string name="app_lock_strict">Blocca anche i dati</string>
     <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
+    <string name="app_pin_title">PIN dell’app</string>
+    <string name="app_pin_hint">Per i telefoni senza blocco schermo: l’app e i suoi dati su questo telefono si aprono solo con questo PIN. Dopo 10 tentativi errati i dati sul telefono vengono cancellati e vieni disconnesso.</string>
+    <string name="app_pin_new">Nuovo PIN (6–12 cifre)</string>
+    <string name="app_pin_repeat">Ripeti il PIN</string>
+    <string name="app_pin_current">PIN attuale</string>
+    <string name="app_pin_set">Imposta PIN</string>
+    <string name="app_pin_remove">Rimuovi PIN</string>
+    <string name="app_pin_unlock">Sblocca</string>
+    <string name="app_pin_locked">Inserisci il PIN dell’app</string>
+    <string name="app_pin_invalid">Il PIN deve avere da 6 a 12 cifre e le due voci devono coincidere.</string>
+    <string name="app_pin_exhausted">Troppi PIN errati: i dati su questo telefono sono stati cancellati e sei stato disconnesso.</string>
+    <string name="app_pin_failed">Al momento non è stato possibile cambiare il PIN. Riprova.</string>
+    <plurals name="app_pin_wrong">
+        <item quantity="one">PIN errato. Ancora %d tentativo.</item>
+        <item quantity="many">PIN errato. Ancora %d tentativi.</item>
+        <item quantity="other">PIN errato. Ancora %d tentativi.</item>
+    </plurals>
+    <plurals name="app_pin_wait">
+        <item quantity="one">Troppi tentativi errati. Prossimo tentativo tra %d secondo.</item>
+        <item quantity="many">Troppi tentativi errati. Prossimo tentativo tra %d secondi.</item>
+        <item quantity="other">Troppi tentativi errati. Prossimo tentativo tra %d secondi.</item>
+    </plurals>
     <string name="app_lock_strict_offer_title">Bloccare anche i dati?</string>
     <string name="app_lock_strict_offer_text">Finora il blocco dell’app nasconde solo la schermata. In modalità rigorosa anche i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo. L’invio delle modifiche e il widget attendono quindi lo sblocco. Puoi cambiarlo più tardi nelle impostazioni.</string>
     <string name="app_lock_strict_offer_yes">Attiva</string>
@@ -1092,7 +1112,7 @@
     <string name="cert_trust">Considera attendibile questo certificato</string>
     <string name="cert_trust_new">Accetta il nuovo certificato</string>
     <string name="cert_title_key_new">Il server ha un nuovo certificato</string>
-    <string name="cert_text_key_new">%1$s mostra un nuovo certificato; non è stato inviato nulla. Dopo un rinnovo è normale – confermalo con un nuovo codice QR.</string>
+    <string name="cert_text_key_new">%1$s mostra una nuova chiave del server non annunciata; non è stato inviato nulla. Confermala con un nuovo codice QR dall’interfaccia web.</string>
     <string name="cert_user_ca">Usa invece un’autorità installata su questo dispositivo</string>
     <string name="cert_changed_input">Nella web app, menu sotto il tuo nome → App Android → Certificato del server mostra il «Codice di controllo per l’app» (32 caratteri in blocchi di quattro, ad es. 3FA2 81C0 …). Digitalo qui; gli spazi non contano.</string>
     <string name="cert_key_new_input">Senza fotocamera: nei dettagli del certificato di questa pagina, il browser del tuo computer mostra la «Chiave pubblica (SHA-256)» del certificato più in basso (quello del server). Digita qui gli ultimi 32 caratteri; due punti e spazi non contano.</string>
@@ -1132,6 +1152,7 @@
     <string name="setup_qr_type_instead">Digita invece il codice di controllo (32 caratteri)</string>
     <string name="common_load_failed">Impossibile caricare</string>
     <string name="common_retry">Riprova</string>
+    <string name="error_action_settings">Apri le impostazioni</string>
     <string name="common_no_results">Nessun risultato</string>
     <string name="common_no_results_hint">Allarga la ricerca o il filtro.</string>
     <string name="cd_set_delete">Elimina %1$s</string>
@@ -1411,6 +1432,8 @@
         <item quantity="other">Nella collezione, %1$s esemplari</item>
     </plurals>
     <string name="source_code">Codice sorgente (AGPL-3.0)</string>
+    <string name="about_data_sources">Dati di set, pezzi e prezzi: Rebrickable, Brickset e BrickLink, tramite il tuo server. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.</string>
+    <string name="about_trademark">LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">L’app comunica con:\n• il tuo server, che salva tutto ciò che inserisci;\n• i servizi Google Play per la scansione dei codici a barre e le passkey; il riconoscimento del testo (ML Kit) funziona sul dispositivo e l’app ha disattivato il suo canale di statistiche d’uso verso Google;\n• il server di una collezione condivisa, quando apri una condivisione: solo con il tuo accesso ospite, e l’app tiene i dati condivisi solo in memoria;\n• altri siti web (BrickLink, istruzioni) solo quando tocchi un link, nel browser.\nNessun tracciamento, nessuna pubblicità, nessuna analisi.</string>
     <plurals name="csv_progress">
@@ -1436,9 +1459,9 @@
     <string name="barcode_already_owned">Già nella tua collezione (×%1$d)</string>
     <string name="alerts_create_title">Crea avviso di prezzo</string>
     <string name="alerts_create">Crea avviso</string>
-    <string name="alerts_create_lock_reason">Inserisci numero del set e prezzo limite, poi crea l’avviso.</string>
     <string name="household_invite_share">Condividi</string>
     <string name="household_invite_valid_until">Valido fino al %1$s</string>
+    <string name="household_invite_single_use">Il codice collega un solo account e poi non vale più. Per un altro account crea un nuovo codice.</string>
     <string name="household_redeem_lock_reason">Inserisci il codice, poi accetta l’invito.</string>
     <string name="parts_quantity_hint">Numero di pezzi identici</string>
     <string name="minifigs_quantity_hint">Numero di minifigure identiche</string>
@@ -1514,6 +1537,13 @@
     <string name="passkeys_added">Passkey «%1$s» aggiunta</string>
     <string name="passkeys_add">Aggiungi passkey</string>
     <string name="passkeys_without_domain">Le passkey non sono ancora configurate su questo server – rivolgiti all’amministratore.</string>
+    <string name="passkeys_device_needs_android14">In questa versione dell’app (senza i servizi Google Play) le passkey richiedono Android 14 o successivo. L’accesso con password e secondo fattore resta possibile, così come le passkey nella web app.</string>
+    <string name="licenses_open">Licenze open source</string>
+    <string name="licenses_title">Licenze open source</string>
+    <string name="licenses_intro">BrickInventory è distribuito con licenza AGPL-3.0. L’app contiene queste librerie di altri progetti, ciascuna con la propria licenza.</string>
+    <string name="licenses_missing">Questa build non contiene l’elenco delle licenze. Ogni versione pubblicata ne ha uno.</string>
+    <string name="licenses_project_page">Pagina del progetto %1$s</string>
+    <string name="licenses_close">Chiudi</string>
     <string name="data_delete_title">Svuota collezione</string>
     <string name="data_delete_text">Tutti i tuoi set, pezzi e minifigure inseriti manualmente finiscono nel cestino. Da lì puoi ripristinarli per 30 giorni.</string>
     <string name="data_delete_button">Elimina tutti i miei dati…</string>
@@ -1627,8 +1657,6 @@
     <string name="crash_report_copy">Copia</string>
     <string name="crash_report_share">Condividi</string>
     <string name="crash_report_delete">Elimina</string>
-    <string name="crash_report_delete_title">Eliminare i rapporti di arresto anomalo?</string>
-    <string name="crash_report_delete_text">I rapporti di arresto anomalo conservati vengono rimossi da questo dispositivo.</string>
     <!-- Launcher shortcuts: short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scansiona</string>
     <string name="shortcut_add">Aggiungi</string>
@@ -1665,8 +1693,6 @@
     <string name="share_remove">Rimuovi</string>
     <string name="share_end_here">Termina su questo dispositivo</string>
     <string name="share_end_short">Termina</string>
-    <string name="share_remove_title">Rimuovere la collezione condivisa?</string>
-    <string name="share_remove_text">La collezione di %1$s lascia questo dispositivo. Per aprirla di nuovo servono il link d’invito e un nuovo codice.</string>
     <string name="share_ended_title">Questa condivisione è terminata</string>
     <string name="share_revoked_text">%1$s non condivide più questa collezione con te.</string>
     <string name="share_expired_text">La condivisione è scaduta. Chiedi a %1$s di prolungarla.</string>
@@ -1729,4 +1755,19 @@
         <item quantity="many">%1$d giorni</item>
         <item quantity="other">%1$d giorni</item>
     </plurals>
+    <string name="cd_page_open">Apri pagina</string>
+    <string name="cd_csv_choose_file">Scegli file</string>
+    <string name="cd_suggestion_take">Usa questo set</string>
+    <string name="cd_instruction_open">Apri istruzioni</string>
+    <string name="instr_deleted">«%1$s» rimosse</string>
+    <string name="alerts_deleted">Avviso di prezzo per «%1$s» eliminato</string>
+    <string name="share_removed">Collezione di %1$s rimossa</string>
+    <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
+    <string name="outbox_sent">Tutte le modifiche inviate</string>
+    <string name="register_username_missing">Inserisci un nome utente</string>
+    <string name="register_email_missing">Inserisci un indirizzo e-mail</string>
+    <string name="register_password_missing">Inserisci una password</string>
+    <string name="alerts_number_missing">Inserisci un numero di set</string>
+    <string name="alerts_threshold_missing">Inserisci un prezzo limite</string>
+    <string name="storage_name_missing">Inserisci un nome</string>
 </resources>

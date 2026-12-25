@@ -9,7 +9,7 @@ import ch.brickinventoryapp.contract.testing.testPart
 import ch.brickinventoryapp.contract.testing.testPartValuationItem
 import ch.brickinventoryapp.contract.testing.testPartsResponse
 import ch.brickinventoryapp.contract.testing.testSetItem
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.api.PartsApi
 import ch.brickinventoryapp.dataremote.api.SetsApi
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
@@ -73,6 +73,7 @@ class WithoutNetworkFilterTest {
             page: Int?,
             pageSize: Int?,
             storage: String?,
+            changes: String?,
             tag: String?,
         ): Response<SetsResponse> {
             if (offline) throw ConnectException("aus")
@@ -110,6 +111,7 @@ class WithoutNetworkFilterTest {
             spare: String?,
             withSets: String?,
             storage: String?,
+            changes: String?,
             tag: String?,
         ): Response<PartsResponse> {
             if (offline) throw ConnectException("aus")

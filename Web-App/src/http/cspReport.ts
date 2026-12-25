@@ -104,6 +104,19 @@ function probe(rule: string, v: unknown): string {
   return v.replace(/[^\x20-\x7e]/g, ' ').slice(0, 80);
 }
 
+function logViolation(v: ReturnType<typeof violations>[number]): void {
+  const rule = directive(v.rule);
+  if (!rule || imageView(v.page)) return;
+  const p = probe(rule, v.probe);
+  // The parts are already filtered; the replacement is the form CodeQL recognizes as protection.
+  log.warn(
+    `[csp] ${rule} blocked ${reportAddress(v.blocked, true)} on ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
+      /\n|\r/g,
+      '',
+    ),
+  );
+}
+
 export function buildCspReportRouter(clock: Clock) {
   return (
     express
@@ -121,18 +134,7 @@ export function buildCspReportRouter(clock: Clock) {
           } catch {
             return;
           }
-          for (const v of violations(data)) {
-            const rule = directive(v.rule);
-            if (!rule || imageView(v.page)) continue;
-            const p = probe(rule, v.probe);
-            // The parts are already filtered; the replacement is the form CodeQL recognizes as protection.
-            log.warn(
-              `[csp] ${rule} blocked ${reportAddress(v.blocked, true)} on ${reportAddress(v.page)}${p ? ` (${p})` : ''}`.replace(
-                /\n|\r/g,
-                '',
-              ),
-            );
-          }
+          for (const v of violations(data)) logViolation(v);
         },
       )
   );

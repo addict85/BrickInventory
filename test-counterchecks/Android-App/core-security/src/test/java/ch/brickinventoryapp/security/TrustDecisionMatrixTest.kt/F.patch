@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustDecisionMatrixTest.kt
+Breaks: decideWithoutHost() lets any leaf fit (the remembered leaf pin is ignored)
+Red: hostless, public pin, other leaf
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+index f45366e6..0f1d5508 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+@@ -156,7 +156,7 @@ internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
+     if (!f.publicPin) return if (f.fitsPin()) TrustDecision.Trusted else TrustDecision.Refused
+     val anchor = f.root()
+     val wanted = f.leafPin()
+-    val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
++    val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves() || f.leaf != null
+     return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
+ }
+ 

@@ -42,6 +42,7 @@ process.env.APP_BASE_URL = 'https://lego.test';
 const ROOT = path.join(__dirname, '..', '..');
 const { buildAndRequire, testData } = require('../helpers/sources');
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { authenticator } = require('../helpers/webauthn');
@@ -74,7 +75,7 @@ const REVEAL = [
   'POST /api/v2/vouchers/export/pdf-grant',
 ];
 /** Marked `stepUp` too, with a grace period for app tokens: mass-deletion-step-up-db.test.js. */
-const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
+const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/trash/:id', 'DELETE /api/v2/inventory'];
 /** Marked `stepUp` too, they need a mail server: test/security/share-lasting-access-db.test.js. */
 const SHARES = ['POST /api/v2/shares', 'POST /api/v2/shares/:id/extend'];
 /** Marked `stepUp` too, switching needs a passkey first: test/login/passkey-only-db.test.js. */
@@ -186,9 +187,9 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
       'current_password_wrong',
       'password',
     );
-    assert.equal((await db.get('SELECT new_email FROM users WHERE id = $1', [plain])).new_email, null);
+    assert.equal((await openedUser(_req, db, plain))?.new_email, null);
     ok(await call(s, 'PUT /api/v2/auth/profile', { ...body, password_current: PASS }));
-    assert.equal((await db.get('SELECT new_email FROM users WHERE id = $1', [plain])).new_email, body.email);
+    assert.equal((await openedUser(_req, db, plain))?.new_email, body.email);
   });
   await t.test('POST /api/v2/auth/second-factor/setup: the password first', async () => {
     refused(await call(s, 'POST /api/v2/auth/second-factor/setup'), 'current_password_required', 'password');

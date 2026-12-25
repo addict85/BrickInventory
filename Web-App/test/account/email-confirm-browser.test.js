@@ -11,7 +11,7 @@
  *   C  the button sends `token: null` → red: both subcases
  *      (“timeout: application” and “success message …”)
  *
- * Before the button the page names the link's account (security review 14, H1).
+ * Before the button the page names the link's account.
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   D  showConfirmationTarget() without preview (text from the profile as before)
  *      → red: both subcases (“timeout: own account named” and
@@ -33,8 +33,9 @@ const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { startApp } = require('../helpers/app-browser');
 
-/** @param {string} id */
-const visible = id => `getComputedStyle(document.getElementById('${id}')).display !== 'none'`;
+/** A missing element counts as hidden: after a login the sign-in mask leaves the page (parkLoginScreen).
+ * @param {string} id */
+const visible = id => `((el) => !!el && getComputedStyle(el).display !== 'none')(document.getElementById('${id}'))`;
 /** @param {string} id */
 const text = id => `(document.getElementById('${id}')?.textContent || '')`;
 /** The button is enabled as soon as the page names the link's account.

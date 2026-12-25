@@ -2,9 +2,9 @@
 import './markup.js';
 import { emit } from '../../core/events.js';
 import { genuine, registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, setHtml } from '../../generic/dom.js';
+import { ico, byId, setHtml } from '../../generic/dom.js';
 import { responseError, fieldError } from '../../generic/form.js';
 import { toast, showError } from '../../generic/messages.js';
 import { html } from '../../core/escaping.js';
@@ -13,6 +13,7 @@ import { loadLocationDefault } from '../../components/account-locations.js';
 import { loadLocations } from '../../components/detail-fields.js';
 import { registerView } from '../../core/view-hooks.js';
 import { background } from '../../generic/error-capture.js';
+import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
 // Settings, storage locations section: the pool of locations the detail fields pick from; create, rename,
 // set as default, delete.
 
@@ -20,14 +21,14 @@ import { background } from '../../generic/error-capture.js';
  * delete beforehand with the reason.
  * @param {{ sets?: unknown, parts?: unknown, minifigs?: unknown } | undefined} occ */
 function occupancyOf(occ) {
-  if (!occ) return { how: tRaw('storage.unused'), occupied: false };
+  if (!occ) return { how: tText('storage.unused'), occupied: false };
   const sets = Number(occ.sets) || 0,
     parts = Number(occ.parts) || 0,
     minifigs = Number(occ.minifigs) || 0;
   const how = [
-    tRaw('storage.used.sets', { n: sets }),
-    tRaw('storage.used.parts', { n: parts }),
-    tRaw('storage.used.minifigs', { n: minifigs }),
+    tText('storage.used.sets', { n: sets }),
+    tText('storage.used.parts', { n: parts }),
+    tText('storage.used.minifigs', { n: minifigs }),
   ]
     .filter(x => !x.startsWith('0 '))
     .join(', ');
@@ -35,21 +36,44 @@ function occupancyOf(occ) {
 }
 
 /**
+ * @param {{ id: number, name: string }} o
+ * @param {Parameters<typeof occupancyOf>[0]} occ
+ * @param {number | null} defaultId
+ */
+function locationRow(o, occ, defaultId) {
+  const { how, occupied } = occupancyOf(occ);
+  return html`<div class="contents">
+<span class="location-field location-cell"><input type="text" id="location-${o.id}" maxlength="60" value="${o.name}" aria-label="${tText('storage.rename', { name: o.name })}"
+       data-change="renameLocation" data-arg="${o.id}" data-val="1" data-counter class="location-input" /></span>
+<span class="location-used location-cell location-cell-gap location-cell-used"><span class="location-badge${occ ? '' : ' location-free'}">${how}</span>${o.id === defaultId ? html`<span class="rb ra location-preset">${tText('storage.preset')}</span>` : ''}</span>
+<span class="location-cell location-cell-gap"><button class="btn btn-secondary location-icon" data-click="toggleLocationDefault" data-arg="${o.id}"
+        data-arg2="${o.id === defaultId ? 1 : 0}"
+        title="${tText(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
+        aria-label="${tText(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
+        aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'star')}</button></span>
+<span class="location-cell location-cell-gap"><button class="btn btn-secondary location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
+        aria-label="${tText('common.delete')}: ${o.name}${occupied ? ` (${tText('storage.first_move_items', { like: how })})` : ''}" title="${occupied ? tText('storage.first_move_items', { like: how }) : tText('common.delete')}"
+        data-arg2="${o.name}"${occupied ? ' disabled' : ''}>${ico('delete')}</button></span>
+    </div>`;
+}
+
+/**
  * Our own locations, with their occupancy.
  * @internal the settings test drives it through moduleWindow()
  */
 export async function loadLocationManagement() {
-  const el = G('storage-list');
+  const el = byId('storage-list');
   if (!el) return;
   // `locations` says what can be chosen, `storage` what is in there; without it a refused delete came from nowhere.
+  if (!el.childElementCount) frameLoading(el, { kind: 'rows', count: 3 });
   const [v, b] = await Promise.all([api('GET', '/v2/storage/locations'), api('GET', '/v2/storage?accounts=own')]);
-  if (!v?.success) return;
+  if (frameFailed(el, v, { again: 'loadLocationManagement', keep: !el.querySelector('.skeleton-list') })) return;
   // A new or renamed location shows up right away in the collection form's selects.
   background(loadLocations(), 'storage-locations:loadLocations');
   const occupancy = new Map((b?.locations || []).map(o => [o.location, o]));
   const locations = v.locations || [];
   if (!locations.length) {
-    setHtml(el, html`<div class="text-mut">${tRaw('storage.empty')}</div>`);
+    frameEmpty(el, { ico: 'location', titleKey: 'storage.empty', compact: true });
     return;
   }
   // Feature request: being able to set a storage location as the default in settings, with a star icon.
@@ -58,33 +82,17 @@ export async function loadLocationManagement() {
   // unbroken at the row's height.
   setHtml(
     el,
-    html`${html`<div class="text-small space-bottom-6">`}${html`${tRaw('storage.default_hint')}</div>`}${html`<div class="location-grid location-table">`}${locations.map(
-      o => {
-        const occ = occupancy.get(o.name);
-        const { how, occupied } = occupancyOf(occ);
-        return html`<div class="contents">
-      <span class="location-field location-cell"><input type="text" id="location-${o.id}" maxlength="60" value="${o.name}" aria-label="${tRaw('storage.rename', { name: o.name })}"
-             data-change="renameLocation" data-arg="${o.id}" data-val="1" data-counter class="location-input" /></span>
-      <span class="location-used location-cell location-cell-gap location-cell-used"><span class="location-badge${occ ? '' : ' location-free'}">${how}</span>${o.id === defaultId ? html`<span class="rb ra location-preset">${tRaw('storage.preset')}</span>` : ''}</span>
-      <span class="location-cell location-cell-gap"><button class="btn bs location-icon" data-click="toggleLocationDefault" data-arg="${o.id}"
-              data-arg2="${o.id === defaultId ? 1 : 0}"
-              title="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
-              aria-label="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
-              aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'star')}</button></span>
-      <span class="location-cell location-cell-gap"><button class="btn bs location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
-              aria-label="${tRaw('common.delete')}: ${o.name}${occupied ? ` (${tRaw('storage.first_move_items', { like: how })})` : ''}" title="${occupied ? tRaw('storage.first_move_items', { like: how }) : tRaw('common.delete')}"
-              data-arg2="${o.name}"${occupied ? ' disabled' : ''}>${ico('delete')}</button></span>
-    </div>`;
-      },
+    html`${html`<div class="text-small space-bottom-6">`}${html`${tText('storage.default_hint')}</div>`}${html`<div class="location-grid location-table">`}${locations.map(
+      o => locationRow(o, occupancy.get(o.name), defaultId),
     )}${html`</div>`}`,
   );
 }
 
 async function createLocation() {
-  const field = G('storage-new');
+  const field = byId('storage-new');
   const name = String(field?.value || '').trim();
   if (!name) {
-    fieldError('storage-new', tRaw('storage.name_missing'));
+    fieldError('storage-new', tText('storage.name_missing'));
     return;
   }
   const d = await api('POST', '/v2/storage/locations', { name });
@@ -92,7 +100,7 @@ async function createLocation() {
     responseError(
       d,
       { storage_empty: 'storage-new', storage_too_long: 'storage-new', storage_duplicate: 'storage-new' },
-      tRaw('settings.error'),
+      tText('settings.error'),
     );
     return;
   }
@@ -120,7 +128,7 @@ async function renameLocation(id, value) {
   const name = String(value || '').trim();
   // Empty does not delete when renaming (a slip, and delete has its own button), unlike at the set.
   if (!name) {
-    fieldError(`location-${id}`, tRaw('storage.name_missing'));
+    fieldError(`location-${id}`, tText('storage.name_missing'));
     return;
   }
   const d = await api('PUT', `/v2/storage/locations/${encodeURIComponent(id)}`, { name });
@@ -128,13 +136,13 @@ async function renameLocation(id, value) {
     responseError(
       d,
       { storage_too_long: `location-${id}`, storage_duplicate: `location-${id}` },
-      tRaw('settings.error'),
+      tText('settings.error'),
     );
     // A refusal of the name stays at the field for correcting; anything else restores the stored names.
-    if (!G(`location-${id}`)?.hasAttribute('aria-invalid')) await loadLocationManagement();
+    if (!byId(`location-${id}`)?.hasAttribute('aria-invalid')) await loadLocationManagement();
     return;
   }
-  toast(tRaw('storage.renamed', { name }), 'success');
+  toast(tText('storage.renamed', { name }), 'success');
   await loadLocationManagement();
   // The assignments moved along with it (renamed on the server) — the gallery would otherwise keep
   // showing the old name.
@@ -164,8 +172,8 @@ async function toggleLocationDefault(id, was) {
  */
 async function deleteLocation(id, name) {
   const d = await deleteFinal({
-    title: tRaw('storage.delete_title'),
-    text: `${name} — ${tRaw('storage.delete_text')}`,
+    title: tText('storage.delete_title'),
+    text: `${name} — ${tText('storage.delete_text')}`,
     icon: 'location',
     request: () => api('DELETE', `/v2/storage/locations/${encodeURIComponent(id)}`),
   });
@@ -174,6 +182,7 @@ async function deleteLocation(id, name) {
 
 // Names below are registry-exposed (index.html/connection.js/tests) — kept unchanged.
 registerActions({
+  loadLocationManagement,
   createLocation,
   locationKeydown,
   renameLocation,

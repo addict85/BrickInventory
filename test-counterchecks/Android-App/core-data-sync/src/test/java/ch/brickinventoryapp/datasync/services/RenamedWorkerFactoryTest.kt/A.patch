@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/RenamedWorkerFactoryTest.kt
+Breaks: createWorker passes the former name to Hilt instead of the current one
+Red: Hilt gets the current name
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/RenamedWorkerFactory.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/RenamedWorkerFactory.kt
+index 146fa0af..f612d772 100644
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/RenamedWorkerFactory.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/RenamedWorkerFactory.kt
+@@ -18,7 +18,7 @@ import ch.brickinventoryapp.resources.log.AppLog
+ internal class RenamedWorkerFactory(private val delegate: WorkerFactory) : WorkerFactory() {
+     override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker? {
+         val current = RENAMED_WORKERS[workerClassName] ?: return delegate.createWorker(appContext, workerClassName, workerParameters)
+-        return delegate.createWorker(appContext, current, workerParameters) ?: byReflection(appContext, current, workerParameters)
++        return delegate.createWorker(appContext, workerClassName, workerParameters) ?: byReflection(appContext, current, workerParameters)
+     }
+ 
+     /** Like WorkManager's fallback: a worker without the plain constructor is logged and skipped, never thrown. */

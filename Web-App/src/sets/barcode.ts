@@ -27,6 +27,29 @@ export interface BarcodeHits {
   source: string;
 }
 
+/** Into the catalog like every fetch; the hit applies even if storing fails. */
+async function rememberFound(
+  sk: SetsContext,
+  setNumber: string,
+  rbData: NonNullable<Awaited<ReturnType<typeof rebrickableFill>>['rbData']>,
+  minifigs: number | null,
+): Promise<void> {
+  await attempts(
+    'sets:katalog schreiben',
+    sk.catalog.rememberSetCatalog(
+      setNumber,
+      rbData.name ?? null,
+      rbData.year ?? null,
+      null,
+      rbData.num_parts ?? null,
+      minifigs,
+      rbData.set_img_url ?? null,
+      null,
+      Number(rbData.theme_id) || null,
+    ),
+  );
+}
+
 /** The own catalog answers alone when it holds the set; Rebrickable only fills what it lacks,
  * every call there waits in the shared throttle. `rb`: the detail the lookup already fetched.
  * Every answer says how it came about (src/catalog/barcodeSource.ts). */
@@ -65,21 +88,7 @@ async function barcodeResult(
     };
   }
   if (rbData?.set_num) {
-    // Into the catalog like every fetch; the hit applies even if storing fails.
-    await attempts(
-      'sets:katalog schreiben',
-      sk.catalog.rememberSetCatalog(
-        setNumber,
-        rbData.name ?? null,
-        rbData.year ?? null,
-        null,
-        rbData.num_parts ?? null,
-        minifigs,
-        rbData.set_img_url ?? null,
-        null,
-        Number(rbData.theme_id) || null,
-      ),
-    );
+    await rememberFound(sk, setNumber, rbData, minifigs);
     return {
       uncertain,
       set_number: setNumber,

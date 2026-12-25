@@ -11,7 +11,6 @@ import { withVersion } from '../../contract/setNumber';
 import { effectiveCondition } from './condition';
 import type { FinancesContext } from '../context';
 import { log } from '../../infra/log';
-import { resolveBlPartNumber } from './blLookup';
 
 /** Whose DATA is calculated; whose SETTINGS apply is said by `viewerId`. */
 export type { Scope } from '../../household';
@@ -171,6 +170,18 @@ export async function fetchPriceWithFallback(
     pd = await fetchCached(q, condition);
     if (hasPrice(pd)) return fromRow(pd!, { from_cache: false, condition_used: condition });
   }
+  return otherCondition(k, q, other, ttl, { knownEmpty, pd });
+}
+
+/** The price of the other condition, as a marked fallback, when the asked one has none. */
+async function otherCondition(
+  k: FinancesContext,
+  q: PriceSource,
+  other: string,
+  ttl: number,
+  first: { knownEmpty: boolean; pd: CacheRow | null },
+): Promise<PriceData> {
+  const { knownEmpty, pd } = first;
   const zf = await q.read(other);
   if (hasPrice(zf)) return fromRow(zf!, { condition_used: other, is_fallback: true });
   if (knownEmpty && cacheUsable(zf, ttl, k.clock.now())) return { ...WITHOUT_PRICE, from_cache: true, no_price: true };
@@ -268,13 +279,8 @@ export function setPriceFromStock(
   return priceFromStock(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
 }
 
-export async function partKey(
-  k: FinancesContext,
-  partNumber: string,
-  rbColorId: number,
-  colorOf: (rbColorId: number) => number | null,
-): Promise<string> {
-  return `${await resolveBlPartNumber(k, partNumber)}|${Number(colorOf(rbColorId)) || 0}`;
+export function partKey(blNumber: string, rbColorId: number, colorOf: (rbColorId: number) => number | null): string {
+  return `${blNumber}|${Number(colorOf(rbColorId)) || 0}`;
 }
 
 export async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number) {

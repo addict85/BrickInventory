@@ -276,18 +276,21 @@ export function tileValues(rows: TileSource[]): Map<string, TileValue> {
   const perSet = new Map<string, TileSource[]>();
   for (const row of rows) perSet.set(row.set_number, [...(perSet.get(row.set_number) || []), row]);
   const from = new Map<string, TileValue>();
-  for (const [nr, zs] of perSet) {
-    const market = Number(zs[0]?.current_price) || 0;
-    const purchase = weightedBy(zs, 'purchase_price');
-    const source = market > 0 ? 'market' : purchase != null ? 'purchase' : null;
-    const shown = source === 'market' ? market : purchase;
-    const quantity = zs.reduce((n, row) => n + Math.max(1, Number(row.quantity) || 1), 0);
-    from.set(nr, {
-      tile_price: shown != null ? toCents(inTenThousandths(shown) ?? 0) : null,
-      tile_pnl_pct: tilePct(zs, market),
-      tile_source: source,
-      tile_value_total: source === 'market' ? toCents((inTenThousandths(market) ?? 0) * quantity) : null,
-    });
-  }
+  for (const [nr, zs] of perSet) from.set(nr, tileValue(zs));
   return from;
+}
+
+/** The market price when there is one, else the weighted purchase price. */
+function tileValue(zs: TileSource[]): TileValue {
+  const market = Number(zs[0]?.current_price) || 0;
+  const purchase = weightedBy(zs, 'purchase_price');
+  const source = market > 0 ? 'market' : purchase != null ? 'purchase' : null;
+  const shown = source === 'market' ? market : purchase;
+  const quantity = zs.reduce((n, row) => n + Math.max(1, Number(row.quantity) || 1), 0);
+  return {
+    tile_price: shown != null ? toCents(inTenThousandths(shown) ?? 0) : null,
+    tile_pnl_pct: tilePct(zs, market),
+    tile_source: source,
+    tile_value_total: source === 'market' ? toCents((inTenThousandths(market) ?? 0) * quantity) : null,
+  };
 }

@@ -77,6 +77,52 @@ async function confirmSetupThrottled(
   return refusal ?? codes ?? { kind: 'invalid', code: 'second_factor_wrong' };
 }
 
+async function checkPasskeyOnly(
+  k: AccountContext,
+  uid: number,
+  method: string,
+  proof: StepUpProof,
+): Promise<ConfirmationRejection | null> {
+  const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, passkey: true };
+  if (blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'passkey_required' });
+  return tagged(
+    await braked(
+      k,
+      'factor',
+      uid,
+      method,
+      async () => (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid,
+      'passkey_invalid',
+    ),
+  );
+}
+
+async function checkFactor(
+  k: AccountContext,
+  uid: number,
+  method: string,
+  proof: StepUpProof,
+  how: { factor: boolean; viaPasskey: boolean; passkey: { passkey?: boolean } },
+): Promise<ConfirmationRejection | null> {
+  const { factor, viaPasskey, passkey } = how;
+  const tagged = (r: ConfirmationRejection | null) =>
+    r && { ...r, stepUp: factor ? ('second_factor' as const) : ('password' as const), ...passkey };
+  if (blank(proof.code) && !viaPasskey) return tagged({ kind: 'invalid', code: 'second_factor_required' });
+  return tagged(
+    await braked(
+      k,
+      'factor',
+      uid,
+      method,
+      async () =>
+        viaPasskey
+          ? (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid
+          : !!(await k.factors.checkCode(uid, proof.code as string)),
+      viaPasskey ? 'passkey_invalid' : 'second_factor_wrong',
+    ),
+  );
+}
+
 /** With an active factor only the factor: a phished login already gave the password away.
  * Each proof is consumed (TOTP step, recovery code, challenge), so no window stays open.
  * @param passkeyAlone a passkey proves the step even without a second factor. Only for revealing
@@ -89,41 +135,11 @@ export async function checkStepUp(
   passkeyAlone = false,
 ): Promise<ConfirmationRejection | null> {
   // „Nur Passkey“: neither password nor code proves the step, or a phished one would undo the choice.
-  if (await passkeyOnlyActive(k, uid)) {
-    const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, passkey: true };
-    if (blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'passkey_required' });
-    return tagged(
-      await braked(
-        k,
-        'factor',
-        uid,
-        method,
-        async () => (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid,
-        'passkey_invalid',
-      ),
-    );
-  }
+  if (await passkeyOnlyActive(k, uid)) return checkPasskeyOnly(k, uid, method, proof);
   const factor = await k.factors.isActive(uid);
   const passkey = (factor || passkeyAlone) && (await k.factors.hasPasskeys(uid)) ? { passkey: true } : {};
   const viaPasskey = !blank(proof.passkey) && (factor || 'passkey' in passkey);
-  if (factor || viaPasskey) {
-    const tagged = (r: ConfirmationRejection | null) =>
-      r && { ...r, stepUp: factor ? ('second_factor' as const) : ('password' as const), ...passkey };
-    if (blank(proof.code) && !viaPasskey) return tagged({ kind: 'invalid', code: 'second_factor_required' });
-    return tagged(
-      await braked(
-        k,
-        'factor',
-        uid,
-        method,
-        async () =>
-          viaPasskey
-            ? (await k.factors.verifyAuthentication(proof.passkey, 'second_factor', uid)) === uid
-            : !!(await k.factors.checkCode(uid, proof.code as string)),
-        viaPasskey ? 'passkey_invalid' : 'second_factor_wrong',
-      ),
-    );
-  }
+  if (factor || viaPasskey) return checkFactor(k, uid, method, proof, { factor, viaPasskey, passkey });
   const password = typeof proof.password === 'string' ? proof.password : '';
   if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password', ...passkey };
   const r = await braked(

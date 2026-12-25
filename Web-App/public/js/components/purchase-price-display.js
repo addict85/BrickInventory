@@ -1,6 +1,6 @@
 // How purchase prices are shown: sum row, currency, conversion and estimate, the same in dialog and detail.
 // A file of its own, because set detail, purchase price dialog and detail of manual entries use the same building blocks.
-import { tRaw } from '../../i18n.js';
+import { tText } from '../../i18n.js';
 import { esc, html } from '../core/escaping.js';
 import { ico } from '../generic/dom.js';
 import { fmtDate, fmtMoney, fmtMoneyCode, fmtN, isGift } from '../generic/format.js';
@@ -16,7 +16,7 @@ import { accountCurrency } from '../core/state.js';
 export function acqSummary(totals) {
   const quantity = totals?.quantity ?? 0;
   return html`<div class="acq-totals" id="acq-summary">
-    <span class="text-medium">${tRaw('detail.qty')}: <strong id="acq-total-qty">${quantity}</strong></span>
+    <span class="text-medium">${tText('detail.qty')}: <strong id="acq-total-qty">${quantity}</strong></span>
     <span id="acq-total-price" class="price price-strong">${sumsText(totals)}</span>
     ${sumsHint(totals)}
   </div>`;
@@ -30,7 +30,7 @@ export function sumsText(totals) {
 
 /** @param {AcquisitionSum | null | undefined} totals */
 function sumsHint(totals) {
-  return html`<span id="acq-sum-hint" class="acq-legend full-row"${totals?.without_rate ? '' : ' hidden'}>${totals?.without_rate ? tRaw('acq.without_rate', { n: totals.without_rate }) : ''}</span>`;
+  return html`<span id="acq-sum-hint" class="acq-legend full-row"${totals?.without_rate ? '' : ' hidden'}>${totals?.without_rate ? tText('acq.without_rate', { n: totals.without_rate }) : ''}</span>`;
 }
 
 /**
@@ -52,15 +52,15 @@ export function convertedText(a, totals) {
 function acquisitionPrice(a, amount) {
   // Without a price (and none the server could estimate) the row says so; an empty cell read as
   // a display error. The edit-prices button next to it fills it in later.
-  if (amount == null) return html`<span class="text-mut">${tRaw('acq.price_unknown')}</span>`;
+  if (amount == null) return html`<span class="text-mut">${tText('acq.price_unknown')}</span>`;
   // 0 means gifted; tile, table and finances say it like that, not "0,00 €".
-  if (isGift(amount) && !a.price_estimated) return html`<strong>${tRaw('finance.gift')}</strong>`;
+  if (isGift(amount) && !a.price_estimated) return html`<strong>${tText('finance.gift')}</strong>`;
   const foreign = !!a.currency && a.currency !== accountCurrency;
   const number = foreign
-    ? html`<strong>${fmtMoneyCode(amount, a.currency || accountCurrency)}</strong>${a.account_price != null ? html` <span class="acq-converted-inline" title="${tRaw('acq.converted_title')}">≈ ${fmtMoney(a.account_price, accountCurrency)}</span>` : ''}`
+    ? html`<strong>${fmtMoneyCode(amount, a.currency || accountCurrency)}</strong>${a.account_price != null ? html` <span class="acq-converted-inline" title="${tText('acq.converted_title')}">≈ ${fmtMoney(a.account_price, accountCurrency)}</span>` : ''}`
     : html`<strong>${fmtMoney(amount, a.currency || accountCurrency)}</strong>`;
   if (!a.price_estimated) return number;
-  const hint = esc(tRaw('acq.estimated'));
+  const hint = esc(tText('acq.estimated'));
   return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${number}</span>`;
 }
 
@@ -69,7 +69,7 @@ function acquisitionPrice(a, amount) {
  * @param {Acquisition[]} acqs
  */
 function legendEstimated(acqs) {
-  return acqs.some(a => a.price_estimated) ? html`<div class="acq-legend">${tRaw('acq.legend_estimated')}</div>` : '';
+  return acqs.some(a => a.price_estimated) ? html`<div class="acq-legend">${tText('acq.legend_estimated')}</div>` : '';
 }
 
 /**
@@ -81,8 +81,8 @@ export function renderAcquisitionSummary(acqs, _sn) {
   return html`${acqs.map(a => {
     const cond =
       a.condition === 'U'
-        ? html`<span class="cond-badge cond-used">${tRaw('common.condition_used')}</span>`
-        : html`<span class="cond-badge cond-new">${tRaw('common.condition_new')}</span>`;
+        ? html`<span class="cond-badge cond-used">${tText('common.condition_used')}</span>`
+        : html`<span class="cond-badge cond-new">${tText('common.condition_new')}</span>`;
     const price = acquisitionPrice(a, a.purchase_price);
     const dateFmt = a.created_at ? fmtDate(a.created_at) : '';
     return html`<div class="acq-line">
@@ -106,8 +106,8 @@ export function renderManAcqSummary(acqs, _type, _id, _colorId) {
   return html`${acqs.map(a => {
     const cond =
       a.condition === 'U'
-        ? html`<span class="cond-badge cond-used">${tRaw('common.condition_used')}</span>`
-        : html`<span class="cond-badge cond-new">${tRaw('common.condition_new')}</span>`;
+        ? html`<span class="cond-badge cond-used">${tText('common.condition_used')}</span>`
+        : html`<span class="cond-badge cond-new">${tText('common.condition_new')}</span>`;
     const price = acquisitionPrice(a, a.unit_price);
     const dateFmt = a.created_at ? fmtDate(a.created_at) : '';
     return html`<div class="acq-line">
@@ -122,11 +122,11 @@ export function renderManAcqSummary(acqs, _type, _id, _colorId) {
 /** Short version in the set detail including the button to the purchase price dialog.
  * @param {Acquisition[] | null | undefined} acqs @param {string} sn */
 export function summary(acqs, sn) {
-  return html`${renderAcquisitionSummary(acqs, sn)}${html`<button class="btn bs btn-sm btn-tiny" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
+  return html`${renderAcquisitionSummary(acqs, sn)}${html`<button class="btn btn-secondary btn-sm btn-tiny" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tText('detail.edit_prices')}</button>`}`;
 }
 
 /** The same for a manually captured part or a figure.
  * @param {Acquisition[] | null | undefined} acqs @param {string} type @param {string} id @param {number} colorId */
 export function summaryMan(acqs, type, id, colorId) {
-  return html`${renderManAcqSummary(acqs, type, id, colorId)}${html`<button class="btn bs btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
+  return html`${renderManAcqSummary(acqs, type, id, colorId)}${html`<button class="btn btn-secondary btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tText('detail.edit_prices')}</button>`}`;
 }

@@ -28,6 +28,7 @@ export type PartsDeps = Pick<
 export function buildPartsRouter(d: PartsDeps) {
   const router = contractRouter('/api/v2', accessGuards(d));
   router.endpoint('GET /api/v2/parts', req => getParts(d, req));
+  router.endpoint('GET /api/v2/parts/changes', req => getPartsChanges(d, req));
   router.endpoint('GET /api/v2/parts/categories', req => getPartsCategories(d, req));
   router.endpoint('POST /api/v2/parts/import/csv', accountGate('upload'), csvReceive.single('file'), req =>
     postPartsImportCsv(d, req),
@@ -52,6 +53,11 @@ async function getParts(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts'>)
   const result = await d.parts.readParts(viewOf(req), req.queryArgs);
   // page_size: the value ACTUALLY used, not the one requested.
   return { page: req.queryArgs.page ?? 1, ...result };
+}
+
+/** The app's offline parts list catches up with one call instead of every page again. */
+async function getPartsChanges(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts/changes'>) {
+  return { ...(await d.parts.readPartsChanges(viewOf(req), req.queryArgs.since)) };
 }
 
 async function getPartsCategories(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts/categories'>) {

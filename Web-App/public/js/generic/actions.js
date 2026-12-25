@@ -131,8 +131,9 @@ function argumentsOf(el, ev) {
 // (Enter, and Space for role=button).
 const NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL', 'SUMMARY']);
 
-/** @param {KeyboardEvent} ev */
+/** @param {Event} ev */
 function keyboardActivation(ev) {
+  if (!(ev instanceof KeyboardEvent)) return;
   const el = ev.target;
   if (
     !(el instanceof HTMLElement) ||
@@ -169,15 +170,15 @@ function cornerShortcut(ev, el) {
 // Forms exist for password managers and for the browser's own Enter handling: Enter in a field clicks the
 // form's submit button natively, and that click runs the action. The form itself never navigates. Only a
 // submit without a button (requestSubmit() from code) still presses the one named by `data-submit`.
-/** @param {SubmitEvent} ev */
+/** @param {Event} ev */
 function stayOnPage(ev) {
   const form = ev.target;
   if (!(form instanceof HTMLFormElement)) return;
   ev.preventDefault();
-  if (ev.submitter) return;
+  if (ev instanceof SubmitEvent && ev.submitter) return;
   const id = form.getAttribute('data-submit');
-  const button = id ? /** @type {HTMLButtonElement | null} */ (document.getElementById(id)) : null;
-  if (button && !button.disabled) button.click();
+  const button = id ? document.getElementById(id) : null;
+  if (button instanceof HTMLButtonElement && !button.disabled) button.click();
 }
 
 /** @param {string} type @returns {(ev: Event) => void} */
@@ -185,7 +186,7 @@ const delegated = type => ev => handle(type, ev);
 
 /** Every listener on document, per event type and in the order they run. Delegation covers no
  * mouseenter/mouseleave: hovering is not intent, and injected markup would trigger actions without a click. */
-/** @type {Record<string, ((ev: any) => void)[]>} */
+/** @type {Record<string, ((ev: Event) => void)[]>} */
 const LISTENERS = {
   click: [delegated('click')],
   change: [delegated('change')],

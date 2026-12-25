@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/session/offline-start-browser.test.js
+Breaks: vouchers added to OFFLINE_LISTS in serviceWorker.ts
+Red: only the lists pass
+
+diff --git a/Web-App/src/profile/serviceWorker.ts b/Web-App/src/profile/serviceWorker.ts
+index 042dc4a8..da20a8fc 100644
+--- a/Web-App/src/profile/serviceWorker.ts
++++ b/Web-App/src/profile/serviceWorker.ts
+@@ -18,7 +18,7 @@ const DATA_CACHE = 'bim-data';
+ /** The read-only lists of the collection. An allowlist on purpose: a route with a secret, a token or a
+  * voucher code can never land in the cache by being added later. */
+ const OFFLINE_LISTS =
+-  /^\/api\/v2\/(sets|parts|minifigs|wanted|stats|storage|storage\/locations|sets\/household-members|parts\/(manual|colors|categories|stats)|minifigs\/(manual|stats)|finance\/(overview|valuation|curve|parts-valuation|minifigs-valuation))$/;
++  /^\/api\/v2\/(vouchers|sets|parts|minifigs|wanted|stats|storage|storage\/locations|sets\/household-members|parts\/(manual|colors|categories|stats)|minifigs\/(manual|stats)|finance\/(overview|valuation|curve|parts-valuation|minifigs-valuation))$/;
+ 
+ /** With SERVICE_WORKER=0: replaces an installed worker, empties its caches and unregisters it. */
+ const KILL = `// Switched off by the operator (SERVICE_WORKER=0): remove the offline start and its caches.

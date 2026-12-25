@@ -19,9 +19,14 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
+import ch.brickinventoryapp.ui.components.FormChecks
 import ch.brickinventoryapp.ui.components.QuantityStepper
+import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.ScanButton
-import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.errorBelow
+import ch.brickinventoryapp.ui.components.rememberFormChecks
+import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
@@ -80,11 +85,10 @@ private fun FocusAfterPause(target: FocusRequester) = LaunchedEffect(Unit) {
 }
 
 /**
- * The hint on the set-number field (null: nothing to flag). Before the first attempt to
- * save, the field stays quiet, so "75192-" doesn't already count as an error while typing.
+ * What is wrong with the set number (null: nothing). The field says it only once left or sent
+ * ([FormChecks]), so "75192-" doesn't already count as an error while typing.
  */
-internal fun numberError(number: String, checked: Boolean, byName: Boolean = false): Int? = when {
-    !checked -> null
+internal fun numberError(number: String, byName: Boolean = false): Int? = when {
     number.isBlank() -> R.string.record_number_missing
     !NumericInput.isSetNumber(number) -> if (byName) R.string.record_number_pick else R.string.record_number_invalid
     else -> null
@@ -146,13 +150,12 @@ public fun AddSetDialog(
     val keyboard  = LocalSoftwareKeyboardController.current
     // Add stays tappable and then marks the empty field: gray with no reason left
     // you guessing why nothing happened.
-    var numberMissing by rememberSaveable { mutableStateOf(false) }
+    val checks = rememberFormChecks()
+    val numberField = setNumberField(checks, setNumber, byName)
 
     fun submit() {
-        if (numberError(setNumber, checked = true, byName) != null) {
-            numberMissing = true
-            if (immediatelyFocus) setFieldFocus.openFocusIf()
-        } else if (!NumericInput.priceInvalid(purchasePrice)) {
+        if (!checks.submit() || numberError(setNumber, byName) != null) return
+        if (!NumericInput.priceInvalid(purchasePrice)) {
             // On an unreadable price the dialog stays open; the fields show the error.
             val price = NumericInput.readMoney(purchasePrice)
             onAdd(
@@ -185,12 +188,9 @@ public fun AddSetDialog(
         OwnerPicker(householdMembers, owner, { owner = it })
         // The example as help text as in the watchlist-item dialog: a placeholder would disappear
         // with focus, and the dialog focuses the field right away.
-        SetNumberField(setNumber, { setNumber = it }, numberMissing, byName, onScan, setFieldFocus)
+        SetNumberField(setNumber, { setNumber = it }, numberField, byName, onScan, setFieldFocus)
         suggest?.let {
-            SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked ->
-                setNumber = picked
-                numberMissing = false
-            }
+            SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked -> setNumber = picked }
         }
         ChosenSetImage(found, setNumber, preview)
         QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
@@ -219,12 +219,19 @@ private fun ChosenSetImage(found: CatalogSetView?, text: String, source: SetPrev
     SetImagePreview(source.serverUrl, set.imageLocal, set.imageUrl, set.name ?: set.setNumber, source.imageLoader)
 }
 
+/** The set number as a required field of [checks], with the sentence of what is wrong with it. */
+@Composable
+internal fun setNumberField(checks: FormChecks, number: String, byName: Boolean): RequiredField {
+    val problem = numberError(number, byName)
+    return checks.required(problem != null, problem?.let { stringResource(it) }.orEmpty())
+}
+
 /** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */
 @Composable
 internal fun SetNumberField(
     value: String,
     onValue: (String) -> Unit,
-    missing: Boolean,
+    field: RequiredField,
     byName: Boolean,
     onScan: (() -> Unit)?,
     focus: FocusRequester,
@@ -233,13 +240,13 @@ internal fun SetNumberField(
         value = value,
         onValueChange = { onValue(if (byName) it.take(QUERY_MAX) else NumericInput.setNumber(it)) },
         label = { Text(stringResource(if (byName) R.string.gallery_set_by_number_or_name else R.string.gallery_set_number)) },
-        isError = numberError(value, missing, byName) != null,
+        isError = field.showsError,
         supportingText = {
-            numberError(value, missing, byName)?.let { Text(stringResource(it), Modifier.announce()) }
+            errorBelow(field)?.invoke()
                 ?: Text(stringResource(if (byName) R.string.gallery_set_number_or_name else R.string.gallery_set_number_placeholder))
         },
         trailingIcon = onScan?.let { scan -> { ScanButton(scan) } },
-        modifier = Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).checked(field), singleLine = true,
         shape = Shapes.field,
         keyboardOptions = NumericInput.setNumberKeyboard()
     )

@@ -53,9 +53,10 @@ class RootConvention : Plugin<Project> {
         val root = target.rootDir
         val check = target.tasks.register("docPathsCheck", DocPathsCheck::class.java) { t ->
             t.group = "verification"
-            t.description = "Resolves every file and test named in INVARIANTEN.md and docs/MODULES.md; " +
+            t.description = "Resolves every file and test named in INVARIANTS.md, INVARIANTEN.md and docs/MODULES.md; " +
                 "every module has a table row, every type a row names lies in that module."
-            t.documents.from(target.file("INVARIANTEN.md"), target.file("docs/MODULES.md"))
+            // Both language versions: a path that only the German one still names would point nowhere unnoticed.
+            t.documents.from(target.file("INVARIANTS.md"), target.file("INVARIANTEN.md"), target.file("docs/MODULES.md"))
             t.root.set(root.path)
             // New or moved files change the answer without touching the documents.
             t.outputs.upToDateWhen { false }

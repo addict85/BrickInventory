@@ -1,5 +1,5 @@
 /**
- * 390 px and 200 % base font of the page (as UI check 11 measured it):
+ * 390 px and 200 % base font of the page:
  * at 320 px the set dialog already stacked, at 390 px image and
  * market price stood side by side and „Marktp…“, „712,4…“ was cut off
  * (@serial: Chrome).

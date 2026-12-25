@@ -47,9 +47,12 @@ object ModuleEdges {
         "core-data-share" to setOf("core-model", "core-data-api", "core-contract", "core-network", "core-security", "core-data", "core-data-remote"),
         // Proof of presence on the device (app lock, step guard, Keystore keys): below the UI.
         "core-auth" to setOf("core-model"),
-        // Design system and the domain building blocks several areas draw: only presentation. With data or state it
+        // Design system: only presentation. With data or state it
         // would become the detour on which areas know each other after all; the lock's screens are in core-ui-shell.
         "core-ui" to setOf("core-model", "core-ui-state", "core-resources"),
+        // The domain building blocks several areas and the guest view draw, on the design system: still only
+        // presentation, for the same reason as core-ui.
+        "core-ui-inventory" to setOf("core-model", "core-ui-state", "core-resources", "core-ui"),
         // Session, scope and the ViewModels several areas share lie below the UI: screens read them, they know no
         // Compose component, and the data layer only through core-data-api (Hilt in the app brings the implementation).
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
@@ -57,21 +60,6 @@ object ModuleEdges {
         // What every area gets from the app's frame, in Compose above the state: the area environment (NavController,
         // images, snackbar) and the screens of what core-auth decides, drawn with the design system's building blocks.
         "core-ui-shell" to setOf("core-model", "core-ui-state", "core-resources", "core-ui", "core-auth", "core-state"),
-    )
-
-    /**
-     * Stems a module holds besides its own, because it took in a former module whose packages stayed: renaming
-     * them would rewrite every import for no boundary gained. Each stem still lives in exactly one module.
-     */
-    // Declared before every property that reads it: an object initializes in source order.
-    val mergedStems: Map<String, Set<String>> = mapOf(
-        "core-resources" to setOf("log"),
-        "core-ui" to setOf("uiinventory"),
-        "core-ui-shell" to setOf("navigation", "uiauth"),
-        "core-data-collection" to setOf("dataparts", "dataaccount"),
-        "core-data-sync" to setOf("services"),
-        "feature-collection" to setOf("catalog", "parts"),
-        "feature-account" to setOf("management"),
     )
 
     /**
@@ -124,9 +112,9 @@ object ModuleEdges {
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
-        "DevicesSettingsViewModel" to "device switches in the settings and the admins' monitoring (both feature-account); " +
+        "DevicesSettingsViewModel" to "device switches in the settings (feature-account) and the admins' monitoring (feature-management); " +
             "moving it renames a class of the baseline profile, a change of its own",
-        "PurchasesViewModel" to "purchases of a set and of a manual part or figure (feature-collection), the app's test " +
+        "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts), the app's test " +
             "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )
 
@@ -195,7 +183,7 @@ object ModuleEdges {
     val appWiring: Map<String, String> = emptyMap()
 
     private val implementationName = Regex(
-        """\bch\.brickinventoryapp\.(${implementations.flatMap { packageStems(it) }.joinToString("|")})\.[\w.]*\w""",
+        """\bch\.brickinventoryapp\.(${implementations.joinToString("|") { packageStem(it) }})\.[\w.]*\w""",
     )
 
     /** Every fully qualified name of an implementation module in [source] (imports and inline names). */
@@ -211,7 +199,7 @@ object ModuleEdges {
             emptyList()
         } else {
             found.map { name ->
-                val module = implementations.first { m -> packageStems(m).any { name.startsWith("ch.brickinventoryapp.$it.") } }
+                val module = implementations.first { m -> name.startsWith("ch.brickinventoryapp.${packageStem(m)}.") }
                 "app/$file names $name from $module: implementation modules only in app/di/ (ModuleEdges.appWiring)"
             }
         }
@@ -224,11 +212,51 @@ object ModuleEdges {
      */
     fun packageStem(module: String): String = module.removePrefix("core-").removePrefix("feature-").replace("-", "")
 
-    /** Every package stem [module]'s sources may live under. */
-    fun packageStems(module: String): Set<String> = setOf(packageStem(module)) + mergedStems[module].orEmpty()
-
     /** [roots]: the entries directly under `src/<set>/<java|kotlin>/ch/brickinventoryapp`, as `<set>/<name>`. */
     fun packageViolations(module: String, roots: Collection<String>): List<String> =
-        roots.filter { it.substringAfterLast('/') !in packageStems(module) }
-            .map { "$module: src/$it lies outside the package stems ${packageStems(module).sorted().joinToString { s -> "ch.brickinventoryapp.$s" }}" }
+        roots.filter { it.substringAfterLast('/') != packageStem(module) }
+            .map { "$module: src/$it lies outside the package stem ch.brickinventoryapp.${packageStem(module)}" }
+
+    /**
+     * Lines of production code a module may hold. Above it a module is several areas or layers in one, and every
+     * change rebuilds all of them; it is split along a package that names its own domain (docs/MODULES.md).
+     */
+    const val MAX_PRODUCTION_LINES: Int = 6000
+
+    /** Modules whose main sources a generator writes (`npm run contract`): their size follows the server's API. */
+    val generatedSources: Set<String> = setOf("core-contract")
+
+    /** The lines of Kotlin [source] that hold code: neither blank nor only comment. */
+    fun codeLines(source: String): Int {
+        var inBlock = false
+        return source.lines().count { raw ->
+            var line = raw.trim()
+            var code = false
+            while (line.isNotEmpty()) {
+                if (inBlock) {
+                    val end = line.indexOf("*/")
+                    if (end < 0) break
+                    inBlock = false
+                    line = line.substring(end + 2).trim()
+                } else if (line.startsWith("//")) {
+                    break
+                } else if (line.startsWith("/*")) {
+                    inBlock = true
+                    line = line.substring(2)
+                } else {
+                    code = true
+                    break
+                }
+            }
+            code
+        }
+    }
+
+    /** The violation if [module] holds more than [MAX_PRODUCTION_LINES] lines of code in its main sources. */
+    fun sizeViolation(module: String, lines: Int): String? =
+        if (module !in generatedSources && lines > MAX_PRODUCTION_LINES) {
+            "$module holds $lines lines of production code (allowed: $MAX_PRODUCTION_LINES): split it along a package of its own"
+        } else {
+            null
+        }
 }

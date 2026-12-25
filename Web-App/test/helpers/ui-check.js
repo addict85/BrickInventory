@@ -2,7 +2,8 @@
  * The whole UI in Chrome, for one design and one device (desktop
  * 1280 × 900 or phone 390 × 844), light and dark: every tab, all
  * sections of the settings, the pages behind the menu and the
- * most important dialogs. Per state: axe-core without violation at any level, layout, keyboard …
+ * most important dialogs. Per state: axe-core (WCAG 2.2 A/AA and best practices) without violation at any
+ * impact level, layout, keyboard …
  *
  * Counter-checks (30.10.2026, applied together; which file was red is noted
  * in its header):
@@ -38,7 +39,7 @@
  *   R  .household-list again max-content max-content without wrapping the button
  *      → 390 px page font 200 % “view haushalt” (overflow 432 px);
  *      with patternCollection instead of patternHousehold the same check stayed green —
- *      the gap through which the finding of UI review 12 slipped.
+ *      a household is what makes the list wrap.
  * Counter-checks (04.11.2026, each alone; word break, canvas, select field):
  *   S  period buttons again in a 2×2 grid without nowrap, chart card with
  *      full padding → 320 px page font 200 % “finances” (word break
@@ -57,6 +58,12 @@
  *   W  'trash' taken out of VIEW_ROUTES → every file red: “every route is measured” (["trash"])
  *   X  (18.12.2026, to be seen red in the next run) the <label for="parts-color"> in the filter panel
  *      removed → “Teile-Filter mit Chip” red (axe select-name: the select lost its aria-label with the move)
+
+ * Counter-checks (planned, verify in test phase):
+ *   Y  `.to-top` given role="presentation" instead of being a button, scrolled into view → the page views
+ *      red (axe region: content outside every landmark, now measured on whole pages)
+ *   Z  aria-label removed from #setitem-img → classic, both devices: “Bild vergrössert” red (axe
+ *      button-name on the zoom button)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -185,6 +192,22 @@ const VIEWS = [
       klick('#set-modal [data-click="openAcqModal"]'),
       klick('#acq-modal [data-click="acqDelete"]'),
     ],
+  ],
+  ['Katalog-Detail', [switchTab('catalog'), klick('#tab-catalog [data-click="openCatModal"]')]],
+  [
+    'Merkposten übernehmen',
+    [switchTab('wanted'), klick('.mk-row[data-click="openWantedDetail"]'), klick('#mk-m-take')],
+  ],
+  ['Passwort setzen (Verwaltung)', [switchTab('settings'), klick('#users-tbl [data-click="openRpw"]')]],
+  // The trash is empty in the stock: the server asks for the proof, nothing is lost.
+  ['Nachweis (Step-up)', [klick('.more-item[data-arg="trash"]'), klick('#trash-empty')]],
+  [
+    'Bild vergrössert',
+    [switchTab('parts'), klick('.part-card[data-click="openSetItemDetail"]'), klick('#setitem-img')],
+  ],
+  [
+    'Import-Rückfrage',
+    [switchTab('parts'), file('#part-csv-file', 'teile.csv', 'text/csv', 'part_number,quantity\n3001,2\n')],
   ],
   // A toast with a button and the build list with chips, among them one the catalog does not know.
   ['Toast mit Aktion', [switchTab('gallery'), `location.hash = '#/sammlung/set/99999-9'; true`]],

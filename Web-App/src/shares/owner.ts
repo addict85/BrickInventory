@@ -193,8 +193,8 @@ export async function revokeShare(k: SharesContext, uid: number, id: number) {
   return asOwnerView(k, row ?? notFound('share_not_found'), []);
 }
 
-/** Only the hash is stored, so the same link cannot be sent twice: a new token replaces the old one.
- * Devices that already confirmed keep their guest session. */
+/** Only the hash is stored, so the same link cannot be sent twice: a new token replaces the old one, and the
+ * devices that opened the old one open the new link again. */
 export async function resendShare(k: SharesContext, uid: number, id: number) {
   const r = await ownShare(k, uid, id);
   const status = shareStatus(r, k.clock.now());
@@ -203,7 +203,8 @@ export async function resendShare(k: SharesContext, uid: number, id: number) {
   await underLimit(k, `share-resend|share:${id}`, RESENDS_PER_SHARE);
   await inviteBudget(k, uid);
   const token = newSecret();
-  const row = (await k.repository.setToken(uid, id, secretHash(token))) ?? notFound('share_not_found');
+  const row =
+    (await k.transact(t => t.repository.rotateToken(uid, id, secretHash(token)))) ?? notFound('share_not_found');
   if (!(await sendInvite(k, row, token))) failDomain('upstream', 'share_mail_failed');
   return asOwnerView(k, row, []);
 }

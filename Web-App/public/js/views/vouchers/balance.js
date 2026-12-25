@@ -1,7 +1,7 @@
 import { registerActions } from '../../core/registry.js';
-import { tRaw } from '../../../i18n.js';
+import { tText } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { G } from '../../generic/dom.js';
+import { byId } from '../../generic/dom.js';
 import { fmtN } from '../../generic/format.js';
 import { toast, showError } from '../../generic/messages.js';
 import { vouchers } from '../../components/voucher-list.js';
@@ -21,9 +21,9 @@ const _wait = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms));
  */
 /** @param {number} seconds @param {string} number */
 async function waitVisibly(seconds, number) {
-  const status = G('vouchers-balance-status');
+  const status = byId('vouchers-balance-status');
   for (let rest = seconds; rest > 0; rest--) {
-    if (status) status.textContent = tRaw('vouchers.balance_wait', { seconds: rest, number: number });
+    if (status) status.textContent = tText('vouchers.balance_wait', { seconds: rest, number: number });
     await _wait(1000);
   }
 }
@@ -41,9 +41,9 @@ async function oneQuery(id) {
     return { kind: 'space', waitSeconds: Number(d.waitSeconds) };
   }
   if (d?.reason === 'botschutz' || d?.reason === 'konto') {
-    return { kind: 'botschutz', error: d.error || tRaw('settings.error') };
+    return { kind: 'botschutz', error: d.error || tText('settings.error') };
   }
-  return { kind: 'error', error: d?.error || tRaw('settings.error') };
+  return { kind: 'error', error: d?.error || tText('settings.error') };
 }
 
 /** What a successful query tells the user. */
@@ -52,7 +52,7 @@ function reportSuccess(response) {
   const v = response.voucher;
   if (!v) return;
   toast(
-    tRaw('vouchers.balance_done', {
+    tText('vouchers.balance_done', {
       number: v.number,
       amount: response.displayed || fmtN(v.amount, v.currency),
     }),
@@ -61,7 +61,7 @@ function reportSuccess(response) {
   // A silently changed currency would be a changed total with no hint — the list only sums up when
   // every voucher carries the same one.
   if (response.currency_changed) {
-    toast(tRaw('vouchers.balance_currency', { currency: v.currency }), 'info');
+    toast(tText('vouchers.balance_currency', { currency: v.currency }), 'info');
   }
 }
 
@@ -69,33 +69,38 @@ function reportSuccess(response) {
  * because the removal is the same soft delete as the delete button. @param {(number | string)[]} ids */
 function reportRemoved(ids) {
   if (!ids.length) return;
-  toast(tRaw('vouchers.removed_empty', { n: ids.length }), 'success', {
-    text: tRaw('trash.undo'),
+  toast(tText('vouchers.removed_empty', { n: ids.length }), 'success', {
+    text: tText('trash.undo'),
+    undo: true,
     stays: true,
     fn: async () => {
       let ok = true;
       for (const id of ids) ok = !!(await api('POST', `/v2/vouchers/${id}/restore`))?.success && ok;
-      toast(tRaw(ok ? 'trash.restored' : 'vouchers.save_error'), ok ? 'success' : 'error');
+      toast(tText(ok ? 'trash.restored' : 'vouchers.save_error'), ok ? 'success' : 'error');
       emit('vouchersChanged');
     },
   });
 }
 
+/**
+ * @param {string} id @param {Parameters<typeof reportSuccess>[0]} response @param {HTMLElement | null} status
+ */
+function balanceArrived(id, response, status) {
+  if (status) status.textContent = '';
+  reportSuccess(response);
+  if (response.removed) reportRemoved([id]);
+  emit('vouchersChanged');
+}
+
 /** One card, on demand, in its row. */
 /** @param {string} id */
 async function queryBalance(id) {
-  const status = G('vouchers-balance-status');
+  const status = byId('vouchers-balance-status');
   const g = vouchers().find(x => String(x.id) === String(id));
-  if (status) status.textContent = tRaw('vouchers.balance_running');
+  if (status) status.textContent = tText('vouchers.balance_running');
   for (let attempt = 1; ; attempt++) {
     const r = await oneQuery(id);
-    if (r.kind === 'ok') {
-      if (status) status.textContent = '';
-      reportSuccess(r.response);
-      if (r.response.removed) reportRemoved([id]);
-      emit('vouchersChanged');
-      return;
-    }
+    if (r.kind === 'ok') return balanceArrived(id, r.response, status);
     if (r.kind === 'space' && attempt < RETRY_LIMIT) {
       await waitVisibly(r.waitSeconds, g ? g.number : '');
       continue;
@@ -126,16 +131,16 @@ async function queryOneBalance(g, progress) {
     toast(r.error, 'error');
     return r.kind === 'botschutz' ? 'stop' : 'failed';
   }
-  toast(tRaw('vouchers.balance_used'), 'error');
+  toast(tText('vouchers.balance_used'), 'error');
   return 'failed';
 }
 
 /** Every card with a PIN, one after another. */
 async function queryAllBalances() {
-  const status = G('vouchers-balance-status');
+  const status = byId('vouchers-balance-status');
   const pending = vouchers().filter(g => g.pin);
   if (!pending.length) {
-    toast(tRaw('vouchers.balance_none'), 'info');
+    toast(tText('vouchers.balance_none'), 'info');
     return;
   }
   let done = 0,
@@ -145,7 +150,7 @@ async function queryAllBalances() {
   for (const g of pending) {
     const progress = () => {
       if (status)
-        status.textContent = tRaw('vouchers.balance_progress', {
+        status.textContent = tText('vouchers.balance_progress', {
           n: done + failed + 1,
           total: pending.length,
           number: g.number,
@@ -163,7 +168,7 @@ async function queryAllBalances() {
     }
   }
   if (status) status.textContent = '';
-  toast(tRaw('vouchers.balance_all_done', { done: done, error: failed }), failed ? 'info' : 'success');
+  toast(tText('vouchers.balance_all_done', { done: done, error: failed }), failed ? 'info' : 'success');
   reportRemoved(removed);
   emit('vouchersChanged');
 }

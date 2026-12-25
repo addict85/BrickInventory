@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { input } from './input';
-import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT, CALLERS } from './base';
+import { type Route, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT, CALLERS } from './base';
 import { GenericResponse, withRequestKey } from './shared';
 import {
   PasskeyCreated,
@@ -12,85 +12,42 @@ import {
   SecondFactorState,
 } from './accountFactors';
 import { QrCompareCode, QrPairingState, QrToken } from './accountQr';
+import {
+  AccountActive,
+  AccountList,
+  SessionsResponse,
+  TokenCreated,
+  TokenRevocation,
+  TokenRotation,
+  TokensResponse,
+  Withdrawn,
+} from './accountSessions';
+import { LoginResponse, MeResponse, PasskeyLogin, QrMessage, QrPickup } from './accountLogin';
+export { LoginResponse, LoginUser, MeResponse, PasskeyLogin, QrMessage, QrPickup, User } from './accountLogin';
+export {
+  AccountActive,
+  AccountInList,
+  AccountList,
+  AppToken,
+  BrowserSession,
+  SessionsResponse,
+  TokenCreated,
+  TokenDetails,
+  TokenInfo,
+  TokenRevocation,
+  TokenRotation,
+  TokensResponse,
+  Withdrawn,
+} from './accountSessions';
 
 // The factor schemas live apart, as the guest's value tables do in sharesFinances.ts.
 export * from './accountFactors';
 export * from './accountQr';
 
-export const AppToken = z.looseObject({
-  token_id: z.string(),
-  label: z.string().nullable(),
-  created_at: time.nullable(),
-  last_used: time.nullable(),
-  expires_at: time.nullable(),
-  never_expires: z.boolean(),
-  current: z.boolean(),
-  token_prefix: z.string().nullable(),
-  hard_expires_at: time.nullable(),
-  scope: z.string(),
-  ip_range: z.string().nullable(),
-  rotated_at: time,
-  /** The family signs every request with its device key (X-Request-Proof); false: the token alone opens it.
-   * Optional although this server always sends it: servers of API version 2 before it lack the field, and the
-   * app must still read their device list. */
-  request_bound: z.boolean().optional(),
-});
-
 export const ForgotPasswordResponse = z.looseObject({
   success: z.boolean(),
   message: z.string().nullable(),
   error: z.string().nullable().optional(),
-});
-
-export const User = z.looseObject({
-  id: z.number().int(),
-  username: z.string(),
-  is_admin: z.boolean(),
-});
-
-/** What login and swap say about the new token (tokenDetails). */
-export const TokenDetails = z.looseObject({
-  scope: z.string(),
-  expires_at: time.nullable().optional(),
-  hard_expires_at: time.nullable(),
-  never_expires: z.boolean(),
-  rotated_at: time.nullable().optional(),
-  rotation_due: z.boolean().optional(),
-});
-
-/** /auth/me additionally knows whether the token used should be swapped. */
-export const TokenInfo = TokenDetails.extend({ rotation_due: z.boolean() });
-
-/** The QR login only grants app rights; it names no is_admin. */
-/** secondFactorRequired: admin rights without TOTP; until set up, everything else answers 403. */
-export const LoginUser = User.extend({
-  is_admin: z.boolean().optional(),
-  mustChangePassword: z.boolean().optional(),
-  secondFactorRequired: z.boolean().optional(),
-});
-
-export const LoginResponse = z.looseObject({
-  success: z.boolean(),
-  token: z.string().nullable().optional(),
-  /** The app also reads the refusal (zweiter_faktor) into this shape; the account is missing there. */
-  user: LoginUser.optional(),
-  error: z.string().nullable().optional(),
-  second_factor: z.boolean().optional(),
-  never_expires: z.boolean(),
-  token_info: TokenDetails.nullable().optional(),
-  cookie_missing: z.boolean(),
-  request_key_bound: z.boolean().optional(),
-});
-
-export const MeResponse = z.looseObject({
-  success: z.boolean(),
-  loggedIn: z.boolean(),
-  user: User.extend({ mustChangePassword: z.boolean().optional(), secondFactorRequired: z.boolean() })
-    .nullable()
-    .optional(),
-  token_expires: time.nullable().optional(),
-  token_last_used: time.nullable().optional(),
-  token_info: TokenInfo.nullable().optional(),
 });
 
 export const Profile = z.looseObject({
@@ -126,105 +83,10 @@ export const RegistrationStatusResponse = z.looseObject({
   languages: z.array(z.string()).optional(),
 });
 
-export const TokenRotation = z.looseObject({
-  success: z.boolean(),
-  token: z.string().nullable(),
-  token_info: TokenDetails.nullable(),
-  old_valid_until: time.nullable(),
-  overlap_seconds: z.number().int().nullable(),
-});
-
-export const TokenRevocation = z.looseObject({
-  success: z.boolean(),
-  deleted: z.number().int(),
-});
-
-/** A browser session in the device list; `device` is "Firefox · Windows", empty when unknown. */
-export const BrowserSession = z.looseObject({
-  session_id: z.string(),
-  device: z.string(),
-  signed_in_at: time,
-  last_used: time,
-  expires_at: time,
-  current: z.boolean(),
-});
-
-export const SessionsResponse = z.looseObject({
-  success: z.boolean(),
-  sessions: z.array(BrowserSession),
-});
-
-export const TokensResponse = z.looseObject({
-  success: z.boolean(),
-  tokens: z.array(AppToken),
-  error: z.string().nullable().optional(),
-});
-
-/** The admin's account list (web only). */
-export const AccountInList = z.looseObject({
-  id: whole,
-  username: z.string(),
-  is_admin: z.boolean(),
-  is_active: z.boolean(),
-  created_at: time.nullable(),
-  second_factor: z.boolean(),
-  awaiting_confirmation: z.boolean(),
-  announced: z.array(
-    z.looseObject({
-      type: z.enum(['password', 'second_factor', 'deactivate', 'revoke_role', 'delete']),
-      effective_at: z.string(),
-    }),
-  ),
-});
-export const AccountList = z.looseObject({ success: z.literal(true), users: z.array(AccountInList) });
-/** How many of the caller's own announcements on the account were taken back (0: none of theirs). */
-export const Withdrawn = z.looseObject({ success: z.literal(true), withdrawn: whole });
-export const AccountActive = z.looseObject({
-  success: z.literal(true),
-  is_active: z.boolean(),
-  effective_at: z.string().optional(),
-});
-
-export const TokenCreated = z.looseObject({
-  success: z.literal(true),
-  token: z.string(),
-  label: z.string().nullable(),
-  never_expires: z.boolean(),
-  token_info: TokenDetails.nullable(),
-});
-/** Like the password login: with `mit_token` (app) the token comes along too. */
-export const PasskeyLogin = LoginResponse.extend({
-  success: z.literal(true),
-  user: z.looseObject({
-    id: whole,
-    username: z.string(),
-    is_admin: z.boolean(),
-    mustChangePassword: z.boolean().optional(),
-    secondFactorRequired: z.boolean().optional(),
-  }),
-});
 /** Number of deleted rows, as when revoking a token. */
 export const Deleted = z.looseObject({ success: z.literal(true), deleted: whole });
 /** `deleted` counts the browser sessions, `accesses` the app accesses. */
 export const OthersEnded = Deleted.extend({ accesses: whole });
-
-/** The scan registers the device; the code is shown by the app and typed in the browser. */
-export const QrMessage = z.looseObject({
-  success: z.literal(true),
-  waiting: z.literal(true),
-  pickup: z.string(),
-  code: z.string(),
-  expires_in: whole,
-});
-/** At first only `waiting`, with `preview` only `username`, otherwise a login including the nonce for the attestation.
- * Without cookie_missing: the pickup always yields a token, never a session. */
-export const QrPickup = LoginResponse.omit({ cookie_missing: true, request_key_bound: true }).extend({
-  waiting: z.boolean(),
-  never_expires: z.boolean().optional(),
-  username: z.string().optional(),
-  preview: z.literal(true).optional(),
-  key_nonce: z.string().optional(),
-});
 
 export const ProfileSaved = GenericResponse.extend({
   emailChanged: z.boolean().optional(),

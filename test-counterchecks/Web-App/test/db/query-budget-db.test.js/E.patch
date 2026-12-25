@@ -1,0 +1,35 @@
+Counter-check E of Web-App/test/db/query-budget-db.test.js
+Breaks: partCacheKeys() translates through the shared memory, which holds 5,000 numbers: one query per part beyond
+Red: a stock larger than the number memory: /api/v2/parts/manual
+
+diff --git a/Web-App/src/finances/marketPrice.ts b/Web-App/src/finances/marketPrice.ts
+index 7b12c6a4..1bb9545b 100644
+--- a/Web-App/src/finances/marketPrice.ts
++++ b/Web-App/src/finances/marketPrice.ts
+@@ -2,7 +2,7 @@ import { getSetValue } from './setValue';
+ import { fetchPriceForSet } from './priceRun';
+ import { DEFAULT_PRICE_CONDITION, priceOrNone } from './calculation/prices';
+ import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
+-import { blColorResolver, loadBlNumbersBefore } from './calculation/blLookup';
++import { blColorResolver, loadBlNumbersBefore, resolveBlPartNumber } from './calculation/blLookup';
+ import { reportError, logAndContinue } from '../infra/error';
+ import { marketPriceFrom } from '../catalog';
+ import { NO_COLOR, conditionOf } from '../contract/input';
+@@ -119,7 +119,7 @@ type CachePart = {
+ 
+ /** The keys under which fetchPartPrice would have written. */
+ async function partCacheKeys(k: FinancesContext, parts: CachePart[]) {
+-  const numberOf = await loadBlNumbersBefore(
++  await loadBlNumbersBefore(
+     k,
+     parts.map(t => String(t.bl_part_number || t.part_number || '')),
+   );
+@@ -131,7 +131,7 @@ async function partCacheKeys(k: FinancesContext, parts: CachePart[]) {
+     const key = `${t.part_number}|${t.color_id ?? NO_COLOR}`;
+     if (resolution.has(key)) continue;
+     resolution.set(key, {
+-      number: numberOf(raw),
++      number: await resolveBlPartNumber(k, raw),
+       color: Number(colorOf(Number(t.color_id ?? NO_COLOR))) || 0,
+     });
+   }

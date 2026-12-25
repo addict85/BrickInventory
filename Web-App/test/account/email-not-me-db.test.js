@@ -46,6 +46,7 @@ replaceServices('mail', {
 });
 
 const _req = buildAndRequire();
+const { openedUser } = require('../helpers/personal');
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const db = testData();
@@ -97,7 +98,10 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
     tokenCache.emptyTokenCache();
     return (await auth.checkToken(token, {})).user !== null;
   };
-  const row = () => db.get('SELECT email, new_email FROM users WHERE id = $1', [uid]);
+  const row = async () => {
+    const u = await openedUser(_req, db, uid);
+    return { email: u?.email, new_email: u?.new_email };
+  };
 
   await t.test('the mail to the old address carries the link', async () => {
     await requestChange(`${NAME}@eins.example`);

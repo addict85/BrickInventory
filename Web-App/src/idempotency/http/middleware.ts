@@ -18,6 +18,20 @@ export function responseIsSecret(method: string, path: string): boolean {
   return notRetryable(routeForRequest(method, path));
 }
 
+type Outcome = Awaited<ReturnType<IdempotencyServices['begin']>>;
+
+/** A key seen before: refused, still running, or its stored response again. */
+function answerKnown(req: Request, res: Response, outcome: Exclude<Outcome, { kind: 'new' }>) {
+  if (outcome.kind === 'different') return sendError(req, res, 'unprocessable', 'idempotency_key_mismatch');
+  if (outcome.kind === 'running') {
+    res.set('Retry-After', '1');
+    return sendError(req, res, 'conflict', 'idempotency_running');
+  }
+  if (outcome.kind === 'not_replayable') return sendError(req, res, 'conflict', 'idempotency_not_repeatable');
+  res.set('Idempotent-Replay', 'true');
+  return res.status(outcome.status).type('application/json').send(outcome.response);
+}
+
 /** Only routes with a contract entry: without it, it's unknown whether the
  * response is secret, so nothing is stored and nothing is replayed. */
 export function idempotency(d: IdempotencyServices) {
@@ -35,16 +49,7 @@ export function idempotency(d: IdempotencyServices) {
       key,
       service.fingerprint(req.method, req.originalUrl, req.body, req.apiUser?.is_admin === true),
     );
-    if (outcome.kind === 'different') return sendError(req, res, 'unprocessable', 'idempotency_key_mismatch');
-    if (outcome.kind === 'running') {
-      res.set('Retry-After', '1');
-      return sendError(req, res, 'conflict', 'idempotency_running');
-    }
-    if (outcome.kind === 'not_replayable') return sendError(req, res, 'conflict', 'idempotency_not_repeatable');
-    if (outcome.kind === 'replay') {
-      res.set('Idempotent-Replay', 'true');
-      return res.status(outcome.status).type('application/json').send(outcome.response);
-    }
+    if (outcome.kind !== 'new') return answerKnown(req, res, outcome);
 
     const secret = notRetryable(route);
     let recorded = false;

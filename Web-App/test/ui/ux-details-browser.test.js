@@ -1,5 +1,5 @@
 /**
- * Small things from the UX review, in the real app: the setup wizard asks for the currency first
+ * Small details, in the real app: the setup wizard asks for the currency first
  * and saves it for the account and as the default; the sort options come in pairs; the empty
  * collection points at the button on the page; German paths with the old ones as aliases; every
  * password field of the forced change and of the step-up can be revealed; a set's detail shows
@@ -12,7 +12,8 @@
  *   C  name_desc hidden again in index.html → red: “sort options in pairs”
  *   D  the alias table removed from router.js → red: “old paths still open their view”
  *      (12.12.2026: also without its entry `einstellungen`, red at “#/einstellungen → settings”)
- *   E  the toggle next to required-new removed → red: “password fields can be revealed”
+ *   E  (measured) the toggle next to required-new removed → red: “the start password can be revealed after
+ *      signing out”
  *   F  (18.12.) btn-md back in the footer outside “Weitere Aktionen” → red: “deleting waits in More actions …”
  *   G  acquisitionPrice() returns '' for a missing price again → red: “unknown purchase price”
  *
@@ -104,12 +105,18 @@ test('UX details', { timeout: 240_000 }, async t => {
     }
   });
 
+  /** The fields without a toggle. @param {string[]} ids */
+  const withoutToggle = ids =>
+    b.evaluate(
+      `${JSON.stringify(ids)}.filter(id => !document.querySelector('[data-click="toggleSecret"][data-arg="' + id + '"]'))`,
+    );
   await t.test('password fields can be revealed', async () => {
-    const missing = await b.evaluate(`['required-new', 'required-repeat', 'su-pw', 'wiz-pw-new', 'wiz-pw-repeat']
-      .filter(id => !document.querySelector('[data-click="toggleSecret"][data-arg="' + id + '"]'))`);
-    assert.deepEqual(missing, [], 'password fields can be revealed');
-    await b.evaluate(`document.querySelector('[data-click="toggleSecret"][data-arg="required-new"]').click(); true`);
-    assert.equal(await b.evaluate(`document.getElementById('required-new').type`), 'text');
+    // The start password's fields belong to the sign-in mask, which leaves the page after a login: last test.
+    assert.deepEqual(
+      await withoutToggle(['su-pw', 'wiz-pw-new', 'wiz-pw-repeat']),
+      [],
+      'password fields can be revealed',
+    );
   });
 
   await t.test('Merkliste carries a bookmark', async () => {
@@ -134,5 +141,18 @@ test('UX details', { timeout: 240_000 }, async t => {
     assert.equal(r.inMenu, true, 'deleting stands openly in the footer');
     assert.equal(r.visible, false);
     assert.match(r.price, /Kaufpreis unbekannt/, 'unknown purchase price');
+  });
+
+  await t.test('the start password can be revealed after signing out', async () => {
+    await b.evaluate(`document.getElementById('btn-logout').click(); true`);
+    await until(
+      // The fields are in the page's markup: only the login script's handler says the clicks are heard.
+      `!!document.getElementById('required-new') && typeof document.getElementById('btn-login')?.onclick === 'function'`,
+      'sign-in mask',
+      200,
+    );
+    assert.deepEqual(await withoutToggle(['required-new', 'required-repeat']), [], 'password fields can be revealed');
+    await b.evaluate(`document.querySelector('[data-click="toggleSecret"][data-arg="required-new"]').click(); true`);
+    assert.equal(await b.evaluate(`document.getElementById('required-new').type`), 'text');
   });
 });

@@ -1,5 +1,7 @@
 # Sicherheit der Web-App
 
+*Deutsch · [English](SECURITY-DESIGN.md)*
+
 Kurzes Bedrohungsmodell für `Web-App/`. Pfade sind relativ zu `Web-App/`,
 Tests liegen unter `Web-App/test/`. Die Begründungen stehen im Code und in
 den Commits, nicht hier.
@@ -340,12 +342,14 @@ betreibt, setzt beides ebenso.
     an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
     (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
     `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
-  - Massenlöschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
-    endgültig leeren, im Elternkonto samt Unterkonten) lässt sich nur aus einer Sicherung
-    zurückholen: Im Browser verlangt es den Beweis, die Frage ist dort der einzige Dialog.
-    App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
-    2027-03-01, `off` für nie; der Start warnt bei `off`), weil Apps bis android-v2026.12.10.3 diese
-    Anfragen ohne Beweis senden — `mass-deletion-step-up-db`, `start-warnings`.
+  - Endgültiges Löschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
+    leeren, `DELETE /trash/:id`: ein Eintrag, im Elternkonto samt Unterkonten) lässt sich nur aus
+    einer Sicherung zurückholen: Sitzung und App-Zugang verlangen den Beweis, die Frage ist der
+    einzige Dialog. Eine Übergangsfrist gibt es nicht mehr; `APP_DELETION_STEP_UP_FROM=off` verweigert
+    den Start. Einzige Ausnahme: Veröffentlichte Apps unter `X-App-Api` 4 (`TRASH_DELETE_STEP_UP_FROM`)
+    senden beim einzelnen Eintrag keinen Beweis und löschen ihn bis 2027-02-01 mit der Anmeldung allein
+    (`sunset` des Eintrags `trash-delete-without-step-up` in `compat.json`; die Ausnahme endet von
+    selbst, ohne Schalter) — `mass-deletion-step-up-db`, `protection-off`.
   - Verwalterschritte (`POST /auth/users`, `PUT /auth/users/:id/{admin,active,approve,password}`,
     `DELETE /auth/users/:id`, `DELETE /auth/users/:id/second-factor` und globale Werte in
     `POST /settings`) verlangen einen frischen Beweis (Feld `admin_password`, sonst wie oben), damit
@@ -357,8 +361,8 @@ betreibt, setzt beides ebenso.
     bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
     abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
     Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
-  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“, einzelne
-    Einträge im Papierkorb) fragen weiter nichts nach; ältere Apps dürfen die
+  - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“) fragen
+    weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
@@ -560,8 +564,8 @@ betreibt, setzt beides ebenso.
     angelegter Token (`token-create`) bindet nie und endet deshalb schon nach `WEB_TOKEN_MAX_DAYS`
     (Vorgabe 30 Tage). Danach bekommt
     ein ungebundener Zugang `401 request_proof_required` mit dem Hinweis, die App zu aktualisieren
-    und neu zu koppeln. `off` schaltet ab, dann meldet jeder Start eine Warnung (`startWarnings()`,
-    `start-warnings`). Wie viele lebende Zugänge noch ungebunden sind und ab
+    und neu zu koppeln. `off` schaltet ab; der Betrieb startet dann nur mit
+    `REQUEST_PROOF_REQUIRED_FROM` in `PROTECTION_OFF_CONFIRMED` (`startBans()`, `protection-off`). Wie viele lebende Zugänge noch ungebunden sind und ab
     wann sie enden, zeigt die Verwaltung unter „Hintergrundarbeiten“
     (`GET /api/v2/admin/request-binding`). Mit einem Tag: Eine Familie
     ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
@@ -816,6 +820,10 @@ betreibt, setzt beides ebenso.
   Protokoll meldet `name_taken_budget_exhausted`: `src/account/registration/registrationFlow.ts`
   — `security-across-cut-db`.
 - Prüfung eines Haushaltscodes (`redeem/pruefen`) 30/h je Konto —
+  `household-join-db`.
+- Ein Haushaltscode verbindet genau ein Konto: Einlösen, Währungsprüfung und Verknüpfung laufen in einer
+  Transaktion unter der Haushaltssperre; von zwei gleichzeitigen Beitritten gewinnt einer, eine Ablehnung
+  lässt den Code gültig, und ein verbrauchter Code antwortet wie ein unbekannter — `household-db`,
   `household-join-db`.
 - Jede angemeldete Anfrage zählt in ein Budget je Konto: 1200<!-- = BUDGET --> Einheiten je
   5 Minuten, ein Leseaufruf 1, ein Abruf bei einem Dienst ohne Tageskontingent 5, ein
@@ -1151,16 +1159,19 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 
 ## Android: Resilienz (MASVS)
 
-**Verteilung:** Die App kommt **nur über Google Play** (Play App Signing, seit 17.12.2026 ohne
-APK an GitHub). Google signiert die ausgelieferte App mit dem von Google erzeugten
+**Verteilung:** Die App kommt über Google Play (Play App Signing) und als freie Fassung ohne
+Google-Dienste an der GitHub-Release, mit eigenem Schlüssel (`FOSS_*`, `docs/RELEASING.md`), gebaut
+ohne Secrets und Cache, signiert nur vom Skript auf `main`, bescheinigt; ihr Zertifikat steht in
+`ANDROID_FOSS_CERT_SHA256` und gehört bei Betreibern mit Nutzern dieser Fassung in
+`PASSKEY_ANDROID_CERTIFICATES`. Google signiert die ausgelieferte App mit dem von Google erzeugten
 App-Signaturschlüssel (`A9:AE:57:70:…:DD:0F`); weder Inhaber noch GitHub halten ihn. Der Server
 nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat in
 `PASSKEY_ANDROID_CERTIFICATES` steht (Werte in `Android-App/tools/release-certificate.sha256`;
 der frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist). Das Bundle signiert die CI nur mit
 dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
 Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
-GitHub-Release eines Etiketts ist nur ein Eintrag ohne Anhang; bescheinigt (Sigstore) wird das
-eingelieferte Bundle.
+GitHub-Release eines Etiketts trägt nur die freie Fassung; bescheinigt (Sigstore) werden das
+eingelieferte Bundle und dieses APK.
 
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
@@ -1211,11 +1222,16 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   Schrittschutz am Server; das Widget verdeckt Beträge, solange die Sperre
   greifen kann. Ist sie eingeschaltet, zeigt die App-Übersicht kein Vorschaubild
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
-  unabhängig von „Vorschau verbergen“.
+  unabhängig von „Vorschau verbergen“. Ansichten mit Einkaufspreis oder Sammlungswert
+  (Finanzen, Set-Detail, Käufe, Teil-Detail, die Gastansichten mit Werten) sperren
+  Bildschirmfotos und Aufnahmen immer (`PrivacyShield`, `FinanceSecureWindowTest`).
   Die Schlüssel von Token und Ablagen hängen an der Gerätesperre, nicht an der App-Sperre
   (`setUnlockedDeviceRequired` in `core-security/…/TokenVault.kt`): Ohne Displaysperre schützt
   der Keystore sie nicht vor jemandem, der das entsperrte Gerät in der Hand hat, und die
-  App-Sperre allein hält nur den Blick auf die Oberfläche auf.
+  App-Sperre allein hält nur den Blick auf die Oberfläche auf. Für solche Geräte gibt es die
+  **App-PIN** (Einstellungen → Sicherheit): Ein per PBKDF2 aus der PIN abgeleiteter Schlüssel
+  umhüllt den Ablage-Schlüssel zusätzlich (`AppPin.kt`, `PinVault`); ab dem dritten Fehlversuch
+  wartet die App, der zehnte löscht die lokalen Daten und meldet ab (`AppPinTest`).
   Die „strenge Sperre“ bindet zusätzlich den Ablage-Schlüssel an eine frische Authentisierung
   (`Android-App/docs/SECURITY.md`, „Strenge Sperre“); neu installiert mit Displaysperre ist sie an,
   eine bestehende Installation bekommt sie einmal angeboten.
@@ -1380,11 +1396,11 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   gelten dann die Sperre je Adresse und eingegebenem Namen (5 in 15 Minuten) und die Tagesgrenze
   von 50 Fehlversuchen, die jeder bekannte Browser für sich zählt. Ein Fremder hinter derselben
   Adresse (NAT, Proxy) erbt sie nicht. Ablauf:
-  [security-flows.md](security-flows.md#1-anmeldung-im-browser-passwort-totp-passkey).
+  [security-flows.md](security-flows.de.md#1-anmeldung-im-browser-passwort-totp-passkey).
 - **Zweiter Faktor abschaltbar**: Ohne Eintrag gilt `REQUIRE_SECOND_FACTOR=all`
   (`factorDefault()` in `src/infra/config.ts`). Wer `admins` setzt, lässt normale Konten mit dem
-  Passwort allein herein; jeder Start warnt dann (`startWarnings()` in
-  `src/infra/configChecks.ts`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
+  Passwort allein herein; der Betrieb startet dann nur mit `REQUIRE_SECOND_FACTOR` in
+  `PROTECTION_OFF_CONFIRMED` (`startBans()` in `src/infra/configChecks.ts`, `protection-off`). Ein Konto ohne TOTP kann sich mit Passkey ODER Passwort anmelden;
   erst „Nur Passkey“ schaltet das Passwort ab. Passkeys brauchen einen Namen in `APP_BASE_URL`
   (keine IP-Adresse).
 - **„Nur Passkey“ und das Postfach**: Wer das Postfach liest, kann über „Konto sperren“ alle
@@ -1404,19 +1420,16 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   stehen die Härtung der Container (`read_only`, keine Capabilities, kein neues Privileg) und die
   schmalen Datenbankrollen. Ein externer Schlüsseldienst (KMS/HSM) wäre die Abhilfe und ist für
   einen Heimserver bewusst nicht vorgesehen.
-- **Datenschlüssel auf demselben Rechner**: Der Schlüssel liegt in `keys/` oder als
-  Docker-Secret in `secrets/`, in beiden Fällen auf dem Server. Wer den ganzen Rechner
-  hat, hat auch die Geheimnisse. **Empfohlen ist der Docker-Secret-Modus**
-  (`compose.data-key-secret.yaml`): Der Schlüssel liegt dann nur als Secret-Datei unter
-  `/run/secrets` in genau den Diensten, die ihn brauchen, nicht als eingehängter Ordner, und ein
-  fehlendes Secret hält den Start an, statt still einen neuen Schlüssel anzulegen. Eine Sicherung gibt sie nicht preis: `backup.sh` nimmt
-  den Schlüssel nie mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus
-  Ordnersicherungen auszunehmen. Bei einer neuen Installation fragt
-  `scripts/ops/setup-secrets.sh`, ob der Schlüssel als Docker-Secret
-  (`compose.data-key-secret.yaml`, über `COMPOSE_FILE` in `.env`) entstehen soll; fehlt
-  das Secret, startet der Server nicht, statt einen neuen anzulegen
-  (UPGRADE.md#datenschluessel-secret) — `data-key-location`, `compose-secrets`,
-  `secrets-set-up`.
+- **Datenschlüssel auf demselben Rechner**: Der Schlüssel ist das Docker-Secret `data_key`
+  (Vorgabe von `compose.yaml`), Quelle `secrets/data_key` oder bei älteren Installationen
+  `keys/data-key` (`DATA_KEY_SECRET_FILE`), in beiden Fällen auf dem Server. Wer den ganzen Rechner
+  hat, hat auch die Geheimnisse. Der Schlüssel liegt nur als Secret-Datei unter `/run/secrets` in
+  genau den Diensten, die ihn brauchen, in keinem Volume, und ein fehlendes Secret hält den Start
+  an, statt still einen neuen Schlüssel anzulegen. Liegt er doch in `data/`, verweigern
+  `setup-secrets.sh`, der Dienst `keys` und der Server den Start, ausser `PROTECTION_OFF_CONFIRMED`
+  nennt `DATA_KEY_FILE`. Eine Sicherung gibt ihn nicht preis: `backup.sh` nimmt den Schlüssel nie
+  mit, und README/UPGRADE verlangen, `keys/` und `secrets/` aus Ordnersicherungen auszunehmen
+  (UPGRADE.md#datenschluessel-secret) — `compose-secrets`, `secrets-set-up`, `protection-off`.
 - **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
   Sitzung oder einen App-Token hat (mit Anfrageschlüssel nur zusammen mit dem Gerät), liest und ändert die Sammlung, beendet andere Zugänge
   und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —

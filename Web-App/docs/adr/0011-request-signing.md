@@ -1,24 +1,26 @@
-# ADR 0011: Gerätegebundene Tokens mit signierten Anfragen
+# ADR 0011: Device-bound tokens with signed requests
 
-**Stand:** angenommen. **Bereich:** `src/devices` (`requestProof.ts`, `deviceKey.ts`),
+*[Deutsch](0011-request-signing.de.md) · English*
+
+**Status:** accepted. **Scope:** `src/devices` (`requestProof.ts`, `deviceKey.ts`),
 `src/account/deviceAuth`, Android `core-security`.
 
-## Entscheid
+## Decision
 
-Die App meldet sich mit einem Bearer-Token an, das an einen Schlüssel im Keystore (TEE) gebunden ist.
-Jede Anfrage trägt einen Nachweis nach dem Vorbild von DPoP (RFC 9449): Zeit, Nonce, Hash des Rumpfs,
-ab Version 2 auch Content-Type, signiert mit ECDSA. Der Server prüft Schlüssel, Zeitfenster
-(120 s) und Nonce, bevor das Token gilt. Bei der Registrierung belegt eine Schlüsselbestätigung
-(Key Attestation), dass der Schlüssel im Gerät erzeugt wurde.
+The app signs in with a bearer token that is bound to a key in the keystore (TEE).
+Every request carries a proof modelled on DPoP (RFC 9449): time, nonce, hash of the body,
+from version 2 also the content type, signed with ECDSA. The server checks key, time window
+(120 s) and nonce before the token counts. At registration a key attestation
+proves that the key was created in the device.
 
-## Gründe
+## Reasons
 
-- Ein kopiertes Token (Sicherung, Proxy-Log, Gerätedatei) öffnet ohne den Keystore nichts.
-- Der Schlüssel ist nicht an die Displaysperre gebunden: Hintergrundsynchronisation signiert auch bei
-  gesperrtem Gerät.
-- mTLS wäre gleich stark, scheitert aber an Proxys vor dem Server und am Selbsthosting ohne eigene CA.
+- A copied token (backup, proxy log, device file) opens nothing without the keystore.
+- The key is not bound to the screen lock: background synchronisation also signs while the
+  device is locked.
+- mTLS would be just as strong, but fails with proxies in front of the server and with self-hosting without an own CA.
 
-## Folgen
+## Consequences
 
-Version 1 (ohne Content-Type) bleibt bis `request-proof-v1` in `compat.json` (Sunset 2027-12-31);
-sobald `API_MIN_APP` 3 erreicht, lehnt der Server sie selbst ab. Mehr: `docs/SICHERHEIT.md`.
+Version 1 (without content type) stays until `request-proof-v1` in `compat.json` (sunset 2027-12-31);
+as soon as `API_MIN_APP` reaches 3, the server itself rejects it. More: `docs/SECURITY-DESIGN.md`.

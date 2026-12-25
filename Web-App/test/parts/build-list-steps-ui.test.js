@@ -11,15 +11,15 @@
  *      “unknown number” (chip without hint, “from 2 sets”)
  *   B  plRenderTable() back with “Keine Teile gefunden” → red: “empty
  *      result” (no reason named)
- *   C  reset back to class="btn bd" → red: “setup: labels, reset not red”
- *   E  (05.11.2026, UI review 17 M14) color group again without colorName() →
+ *   C  reset back to class="btn btn-danger" → red: “setup: labels, reset not red”
+ *   E  (05.11.2026) color group again without colorName() →
  *      red: “color groups in German, summary names the kinds” (“Red”)
  *   F  (12.11.2026) in plGenerate the typed number not taken over → red: “setup: labels, reset not red”
  *      (error at the field instead of list)
- *   H  (14.11.2026, UX review 24 N11) in plRenderSets `btn-pl-gen` not
+ *   H  (14.11.2026) in plRenderSets `btn-pl-gen` not
  *      hidden → red: “adding computes immediately, without a second step; "recompute" only with a set” (visible without content);
  *      empty state without textKey → red: same place (does not say what to do)
- *   G  (12.11.2026, UX review 19 M6) in plAddSet `await plGenerate()`
+ *   G  (12.11.2026) in plAddSet `await plGenerate()`
  *      removed → red: “adding computes immediately, without a second step; "recompute" only with a set” and every check via
  *      create() (no list without a second step); in plRemoveSet the
  *      recomputation removed → red: “removing recomputes”
@@ -67,7 +67,7 @@ test('setup: labels, reset not red', async () => {
     assert.equal(text(d.querySelector('label[for="pl-setnr"]')), 'Setnummern (mehrere mit Komma trennen)');
     assert.equal(text(d.querySelector('label[for="pl-bl-condition"]')), 'Zustand für BrickLink');
     assert.equal(text(d.getElementById('btn-pl-gen')), 'Neu berechnen');
-    assert.equal(d.getElementById('btn-pl-reset').classList.contains('bd'), false, 'Reset is red');
+    assert.equal(d.getElementById('btn-pl-reset').classList.contains('btn-danger'), false, 'Reset is red');
     assert.equal(d.getElementById('pl-export').hidden, true, 'Export before the first result');
   } finally {
     w.close();
@@ -84,7 +84,7 @@ test('adding computes immediately, without a second step; "recompute" only with 
   const { w, d } = o;
   try {
     await switchTab(w, 'partslist');
-    const main = () => [...d.querySelectorAll('#tab-partslist .btn.bp')].map(text);
+    const main = () => [...d.querySelectorAll('#tab-partslist .btn.btn-primary')].map(text);
     const gen = d.getElementById('btn-pl-gen');
     assert.deepEqual(main(), ['Hinzufügen'], 'without sets');
     assert.equal(gen.hidden, true, '„Neu berechnen“ visible without content');

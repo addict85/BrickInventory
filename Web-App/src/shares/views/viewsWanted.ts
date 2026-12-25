@@ -5,7 +5,8 @@ import type { Query } from '../../contract';
 import { notFound } from '../../infra/errorTexts';
 import type { SharesContext } from '../context';
 import type { Guest } from '../guest';
-import { amount, guestHistory, image, ownerCurrency } from './views';
+import { guestHistory } from './views';
+import { amount, image, ownerCurrency } from './viewsValues';
 
 type WantedRow = Awaited<ReturnType<SharesContext['wanted']['wantedItemsOf']>>[number];
 /** `owned` tells whether the owner holds the set: only where the share shows his sets anyway. */

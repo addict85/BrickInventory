@@ -1,11 +1,12 @@
 import { emit } from '../../core/events.js';
 import { detailRow } from '../../components/components.js';
 import { registerActions } from '../../core/registry.js';
-import { colorName, t, tRaw } from '../../../i18n.js';
+import { t, tText } from '../../../i18n.js';
+import { colorName } from '../../core/foreign-words.js';
 import { escHex, rawHex, html, joinHtml } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { fullUrl, imgUrl, setDialogImage } from '../../generic/images.js';
-import { ico, G, activeTab, setHtml, insertHtml } from '../../generic/dom.js';
+import { ico, byId, activeTab, setHtml, insertHtml } from '../../generic/dom.js';
 import { toast, showError } from '../../generic/messages.js';
 import {
   deleteManualFig,
@@ -25,6 +26,10 @@ import { loadBrickColors } from '../../components/brick-colors.js';
 import { registerTarget } from '../../core/targets.js';
 import { renderManAcqBody } from '../../components/manual-acquisitions.js';
 import { background, reportTo } from '../../generic/error-capture.js';
+import { mountView } from '../../generic/templates.js';
+import manualDetailTemplate from '../../../../views/parts/manual-detail.html';
+
+mountView(manualDetailTemplate);
 /** @typedef {import('../../../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../../../frontend-types/contract').Acquisition} Acquisition */
 
@@ -43,9 +48,9 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
     detailRow(
       t('detail.qty'),
       html`
-    <button class="btn bs btn-sm btn-step" data-click="manQtyChange" data-arg="-1" aria-label="${tRaw('detail.qty_less')}">−</button>
-    <input class="inline-field inline-field-qty" inputmode="numeric" type="number" id="man-det-qty" min="1" aria-label="${tRaw('detail.qty')}" value="${totalQty}" data-change="manQtySave" />
-    <button class="btn bs btn-sm btn-step" data-click="manQtyChange" data-arg="1" aria-label="${tRaw('detail.qty_more')}">+</button>
+    <button class="btn btn-secondary btn-sm btn-step" data-click="manQtyChange" data-arg="-1" aria-label="${tText('detail.qty_less')}">−</button>
+    <input class="inline-field inline-field-qty" inputmode="numeric" type="number" id="man-det-qty" min="1" aria-label="${tText('detail.qty')}" value="${totalQty}" data-change="manQtySave" />
+    <button class="btn btn-secondary btn-sm btn-step" data-click="manQtyChange" data-arg="1" aria-label="${tText('detail.qty_more')}">+</button>
   `,
       { valueClass: 'dv-row' },
     ),
@@ -57,7 +62,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       detailRow(
         'BrickLink-Nr.',
         html`
-      <input class="inline-field inline-field-amount" type="text" value="${item.bl_fig_number || ''}" placeholder="${tRaw('figs.bl_placeholder')}" aria-label="${tRaw('figs.bl_number')}"
+      <input class="inline-field inline-field-amount" type="text" value="${item.bl_fig_number || ''}" placeholder="${tText('figs.bl_placeholder')}" aria-label="${tText('figs.bl_number')}"
         data-blur="saveManualFigBl" data-arg="${id}" data-arg2="${item?.user_id || ''}" />
     `,
       ),
@@ -72,10 +77,10 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       detailRow(
         t('parts.color_label'),
         html`${swatch}
-      <select class="inline-field inline-field-select" id="man-color-choice" aria-label="${tRaw('parts.color_label')}"
+      <select class="inline-field inline-field-select" id="man-color-choice" aria-label="${tText('parts.color_label')}"
         data-change="savePartColor" data-part="${id}" data-color="${colorId}"
         data-owner="${item?.user_id ?? ''}">
-        <option value="${colorId}">${item.color_name ? colorName(item.color_name) : tRaw('parts.no_color_dash')}</option>
+        <option value="${colorId}">${item.color_name ? colorName(item.color_name) : tText('parts.no_color_dash')}</option>
       </select>`,
         { valueClass: 'dv-row dv-end' },
       ),
@@ -103,7 +108,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       t('detail.purchase_price'),
       html`
       ${renderManAcqSummary(acqs, type, id, colorId)}
-      <button class="btn bs btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tRaw('detail.edit_prices')}</button>
+      <button class="btn btn-secondary btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tText('detail.edit_prices')}</button>
     `,
       {
         class: 'dr-top',
@@ -118,8 +123,8 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
   rows.push(html`<div id="man-market-rows"></div>`);
 
   rows.push(html`<div class="space-top-10">
-    <h3 class="area-title space-bottom-4">${tRaw('detail.price_history')}</h3>
-    <div id="man-chart-content"><span class="text-small">${tRaw('common.loading')}</span></div>
+    <h3 class="area-title space-bottom-4">${tText('detail.price_history')}</h3>
+    <div id="man-chart-content"><span class="text-small">${tText('common.loading')}</span></div>
   </div>`);
 
   return rows;
@@ -139,19 +144,48 @@ function loadManPriceHistory(type, id, colorId) {
       // Same function as in set detail — the endpoints deliver the same by_condition structure, so no
       // second rendering logic is needed.
       renderMarketRows(ph, 'man-market-rows');
-      const el = G('man-chart-content');
+      const el = byId('man-chart-content');
       if (!el) return;
       setHtml(
         el,
         ph?.success
           ? priceChartSVG(ph, `man-${String(id).replace(/[^a-zA-Z0-9]/g, '')}-${colorId || 0}`, chartWidth(el))
-          : html`<span class="text-small">${tRaw('detail.no_history')}</span>`,
+          : html`<span class="text-small">${tText('detail.no_history')}</span>`,
       );
     })
     .catch(() => {
-      const el = G('man-chart-content');
-      if (el) setHtml(el, html`<span class="text-small">${tRaw('detail.no_history')}</span>`);
+      const el = byId('man-chart-content');
+      if (el) setHtml(el, html`<span class="text-small">${tText('detail.no_history')}</span>`);
     });
+}
+
+/**
+ * The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
+ * @param {string} type @param {string} id @param {number} colorId
+ */
+async function findManualItem(type, id, colorId) {
+  /** @param {ManualMinifig[] | undefined} figs @param {ManualPart[] | undefined} parts */
+  const find = (figs, parts) =>
+    type === 'fig'
+      ? figs?.find(f => f.fig_number === id)
+      : parts?.find(p => p.part_number === id && (p.color_id || 0) === colorId);
+  const cached = find(manualMinifigs(), manualParts());
+  if (cached) return cached;
+  if (type === 'fig') return find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
+  return find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
+}
+
+/**
+ * Through the proxy, never from the CDN directly; data-orig gives the zoom the same full resolution.
+ * @param {NonNullable<Awaited<ReturnType<typeof findManualItem>>>} item @param {string} id @param {ReturnType<typeof byId>} imgEl
+ */
+function showManualHead(item, id, imgEl) {
+  byId('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
+  byId('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
+  const rawImgSrc = item.image_local || item.image_url || '';
+  const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
+  if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
+  imgEl.hidden = !imgSrc;
 }
 
 /**
@@ -166,34 +200,18 @@ async function openManDetail(type, id, colorId) {
     colorId: parseInt(String(colorId), 10) || 0,
   });
   manualItem.current = target;
-  const modal = G('man-detail-modal');
-  const bodyEl = G('man-detail-body');
-  const imgEl = G('man-detail-img');
+  const modal = byId('man-detail-modal');
+  const bodyEl = byId('man-detail-body');
+  const imgEl = byId('man-detail-img');
 
-  /** @param {ManualMinifig[] | undefined} figs @param {ManualPart[] | undefined} parts */
-  const find = (figs, parts) =>
-    type === 'fig'
-      ? figs?.find(f => f.fig_number === id)
-      : parts?.find(p => p.part_number === id && (p.color_id || 0) === target.colorId);
-
-  let item = find(manualMinifigs(), manualParts());
-  // The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
-  if (!item && type === 'fig') item = find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
-  if (!item && type !== 'fig') item = find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
+  const item = await findManualItem(type, id, target.colorId);
   // The card's owner: without it the server wrote the caller's row in a household.
   target.owner = item?.user_id ?? undefined;
   // Goes along as If-Match: a change made elsewhere meanwhile becomes a question, not an overwrite.
   target.version = item?.version ?? null;
   if (!item) return;
 
-  G('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
-  G('man-detail-sub').textContent = id + (item.color_name ? ' · ' + colorName(String(item.color_name)) : '');
-
-  // Through the proxy, never from the CDN directly; data-orig gives the zoom the same full resolution.
-  const rawImgSrc = item.image_local || item.image_url || '';
-  const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
-  if (imgSrc) setDialogImage(imgEl, imgSrc, imgSrc);
-  imgEl.hidden = !imgSrc;
+  showManualHead(item, id, imgEl);
 
   // Load acquisitions
   const acqUrl =
@@ -212,7 +230,7 @@ async function openManDetail(type, id, colorId) {
   loadManPriceHistory(type, id, colorId);
 
   // Wire delete button — deleteManualFig/deleteManualPart already have their own confirmDelete
-  G('man-detail-del').onclick = async () => {
+  byId('man-detail-del').onclick = async () => {
     const mi = /** @type {NonNullable<typeof manualItem.current>} */ (manualItem.current);
     const ok =
       type === 'fig' ? await deleteManualFig(id, mi.owner, mi) : await deleteManualPart(id, mi.colorId, mi.owner, mi);
@@ -225,10 +243,10 @@ async function openManDetail(type, id, colorId) {
  * @param {number} current
  */
 async function fillColorChoices(current) {
-  const sel = G('man-color-choice');
+  const sel = byId('man-color-choice');
   if (!sel) return;
   const colors = await loadBrickColors();
-  if (!colors?.length || !G('man-color-choice')) return;
+  if (!colors?.length || !byId('man-color-choice')) return;
   // data-name stays the English Rebrickable name for BrickLink matching; only the text is translated.
   setHtml(
     sel,
@@ -248,10 +266,8 @@ async function fillColorChoices(current) {
  * @this {unknown}
  */
 async function savePartColor() {
-  const el =
-    this instanceof HTMLSelectElement
-      ? this
-      : /** @type {HTMLSelectElement | null} */ (document.querySelector('#man-color-choice'));
+  const found = this instanceof HTMLSelectElement ? this : document.querySelector('#man-color-choice');
+  const el = found instanceof HTMLSelectElement ? found : null;
   if (!el) return;
   const number = el.dataset.part ?? '';
   const old = parseInt(el.dataset.color ?? '', 10) || 0;
@@ -269,20 +285,20 @@ async function savePartColor() {
     return;
   }
   // `image` null: no image for the new color, so the placeholder will show; the message says so.
-  if (d.image === null) toast(tRaw('parts.color.saved_no_image'), 'info');
-  else toast(tRaw('settings.saved'), 'success');
+  if (d.image === null) toast(tText('parts.color.saved_no_image'), 'info');
+  else toast(tText('settings.saved'), 'success');
   emit('manualPartsChanged');
   if (activeTab() === 'finance') emit('financesLoad');
   await openManDetail('part', number, newValue);
 }
 
-G('man-detail-modal').addEventListener('click', e => e.target === e.currentTarget && closeManDetail());
+byId('man-detail-modal').addEventListener('click', e => e.target === e.currentTarget && closeManDetail());
 
 /**
  * @param {string} delta
  */
 function manQtyChange(delta) {
-  const inp = G('man-det-qty');
+  const inp = byId('man-det-qty');
   if (!inp) return;
   // parseInt on delta: since the switch to data-arg, the value arrives as a string ("1"/"-1").
   // Without the conversion, 1 + "1" would be the string "11" — a click on + turned a 1 into an 11.
@@ -291,7 +307,7 @@ function manQtyChange(delta) {
 }
 
 async function manQtySave() {
-  const inp = G('man-det-qty');
+  const inp = byId('man-det-qty');
   if (!inp || !manualItem.current) return;
   const entry = manualItem.current;
   const { type, id, colorId, owner } = entry;
@@ -315,9 +331,9 @@ async function manQtySave() {
   api('GET', acqUrl2)
     .then(ad2 => {
       const acqs2 = ad2?.acquisitions || [];
-      const sumEl = G('man-acq-summary');
+      const sumEl = byId('man-acq-summary');
       if (sumEl) setHtml(sumEl, summaryMan(acqs2, type, id, colorId));
-      if (G('acq-modal').classList.contains('open')) renderManAcqBody(type, id, colorId, acqs2, ad2?.totals);
+      if (byId('acq-modal').classList.contains('open')) renderManAcqBody(type, id, colorId, acqs2, ad2?.totals);
     })
     .catch(reportTo('manual-detail'));
 

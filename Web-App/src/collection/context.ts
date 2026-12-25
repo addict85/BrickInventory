@@ -1,7 +1,8 @@
 /** What the services get; separate from area.ts so no import cycle forms. */
-import type { Db } from '../../db/database';
-import { bound, type Context } from '../infra/area';
+import type { Database } from '../../db/database';
+import { bindAll, bound, type Context } from '../infra/area';
 import * as setAcquisitions from './repository/setAcquisitions';
+import * as importJournal from './repository/importJournal';
 import type { HouseholdServices } from '../household';
 import type { JobsServices, JobTrackingServices } from '../jobQueue';
 import type { CatalogServices, BricklinkServices } from '../catalog';
@@ -15,7 +16,7 @@ import type { Clock } from '../infra/clock';
 
 export interface CollectionDependencies {
   clock: Clock;
-  db: Db;
+  db: Database;
   household: HouseholdServices;
   jobQueue: JobsServices;
   jobTracking: JobTrackingServices;
@@ -32,7 +33,8 @@ export interface CollectionDependencies {
   wanted: WantedServices;
 }
 
-export const access = (db: Db) => ({
+export const access = (db: Database) => ({
   setAcquisitions: { inScope: bound(db)(setAcquisitions.setAcquisitionsInScope) },
+  importJournal: bindAll(db, importJournal),
 });
 export type CollectionContext = Context<CollectionDependencies, ReturnType<typeof access>>;

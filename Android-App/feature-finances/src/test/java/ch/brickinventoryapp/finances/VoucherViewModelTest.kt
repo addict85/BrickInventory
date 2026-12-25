@@ -2,8 +2,8 @@ package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.message.MessageQueue
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testVouchersRepository
 import ch.brickinventoryapp.dataremote.testing.RowsServer
 import ch.brickinventoryapp.dataremote.testing.TestApi
@@ -32,10 +32,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The voucher ViewModel, in step against answers in a fixed order.
- *
- * Possible since it was separated out of MainViewModel and gets its
- * texts through an interface instead of through the Context.
+ * The voucher ViewModel, in step against answers in a fixed order; its texts come through an
+ * interface instead of the Context.
  *
  * Counter-checks:
  *  - In VoucherEditing.persist() the 422 takeover removed (message only): "what was read from the PDF ends up in the form" red — number empty.
@@ -52,6 +50,7 @@ import java.io.File
  *   G  handleResponse() without clear() on success → red “a typed voucher is created …” (number kept)
  *   H  the plural branch never taken (`takeIf { it.newValue == -1 }`) → red “a PDF with several cards …”
  *   I  the failure branch shows vouchers_saved → red “a refused save …”
+ *   J  queryOne() aborting the pass on any refusal with a sentence → red “a refused card does not stop the pass …”
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   voucher-account-limit-ignored  the server account limit does not abort the balance pass
@@ -220,12 +219,35 @@ class VoucherViewModelTest {
     @Test
     fun `a refused save says why and keeps the form`() {
         vm.shown(server)
-        server.enqueue(response("""{"success":false,"error":"kaputt"}""", 500))
+        server.enqueue(response("""{"success":false,"error":"kaputt"}""", 400))
         vm.form.setField(number = "6000111122223333", pin = "", amount = "10", currency = "CHF")
         vm.form.persist(null)
         until("refused") { !vm.state.value.save.running && server.requestCount == 3 && channel.text != null }
         assertTrue("not the success text: ${channel.text}", channel.text != "t${R.string.vouchers_saved}")
         assertEquals("6000111122223333", vm.state.value.number)
+    }
+
+    @Test
+    fun `a refused card does not stop the pass, each refusal is said once`() {
+        vm.shown(server, twoCards)
+        until("list") { vm.state.value.vouchers.size == 2 }
+
+        server.enqueue(response("""{"success":false,"error":"PIN falsch"}"""))
+        server.enqueue(response("""{"success":false,"error":"kaputt"}""", 500))
+        server.enqueue(response(twoCards))
+        vm.balances.queryAll()
+        clock.advanceUntilIdle()
+        until("reloaded") { server.requestCount == 5 && vm.state.value.balanceRun == null }
+
+        val shown = buildList {
+            while (channel.text != null) {
+                add(channel.text)
+                channel.acknowledge()
+            }
+        }
+        assertEquals(listOf("PIN falsch", "fehler", "t${R.string.vouchers_balance_all_done}"), shown)
+        val paths = List(3) { server.takeRequest().path.orEmpty() }
+        assertEquals("both cards asked: $paths", 2, paths.count { "/balance" in it })
     }
 
     // Counter-check (measured 02.11.2026): `|| d.reason == "account"` removed in the ViewModel

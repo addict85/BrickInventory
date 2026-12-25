@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui-shell/src/test/java/ch/brickinventoryapp/uishell/auth/AppPinScreensTest.kt
+Breaks: the PIN field without the digit filter
+Red: the lock screen sends only digits and says how many tries are left
+
+diff --git a/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt b/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
+index 81be3f44..c75eba92 100644
+--- a/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
++++ b/Android-App/core-ui-shell/src/main/java/ch/brickinventoryapp/uishell/auth/AppPinScreens.kt
+@@ -75,7 +75,6 @@ private fun PinField(state: TextFieldState, label: String, modifier: Modifier =
+     OutlinedSecureTextField(
+         state = state,
+         label = { Text(label) },
+-        inputTransformation = digitsOnly,
+         shape = Shapes.field,
+         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+         modifier = modifier.fillMaxWidth(),

@@ -1,16 +1,10 @@
-// Design system (package ui: theme, cards, rows, search field, dialogs, camera) and the domain building blocks
-// several areas and the guest view draw (package uiinventory). Both know models, texts and nothing of data or
-// state (moduleEdgesCheck), so no area can reach another one through this module.
+// Design system: theme, cards, rows, search field, dialogs, camera. It knows models, texts and nothing of data or
+// state (moduleEdgesCheck), so no area can reach another one through this module; the domain building blocks
+// several areas draw lie in core-ui-inventory above it.
 plugins {
     alias(libs.plugins.brickinventory.android.library)
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.brickinventory.android.compose)
-    // Photos of the shared building blocks: owner and guest views draw the same ones, one golden covers both.
-    alias(libs.plugins.roborazzi)
-}
-
-roborazzi {
-    outputDir.set(file("src/test/screenshots"))
 }
 
 android {
@@ -33,6 +27,8 @@ dependencies {
     implementation(libs.androidx.material3.adaptive.navigation.suite)
     implementation(libs.androidx.material3.adaptive.layout)
     implementation(libs.bundles.camera)
+    // The scanners' engine without Google Play services (ZxingFrameReaders, distribution foss).
+    implementation(libs.zxing.core)
     implementation(libs.androidx.appcompat)
     implementation(libs.coil.network.core)
     // The step-up dialog asks the system's passkey picker itself (StepUpDialog).
@@ -43,16 +39,13 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
-    testImplementation(libs.roborazzi)
-    testImplementation(libs.roborazzi.compose)
-    // The chart test builds its points from server responses; only the test knows the contract.
-    testImplementation(project(":core-contract"))
-    testImplementation(testFixtures(project(":core-contract")))
     debugImplementation(libs.androidx.ui.test.manifest)
 
     testFixturesImplementation(platform(libs.androidx.compose.bom))
     testFixturesImplementation(libs.bundles.compose)
     testFixturesImplementation(libs.androidx.ui.test.junit4)
+    // Every screen test runs with the Accessibility Test Framework (AccessibleCompose.kt); api, so the tests see it.
+    testFixturesApi(libs.androidx.ui.test.junit4.accessibility)
     testFixturesImplementation(libs.robolectric)
     testFixturesImplementation(libs.androidx.test.ext.junit)
     testFixturesImplementation(libs.roborazzi)

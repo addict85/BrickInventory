@@ -273,7 +273,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
   if (!manualParts.length) return noParts(currency);
 
   const blNumber = (p: repo.ManualPart) => String(p.bl_part_number || p.part_number);
-  await loadBlNumbersBefore(k, manualParts.map(blNumber));
+  const numberOf = await loadBlNumbersBefore(k, manualParts.map(blNumber));
   const acqByPart = await loadManualAcquisitions(k, uids, 'part', currency);
   const colorOf = await blColorResolver(k);
   const partStock = await preloadPartPrices(
@@ -283,14 +283,14 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
       rbColorId: p.color_id ?? NO_COLOR,
     })),
     currency,
-    colorOf,
+    { colorOf, numberOf },
   );
   const isMissing: Item[] = [];
 
   const tasks = manualParts.map(part => async () => {
     const key = `${part.part_number}|${part.color_id ?? NO_COLOR}`;
     const acqs = acqByPart.get(`${part.user_id}|${key}`) || [];
-    const stockKey = await partKey(k, blNumber(part), part.color_id ?? NO_COLOR, colorOf);
+    const stockKey = partKey(numberOf(blNumber(part)), part.color_id ?? NO_COLOR, colorOf);
     const tracker = rowTracker();
     const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond => {
       const p = priceFromStock(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);

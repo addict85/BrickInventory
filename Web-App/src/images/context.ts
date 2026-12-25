@@ -4,7 +4,7 @@ import type { AppConfig } from '../infra/config';
 import { bindAllWithContract, bindAll, bound, type Context } from '../infra/area';
 import type { ImagesReadContract } from './readContract';
 import type { Compartments } from '../infra/cache';
-import type { Db } from '../../db/database';
+import type { Database } from '../../db/database';
 import type { JobsServices, JobStateServices } from '../jobQueue';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { HouseholdServices } from '../household';
@@ -26,7 +26,7 @@ export interface ImageWorker {
 export interface ImagesDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
-  db: Db;
+  db: Database;
   compartments: Compartments;
   imageWorker: ImageWorker;
   externalSources: ExternalSourcesServices;
@@ -36,7 +36,7 @@ export interface ImagesDependencies {
   readContract: ImagesReadContract;
 }
 
-export const access = (db: Db, l: ImagesReadContract) => ({
+export const access = (db: Database, l: ImagesReadContract) => ({
   imageScope: {
     ...bindAllWithContract(db, l, imageScope),
   },

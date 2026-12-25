@@ -17,7 +17,7 @@ const { spawnSync } = require('node:child_process');
 const { unusedKeys } = require('../../scripts/checks/check-locale-texts');
 
 test('a key named only as part of a longer one is dead', () => {
-  assert.deepEqual(unusedKeys(['share.more', 'share.more_items'], "tRaw('share.more_items')", []), [
+  assert.deepEqual(unusedKeys(['share.more', 'share.more_items'], "tText('share.more_items')", []), [
     'share.more is used nowhere',
   ]);
 });
@@ -27,7 +27,7 @@ test('a plural counts through its base', () => {
 });
 
 test('a key under a dynamic prefix counts; a prefix the code no longer builds is reported', () => {
-  const code = 'tRaw(`instr.badge_${kind}`)';
+  const code = 'tText(`instr.badge_${kind}`)';
   assert.deepEqual(unusedKeys(['instr.badge_local'], code, ['instr.badge_']), []);
   assert.deepEqual(unusedKeys(['instr.badge_local'], code, ['instr.badge_', 'gone.']), [
     'dynamic prefix gone. is built nowhere',

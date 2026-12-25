@@ -1,8 +1,9 @@
 /** Axes, labels and reference lines shared by every chart: tick division, amounts, wrapped
  * legends. One place, so the price history and the value curve measure alike. */
 import { accountCurrency } from '../core/state.js';
-import { locale, tRaw } from '../../i18n.js';
+import { locale, tText } from '../../i18n.js';
 import { html } from '../core/escaping.js';
+import { numberFormat } from './format.js';
 
 /**
  * The viewBox takes the container width, so 12 units are 12 px on a phone too. 700 without layout (jsdom).
@@ -131,16 +132,16 @@ export function axesAmount(v, step, cur, short = false) {
   // With a large font thousands are abbreviated: "2 600 €" took half the width on the phone.
   if (short && step >= 100 && Math.abs(v) >= 1000) {
     const char =
-      new Intl.NumberFormat(locale(), { style: 'currency', currency: cur || accountCurrency || 'EUR' })
+      numberFormat(locale(), { style: 'currency', currency: cur || accountCurrency || 'EUR' })
         .formatToParts(0)
         .find(p => p.type === 'currency')?.value || cur;
-    return tRaw('chart.thousand', {
-      number: new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(v / 1000),
+    return tText('chart.thousand', {
+      number: numberFormat(locale(), { maximumFractionDigits: 1 }).format(v / 1000),
       cur: char,
     });
   }
   const places = step > 0 && step < 1 ? 2 : 0;
-  return new Intl.NumberFormat(locale(), {
+  return numberFormat(locale(), {
     style: 'currency',
     currency: cur || accountCurrency || 'EUR',
     minimumFractionDigits: places,

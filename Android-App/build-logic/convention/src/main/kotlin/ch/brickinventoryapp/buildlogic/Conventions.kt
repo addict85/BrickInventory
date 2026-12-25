@@ -40,7 +40,10 @@ class AndroidLibraryConvention : Plugin<Project> {
     }
 }
 
-/** com.android.application with the same levels, targetSdk and detekt; version, signature and APK name (AppRelease.kt). */
+/**
+ * com.android.application with the same levels, targetSdk and detekt; version, signature and APK name (AppRelease.kt),
+ * distribution and license report (Distribution.kt, Licenses.kt).
+ */
 class AndroidApplicationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginFromCatalog("android.application")
@@ -51,6 +54,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         android.defaultConfig.minSdk = Sdk.minSdk
         android.defaultConfig.targetSdk = Sdk.targetSdk
         target.appRelease(android)
+        target.appDistribution(android)
         target.java17(android.compileOptions)
         target.guavaAtLeast()
         target.androidxAtLeast()
@@ -80,6 +84,9 @@ class AndroidUnittestConvention : Plugin<Project> {
                 // Google copy of Central as the build, since Central answers CI runners with 429.
                 test.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
                 test.systemProperty("robolectric.dependency.repo.id", "CentralMirror")
+                // The accessibility checks of every screen test draw the window to measure contrast; the legacy
+                // shadows hand out no bitmap to draw into.
+                test.systemProperty("robolectric.graphicsMode", "NATIVE")
             }
             target.group("testImplementation", "unit.tests")
         }
@@ -144,7 +151,8 @@ class AndroidComposeConvention : Plugin<Project> {
     /**
      * One stability file for every module: the models of core-model are compiled without the Compose compiler,
      * so it would count them unstable and recompose every row whose list did not change. With
-     * `-PcomposeCompilerReports=true` each module writes its reports and metrics to build/compose-compiler.
+     * `-PcomposeCompilerReports=true` each module writes its reports and metrics to build/compose-compiler, and the
+     * feature modules check them (composeStabilityCheck).
      */
     private fun composeCompiler(target: Project) {
         val compose = target.extensions.getByType(ComposeCompilerGradlePluginExtension::class.java)
@@ -153,6 +161,11 @@ class AndroidComposeConvention : Plugin<Project> {
             val out = target.layout.buildDirectory.dir("compose-compiler")
             compose.reportsDestination.set(out)
             compose.metricsDestination.set(out)
+            // The plugin does not declare the report folder as an output, so a compilation that is up to date
+            // from a run without reports would leave it missing; as a declared output it forces a rerun instead.
+            target.tasks.withType(KotlinJvmCompile::class.java).matching { it.name == "compileReleaseKotlin" }
+                .configureEach { it.outputs.dir(out) }
+            target.composeStabilityCheck(out)
         }
     }
 }

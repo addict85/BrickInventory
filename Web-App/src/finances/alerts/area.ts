@@ -1,6 +1,6 @@
 /** The price alerts facade: an account's alerts per set, their CSV form and renumbering. The service
  * file stays at the root, because the price run checks the alerts after every price it fetches. */
-import type { Db } from '../../../db/database';
+import type { Database } from '../../../db/database';
 import { bindAll, buildArea, type Inspect } from '../../infra/area';
 import * as priceAlert from '../priceAlert';
 import * as renumber from '../repository/renumber';
@@ -9,7 +9,7 @@ import { access, type FinancesContext, type FinancesDependencies } from '../cont
 export function createPriceAlerts(a: FinancesDependencies, inspect?: Inspect<FinancesContext>) {
   return buildArea(
     a,
-    (db: Db) => access(db, a.readModel),
+    (db: Database) => access(db, a.readModel),
     (k: FinancesContext) => ({
       ...bindAll(k, priceAlert, [
         'alarmTransfer',
@@ -19,6 +19,7 @@ export function createPriceAlerts(a: FinancesDependencies, inspect?: Inspect<Fin
         'triggeredSince',
         'priceAlertsCsvChunks',
         'deleteAlert',
+        'restoreAlert',
         'setAlert',
       ]),
       ...bindAll(k.db, renumber, ['renumberAlerts']),

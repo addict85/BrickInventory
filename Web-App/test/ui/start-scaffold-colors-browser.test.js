@@ -2,11 +2,11 @@
  * The start skeleton paints in the colors the page has afterwards: it follows the attribute data-dark
  * (set by theme-boot.js according to the device setting „bim_dark“), not the system alone.
  * The same applies to <meta name="theme-color"> (browser bar). Measured in Chrome with the theme
- * „Stein (Blau)“; all scripts and styles except the boot script are held back so that only the skeleton paints.
+ * „Stein (Blau)“; all scripts except the boot script are held back so that only the skeleton paints.
  *
  * Counter-checks (measured on 08.11.2026):
  *   A  in the start style again `@media (prefers-color-scheme:dark)` instead of [data-dark]
- *      → red: „System hell, immer dunkel: Gerüst dunkel“ and „System dunkel, nie dunkel: Gerüst hell“
+ *      → red: „System hell, immer dunkel: Gerüst dunkel“ and (measured again) „System dunkel, Vorgabe: …“
  *   B  the rule `[data-theme=brick][data-dark] .sg-header` removed
  *      → red: „Stein dunkel: Kopf im dunklen Blau“
  *   C  the rule `[data-theme=brick] .sg-header` removed → red: „Stein hell: Kopf im Stein-Blau“
@@ -45,7 +45,8 @@ test('startup skeleton follows the device setting and the design', async t => {
     const go = () => b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
     // The document comes late, so the old page stays a while after Page.navigate: the measurement must wait for the new one.
     if (d.params.resourceType === 'Document') setTimeout(go, 300);
-    else if (u.includes('theme-boot.js')) go();
+    // The boot script runs only once the stylesheets before it have loaded; they paint no skeleton.
+    else if (u.includes('theme-boot.js') || d.params.resourceType === 'Stylesheet') go();
   });
   const messen = `(() => { const sg = document.getElementById('start-skeleton'); if (!sg) return null;
     const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -75,8 +76,9 @@ test('startup skeleton follows the device setting and the design', async t => {
       await b.evaluate('window.oldPage = true');
       await b.tab('Page.navigate', { url: `http://127.0.0.1:${app.port}/` });
       await app.until(
-        `!window.oldPage && !!document.getElementById('start-skeleton') && document.documentElement.dataset.theme === 'brick'`,
-        'Gerüst steht',
+        `!window.oldPage && !!document.getElementById('start-skeleton') && document.documentElement.dataset.theme === 'brick'
+          && typeof window.__bimApplyTheme === 'function'`,
+        'Gerüst steht, Startskript gelaufen',
       );
       const m = await b.evaluate(messen);
       assert.equal(m.dark, fall.dark, 'data-dark am <html>');

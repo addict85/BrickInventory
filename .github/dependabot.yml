@@ -76,7 +76,7 @@ updates:
     cooldown:
       default-days: 3
     ignore:
-      # Bewusst direkt gezogen wegen der 16-KB-Ausrichtung (INVARIANTEN.md); von Hand.
+      # Bewusst direkt gezogen wegen der 16-KB-Ausrichtung (INVARIANTS.md); von Hand.
       - dependency-name: androidx.graphics:graphics-path
       # Fest eingebaute Texterkennung: ein anderes Artefakt wäre eine Produktentscheidung.
       - dependency-name: com.google.mlkit:text-recognition

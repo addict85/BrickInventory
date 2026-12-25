@@ -14,8 +14,11 @@ dependencies {
     implementation(project(":core-data-api"))
     // Design system and the owner's building blocks (instruction row, section card): a guest sees them alike.
     implementation(project(":core-ui"))
+    implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-resources"))
 
     testImplementation(testFixtures(project(":core-state")))
+    // The compose rules with the accessibility checks (AccessibleCompose.kt).
+    testImplementation(testFixtures(project(":core-ui")))
 }

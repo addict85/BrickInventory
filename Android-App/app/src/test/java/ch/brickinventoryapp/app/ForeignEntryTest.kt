@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.IntentCompat
@@ -19,11 +18,12 @@ import androidx.navigation.createGraph
 import ch.brickinventoryapp.app.link.LinkEntryPoint
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
+import ch.brickinventoryapp.datasync.services.service.PartListsProvider
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.service.PartListsProvider
 import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.ui.components.OverlayGuard
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

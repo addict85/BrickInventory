@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.login
 
 import androidx.lifecycle.SavedStateHandle
-import ch.brickinventoryapp.dataaccount.testing.testAccountRepository
-import ch.brickinventoryapp.dataaccount.testing.testHouseholdRepository
-import ch.brickinventoryapp.dataaccount.testing.testManagementRepository
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.dataapi.session.RequestBinding
-import ch.brickinventoryapp.dataparts.testing.testPartsRepository
+import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
+import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
+import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
+import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.testLoginTrust
 import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
@@ -89,11 +89,11 @@ import java.util.concurrent.ConcurrentHashMap
  *      QR code leaves no pin behind” (timeout, nothing forgotten)
  *   J  LoginRequest back to a fixed neverExpires = true → red
  *      “a token without expiry only via https” (http part)
- *   K  PasskeyAnmeldung with withToken = false → red “signing in with a
+ *   K  the passkey sign-in (PasswordSignIn) without keeping the token → red “signing in with a
  *      passkey stores the token …”
  *   L  cancelled treated as NoPasskey with a sentence → red “a
  *      cancelled passkey dialog …”
- *   M  SecondFactorRoutes not read in AccountRepository → red
+ *   M  SecondFactorRefusal not read in AccountRepositoryImpl → red
  *      “the second factor accepts the passkey …” (button missing)
  *   N  passkeyInsteadOfCode() does not pass the passkey to login() →
  *      red “the second factor accepts the passkey …” (no passkey in the body)

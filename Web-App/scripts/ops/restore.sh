@@ -123,12 +123,14 @@ fi
 
 # The data key is not in the archive (see backup.sh). Without it the encrypted values
 # of the dump can no longer be read, and the key service stops the restart.
-KEY=$(data_key_file "$(data_key_dir)")
+# The Docker secret data_key (compose.yaml); an own compose file may still name the key folder.
+KEY=$(data_key_source)
+[ -f "$KEY" ] || KEY=$(data_key_file "$(data_key_dir)")
 if [ ! -f "$KEY" ] && [ ! -f "$DATA/.datenschluessel" ]; then
   echo "[restore] ATTENTION: $KEY is missing. Before the restart put the" >&2
   echo "[restore]   separately saved file there (or set DATA_KEY); otherwise API keys," >&2
   echo "[restore]   SMTP password, voucher PINs and the second factor can no longer be read." >&2
-  echo "[restore]   The service keys then stops; a new key only with DATA_KEY_CREATE=1 in .env." >&2
+  echo "[restore]   Without the file compose does not start app and jobs; never create a new one." >&2
   printf '[restore] Restart anyway? [yes/N] '
   confirmed || { echo "[restore] Finished without restart."; exit 1; }
 fi

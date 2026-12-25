@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-ui/src/test/java/ch/brickinventoryapp/ui/components/ChoicesAtLargeFontTest.kt
+Breaks: ViewToggle loses the low-window branch
+Red: a view switch in a low window at large font is one row
+
+diff --git a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+index d455d5c6..d88e0603 100644
+--- a/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
++++ b/Android-App/core-ui/src/main/java/ch/brickinventoryapp/ui/components/ChoiceChips.kt
+@@ -154,7 +154,7 @@ public fun <T> ViewToggle(
+     modifier: Modifier = Modifier,
+ ) {
+     if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE_MIN) {
+-        if (lowAndLarge()) ChipRow(options, chosen, onChoice, modifier) else SegmentColumn(options, chosen, onChoice, modifier)
++        if (lowAndLarge() && options.isEmpty()) ChipRow(options, chosen, onChoice, modifier) else SegmentColumn(options, chosen, onChoice, modifier)
+         return
+     }
+     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {

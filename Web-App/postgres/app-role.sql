@@ -68,8 +68,11 @@ INSERT INTO pg_temp.read_columns (table_name, column_names) VALUES
   ('part_price_cache', ARRAY['id', 'part_number', 'color_id', 'condition', 'currency_code', 'avg_price', 'qty_avg_price', 'fetched_at']),
   ('part_price_history', ARRAY['id', 'part_number', 'color_id', 'condition', 'currency_code', 'avg_price', 'qty_avg_price', 'recorded_at']),
   ('parts', ARRAY['id', 'user_id', 'set_number', 'part_number', 'color_id', 'source', 'storage_id', 'added_at']),
+  ('list_changes', ARRAY['user_id', 'area', 'key', 'changed_xid']),
+  ('list_changes_global', ARRAY['area', 'key', 'changed_xid']),
   ('parts_catalog_pending', ARRAY['id', 'number']),
-  ('parts_summary', ARRAY['user_id', 'part_key', 'color_id', 'part_number', 'bl_part_number', 'part_name', 'color_name', 'color_hex', 'category_name', 'image_url', 'image_local', 'is_spare', 'total_quantity', 'in_sets', 'storage']),
+  ('parts_summary', ARRAY['user_id', 'part_key', 'color_id', 'part_number', 'bl_part_number', 'part_name', 'color_name', 'color_hex', 'category_name', 'image_url', 'image_local', 'is_spare', 'total_quantity', 'in_sets', 'storage', 'changed_xid']),
+  ('parts_summary_removed', ARRAY['user_id', 'part_key', 'color_id', 'changed_xid']),
   ('parts_summary_state', ARRAY['user_id', 'built_version', 'built_at']),
   ('parts_version_user', ARRAY['user_id', 'v']),
   ('passkeys', ARRAY['id', 'user_id', 'sign_count', 'transports', 'name', 'created_at', 'last_used']),
@@ -132,6 +135,7 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
   ('job_exclusive_locks', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('job_pauses', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('job_types', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+  ('list_changes_global', ARRAY['SELECT', 'INSERT', 'UPDATE']),
   ('minifig_parts_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('minifig_price_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('minifig_price_history', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
@@ -178,9 +182,11 @@ INSERT INTO pg_temp.jobs_tables (table_name) VALUES
   ('device_keys'),
   ('household_former_links'),
   ('idempotency'),
+  ('import_journal'),
   ('import_status'),
   ('instructions'),
   ('jobs'),
+  ('list_changes'),
   ('minifig_acquisitions'),
   ('minifig_custom'),
   ('minifigs'),
@@ -189,6 +195,7 @@ INSERT INTO pg_temp.jobs_tables (table_name) VALUES
   ('part_custom'),
   ('parts'),
   ('parts_summary'),
+  ('parts_summary_removed'),
   ('parts_summary_state'),
   ('parts_version_user'),
   ('passkeys'),
@@ -391,7 +398,8 @@ BEGIN
                 AND NOT a.attname::text OPERATOR(pg_catalog.=) ANY (ARRAY['password_hash', 'email',
                   'verification_token', 'token_expires', 'reset_token', 'reset_token_expires',
                   'new_email', 'new_email_token', 'new_email_until',
-                  'email_revert_token', 'email_revert_until', 'email_revert_to']));
+                  'email_revert_token', 'email_revert_until', 'email_revert_to',
+                  'email_search', 'new_email_search', 'email_revert_to_search']));
   END IF;
   -- Sessions only through the functions of migration 0171, for both system roles too: one hash or
   -- one account per call, never the table.
@@ -491,6 +499,13 @@ BEGIN
             WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.proname OPERATOR(pg_catalog.~~) 'sys\_%' LOOP
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I', r.name, app_role, jobs_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I, %I', r.name, web_role, sys_role, sysjobs_role);
+  END LOOP;
+  -- The catalog import swaps whole tables (0262): only the system roles that run it, never the web process.
+  FOR r IN SELECT p.oid::pg_catalog.regprocedure AS name FROM pg_catalog.pg_proc p
+            WHERE p.pronamespace = 'public'::pg_catalog.regnamespace
+              AND p.proname OPERATOR(pg_catalog.~~) 'catalog\_swap\_%' LOOP
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I', r.name, app_role, jobs_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', r.name, sys_role, sysjobs_role);
   END LOOP;
   FOREACH writer IN ARRAY ARRAY['public.account_of_secret(text)', 'public.admin_proven(text)',
                                 'public.qr_row(public.qr_login_tokens)', 'public.token_family_alive(integer, timestamptz)',

@@ -62,6 +62,18 @@ function plausible(hit: RbSetRow, bs: BricksetIdentity): boolean {
   return sameName(hit.name, bs.name);
 }
 
+/** The first of Brickset's item numbers that Rebrickable lists. */
+async function knownItemNumber(sk: SetsContext, sn: string, bs: BricksetIdentity) {
+  for (const item of bs.item_numbers ?? []) {
+    const candidate = withVersion(item);
+    if (candidate === sn) continue;
+    const k = await rebrickableKnows(sk, candidate);
+    if (k.state === 'disrupted') return 'disrupted' as const;
+    if (k.state === 'known') return { candidate, rb: k.rb };
+  }
+  return null;
+}
+
 /** Rebrickable's number for `raw`. Order (user decision): a number Rebrickable knows stays; then
  * the EU and the NA item number as `<n>-1`; then a search, only with exactly one plausible hit.
  * Otherwise the number stays as it is. */
@@ -82,14 +94,9 @@ export async function rebrickableNumber(sk: SetsContext, raw: string, brickset: 
   if (own.state === 'disrupted') return kept(true);
   bs = typeof brickset === 'function' ? await brickset() : brickset;
   if (!bs) return kept(false);
-  for (const item of bs.item_numbers ?? []) {
-    const candidate = withVersion(item);
-    if (candidate === sn) continue;
-    const k = await rebrickableKnows(sk, candidate);
-    if (k.state === 'disrupted') return kept(true);
-    if (k.state === 'known')
-      return { ...kept(false), set_number: candidate, alias: sn, via: 'brickset_item', rb: k.rb };
-  }
+  const byItem = await knownItemNumber(sk, sn, bs);
+  if (byItem === 'disrupted') return kept(true);
+  if (byItem) return { ...kept(false), set_number: byItem.candidate, alias: sn, via: 'brickset_item', rb: byItem.rb };
   const found = await sk.externalSources.sources.rebrickableJson(
     `/lego/sets/?search=${encodeURIComponent(withoutVersion(sn))}&page_size=20`,
     rbPage(RbSet),

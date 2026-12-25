@@ -102,7 +102,11 @@ internal fun CsvImportCard(
                     null
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable(enabled = !csvState.upload.running, role = Role.Button) {
+                modifier = Modifier.clickable(
+                    enabled = !csvState.upload.running,
+                    role = Role.Button,
+                    onClickLabel = stringResource(R.string.cd_csv_choose_file),
+                ) {
                     selectedKind = kind
                     selection.launch(types)
                 }.alpha(if (csvState.upload.running && csvState.kind != kind) 0.6f else 1f),

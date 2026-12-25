@@ -20,6 +20,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,12 +36,13 @@ import androidx.compose.ui.text.style.TextAlign
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.LoadingIndicator
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
 
 /**
  * Loading, error, empty, no results and content — the same building block for every
  * screen with loaded content, so no error looks like an empty list
- * anymore. The error names the reason and offers „try again“.
+ * anymore. The error names the reason and offers its way out ([ErrorAction]).
  */
 @Composable
 public fun LoadState(
@@ -51,12 +54,13 @@ public fun LoadState(
     noHits: @Composable ColumnScope.() -> Unit = { NoHitsHint() },
     loading: @Composable () -> Unit = { LoadCircle() },
     errorClass: ErrorClass?,
+    errorAction: ErrorAction,
     content: @Composable () -> Unit,
 ) {
     when (display) {
         LoadingIndicator.LIST -> content()
         LoadingIndicator.LOADS -> loading()
-        LoadingIndicator.ERROR -> StateHint(modifier) { ErrorHint(error, onAgain, errorClass) }
+        LoadingIndicator.ERROR -> StateHint(modifier) { ErrorHint(error, onAgain, errorClass, errorAction) }
         LoadingIndicator.NO_HITS -> StateHint(modifier, noHits)
         LoadingIndicator.EMPTY -> StateHint(modifier, empty)
     }
@@ -112,11 +116,18 @@ public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
 }
 
 /**
+ * Where an error's way out leads when it is not another attempt: the sign-in or the settings are app routes,
+ * and the hint sits deep inside every area's screens. Null (previews, tests): the button tries again.
+ */
+public val LocalErrorWayOut: ProvidableCompositionLocal<((ErrorAction) -> Unit)?> = staticCompositionLocalOf { null }
+
+/**
  * The error, announced as a live region. With [kind], icon, heading and advice of that class; the data layer's
- * sentence only where it says more. [kind] has no default, because leaving it out showed errors without advice.
+ * sentence only where it says more. [kind] and [action] have no default: leaving them out showed errors without
+ * advice, and a refused session behind „try again“ is a dead end.
  */
 @Composable
-public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
+public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?, action: ErrorAction) {
     val (symbol, title, advice) = when (kind) {
         ErrorClass.OFFLINE -> Triple(Icons.Default.CloudOff, R.string.error_offline_title, R.string.error_offline_text)
         ErrorClass.SERVER -> Triple(Icons.Default.Dns, R.string.error_server_title, R.string.error_server_text)
@@ -143,7 +154,7 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
                 textAlign = TextAlign.Center
             )
         }
-        Button(onClick = onAgain) { Text(stringResource(R.string.common_retry)) }
+        WayOutButton(action, onAgain)
         code?.let {
             Text(
                 stringResource(R.string.error_code_detail, it),
@@ -152,6 +163,20 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+/** Retry runs [onAgain]; sign-in and settings leave through [LocalErrorWayOut] when the app provides it. */
+@Composable
+private fun WayOutButton(action: ErrorAction, onAgain: () -> Unit) {
+    val wayOut = LocalErrorWayOut.current
+    val label = when (action) {
+        ErrorAction.RETRY -> R.string.common_retry
+        ErrorAction.LOGIN -> R.string.login_button
+        ErrorAction.SETTINGS -> R.string.error_action_settings
+    }
+    Button(onClick = { if (action == ErrorAction.RETRY || wayOut == null) onAgain() else wayOut(action) }) {
+        Text(stringResource(label))
     }
 }
 

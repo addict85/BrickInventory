@@ -1,6 +1,34 @@
-import type { Db, DbInterface } from '../../../db/database';
+import type { Database, DbInterface } from '../../../db/database';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { requestSecret } from '../../infra/accountContext';
+import {
+  accountAddressContext,
+  accountNameContext,
+  addressSearch,
+  addressSearches,
+  seal,
+  unseal,
+} from '../../infra/personalData';
+import { opened } from './accountRow';
+import type { Account } from './accountRow';
+export { opened } from './accountRow';
+export type { Account } from './accountRow';
+export {
+  accountAfterResetToken,
+  accountToEmailToken,
+  activeAccountAfterEmail,
+  adoptEmailNew,
+  discardEmailNew,
+  discardPendingAddress,
+  nameForEmailToken,
+  openRegistrations,
+  pendingWithoutLink,
+  rememberEmailNew,
+  renewEmailTokenIfFree,
+  resetSetPasswordAfter,
+  setResetTokenIfFree,
+  switchRegistrationFree,
+} from './emailTokens';
 
 /** In the system frame every account goes through the owner's functions of migration 0221: one account,
  * name or link hash per call. The runtime role keeps its own rows under row security (changeNames,
@@ -8,19 +36,6 @@ import { requestSecret } from '../../infra/accountContext';
 
 export type AccountShort = { id: number; username: string; is_admin: boolean; must_change_password: boolean };
 
-export interface Account {
-  id: number;
-  username: string;
-  email: string | null;
-  first_name: string | null;
-  last_name: string | null;
-  is_admin: boolean;
-  is_active: boolean;
-  email_verified: boolean;
-  must_change_password: boolean;
-  created_at: Date;
-  [column: string]: unknown;
-}
 export type Profile = Pick<Account, 'id' | 'username' | 'email' | 'first_name' | 'last_name' | 'email_verified'> & {
   new_email: string | null;
 };
@@ -32,18 +47,24 @@ export function accountShort(db: DbInterface, id: number): Promise<AccountShort 
   return db.get<AccountShort>('SELECT * FROM sys_account_short($1)', [id]);
 }
 
-export function accountFull(db: DbInterface, id: number): Promise<Account | undefined> {
-  return db.get<Account>('SELECT * FROM sys_account_full($1)', [id]);
+export async function accountFull(db: DbInterface, id: number): Promise<Account | undefined> {
+  return opened(await db.get<Account>('SELECT * FROM sys_account_full($1)', [id]));
 }
 
-export function profileRow(db: DbInterface, id: number): Promise<Profile | undefined> {
-  return db.get<Profile>('SELECT * FROM sys_account_profile($1)', [id]);
+export async function profileRow(db: DbInterface, id: number): Promise<Profile | undefined> {
+  return opened(await db.get<Profile>('SELECT * FROM sys_account_profile($1)', [id]));
 }
 
 /** Login looks up name OR email case-insensitively — so both must be unique across both columns. */
 export async function nameTaken(db: DbInterface, name: string, except: number): Promise<boolean> {
   return (
-    (await db.get<{ taken: boolean }>('SELECT sys_account_name_taken($1, $2) AS taken', [name, except]))?.taken === true
+    (
+      await db.get<{ taken: boolean }>('SELECT sys_account_name_taken($1, $2, $3) AS taken', [
+        name,
+        except,
+        addressSearches(name),
+      ])
+    )?.taken === true
   );
 }
 
@@ -55,9 +76,11 @@ export async function changeNames(db: DbInterface, id: number, fields: Record<st
   const columns = Object.keys(fields);
   if (!columns.length) return;
   for (const s of columns) if (!NAME_COLUMNS.has(s)) throw new Error(`name column not allowed: ${s}`);
+  const sealed = (s: string) =>
+    seal(fields[s] as string | null | undefined, accountNameContext(id, s as 'first_name' | 'last_name'));
   await db.run(
     `UPDATE users SET ${columns.map((s, i) => `${s}=$${i + 1}`).join(',')} WHERE id=$${columns.length + 1}`,
-    [...columns.map(s => fields[s]), id],
+    [...columns.map(sealed), id],
   );
 }
 
@@ -66,84 +89,15 @@ export async function changeUsernames(db: DbInterface, id: number, name: string)
   await db.get('SELECT sys_account_rename($1, $2)', [id, name]);
 }
 
-/** An intruder may have triggered it. @returns the discarded address or null */
-export async function discardPendingAddress(db: DbInterface, id: number): Promise<string | null> {
-  return (
-    (await db.get<{ address: string | null }>('SELECT sys_account_address_discard($1) AS address', [id]))?.address ??
-    null
-  );
-}
-
-export async function rememberEmailNew(
-  db: DbInterface,
-  id: number,
-  email: string,
-  tokenHash: string,
-  until: Date,
-  revert: { hash: string; until: Date } | null = null,
-): Promise<void> {
-  // The address to go back to is the one the change mail goes to: the current one.
-  await db.get('SELECT sys_account_address_remember($1, $2, $3, $4, $5, $6)', [
-    id,
-    email,
-    tokenHash,
-    until,
-    revert?.hash ?? null,
-    revert?.until ?? null,
-  ]);
-}
-
-export async function accountToEmailToken(db: DbInterface, hash: string): Promise<number | undefined> {
-  return (
-    (await db.get<{ id: number | null }>('SELECT sys_account_by_address_token($1) AS id', [hash]))?.id ?? undefined
-  );
-}
-
-/** Only here is the address assigned: what was free at request time may be taken by now.
- * Under the row lock, in the caller's transaction. @returns false if the address is taken */
-export async function adoptEmailNew(tx: DbInterface, id: number, hash: string): Promise<boolean> {
-  return (await tx.get<{ ok: boolean }>('SELECT sys_account_address_adopt($1, $2) AS ok', [id, hash]))?.ok === true;
-}
-
-/** A failure consumes the link as well. */
-export async function discardEmailNew(db: DbInterface, id: number, hash: string): Promise<void> {
-  await db.get('SELECT sys_account_address_token_discard($1, $2)', [id, hash]);
-}
-
-/** Only the name: whoever has the link sees before redeeming which account it belongs to. */
-export async function nameForEmailToken(db: DbInterface, hash: string): Promise<string | null> {
-  return (
-    (await db.get<{ name: string | null }>('SELECT sys_account_name_for_address_token($1) AS name', [hash]))?.name ??
-    null
-  );
-}
-
-export async function openRegistrations(db: DbInterface, email: string): Promise<number> {
-  return (await db.get<{ n: number }>('SELECT sys_account_open_registrations($1) AS n', [email]))?.n ?? 0;
-}
-
-/** Like adoptEmailNew, but without a link: the address may belong to another account by now.
- * In the caller's transaction; a concurrent winner shows up there as 23505. */
-export async function switchRegistrationFree(tx: DbInterface, id: number): Promise<'ok' | 'not_pending' | 'taken'> {
-  const r = await tx.get<{ r: 'ok' | 'not_pending' | 'taken' }>('SELECT sys_account_registration_release($1) AS r', [
-    id,
-  ]);
-  return r?.r ?? 'not_pending';
-}
-
-/** Legacy data from migration 0096: pending without a valid link. */
-export async function pendingWithoutLink(db: DbInterface): Promise<number[]> {
-  return (await db.all<{ id: number }>('SELECT id FROM sys_account_pending_without_link() AS id')).map(row => row.id);
-}
-
 /** Administrators only: the function checks the request's secret itself. */
 export function allAccounts(db: DbInterface): Promise<AccountInList[]> {
   return db.all<AccountInList>('SELECT * FROM sys_account_list($1)', [requestSecret()]);
 }
 
 /** Only the accounts whose address the database already finds suspicious; the caller applies its own rule. */
-export function invalidAddresses(db: DbInterface): Promise<{ id: number; email: string }[]> {
-  return db.all<{ id: number; email: string }>('SELECT id, email FROM sys_account_invalid_addresses()');
+export async function invalidAddresses(db: DbInterface): Promise<{ id: number; email: string }[]> {
+  const rows = await db.all<{ id: number; email: string }>('SELECT id, email FROM sys_account_invalid_addresses()');
+  return rows.map(row => ({ id: row.id, email: unseal(row.email, accountAddressContext(row.id)) ?? '' }));
 }
 
 export async function activeAdmin(db: DbInterface): Promise<number[]> {
@@ -175,7 +129,7 @@ const flagResult = (r: FlagOutcome | undefined): { before: boolean } | typeof LA
 /** Without the lock, two concurrent revocations would each still see the other as admin
  * (READ COMMITTED), and none would remain. It holds until the end of the caller's
  * transaction; without one it would end with the query and protect nothing. */
-async function belowAdminLock<T>(tx: Db, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
+async function belowAdminLock<T>(tx: Database, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
   if (!tx.inTransaction()) throw new Error('the admin lock only holds inside a transaction (k.transact)');
   await tx.get<unknown>('SELECT pg_advisory_xact_lock($1, 0)', [LOCKS.ADMIN_INVENTORY]);
   return fn(tx);
@@ -183,7 +137,7 @@ async function belowAdminLock<T>(tx: Db, fn: (tx: DbInterface) => Promise<T>): P
 
 /** @returns the state before the change, undefined without an account, or LAST_ADMIN */
 export async function setAdmin(
-  db: Db,
+  db: Database,
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
@@ -197,7 +151,7 @@ export async function setAdmin(
 
 /** @returns the state before the change, undefined without an account, or LAST_ADMIN */
 export async function writeActive(
-  db: Db,
+  db: Database,
   id: number,
   yes: boolean,
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
@@ -225,7 +179,11 @@ export async function accountExists(db: DbInterface, id: number): Promise<boolea
 
 /** Never the own account and never the last active admin; the copies before migrations lose it too.
  * @returns false without an account or for the own one */
-export async function deleteAccount(db: Db, id: number, own: number | null): Promise<boolean | typeof LAST_ADMIN> {
+export async function deleteAccount(
+  db: Database,
+  id: number,
+  own: number | null,
+): Promise<boolean | typeof LAST_ADMIN> {
   return belowAdminLock(db, async tx => {
     const r = await tx.get<{ r: 'deleted' | 'last_admin' | 'missing' }>('SELECT sys_account_delete($1, $2, $3) AS r', [
       requestSecret(),
@@ -237,7 +195,7 @@ export async function deleteAccount(db: Db, id: number, own: number | null): Pro
 }
 
 /** The own account; the last active admin stays. */
-export async function deleteOwnAccount(db: Db, id: number): Promise<boolean> {
+export async function deleteOwnAccount(db: Database, id: number): Promise<boolean> {
   return belowAdminLock(
     db,
     async tx => (await tx.get<{ ok: boolean }>('SELECT sys_account_delete_own($1) AS ok', [id]))?.ok === true,
@@ -249,14 +207,15 @@ export async function deleteOpenRegistrations(tx: DbInterface, days: number): Pr
   return (await tx.get<{ n: number }>('SELECT sys_account_delete_open_registrations($1) AS n', [days]))?.n ?? 0;
 }
 
-export function accountWithEmail(
+export async function accountWithEmail(
   db: DbInterface,
   email: string,
 ): Promise<(Omit<AccountShort, 'must_change_password'> & { email: string }) | undefined> {
-  return db.get<Omit<AccountShort, 'must_change_password'> & { email: string }>(
-    'SELECT * FROM sys_account_by_address($1)',
-    [email],
+  const row = await db.get<Omit<AccountShort, 'must_change_password'> & { email: string }>(
+    'SELECT * FROM sys_account_by_address($1, $2)',
+    [email, addressSearches(email)],
   );
+  return row && { ...row, email: unseal(row.email, accountAddressContext(row.id)) ?? '' };
 }
 
 /** A taken name or address fails with 23505. */
@@ -272,78 +231,22 @@ export async function registerAccount(
     until: Date;
   },
 ): Promise<number | null> {
-  const fresh = await db.get<{ id: number | null }>('SELECT sys_account_register($1, $2, $3, $4, $5, $6, $7) AS id', [
-    k.username,
-    k.email,
-    k.tokenHash,
-    k.until,
-    k.first_name || null,
-    k.last_name || null,
-    k.hash,
-  ]);
-  return fresh?.id ?? null;
-}
-
-export function activeAccountAfterEmail(db: DbInterface, email: string): Promise<Account | undefined> {
-  return db.get<Account>('SELECT * FROM sys_account_active_by_address($1)', [email]);
-}
-
-/** The time of the last link follows from its expiry; the condition
- * in the UPDATE lets only one through even with concurrent requests.
- * @returns false if the last link is younger than `pauseMin` */
-export async function setResetTokenIfFree(
-  db: DbInterface,
-  id: number,
-  hash: string,
-  validMin: number,
-  pauseMin: number,
-): Promise<boolean> {
-  return (
-    (
-      await db.get<{ ok: boolean }>('SELECT sys_account_reset_token_put($1, $2, $3, $4) AS ok', [
-        id,
-        hash,
-        validMin,
-        pauseMin,
-      ])
-    )?.ok === true
+  const id = (await db.get<{ id: number }>('SELECT sys_account_reserve_id() AS id'))!.id;
+  const fresh = await db.get<{ id: number | null }>(
+    'SELECT sys_account_register($1, $2, $3, $4, $5, $6, $7, $8, $9) AS id',
+    [
+      id,
+      k.username,
+      seal(k.email, accountAddressContext(id)),
+      addressSearch(k.email),
+      k.tokenHash,
+      k.until,
+      seal(k.first_name, accountNameContext(id, 'first_name')),
+      seal(k.last_name, accountNameContext(id, 'last_name')),
+      k.hash,
+    ],
   );
-}
-
-/** Like setResetTokenIfFree. Only if exactly one open registration names the address:
- * with several, a link to an account created by someone else would go to its owner. */
-export function renewEmailTokenIfFree(
-  db: DbInterface,
-  email: string,
-  hash: string,
-  validStd: number,
-  pauseMin: number,
-) {
-  return db.get<{ id: number; email: string }>('SELECT * FROM sys_account_address_token_renew($1, $2, $3, $4)', [
-    email,
-    hash,
-    validStd,
-    pauseMin,
-  ]);
-}
-
-export function accountAfterResetToken(
-  db: DbInterface,
-  hash: string,
-): Promise<{ id: number; username: string } | undefined> {
-  return db.get<{ id: number; username: string }>('SELECT * FROM sys_account_by_reset_token($1)', [hash]);
-}
-
-/** Check and consume in one statement: otherwise two concurrent requests with
- * the same link would both set a password. */
-export function resetSetPasswordAfter(
-  db: DbInterface,
-  tokenHash: string,
-  hash: string,
-): Promise<{ id: number } | undefined> {
-  return db
-    .get<{ id: number | null }>('SELECT sys_account_reset_password($1, $2) AS id', [tokenHash, hash])
-    .then(r => (r?.id ? { id: r.id } : undefined));
+  return fresh?.id ?? null;
 }
 
 export interface Access {
@@ -435,7 +338,10 @@ export async function mustChangePassword(db: DbInterface, uid: number): Promise<
 }
 
 export function accountToNames(db: DbInterface, name: string) {
-  return db.get<{ identifier: string; id: number | null }>('SELECT * FROM sys_account_login_lookup($1)', [name]);
+  return db.get<{ identifier: string; id: number | null }>('SELECT * FROM sys_account_login_lookup($1, $2)', [
+    name,
+    addressSearches(name),
+  ]);
 }
 
 /** „Das war ich nicht“: discards the pending address, or puts the old one back if the new one

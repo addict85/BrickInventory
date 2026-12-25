@@ -90,7 +90,7 @@
 }
 
 /* ── Buttons and badges: the same light fall-off as the lids ── */
-[data-theme="hochglanz"] .btn.bp{
+[data-theme="hochglanz"] .btn.btn-primary{
   background-image:linear-gradient(180deg,
     rgba(255,255,255,.45) 0%,rgba(255,255,255,.10) 42%,
     rgba(0,0,0,.08) 62%,rgba(0,0,0,.16) 100%);

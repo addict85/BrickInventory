@@ -1,135 +1,170 @@
-# Oberfläche
+# Interface
 
-Aufbau, Schichten und Lebenslauf einer Ansicht der Web-Oberfläche. Warum sie JavaScript bleibt:
-[ADR 0001](adr/0001-frontend-stays-javascript.md). Die Schichten des Servers:
+*[Deutsch](frontend.de.md) · English*
+
+Structure, layers and life cycle of a view of the web interface. Why it stays JavaScript:
+[ADR 0001](adr/0001-frontend-stays-javascript.md). The layers of the server:
 [architecture.md](architecture.md).
 
 
-Die Oberfläche ist eine Seite (`index.html`) mit einem Bündel (dazu die Gastseite einer Freigabe,
-`share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`; die Ansichten
-des Besitzers lädt sie als Teil `js/guest-app.js`, [sharing.md](sharing.md)). `public/` ist nur Quelle:
-`scripts/build-frontend.js` (esbuild) baut die Web-Wurzel `dist/public/` — Kopien aller Dateien aus
-`public/`, die Seiten aus `views/` und aus `public/js/main.js` das Bündel `js/app.bundle.js` mit
-seinen Chunks. Nur `dist/public/` liefert der Server aus (`WEB_DIR`). Ausserhalb des Bündels laufen
-nur `theme-boot.js`, die Kern-Wörterbücher `locales/<sprache>.js`, `pdfjs-boot.js` und
+The interface is one page (`index.html`) with one bundle (plus the guest page of a share,
+`share.html`, with its own small bundle `js/share.bundle.js` from `js/share-main.js`; it loads the views
+of the owner as the part `js/guest-app.js`, [sharing.md](sharing.md)). `public/` is only a source:
+`scripts/build-frontend.js` (esbuild) builds the web root `dist/public/` — copies of all files from
+`public/`, the pages from `views/` and from `public/js/main.js` the bundle `js/app.bundle.js` with
+its chunks. The server serves only `dist/public/` (`WEB_DIR`). Outside the bundle run
+only `theme-boot.js`, the core dictionaries `locales/<language>.js`, `pdfjs-boot.js` and
 `logviewer.js`.
 
+<a id="anmeldeseite"></a>
+**Sign-in page and app.** `main.js` is now only the entry point of the sign-in (sign-in, passkey,
+mandatory second factor, dispatcher). The app itself (shell, navigation, router, shared building blocks) is
+the part `app` (`app-entry.js`); after sign-in `session.js` jumps to the target `showApp`, and
+`targets.js` loads the part of a target itself. Every view is a part of its own with markup and
+code (`gallery-entry.js`, `parts-entry.js` …, or its module directly): its module puts its template
+with `mountView()` (`generic/templates.js`) in place of the empty placeholder in `index.html` before
+binding to it; capture dialogs, preview, PDF viewer and takeover only at the first
+opening (`registerCapture` in `components/components.js`). Whoever must fill something after mounting
+(account and storage location choice, filters from the address, account section) listens to `templateMounted`. After
+sign-in the sign-in form leaves the page (`parkLoginScreen`) and comes back at the end of the
+session. The guest page includes the same templates via `guest-app.js`. With
+`TEST_BUNDLE` jsdom gets the formerly static views right away (`jsdomEntry` in `scripts/build-frontend.js`);
+the lazy loading itself is checked by the browser tests on the delivered bundle.
+
 <a id="woerterbuecher"></a>
-**Wörterbücher.** `public/locales/<sprache>.js` (klassisches Skript, `window.I18N_XX`) lädt die
-Seite blockierend, nur in der aktiven Sprache. Texte selten geöffneter Teile stehen je Bereich und
-Sprache in `public/locales/<bereich>/<sprache>.js` (Modul, `export default { … }`; heute `admin`,
-`setup`, `vouchers`): esbuild macht aus jeder Datei einen eigenen Chunk, und `main.js` lädt die
-Texte eines Teils vor seinen Modulen (`withTexts`, `loadAreaTexts` in `i18n.js`); ein
-Sprachwechsel holt die schon geladenen Bereiche in der neuen Sprache nach. Die Schlüssel von
-`<bereich>/de.js` bestimmen den Bereich. `node scripts/generate/split-locales.js` verschiebt sie aus jeder
-Kerndatei `<sprache>.js` in `<bereich>/<sprache>.js` (Kommentare über einem Eintrag gehen mit) —
-eine neue Sprache oder ein Zweig mit den Texten noch im Kern (etwa `fr.js`, `it.js`) wird so mit
-einem Lauf aufgeteilt. `scripts/checks/check-locale-texts.js` hält die Aufteilung: jede Sprache hat jede
-Bereichsdatei mit genau den Schlüsseln von `de`, kein Kern hält einen Bereichsschlüssel; alle
-übrigen Textregeln gelten über Kern und Bereiche zusammen (`scripts/generate/locales.js` liest beide).
+**Dictionaries.** The page loads `public/locales/<language>.js` (classic script, `window.I18N_XX`)
+blocking, only in the active language. Of it, only what the signed-out
+pages need is delivered: `splitLocales()` in the build takes the keys from code and markup of the entry points
+`main.js` and `share-main.js` (also `prefix.${…}`) and stores the rest as a chunk with a content hash
+(`js/chunks/locale-<language>-<hash>.js`); `window.I18N_XX_REST` names it, and app as well as guest view
+load it as the area `app` (`restOfLanguage` in `i18n.js`). The source stays one file per language. Texts of rarely opened parts lie per area and
+language in `public/locales/<area>/<language>.js` (module, `export default { … }`; today `admin`,
+`setup`, `vouchers`): esbuild turns every file into a chunk of its own, and `main.js` loads the
+texts of a part before its modules (`withTexts`, `loadAreaTexts` in `i18n.js`); a
+language change fetches the already loaded areas in the new language. The keys of
+`<area>/de.js` define the area. `node scripts/generate/split-locales.js` moves them out of every
+core file `<language>.js` into `<area>/<language>.js` (comments above an entry move along) —
+a new language or a branch with the texts still in the core (such as `fr.js`, `it.js`) is thus split
+with one run. `scripts/checks/check-locale-texts.js` keeps the split: every language has every
+area file with exactly the keys of `de`, no core holds an area key; all
+other text rules apply across core and areas together (`scripts/generate/locales.js` reads both).
 
-`dist/public/index.html` und `share.html` setzt `buildPage()` aus `views/index.html` und
-`views/share.html` zusammen.
-`views/index.html` ist der Rahmen (Kopf, Startgerüst, Leiste, Reihenfolge der Teile); jede
-Zeile `<!-- include <ansicht>/<teil>.html -->` steht für eine Vorlage, ein Tab oder ein Dialog
-je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`), Geteiltes in
-`views/shell/`. Eine Vorlage, die nichts einbindet, bricht den Build ab.
+`buildPage()` assembles `dist/public/index.html` and `share.html` from `views/index.html` and
+`views/share.html`.
+`views/index.html` is the frame (head, start skeleton, bar, order of the parts); every
+line `<!-- include <view>/<part>.html -->` stands for a template, a tab or a dialog
+per file, in the folder of the view that shows it (`views/gallery/set-detail.html`), shared ones in
+`views/shell/`. A template that nothing includes aborts the build.
 
-Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
-`scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
-`admin-entry.js`, `setup-entry.js`, `vouchers-entry.js`, `share-main.js`, `guest-app.js`) und die klassischen Skripte.
+The layer of a module is its directory under `public/js/` (`TIERS` in
+`scripts/build-frontend.js`); directly in `public/js/` there are only the entry points (`main.js`, the parts
+`*-entry.js` such as `app-entry.js` and `admin-entry.js`, `share-main.js`, `guest-app.js`) and the classic scripts.
 
-| Schicht | Verzeichnis | Regel |
+| Layer | Directory | Rule |
 |---|---|---|
-| Kern | `core/` (`state.js`, `view-state.js`, `events.js` …), dazu `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
-| Allgemein | `generic/` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
-| Komponenten | `components/` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht (`ui-core-imports-no-view`) |
-| Ansichten | `views/<ansicht>/` (`gallery/`, `catalog/`, `admin/` …) | Kern, Allgemein, Komponenten und Module des eigenen Ordners, keine andere Ansicht (`ui-view-to-view`) |
+| Core | `core/` (`state.js`, `view-state.js`, `events.js` …), plus `public/i18n.js` | imports only core (`ui-core-imports-only-core`), so it knows no view either |
+| Generic | `generic/` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | without domain knowledge; knows no component (`ui-generic-imports-no-component`) and no view; `api.js` is the only way to the server; `actions.js` is only the dispatcher, domain handlers are registered by their module |
+| Components | `components/` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | shared domain building blocks without a tab of their own; know no view (`ui-core-imports-no-view`) |
+| Views | `views/<view>/` (`gallery/`, `catalog/`, `admin/` …) | core, generic, components and modules of the own folder, no other view (`ui-view-to-view`) |
 
-Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die Gastseite
-(`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`), die Ansichten des
-Besitzers erst mit `guest-app.js`, das kein anderes Modul lädt (`ui-app-no-guest-app`).
+No module of a layer imports an entry point (`ui-no-entry-import`); the guest page
+(`share-main.js`) takes only core and generic (`ui-share-page-no-app-view`), the views of the
+owner only with `guest-app.js`, which no other module loads (`ui-app-no-guest-app`).
 
-- **Zustand:** Geteilter Zustand steht in `core/state-store.js` (Variablen mit Settern); gelesen
-  wird er über `core/state.js`, das nur die lebenden Bindungen weiterreicht. Schreiben dürfen nur
-  Ansichten, Einstiege und die drei Komponenten, denen ein Stück gehört (`app-shell.js`,
-  `login-panels.js`, `detail-fields.js`; `ui-state-writers`). Der eigene Zustand eines Moduls
-  steht in einem `viewState()` (`view-state.js`); lose Modul-`let` verbietet
-  `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die Seite neu
-  (`previousAccount` in `session.js`): kein Modulzustand überlebt.
-- **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
-  `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
-  bricht ab, wenn ein Name im Markup nirgends registriert ist.
-- **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
-  (`view-hooks.js`), Sprungziele (`targets.js`).
-- **Nachladen:** Das Bündel ist ein ES-Modul; Verwaltung (`admin-entry.js`),
-  Einrichtung (`setup-entry.js`), Gutscheine (`vouchers-entry.js`) und Barcode-Leser lädt
-  `main.js` per `import()` als eigene Chunks (`js/chunks/`, Name mit Inhaltshash).
-  `on-demand.js` lädt einen Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn
-  braucht; die Einrichtung lädt die Anmeldeseite erst auf den Prüfknopf, nach der Anmeldung
-  nur für Verwalter (Assistent). jsdom kennt keine Module und bekommt ein klassisches
-  Einzelskript (`TEST_BUNDLE`), in dem `import()` erst beim Aufruf auswertet.
-  Auch das Markup solcher Teile (Einstellungs- und Monitor-Tab der Verwaltung,
-  Passwortdialog der Benutzerverwaltung, die zwei Einrichtungsdialoge, der Gutschein-Tab)
-  steht nicht in `index.html`: die Seite behält einen leeren Platzhalter,
-  `views/<teil>/markup.js` importiert die Vorlage als Text und füllt ihn mit
-  `mountTemplate()` (`generic/templates.js`), bevor die Module des Teils laufen. Andere
-  Module greifen nie auf Felder eines solchen Teils zu, sondern rufen sein Ziel nach
-  `viewReady()` (`sourceSettings`, `settingsPath`, `setupStatus` in `targets.js`) oder
-  hören auf `templateMounted`; der Router kennt den Abschnitt der Verwaltung nur als
-  Pfad, den ihm der Teil meldet (`reportSection`). Nur so
-  eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
-  `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
-  `.html`-Imports.
-- **Grössenbudget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) baut in ein
-  temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript,
-  grösstem Chunk, Gastseite, Stylesheets und grösstem Wörterbuch mit
+- **State:** shared state lives in `core/state-store.js` (variables with setters); it is
+  read via `core/state.js`, which only passes on the live bindings. Only
+  views, entry points and the three components that own a piece may write (`app-shell.js`,
+  `login-panels.js`, `detail-fields.js`; `ui-state-writers`). A module's own state
+  lives in a `viewState()` (`view-state.js`); loose module `let`s are forbidden by
+  `biome/view-state.grit`. If another account signs in, the page reloads
+  (`previousAccount` in `session.js`): no module state survives.
+- **Handlers:** markup names actions only as `data-click`, `data-change` …;
+  `registry.js` maps them (the CSP forbids inline handlers), and the build
+  aborts if a name in the markup is registered nowhere.
+- **Views among each other:** events (`events.js`), navigation hooks
+  (`view-hooks.js`), jump targets (`targets.js`).
+- **Lazy loading:** the bundle is an ES module; administration (`admin-entry.js`),
+  setup (`setup-entry.js`), vouchers (`vouchers-entry.js`) and the barcode reader are loaded by
+  `main.js` via `import()` as separate chunks (`js/chunks/`, name with content hash).
+  `on-demand.js` loads a part when its view opens or a target/action needs it;
+  the setup loads the sign-in page only on the check button, after sign-in
+  only for administrators (wizard). jsdom knows no modules and gets a classic
+  single script (`TEST_BUNDLE`), in which `import()` evaluates only when called.
+  The markup of such parts too (settings and monitor tab of the administration,
+  password dialog of the user administration, the two setup dialogs, the voucher tab)
+  is not in `index.html`: the page keeps an empty placeholder,
+  `views/<part>/markup.js` imports the template as text and fills it with
+  `mountTemplate()` (`generic/templates.js`) before the modules of the part run. Other
+  modules never access fields of such a part, but call its target after
+  `viewReady()` (`sourceSettings`, `settingsPath`, `setupStatus` in `targets.js`) or
+  listen to `templateMounted`; the router knows the section of the administration only as a
+  path that the part reports to it (`reportSection`). Only markup
+  included this way counts as own markup like that of the page (`core/static-markup.js`,
+  `ui-static-markup-importers`); `templateHtml()` takes only the type `ViewTemplate` of an
+  `.html` import.
+- **Stylesheets:** `styles.css` and `mobile.css` each stay one source file. `scripts/split-styles.js`
+  splits them in the build by selectors: whatever the sign-in page may need stays in `styles.css` and
+  `mobile.css`; whatever only one part names goes to `css/<part>.css`, the rest to `css/app.css`
+  (all minified). The links are in `<template class="part-styles">`; `core/part-styles.js`
+  puts that of a part in front of the template when it loads, i.e. before the themes, and while it loads
+  the view stays hidden. The guest page includes all of them directly.
+- **Frame of a view:** the header (path, title with icon, subtitle) is described by the template with
+  `data-page-head data-title=… data-sub=…`; `generic/page-head.js` draws it when mounting, and
+  `pageTitle()` gives the title for header, window title and phone bar. Every view shows loading, empty and error
+  via `components/view-frame.js` (`frameLoading`, `frameEmpty`, `frameFailed`).
+- **Lists:** pages by the server's cursor (`cursor`, `next_cursor`; the guest by number),
+  drawn via `components/windowed-rows.js` with at most 300 entries; `list-position.js`
+  shows «120–180 of 20'000».
+- **Size budget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) builds into a
+  temporary directory and compares the gzip sizes of page, start JavaScript, all
+  JavaScript of the sign-in page (at most 50 KB), largest chunk, dictionary remainder, guest page,
+  stylesheets of the sign-in page (at most 25 KB) and largest dictionary with
   `scripts/checks/bundle-budget.json`.
-- **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
-  in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
-  Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
-  Farbe aus dem Katalog) kommen über `data-width` & Co. (`styles.js`).
-- **Texte:** `t()` maskiert eingesetzte Werte, `tRaw()` nicht (für `textContent`).
-- **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
-  Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
+- **Markup:** the tag `html` (escapes every value), only via `setHtml()`/`insertHtml()`
+  into the page (`biome/ui-markup.grit`). Visibility via the `hidden` attribute,
+  appearance via classes (`biome/ui-inline-style.grit`); only runtime values (width,
+  colour from the catalogue) come via `data-width` & co. (`styles.js`).
+- **Texts:** `t()` escapes inserted values, `tText()` does not (for `textContent`).
+- **Testing:** jsdom tests via the real bundle (`test/helpers/ui.js`) or real
+  modules (`moduleWindow()` in `test/helpers/bundle.js`), Chrome tests via
   `test/helpers/app-browser.js`.
 
-## Lebenslauf einer Ansicht
+## Life cycle of a view
 
-Eine Ansicht durchläuft vier Schritte; keiner braucht den Import einer anderen Ansicht.
+A view goes through four steps; none needs the import of another view.
 
-1. **Einbinden:** Das Markup steht in `index.html` (oder kommt per `mountTemplate()` mit dem
-   Chunk). Beim Laden meldet das Modul seine Handler (`registerActions`), seine Haken
-   (`registerView(name, { open, reload, reset, leave })`) und seine Abos (`subscribe`) an.
-2. **Zustand:** `open` lädt Daten in den eigenen `viewState()`; was andere Ansichten sehen
-   sollen, geht über einen Setter aus `state-store.js`.
-3. **Ereignisse:** `data-click` & Co. laufen über `generic/actions.js` zum Handler; was andere
-   betrifft, meldet die Ansicht mit `emit()`, statt sie zu rufen.
-4. **Abbau:** `leave` hält Abfragen und Zeitgeber an; was danach noch eintrifft, prüft, ob es
-   noch gilt. Einen Kontowechsel räumt das Neuladen der Seite ab.
+1. **Mounting:** the markup is in `index.html` (or comes via `mountTemplate()` with the
+   chunk). On load the module registers its handlers (`registerActions`), its hooks
+   (`registerView(name, { open, reload, reset, leave })`) and its subscriptions (`subscribe`).
+2. **State:** `open` loads data into its own `viewState()`; whatever other views should see
+   goes via a setter from `state-store.js`.
+3. **Events:** `data-click` & co. run via `generic/actions.js` to the handler; whatever concerns others
+   the view reports with `emit()` instead of calling them.
+4. **Teardown:** `leave` stops polls and timers; whatever arrives afterwards checks whether it
+   still applies. A change of account is cleaned up by reloading the page.
 
-Beispiel, der Monitor der Verwaltung (`views/admin/admin.js`, gekürzt):
+Example, the monitor of the administration (`views/admin/admin.js`, shortened):
 
 ```js
-const adminState = viewState(() => ({ jobPollTimer: null }));     // 2. eigener Zustand
+const adminState = viewState(() => ({ jobPollTimer: null }));     // 2. own state
 
 function nextJobPoll(ms) {
   const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
-  adminState.jobPollTimer = timer;                                 // 4. nur der letzte Zeitgeber gilt
+  adminState.jobPollTimer = timer;                                 // 4. only the last timer counts
 }
 function stopJobPolling() {
   if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
   adminState.jobPollTimer = null;
 }
 
-registerActions({ triggerCsvSync, queueCatalogImages /* … */ });  // 1. + 3. Handler
+registerActions({ triggerCsvSync, queueCatalogImages /* … */ });  // 1. + 3. handlers
 registerView('monitor', {
-  open: () => { stopJobPolling(); pollJobStatus(); },              // 2. laden
-  leave: stopJobPolling,                                           // 4. abbauen
+  open: () => { stopJobPolling(); pollJobStatus(); },              // 2. load
+  leave: stopJobPolling,                                           // 4. tear down
 });
 ```
 
-Die Navigation (`views/shell/navigation.js`) ruft beim Öffnen eines Tabs `runView(tab, 'open')`
-und beim Wechsel weg vom Monitor `runView('monitor', 'leave')` (`core/view-hooks.js`); ist der
-Teil noch nicht geladen, lädt `on-demand.js` ihn und holt die Haken nach. Eine Ansicht mit
-Zeitgebern oder offenen Strömen braucht `leave` und einen Aufruf dort.
+The navigation (`views/shell/navigation.js`) calls `runView(tab, 'open')` when a tab opens
+and `runView('monitor', 'leave')` when switching away from the monitor (`core/view-hooks.js`); if the
+part is not loaded yet, `on-demand.js` loads it and registers the hooks afterwards. A view with
+timers or open streams needs `leave` and a call there.

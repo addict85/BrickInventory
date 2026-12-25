@@ -1,8 +1,9 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parse } from 'csv-parse';
-import { errorText, type Language } from '../infra/errorTexts';
+import { errorText, failDomain, type Language } from '../infra/errorTexts';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
  * and treats the following field as a formula again. Also after whitespace and in
@@ -85,18 +86,19 @@ export function csvDate(raw: unknown) {
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
 
   m = /^(\d{1,2})[./](\d{1,2})[./](\d{2}|\d{4})$/.exec(s);
-  if (m) {
-    const day = parseInt(m[1] ?? '', 10),
-      mon = parseInt(m[2] ?? '', 10);
-    let year = parseInt(m[3] ?? '', 10);
-    if ((m[3] ?? '').length === 2) year += year < 70 ? 2000 : 1900;
-    if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
-    // Check via a real date: 31.02. does not exist; Date rolls it into the next month, and that is noticed here.
-    const probe = new Date(Date.UTC(year, mon - 1, day));
-    if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mon - 1 || probe.getUTCDate() !== day) return null;
-    return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  }
-  return null;
+  return m ? swissDate(m) : null;
+}
+
+function swissDate(m: RegExpExecArray): string | null {
+  const day = parseInt(m[1] ?? '', 10),
+    mon = parseInt(m[2] ?? '', 10);
+  let year = parseInt(m[3] ?? '', 10);
+  if ((m[3] ?? '').length === 2) year += year < 70 ? 2000 : 1900;
+  if (day < 1 || day > 31 || mon < 1 || mon > 12) return null;
+  // Check via a real date: the 31st of February does not exist; Date rolls it into the next month.
+  const probe = new Date(Date.UTC(year, mon - 1, day));
+  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== mon - 1 || probe.getUTCDate() !== day) return null;
+  return `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Hit the prototype chain instead of a data field. */
@@ -198,7 +200,13 @@ export async function csvRowsFromRequest(text: string): Promise<{
   cleaned: CsvRow[];
   skipped: number[];
 }> {
-  const read = await csvReadIn(text);
+  let read: Awaited<ReturnType<typeof csvReadIn>>;
+  try {
+    read = await csvReadIn(text);
+  } catch (e) {
+    // A file the parser gives up on is the sender's error, as for the set import, not a server fault.
+    failDomain('invalid', 'csv_parse_error', { reason: e instanceof Error ? e.message : String(e) });
+  }
   return {
     records: read.records,
     // The apostrophe before formula characters is set by the own export; it is removed here.
@@ -236,3 +244,19 @@ export function csvImportReport(d: {
   };
 }
 export type CsvImportReport = ReturnType<typeof csvImportReport>;
+
+/** The rows of a CSV file as arrays of text, read as a stream: a catalog file of a hundred megabytes never sits
+ * in memory whole, and a quoted field may span lines. `onBytes` counts what was read, for a progress figure. */
+export async function* csvFileRows(file: string, onBytes?: (n: number) => void): AsyncGenerator<string[]> {
+  const input = fs.createReadStream(file, { highWaterMark: 64 * 1024 });
+  const parser = parse({
+    bom: true,
+    relax_column_count: true,
+    skip_empty_lines: true,
+    skip_records_with_empty_values: true,
+  });
+  input.on('error', e => parser.destroy(e));
+  if (onBytes) input.on('data', d => onBytes(Buffer.byteLength(d)));
+  input.pipe(parser);
+  for await (const record of parser) yield record as string[];
+}

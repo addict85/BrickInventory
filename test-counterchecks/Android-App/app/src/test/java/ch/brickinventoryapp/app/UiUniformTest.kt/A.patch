@@ -1,0 +1,17 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/UiUniformTest.kt
+Breaks: the year bar's track 28 dp wide again
+Red: year bar is 48 dp wide
+
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/screens/CatalogScrubber.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/screens/CatalogScrubber.kt
+index e910d04b..af03b255 100644
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/screens/CatalogScrubber.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/screens/CatalogScrubber.kt
+@@ -225,7 +225,7 @@ private fun KeyEvent.opensMenu(): Boolean =
+     type == KeyEventType.KeyUp && (key == Key.Enter || key == Key.Spacebar || key == Key.DirectionCenter)
+ 
+ /** Width of the tap track: the minimum size of a tap target. */
+-internal val TRACK_WIDTH = 48.dp
++internal val TRACK_WIDTH = 28.dp
+ 
+ private val HANDLE_WIDTH = 24.dp
+ private val HANDLE_HEIGHT = 48.dp

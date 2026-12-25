@@ -25,7 +25,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -41,6 +40,7 @@ import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -288,7 +288,7 @@ class LoginEdgeTest {
     }
 
     @Test
-    fun `Next stands out in every design from the card and from the disabled state`() {
+    fun `Next stands out in every design from the card`() {
         // One setContent per test: theme and address switch via the state.
         var fall by mutableStateOf(Triple("classic", false, "https://brick.fritz.box"))
         var card = Color.Unspecified
@@ -306,14 +306,9 @@ class LoginEdgeTest {
                 fall = Triple(design, dark, "https://brick.fritz.box")
                 compose.waitForIdle()
                 val active = surface(R.string.setup_continue)
-                fall = Triple(design, dark, "")
-                compose.waitForIdle()
-                val locked = surface(R.string.setup_continue)
                 val name = "$design/${if (dark) "dunkel" else "hell"}"
-                listOfNotNull(
-                    contrast(active, card).takeIf { it < 3.0 }?.let { "$name: Weiter zur Karte $it:1" },
-                    contrast(active, locked).takeIf { it < 1.5 }?.let { "$name: aktiv zu gesperrt $it:1" },
-                )
+                // Without an address it stays tappable (FormChecks): there is no locked state to tell apart.
+                listOfNotNull(contrast(active, card).takeIf { it < 3.0 }?.let { "$name: Weiter zur Karte $it:1" })
             }
         assertTrue(findings.joinToString("\n"), findings.isEmpty())
     }

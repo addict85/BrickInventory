@@ -22,6 +22,31 @@ export function sumsFrom(o) {
   };
 }
 
+/** Rows per valuation page: the server's largest, so even a big collection needs few requests. */
+const VALUATION_PAGE = 500;
+
+/**
+ * The sets valuation page by page after the server's cursor; later pages' rows join the first answer,
+ * whose sums already cover everything. A share's guest route takes no cursor and answers in one piece.
+ * @param {string} scope `?accounts=…` or ''
+ */
+async function valuation(scope) {
+  if (isGuest()) return api('GET', `/v2/finance/valuation${scope}`);
+  const at = (/** @type {string} */ cursor) =>
+    `${scope ? `${scope}&` : '?'}${new URLSearchParams({ cursor, page_size: String(VALUATION_PAGE) })}`;
+  const first = await api('GET', `/v2/finance/valuation${at('')}`);
+  /** @param {unknown} d */
+  const nextOf = d => /** @type {{ next_cursor?: string | null }} */ (d).next_cursor ?? null;
+  let next = first.success ? nextOf(first) : null;
+  while (next) {
+    const d = await api('GET', `/v2/finance/valuation${at(next)}`);
+    if (!d.success) break;
+    first.sets = [...(first.sets ?? []), ...(d.sets ?? [])];
+    next = nextOf(d);
+  }
+  return first;
+}
+
 /** Sets valuation and the overview; the overview brings the valued parts and figures of its own snapshot
  * along (`pieces=1`), so the server values them once. A guest's route takes no `pieces`: it reads them apart. */
 export async function financeRequests() {
@@ -36,7 +61,7 @@ export async function financeRequests() {
     return { d, overview, parts: partsVal.success ? partsVal.parts : [], figs: figsVal.success ? figsVal.figs : [] };
   }
   const [d, overview] = await Promise.all([
-    api('GET', `/v2/finance/valuation${scope}`),
+    valuation(scope),
     api('GET', `/v2/finance/overview?${overviewQuery()}&pieces=1`),
   ]);
   if (!overview.success || overview.pieces) return { d, overview, ...(overview.pieces ?? { parts: [], figs: [] }) };

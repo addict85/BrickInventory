@@ -62,14 +62,16 @@ async function enterFromEachField(_t, a) {
     assert.equal(requests() - prior, 1, `Enter from ${field}: queries`);
     assert.match(await b.evaluate(text('#add-unknown')), /schon in deiner Sammlung/);
   }
-  // Part and minifigure: without a number the dialog reports it at the result, submitted from the price field.
+  // Part and minifigure: without a number the dialog reports it at the number field (the required check before
+  // sending), submitted from the price field.
   for (const [hash, type, field, result, message] of [
-    ['#/teile', 'part', 'ap-price-inline', 'ap-inline-result', 'Teilenummer erforderlich'],
-    ['#/minifiguren', 'fig', 'af-price-inline', 'af-inline-result', 'Figur-Nummer erforderlich'],
+    ['#/teile', 'part', 'ap-price-inline', 'ap-num-inline-error', 'Teilenummer erforderlich'],
+    ['#/minifiguren', 'fig', 'af-price-inline', 'af-num-inline-error', 'Figur-Nummer erforderlich'],
   ]) {
     await go(a, hash, `document.querySelector('.tab.active [data-arg="${type}"][data-click="openCapture"]')`, type);
     await b.evaluate(`(() => { document.querySelector('.tab.active [data-click="openCapture"][data-arg="${type}"]').click();
-      document.getElementById('${result}').textContent = ''; document.getElementById('${field}').focus(); return true; })()`);
+      const r = document.getElementById('${result}'); if (r) r.textContent = ''; document.getElementById('${field}').focus();
+      return true; })()`);
     await taste(b, 'Enter', 13);
     await until(`/erforderlich/.test(${text(`#${result}`)})`, `Enter from ${field}`, 50);
     assert.equal(await b.evaluate(text(`#${result}`)), message);
@@ -97,7 +99,7 @@ async function draftDiscarded(_t, a) {
   assert.deepEqual([m.price, m.nr], ['', ''], `Esc does not discard the draft: ${JSON.stringify(m)}`);
   assert.match(m.date, /^\d{4}-\d{2}-\d{2}$/, 'Purchase date is back to today');
   assert.deepEqual(m.cancel, ['Abbrechen', 'Hinzufügen']);
-  await b.evaluate(`document.querySelector('#add-set-modal .capture-footer .btn.bs').click(); true`);
+  await b.evaluate(`document.querySelector('#add-set-modal .capture-footer .btn.btn-secondary').click(); true`);
   await until(`!document.getElementById('add-set-modal').classList.contains('open')`, '„Abbrechen“ closes');
 }
 

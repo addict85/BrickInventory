@@ -1,5 +1,5 @@
 /**
- * UX review 21 in English (N8, N11): an account in English, background jobs at 320 px and 200 %
+ * Wrapping in English: an account in English, background jobs at 320 px and 200 %
  * font. Own file because startApp closes the pool at the end.
  *
  * Counter-checks (measured 13.11.2026, each alone):
@@ -34,6 +34,8 @@ async function english(e) {
     return { text: n.data, out }; })()`);
   assert.ok(breaks.out.length > 0, `Test setup: „${breaks.text}“ does not wrap`);
   for (const ago of breaks.out) assert.ok(/[ \u00ad]$/.test(ago), `Break after „${ago}“ without a hyphen`);
+  // The parts page with its statistics comes with its part; opened, its texts are checked too.
+  await e.openView('parts', 'parts');
   const american = await b.evaluate(`[...document.querySelectorAll('[data-i18n]')].map(e => e.textContent)
     .concat([...document.querySelectorAll('[aria-label], [title]')].map(e => e.getAttribute('aria-label') + ' ' + e.getAttribute('title')))
     .filter(t => /\\bcolors?\\b|\\bcolorful\\b/i.test(t))`);

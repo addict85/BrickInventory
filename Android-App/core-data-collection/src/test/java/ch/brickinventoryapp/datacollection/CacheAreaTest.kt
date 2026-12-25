@@ -34,8 +34,8 @@ import org.junit.Test
 class CacheAreaTest {
 
     /**
-     * What lies on the device is classified by data class (`INVARIANTEN.md`,
-     * „Daten auf dem Gerät“). A new compartment must be classified there before
+     * What lies on the device is classified by data class (`INVARIANTS.md`,
+     * “Data on the device”). A new compartment must be classified there before
      * this test is green again.
      */
     @Test

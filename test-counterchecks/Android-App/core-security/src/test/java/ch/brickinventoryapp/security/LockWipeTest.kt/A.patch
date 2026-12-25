@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/LockWipeTest.kt
+Breaks: StoreKey.forgetInMemory() keeps the key in memory
+Red: after the wipe a locked device yields no key
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+index 115fb1a2..87efb6ad 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StoreKey.kt
+@@ -102,8 +102,6 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
+      */
+     @Synchronized
+     public fun forgetInMemory() {
+-        known?.fill(0)
+-        known = null
+     }
+ 
+     /** Counts the renewals; whoever holds a derived key notices this way that it has gone stale. */

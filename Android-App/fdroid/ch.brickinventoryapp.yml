@@ -1,0 +1,45 @@
+# Draft of metadata/ch.brickinventoryapp.yml for the F-Droid data repository (fdroiddata). The maintainer
+# submits it as a merge request; the steps and open points are in docs/RELEASING.md, "F-Droid".
+# Texts and the icon come from Android-App/fastlane/metadata/android (F-Droid reads them from the repository).
+Categories:
+  - Money
+License: AGPL-3.0-or-later
+SourceCode: https://github.com/addict85/BrickInventory
+IssueTracker: https://github.com/addict85/BrickInventory/issues
+Changelog: https://github.com/addict85/BrickInventory/releases
+
+AutoName: BrickInventory Manager
+
+RepoType: git
+Repo: https://github.com/addict85/BrickInventory.git
+# Reproducible: F-Droid publishes the APK of the release when its own build has the same bytes apart from the
+# signature (docs/REPRODUCIBLE-BUILDS.md). The key is ANDROID_FOSS_CERT_SHA256, lower case, without colons.
+Binaries: https://github.com/addict85/BrickInventory/releases/download/android-v%v/BrickInventory-foss-%v.apk
+AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+
+Builds:
+  - versionName: 'VERSION'
+    versionCode: 0
+    commit: android-vVERSION
+    subdir: Android-App/app
+    sudo:
+      - apt-get update
+      - apt-get install -y -t trixie openjdk-21-jdk-headless
+      - update-alternatives --auto java
+    gradle:
+      - yes
+    # Without Google Play services (build-logic, Distribution.kt).
+    gradleprops:
+      - distribution=foss
+    # The catalog names Google's libraries for the play build; the scanner flags them even unused.
+    prebuild: sed -i -e '/mlkit/d' -e '/credentials-play-services/d' -e '/credentials.play.services/d' ../gradle/libs.versions.toml
+      build.gradle.kts
+    scandelete:
+      - Android-App/app/src/play
+    output: build/outputs/apk/release/app-release-unsigned.apk
+
+# versionName and versionCode come from Git (AppRelease.kt): checkupdates cannot read them from a file.
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: VERSION
+CurrentVersionCode: 0

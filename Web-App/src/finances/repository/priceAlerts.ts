@@ -5,6 +5,7 @@ import type { Columns, Tables } from '../../../db/rows';
 import { rbSetsTable, setCatalogTable } from '../../catalog/readPort';
 import { usersTable } from '../../account/readPort';
 import { userSettingsTable } from '../../settings/readPort';
+import { accountAddressContext, unseal } from '../../infra/personalData';
 
 /** An alert as overview and detail read it; `owns` from OWNS (is the set in the viewer's scope). */
 export type AlarmRow = Columns<
@@ -50,6 +51,42 @@ export function writeAlarm(
         SET direction = $4, threshold = $5, currency_code = $6,
             triggered = FALSE`,
     [userId, setNumber, condition, direction, threshold, currency],
+  );
+}
+
+/** The whole row as it was before an import overwrote it. */
+export function restoreAlarm(
+  db: DbInterface,
+  userId: number,
+  setNumber: string,
+  condition: string,
+  a: {
+    direction: string;
+    threshold: number;
+    currency_code: string;
+    triggered: boolean;
+    last_triggered_at: string | null;
+    last_price: number | null;
+  },
+) {
+  return db.run(
+    `INSERT INTO price_alerts (user_id, set_number, condition, direction, threshold, currency_code,
+                               triggered, last_triggered_at, last_price)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (user_id, set_number, condition) DO UPDATE
+        SET direction = $4, threshold = $5, currency_code = $6,
+            triggered = $7, last_triggered_at = $8, last_price = $9`,
+    [
+      userId,
+      setNumber,
+      condition,
+      a.direction,
+      a.threshold,
+      a.currency_code,
+      a.triggered,
+      a.last_triggered_at,
+      a.last_price,
+    ],
   );
 }
 
@@ -102,38 +139,46 @@ export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, own
   );
 }
 
-export function allActiveAlerts(db: DbInterface, setNumber: string) {
-  return db.all<
+/** Every alert on these sets with what the check needs: the market price in the alert's currency and
+ * the set's name for the mail, in one query instead of one per alert. The address leaves opened: the
+ * mail goes to the plaintext, the row holds it sealed (personalData.ts). */
+export async function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
+  const rows = await db.all<
     Columns<
       'price_alerts',
       'user_id' | 'set_number' | 'condition' | 'direction' | 'threshold' | 'currency_code' | 'triggered'
     > &
-      Columns<'users', 'email' | 'username'> & { language: NonNullable<Tables['user_settings']['value']> }
+      Columns<'users', 'email' | 'username'> & {
+        language: NonNullable<Tables['user_settings']['value']>;
+        market_price: number | null;
+        set_name: string | null;
+      }
   >(
     `SELECT a.user_id, a.set_number, a.condition, a.direction, a.threshold,
             a.currency_code, a.triggered, u.email, u.username,
-            COALESCE(us.value, 'de') AS language
+            COALESCE(us.value, 'de') AS language,
+            ${marketPriceSql('pc')} AS market_price, rb.name AS set_name
        FROM price_alerts a
        JOIN ${usersTable()} u ON u.id = a.user_id
        LEFT JOIN ${userSettingsTable()} us ON us.user_id = a.user_id AND us.key = 'language'
-      WHERE a.set_number = $1`,
-    [setNumber],
+       LEFT JOIN price_cache pc ON pc.set_number = a.set_number AND pc.condition = a.condition
+                               AND pc.currency_code = a.currency_code
+       LEFT JOIN ${rbSetsTable()} rb ON rb.set_num = a.set_number
+      WHERE a.set_number = ANY($1)
+      ORDER BY a.set_number, a.user_id, a.condition`,
+    [setNumbers],
   );
+  return rows.map(r => ({ ...r, email: unseal(r.email, accountAddressContext(r.user_id)) }));
 }
 
-export function cachePriceForAlarm(db: DbInterface, set_number: string, condition: string, currency_code: string) {
-  return db.get<{ market_price: number | null }>(
-    `SELECT ${marketPriceSql()} AS market_price FROM price_cache
-        WHERE set_number=$1 AND condition=$2 AND currency_code=$3`,
-    [set_number, condition, currency_code],
-  );
-}
-
-export function setAlarmBack(db: DbInterface, user_id: number, set_number: string, condition: string) {
+/** The alerts whose price went back to the other side, in one statement. */
+export function setAlarmsBack(db: DbInterface, alerts: { user_id: number; set_number: string; condition: string }[]) {
+  if (!alerts.length) return Promise.resolve({ changes: 0 });
   return db.run(
-    `UPDATE price_alerts SET triggered = FALSE
-                       WHERE user_id=$1 AND set_number=$2 AND condition=$3`,
-    [user_id, set_number, condition],
+    `UPDATE price_alerts a SET triggered = FALSE
+       FROM unnest($1::int[], $2::text[], $3::text[]) AS back(user_id, set_number, condition)
+      WHERE a.user_id = back.user_id AND a.set_number = back.set_number AND a.condition = back.condition`,
+    [alerts.map(x => x.user_id), alerts.map(x => x.set_number), alerts.map(x => x.condition)],
   );
 }
 
@@ -149,10 +194,6 @@ export function resolveAlarmFrom(
         WHERE user_id=$1 AND set_number=$2 AND condition=$3`,
     [user_id, set_number, condition, price],
   );
-}
-
-export function setNameFromMaster(db: DbInterface, set_number: string) {
-  return db.get<{ name: string | null }>(`SELECT name FROM ${rbSetsTable()} rb_sets WHERE set_num = $1`, [set_number]);
 }
 
 /** In batches through a cursor: inside a transaction. */
