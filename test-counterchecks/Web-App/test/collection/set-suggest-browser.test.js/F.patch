@@ -1,0 +1,15 @@
+Counter-check F of Web-App/test/collection/set-suggest-browser.test.js
+Breaks: wanted.js without attachSetSuggest(): the wanted list's number field offers no suggestions
+Red: the wanted list finds a set by name
+
+diff --git a/Web-App/public/js/views/wanted/wanted.js b/Web-App/public/js/views/wanted/wanted.js
+--- a/Web-App/public/js/views/wanted/wanted.js
++++ b/Web-App/public/js/views/wanted/wanted.js
+@@ -202,7 +202,6 @@
+ // The same name search as "Set hinzufügen": two entry points for a set should accept the same input.
+ const wantedNumber = byId('mk-num');
+ const wantedSuggest = byId('mk-num-list');
+-if (wantedNumber && wantedSuggest) attachSetSuggest(wantedNumber, wantedSuggest);
+ 
+ const noHitsText = (q = byId('mks')?.value.trim()) =>
+   q ? tText('common.no_hits', { query: q }) : tText('wanted.no_results');
