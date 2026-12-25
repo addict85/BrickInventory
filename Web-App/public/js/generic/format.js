@@ -1,4 +1,5 @@
 import { LANG, languageLocale, locale, tText } from '../../i18n.js';
+import { whenIdle } from '../core/main-thread.js';
 import { accountCurrency } from '../core/state.js';
 
 // Numbers, amounts and dates in the notation of the UI language, one version for all views.
@@ -270,4 +271,13 @@ export function todayIso() {
  */
 export function counted(key, n) {
   return tText(key, { n, shown: n.toLocaleString(locale()) });
+}
+
+/** The browser's first number and first date formatter are slow to make. Made at the start while the main thread
+ * waits for the lists, they do not add to the task that draws the first view. */
+export async function warmFormats() {
+  await whenIdle();
+  fmtBig(0);
+  await whenIdle();
+  fmtDate(new Date());
 }

@@ -96,10 +96,6 @@ function offlineSet(d, sn) {
   return undefined;
 }
 
-/** The browser's first date formatter is slow to make: made while the answers are under way, it does not
- * add to the task that draws them. */
-const warmDateFormat = () => yieldToMain().then(() => fmtDate(new Date()));
-
 /** @param {NonNullable<Parameters<typeof setOpenSet>[0]>} set @param {ReturnType<typeof emptyDialog>} card */
 function showSetHead(set, card) {
   setOpenSet(set);
@@ -131,7 +127,6 @@ async function openModal(sn) {
   await yieldToMain();
   if (run !== setDetailState.detailRun) return;
   byId('set-modal').classList.add('open');
-  background(warmDateFormat(), 'set-detail:warmDateFormat');
   const [d, ad, hm] = await answers;
   if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.

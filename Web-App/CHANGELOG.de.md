@@ -49,7 +49,8 @@ Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, pass
   bringt sie zurück.
 - `compose.yaml` startet wieder ohne `BRICK_NETWORK_NAME`: Das Netz hatte einen leeren Namen, und Docker lehnte es mit
   „invalid name: name is empty“ ab.
-- Der Set-Dialog blockiert ein langsames Telefon beim Öffnen weniger lang: Seine Teile entstehen in kurzen Schritten.
+- Die erste Ansicht und der Set-Dialog blockieren ein langsames Telefon weniger lang: Sie entstehen in kurzen Schritten,
+  und die Zahlen- und Datumsformate des Browsers werden vorbereitet, während die Daten unterwegs sind.
 
 ## [2.0.0] - 2026-12-24
 

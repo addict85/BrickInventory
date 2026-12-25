@@ -47,7 +47,8 @@ Operators: `compose.yaml` renames the containers; whoever takes it over adjusts 
 - Android app: the catalog keeps its year bar when the phone was locked in between, and “Try again” brings it back.
 - `compose.yaml` starts without `BRICK_NETWORK_NAME` again: the network had an empty name, and Docker refused it with
   “invalid name: name is empty”.
-- The set dialog blocks a slow phone for less time while it opens: its parts are drawn in short steps.
+- The first view and the set dialog block a slow phone for less time: they are drawn in short steps, and the browser's
+  number and date formats are prepared while the data is on its way.
 
 ## [2.0.0] - 2026-12-24
 

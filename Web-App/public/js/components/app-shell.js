@@ -21,6 +21,7 @@ import { jumpTo, registerTarget } from '../core/targets.js';
 import { afterPaint, whenIdle, yieldToMain } from '../core/main-thread.js';
 import { DEFAULT_CURRENCY } from '../generic/currencies.js';
 import { reportTo } from '../generic/error-capture.js';
+import { warmFormats } from '../generic/format.js';
 
 function showApp() {
   emit('appShown');
@@ -89,6 +90,7 @@ async function routeInNextTask(settings, household) {
   emit('appRouted');
   // Asked now, the figures are there when the collection's page mounts, behind a set dialog long after.
   if (collectionShown()) askStatsAhead();
+  warmFormats().catch(reportTo('app-shell'));
   // The wizard is for a fresh installation and only for administrators; others never load it. Its part
   // loads only while the setup is open; asked after routing, which closes every dialog the address does not name.
   if (loggedInAccount?.isAdmin)
