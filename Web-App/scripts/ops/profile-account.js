@@ -62,6 +62,8 @@ async function main() {
        SELECT $1, 'bench' || g, g % 40, 1 + g % 5, 'N', 'CHF' FROM generate_series(1, $2::int) g`,
       [uid, parts],
     );
+    // Without statistics the first reads plan for empty tables until autovacuum comes by, up to a minute later.
+    await db.run('ANALYZE parts, part_acquisitions');
   }
   const n = (await db.get('SELECT count(*)::int AS n FROM sets WHERE user_id = $1', [uid])).n;
   console.log(`Account ${PROFILE_USER}: ${n} sets, ${parts} seeded manual parts`);

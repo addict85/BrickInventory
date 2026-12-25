@@ -37,9 +37,12 @@ function lookupTable<S, W>(clock: Clock) {
     return value;
   };
   // No clearing: the source tables are only extended, a hit stays correct.
-  ask.has = (key: S) => {
+  /** What is remembered without asking: the value, null for a fresh miss, undefined for neither. */
+  ask.known = (key: S): W | null | undefined => {
+    const now = clock.now();
     const hits = memo.get(key);
-    return (!!hits && clock.now() - hits.time < SUPPLEMENT_TTL_MS) || missFresh(key, clock.now());
+    if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
+    return missFresh(key, now) ? null : undefined;
   };
   ask.rememberMiss = (key: S) => {
     if (misses.size >= SUPPLEMENT_MAX) misses.clear();
@@ -105,16 +108,28 @@ export async function resolveBlPartNumber(k: FinancesContext, partNumber: string
   return (await blPart(k)(partNumber, n => k.bricklink.blFetchNumber('part', n))) ?? partNumber;
 }
 
-/** In two queries, because the memory does not help within a valuation:
- * every part has a different number. */
-export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<void> {
-  const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
-  if (!open.length) return;
+/** Translates a part number to BrickLink's without a query, for the numbers it was built with. */
+export type BlNumberOf = (partNumber: string) => string;
+
+/** All numbers of one valuation in one query. The caller translates through the returned function, not through
+ * the shared memory: that one holds SUPPLEMENT_MAX numbers and misses for seconds, so a larger stock would fall
+ * back to one query per part. The memory is filled along for later single lookups. */
+export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<BlNumberOf> {
+  const memory = blPart(k);
+  const numbers = new Map<string, string>();
+  const open: string[] = [];
+  for (const n of new Set(partNumbers.filter(Boolean).map(String))) {
+    const known = memory.known(n);
+    if (known === undefined) open.push(n);
+    else numbers.set(n, known ?? n);
+  }
   // The query lives in src/catalog/bricklink/blMapping.ts.
-  const found = new Map(await k.bricklink.blFetchNumbers('part', open));
+  const found = new Map(open.length ? await k.bricklink.blFetchNumbers('part', open) : []);
   for (const n of open) {
     const bl = found.get(n);
-    if (bl != null) blPart(k).remember(n, bl);
-    else blPart(k).rememberMiss(n);
+    if (bl != null) memory.remember(n, bl);
+    else memory.rememberMiss(n);
+    numbers.set(n, bl ?? n);
   }
+  return n => numbers.get(n) ?? n;
 }

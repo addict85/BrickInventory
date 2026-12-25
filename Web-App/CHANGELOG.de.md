@@ -23,6 +23,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Behoben
+
+- Sammlungen mit mehr als 5000 verschiedenen Einzelteilen: Teileliste und Teilebewertung fragten die Datenbank einmal je Teil. Die Liste brauchte eine halbe Minute und mehr, und die App blieb bei langsamem Server auf „Lädt…“ stehen.
+
 ## [2.0.0] - 2026-12-24
 
 Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md) lesen. Alle Ausweichwege aus `compat.json` bleiben bis 3.0.0.
