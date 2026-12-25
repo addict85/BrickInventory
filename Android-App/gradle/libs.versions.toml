@@ -93,7 +93,7 @@ detekt                      = "1.23.8"
 kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
 # Mutation testing of the security modules (build-logic, Mutation.kt).
-pitest                      = "1.31.0"
+pitest                      = "1.31.1"
 # QR code of the otpauth link in the 2FA setup (feature-account); core only, pure Java without
 # Android parts. Encoding needs Reed-Solomon and mask scoring, too much to own for one picture.
 zxing                       = "3.6.0"
