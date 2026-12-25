@@ -49,6 +49,10 @@ const dispatch = docker.jobs['release-dispatch'];
 must(json(dispatch.permissions) === json({ actions: 'write' }) && !dispatch.environment && !json(dispatch).includes('secrets.'), 'release-dispatch holds more than actions: write');
 must(/--ref main -f release=/.test(read('.github/scripts/docker/release-dispatch.sh')), 'release-dispatch.sh does not start the run on main');
 must(/WORKFLOW_REF" != refs\/heads\/main/.test(read('.github/scripts/docker/release-gate.sh')), 'release-gate.sh releases from a run outside main');
+const gateSteps = docker.jobs.check.steps;
+must(gateSteps.some(s => s.with?.path === 'from-main' && s.with.ref === '${{ github.workflow_sha }}'), 'docker-publish check does not fetch the release gate from main');
+for (const s of gateSteps.filter(s => /release-gate|repo-protected/.test(s.run ?? '')))
+  must(s.run.startsWith('bash from-main/'), `docker-publish check runs the tag's own script: ${s.run}`);
 const promote = docker.jobs.promote;
 must(!json(promote).includes('build-push-action'), 'docker-publish promote builds an image');
 must(index(promote, 'verify') >= 0 && index(promote, 'verify') < index(promote, 'tags'), 'promote tags before checking the signature');

@@ -5,6 +5,7 @@
  * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes.
  *
  * Counter-checks (measured 22.12.2026, each alone):
+ *   K  (25.12.2026) `git log` without --first-parent → red “a merged pull request …”
  *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
  * Counter-checks (planned, verify in test phase):
  *   A  the package.json comparison removed → red “package.json must name the version”
@@ -95,6 +96,21 @@ test('a tag on main with green CI releases the image of the last commit under We
   const r = gate(t, dir);
   assert.equal(r.status, 0, r.log);
   assert.deepEqual(r.out, { release: '1.2.0', tag_name: 'v1.2.0', source: image, latest: 'true', minor: 'true' });
+});
+
+test('a merged pull request is released under its merge commit, where main built the image', t => {
+  const { dir } = repo(t, { release: '' });
+  const main = git(dir, 'branch', '--show-current');
+  git(dir, 'checkout', '-qb', 'work');
+  fs.writeFileSync(path.join(dir, 'Web-App', 'x.js'), 'x');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-qm', 'web change');
+  git(dir, 'checkout', '-q', main);
+  git(dir, 'merge', '-q', '--no-ff', '-m', 'merge', 'work');
+  git(dir, 'tag', 'v1.2.0');
+  const r = gate(t, dir);
+  assert.equal(r.status, 0, r.log);
+  assert.equal(r.out.source, git(dir, 'rev-parse', '--short=7', 'HEAD'));
 });
 
 test('package.json must name the version', t => {
