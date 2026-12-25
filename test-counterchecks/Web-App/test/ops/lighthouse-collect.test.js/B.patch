@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/ops/lighthouse-collect.test.js
+Breaks: every speed counts as judgeable
+Red: a runner out of range ends red and says so
+
+diff --git a/.github/scripts/lighthouse-collect.js b/.github/scripts/lighthouse-collect.js
+index 9c250dba..805118e2 100644
+--- a/.github/scripts/lighthouse-collect.js
++++ b/.github/scripts/lighthouse-collect.js
+@@ -105,7 +105,7 @@ function hostIndex() {
+ }
+ 
+ const LIMITS = `${REFERENCE_INDEX * RANGE.min} to ${REFERENCE_INDEX * RANGE.max}`;
+-const inRange = index => index >= REFERENCE_INDEX * RANGE.min && index <= REFERENCE_INDEX * RANGE.max;
++const inRange = index => index > 0;
+ 
+ /** Ends the job red without a verdict on the app. */
+ const notJudgeable = why =>

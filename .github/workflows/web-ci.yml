@@ -260,7 +260,8 @@ jobs:
         run: npm run loadtest -- --concurrent
 
   # Lighthouse against the demo (21,000 parts), desktop and phone with throttling, every main view:
-  # Web-App/lighthouserc.json and lighthouserc.mobile.json, the run in .github/scripts/lighthouse.sh.
+  # Web-App/lighthouserc.json and lighthouserc.mobile.json, the run in .github/scripts/lighthouse.sh,
+  # with the phone's CPU scaled to the runner's speed (lighthouse-collect.js).
   # Required via `test`.
   lighthouse:
     needs: changes

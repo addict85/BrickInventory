@@ -96,8 +96,12 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   26 SQL statements for gallery page 1, 27 for the set valuation (previously 78). On 20 Dec 2026 locally:
   profit and loss p95 around 500 ms (previously 2900), finance overview around 500 ms (previously 2900)
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.md)).
-- **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: desktop
-  LCP < 1.2 s; phone with throttling LCP < 2.0 s; both CLS < 0.02, TBT < 100 ms, accessibility 100
+- **Browser:** Lighthouse against the demo (21,000 parts), signed in, all main views: five
+  runs per page, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone
+  with throttling LCP < 2.5 s, CLS < 0.1, TBT < 200 ms; accessibility 100. The phone is as fast on every
+  CI runner (`benchmarkIndex` 650): the CPU multiplier follows the speed measured around each run; a
+  runner outside index 1040 to 5200 turns the job red
+  ([`lighthouse-collect.js`](../.github/scripts/lighthouse-collect.js))
   ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
 - **Load:** 50 concurrent users, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
   during the catalogue import (CI job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
