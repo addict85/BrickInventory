@@ -19,9 +19,9 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { catalogSet, holdsSet } = require('../helpers/inventory');
 
-const ITEMS = 6000;
-/** At most this many times the insert with fresh statistics (about 1 when measured, 0272's form over 20). */
-const STALE_FACTOR = 5;
+const ITEMS = 9000;
+/** At most this many times the insert with fresh statistics (about 1 when measured, 0272's form about 15). */
+const STALE_FACTOR = 3;
 
 test('purchases of new items cost the same before the statistics know them', { timeout: 120_000 }, async t => {
   const db = await dataOrSkip(t, _req);

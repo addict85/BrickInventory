@@ -212,7 +212,7 @@ also the version (`release`).
 - `Idempotency-Key` is valid for 72 hours, longer than the app retries.
 - A start ban (superuser, row security bypassed) appears as a message of its own,
   without the hint about the connection data.
-- The web CI checks the suite in five parallel parts.
+- The web CI checks the suite in six parallel parts.
 
 [Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0

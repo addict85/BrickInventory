@@ -211,7 +211,7 @@ dazu die Fassung (`release`).
 - `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
 - Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
   ohne den Hinweis auf die Verbindungsdaten.
-- Die Web-CI prüft die Suite in fünf Teilen parallel.
+- Die Web-CI prüft die Suite in sechs Teilen parallel.
 
 [Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
