@@ -23,6 +23,7 @@ import { showInstructions } from '../../components/set-instructions.js';
 import { accountName, quantityBlock, subtitle } from '../../components/set-quantity.js';
 import { background } from '../../generic/error-capture.js';
 import { stored } from '../../core/storage.js';
+import { yieldToMain } from '../../core/main-thread.js';
 import { guestHides, isGuest } from '../../core/share-mode.js';
 import { mountView } from '../../generic/templates.js';
 import setDetailTemplate from '../../../../views/gallery/set-detail.html';
@@ -95,6 +96,10 @@ function offlineSet(d, sn) {
   return undefined;
 }
 
+/** The browser's first date formatter is slow to make: made while the answers are under way, it does not
+ * add to the task that draws them. */
+const warmDateFormat = () => yieldToMain().then(() => fmtDate(new Date()));
+
 /** @param {NonNullable<Parameters<typeof setOpenSet>[0]>} set @param {ReturnType<typeof emptyDialog>} card */
 function showSetHead(set, card) {
   setOpenSet(set);
@@ -117,18 +122,27 @@ async function openModal(sn) {
   const run = ++setDetailState.detailRun;
   const card = emptyDialog(sn);
   applySections();
-  byId('set-modal').classList.add('open');
-  const [d, ad, hm] = await Promise.all([
+  const answers = Promise.all([
     api('GET', `/v2/sets/${sn}`),
     api('GET', `/v2/sets/${sn}/acquisitions`),
     writableAccounts(),
   ]);
+  // Opening moves the focus, which lays out the whole dialog at once: in a task of its own.
+  await yieldToMain();
+  if (run !== setDetailState.detailRun) return;
+  byId('set-modal').classList.add('open');
+  background(warmDateFormat(), 'set-detail:warmDateFormat');
+  const [d, ad, hm] = await answers;
   if (hm?.success) setDetailState.writableAccounts = hm.members.map(m => m.id);
   // Closed or another set opened in the meantime: draw nothing further.
-  if (run !== setDetailState.detailRun || !byId('set-modal').classList.contains('open')) return;
+  const current = () => run === setDetailState.detailRun && byId('set-modal').classList.contains('open');
+  if (!current()) return;
   const set = d?.success ? d.set : offlineSet(d, sn);
   if (!set) return;
   showSetHead(set, card);
+  // Head, fields and follow-ups in a task each: together they block a phone long enough to miss a tap.
+  await yieldToMain();
+  if (!current()) return;
 
   const content = setDetailHtml(sn, ad?.acquisitions || []);
   setHtml(byId('m-det-links'), content ? content.links : '');
@@ -136,11 +150,11 @@ async function openModal(sn) {
   setHtml(byId('m-alert'), content ? content.alert : '');
 
   setQuantitiesField(set.quantity);
-
   showInstructions(set.instructions || [], sn, () => run === setDetailState.detailRun);
   // From here on, the alert handlers mean THIS dialog.
   setAlertField('m');
-  byId('set-modal').classList.add('open');
+  await yieldToMain();
+  if (!current()) return;
   ownersFields(sn, set);
 
   loadSetFollowups(sn, ad?.acquisitions || []);

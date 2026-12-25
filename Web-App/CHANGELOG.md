@@ -41,6 +41,7 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
   whom it trusts and ask for its own server after the next start.
 - `compose.yaml` starts without `BRICK_NETWORK_NAME` again: the network had an empty name, and Docker refused it with
   “invalid name: name is empty”.
+- The set dialog blocks a slow phone for less time while it opens: its parts are drawn in short steps.
 
 ## [2.0.0] - 2026-12-24
 
