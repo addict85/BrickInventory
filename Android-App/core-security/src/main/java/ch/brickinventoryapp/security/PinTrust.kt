@@ -36,7 +36,12 @@ public class PinTrust(
     private val foreignHosts: X509ExtendedTrustManager,
     /** Roots between which a public pin may silently switch ([CA_FAMILIES], empty once its review is due). */
     private val families: Map<String, String> = currentCaFamilies(),
+    /** What a signed-in app asks the server before it asks the human; by default nothing. */
+    private val confirmation: ServerConfirmation = ServerConfirmation { _, _ -> ServerAnswer.Unproven },
 ) : X509ExtendedTrustManager() {
+
+    /** One proof at a time: connections that fail together wait for the first one's answer and decide anew. */
+    private val proving = Any()
 
     private fun key(session: SSLSession?): String? =
         session?.peerHost?.let { "${it.lowercase()}:${session.peerPort}" }
@@ -44,6 +49,64 @@ public class PinTrust(
     private fun check(certs: Array<X509Certificate>, host: String?, with: (X509ExtendedTrustManager) -> Unit) {
         if (host == null) return withoutHost(certs) { with(foreignHosts) }
         if (certs.isEmpty() || host != ownServer()) return with(foreignHosts)
+        val decision = decideOwn(certs, host, with)
+        if (decision is TrustDecision.Ask && askServerFirst(decision.question)) {
+            proveOrAsk(host, { with(foreignHosts) }) { decideOwn(certs, host, with) }
+        } else {
+            carryOut(decision, host) { with(foreignHosts) }
+        }
+    }
+
+    /** A code just scanned is the stronger word and answers itself; everything else may be proven if the question is provable. */
+    private fun askServerFirst(f: CertificateUnresolved): Boolean =
+        f.provable && pins.codeLeaf(f.key) == null && !pins.fromCode(f.key)
+
+    /**
+     * The server's proof in place of the dialog. Asked once per handshake; without a valid one the question goes to
+     * the human as if nobody had asked. This handshake then goes on only over the leaf the proof named.
+     */
+    private fun proveOrAsk(host: String, system: () -> Unit, decideAgain: () -> TrustDecision): Unit = synchronized(proving) {
+        val decision = decideAgain()
+        val f = (decision as? TrustDecision.Ask)?.question
+        if (f == null || !askServerFirst(f)) return carryOut(decision, host, system)
+        when (val answer = confirmation.ask(f, OneQuestionTrust(f))) {
+            ServerAnswer.Proven -> question.confirmByProof(pins, f)
+            is ServerAnswer.OtherKey -> {
+                val shown = f.shownLeaf ?: f.fingerprint
+                throw reported(CertificateUnresolved(f.key, shown, CertificateUnresolved.Kind.PROOF_MISMATCH, answer.key))
+            }
+            ServerAnswer.Unproven -> throw reported(f)
+            ServerAnswer.Later -> throw CertificateException("Sign-in not readable while locked, so no proof and no question")
+        }
+    }
+
+    /**
+     * For the one connection that carries the request for the proof: it passes only a chain that leads to exactly
+     * [asked] again. Its handshake then shows that whoever answers holds that leaf's key, and the root to be
+     * remembered comes from the same chain. Nothing is remembered or reported here.
+     */
+    @Suppress("CustomX509TrustManager") // Stricter than PinTrust: a single known chain.
+    private inner class OneQuestionTrust(private val asked: CertificateUnresolved) : X509ExtendedTrustManager() {
+        private fun check(certs: Array<X509Certificate>, host: String?, with: (X509ExtendedTrustManager) -> Unit) {
+            val decision = if (certs.isEmpty() || host != asked.key) null else decideOwn(certs, host, with)
+            if (decision !is TrustDecision.Ask || !decision.question.sameAs(asked)) throw CertificateException("Not the chain in question")
+        }
+
+        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =
+            check(chain, key((socket as? SSLSocket)?.handshakeSession)) { it.checkServerTrusted(chain, authType, socket) }
+
+        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit =
+            check(chain, key(engine?.handshakeSession)) { it.checkServerTrusted(chain, authType, engine) }
+
+        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String): Unit = check(chain, null) {}
+        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit = noClient()
+        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, engine: SSLEngine?): Unit = noClient()
+        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String): Unit = noClient()
+        override fun getAcceptedIssuers(): Array<X509Certificate> = this@PinTrust.acceptedIssuers
+        private fun noClient(): Nothing = throw CertificateException("No client certificates here")
+    }
+
+    private fun decideOwn(certs: Array<X509Certificate>, host: String, with: (X509ExtendedTrustManager) -> Unit): TrustDecision {
         val rootPin = pins.pin(host)
         val facts = object : TrustFacts {
             override val key: String = host
@@ -58,7 +121,7 @@ public class PinTrust(
             override fun announcedLeaves() = announcedLeavesOf(pins, host)
             override fun sameOperator(a: String, b: String) = this@PinTrust.sameOperator(a, b)
         }
-        carryOut(decideTrust(facts), host) { with(foreignHosts) }
+        return decideTrust(facts)
     }
 
     private fun carryOut(decision: TrustDecision, key: String?, system: () -> Unit) {

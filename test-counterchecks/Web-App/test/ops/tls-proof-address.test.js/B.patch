@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/ops/tls-proof-address.test.js
+Breaks: the public name is accepted
+Red: the public name is refused
+
+diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
+index a4d67bf..d47d8d1 100644
+--- a/Web-App/src/infra/configFields.ts
++++ b/Web-App/src/infra/configFields.ts
+@@ -146,7 +146,7 @@ export function checkHstsPreload(
+ export function proofAddress(env: Environment, basis: string | null, error: string[]) {
+   const asked = readVariable(env, 'TLS_PROOF_ADDRESS', addressOrOff, caddyAddress(env), error);
+   const name = asked && !net.isIP(asked.host) ? asked.host.toLowerCase() : null;
+-  if (name && basis && URL.canParse(basis) && new URL(basis).hostname === name)
++  if (!name && basis && URL.canParse(basis) && new URL(basis).hostname === name)
+     error.push(
+       'TLS_PROOF_ADDRESS is the host of APP_BASE_URL: name the address or container that ends TLS inside your network',
+     );

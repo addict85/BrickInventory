@@ -1,0 +1,18 @@
+Counter-check E of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: the origin of the token is not compared
+Red: without a sign-in for this server nothing is asked
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..4cd91a0 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -48,8 +48,7 @@ internal class ServerProofClient(
+         val token = try { access.token() } catch (_: IOException) { return ServerAnswer.Later }
+         val server = access.serverUrl()
+         // During a pairing the target is a new server; the token belongs to the old one, even at the same address.
+-        val own = prefs.pairingTargetState.value == null && pinKey(server) == question.key &&
+-            access.tokenOrigin() == NetworkPolicy.origin(server)
++        val own = prefs.pairingTargetState.value == null && pinKey(server) == question.key
+         if (token.isBlank() || !own) return ServerAnswer.Unproven
+         val proof = ServerProof(token)
+         // A clock set back does not stretch the pause.

@@ -13,6 +13,8 @@ plugins {
 
 android {
     namespace = "ch.brickinventoryapp.core.security"
+    // Certificates of a public CA in miniature, for the trust tests here and of the client above.
+    testFixtures.enable = true
     // The AndroidKeyStore exists only on a device (android.yml, job device-tests).
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
@@ -50,6 +52,7 @@ dependencies {
 
     // CertificatePinTest pins through the renewable TLS factory the network guard uses.
     testImplementation(project(":core-network"))
+    testImplementation(testFixtures(project(":core-security")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)

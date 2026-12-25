@@ -433,6 +433,35 @@
       "file": "AccountApi.kt"
     },
     {
+      "name": "ServerProofApi",
+      "visibility": "internal",
+      "extends": [],
+      "doc": [
+        "/**",
+        " * The server's proof of itself (client/ServerProofClient.kt), on a client of its own that sends nothing else:",
+        " * the connection is not trusted yet, so no request with a token may share it.",
+        " */"
+      ],
+      "functions": [
+        {
+          "name": "serverProof",
+          "route": "POST /api/v2/auth/server-proof",
+          "suspend": false,
+          "params": [
+            {
+              "in": "body",
+              "name": "request"
+            }
+          ],
+          "withoutToken": true,
+          "doc": [
+            "/** A `Call` for direct execution: it runs on the thread of the handshake that asks. */"
+          ]
+        }
+      ],
+      "file": "ServerProofApi.kt"
+    },
+    {
       "name": "RotationApi",
       "visibility": "internal",
       "extends": [],

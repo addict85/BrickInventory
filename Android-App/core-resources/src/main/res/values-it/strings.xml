@@ -1136,6 +1136,9 @@
     <string name="cert_title_user_ca">Certificato di un’autorità installata</string>
     <string name="cert_title_code_mismatch">Il server non corrisponde al codice QR</string>
     <string name="cert_text_code_mismatch">%1$s mostra una chiave diversa dal codice QR che hai appena scansionato. L’accesso è stato annullato; non è stato inviato nulla. Succede quando qualcuno devia la connessione – o quando il codice è vecchio. Crea un nuovo codice QR nella web app (menu sotto il tuo nome → Android app) e scansionalo di nuovo.</string>
+    <string name="cert_title_proof_mismatch">Qui risponde un altro server</string>
+    <string name="cert_text_proof_mismatch">%1$s ha confermato con il tuo accesso di usare una chiave diversa da quella mostrata qui. La connessione è stata annullata; il tuo accesso e i tuoi dati non sono stati inviati. Succede quando qualcuno devia la connessione – o quando il certificato del server è cambiato proprio in questo momento. Riprova da un’altra rete. Se il messaggio resta nella tua rete, controlla sul server l’impostazione TLS_PROOF_ADDRESS.</string>
+    <string name="cert_proven_key">Confermata dal server</string>
     <string name="cert_aloud_code">Secondo il codice QR</string>
     <string name="cert_from_server">Mostrato dal server</string>
     <string name="setup_qr_pin_changed">Questo codice indica un certificato diverso da quello confermato per questo server. Continua solo se hai modificato tu stesso il server – la web app mostra allora il nuovo codice di controllo nel menu sotto il tuo nome → Android app → Server certificate. Digitalo qui sotto.</string>

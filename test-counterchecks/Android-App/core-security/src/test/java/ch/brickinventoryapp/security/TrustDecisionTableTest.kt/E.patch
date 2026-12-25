@@ -3,10 +3,10 @@ Breaks: decideWithoutHost() no longer lets a family root stand in for the public
 Red: every hostless combination follows the rules
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-index f45366e6..e725e155 100644
+index 041f74d..0dff62a 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-@@ -157,7 +157,7 @@ internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
+@@ -159,7 +159,7 @@ internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
      val anchor = f.root()
      val wanted = f.leafPin()
      val leafFits = wanted == null || f.leaf == wanted || f.leaf in f.announcedLeaves()
@@ -14,4 +14,4 @@ index f45366e6..e725e155 100644
 +    return if ((anchor == pin) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
  }
  
- private fun ask(
+ @Suppress("LongParameterList") // The fields of one question, named at every call.

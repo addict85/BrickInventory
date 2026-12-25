@@ -23,6 +23,18 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Added
+
+- The server proves itself to the signed-in Android app with the sign-in both already share: the app confirms a lost
+  pin or a new server key under a public certificate without a QR code or a typed fingerprint. Needs the app version
+  that asks for it; older apps and servers work as before. With a proxy in front of Caddy or instead of it set
+  `TLS_PROOF_ADDRESS` ([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#server-nachweis)).
+
+### Fixed
+
+- Android app: a server key recorded in the background while the phone was locked no longer makes the app forget
+  whom it trusts and ask for its own server after the next start.
+
 ## [2.0.0] - 2026-12-24
 
 Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.

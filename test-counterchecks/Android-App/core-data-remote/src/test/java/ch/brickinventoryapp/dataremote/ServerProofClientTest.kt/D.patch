@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: a failed answer is forgotten at once
+Red: after a failure the server is asked again only later
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..2608b40 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -53,7 +53,7 @@ internal class ServerProofClient(
+         if (token.isBlank() || !own) return ServerAnswer.Unproven
+         val proof = ServerProof(token)
+         // A clock set back does not stretch the pause.
+-        last?.takeIf { it.id == proof.id && it.question.sameAs(question) && now() - it.at in 0 until PAUSE_MILLIS }
++        last?.takeIf { it.id == proof.id && it.question.sameAs(question) && now() < it.at }
+             ?.let { return it.answer }
+         val answer = request(server, proof, trust, question)
+         last = if (answer == ServerAnswer.Proven) null else Answered(question, proof.id, now(), answer)

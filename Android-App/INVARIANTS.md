@@ -412,7 +412,8 @@ For all: `allowBackup="false"`, without cloud backup and device transfer
 
 - **Pin on a system root:** after a confirmed public certificate, every chain that the system check
   accepts applies for the root; the leaf pin additionally requires the
-  known server key, and a new one always asks (`CertificatePinTest`). Whether the system
+  known server key, and a new one always asks (`CertificatePinTest`): first the server for a proof with the app's
+  sign-in, then the user (`ServerConfirmationTest`). Whether the system
   enforces Certificate Transparency on the app's own TrustManager path is
   **not established**: `CertificatePinTest` runs on the JVM and only shows that the pin does not bypass the
   system check. A device test would need a publicly trusted chain without

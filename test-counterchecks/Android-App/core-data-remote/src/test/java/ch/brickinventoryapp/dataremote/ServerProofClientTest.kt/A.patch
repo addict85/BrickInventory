@@ -1,0 +1,19 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: the token goes along with the request for the proof
+Red: the first thing out is the question for the proof
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..01f4eab 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -66,7 +66,9 @@ internal class ServerProofClient(
+         trust: X509ExtendedTrustManager,
+         question: CertificateUnresolved,
+     ): ServerAnswer {
+-        val client = proofClient(trust, timeoutMillis)
++        val client = proofClient(trust, timeoutMillis).newBuilder().addInterceptor { c ->
++            c.proceed(c.request().newBuilder().header("Authorization", "Bearer ${access.token()}").build())
++        }.build()
+         return try {
+             val answer = Retrofit.Builder()
+                 .baseUrl(server.trim().trimEnd('/') + "/")

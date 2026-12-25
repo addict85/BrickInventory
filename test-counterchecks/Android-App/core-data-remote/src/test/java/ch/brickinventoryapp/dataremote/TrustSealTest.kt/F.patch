@@ -1,0 +1,23 @@
+Counter-check F of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: a write that cannot be sealed goes to the file and takes the seal away, as before
+Red: a leaf a background job records while locked
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..9de5658 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -219,12 +219,12 @@ public class DeviceTrust @Inject constructor(
+         val before = trustStore.trustEntries()
+         val after = before - remove + put
+         if (after != before && !sealChecked) return false
+-        val seal = if (after == before) null else trustCipher.seal(after) ?: return false
++        val seal = if (after == before) null else trustCipher.seal(after)
+         trustStore.edit {
+             remove.forEach { remove(it) }
+             put.forEach { (k, v) -> putString(k, v) }
+             if (mark != null) putBoolean(mark, true)
+-            if (seal != null) putString(TRUST_SEAL, seal)
++            if (seal != null) putString(TRUST_SEAL, seal) else remove(TRUST_SEAL)
+         }
+         return true
+     }

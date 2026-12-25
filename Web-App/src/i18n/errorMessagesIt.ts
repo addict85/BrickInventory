@@ -266,6 +266,7 @@ export const IT: Record<keyof typeof DE, string> = {
   qr_code_wrong: 'Il codice non corrisponde. Inserisci il codice mostrato nell’app.',
   qr_compare_unavailable:
     'Questo server non ha un certificato proprio, quindi l’app non chiede alcun codice di confronto.',
+  server_proof_unavailable: 'Il server al momento non può confermare il proprio certificato.',
   qr_not_pending: 'Nessun dispositivo è in attesa di questo abbinamento, oppure è scaduto.',
   account_created: 'Account creato. Conferma il tuo indirizzo e-mail.',
   account_created_mail_failed:

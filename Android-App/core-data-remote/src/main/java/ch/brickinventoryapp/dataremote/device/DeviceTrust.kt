@@ -17,7 +17,8 @@ private const val ENABLED_MARKER = LegacyNames.ENABLED_MARKER
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
  * synchronous trust file of [DeviceMirror], because every connection setup asks. One instance per process: the pins held from a
  * code live only in memory. The key of the entries works locked, so the set also carries a seal under a key that
- * works only unlocked ([TRUST_SEAL]): checked at the first unlocked access, a broken seal drops every entry.
+ * works only unlocked ([TRUST_SEAL]): checked at the first unlocked access, a broken seal drops every entry. What
+ * cannot be sealed right now is therefore held in memory and never touches the file ([sealHeld]).
  */
 @Singleton
 public class DeviceTrust @Inject constructor(
@@ -56,7 +57,12 @@ public class DeviceTrust @Inject constructor(
     private val userCaListener = CopyOnWriteArrayList<() -> Unit>()
     private val retained = ConcurrentHashMap<String, String>()
     private val retainedLeaf = ConcurrentHashMap<String, String>()
+
+    /** Pins that count but are not in the file yet: the device is locked, or the keystore refuses. */
     private val unsecured = ConcurrentHashMap<String, String>()
+
+    /** User CAs are off although the file may still say on; like [unsecured], waiting for the seal key. */
+    @Volatile private var userCaWithdrawn = false
 
     /**
      * Once before the first connection setup (TokenStore waits for it): user CAs off even if an older version had
@@ -68,22 +74,17 @@ public class DeviceTrust @Inject constructor(
     internal fun prepare() {
         checkSeal()
         if (!trustStore.getBoolean(USER_CA_FROM_APPLIED, false)) {
-            changeTrust {
-                remove(USER_CA)
-                remove(USER_CA_SECRET)
-                putBoolean(USER_CA_FROM_APPLIED, true)
-            }
+            userCaWithdrawn = true
+            sealHeld()
         }
         trustAdoptPlaintext()
         val oldNames = trustStore.all.filterKeys { it.startsWith(PIN_SECRET_PREFIX) }
-        if (oldNames.isNotEmpty()) {
-            changeTrust {
-                for ((k, v) in oldNames) {
-                    val entry = pinEntry(k.removePrefix(PIN_SECRET_PREFIX)) ?: continue
-                    if (v is String && !trustStore.contains(entry)) putString(entry, v)
-                    remove(k)
-                }
-            }
+        val moved = oldNames.keys.mapNotNull { k -> pinEntry(k.removePrefix(PIN_SECRET_PREFIX))?.let { k to it } }.toMap()
+        if (moved.isNotEmpty()) {
+            write(
+                put = moved.filterValues { !trustStore.contains(it) }.map { (k, entry) -> entry to oldNames[k].toString() }.toMap(),
+                remove = moved.keys,
+            )
         }
         designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
     }
@@ -99,16 +100,21 @@ public class DeviceTrust @Inject constructor(
     override fun userCaAllowed(): Boolean {
         checkSeal()
         trustAdoptPlaintext()
+        if (userCaWithdrawn) return false
         val secret = trustStore.getString(USER_CA_SECRET, null) ?: return false
         return trustCipher.decrypt(secret, USER_CA) == ENABLED_MARKER
     }
 
-    // If „on“ cannot be encrypted, the switch stays off: better to ask again
+    // If „on“ cannot be encrypted and sealed, the switch stays off: better to ask again
     // than to store a permission nobody can check.
     override fun setUserCa(on: Boolean) {
-        trustAdoptPlaintext()
-        val secret = if (on) trustCipher.encrypt(ENABLED_MARKER, USER_CA) else null
-        changeTrust { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
+        synchronized(this) {
+            checkSeal()
+            trustAdoptPlaintext()
+            val secret = if (on) trustCipher.encrypt(ENABLED_MARKER, USER_CA) else null
+            userCaWithdrawn = secret == null || !write(put = mapOf(USER_CA_SECRET to secret))
+            sealHeld()
+        }
         userCaListener.forEach { it() }
     }
 
@@ -117,7 +123,7 @@ public class DeviceTrust @Inject constructor(
     /**
      * Take over plaintext pins and switches of older versions once, encrypted, and delete them. Afterwards
      * the mark shows: plaintext that appears later was not written by the app and is discarded, not taken
-     * over. If encrypting fails, the plaintext stays and does not count — the next read attempts it again.
+     * over. If encrypting or sealing fails, the plaintext stays and does not count — the next read attempts it again.
      */
     @Synchronized
     private fun trustAdoptPlaintext() {
@@ -128,11 +134,7 @@ public class DeviceTrust @Inject constructor(
         } else {
             trustCipher.encryptedLegacyStock(old) ?: return
         }
-        changeTrust {
-            newValue.forEach { (k, v) -> putString(k, v) }
-            old.keys.forEach { remove(it) }
-            putBoolean(TRUST_ADOPTED, true)
-        }
+        if (!write(put = newValue, remove = old.keys, mark = TRUST_ADOPTED)) return
         trustChecked = true
     }
 
@@ -141,8 +143,8 @@ public class DeviceTrust @Inject constructor(
 
     // Pins per host and port (util/ServerTrust.kt); the held one (holdBefore) goes first.
     // An unreadable ciphertext is no pin: the connection counts as first contact, the
-    // user confirms anew. A pin that cannot be encrypted applies only until the process ends
-    // ([unsecured]), never in plaintext on disk.
+    // user confirms anew. A pin that cannot be encrypted or sealed applies from memory
+    // ([unsecured]), never in plaintext or unsealed on disk.
     override fun pin(key: String): String? = retained[key] ?: rememberedPin(key)
     public fun rememberedPin(key: String): String? {
         checkSeal()
@@ -152,19 +154,14 @@ public class DeviceTrust @Inject constructor(
             ?: trustStore.getString(PIN_SECRET_PREFIX + key, null) ?: return null
         return trustCipher.decrypt(secret, PIN_PREFIX + key)
     }
+
+    // Checked before the pin is held, or a broken seal found just then would take the new pin along.
+    @Synchronized
     override fun rememberPin(key: String, fingerprint: String) {
+        checkSeal()
         trustAdoptPlaintext()
-        val entry = pinEntry(key)
-        val secret = trustCipher.encrypt(fingerprint, PIN_PREFIX + key)
-        if (entry != null && secret != null) {
-            changeTrust {
-                putString(entry, secret)
-                remove(PIN_SECRET_PREFIX + key)
-            }
-            unsecured.remove(key)
-        } else {
-            unsecured[key] = fingerprint
-        }
+        unsecured[key] = fingerprint
+        sealHeld()
         retained.remove(key)
     }
 
@@ -177,40 +174,59 @@ public class DeviceTrust @Inject constructor(
      */
     @Synchronized
     private fun checkSeal() {
-        if (sealChecked) return
-        val entries = trustStore.trustEntries()
-        if (entries.isEmpty()) {
+        if (!sealChecked) {
+            val fits = trustStore.sealFits(trustCipher) ?: return
             sealChecked = true
-            return
+            if (!fits) {
+                AppLog.warning("Trust", "Pins and user-CA switch do not match their seal; they are dropped")
+                trustStore.edit {
+                    trustStore.trustEntries().keys.forEach { remove(it) }
+                    remove(TRUST_SEAL)
+                    putBoolean(TRUST_ADOPTED, true)
+                }
+                // A leaf recorded meanwhile may have come over a connection only a planted pin let through.
+                unsecured.clear()
+                userCaListener.forEach { it() }
+            }
         }
-        val expected = trustCipher.seal(entries) ?: return
-        sealChecked = true
-        val stored = trustStore.getString(TRUST_SEAL, null)
-        if (stored != null && MessageDigest.isEqual(expected.toByteArray(), stored.toByteArray())) return
-        AppLog.warning("Trust", "Pins and user-CA switch do not match their seal; they are dropped")
-        trustStore.edit {
-            entries.keys.forEach { remove(it) }
-            remove(TRUST_SEAL)
-            putBoolean(TRUST_ADOPTED, true)
-        }
-        userCaListener.forEach { it() }
+        sealHeld()
     }
 
     /**
-     * Every write of trust entries: checked before, so a planted entry is never sealed along, and sealed after.
-     * Locked the seal cannot be made and goes; the next unlocked start then drops the set rather than trust it.
+     * Writes what is held in memory, once the seal key works. Locked it stays there: a file changed without its
+     * seal counts as planted, and one leaf a background job recorded would cost every pin at the next start.
      */
-    @Synchronized
-    private fun changeTrust(change: SharedPreferences.Editor.() -> Unit) {
-        checkSeal()
-        val before = trustStore.trustEntries()
-        trustStore.edit(action = change)
-        if (trustStore.trustEntries() != before) reseal()
+    private fun sealHeld() {
+        val held = unsecured.toMap()
+        val withdrawn = userCaWithdrawn
+        if (held.isEmpty() && !withdrawn) return
+        val put = held.entries.associate { (key, fingerprint) ->
+            val entry = pinEntry(key) ?: return
+            entry to (trustCipher.encrypt(fingerprint, PIN_PREFIX + key) ?: return)
+        }
+        val remove = held.keys.map { PIN_SECRET_PREFIX + it } + if (withdrawn) listOf(USER_CA, USER_CA_SECRET) else emptyList()
+        if (!write(put, remove.toSet(), mark = if (withdrawn) USER_CA_FROM_APPLIED else null)) return
+        held.forEach { (key, fingerprint) -> unsecured.remove(key, fingerprint) }
+        userCaWithdrawn = false
     }
 
-    internal fun reseal() {
-        val seal = trustCipher.seal(trustStore.trustEntries())
-        trustStore.edit { if (seal != null) putString(TRUST_SEAL, seal) else remove(TRUST_SEAL) }
+    /**
+     * The only write of trust entries after [checkSeal]: entries and seal in one edit, so a process killed in
+     * between leaves the old set or the new one. False and nothing written while the seal cannot be made, nor over
+     * a set not checked yet: a device unlocked in just this moment must not get a planted entry sealed.
+     */
+    private fun write(put: Map<String, String>, remove: Set<String> = emptySet(), mark: String? = null): Boolean {
+        val before = trustStore.trustEntries()
+        val after = before - remove + put
+        if (after != before && !sealChecked) return false
+        val seal = if (after == before) null else trustCipher.seal(after) ?: return false
+        trustStore.edit {
+            remove.forEach { remove(it) }
+            put.forEach { (k, v) -> putString(k, v) }
+            if (mark != null) putBoolean(mark, true)
+            if (seal != null) putString(TRUST_SEAL, seal)
+        }
+        return true
     }
 
     // New TLS context, empty connection pool: a reused or
@@ -283,9 +299,18 @@ private fun isTrustKey(key: String): Boolean =
         key.startsWith(DeviceTrust.PIN_NAME_PREFIX)
 
 /** Every entry that grants trust, in any format an earlier version wrote. */
-private fun SharedPreferences.trustEntries(): Map<String, String> = all
+internal fun SharedPreferences.trustEntries(): Map<String, String> = all
     .filterKeys {
         it == DeviceTrust.USER_CA || it == DeviceTrust.USER_CA_SECRET || it.startsWith(DeviceTrust.PIN_PREFIX) ||
             it.startsWith(DeviceTrust.PIN_SECRET_PREFIX) || it.startsWith(DeviceTrust.PIN_NAME_PREFIX)
     }
     .mapValues { it.value.toString() }
+
+/** Whether the seal covers exactly these entries (none need no seal); null while the seal key does not work. */
+private fun SharedPreferences.sealFits(cipher: TrustCipher): Boolean? {
+    val entries = trustEntries()
+    if (entries.isEmpty()) return true
+    val expected = cipher.seal(entries) ?: return null
+    val stored = getString(DeviceTrust.TRUST_SEAL, null) ?: return false
+    return MessageDigest.isEqual(expected.toByteArray(), stored.toByteArray())
+}

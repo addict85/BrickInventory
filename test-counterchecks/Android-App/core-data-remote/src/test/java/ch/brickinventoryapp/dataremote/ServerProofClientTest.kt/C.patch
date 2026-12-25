@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: a redirect is followed
+Red: a redirect is not followed
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..2cd6c06 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -108,7 +108,7 @@ private fun proofClient(trust: X509ExtendedTrustManager, timeoutMillis: Long): O
+     .connectionSpecs(serverConnectionSpecs(development = false))
+     .protocols(listOf(Protocol.HTTP_1_1))
+     .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+-    .followRedirects(false)
++    .followRedirects(true)
+     .followSslRedirects(false)
+     .retryOnConnectionFailure(false)
+     .callTimeout(timeoutMillis, TimeUnit.MILLISECONDS)

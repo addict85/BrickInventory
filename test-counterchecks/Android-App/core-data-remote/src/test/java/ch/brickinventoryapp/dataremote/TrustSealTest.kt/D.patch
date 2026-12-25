@@ -1,0 +1,16 @@
+Counter-check D of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: a missing seal counts as valid
+Red: a set without any seal counts as planted
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..3371ac9 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -311,6 +311,6 @@ private fun SharedPreferences.sealFits(cipher: TrustCipher): Boolean? {
+     val entries = trustEntries()
+     if (entries.isEmpty()) return true
+     val expected = cipher.seal(entries) ?: return null
+-    val stored = getString(DeviceTrust.TRUST_SEAL, null) ?: return false
++    val stored = getString(DeviceTrust.TRUST_SEAL, null) ?: return true
+     return MessageDigest.isEqual(expected.toByteArray(), stored.toByteArray())
+ }

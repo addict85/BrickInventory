@@ -56,6 +56,7 @@ internal fun titleAndText(question: CertificateUnresolved): Pair<Int, Int> = whe
     CertificateUnresolved.Kind.USER_CA -> R.string.cert_title_user_ca to R.string.cert_text_user_ca
     CertificateUnresolved.Kind.CHANGED -> R.string.cert_title_changed to R.string.cert_text_changed
     CertificateUnresolved.Kind.CODE_MISMATCH -> R.string.cert_title_code_mismatch to R.string.cert_text_code_mismatch
+    CertificateUnresolved.Kind.PROOF_MISMATCH -> R.string.cert_title_proof_mismatch to R.string.cert_text_proof_mismatch
     CertificateUnresolved.Kind.KEY_NEW -> R.string.cert_title_key_new to R.string.cert_text_key_new
 }
 

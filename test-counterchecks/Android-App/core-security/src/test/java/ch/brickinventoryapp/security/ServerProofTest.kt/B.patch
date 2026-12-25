@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerProofTest.kt
+Breaks: judge() does not compare the HMAC
+Red: an answer counts only for this nonce
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+index d423b89..c4e20b4 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+@@ -56,7 +56,7 @@ public class ServerProof(token: String, random: SecureRandom = SecureRandom()) {
+         }
+         val got = runCatching { Base64.getDecoder().decode(proof) }.getOrNull()
+         return when {
+-            got == null || !MessageDigest.isEqual(expected, got) -> ServerAnswer.Unproven
++            got == null -> ServerAnswer.Unproven
+             spki == question.shownLeaf -> ServerAnswer.Proven
+             else -> ServerAnswer.OtherKey(spki)
+         }

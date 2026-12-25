@@ -236,6 +236,7 @@ const REQUESTS = {
   'POST /api/v2/auth/qr-login/collect': 'QrCollectRequest',
   'POST /api/v2/auth/qr-login/discard': 'QrDiscard',
   'POST /api/v2/auth/register': 'RegisterRequest',
+  'POST /api/v2/auth/server-proof': 'ServerProofRequest',
   'POST /api/v2/auth/second-factor/codes': 'SecondFactorRequest',
   'POST /api/v2/auth/second-factor/confirm': 'SecondFactorRequest',
   'POST /api/v2/auth/second-factor/disable': 'SecondFactorRequest',

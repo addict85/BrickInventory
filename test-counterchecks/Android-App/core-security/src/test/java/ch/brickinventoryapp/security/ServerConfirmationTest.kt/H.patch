@@ -1,0 +1,16 @@
+Counter-check H of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: the proof leaves an open dialog about the same chain
+Red: a dialog another connection opened closes
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+index 117cfec..2a297a4 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerTrust.kt
+@@ -163,7 +163,6 @@ internal class CertificatePrompt : CertificateQuestion {
+ 
+     override fun confirmByProof(pins: PinStore, question: CertificateUnresolved) {
+         remember(pins, question)
+-        _open.update { if (it != null && it.sameAs(question)) null else it }
+     }
+ 
+     private fun adopt(pins: PinStore, f: CertificateUnresolved) {

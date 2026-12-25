@@ -3,13 +3,13 @@ Breaks: a public pin carried in the chain trusts without the system check
 Red: public pin carried in the chain, system rejects
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-index f45366e6..8d2fca6f 100644
+index 041f74d..c523ec0 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
-@@ -90,7 +90,7 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
-         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
+@@ -92,7 +92,7 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
+     val pin = f.pin ?: return f.chain().let {
+         ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf, public = it.public)
      }
-     val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
 -    if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
 +    if (f.fitsPin()) return TrustDecision.Trusted
      val chain = f.chain()

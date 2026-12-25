@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: checkSeal() takes every set as covered
+Red: a pin planted while locked does not survive
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..349c1f7 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -175,7 +175,7 @@ public class DeviceTrust @Inject constructor(
+     @Synchronized
+     private fun checkSeal() {
+         if (!sealChecked) {
+-            val fits = trustStore.sealFits(trustCipher) ?: return
++            val fits = true
+             sealChecked = true
+             if (!fits) {
+                 AppLog.warning("Trust", "Pins and user-CA switch do not match their seal; they are dropped")

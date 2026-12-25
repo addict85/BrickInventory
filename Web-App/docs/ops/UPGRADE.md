@@ -460,7 +460,16 @@ can therefore announce nothing. After a few days, once all devices have
 synchronised once, renew the certificate with `next.key` (certbot:
 `--csr` or `--key-path`). The app then switches without asking. What is announced
 is shown by `/.well-known/brickinventory-next-key.json`. A change that was not announced
-still asks for the QR code.
+still asks for the QR code, unless the server can prove itself (next paragraph).
+
+<a id="server-nachweis"></a>
+**The server proves itself:** a signed-in app first asks the server to confirm a new key itself. For this
+the server looks up its own certificate at the machine that ends TLS. With `UPSTREAM_PROXY=none` that is
+Caddy and there is nothing to set. With a proxy in front of Caddy or instead of it, name that proxy in `.env`,
+as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.20:443` (IP address or container name). It must be
+the machine whose certificate the app sees; behind a tunnel or CDN that ends TLS elsewhere set
+`TLS_PROOF_ADDRESS=off`, or the app reports another server. The public name is refused: whoever controls its DNS
+would otherwise be confirmed. Without a value the app asks as before.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy in front of Caddy

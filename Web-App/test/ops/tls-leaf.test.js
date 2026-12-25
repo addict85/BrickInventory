@@ -89,6 +89,6 @@ test('a server that never answers the handshake yields no fingerprint, after the
     t,
   );
   const start = Date.now();
-  assert.equal(await leafFingerprint(`https://127.0.0.1:${port}`, null, 300), null);
+  assert.equal(await leafFingerprint(`https://127.0.0.1:${port}`, null, { timeoutMs: 300 }), null);
   assert.ok(Date.now() - start < 3000);
 });

@@ -1,0 +1,16 @@
+Counter-check G of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: what is held in memory is never written later
+Red: what was recorded while locked is sealed once
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..7a0c980 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -189,7 +189,6 @@ public class DeviceTrust @Inject constructor(
+                 userCaListener.forEach { it() }
+             }
+         }
+-        sealHeld()
+     }
+ 
+     /**

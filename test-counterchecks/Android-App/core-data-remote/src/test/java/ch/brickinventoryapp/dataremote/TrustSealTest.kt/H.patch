@@ -1,0 +1,16 @@
+Counter-check H of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: a broken seal leaves the pins held in memory
+Red: a leaf recorded beside a planted pin falls with it
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..41e5db0 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -185,7 +185,6 @@ public class DeviceTrust @Inject constructor(
+                     putBoolean(TRUST_ADOPTED, true)
+                 }
+                 // A leaf recorded meanwhile may have come over a connection only a planted pin let through.
+-                unsecured.clear()
+                 userCaListener.forEach { it() }
+             }
+         }

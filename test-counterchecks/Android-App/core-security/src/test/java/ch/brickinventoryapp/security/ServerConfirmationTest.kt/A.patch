@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: no proof counts like one
+Red: without a proof the dialog opens as before
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..cae9497 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -75,7 +75,7 @@ public class PinTrust(
+                 val shown = f.shownLeaf ?: f.fingerprint
+                 throw reported(CertificateUnresolved(f.key, shown, CertificateUnresolved.Kind.PROOF_MISMATCH, answer.key))
+             }
+-            ServerAnswer.Unproven -> throw reported(f)
++            ServerAnswer.Unproven -> question.confirmByProof(pins, f)
+             ServerAnswer.Later -> throw CertificateException("Sign-in not readable while locked, so no proof and no question")
+         }
+     }

@@ -1105,6 +1105,9 @@
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
     <string name="cert_title_code_mismatch">Der Server passt nicht zum QR-Code</string>
     <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Menü unter deinem Namen → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
+    <string name="cert_title_proof_mismatch">Hier antwortet ein anderer Server</string>
+    <string name="cert_text_proof_mismatch">%1$s hat mit deiner Anmeldung bestätigt, dass er einen anderen Schlüssel verwendet als den hier gezeigten. Die Verbindung wurde abgebrochen, deine Anmeldung und deine Daten wurden nicht gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn das Zertifikat des Servers genau in diesem Moment gewechselt hat. Versuche es in einem anderen Netz noch einmal. Bleibt die Meldung im eigenen Netz, prüfe auf dem Server die Einstellung TLS_PROOF_ADDRESS.</string>
+    <string name="cert_proven_key">Vom Server bestätigt</string>
     <string name="cert_aloud_code">Laut QR-Code</string>
     <string name="cert_from_server">Vom Server gezeigt</string>
     <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>

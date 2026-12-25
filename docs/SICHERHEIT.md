@@ -292,6 +292,33 @@ betreibt, setzt beides ebenso.
   (`CODE_MISMATCH`, nicht bestätigbar); fehlt das Feld (ältere Server), gilt die
   gewöhnliche Kettenprüfung: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
   `tls-root-db`, `CertificatePinTest`.
+- <a id="server-proof"></a>**Der Server weist sich selbst aus** gegenüber einer angemeldeten App, die ihren Pin
+  verloren hat oder einen neuen Serverschlüssel sieht; niemand muss scannen oder abtippen (`POST /auth/server-proof`,
+  `src/account/deviceAuth/serverProof.ts`, Migration 0282; App: `ServerProof.kt`, `PinTrust.kt`,
+  `ServerProofClient.kt`; gemeinsame Fälle: `shared/server-proof.json`) — `server-proof-db`,
+  `tls-proof-address`, `ServerProofTest`, `ServerConfirmationTest`, `ServerProofClientTest`:
+  - Beide Seiten kennen K, das SHA-256 des App-Tokens (`api_tokens.token`). Die App schickt nur einen Hash von K
+    unter einem eigenen Etikett (er benennt die Zeile) und 32 Zufallsbytes. Kein Token, kein K, kein Kopf der
+    Anmeldung und nichts anderes über diese Verbindung.
+  - Die Antwort ist der Fingerabdruck des eigenen Blatts und ein HMAC-SHA256 unter K über
+    `brickinventory-server-proof:v1`, Zufallswert, Host, Port und diesen Fingerabdruck. Host, Port und Fingerabdruck
+    sind die eigenen des Servers (`APP_BASE_URL`, sein Zertifikat) und kommen nie aus der Anfrage; eine App, die eine
+    andere Adresse verwendet, nimmt den Nachweis nicht an.
+  - Der Server schaut sein Zertifikat dort nach, wo TLS endet (`TLS_PROOF_ADDRESS`, bei `UPSTREAM_PROXY=none`
+    von selbst Caddy), nie unter dem öffentlichen Namen: Wer dessen DNS kontrolliert, hat ein gültiges Zertifikat und
+    würde auch dort antworten, und der Server bürgte für ihn. Ohne bekannte Adresse gibt es keinen Nachweis (503).
+  - Die Datenbank rechnet das HMAC (`sys_token_server_proof`), und nur über diese feste Form; K erreicht den
+    Web-Prozess weiterhin nie. Ein unbekannter, abgelaufener, widerrufener oder gesperrter Zugang bekommt dieselbe
+    Art Antwort unter einem Schlüssel, den niemand kennt; Inhalt und Aufwand sind gleich. Fragen ändert nichts: Die
+    Überlappung eines getauschten Tokens endet nicht. 120 Fragen je Stunde und Adresse, dazu Caddys Bremse der
+    Anmeldewege.
+  - Die App prüft das HMAC in konstanter Zeit und vergleicht den Fingerabdruck mit dem Blatt des Handshakes, der
+    gefragt hat. Gleich: Wurzel und Blatt werden gemerkt wie nach einem gescannten Code. Ein gültiger Nachweis für
+    einen anderen Schlüssel: Die Verbindung wird abgelehnt und lässt sich nicht bestätigen (`PROOF_MISMATCH`). Alles
+    andere (älterer Server, keine Antwort, kein gültiger Nachweis): der Dialog wie bisher. Nur unter einer öffentlich
+    gültigen Kette; bei unbekannter oder Nutzer-CA bleibt der Dialog, bei der ersten Anmeldung der QR-Code.
+  - Ein **Passkey** gilt bewusst nicht als Bestätigung: Er weist den Nutzer gegenüber dem Server aus, nicht den Server
+    gegenüber dem Nutzer, und eine Stelle dazwischen kann die Antwort weiterreichen.
 - `TRUST_PROXY` nennt genau Caddy; dahinter Cookie mit `Secure` und HSTS:
   `src/infra/config.ts` (`cookieSecure`), `startup/app.ts` — `tls-root-db`, `hsts`.
 - Die Schlüssel der CA bleiben bei Caddy: Die App sieht den Ordner nur lesend
@@ -1362,6 +1389,15 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   Schlüssel. Die eigene CA aus `scripts/ops/setup-ca.sh` ist auf `BRICK_HOST`
   namensbeschränkt; nur mit `CA_WITHOUT_NAME_CONSTRAINTS=yes` gilt Caddys eigene
   CA für jede Adresse.
+- **Nachweis des Servers und eine gestohlene Datenbank**: Der Schlüssel des Nachweises ist der Token-Hash, den die
+  Datenbank speichert. Wer sie liest (etwa eine entschlüsselte Sicherung) und dazu die Verbindung mit einem gültigen
+  Zertifikat für den Namen umleitet, kann sich der App gegenüber ausweisen und erhält dann ihr Token. Bisher stand der
+  Dialog dazwischen. Nach einem solchen Diebstahl die App-Zugänge widerrufen; eine neue Anmeldung ergibt einen neuen
+  Schlüssel.
+- **Nachweis des Servers und das Innere des Netzes**: Der Nachweis vertraut dem, der unter `TLS_PROOF_ADDRESS`
+  antwortet. Im Docker-Netz von `compose.yaml` ist das Caddys feste Adresse. Eine vom Betreiber genannte Adresse darf
+  nicht über ein Netz führen, das andere umleiten können, und muss die Stelle sein, deren Zertifikat die App sieht;
+  sonst meldet die App einen anderen Server.
 - **Klartext**: Wer Port 3000 wieder veröffentlicht, schickt im Browser
   Passwort und Sitzung unverschlüsselt. Die Android-App verbindet sich nur
   über HTTPS; eine `http://`-Adresse lehnt sie ab.

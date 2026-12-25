@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: trustEntries() leaves out the user-CA switch
+Red: a user-CA switch planted while locked
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..3dc6ebd 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -301,7 +301,7 @@ private fun isTrustKey(key: String): Boolean =
+ /** Every entry that grants trust, in any format an earlier version wrote. */
+ internal fun SharedPreferences.trustEntries(): Map<String, String> = all
+     .filterKeys {
+-        it == DeviceTrust.USER_CA || it == DeviceTrust.USER_CA_SECRET || it.startsWith(DeviceTrust.PIN_PREFIX) ||
++        it.startsWith(DeviceTrust.PIN_PREFIX) ||
+             it.startsWith(DeviceTrust.PIN_SECRET_PREFIX) || it.startsWith(DeviceTrust.PIN_NAME_PREFIX)
+     }
+     .mapValues { it.value.toString() }

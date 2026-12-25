@@ -45,6 +45,8 @@ import java.util.Base64
  * and the way without a QR code says what it does.
  *
  * Counter-checks (Robolectric, each measured red once):
+ *   A   25.12.2026: the dialog that explains only for CODE_MISMATCH again → red “a key the server's own proof
+ *       contradicts …” (it offers a field and a button)
  *   (a) in the dialog again `fingerprintReadable(question.fingerprint)` instead of the
  *       beginning → red “whoever types it sees no part that is to be typed”
  *       (patch certificate-shows-everything)
@@ -77,7 +79,7 @@ import java.util.Base64
  *   (q) cert_text_first_contact_type back to the former 162-character text → red “every explanation …”
  *   (r) cert_manual_compare back to „Ohne QR-Code“ / “Without QR code” → red “the way without a QR code
  *       names the fingerprint …”
- *   (s) 17.12.2026, to be seen red in the next run: FingerprintDisplay and CodeDeviationDialog back to
+ *   (s) 17.12.2026, to be seen red in the next run: FingerprintDisplay and DeviationDialog back to
  *       fingerprintReadable() (colon pairs) → red “a changed key shows the previously confirmed check code …”
  *   (t) scanError() giving UNKNOWN_VERSION the sentence of NOT_A_CODE → red “every failed scan says its own
  *       reason …”
@@ -208,6 +210,17 @@ class CertificateDialogTest {
             0,
             compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size
         )
+    }
+
+    @Test
+    fun `a key the server's own proof contradicts cannot be confirmed either`() {
+        val proven = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        show(CertificateUnresolved.Kind.PROOF_MISMATCH, expected = proven)
+        compose.onNodeWithText(ctx.getString(R.string.cert_title_proof_mismatch)).assertExists()
+        assertEquals("both keys are shown", 2, shown(fingerprintBlocks(fp)) + shown(fingerprintBlocks(proven)))
+        assertEquals("the proven key is not called one from a code", 1, shown(ctx.getString(R.string.cert_proven_key)))
+        assertEquals("no button to trust", 0, shown(ctx.getString(R.string.cert_trust)))
+        assertEquals("no field to type it in", 0, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
     }
 
     @Test

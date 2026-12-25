@@ -139,6 +139,7 @@ const sessionAccess = (db: Database) => ({
   },
   accesses: {
     validToken: asSystem(db, WITHOUT_ACCOUNT, accesses.validToken),
+    serverProof: asSystem(db, WITHOUT_ACCOUNT, accesses.serverProof),
     endOverlap: asSystem(db, WITHOUT_ACCOUNT, accesses.endOverlap),
     touchToken: asSystem(db, WITHOUT_ACCOUNT, accesses.touchToken),
     createToken: asSystem(db, 'Sign-in: the new token’s session carries no account yet', accesses.insertToken),

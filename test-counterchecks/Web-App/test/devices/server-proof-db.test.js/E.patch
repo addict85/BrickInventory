@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/devices/server-proof-db.test.js
+Breaks: the decoy is drawn anew for every question
+Red: an unknown id is answered like a known one
+
+diff --git a/Web-App/src/account/deviceAuth/serverProof.ts b/Web-App/src/account/deviceAuth/serverProof.ts
+index 7b3757f..05b7a09 100644
+--- a/Web-App/src/account/deviceAuth/serverProof.ts
++++ b/Web-App/src/account/deviceAuth/serverProof.ts
+@@ -33,7 +33,7 @@ export async function serverProof(k: AccountContext, id: string, nonce: string)
+   const url = new URL(basis);
+   const proof = await k.accesses.serverProof({
+     id,
+-    decoy: searchValue('server-proof-decoy', id),
++    decoy: searchValue('server-proof-decoy', id + nonce + String(Math.random())),
+     nonce,
+     host: url.hostname.replace(/^\[|\]$/g, '').toLowerCase(),
+     port: Number(url.port) || 443,

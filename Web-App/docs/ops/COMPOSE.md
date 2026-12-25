@@ -84,7 +84,8 @@ once for the new fingerprint. Caddy keeps its key when
 renewing (`reuse_private_keys`). Whoever fetches the certificate themselves in front of an own proxy
 renews with the same key (certbot `--reuse-key`) or announces the
 new one beforehand with `TLS_NEXT_SPKI` (UPGRADE.md#schluessel-ankuendigen); then the app switches
-without asking. With the own CA the root is pinned; there no
+without asking. A signed-in app also accepts a key the server proves itself
+(`TLS_PROOF_ADDRESS`, UPGRADE.md#server-nachweis). With the own CA the root is pinned; there no
 renewal asks.
 
 <a id="alte-namen"></a>
