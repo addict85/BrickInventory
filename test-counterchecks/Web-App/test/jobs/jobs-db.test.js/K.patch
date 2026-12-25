@@ -1,0 +1,25 @@
+Counter-check K of Web-App/test/jobs/jobs-db.test.js
+Breaks: enqueue() and enqueueOwn() wake the worker although the job is already open
+Red: only a new job wakes the worker, one already open does not
+
+diff --git a/Web-App/src/jobQueue/service.ts b/Web-App/src/jobQueue/service.ts
+--- a/Web-App/src/jobQueue/service.ts
++++ b/Web-App/src/jobQueue/service.ts
+@@ -44,7 +44,7 @@ export async function enqueue<A extends JobKind>(
+   o: Enqueue = {},
+ ): Promise<string | null> {
+   const id = await k.jobs.addJob(kind, k.kinds.check(kind, payload), o);
+-  if (id) await wakeWorker(k, kind);
++  await wakeWorker(k, kind);
+   return id;
+ }
+ 
+@@ -57,7 +57,7 @@ export async function enqueueOwn<A extends JobKind>(
+   o: Enqueue & { userId: number },
+ ): Promise<string | null> {
+   const id = await k.jobs.addOwnJob(kind, k.kinds.check(kind, payload), o);
+-  if (id) await wakeWorker(k, kind);
++  await wakeWorker(k, kind);
+   return id;
+ }
+ 

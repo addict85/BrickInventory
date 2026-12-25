@@ -26,6 +26,8 @@
  *      aborted job stays aborted”
  * Since 08.12.2026 (measured):
  *   J  done() ignoring forgetWhenDone → red: “a quiet scheduled run leaves only its next plan”
+ *   K  enqueue() and enqueueOwn() waking the worker without a new job → red: “only a new job wakes …” (4 signals
+ *      instead of 2)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -38,6 +40,8 @@ const { buildAndRequire, testData, testAccess, asAccount } = require('../helpers
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const db = testData();
+const { Client } = require('pg');
+const { JOB_CHANNEL } = _req('src/jobQueue/repository/jobs.js');
 const { sleep, until } = require('../helpers/time');
 
 test('job table', { concurrency: 1 }, async t => {
@@ -132,6 +136,37 @@ test('job table', { concurrency: 1 }, async t => {
       const b = await A.enqueue(KIND, { mark: MARK }, { key: `${MARK}:s` });
       assert.ok(a);
       assert.equal(b, null);
+    });
+
+    await t.test('only a new job wakes the worker, one already open does not', async () => {
+      await clear();
+      const name = `wake_${process.pid}`;
+      const { id: userId } = await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [
+        name,
+      ]);
+      const c = new Client({ connectionString: process.env.TEST_DB_SU_URL || process.env.DATABASE_URL });
+      await c.connect();
+      try {
+        /** @type {(string | undefined)[]} */
+        const signals = [];
+        c.on('notification', (/** @type {import('pg').Notification} */ m) => signals.push(m.payload));
+        await c.query(`LISTEN ${JOB_CHANNEL}`);
+        const mine = () => signals.filter(p => p === KIND).length;
+        await A.enqueue(KIND, { mark: MARK }, { key: `${MARK}:w` });
+        await A.enqueue(KIND, { mark: MARK }, { key: `${MARK}:w` });
+        await asAccount(userId, async () => {
+          await A.enqueueOwn(KIND, { mark: MARK }, { key: `${MARK}:o`, userId });
+          await A.enqueueOwn(KIND, { mark: MARK }, { key: `${MARK}:o`, userId });
+        });
+        // Signals arrive in the order of their COMMITs: once the last one is here, the earlier ones are too.
+        await db.run('SELECT pg_notify($1, $2)', [JOB_CHANNEL, 'end']);
+        assert.ok(await until(() => signals.includes('end'), 5000));
+        assert.equal(mine(), 2, 'one signal per job filed');
+      } finally {
+        await c.end();
+        await clear();
+        await db.run('DELETE FROM users WHERE id = $1', [userId]);
+      }
     });
 
     await t.test('two workers, every job exactly once', async () => {
