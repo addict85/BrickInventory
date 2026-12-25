@@ -67,6 +67,14 @@ jobs:
           # A release looks for the last commit with an image and for the other version tags.
           fetch-depth: ${{ inputs.release != '' && '0' || '2' }}
           persist-credentials: false
+      # The gate comes from main, not from the tag: a fault in it stays fixable without moving the tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: inputs.release != ''
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: from-main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
       - id: r
         if: inputs.release != ''
         env:
@@ -74,12 +82,12 @@ jobs:
           WORKFLOW_REF: ${{ github.ref }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/docker/release-gate.sh
+        run: bash from-main/.github/scripts/docker/release-gate.sh
       # A release tag on a commit only counts while tags cannot be set or moved by anyone with write access.
       - name: Etiketten sind geschützt
         if: inputs.release != ''
         env: { TAG: '${{ steps.r.outputs.tag_name }}', GH_TOKEN: '${{ github.token }}' }
-        run: bash .github/scripts/release/repo-protected.sh
+        run: bash from-main/.github/scripts/release/repo-protected.sh
       - id: p
         if: inputs.release == ''
         env:

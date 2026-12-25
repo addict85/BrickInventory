@@ -43,8 +43,9 @@ if ! [ "${green:-0}" -ge 1 ] 2>/dev/null; then
   echo "::error::No green CI run on $SHA — no release."
   exit 1
 fi
-# main builds an image only for a commit that changed these paths (gate.sh); that one is released.
-SOURCE=$(git log -1 --format=%h --abbrev=7 HEAD -- Web-App .github/workflows/docker-publish.yml .github/scripts/docker)
+# main builds an image only for a push that changed these paths (gate.sh); that one is released. Along the
+# first parent, as there: a merged pull request has its image under the merge commit, not under its own last one.
+SOURCE=$(git log -1 --first-parent --format=%h --abbrev=7 HEAD -- Web-App .github/workflows/docker-publish.yml .github/scripts/docker)
 if ! [[ "$SOURCE" =~ ^[0-9a-f]{7}$ ]]; then
   echo "::error::No commit with an image below $SHA — no release."
   exit 1

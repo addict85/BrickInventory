@@ -1,0 +1,16 @@
+Counter-check K of Web-App/test/ops/web-release.test.js
+Breaks: release-gate.sh looks for the image commit across all parents
+Red: a merged pull request
+
+diff --git a/.github/scripts/docker/release-gate.sh b/.github/scripts/docker/release-gate.sh
+--- a/.github/scripts/docker/release-gate.sh
++++ b/.github/scripts/docker/release-gate.sh
+@@ -45,7 +45,7 @@
+ fi
+ # main builds an image only for a push that changed these paths (gate.sh); that one is released. Along the
+ # first parent, as there: a merged pull request has its image under the merge commit, not under its own last one.
+-SOURCE=$(git log -1 --first-parent --format=%h --abbrev=7 HEAD -- Web-App .github/workflows/docker-publish.yml .github/scripts/docker)
++SOURCE=$(git log -1 --format=%h --abbrev=7 HEAD -- Web-App .github/workflows/docker-publish.yml .github/scripts/docker)
+ if ! [[ "$SOURCE" =~ ^[0-9a-f]{7}$ ]]; then
+   echo "::error::No commit with an image below $SHA — no release."
+   exit 1
