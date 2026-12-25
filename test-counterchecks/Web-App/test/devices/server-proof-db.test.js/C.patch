@@ -1,0 +1,19 @@
+Counter-check C of Web-App/test/devices/server-proof-db.test.js
+Breaks: an expired token still proves
+Red: no proof fits an access that ended
+
+diff --git a/Web-App/db/migrations/0282-server-proof.sql b/Web-App/db/migrations/0282-server-proof.sql
+index 62f9287..a4c1d34 100644
+--- a/Web-App/db/migrations/0282-server-proof.sql
++++ b/Web-App/db/migrations/0282-server-proof.sql
+@@ -17,9 +17,7 @@ DECLARE
+   k bytea := decode(COALESCE(
+     (SELECT t.token FROM public.api_tokens t JOIN public.users u ON u.id = t.user_id
+       WHERE encode(sha256(('brickinventory-server-proof-id:v1:' || t.token)::bytea), 'hex') = p_id
+-        AND u.is_active AND t.token ~ '^[0-9a-f]{64}$'
+-        AND (t.expires_at IS NULL OR t.expires_at > now())
+-        AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())),
++        AND u.is_active AND t.token ~ '^[0-9a-f]{64}$'),
+     p_decoy), 'hex');
+   -- HMAC-SHA256 (RFC 2104) with a 32-byte key, block size 64.
+   inner_pad bytea := decode(repeat('36', 64), 'hex');

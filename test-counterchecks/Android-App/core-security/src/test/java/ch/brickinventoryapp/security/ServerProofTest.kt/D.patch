@@ -1,0 +1,17 @@
+Counter-check D of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerProofTest.kt
+Breaks: the id is the hash the server stores
+Red: nothing that goes out leads to the token
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+index d423b89..dc11c1c 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+@@ -39,7 +39,7 @@ public fun interface ServerConfirmation {
+ public class ServerProof(token: String, random: SecureRandom = SecureRandom()) {
+     private val k = sha256(token)
+ 
+-    public val id: String = hex(sha256("$ID_LABEL:${hex(k)}"))
++    public val id: String = hex(k)
+ 
+     public val nonce: String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(NONCE_BYTES).also(random::nextBytes))
+ 

@@ -719,6 +719,7 @@ export type ErrorCode =
   | 'qr_rejected'
   | 'qr_code_wrong'
   | 'qr_compare_unavailable'
+  | 'server_proof_unavailable'
   | 'qr_not_pending'
   | 'account_created'
   | 'account_created_mail_failed'
@@ -3032,6 +3033,12 @@ export type SeparatedAccount = {
   via: string | null;
   [field: string]: unknown;
 };
+export type ServerProof = {
+  success: true;
+  spki: string;
+  proof: string;
+  [field: string]: unknown;
+};
 export type SessionsResponse = {
   success: boolean;
   sessions: BrowserSession[];
@@ -3847,6 +3854,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/second-factor/confirm'; a: SecondFactorCodes }
   | { m: 'POST'; p: '/v2/auth/second-factor/disable'; a: GenericResponse }
   | { m: 'POST'; p: '/v2/auth/second-factor/setup'; a: SecondFactorSetup }
+  | { m: 'POST'; p: '/v2/auth/server-proof'; a: ServerProof }
   | { m: 'POST'; p: '/v2/auth/token-create'; a: TokenCreated }
   | { m: 'GET'; p: '/v2/auth/users'; a: AccountList }
   | { m: 'POST'; p: '/v2/auth/users'; a: DELETE_api_v2_trash_id }

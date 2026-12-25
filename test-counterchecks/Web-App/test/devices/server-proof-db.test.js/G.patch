@@ -1,0 +1,17 @@
+Counter-check G of Web-App/test/devices/server-proof-db.test.js
+Breaks: no limit per address
+Red: one address cannot ask without end
+
+diff --git a/Web-App/routes/auth.ts b/Web-App/routes/auth.ts
+index 5067c51..4841edd 100644
+--- a/Web-App/routes/auth.ts
++++ b/Web-App/routes/auth.ts
+@@ -112,7 +112,7 @@ export function buildAuthRouter(d: Deps) {
+   router.endpoint('POST /api/v2/auth/bind-nonce', ipThrottle(d, 'bind-nonce', 120, 60 * 60 * 1000), () => ({
+     nonce: d.login.bindNonce(),
+   }));
+-  router.endpoint('POST /api/v2/auth/server-proof', ipThrottle(d, 'server-proof', 120, 60 * 60 * 1000), req =>
++  router.endpoint('POST /api/v2/auth/server-proof', req =>
+     d.login.serverProof(req.input.id, req.input.nonce),
+   );
+   router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d, 'token-rotieren', 120, 60 * 60 * 1000), req =>

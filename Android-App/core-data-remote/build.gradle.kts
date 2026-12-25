@@ -65,6 +65,7 @@ dependencies {
     testFixturesApi(libs.retrofit)
     testFixturesApi(libs.retrofit.kotlinx.serialization)
     testImplementation(testFixtures(project(":core-offline")))
+    testImplementation(testFixtures(project(":core-security")))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.okhttp.logging)

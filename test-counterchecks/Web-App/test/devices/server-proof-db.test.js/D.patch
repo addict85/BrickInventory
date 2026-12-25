@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/devices/server-proof-db.test.js
+Breaks: an unknown id gets no proof at all
+Red: an unknown id is answered like a known one
+
+diff --git a/Web-App/db/migrations/0282-server-proof.sql b/Web-App/db/migrations/0282-server-proof.sql
+index 62f9287..cbf56d1 100644
+--- a/Web-App/db/migrations/0282-server-proof.sql
++++ b/Web-App/db/migrations/0282-server-proof.sql
+@@ -25,7 +25,7 @@ DECLARE
+   inner_pad bytea := decode(repeat('36', 64), 'hex');
+   outer_pad bytea := decode(repeat('5c', 64), 'hex');
+ BEGIN
+-  IF length(k) <> 32 OR concat(p_nonce, p_host, p_spki) ~ '\n' THEN
++  IF encode(k, 'hex') = p_decoy OR length(k) <> 32 OR concat(p_nonce, p_host, p_spki) ~ '\n' THEN
+     RAISE EXCEPTION 'not a server proof' USING ERRCODE = '22023';
+   END IF;
+   FOR i IN 0..31 LOOP

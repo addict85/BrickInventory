@@ -368,6 +368,10 @@ services:
       HSTS_PRELOAD: ${HSTS_PRELOAD:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
+      # Where the server asks for its own certificate to prove itself to the app; with UPSTREAM_PROXY=none
+      # that is Caddy at TRUST_PROXY, behind another proxy only the operator knows the address (.env.example).
+      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}
+      TLS_PROOF_ADDRESS: ${TLS_PROOF_ADDRESS:-}
       # A Docker secret, never in a volume (UPGRADE.md#datenschluessel-secret).
       DATA_KEY_FILE: /run/secrets/data_key
       # Only present during a rotation (scripts/ops/rotate-data-key.sh).

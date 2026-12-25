@@ -6,11 +6,12 @@ import tls from 'node:tls';
 const PROBE_MS = 1500;
 
 /** SPKI SHA-256 (Base64, like `fp`) of the certificate under [basis], only over a chain the public
- * roots or the internal CA vouch for: the app pins it. Null otherwise; the field is optional. */
+ * roots or the internal CA vouch for: the app pins it. Null otherwise; the field is optional.
+ * `dial` connects there instead of resolving the name, which still must match the certificate. */
 export function leafFingerprint(
   basis: string | null,
   caPem: string | null = null,
-  timeoutMs = PROBE_MS,
+  { timeoutMs = PROBE_MS, dial = null }: { timeoutMs?: number; dial?: { host: string; port: number } | null } = {},
 ): Promise<string | null> {
   let url: URL;
   try {
@@ -22,10 +23,12 @@ export function leafFingerprint(
   const host = url.hostname.replace(/^\[|\]$/g, '');
   return new Promise(done => {
     const socket = tls.connect({
-      host,
-      port: Number(url.port) || 443,
+      host: dial?.host ?? host,
+      port: dial?.port ?? (Number(url.port) || 443),
       // SNI picks the certificate, as for the app; an IP address must not be sent as a name.
       ...(net.isIP(host) ? {} : { servername: host }),
+      // Always the public name: for an IP address Node would otherwise compare with the dialled one.
+      checkServerIdentity: (_dialled, cert) => tls.checkServerIdentity(host, cert),
       ca: caPem ? [...tls.rootCertificates, caPem] : [...tls.rootCertificates],
     });
     // A timer of its own: the socket timeout only counts once there is a connection, not during DNS.

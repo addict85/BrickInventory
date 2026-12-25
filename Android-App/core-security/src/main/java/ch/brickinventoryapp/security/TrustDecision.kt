@@ -89,12 +89,14 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
     if (f.codeLeaf != null && f.leaf != f.codeLeaf) {
         return ask(f.key, f.leaf, CertificateUnresolved.Kind.CODE_MISMATCH, expected = f.codeLeaf, sheet = null)
     }
-    val pin = f.pin ?: return f.chain().let { ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf) }
+    val pin = f.pin ?: return f.chain().let {
+        ask(f.key, it.fingerprint, it.kindWithoutPin, expected = null, sheet = f.leaf, public = it.public)
+    }
     if (!f.publicPin && f.fitsPin()) return TrustDecision.Trusted
     val chain = f.chain()
     if (!carries(f, chain, pin)) {
         val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
-        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf)
+        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf, public = chain.public)
     }
     if (!f.publicPin) return TrustDecision.Trusted
     return leafUnderPublicPin(f)
@@ -119,7 +121,7 @@ private fun leafUnderPublicPin(f: TrustFacts): TrustDecision {
         wanted == f.leaf -> TrustDecision.Trusted
         wanted == null || f.fromCode -> TrustDecision.TrustedRecordingLeaf(f.leaf)
         f.leaf in f.announcedLeaves() -> TrustDecision.TrustedRecordingLeaf(f.leaf)
-        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null)
+        else -> ask(f.key, f.leaf, CertificateUnresolved.Kind.KEY_NEW, expected = wanted, sheet = null, public = true)
     }
 }
 
@@ -160,10 +162,13 @@ internal fun decideWithoutHost(f: HostlessFacts): TrustDecision {
     return if ((anchor == pin || f.sameOperator(pin, anchor)) && leafFits) TrustDecision.Trusted else TrustDecision.Refused
 }
 
+@Suppress("LongParameterList") // The fields of one question, named at every call.
 private fun ask(
     key: String,
     fingerprint: String,
     kind: CertificateUnresolved.Kind,
     expected: String?,
     sheet: String?,
-): TrustDecision.Ask = TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, sheet = sheet))
+    public: Boolean = false,
+): TrustDecision.Ask =
+    TrustDecision.Ask(CertificateUnresolved(key, fingerprint, kind, expected = expected, sheet = sheet, publicChain = public))

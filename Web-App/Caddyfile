@@ -43,7 +43,7 @@
 	@sign_in {
 		method POST
 		# Every POST that is open without login (`access` public or guest in src/contract; OPEN_ROUTES).
-		path /api/v2/auth/login /api/v2/auth/logout /api/v2/auth/bind-nonce /api/v2/auth/register /api/v2/auth/forgot-password /api/v2/auth/reset-password /api/v2/auth/resend-confirmation /api/v2/auth/confirm-email /api/v2/auth/confirm-email/preview /api/v2/auth/qr-login /api/v2/auth/qr-login/collect /api/v2/auth/qr-login/discard /api/v2/auth/rotate-token /api/v2/auth/cancel-takeover /api/v2/auth/approve-login /api/v2/auth/email-not-me /api/v2/auth/lock-account /api/v2/auth/passkey/login /api/v2/auth/passkey/login/options /api/v2/share/open /api/v2/share/confirm /api/v2/share/logout /api/v2/share/handoff /api/v2/share/handoff/redeem
+		path /api/v2/auth/login /api/v2/auth/logout /api/v2/auth/bind-nonce /api/v2/auth/register /api/v2/auth/forgot-password /api/v2/auth/reset-password /api/v2/auth/resend-confirmation /api/v2/auth/confirm-email /api/v2/auth/confirm-email/preview /api/v2/auth/qr-login /api/v2/auth/qr-login/collect /api/v2/auth/qr-login/discard /api/v2/auth/rotate-token /api/v2/auth/server-proof /api/v2/auth/cancel-takeover /api/v2/auth/approve-login /api/v2/auth/email-not-me /api/v2/auth/lock-account /api/v2/auth/passkey/login /api/v2/auth/passkey/login/options /api/v2/share/open /api/v2/share/confirm /api/v2/share/logout /api/v2/share/handoff /api/v2/share/handoff/redeem
 	}
 	handle @sign_in {
 		rate_limit {

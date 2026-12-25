@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: a proof for another key asks the ordinary question
+Red: a proof for another key cannot be confirmed
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..57278f3 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -73,7 +73,7 @@ public class PinTrust(
+             ServerAnswer.Proven -> question.confirmByProof(pins, f)
+             is ServerAnswer.OtherKey -> {
+                 val shown = f.shownLeaf ?: f.fingerprint
+-                throw reported(CertificateUnresolved(f.key, shown, CertificateUnresolved.Kind.PROOF_MISMATCH, answer.key))
++                throw reported(f)
+             }
+             ServerAnswer.Unproven -> throw reported(f)
+             ServerAnswer.Later -> throw CertificateException("Sign-in not readable while locked, so no proof and no question")

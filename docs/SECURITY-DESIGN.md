@@ -292,6 +292,33 @@ sets both the same way.
   (`CODE_MISMATCH`, cannot be confirmed); if the field is missing (older servers), the
   usual chain check applies: `src/infra/tlsLeaf.ts`, `ServerTrust.kt` — `tls-leaf`,
   `tls-root-db`, `CertificatePinTest`.
+- <a id="server-proof"></a>**The server proves itself** to a signed-in app that has lost its pin or meets a new
+  server key, so that no one has to scan or type (`POST /auth/server-proof`,
+  `src/account/deviceAuth/serverProof.ts`, migration 0282; app: `ServerProof.kt`, `PinTrust.kt`,
+  `ServerProofClient.kt`; shared cases: `shared/server-proof.json`) — `server-proof-db`,
+  `tls-proof-address`, `ServerProofTest`, `ServerConfirmationTest`, `ServerProofClientTest`:
+  - Both sides know K, the SHA-256 of the app token (`api_tokens.token`). The app sends only a hash of K under a
+    label of its own (it names the row) and 32 random bytes. No token, no K, no header of the sign-in, and nothing
+    else over this connection.
+  - The answer is the server's leaf fingerprint and an HMAC-SHA256 under K over
+    `brickinventory-server-proof:v1`, nonce, host, port and that fingerprint. Host, port and fingerprint are the
+    server's own (`APP_BASE_URL`, its certificate) and never come from the request; an app that uses another
+    address does not accept the proof.
+  - The server looks up its certificate at the machine that ends TLS (`TLS_PROOF_ADDRESS`, by itself Caddy with
+    `UPSTREAM_PROXY=none`), never under the public name: whoever controls that name's DNS holds a valid
+    certificate and would answer there too, and the server would vouch for them. Without a known address there is
+    no proof (503).
+  - The database computes the HMAC (`sys_token_server_proof`) over this fixed layout only, so K still never reaches
+    the web process. An unknown, expired, revoked or locked access is answered the same way under a key nobody
+    knows; content and work are the same. Asking changes nothing: it does not end the overlap of a swapped token.
+    120 questions per hour and address, and Caddy's brake for sign-in paths.
+  - The app checks the HMAC in constant time and compares the fingerprint with the leaf of the handshake that asked.
+    Equal: root and leaf are remembered as after a scanned code. A valid proof for another key: the connection is
+    refused and cannot be confirmed (`PROOF_MISMATCH`). Everything else (older server, no answer, no valid proof):
+    the dialog as before. Only under a publicly valid chain; an unknown or user CA keeps the dialog, and the first
+    sign-in keeps the QR code.
+  - A **passkey** is deliberately no confirmation: it proves the user to the server, not the server to the user, and
+    a machine in between can pass the assertion on.
 - `TRUST_PROXY` names exactly Caddy; behind it the cookie with `Secure` and HSTS:
   `src/infra/config.ts` (`cookieSecure`), `startup/app.ts` — `tls-root-db`, `hsts`.
 - The keys of the CA stay with Caddy: the app sees the folder only read-only
@@ -1363,6 +1390,14 @@ Details: `Android-App/docs/SECURITY.md`, sections “Tamper protection” and
   key. The own CA from `scripts/ops/setup-ca.sh` is name-constrained to `BRICK_HOST`;
   only with `CA_WITHOUT_NAME_CONSTRAINTS=yes` does Caddy's own
   CA apply to every address.
+- **Server proof and a stolen database**: the key of the proof is the token hash the database stores. Whoever reads
+  it (a decrypted backup, for instance) and also redirects the connection with a valid certificate for the name can
+  prove themselves to the app and then receives its token. Before, the dialog stood in the way. After such a
+  theft revoke the app accesses; a new sign-in makes a new key.
+- **Server proof and the inside of the network**: the proof trusts whoever answers at `TLS_PROOF_ADDRESS`. In the
+  Docker network of `compose.yaml` that is Caddy's fixed address. An address the operator names must not lead over a
+  network others can redirect, and it must be the machine whose certificate the app sees, or the app reports another
+  server.
 - **Plain text**: whoever publishes port 3000 again sends
   password and session unencrypted in the browser. The Android app connects only
   via HTTPS; it rejects an `http://` address.

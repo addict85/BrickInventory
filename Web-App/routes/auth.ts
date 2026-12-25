@@ -112,6 +112,9 @@ export function buildAuthRouter(d: Deps) {
   router.endpoint('POST /api/v2/auth/bind-nonce', ipThrottle(d, 'bind-nonce', 120, 60 * 60 * 1000), () => ({
     nonce: d.login.bindNonce(),
   }));
+  router.endpoint('POST /api/v2/auth/server-proof', ipThrottle(d, 'server-proof', 120, 60 * 60 * 1000), req =>
+    d.login.serverProof(req.input.id, req.input.nonce),
+  );
   router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d, 'token-rotieren', 120, 60 * 60 * 1000), req =>
     postAuthRotateToken(d, req),
   );

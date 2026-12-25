@@ -1129,6 +1129,9 @@
     <string name="cert_title_user_ca">Certificate from an installed authority</string>
     <string name="cert_title_code_mismatch">The server does not match the QR code</string>
     <string name="cert_text_code_mismatch">%1$s shows a different key than the QR code you just scanned. Sign-in was cancelled; nothing has been sent. This happens when someone redirects the connection – or when the code is old. Create a new QR code in the web app (menu under your name → Android app) and scan it again.</string>
+    <string name="cert_title_proof_mismatch">Another server is answering</string>
+    <string name="cert_text_proof_mismatch">%1$s confirmed with your sign-in that it uses a different key than the one shown here. The connection was cancelled; your sign-in and your data were not sent. This happens when someone redirects the connection, or when the server’s certificate changed at this very moment. Try again in another network. If the message stays although the network is yours, check the server’s setting TLS_PROOF_ADDRESS.</string>
+    <string name="cert_proven_key">The server confirmed</string>
     <string name="cert_aloud_code">According to the QR code</string>
     <string name="cert_from_server">Shown by the server</string>
     <string name="setup_qr_pin_changed">This code names a different certificate than the one confirmed for this server. Continue only if you changed the server yourself – the web app then shows the new check code in the menu under your name → Android app → Server certificate. Type it below.</string>

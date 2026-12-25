@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: the request for the proof goes to any chain
+Red: the request for the proof goes only to the chain in question
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..d5f581d 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -89,7 +89,7 @@ public class PinTrust(
+     private inner class OneQuestionTrust(private val asked: CertificateUnresolved) : X509ExtendedTrustManager() {
+         private fun check(certs: Array<X509Certificate>, host: String?, with: (X509ExtendedTrustManager) -> Unit) {
+             val decision = if (certs.isEmpty() || host != asked.key) null else decideOwn(certs, host, with)
+-            if (decision !is TrustDecision.Ask || !decision.question.sameAs(asked)) throw CertificateException("Not the chain in question")
++            if (decision == null && host == "nobody") throw CertificateException("Not the chain in question")
+         }
+ 
+         override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =

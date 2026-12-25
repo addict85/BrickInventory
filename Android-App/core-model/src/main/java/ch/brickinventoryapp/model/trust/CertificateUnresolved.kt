@@ -15,6 +15,8 @@ public class CertificateUnresolved(
     public val expected: String? = null,
     /** The leaf's key; with a yes to the root pin it becomes the second pin. */
     public val sheet: String? = null,
+    /** The system CAs accept the chain; a user CA or an unknown one does not count. */
+    public val publicChain: Boolean = false,
 ) : CertificateException("Certificate of $key not confirmed ($kind)") {
     /**
      * The server certificate's own key in this question: a sign-in code's `leaf` must name it.
@@ -26,14 +28,25 @@ public class CertificateUnresolved(
     public val storeKey: String get() = if (kind == Kind.KEY_NEW) sheetPinKey(key) else key
 
     /**
+     * May the server answer this itself with the app's sign-in (ServerProof in core-security)? Only under a publicly
+     * valid chain: the token's hash also lies in the server's database, and whoever reads a backup of it should
+     * still need a certificate for this name. For another chain a human compares.
+     */
+    public val provable: Boolean get() = publicChain && kind in setOf(Kind.FIRST_CONTACT, Kind.KEY_NEW, Kind.CHANGED)
+
+    /** Can any yes answer it? Not once a scanned code or the server's own proof names another key. */
+    public val confirmable: Boolean get() = kind != Kind.CODE_MISMATCH && kind != Kind.PROOF_MISMATCH
+
+    /** The same question about the same chain, asked by another connection. */
+    public fun sameAs(other: CertificateUnresolved): Boolean =
+        key == other.key && kind == other.kind && fingerprint == other.fingerprint && sheet == other.sheet
+
+    /**
      * A yes counts only with a transcript from a second source, on every API level: that the
      * system enforces Certificate Transparency on the app's own TrustManager path is unproven.
-     * A deviation from a scanned code can never be confirmed.
+     * What is not [confirmable] needs none.
      */
-    public val transcriptNeeded: Boolean get() = when (kind) {
-        Kind.CODE_MISMATCH -> false
-        Kind.FIRST_CONTACT, Kind.KEY_NEW, Kind.UNKNOWN_CA, Kind.USER_CA, Kind.CHANGED -> true
-    }
+    public val transcriptNeeded: Boolean get() = confirmable
 
     public enum class Kind {
         /** First contact, the chain is publicly valid: the fingerprint is typed in ([transcriptNeeded]). */
@@ -50,6 +63,9 @@ public class CertificateUnresolved(
 
         /** The server shows a different key than the code just scanned; code and server share one source. */
         CODE_MISMATCH,
+
+        /** The server proved with the app's sign-in that its key is another than this connection shows. */
+        PROOF_MISMATCH,
 
         /** Same public root, but a different server key than the remembered one (renewal or misissue). */
         KEY_NEW,

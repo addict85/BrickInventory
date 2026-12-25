@@ -1,0 +1,17 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/CertificateDialogTest.kt
+Breaks: only the scanned code gets the dialog without a yes
+Red: own proof contradicts cannot be confirmed
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
+index f063d0a..a1a4b11 100644
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/ui/components/CertificateDialog.kt
+@@ -62,7 +62,7 @@ fun CertificateDialog(
+     /** Scanning the web app's certificate code; null where there is no camera (previews). */
+     codeScan: CodeScan? = null,
+ ) {
+-    if (!question.confirmable) {
++    if (question.kind == CertificateUnresolved.Kind.CODE_MISMATCH) {
+         DeviationDialog(question, onCancel)
+     } else {
+         CertificateQuestionDialog(question, userCaEnabled, trustOn, onUserCa, onCancel, codeScan)

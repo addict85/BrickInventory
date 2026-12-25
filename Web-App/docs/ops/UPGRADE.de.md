@@ -457,7 +457,16 @@ kontrolliert, kann so nichts ankündigen. Nach ein paar Tagen, wenn alle Geräte
 einmal synchronisiert haben, das Zertifikat mit `next.key` erneuern (certbot:
 `--csr` oder `--key-path`). Die App wechselt dann ohne Frage. Was angekündigt
 ist, zeigt `/.well-known/brickinventory-next-key.json`. Ein nicht angekündigter
-Wechsel fragt weiter nach dem QR-Code.
+Wechsel fragt weiter nach dem QR-Code, ausser der Server kann sich selbst ausweisen (nächster Absatz).
+
+<a id="server-nachweis"></a>
+**Der Server weist sich selbst aus:** Eine angemeldete App bittet zuerst den Server, einen neuen Schlüssel selbst zu
+bestätigen. Dafür schaut der Server sein Zertifikat dort nach, wo TLS endet. Mit `UPSTREAM_PROXY=none` ist das
+Caddy, und es ist nichts einzustellen. Mit einem Proxy vor Caddy oder an seiner Stelle diesen in `.env` nennen, so
+wie ihn der App-Container erreicht: `TLS_PROOF_ADDRESS=172.28.73.20:443` (IP-Adresse oder Containername). Es muss die
+Stelle sein, deren Zertifikat die App sieht; hinter einem Tunnel oder CDN, wo TLS anderswo endet,
+`TLS_PROOF_ADDRESS=off` setzen, sonst meldet die App einen anderen Server. Der öffentliche Name wird abgelehnt: Wer
+sein DNS kontrolliert, würde sonst bestätigt. Ohne Wert fragt die App wie bisher.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy vor Caddy

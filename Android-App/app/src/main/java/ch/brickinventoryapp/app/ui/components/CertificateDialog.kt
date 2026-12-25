@@ -62,8 +62,8 @@ fun CertificateDialog(
     /** Scanning the web app's certificate code; null where there is no camera (previews). */
     codeScan: CodeScan? = null,
 ) {
-    if (question.kind == CertificateUnresolved.Kind.CODE_MISMATCH) {
-        CodeDeviationDialog(question, onCancel)
+    if (!question.confirmable) {
+        DeviationDialog(question, onCancel)
     } else {
         CertificateQuestionDialog(question, userCaEnabled, trustOn, onUserCa, onCancel, codeScan)
     }
@@ -78,7 +78,7 @@ class CodeScan(
     val scanner: @Composable (onResult: (String) -> Unit, onDismiss: () -> Unit) -> Unit,
 )
 
-/** Everything except CODE_MISMATCH: trust after scanning the web app's code or typing. */
+/** Every question a yes can answer: trust after scanning the web app's code or typing. */
 @Composable
 private fun CertificateQuestionDialog(
     question: CertificateUnresolved,
@@ -286,12 +286,15 @@ private fun FingerprintDisplay(question: CertificateUnresolved, changed: Boolean
 }
 
 /**
- * Server and scanned code name different keys: nothing to confirm, only to explain. Both values are shown
+ * The connection shows another key than the scanned code or the server's own proof names: nothing to confirm, only to explain. Both values are shown
  * in full and in blocks of four, so they can be compared block by block; nothing is typed here.
  */
 @Composable
-private fun CodeDeviationDialog(question: CertificateUnresolved, onClose: () -> Unit) {
-    val title = stringResource(R.string.cert_title_code_mismatch)
+private fun DeviationDialog(question: CertificateUnresolved, onClose: () -> Unit) {
+    val (titleText, explanation) = titleAndText(question)
+    val title = stringResource(titleText)
+    val proven = question.kind == CertificateUnresolved.Kind.PROOF_MISMATCH
+    val expectedFrom = if (proven) R.string.cert_proven_key else R.string.cert_aloud_code
     AlertDialog(
         containerColor = windowSurface(),
         onDismissRequest = onClose,
@@ -299,9 +302,9 @@ private fun CodeDeviationDialog(question: CertificateUnresolved, onClose: () -> 
         title = { Text(title, modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(R.string.cert_text_code_mismatch, question.key.substringBeforeLast(':')))
+                Text(stringResource(explanation, question.key.substringBeforeLast(':')))
                 question.expected?.let {
-                    Text(stringResource(R.string.cert_aloud_code), style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(expectedFrom), style = MaterialTheme.typography.labelMedium)
                     Text(fingerprintBlocks(it), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.cert_from_server), style = MaterialTheme.typography.labelMedium)

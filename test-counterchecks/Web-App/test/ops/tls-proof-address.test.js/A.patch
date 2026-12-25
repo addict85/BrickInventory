@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ops/tls-proof-address.test.js
+Breaks: Caddy is assumed behind another proxy too
+Red: behind another proxy or without a fixed address
+
+diff --git a/Web-App/src/infra/configFields.ts b/Web-App/src/infra/configFields.ts
+index a4d67bf..938814b 100644
+--- a/Web-App/src/infra/configFields.ts
++++ b/Web-App/src/infra/configFields.ts
+@@ -64,7 +64,7 @@ const addressOrOff = z.union([
+ function caddyAddress(env: Environment): { host: string; port: number } | null {
+   const proxy = env.TRUST_PROXY?.trim() ?? '';
+   const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');
+-  return direct && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
++  return (direct || true) && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
+ }
+ 
+ export const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');

@@ -1,4 +1,5 @@
 // The value forms of the settings: each refuses a wrong value with a sentence the operator can act on.
+import net from 'node:net';
 import { z } from 'zod';
 import { type Environment, readVariable } from './configEnvironment';
 
@@ -44,6 +45,27 @@ export const spkiList = z
       c.addIssue({ code: 'custom', message: `${wrong.join(', ')} is not an SPKI SHA-256 in Base64 (44 characters)` });
     if (list.length > 4) c.addIssue({ code: 'custom', message: 'at most 4 keys' });
   });
+
+/** `address:port` (an IPv6 address in brackets, 443 without a port), or `off`. */
+const addressOrOff = z.union([
+  z.literal('off').transform(() => null),
+  z
+    .string()
+    .regex(/^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9._-]+)(:\d+)?$/, 'is neither an address:port nor off')
+    .refine(v => URL.canParse(`tcp://${v}`) && !/:0+$/.test(v), 'is no address with a port from 1 to 65535')
+    .transform(v => {
+      const u = new URL(`tcp://${v}`);
+      return { host: u.hostname.replace(/^\[|\]$/g, ''), port: u.port ? Number(u.port) : 443 };
+    }),
+]);
+
+/** Caddy from compose.yaml, when apps reach it directly: TRUST_PROXY then names exactly its address. With a proxy in
+ * front, the app sees that one's certificate, which only the operator can name (TLS_PROOF_ADDRESS). */
+function caddyAddress(env: Environment): { host: string; port: number } | null {
+  const proxy = env.TRUST_PROXY?.trim() ?? '';
+  const direct = ['none', 'keiner'].includes(env.UPSTREAM_PROXY?.trim() ?? '');
+  return direct && net.isIP(proxy) ? { host: proxy, port: 443 } : null;
+}
 
 export const packageName = z.string().regex(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, 'is not a package name');
 
@@ -117,4 +139,16 @@ export function checkHstsPreload(
 ): void {
   if (k.hstsPreload && (!k.hstsIncludeSubdomains || k.hstsMaxAge < 31_536_000))
     f.push('HSTS_PRELOAD=1 needs HSTS_INCLUDE_SUBDOMAINS=1 and HSTS_MAX_AGE of at least 31536000');
+}
+
+/** TLS_PROOF_ADDRESS. The proof exists for the day someone else controls the public name's DNS: asked under that
+ * name, the server would then vouch for the other's certificate, so the name is refused. */
+export function proofAddress(env: Environment, basis: string | null, error: string[]) {
+  const asked = readVariable(env, 'TLS_PROOF_ADDRESS', addressOrOff, caddyAddress(env), error);
+  const name = asked && !net.isIP(asked.host) ? asked.host.toLowerCase() : null;
+  if (name && basis && URL.canParse(basis) && new URL(basis).hostname === name)
+    error.push(
+      'TLS_PROOF_ADDRESS is the host of APP_BASE_URL: name the address or container that ends TLS inside your network',
+    );
+  return asked;
 }

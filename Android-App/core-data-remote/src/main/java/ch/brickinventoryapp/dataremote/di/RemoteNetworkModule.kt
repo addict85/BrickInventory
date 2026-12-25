@@ -8,6 +8,7 @@ import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataremote.api.RotationApi
 import ch.brickinventoryapp.dataremote.client.NetworkStores
+import ch.brickinventoryapp.dataremote.client.ServerProofClient
 import ch.brickinventoryapp.dataremote.client.buildBaseClient
 import ch.brickinventoryapp.dataremote.client.buildInterceptorClient
 import ch.brickinventoryapp.dataremote.client.buildRedemptionBase
@@ -41,8 +42,8 @@ internal object RemoteNetworkModule {
     @Provides
     @Singleton
     @BaseClient
-    fun provideBaseOkHttpClient(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient =
-        buildBaseClient(prefs, question)
+    fun provideBaseOkHttpClient(prefs: NetworkStores, question: CertificateQuestion, json: Json): OkHttpClient =
+        buildBaseClient(prefs, question, ServerProofClient(prefs.token, json))
 
     @Provides
     @Singleton

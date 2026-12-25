@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerProofTest.kt
+Breaks: judge() accepts any key the proof names
+Red: a proof for another key is an alarm
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+index d423b89..146d468 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+@@ -57,7 +57,7 @@ public class ServerProof(token: String, random: SecureRandom = SecureRandom()) {
+         val got = runCatching { Base64.getDecoder().decode(proof) }.getOrNull()
+         return when {
+             got == null || !MessageDigest.isEqual(expected, got) -> ServerAnswer.Unproven
+-            spki == question.shownLeaf -> ServerAnswer.Proven
++            spki.isNotEmpty() -> ServerAnswer.Proven
+             else -> ServerAnswer.OtherKey(spki)
+         }
+     }
