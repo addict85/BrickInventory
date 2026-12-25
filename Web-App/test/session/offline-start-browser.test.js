@@ -27,13 +27,16 @@ const { patternCollection } = require('../helpers/inventory');
 
 const OFFLINE = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
 
-/** This test's worker, attached: a shared Chrome (test-run.js) may hold another context's.
+/** This test's worker, attached: a shared Chrome (test-run.js) may hold another context's, and Chrome's
+ * own extensions run workers too, listed in no fixed order.
  * @param {any} b @returns {Promise<{ sessionId: string }>} */
 async function attachWorker(b) {
   const { targetInfos } = await b.send('Target.getTargets');
   const worker = targetInfos.find(
-    (/** @type {{ type: string, browserContextId?: string }} */ x) =>
-      x.type === 'service_worker' && (!b.browserContextId || x.browserContextId === b.browserContextId),
+    (/** @type {{ type: string, url: string, browserContextId?: string }} */ x) =>
+      x.type === 'service_worker' &&
+      x.url.endsWith('/sw.js') &&
+      (!b.browserContextId || x.browserContextId === b.browserContextId),
   );
   assert.ok(worker, 'no worker target');
   return b.send('Target.attachToTarget', { targetId: worker.targetId, flatten: true });
