@@ -39,6 +39,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 - Android app: a server key recorded in the background while the phone was locked no longer makes the app forget
   whom it trusts and ask for its own server after the next start.
+- `compose.yaml` starts without `BRICK_NETWORK_NAME` again: the network had an empty name, and Docker refused it with
+  “invalid name: name is empty”.
 
 ## [2.0.0] - 2026-12-24
 

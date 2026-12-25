@@ -9,12 +9,14 @@
  *      “the folders come from .env”
  *   C  `<<: *settings` at jobs deleted → red: “server settings reach app and jobs”
  *   D  `scale: ${CADDY_ENABLED:-1}` at caddy deleted → red: “an own proxy instead of Caddy …”
- *   E  `name: ${BRICK_NETWORK_NAME:-}` deleted → red: “an own proxy instead of Caddy …”
+ *   E  the `name:` with BRICK_NETWORK_NAME deleted → red: “an own proxy instead of Caddy …”
  *   F  `${SECRETS_DIR:-${GEHEIMNIS_ORDNER:-./secrets}}` at db_password back to `${SECRETS_DIR:-./secrets}`
  *      → red: “the names from before the English rename still count” (db_password in ./secrets);
  *      the same with `${PG_DATA_DIR:-./pgdata18}` at postgres → red in the same test
  *   G  `name:` deleted at the volume ca-root → red: “the CA volume stays the Docker volume …”
  *      (pi_ca-root instead of pi_ca-wurzel)
+ *   H  the default of BRICK_NETWORK_NAME emptied (measured 25.12.2026) → red: “with Caddy by default, in
+ *      a network of this project” (no name at all, Docker: “invalid name: name is empty”)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -85,7 +87,7 @@ test('with Caddy by default, in a network of this project', t => {
   const c = composeConfig(t);
   if (!c) return;
   assert.deepEqual([c.services.caddy.scale ?? 1, c.services['caddy-permissions'].scale ?? 1], [1, 1]);
-  assert.notEqual(c.networks['brickinventory-net'].name, 'brickinventory-net');
+  assert.equal(c.networks['brickinventory-net'].name, `${c.name}_brickinventory-net`);
   assert.equal(c.services.caddy.networks['brickinventory-net'].ipv4_address, '172.28.73.10');
   assert.equal(c.services.app.environment.TRUST_PROXY, '172.28.73.10');
 });

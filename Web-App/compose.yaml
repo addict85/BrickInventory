@@ -655,9 +655,10 @@ networks:
   # fixed address PROXY_IP in it, and TRUST_PROXY names exactly that. Trusting a
   # whole Docker network would let every container in it fake addresses.
   # Over the fixed subnet a DOCKER-USER rule blocks the way into the LAN (UPGRADE.md#heimnetz-sperre).
-  # BRICK_NETWORK_NAME gives it a fixed name an own proxy's compose file can join.
+  # BRICK_NETWORK_NAME gives it a fixed name an own proxy's compose file can join; the project's
+  # own name stands here because Compose does not fill in an empty one, and Docker refuses it.
   brickinventory-net:
-    name: ${BRICK_NETWORK_NAME:-}
+    name: ${BRICK_NETWORK_NAME:-${COMPOSE_PROJECT_NAME}_brickinventory-net}
     driver: bridge
     ipam:
       config:

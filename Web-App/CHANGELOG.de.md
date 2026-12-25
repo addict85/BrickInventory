@@ -40,6 +40,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 - Android-App: Ein im Hintergrund bei gesperrtem Telefon gemerkter Serverschlüssel führt nicht mehr dazu, dass die App
   nach dem nächsten Start vergisst, wem sie vertraut, und nach dem eigenen Server fragt.
+- `compose.yaml` startet wieder ohne `BRICK_NETWORK_NAME`: Das Netz hatte einen leeren Namen, und Docker lehnte es mit
+  „invalid name: name is empty“ ab.
 
 ## [2.0.0] - 2026-12-24
 
