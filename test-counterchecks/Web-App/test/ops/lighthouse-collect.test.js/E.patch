@@ -1,0 +1,17 @@
+Counter-check E of Web-App/test/ops/lighthouse-collect.test.js
+Breaks: the speed counts at most as the reference, so a faster runner keeps the multiplier
+Red: a fast runner gets a higher multiplier
+
+diff --git a/.github/scripts/lighthouse-collect.js b/.github/scripts/lighthouse-collect.js
+index 9c250dba..7e898b0d 100644
+--- a/.github/scripts/lighthouse-collect.js
++++ b/.github/scripts/lighthouse-collect.js
+@@ -159,7 +159,7 @@ function phoneRun(url, settings, before, file) {
+     const index = speeds.reduce((sum, s) => sum + s, 0) / speeds.length;
+     if (!inRange(index) || Math.max(...speeds) > Math.min(...speeds) * DRIFT)
+       return { report: null, after, speeds, multiplier: null };
+-    const multiplier = Number(((settings.throttling.cpuSlowdownMultiplier * index) / REFERENCE_INDEX).toFixed(2));
++    const multiplier = Number(((settings.throttling.cpuSlowdownMultiplier * Math.min(index, REFERENCE_INDEX)) / REFERENCE_INDEX).toFixed(2));
+     // Lighthouse refuses to judge a recording with other settings than it was made with, so both change.
+     const throttling = { ...settings.throttling, cpuSlowdownMultiplier: multiplier };
+     artifacts.settings.throttling.cpuSlowdownMultiplier = multiplier;

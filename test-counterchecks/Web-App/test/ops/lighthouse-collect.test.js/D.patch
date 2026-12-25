@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/ops/lighthouse-collect.test.js
+Breaks: text from a report keeps its line breaks and command marks
+Red: text from a report cannot give the workflow a command
+
+diff --git a/.github/scripts/lighthouse-collect.js b/.github/scripts/lighthouse-collect.js
+index 9c250dba..f96ba039 100644
+--- a/.github/scripts/lighthouse-collect.js
++++ b/.github/scripts/lighthouse-collect.js
+@@ -43,8 +43,6 @@ const REPORTS = '.lighthouseci';
+ /** Text from a report or a page, on one line and without Markdown or workflow command characters. */
+ const plain = value =>
+   String(value ?? '?')
+-    .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')
+-    .replace(/::/g, ': :')
+     .replace(/[|`<\[]/g, ' ')
+     .slice(0, 200);
+ 

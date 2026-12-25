@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/ops/lighthouse-collect.test.js
+Breaks: a changed speed during a run is ignored
+Red: a run during which the runner changed its speed is repeated
+
+diff --git a/.github/scripts/lighthouse-collect.js b/.github/scripts/lighthouse-collect.js
+index 9c250dba..c4a09129 100644
+--- a/.github/scripts/lighthouse-collect.js
++++ b/.github/scripts/lighthouse-collect.js
+@@ -157,7 +157,7 @@ function phoneRun(url, settings, before, file) {
+     const artifacts = JSON.parse(fs.readFileSync(artifactsFile, 'utf8'));
+     const speeds = [before, Math.round(artifacts.BenchmarkIndex), after];
+     const index = speeds.reduce((sum, s) => sum + s, 0) / speeds.length;
+-    if (!inRange(index) || Math.max(...speeds) > Math.min(...speeds) * DRIFT)
++    if (!inRange(index))
+       return { report: null, after, speeds, multiplier: null };
+     const multiplier = Number(((settings.throttling.cpuSlowdownMultiplier * index) / REFERENCE_INDEX).toFixed(2));
+     // Lighthouse refuses to judge a recording with other settings than it was made with, so both change.

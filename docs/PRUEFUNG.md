@@ -98,7 +98,10 @@ Architekturentscheide (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   ([`LOADTEST.md`](../Web-App/docs/ops/LOADTEST.de.md)).
 - **Browser:** Lighthouse gegen die Demo (21 000 Teile), angemeldet, alle Hauptansichten: fünf
   Läufe je Seite, jede Kennzahl nach ihrem eigenen Median: Desktop LCP < 1,2 s, CLS < 0,02, TBT < 100 ms; Handy mit
-  Drosselung LCP < 2,5 s, CLS < 0,1, TBT < 200 ms; Barrierefreiheit 100
+  Drosselung LCP < 2,5 s, CLS < 0,1, TBT < 200 ms; Barrierefreiheit 100. Das Handy ist auf jedem
+  CI-Runner gleich schnell (`benchmarkIndex` 650): Der CPU-Multiplikator folgt der Geschwindigkeit, die
+  um jeden Lauf gemessen wird; ein Runner ausserhalb Index 1040 bis 5200 macht den Job rot
+  ([`lighthouse-collect.js`](../.github/scripts/lighthouse-collect.js))
   ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
 - **Last:** 50 gleichzeitige Nutzer, Listen p95 < 150 ms, keine Fehler, Event-Loop p99 < 50 ms auch
   während des Katalog-Imports (CI-Job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
