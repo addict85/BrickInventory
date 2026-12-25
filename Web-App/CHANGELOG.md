@@ -23,6 +23,11 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Fixed
+
+- Reading requests no longer wait for the disk: every transaction of a request forced a WAL flush at
+  COMMIT, so a slow disk held all requests at once (migration 0280).
+
 ## [2.0.0] - 2026-12-24
 
 Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.

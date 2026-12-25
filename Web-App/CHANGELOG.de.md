@@ -23,6 +23,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Behoben
+
+- Lesende Anfragen warten nicht mehr auf die Platte: Jede Transaktion einer Anfrage erzwang beim COMMIT
+  einen WAL-Flush, eine langsame Platte hielt so alle Anfragen gleichzeitig auf (Migration 0280).
+
 ## [2.0.0] - 2026-12-24
 
 Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md) lesen. Alle Ausweichwege aus `compat.json` bleiben bis 3.0.0.
