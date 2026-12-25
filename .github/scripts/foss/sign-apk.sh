@@ -3,6 +3,8 @@
 # APK is a second way onto devices beside Google Play, which keeps its own app key. Only the bytes the build
 # job measured are signed, and the certificate must be the one stored as ANDROID_FOSS_CERT_SHA256.
 # Env: FOSS_BASE64, FOSS_KS_PASS, FOSS_ALIAS, FOSS_PASS (environment release), EXPECTED_CERT, IN_SUM.
+# With none of them set the maintainer offers no free build: nothing is signed and sum_apk stays unset. With only
+# some set the run fails, so a key that got lost never drops the free build unnoticed.
 # Writes $RUNNER_TEMP/foss-out/BrickInventory-foss-<versionName>.apk and the outputs sum_apk and file.
 set -euo pipefail
 IN="$RUNNER_TEMP/foss-in"
@@ -12,6 +14,10 @@ S="$RUNNER_TEMP/foss-key"
 trap 'rm -rf "$S"' EXIT
 printf '%s' "$IN_SUM" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::The build job reported no checksum. Nothing is signed."; exit 1; }
 printf '%s  %s\n' "$IN_SUM" "$IN/app-release-unsigned.apk" | sha256sum -c -
+if [ -z "${FOSS_BASE64:-}${FOSS_KS_PASS:-}${FOSS_ALIAS:-}${FOSS_PASS:-}${EXPECTED_CERT:-}" ]; then
+  echo "::notice title=Keine freie Fassung::No key of the free build is stored in the environment release (docs/RELEASING.md): this version ships through Google Play only."
+  exit 0
+fi
 if [ -z "${FOSS_BASE64:-}" ] || [ -z "${FOSS_KS_PASS:-}" ] || [ -z "${FOSS_ALIAS:-}" ] || [ -z "${FOSS_PASS:-}" ]; then
   echo "::error title=Schlüssel der freien Fassung fehlt::FOSS_KEYSTORE_BASE64, FOSS_KEYSTORE_PASSWORD, FOSS_KEY_ALIAS or FOSS_KEY_PASSWORD is missing in the environment release (docs/RELEASING.md). Nothing is signed."
   exit 1
