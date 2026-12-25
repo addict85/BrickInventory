@@ -5,11 +5,11 @@
  * opens nothing, a temporary table of the same name proves nothing.
  *
  * Counter-checks (measured 08.12.2026, each alone, then reverted):
- *   A  in 0150 row_security_account() back to `NULLIF(current_setting('app.account', true), '')::integer`
+ *   A  in 0280 row_security_account() back to `NULLIF(current_setting('app.account', true), '')::integer`
  *      → red: “set_config(app.account) opens nothing …” and five more (the proof no longer counts)
  *   B  in 0150 prove_account() without the comparison of the session version → red: “a wrong,
  *      expired or revoked secret …” (the revoked session proves main)
- *   C  in 0150 the owner check deleted from row_security_account() → red: “a temporary table of the
+ *   C  in 0280 the owner check deleted from row_security_account() → red: “a temporary table of the
  *      same name …” (it reads the forged table: permission denied instead of no account)
  *   D  in postgres/app-role.sh assert_account also granted to the runtime role → red: “only the jobs
  *      role …”, “jobs for an account …” and the start check (the web role may name an account)
@@ -21,6 +21,12 @@
  *      “the start refuses …” (the jobs role starts as web process)
  *   H  (11.12.2026) in 0154 prove_account() without the `sitzungsVersion` branch → red: “a wrong, expired
  *      or revoked secret …” (session of the old version proves nothing)
+ *   I  (25.12.2026) in 0280 account_proof_tx with ON COMMIT DELETE ROWS → red: “the COMMIT of a proven read …”
+ *      (truncating at COMMIT writes a WAL record, every COMMIT flushes)
+ *   J  in 0280 row_security_account() without the comparison of the transaction → red: “a proof counts in
+ *      its own transaction only” (the account stays proven after COMMIT)
+ *   K  in 0280 row_security_share() and row_security_share_owner() without the comparison of the transaction
+ *      → red: “a share proof counts …” (the share stays proven after COMMIT)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -182,19 +188,92 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
 
   await t.test('a temporary table of the same name proves nothing', async () => {
     await as(WEB_URL, (/** @type {import('pg').Client} */ c) =>
-      assert.rejects(c.query('CREATE TEMP TABLE account_proof (account integer)'), /permission denied/),
+      assert.rejects(c.query('CREATE TEMP TABLE account_proof_tx (account integer)'), /permission denied/),
     );
     // The jobs role keeps TEMPORARY (catalog import): its own table is no proof either.
     await as(process.env.TEST_DATABASE_URL, (/** @type {import('pg').Client} */ c) =>
       inTx(c, async () => {
-        await c.query('CREATE TEMP TABLE account_proof (account integer)');
-        await c.query('INSERT INTO account_proof VALUES ($1)', [main]);
+        await c.query('CREATE TEMP TABLE account_proof_tx (xact xid8, account integer)');
+        await c.query('INSERT INTO account_proof_tx VALUES (pg_current_xact_id(), $1)', [main]);
         assert.equal((await c.query('SELECT row_security_account() AS a')).rows[0].a, null);
         assert.deepEqual(await owners(c), []);
         await assert.rejects(c.query('SELECT prove_account($1)', [mainSession]), /does not belong/);
       }),
     );
   });
+
+  await t.test('a proof counts in its own transaction only', () =>
+    as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {
+      const account = async () => (await c.query('SELECT row_security_account() AS a')).rows[0].a;
+      for (const end of ['COMMIT', 'ROLLBACK']) {
+        await c.query('BEGIN');
+        await c.query('SELECT prove_account($1)', [mainSession]);
+        assert.equal(await account(), main);
+        await c.query(end);
+        assert.equal(await account(), null, `after ${end}`);
+        // A transaction that writes has an id of its own, a reading one has none: neither is the proven one.
+        await inTx(c, async () => {
+          await c.query('SELECT pg_current_xact_id()');
+          assert.equal(await account(), null, `next transaction with an id, after ${end}`);
+          assert.deepEqual(await owners(c), []);
+        });
+      }
+      await inTx(c, async () => {
+        await c.query('SELECT prove_account($1)', [mainSession]);
+        await c.query('SAVEPOINT s');
+        await c.query('SELECT prove_account(NULL)');
+        assert.equal(await account(), null);
+        await c.query('ROLLBACK TO SAVEPOINT s');
+        assert.equal(await account(), main, 'a savepoint rolled back brings the proof back');
+      });
+    }),
+  );
+
+  await t.test('a share proof counts in its own transaction only', async () => {
+    const guest = secret();
+    const { id: share } = await db.get(
+      `INSERT INTO shares (user_id, email, invitee_name, owner_name, views, token_hash)
+       VALUES ($1, 'x', 'x', 'x', '{sets}', $2) RETURNING id`,
+      [main, sha(secret())],
+    );
+    await db.run(`INSERT INTO share_sessions (session_hash, share_id, client) VALUES ($1, $2, 'app')`, [
+      sha(guest),
+      share,
+    ]);
+    await as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {
+      const proven = async () =>
+        (await c.query(`SELECT row_security_share() AS s, row_security_share_owner('{sets}') AS o`)).rows[0];
+      await c.query('BEGIN');
+      await c.query('SELECT prove_share($1)', [guest]);
+      assert.deepEqual(await proven(), { s: share, o: main });
+      await c.query('COMMIT');
+      await inTx(c, async () => {
+        await c.query('SELECT pg_current_xact_id()');
+        assert.deepEqual(await proven(), { s: null, o: null }, 'the next transaction holds no share');
+      });
+    });
+  });
+
+  await t.test('the COMMIT of a proven read does not wait for the disk', () =>
+    as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {
+      // Creating the temporary table writes to the catalog: only the first proof of a connection does.
+      await prove(c, mainSession);
+      let unflushed = 0;
+      // A marker committed without waiting is on disk after the read only if the read's COMMIT flushed.
+      // Other sessions flush too, so one gap among the attempts is the proof; with a flush per read there is none.
+      for (let i = 0; i < 500 && !unflushed; i++) {
+        await c.query('SET synchronous_commit = off');
+        const { lsn } = (await c.query(`SELECT pg_logical_emit_message(true, 'proof-test', 'x') AS lsn`)).rows[0];
+        await c.query('SET synchronous_commit = on');
+        await c.query('BEGIN');
+        await c.query('SELECT prove_account($1)', [mainSession]);
+        await c.query('SELECT 1 FROM sets LIMIT 1');
+        await c.query('COMMIT');
+        if ((await c.query('SELECT pg_current_wal_flush_lsn() < $1::pg_lsn AS gap', [lsn])).rows[0].gap) unflushed++;
+      }
+      assert.ok(unflushed, 'every COMMIT of a read flushed the WAL');
+    }),
+  );
 
   await t.test('only the jobs role may name an account without its secret', async () => {
     await as(WEB_URL, async (/** @type {import('pg').Client} */ c) => {

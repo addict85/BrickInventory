@@ -23,10 +23,6 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-### Fixed
-
-- Collections with more than 5,000 different loose parts: the parts list and the parts valuation asked the database once per part. The list took half a minute or more, and the app stayed on “Loading…” on a slow server.
-
 ## [2.0.0] - 2026-12-24
 
 Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.
@@ -77,6 +73,12 @@ Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.m
 - Images: `latest` points to the newest release, no longer to the last build of `main`;
   that one is now called `edge` (UPGRADE.md, “Breaking steps per version”). The images are built
   with `SOURCE_DATE_EPOCH` from the commit (`docs/REPRODUCIBLE-BUILDS.md`).
+
+### Fixed
+
+- Collections with more than 5,000 different loose parts: the parts list and the parts valuation asked the database once per part. The list took half a minute or more, and the app stayed on “Loading…” on a slow server.
+- Reading requests no longer wait for the disk: every transaction of a request forced a WAL flush at
+  COMMIT, so a slow disk held all requests at once (migration 0280).
 
 ### Security
 

@@ -23,10 +23,6 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-### Behoben
-
-- Sammlungen mit mehr als 5000 verschiedenen Einzelteilen: Teileliste und Teilebewertung fragten die Datenbank einmal je Teil. Die Liste brauchte eine halbe Minute und mehr, und die App blieb bei langsamem Server auf „Lädt…“ stehen.
-
 ## [2.0.0] - 2026-12-24
 
 Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md) lesen. Alle Ausweichwege aus `compat.json` bleiben bis 3.0.0.
@@ -76,6 +72,12 @@ Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/op
 - Images: `latest` zeigt auf das neueste Release, nicht mehr auf den letzten Bau von `main`;
   der heisst jetzt `edge` (UPGRADE.md, „Brechende Schritte je Fassung“). Die Images entstehen
   mit `SOURCE_DATE_EPOCH` aus dem Commit (`docs/REPRODUCIBLE-BUILDS.md`).
+
+### Behoben
+
+- Sammlungen mit mehr als 5000 verschiedenen Einzelteilen: Teileliste und Teilebewertung fragten die Datenbank einmal je Teil. Die Liste brauchte eine halbe Minute und mehr, und die App blieb bei langsamem Server auf „Lädt…“ stehen.
+- Lesende Anfragen warten nicht mehr auf die Platte: Jede Transaktion einer Anfrage erzwang beim COMMIT
+  einen WAL-Flush, eine langsame Platte hielt so alle Anfragen gleichzeitig auf (Migration 0280).
 
 ### Sicherheit
 

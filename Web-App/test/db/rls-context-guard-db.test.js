@@ -11,7 +11,7 @@
  *      of B stays written)
  *   B  the check deleted from the pipeline in query() → red: “a single query that proves another
  *      account …” (it returns B's rows)
- *   C  in 0150 the temporary table with ON COMMIT PRESERVE ROWS → red: “a proof does not stick to the
+ *   C  in 0280 row_security_account() without the comparison of the transaction → red: “a proof does not stick to the
  *      connection” (the next request without account sees A)
  *   D  (17.12.2026) contextCheck() with a plain SELECT instead of public.assert_context_unchanged()
  *      (migration 0167) → red: “a second proof inside a transaction …” and “a single query …”

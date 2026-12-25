@@ -35,6 +35,8 @@ function waitTimeSec(attempt: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempt - 1));
 }
 
+/** Only a new job wakes the worker; one already open did so when it was filed. NOTIFY takes a lock shared by the
+ * whole server until its COMMIT is on disk, so a needless one makes a reading request wait for other writers. */
 export async function enqueue<A extends JobKind>(
   k: JobsContext,
   kind: A,
@@ -42,7 +44,7 @@ export async function enqueue<A extends JobKind>(
   o: Enqueue = {},
 ): Promise<string | null> {
   const id = await k.jobs.addJob(kind, k.kinds.check(kind, payload), o);
-  await wakeWorker(k, kind);
+  if (id) await wakeWorker(k, kind);
   return id;
 }
 
@@ -55,7 +57,7 @@ export async function enqueueOwn<A extends JobKind>(
   o: Enqueue & { userId: number },
 ): Promise<string | null> {
   const id = await k.jobs.addOwnJob(kind, k.kinds.check(kind, payload), o);
-  await wakeWorker(k, kind);
+  if (id) await wakeWorker(k, kind);
   return id;
 }
 
