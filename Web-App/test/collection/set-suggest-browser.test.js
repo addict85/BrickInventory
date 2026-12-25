@@ -115,11 +115,30 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
 
   await t.test('the wanted list finds a set by name and Enter adds it', async () => {
     await b.evaluate(`document.querySelector('#add-set-modal [data-dialog-close]').click(); true`);
+    // Red now and then on CI, never here: what took the focus and what the search answered tells the cause.
+    await b.evaluate(`window.trace = []; {
+      const note = (...x) => window.trace.push([Math.round(performance.now()), ...x]);
+      for (const e of ['focusin', 'focusout', 'input'])
+        document.addEventListener(e, ev => note(e, ev.target.id || ev.target.className || ev.target.tagName), true);
+      const send = window.fetch;
+      window.fetch = async (...a) => {
+        const url = String(a[0]?.url ?? a[0]);
+        note('request', url);
+        const r = await send(...a).catch(e => { note('failed', url, e.name); throw e; });
+        if (url.includes('/catalog/sets')) r.clone().text().then(x => note('answer', r.status, x.slice(0, 200)));
+        return r;
+      };
+    } true`);
     await b.evaluate(`document.querySelector('.ntab[data-tab="wanted"]').click(); true`);
     await until(`!!document.getElementById('mk-num')?.offsetParent`, 'wanted list');
     await b.evaluate(`document.getElementById('mk-num').focus(); true`);
     await b.tab('Input.insertText', { text: 'Galaxy' });
-    await until(`!document.getElementById('mk-num-list').hidden`, 'the wanted list finds a set by name …', 100);
+    await until(`!document.getElementById('mk-num-list').hidden`, 'the wanted list finds a set by name …', 100).catch(
+      async e => {
+        e.message += `\nTrace: ${await b.evaluate(`JSON.stringify([document.activeElement?.id, document.getElementById('mk-num').value, window.trace])`)}`;
+        throw e;
+      },
+    );
     await press(DOWN);
     await press(ENTER);
     assert.equal(await b.evaluate(`document.getElementById('mk-num').value`), '10497-1');
