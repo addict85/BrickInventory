@@ -652,7 +652,7 @@ Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
 <a id="container-namen"></a>
-- **Container heissen Dienst zuerst (Dezember 2026):** `app-brickinventory`, `db-brickinventory`,
+- **Container heissen Dienst zuerst (2.1.0, Dezember 2026):** `app-brickinventory`, `db-brickinventory`,
   `jobs-brickinventory`, `caddy-brickinventory` usw. statt `brickinventory-app`, …. `docker compose up -d` ersetzt
   die Container; Daten, Volumes, Dienstnamen und `.env` bleiben. Ein eigener Proxy, der
   an `brickinventory-app:3000` leitet, muss auf `app-brickinventory:3000` umgestellt werden; eigene Skripte mit

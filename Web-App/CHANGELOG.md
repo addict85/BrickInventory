@@ -23,6 +23,11 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+Operators: `compose.yaml` renames the containers; whoever takes it over adjusts an own proxy and scripts
+([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#container-names)). The images alone run with the `compose.yaml` of 2.0.0 too.
+
 ### Added
 
 - The server proves itself to the signed-in Android app with the sign-in both already share: the app confirms a lost
@@ -234,6 +239,7 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

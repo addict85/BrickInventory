@@ -655,7 +655,7 @@ From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
 <a id="container-names"></a>
-- **Containers named service first (December 2026):** `app-brickinventory`, `db-brickinventory`,
+- **Containers named service first (2.1.0, December 2026):** `app-brickinventory`, `db-brickinventory`,
   `jobs-brickinventory`, `caddy-brickinventory` and so on instead of `brickinventory-app`, …. `docker compose up -d`
   replaces the containers; data, volumes, service names and `.env` stay. An own proxy that
   forwards to `brickinventory-app:3000` must be pointed to `app-brickinventory:3000`, and own scripts that call

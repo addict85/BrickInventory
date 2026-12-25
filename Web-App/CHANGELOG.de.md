@@ -23,6 +23,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an
+([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#container-namen)). Die Images allein laufen auch mit der `compose.yaml` von 2.0.0.
+
 ### Hinzugefügt
 
 - Der Server weist sich gegenüber der angemeldeten Android-App mit der Anmeldung aus, die beide schon teilen: Die App
@@ -234,6 +239,7 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0
