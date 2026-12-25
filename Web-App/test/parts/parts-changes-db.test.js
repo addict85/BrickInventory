@@ -65,9 +65,23 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
   /** @param {any} body */
   const keys = body => body.parts.map((/** @type {any} */ p) => `${p.bl_part_number}|${p.color_id}`).sort();
 
+  /** @param {any} r */
+  const empty = r => !keys(r).length && !r.removed.length;
+  // The horizon is cluster-wide: another suite's open transaction keeps a cursor before the writes of this
+  // test, and they come again (at least once, by design). A cursor taken once nothing older is open starts
+  // after them; `take` reads a fresh one until then.
+  const quiet = async (/** @type {() => Promise<string>} */ take) => {
+    let cursor = await take();
+    for (let i = 0; i < 40 && !empty(await changes(cursor)); i++) {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      cursor = await take();
+    }
+    return cursor;
+  };
+
   const list = await get('/api/v2/parts?exclude_manual=1&changes=1');
   assert.deepEqual(keys(list), ['pc1|5', 'pc2|1', 'pc3|5']);
-  const start = String(list.changes_cursor);
+  const start = await quiet(async () => String((await get('/api/v2/parts?exclude_manual=1&changes=1')).changes_cursor));
   assert.match(start, /^\d+\.[0-9a-f]{12}$/);
 
   await t.test('nothing changed: an empty answer that keeps going', async () => {
@@ -89,15 +103,8 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
     assert.deepEqual(keys(r), ['pc3|5', 'pc4|5']);
     assert.equal(r.parts.find((/** @type {any} */ p) => p.bl_part_number === 'pc3').total_quantity, 6);
     assert.deepEqual(r.removed, [{ bl_part_number: 'pc2', color_id: 1 }]);
-    // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
-    // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
-    next = r.cursor;
-    let again = await changes(next);
-    for (let i = 0; i < 40 && (keys(again).length || again.removed.length); i++) {
-      await new Promise(resolve => setTimeout(resolve, 250));
-      next = (await changes(start)).cursor;
-      again = await changes(next);
-    }
+    next = await quiet(async () => String((await changes(start)).cursor));
+    const again = await changes(next);
     assert.deepEqual([keys(again), again.removed], [[], []], 'the new cursor starts after them');
   });
 
