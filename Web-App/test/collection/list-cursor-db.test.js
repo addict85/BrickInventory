@@ -6,6 +6,8 @@
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  groupedMinifigs(): HAVING afterKey() dropped (every page starts at the top) → red: “a cursor walk …”
  *      (minifigs)
+ *   E  (25.12.2026) groupedMinifigs(): the page joined without the source → red: “a page of figures …”
+ *      (a page of one brings the set figure and the manual one of the same number)
  * Counter-checks (planned, verify in test phase):
  *   B  FIG_KEY_COLUMNS without m.source (equal number as set and manual figure) → red: the same test
  *   C  pageByCursor(): start = c.at always (no lookup of the last row) → red: “a removed row …”
@@ -91,6 +93,15 @@ test('list cursor pages', { concurrency: 1 }, async t => {
       assert.ok(whole.length >= 7, `${path}: test data present`);
       assert.deepEqual(await walk(path, field, id), whole, path);
     }
+  });
+
+  await t.test('a page of figures carries the rows of the unpaged list', async () => {
+    const whole = (await get('/api/v2/minifigs')).body.figs;
+    assert.equal(whole.length, 8);
+    const pages = [];
+    for (let i = 1; i <= whole.length; i++)
+      pages.push(...(await get(`/api/v2/minifigs?page=${i}&page_size=1`)).body.figs);
+    assert.deepEqual(pages, whole);
   });
 
   await t.test('a removed row neither repeats nor skips one', async () => {

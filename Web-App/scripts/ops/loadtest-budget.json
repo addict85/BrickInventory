@@ -39,8 +39,8 @@
     }
   },
   "concurrent": {
-    "$comment": "`npm run loadtest -- --concurrent` (web-ci.yml, job load-concurrent): 50 users (the default with --concurrent), each pausing think_ms on average between two calls as a person reading does, for duration_s, then the same load for import_duration_s while the catalog import loads import_rows rows of inventory_parts in its own process. Lists (ids from `endpoints`) under lists_p95_ms at p95 without the import; no error in either pass; the event-loop delay p99 under event_loop_p99_ms in both.",
-    "duration_s": 20,
+    "$comment": "`npm run loadtest -- --concurrent` (web-ci.yml, job load-concurrent): 50 users (the default with --concurrent), each pausing think_ms on average between two calls as a person reading does, for duration_s, then the same load for import_duration_s while the catalog import loads import_rows rows of inventory_parts in its own process. Lists (ids from `endpoints`) under lists_p95_ms at p95 without the import; no error in either pass; the event-loop delay p99 under event_loop_p99_ms in both. The first pass is the longer one: its p95 needs some 150 calls per list, with 50 it is the third slowest call.",
+    "duration_s": 60,
     "import_duration_s": 20,
     "import_rows": 300000,
     "lists": [

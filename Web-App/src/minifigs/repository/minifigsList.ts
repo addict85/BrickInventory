@@ -29,7 +29,8 @@ export async function groupedMinifigs(
     setNumber: string | null;
     /** Only these groups (LOWER(TRIM(fig_number))), for the list of changes. */
     keys?: string[] | null;
-    page: { size: number; offset: number } | null;
+    /** `whole`: the limit only stops an endless list, it does not pick a page out of it. */
+    page: { size: number; offset: number; whole?: boolean } | null;
     /** With a page: count the groups beside it (default). */
     count?: boolean;
     /** Keyset: continue after this sort key instead of skipping `offset` groups. */
@@ -64,6 +65,21 @@ export async function groupedMinifigs(
     figParams.push(f.page.size, f.after ? 0 : f.page.offset);
     figLimit = ` LIMIT $${figParams.length - 1} OFFSET $${figParams.length}`;
   }
+  // The page's groups first, over the name alone: quantities, purchases, places and sets are then joined for
+  // the figures shown, not for the whole collection.
+  let pageCte = '';
+  let pageJoin = '';
+  const pageFirst = !!f.page && !f.page.whole;
+  if (pageFirst) {
+    pageCte = `WITH page AS MATERIALIZED (
+      SELECT LOWER(TRIM(m.fig_number)) AS fig_key, m.source
+        FROM ${minifigsTable()} m
+        ${minifigViewJoin('m.user_id', 'm.fig_number')}
+       WHERE ${where}
+       GROUP BY LOWER(TRIM(m.fig_number)), m.source${having}
+       ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${figLimit})`;
+    pageJoin = `JOIN page ON page.fig_key = LOWER(TRIM(m.fig_number)) AND page.source IS NOT DISTINCT FROM m.source`;
+  }
   // The count needs no join on sets.
   const figCount =
     f.page && f.count !== false
@@ -79,7 +95,7 @@ export async function groupedMinifigs(
   const figs = await db.all<
     Row<{ fig_number: string; image_local: string | null; owner_ids: number[] | null; fig_key: string }>
   >(
-    `
+    `${pageCte}
     SELECT MIN(m.id) AS id,
            LOWER(TRIM(m.fig_number)) AS fig_key,
            -- Owners of the GROUP: the row sums the minifig across every account
@@ -105,6 +121,7 @@ export async function groupedMinifigs(
            NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '') AS storage,
            MAX(s.added_at) AS set_added_at
     FROM ${minifigsTable()} m
+    ${pageJoin}
     ${setQuantityJoin('m', 'sm', '= ANY($1)')}
     ${quantityJoin('m', 'fig', 'tm', '= ANY($1)')}
     -- The sets row only for added_at; the quantity comes from setQuantityJoin().
@@ -127,8 +144,8 @@ export async function groupedMinifigs(
     -- LOWER(TRIM(...)): import paths (Rebrickable API vs. CSV catalog) can
     -- return the same minifig number with whitespace/case variants — those
     -- would otherwise silently defeat the grouping.
-    GROUP BY LOWER(TRIM(m.fig_number)), m.source${having}
-    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${figLimit}`,
+    GROUP BY LOWER(TRIM(m.fig_number)), m.source${pageFirst ? '' : having}
+    ORDER BY MAX(${MINIFIG.name}) ASC, LOWER(TRIM(m.fig_number)) ASC, m.source ASC${pageFirst ? '' : figLimit}`,
     figParams,
   );
   return { figCount, figs };

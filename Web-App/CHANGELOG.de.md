@@ -78,6 +78,8 @@ Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/op
 - Sammlungen mit mehr als 5000 verschiedenen Einzelteilen: Teileliste und Teilebewertung fragten die Datenbank einmal je Teil. Die Liste brauchte eine halbe Minute und mehr, und die App blieb bei langsamem Server auf „Lädt…“ stehen.
 - Lesende Anfragen warten nicht mehr auf die Platte: Jede Transaktion einer Anfrage erzwang beim COMMIT
   einen WAL-Flush, eine langsame Platte hielt so alle Anfragen gleichzeitig auf (Migration 0280).
+- Minifiguren: Eine Seite sucht Mengen, Käufe, Lagerorte und Sets nur noch für die gezeigten Figuren,
+  nicht mehr für die ganze Sammlung; die Abfrage braucht noch rund ein Drittel der Zeit.
 
 ### Sicherheit
 

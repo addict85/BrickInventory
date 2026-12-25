@@ -36,7 +36,9 @@ function figFilter(search: string | undefined, source: string | undefined, setNu
 }
 
 const figPage = (size: number | null, page: number | null | undefined) =>
-  size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : { size: FIG_UNPAGED_LIMIT, offset: 0 };
+  size
+    ? { size: size, offset: (Math.max(1, page || 1) - 1) * size }
+    : { size: FIG_UNPAGED_LIMIT, offset: 0, whole: true };
 
 export async function readMinifigs(
   k: MinifigsContext,

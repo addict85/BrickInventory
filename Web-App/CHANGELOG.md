@@ -79,6 +79,8 @@ Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.m
 - Collections with more than 5,000 different loose parts: the parts list and the parts valuation asked the database once per part. The list took half a minute or more, and the app stayed on “Loading…” on a slow server.
 - Reading requests no longer wait for the disk: every transaction of a request forced a WAL flush at
   COMMIT, so a slow disk held all requests at once (migration 0280).
+- Minifigures: a page looks up quantities, purchases, places and sets for the figures it shows, no
+  longer for the whole collection; the query takes about a third of the time.
 
 ### Security
 
