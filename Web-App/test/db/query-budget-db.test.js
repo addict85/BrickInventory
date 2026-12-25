@@ -2,10 +2,14 @@
  * Query budget per endpoint: the main read endpoints send the same number of statements for a collection of
  * three items as for one of thirty, and no more than an upper limit. An endpoint that asks once per row (N+1)
  * grows with the collection and turns red here. The count comes from X-Query-Count (src/http/queryTally.ts).
+ * A stock beyond every bounded memory (6,000 parts) keeps the limit too: a memory that overflows is an N+1 only
+ * a large collection sees.
  *
- * Counter-checks (measured 22.12.2026, each alone):
- *   D  loadBlNumbersBefore() not remembering a number without mapping → red: /api/v2/finance/parts-valuation
- *      (one bl_mapping query per part)
+ * Counter-checks (measured 25.12.2026, each alone):
+ *   D  loadBlNumbersBefore() asks per number and remembers no miss → red: /api/v2/parts/manual and
+ *      /api/v2/finance/parts-valuation (one bl_mapping query per part)
+ *   E  partCacheKeys() translates through the shared memory (5,000 numbers) again → red: only “a stock larger
+ *      than the number memory” for /api/v2/parts/manual (5,009 statements)
  * Counter-checks (planned, verify in test phase):
  *   A  readMinifigs(): conditionCountsOfManualMinifigs() called once per figure → red: GET /api/v2/minifigs
  *   B  noteQuery() removed from txQueries (db/transaction.ts) → red: “every answer names its count” (0 for /sets)
@@ -26,6 +30,8 @@ const { holdsSet, holdsPart, holdsMinifig, catalogSet } = require('../helpers/in
 const UPPER_LIMIT = 40;
 /** A second, larger collection may cost this many statements more (a cache refreshed on the way). */
 const SLACK = 2;
+/** More different parts than any bounded memory holds (SUPPLEMENT_MAX in blLookup.ts is 5,000). */
+const LARGE_STOCK = 6000;
 
 const ENDPOINTS = [
   '/api/v2/sets?page_size=50',
@@ -33,6 +39,7 @@ const ENDPOINTS = [
   '/api/v2/parts?page_size=50&exclude_manual=1',
   '/api/v2/parts?page_size=50',
   '/api/v2/parts/stats',
+  '/api/v2/parts/manual',
   '/api/v2/minifigs?page_size=50',
   '/api/v2/minifigs/manual?page_size=50',
   '/api/v2/minifigs/stats',
@@ -78,13 +85,27 @@ test('read endpoints keep their query budget', { concurrency: 1 }, async t => {
   };
   const small = await collection(`qb-small-${P}`, 3);
   const large = await collection(`qb-large-${P}-x`, 30);
+  const huge = await collection(`qb-huge-${P}`, 0);
+  await db.run(
+    `INSERT INTO parts (user_id, set_number, part_number, color_id, source)
+     SELECT $1, NULL, $2 || g, g % 4, 'manual' FROM generate_series(1, $3::int) g`,
+    [huge, `qbh${P}-`, LARGE_STOCK],
+  );
+  await db.run(
+    `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, condition, currency)
+     SELECT $1, $2 || g, g % 4, 1, 'N', 'CHF' FROM generate_series(1, $3::int) g`,
+    [huge, `qbh${P}-`, LARGE_STOCK],
+  );
+  // Without statistics the first read plans for an empty table; autovacuum would only come within a minute.
+  await db.run('ANALYZE parts, part_acquisitions');
   t.after(async () => {
-    await db.run('DELETE FROM users WHERE id = ANY($1)', [[small, large]]).catch(() => {});
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [[small, large, huge]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
   const serverOf = (/** @type {number} */ userId, /** @type {string} */ username) =>
     testServer(_req, { session: { userId, username }, t }).base;
   const bases = { small: serverOf(small, `qb-small-${P}`), large: serverOf(large, `qb-large-${P}-x`) };
+  const hugeBase = serverOf(huge, `qb-huge-${P}`);
 
   /** The count of the second call: the first may fill a summary or cache once. */
   const count = async (/** @type {string} */ base, /** @type {string} */ path) => {
@@ -104,5 +125,12 @@ test('read endpoints keep their query budget', { concurrency: 1 }, async t => {
       t.diagnostic(`${path}: ${few} statements for 3 items, ${many} for 30`);
       assert.ok(many <= few + SLACK, `${path}: ${many} statements for 30 items, ${few} for 3 — one per row?`);
       assert.ok(many <= UPPER_LIMIT, `${path}: ${many} statements, at most ${UPPER_LIMIT}`);
+    });
+
+  for (const path of ['/api/v2/parts/manual', '/api/v2/finance/parts-valuation?page_size=50'])
+    await t.test(`a stock larger than the number memory: ${path}`, async () => {
+      const many = await count(hugeBase, path);
+      t.diagnostic(`${path}: ${many} statements for ${LARGE_STOCK} parts`);
+      assert.ok(many <= UPPER_LIMIT, `${path}: ${many} statements for ${LARGE_STOCK} parts, at most ${UPPER_LIMIT}`);
     });
 });

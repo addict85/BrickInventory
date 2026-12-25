@@ -23,6 +23,10 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Fixed
+
+- Collections with more than 5,000 different loose parts: the parts list and the parts valuation asked the database once per part. The list took half a minute or more, and the app stayed on “Loading…” on a slow server.
+
 ## [2.0.0] - 2026-12-24
 
 Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.

@@ -2,7 +2,7 @@ import { getSetValue } from './setValue';
 import { fetchPriceForSet } from './priceRun';
 import { DEFAULT_PRICE_CONDITION, priceOrNone } from './calculation/prices';
 import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
-import { loadBlNumbersBefore, resolveBlPartNumber, resolveBlColorId } from './calculation/blLookup';
+import { blColorResolver, loadBlNumbersBefore } from './calculation/blLookup';
 import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../contract/input';
@@ -119,6 +119,11 @@ type CachePart = {
 
 /** The keys under which fetchPartPrice would have written. */
 async function partCacheKeys(k: FinancesContext, parts: CachePart[]) {
+  const numberOf = await loadBlNumbersBefore(
+    k,
+    parts.map(t => String(t.bl_part_number || t.part_number || '')),
+  );
+  const colorOf = await blColorResolver(k);
   const resolution = new Map<string, { number: string; color: number }>();
   for (const t of parts) {
     const raw = String(t.bl_part_number || t.part_number || '');
@@ -126,8 +131,8 @@ async function partCacheKeys(k: FinancesContext, parts: CachePart[]) {
     const key = `${t.part_number}|${t.color_id ?? NO_COLOR}`;
     if (resolution.has(key)) continue;
     resolution.set(key, {
-      number: await resolveBlPartNumber(k, raw),
-      color: Number(await resolveBlColorId(k, Number(t.color_id ?? NO_COLOR))) || 0,
+      number: numberOf(raw),
+      color: Number(colorOf(Number(t.color_id ?? NO_COLOR))) || 0,
     });
   }
   return resolution;
@@ -143,10 +148,6 @@ export async function marketPricesFromCacheForParts(
   if (!parts.length) return hits;
   const { currency, ttl } = await cacheSettings(k, viewerId);
 
-  await loadBlNumbersBefore(
-    k,
-    parts.map(t => String(t.bl_part_number || t.part_number || '')),
-  );
   const resolution = await partCacheKeys(k, parts);
 
   const numbers = [...new Set([...resolution.values()].map(a => a.number))];

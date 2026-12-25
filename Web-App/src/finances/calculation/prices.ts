@@ -11,7 +11,6 @@ import { withVersion } from '../../contract/setNumber';
 import { effectiveCondition } from './condition';
 import type { FinancesContext } from '../context';
 import { log } from '../../infra/log';
-import { resolveBlPartNumber } from './blLookup';
 
 /** Whose DATA is calculated; whose SETTINGS apply is said by `viewerId`. */
 export type { Scope } from '../../household';
@@ -280,13 +279,8 @@ export function setPriceFromStock(
   return priceFromStock(c => pre.cache.get(`${setNumber}|${c}`), condition, ttlHours, now, seen);
 }
 
-export async function partKey(
-  k: FinancesContext,
-  partNumber: string,
-  rbColorId: number,
-  colorOf: (rbColorId: number) => number | null,
-): Promise<string> {
-  return `${await resolveBlPartNumber(k, partNumber)}|${Number(colorOf(rbColorId)) || 0}`;
+export function partKey(blNumber: string, rbColorId: number, colorOf: (rbColorId: number) => number | null): string {
+  return `${blNumber}|${Number(colorOf(rbColorId)) || 0}`;
 }
 
 export async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number) {
