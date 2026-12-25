@@ -212,8 +212,13 @@ einen eigenen Pin oder „Nutzer-CAs an“ unterschiebt, trägt die ganze Menge 
 (`vertrauen_siegel`, `TrustCipher.seal`) unter einem Schlüssel aus `angaben.schluessel`, der nur entsperrt arbeitet.
 `DeviceTrust` prüft es beim ersten entsperrten Zugriff des Prozesses und vor jedem Schreiben; passt es nicht oder
 fehlt es, fallen alle Pins und der Schalter weg, und der Nutzer bestätigt den Server neu (Zertifikatsfrage). Gesperrt
-gelten die Einträge bis dahin ungeprüft: TLS kann nicht auf das Entsperren warten. Wird gesperrt geschrieben, fehlt
-danach das Siegel und die Menge fällt beim nächsten entsperrten Start weg. Eine Installation aus der Zeit vor dem
+gelten die Einträge bis dahin ungeprüft: TLS kann nicht auf das Entsperren warten. Was die App gesperrt selbst merkt
+(den Schlüssel eines angekündigten Zertifikats, eine neue Ankündigung), kann sie nicht versiegeln; es bleibt im
+Speicher, gilt dort und wird beim ersten entsperrten Zugriff desselben Prozesses mit Siegel geschrieben. Endet der
+Prozess vorher, merkt es die nächste Verbindung erneut. Ohne Siegel geschrieben würde es beim nächsten entsperrten
+Start alle Pins kosten. Einträge und Siegel gehen in einem Schreibvorgang in die Datei. Ist das Siegel gebrochen,
+fällt auch das im Speicher Gehaltene weg: Es kann über eine Verbindung gekommen sein, die nur ein untergeschobener
+Pin durchliess. Eine Installation aus der Zeit vor dem
 Siegel bestätigt ihren Server deshalb einmal neu; eine stille Übernahme liesse sich durch Löschen des Siegels
 erzwingen (`TrustSealTest`).
 

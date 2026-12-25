@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: the trust file is read without the move from the design mirror
+Red: trust entries of an older install move
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..d921009 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -52,7 +52,7 @@ public class DeviceTrust @Inject constructor(
+     private val designMirror by mirror.prefs
+ 
+     // Opening the trust file moves what older versions kept in the design mirror, before anything reads it.
+-    private val trustStore: SharedPreferences by lazy { mirror.trust.value.also { moveTrustEntries(designMirror, it) } }
++    private val trustStore: SharedPreferences by lazy { mirror.trust.value }
+ 
+     private val userCaListener = CopyOnWriteArrayList<() -> Unit>()
+     private val retained = ConcurrentHashMap<String, String>()

@@ -211,9 +211,13 @@ slips in their own pin or “user CAs on”, the whole set of trust entries carr
 (`vertrauen_siegel`, `TrustCipher.seal`) under a key from `angaben.schluessel` that works only while unlocked.
 `DeviceTrust` checks it at the process's first unlocked access and before every write; if it does not match or
 is missing, all pins and the switch are dropped, and the user confirms the server again (certificate question). While locked,
-the entries apply unchecked until then: TLS cannot wait for the unlock. If something is written while locked, the
-seal is missing afterwards and the set is dropped at the next unlocked start. An installation from before the
-seal therefore confirms its server once again; a silent takeover could be forced by deleting the seal
+the entries apply unchecked until then: TLS cannot wait for the unlock. What the app itself records while locked (the
+key of an announced certificate, a new announcement) cannot be sealed, so it stays in memory, applies there and is
+written with its seal at the first unlocked access of the same process; if the process ends before, the next connection
+records it again. Written without its seal, it would cost every pin at the next unlocked start. Entries and seal go into the file in one write. If the seal turns out
+broken, what is held in memory falls with the set, because it may have come over a connection only a planted pin let
+through. An installation from before the seal confirms its server once again; a silent takeover could be forced by
+deleting the seal
 (`TrustSealTest`).
 
 **Crash reports in plain text, without message texts:** `CrashRecorder` writes the last three

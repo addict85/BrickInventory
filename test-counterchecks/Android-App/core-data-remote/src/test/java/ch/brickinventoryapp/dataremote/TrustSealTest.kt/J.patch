@@ -1,0 +1,18 @@
+Counter-check J of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: the seal is written in a second edit
+Red: the file never holds entries its seal does not cover
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..e55301f 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -224,8 +224,8 @@ public class DeviceTrust @Inject constructor(
+             remove.forEach { remove(it) }
+             put.forEach { (k, v) -> putString(k, v) }
+             if (mark != null) putBoolean(mark, true)
+-            if (seal != null) putString(TRUST_SEAL, seal)
+         }
++        if (seal != null) trustStore.edit { putString(TRUST_SEAL, seal) }
+         return true
+     }
+ 

@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataremote.device.DeviceMirror
 import ch.brickinventoryapp.dataremote.device.DeviceTrust
+import ch.brickinventoryapp.dataremote.device.trustEntries
 import ch.brickinventoryapp.dataremote.testing.testTrustCipher
 import ch.brickinventoryapp.security.TrustCipher
 import org.junit.Assert.assertEquals
@@ -29,7 +30,7 @@ import java.util.Base64
  * [resealAsApp] gives the edit a valid seal, so the check named in the test decides, not the seal (TrustSealTest).
  *
  * Counter-checks (Robolectric, each measured red once):
- *   trust-pin-plaintext           rememberPin() additionally writes the plaintext → red
+ *   A  rememberPin() additionally writes the plaintext → red
  *                                    “pin and switch do not lie in plaintext”
  *   trust-unreadable-allowed       userCaAllowed() takes an unreadable value as
  *                                    „on“ → red “a changed value does not count”
@@ -71,7 +72,9 @@ class TrustEncryptedTest {
     }
 
     /** The seal the app itself would write over the file as it stands now. */
-    private fun resealAsApp() = DeviceTrust(DeviceMirror(ctx), testTrustCipher()).reseal()
+    private fun resealAsApp() = mirror.edit(commit = true) {
+        putString(DeviceTrust.TRUST_SEAL, testTrustCipher().seal(mirror.trustEntries()))
+    }
 
     private fun plaintextOnDisk(): List<String> =
         mirror.all.filter { (k, v) -> k == DeviceTrust.USER_CA || k.startsWith(DeviceTrust.PIN_PREFIX) || v == fp }

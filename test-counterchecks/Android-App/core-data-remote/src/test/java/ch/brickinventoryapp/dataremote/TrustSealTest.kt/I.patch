@@ -1,0 +1,16 @@
+Counter-check I of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt
+Breaks: the withdrawn switch does not count until it is written
+Red: user CAs switched off while locked
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..ba21da5 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -100,7 +100,6 @@ public class DeviceTrust @Inject constructor(
+     override fun userCaAllowed(): Boolean {
+         checkSeal()
+         trustAdoptPlaintext()
+-        if (userCaWithdrawn) return false
+         val secret = trustStore.getString(USER_CA_SECRET, null) ?: return false
+         return trustCipher.decrypt(secret, USER_CA) == ENABLED_MARKER
+     }
