@@ -587,6 +587,7 @@ CREATE TABLE minifigs (
   CONSTRAINT minifigs_storage_id_fkey FOREIGN KEY (user_id, storage_id) REFERENCES storage_locations(user_id, id) ON DELETE SET NULL (storage_id),
   CONSTRAINT minifigs_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+CREATE INDEX idx_minifigs_group ON minifigs USING btree (user_id, fig_number);
 CREATE INDEX idx_minifigs_set ON minifigs USING btree (user_id, set_number);
 CREATE INDEX idx_minifigs_storage_id ON minifigs USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_minifigs_storage_ref ON minifigs USING btree (storage_id) WHERE (storage_id IS NOT NULL);
@@ -2524,8 +2525,11 @@ CREATE OR REPLACE FUNCTION minifig_entry_version_del()
 AS $function$
 BEGIN
   UPDATE minifigs m SET version = nextval('entry_version_seq')
-    FROM (SELECT DISTINCT user_id, fig_number FROM alt) t
-   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, fig_number FROM alt) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2536,8 +2540,11 @@ CREATE OR REPLACE FUNCTION minifig_entry_version_ins()
 AS $function$
 BEGIN
   UPDATE minifigs m SET version = nextval('entry_version_seq')
-    FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
-   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2548,8 +2555,11 @@ CREATE OR REPLACE FUNCTION minifig_entry_version_upd()
 AS $function$
 BEGIN
   UPDATE minifigs m SET version = nextval('entry_version_seq')
-    FROM (SELECT user_id, fig_number FROM alt UNION SELECT user_id, fig_number FROM neu) t
-   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT user_id, fig_number FROM alt UNION SELECT user_id, fig_number FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE m.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2560,9 +2570,11 @@ CREATE OR REPLACE FUNCTION part_entry_version_del()
 AS $function$
 BEGIN
   UPDATE parts p SET version = nextval('entry_version_seq')
-    FROM (SELECT DISTINCT user_id, part_number, color_id FROM alt) t
-   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
-     AND p.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, part_number, color_id FROM alt) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2573,9 +2585,11 @@ CREATE OR REPLACE FUNCTION part_entry_version_ins()
 AS $function$
 BEGIN
   UPDATE parts p SET version = nextval('entry_version_seq')
-    FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
-   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
-     AND p.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
   RETURN NULL;
 END $function$;
 
@@ -2586,10 +2600,12 @@ CREATE OR REPLACE FUNCTION part_entry_version_upd()
 AS $function$
 BEGIN
   UPDATE parts p SET version = nextval('entry_version_seq')
-    FROM (SELECT user_id, part_number, color_id FROM alt
-          UNION SELECT user_id, part_number, color_id FROM neu) t
-   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
-     AND p.source = 'manual';
+    FROM (SELECT x.id FROM (SELECT user_id, part_number, color_id FROM alt
+                            UNION SELECT user_id, part_number, color_id FROM neu) t
+           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+               AND r.source = 'manual' OFFSET 0) x) k
+   WHERE p.id = k.id;
   RETURN NULL;
 END $function$;
 

@@ -81,6 +81,8 @@ Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.m
   COMMIT, so a slow disk held all requests at once (migration 0280).
 - Minifigures: a page looks up quantities, purchases, places and sets for the figures it shows, no
   longer for the whole collection; the query takes about a third of the time.
+- First large import of loose parts or minifigures: the time for the purchases grew with the square of
+  their number; 10,000 of them spent 12 s in one trigger, now 0.4 s (migration 0281).
 
 ### Security
 

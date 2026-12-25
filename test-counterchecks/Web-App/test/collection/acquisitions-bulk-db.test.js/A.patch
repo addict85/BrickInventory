@@ -1,0 +1,22 @@
+Counter-check A of Web-App/test/collection/acquisitions-bulk-db.test.js
+Breaks: part_entry_version_ins() joins the bought keys with the manual rows, as in 0272
+Red: new parts
+
+diff --git a/Web-App/db/migrations/0281-entry-version-by-index.sql b/Web-App/db/migrations/0281-entry-version-by-index.sql
+--- a/Web-App/db/migrations/0281-entry-version-by-index.sql
++++ b/Web-App/db/migrations/0281-entry-version-by-index.sql
+@@ -9,11 +9,9 @@
+   LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+ BEGIN
+   UPDATE parts p SET version = nextval('entry_version_seq')
+-    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
+-           CROSS JOIN LATERAL (SELECT r.id FROM parts r
+-             WHERE r.user_id = t.user_id AND r.part_number = t.part_number AND r.color_id = t.color_id
+-               AND r.source = 'manual' OFFSET 0) x) k
+-   WHERE p.id = k.id;
++    FROM (SELECT DISTINCT user_id, part_number, color_id FROM neu) t
++   WHERE p.user_id = t.user_id AND p.part_number = t.part_number AND p.color_id = t.color_id
++     AND p.source = 'manual';
+   RETURN NULL;
+ END $$;
+ 

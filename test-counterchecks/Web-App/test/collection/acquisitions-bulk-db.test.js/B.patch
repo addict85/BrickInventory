@@ -1,0 +1,21 @@
+Counter-check B of Web-App/test/collection/acquisitions-bulk-db.test.js
+Breaks: minifig_entry_version_ins() joins the bought keys with the manual rows, as in 0272
+Red: new figures
+
+diff --git a/Web-App/db/migrations/0281-entry-version-by-index.sql b/Web-App/db/migrations/0281-entry-version-by-index.sql
+--- a/Web-App/db/migrations/0281-entry-version-by-index.sql
++++ b/Web-App/db/migrations/0281-entry-version-by-index.sql
+@@ -46,11 +46,8 @@
+   LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+ BEGIN
+   UPDATE minifigs m SET version = nextval('entry_version_seq')
+-    FROM (SELECT x.id FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
+-           CROSS JOIN LATERAL (SELECT r.id FROM minifigs r
+-             WHERE r.user_id = t.user_id AND r.fig_number = t.fig_number
+-               AND r.source = 'manual' OFFSET 0) x) k
+-   WHERE m.id = k.id;
++    FROM (SELECT DISTINCT user_id, fig_number FROM neu) t
++   WHERE m.user_id = t.user_id AND m.fig_number = t.fig_number AND m.source = 'manual';
+   RETURN NULL;
+ END $$;
+ 

@@ -80,6 +80,8 @@ Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/op
   einen WAL-Flush, eine langsame Platte hielt so alle Anfragen gleichzeitig auf (Migration 0280).
 - Minifiguren: Eine Seite sucht Mengen, Käufe, Lagerorte und Sets nur noch für die gezeigten Figuren,
   nicht mehr für die ganze Sammlung; die Abfrage braucht noch rund ein Drittel der Zeit.
+- Erster grosser Import von Einzelteilen oder Minifiguren: Die Dauer für die Käufe wuchs mit dem
+  Quadrat ihrer Zahl; 10 000 davon brauchten 12 s in einem Trigger, jetzt 0,4 s (Migration 0281).
 
 ### Sicherheit
 
