@@ -69,26 +69,35 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
   const empty = r => !keys(r).length && !r.removed.length;
   // The horizon is cluster-wide: another suite's open transaction keeps a cursor before the writes of this
   // test, and they come again (at least once, by design). A cursor taken once nothing older is open starts
-  // after them; `take` reads a fresh one until then.
-  const quiet = async (/** @type {() => Promise<string>} */ take) => {
+  // after them; `take` reads a fresh one until then. Who still holds it is named if the wait runs out.
+  let holder = '';
+  const quiet = async (/** @type {() => Promise<string>} */ take, /** @type {number} */ ms) => {
     let cursor = await take();
-    for (let i = 0; i < 40 && !empty(await changes(cursor)); i++) {
+    for (const until = Date.now() + ms; !empty(await changes(cursor)); cursor = await take()) {
+      if (Date.now() > until) {
+        const open = await db.all(`SELECT datname, application_name, state, now() - xact_start AS open_for,
+          left(query, 160) AS query FROM pg_stat_activity WHERE backend_xid IS NOT NULL ORDER BY xact_start LIMIT 3`);
+        holder = `older transactions still open: ${JSON.stringify(open)}`;
+        break;
+      }
       await new Promise(resolve => setTimeout(resolve, 250));
-      cursor = await take();
     }
     return cursor;
   };
 
   const list = await get('/api/v2/parts?exclude_manual=1&changes=1');
   assert.deepEqual(keys(list), ['pc1|5', 'pc2|1', 'pc3|5']);
-  const start = await quiet(async () => String((await get('/api/v2/parts?exclude_manual=1&changes=1')).changes_cursor));
+  const start = await quiet(
+    async () => String((await get('/api/v2/parts?exclude_manual=1&changes=1')).changes_cursor),
+    30_000,
+  );
   assert.match(start, /^\d+\.[0-9a-f]{12}$/);
 
   await t.test('nothing changed: an empty answer that keeps going', async () => {
     const r = await changes(start);
     assert.equal(r.reset, false);
-    assert.deepEqual(r.parts, []);
-    assert.deepEqual(r.removed, []);
+    assert.deepEqual(r.parts, [], holder);
+    assert.deepEqual(r.removed, [], holder);
     assert.match(String(r.cursor), /^\d+\.[0-9a-f]{12}$/);
   });
 
@@ -103,9 +112,9 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
     assert.deepEqual(keys(r), ['pc3|5', 'pc4|5']);
     assert.equal(r.parts.find((/** @type {any} */ p) => p.bl_part_number === 'pc3').total_quantity, 6);
     assert.deepEqual(r.removed, [{ bl_part_number: 'pc2', color_id: 1 }]);
-    next = await quiet(async () => String((await changes(start)).cursor));
+    next = await quiet(async () => String((await changes(start)).cursor), 15_000);
     const again = await changes(next);
-    assert.deepEqual([keys(again), again.removed], [[], []], 'the new cursor starts after them');
+    assert.deepEqual([keys(again), again.removed], [[], []], `the new cursor starts after them ${holder}`);
   });
 
   await t.test('a group that comes back is no longer removed', async () => {
