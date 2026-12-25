@@ -23,6 +23,7 @@ const sources = require('../helpers/sources');
 const _req = sources.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
+const { quietCursor } = require('../helpers/quiet-cursor');
 const { holdsSet, holdsPart } = require('../helpers/inventory');
 
 test('parts list changes since a cursor', { concurrency: 1 }, async t => {
@@ -67,22 +68,11 @@ test('parts list changes since a cursor', { concurrency: 1 }, async t => {
 
   /** @param {any} r */
   const empty = r => !keys(r).length && !r.removed.length;
-  // The horizon is cluster-wide: another suite's open transaction keeps a cursor before the writes of this
-  // test, and they come again (at least once, by design). A cursor taken once nothing older is open starts
-  // after them; `take` reads a fresh one until then. Who still holds it is named if the wait runs out.
   let holder = '';
   const quiet = async (/** @type {() => Promise<string>} */ take, /** @type {number} */ ms) => {
-    let cursor = await take();
-    for (const until = Date.now() + ms; !empty(await changes(cursor)); cursor = await take()) {
-      if (Date.now() > until) {
-        const open = await db.all(`SELECT datname, application_name, state, now() - xact_start AS open_for,
-          left(query, 160) AS query FROM pg_stat_activity WHERE backend_xid IS NOT NULL ORDER BY xact_start LIMIT 3`);
-        holder = `older transactions still open: ${JSON.stringify(open)}`;
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 250));
-    }
-    return cursor;
+    const r = await quietCursor(db, take, async c => empty(await changes(c)), ms);
+    holder = r.holder;
+    return r.cursor;
   };
 
   const list = await get('/api/v2/parts?exclude_manual=1&changes=1');

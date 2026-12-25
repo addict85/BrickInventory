@@ -27,6 +27,7 @@ const sources = require('../helpers/sources');
 const _req = sources.buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
+const { quietCursor } = require('../helpers/quiet-cursor');
 const { holdsSet, holdsMinifig, record, catalogSet } = require('../helpers/inventory');
 const { contractTo } = require('../helpers/contract');
 
@@ -75,23 +76,46 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
   /** @param {any} body */
   const numbers = body => body.sets.map((/** @type {any} */ s) => s.set_number).sort();
 
+  let holder = '';
+  const quiet = async (
+    /** @type {() => Promise<string>} */ take,
+    /** @type {(since: string) => Promise<any>} */ changes,
+    /** @type {number} */ ms,
+  ) => {
+    const isQuiet = async (/** @type {string} */ since) => {
+      const r = await changes(since);
+      return !(r.sets ?? r.figs).length && !r.removed.length;
+    };
+    const r = await quietCursor(db, take, isQuiet, ms);
+    holder = r.holder;
+    return r.cursor;
+  };
+
   const list = await get('/api/v2/sets?page_size=60&changes=1');
   assert.deepEqual(numbers(list), [S(1), S(2), S(3)]);
-  const start = String(list.changes_cursor);
+  const start = await quiet(
+    async () => String((await get('/api/v2/sets?page_size=60&changes=1')).changes_cursor),
+    setChanges,
+    30_000,
+  );
   assert.match(start, /^\d+\.[0-9a-f]{12}$/);
   const figs = await get('/api/v2/minifigs?source=manual&changes=1');
   assert.deepEqual(
     figs.figs.map((/** @type {any} */ f) => f.fig_number),
     [FIG],
   );
-  const figStart = String(figs.changes_cursor);
+  const figStart = await quiet(
+    async () => String((await get('/api/v2/minifigs?source=manual&changes=1')).changes_cursor),
+    figChanges,
+    15_000,
+  );
 
   await t.test('nothing changed: an empty answer that keeps going', async () => {
     const r = await setChanges(start);
-    assert.deepEqual([r.reset, r.sets, r.removed], [false, [], []]);
+    assert.deepEqual([r.reset, r.sets, r.removed], [false, [], []], holder);
     assert.match(String(r.cursor), /^\d+\.[0-9a-f]{12}$/);
     const f = await figChanges(figStart);
-    assert.deepEqual([f.reset, f.figs, f.removed], [false, [], []]);
+    assert.deepEqual([f.reset, f.figs, f.removed], [false, [], []], holder);
   });
 
   let next = start;
@@ -110,16 +134,9 @@ test('set and minifigure list changes since a cursor', { concurrency: 1 }, async
     assert.equal(r.sets.find((/** @type {any} */ s) => s.set_number === S(1)).quantity, 3);
     assert.equal(typeof r.sets.find((/** @type {any} */ s) => s.set_number === S(3)).tile_price, 'number');
     assert.deepEqual(r.removed, [S(2)], 'the price of a set not held is no change of this list');
-    // The horizon is cluster-wide: another suite's open transaction keeps the cursor before these writes, and
-    // they come again (at least once, by design). A cursor taken once nothing older is open starts after them.
-    next = r.cursor;
-    let again = await setChanges(next);
-    for (let i = 0; i < 40 && (again.sets.length || again.removed.length); i++) {
-      await new Promise(resolve => setTimeout(resolve, 250));
-      next = (await setChanges(start)).cursor;
-      again = await setChanges(next);
-    }
-    assert.deepEqual([again.sets, again.removed], [[], []], 'the new cursor starts after them');
+    next = await quiet(async () => (await setChanges(start)).cursor, setChanges, 15_000);
+    const again = await setChanges(next);
+    assert.deepEqual([again.sets, again.removed], [[], []], `the new cursor starts after them ${holder}`);
   });
 
   await t.test('a minifigure group changes and leaves', async () => {
