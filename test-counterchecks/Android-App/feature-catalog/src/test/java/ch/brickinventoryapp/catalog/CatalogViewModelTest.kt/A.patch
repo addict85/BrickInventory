@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-catalog/src/test/java/ch/brickinventoryapp/catalog/CatalogViewModelTest.kt
+Breaks: the kept years are not reused when the screen returns
+Red: the year bar stays after locking and unlocking without network
+
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+@@ -107,7 +107,7 @@
+      */
+     private val distribution: Flow<List<YearCountView>> =
+         combine(filters, again.onStart { emit(Unit) }) { f, _ -> f }.transformLatest { f ->
+-            val known = keptYears?.takeIf { it.first == f }?.second
++            val known = keptYears?.takeIf { false }?.second
+             emit(known.orEmpty())
+             if (known != null) return@transformLatest
+             val r = catalog.getCatalogYearDistribution(q = f.query.ifBlank { null }, themeId = f.themeId, sort = f.sort)

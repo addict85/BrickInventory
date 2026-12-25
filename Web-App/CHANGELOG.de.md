@@ -45,6 +45,8 @@ Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, pass
 
 - Android-App: Ein im Hintergrund bei gesperrtem Telefon gemerkter Serverschlüssel führt nicht mehr dazu, dass die App
   nach dem nächsten Start vergisst, wem sie vertraut, und nach dem eigenen Server fragt.
+- Android-App: Der Katalog behält seine Jahresleiste, wenn das Telefon dazwischen gesperrt war, und „Erneut versuchen“
+  bringt sie zurück.
 - `compose.yaml` startet wieder ohne `BRICK_NETWORK_NAME`: Das Netz hatte einen leeren Namen, und Docker lehnte es mit
   „invalid name: name is empty“ ab.
 - Der Set-Dialog blockiert ein langsames Telefon beim Öffnen weniger lang: Seine Teile entstehen in kurzen Schritten.

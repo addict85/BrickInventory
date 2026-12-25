@@ -1,0 +1,16 @@
+Counter-check B of Android-App/feature-catalog/src/test/java/ch/brickinventoryapp/catalog/CatalogViewModelTest.kt
+Breaks: trying again does not ask for the years
+Red: trying again after an error also brings the year bar
+
+diff --git a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+--- a/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
++++ b/Android-App/feature-catalog/src/main/java/ch/brickinventoryapp/catalog/ui/viewmodel/CatalogViewModel.kt
+@@ -106,7 +106,7 @@
+      * right after unlocking would take the bar away for good.
+      */
+     private val distribution: Flow<List<YearCountView>> =
+-        combine(filters, again.onStart { emit(Unit) }) { f, _ -> f }.transformLatest { f ->
++        filters.transformLatest { f ->
+             val known = keptYears?.takeIf { it.first == f }?.second
+             emit(known.orEmpty())
+             if (known != null) return@transformLatest

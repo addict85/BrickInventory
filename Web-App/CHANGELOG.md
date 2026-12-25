@@ -44,6 +44,7 @@ Operators: `compose.yaml` renames the containers; whoever takes it over adjusts 
 
 - Android app: a server key recorded in the background while the phone was locked no longer makes the app forget
   whom it trusts and ask for its own server after the next start.
+- Android app: the catalog keeps its year bar when the phone was locked in between, and “Try again” brings it back.
 - `compose.yaml` starts without `BRICK_NETWORK_NAME` again: the network had an empty name, and Docker refused it with
   “invalid name: name is empty”.
 - The set dialog blocks a slow phone for less time while it opens: its parts are drawn in short steps.
