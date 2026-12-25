@@ -31,6 +31,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   Proxy vor Caddy oder an seiner Stelle `TLS_PROOF_ADDRESS` setzen
   ([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#server-nachweis)).
 
+### Geändert
+
+- Container heissen Dienst zuerst (`app-brickinventory`, `db-brickinventory`, …); ein eigener Proxy leitet an
+  `app-brickinventory:3000` weiter ([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#container-namen)).
+
 ### Behoben
 
 - Android-App: Ein im Hintergrund bei gesperrtem Telefon gemerkter Serverschlüssel führt nicht mehr dazu, dass die App

@@ -152,7 +152,7 @@ APP_BASE_URL=https://lego.example.org  # the address under which the proxy serve
 ```
 
 The proxy joins the network with exactly this address and forwards to
-`http://brickinventory-app:3000`; it must set `X-Forwarded-For` and
+`http://app-brickinventory:3000`; it must set `X-Forwarded-For` and
 `X-Forwarded-Proto` (the default for Nginx Proxy Manager). The app believes
 only this address (`TRUST_PROXY` follows `PROXY_IP`). In the proxy's Compose file:
 
@@ -476,7 +476,7 @@ explicitly in the `INSERT` (`INSERT INTO t (a, b) SELECT a, b FROM …`).
 Clean-up after an import that went wrong — two statements, no script:
 
 ```bash
-docker exec -i brickinventory-db psql -U brickinventory -d brickinventory <<'SQL'
+docker exec -i db-brickinventory psql -U brickinventory -d brickinventory <<'SQL'
 BEGIN;
 -- 1. The purchase price acquisitions FIRST. part_acquisitions has no column
 --    source; which acquisition belongs to a MANUALLY recorded item is

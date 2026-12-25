@@ -13,6 +13,7 @@
  *   E  postgres without `read_only: true` → red: “… only writes to data and socket”
  *   F  caddy again `image: caddy:…@sha256:…` without build → red: “Caddy comes
  *      as a signed image …” (back then: “Caddy is built here …”)
+ *   G  (25.12.2026) app back to `container_name: brickinventory-app` → red: “containers are named service first”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -131,4 +132,16 @@ test('Caddy comes as a signed image by digest or is built from Dockerfile.caddy'
   assert.equal(j.services['caddy-permissions'].image, c.image, 'caddy-permissions nimmt dasselbe signierte Image');
   // `up -d --build` with own CADDY_IMAGE still builds from Dockerfile.caddy.
   assert.equal(c.build?.dockerfile, 'Dockerfile.caddy', JSON.stringify(c.build ?? null));
+});
+
+test('containers are named service first', t => {
+  const j = withConfig(t);
+  if (!j) return;
+  const names = Object.values(j.services).flatMap(d => d.container_name ?? []);
+  assert.ok(names.length >= 6, names.join(', '));
+  assert.deepEqual(
+    names.filter((/** @type {string} */ n) => !/^[a-z-]+-brickinventory$/.test(n)),
+    [],
+  );
+  assert.equal(j.services.app.container_name, 'app-brickinventory');
 });

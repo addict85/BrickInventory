@@ -654,6 +654,12 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="container-names"></a>
+- **Containers named service first (December 2026):** `app-brickinventory`, `db-brickinventory`,
+  `jobs-brickinventory`, `caddy-brickinventory` and so on instead of `brickinventory-app`, …. `docker compose up -d`
+  replaces the containers; data, volumes, service names and `.env` stay. An own proxy that
+  forwards to `brickinventory-app:3000` must be pointed to `app-brickinventory:3000`, and own scripts that call
+  `docker exec` or `docker logs` need the new names (or `docker compose exec app` with the service name).
 <a id="personenbezogene-daten"></a>
 - **Addresses and names encrypted (December 2026, migrations 0260–0261):** email addresses,
   first and last names and the details of the guest of a share are stored only encrypted in the

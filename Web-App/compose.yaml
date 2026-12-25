@@ -72,7 +72,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.postgres
-    container_name: brickinventory-db
+    container_name: db-brickinventory
     logging: *logging
     restart: unless-stopped
     environment:
@@ -127,7 +127,7 @@ services:
     # The same image as postgres (see there).
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-db-roles
+    container_name: db-roles-brickinventory
     logging: *logging
     restart: "no"
     user: postgres
@@ -163,7 +163,7 @@ services:
   # The same script once more: db/base.sql carries no grants (UPGRADE.md#rechte-nach-migration).
   db-grants:
     <<: *db-role
-    container_name: brickinventory-db-grants
+    container_name: db-grants-brickinventory
     depends_on:
       migration:
         condition: service_completed_successfully
@@ -176,7 +176,7 @@ services:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-keys
+    container_name: keys-brickinventory
     logging: *logging
     restart: "no"
     user: root
@@ -209,7 +209,7 @@ services:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-data-permissions
+    container_name: data-permissions-brickinventory
     logging: *logging
     restart: "no"
     user: root
@@ -245,7 +245,7 @@ services:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-migration
+    container_name: migration-brickinventory
     logging: *logging
     restart: "no"
     user: brickinv
@@ -292,7 +292,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: brickinventory-app
+    container_name: app-brickinventory
     logging: *logging
     restart: unless-stopped
     # A small init process as PID 1: forwards signals and reaps
@@ -422,7 +422,7 @@ services:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-jobs
+    container_name: jobs-brickinventory
     logging: *logging
     restart: unless-stopped
     init: true
@@ -491,7 +491,7 @@ services:
     # second, unverified Caddy binary into operation, although only chown runs here.
     image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/ops/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
-    container_name: brickinventory-caddy-permissions
+    container_name: caddy-permissions-brickinventory
     scale: ${CADDY_ENABLED:-1}
     logging: *logging
     restart: "no"
@@ -533,7 +533,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.caddy
-    container_name: brickinventory-caddy
+    container_name: caddy-brickinventory
     scale: ${CADDY_ENABLED:-1}
     logging: *logging
     restart: unless-stopped

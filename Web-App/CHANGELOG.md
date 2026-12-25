@@ -30,6 +30,11 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
   that asks for it; older apps and servers work as before. With a proxy in front of Caddy or instead of it set
   `TLS_PROOF_ADDRESS` ([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#server-nachweis)).
 
+### Changed
+
+- Containers are named service first (`app-brickinventory`, `db-brickinventory`, …); an own proxy forwards to
+  `app-brickinventory:3000` ([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#container-names)).
+
 ### Fixed
 
 - Android app: a server key recorded in the background while the phone was locked no longer makes the app forget

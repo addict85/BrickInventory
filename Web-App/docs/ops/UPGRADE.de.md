@@ -651,6 +651,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="container-namen"></a>
+- **Container heissen Dienst zuerst (Dezember 2026):** `app-brickinventory`, `db-brickinventory`,
+  `jobs-brickinventory`, `caddy-brickinventory` usw. statt `brickinventory-app`, …. `docker compose up -d` ersetzt
+  die Container; Daten, Volumes, Dienstnamen und `.env` bleiben. Ein eigener Proxy, der
+  an `brickinventory-app:3000` leitet, muss auf `app-brickinventory:3000` umgestellt werden; eigene Skripte mit
+  `docker exec` oder `docker logs` brauchen die neuen Namen (oder `docker compose exec app` mit dem Dienstnamen).
 <a id="personenbezogene-daten"></a>
 - **Adressen und Namen verschlüsselt (Dezember 2026, Migrationen 0260–0261):** E-Mail-Adressen,
   Vor- und Nachnamen und die Angaben zum Gast einer Freigabe stehen nur noch verschlüsselt in der
