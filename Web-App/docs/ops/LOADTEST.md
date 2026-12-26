@@ -8,7 +8,7 @@ and measures the endpoints that a session really touches:
 
 ```sh
 npm run build
-TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --dauer 10 [--budget]
+TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --duration 10 [--budget]
 ```
 
 The output has three parts:
@@ -18,7 +18,7 @@ The output has three parts:
    per request (mean of five). This number does not depend on the machine
    and is the reliable comparison between two states. With `--budget` the
    script compares it with `scripts/ops/loadtest-budget.json` and ends with code 1 above the budget.
-3. **p50/p95/max** under `--users` concurrent users (`--dauer` is the duration in seconds).
+3. **p50/p95/max** under `--users` concurrent users (`--duration` is the duration in seconds).
 
 After filling, the script builds the parts summary the way the job
 `parts_summary` does; parts statistics and parts list then read as in a real household.
@@ -109,7 +109,7 @@ Fewer statements in the transaction:
 - Sub-accounts and parent accounts of the household in one query.
 - Profit and loss: current price and first price from the history in one query.
 
-Measured on 19 Dec 2026 with `--users 20 --dauer 10` (800 sets, entrance included). The
+Measured on 19 Dec 2026 with `--users 20 --duration 10` (800 sets, entrance included). The
 budget in `loadtest-budget.json` lies two statements above. The valuation is two more expensive than
 estimated: the reporting of missing prices never arrived in the transaction before (system frame of the
 queue); now it creates the account's job behind its savepoint.

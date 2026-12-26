@@ -34,7 +34,7 @@ function arg(name, fallback) {
 }
 const CONCURRENT_ARG = process.argv.includes('--concurrent');
 const USERS = arg('users', CONCURRENT_ARG ? 50 : 20); // concurrent virtual users
-const DURATION_S = arg('dauer', 10); // measurement duration per pass
+const DURATION_S = arg('duration', arg('dauer', 10)); // measurement duration per pass; --dauer is the former name
 const THINK_MS = arg('think-ms', 0); // mean pause of a virtual user between two calls
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
 const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the CI budget run takes 20 × 5,000

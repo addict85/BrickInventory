@@ -8,7 +8,7 @@ und misst die Endpunkte, die eine Sitzung wirklich berührt:
 
 ```sh
 npm run build
-TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --dauer 10 [--budget]
+TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --users 20 --duration 10 [--budget]
 ```
 
 Die Ausgabe hat drei Teile:
@@ -109,7 +109,7 @@ Weniger Anweisungen in der Transaktion:
 - Unter- und Hauptkonten des Haushalts in einer Abfrage.
 - GuV: Preis jetzt und erster Preis aus dem Verlauf in einer Abfrage.
 
-Gemessen am 19.12.2026 mit `--users 20 --dauer 10` (800 Sets, Eingang eingerechnet). Das
+Gemessen am 19.12.2026 mit `--users 20 --duration 10` (800 Sets, Eingang eingerechnet). Das
 Budget in `loadtest-budget.json` liegt zwei Anweisungen darüber. Die Bewertung ist zwei teurer als
 geschätzt: Die Meldung fehlender Preise kam in der Transaktion vorher nie an (Systemrahmen der
 Warteschlange); jetzt legt sie den Job des Kontos hinter ihrem Savepoint an.
