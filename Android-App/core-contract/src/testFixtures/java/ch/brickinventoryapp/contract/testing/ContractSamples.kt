@@ -4548,9 +4548,11 @@ fun testRateLimits(
 fun testRawSettings(
     success: Boolean = false,
     settings: Map<String, String> = emptyMap(),
+    effectiveCondition: String = "",
 ): RawSettings = RawSettings(
     success = success,
     settings = settings,
+    effectiveCondition = effectiveCondition,
 )
 
 fun testRegisterResponse(

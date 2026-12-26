@@ -31,7 +31,6 @@ function showApp() {
   parkLoginScreen();
   byId('app').hidden = false;
   showUsernames();
-  initDefaultCondition();
   // Account selection when capturing — stays hidden if there is nothing to choose.
   const household = loadHouseholdMembers();
   // Price alerts fired since the last visit — the counterpart to the Android app's hourly fetch.
@@ -47,6 +46,7 @@ function showApp() {
   const settings = earlySettings().then(d => {
     if (d.success && d.settings) {
       setSettingsSnapshot(d.settings);
+      initDefaultCondition(d.effective_condition);
       setAccountCurrency(d.settings.currency || DEFAULT_CURRENCY);
       applyTheme(d.settings.app_theme);
       // The server's language wins (explicit choice); update localStorage too

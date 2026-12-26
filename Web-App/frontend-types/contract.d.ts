@@ -2872,6 +2872,7 @@ export type RateLimits = {
 export type RawSettings = {
   success: true;
   settings: Record<string, string>;
+  effective_condition: 'N' | 'U';
   [field: string]: unknown;
 };
 export type RegisterResponse = {

@@ -13714,7 +13714,10 @@
               }
             }
           }
-        }
+        },
+        "x-clients": [
+          "android"
+        ]
       },
       "put": {
         "tags": [
@@ -33504,11 +33507,19 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "effective_condition": {
+            "type": "string",
+            "enum": [
+              "N",
+              "U"
+            ]
           }
         },
         "required": [
           "success",
-          "settings"
+          "settings",
+          "effective_condition"
         ],
         "additionalProperties": {}
       },
