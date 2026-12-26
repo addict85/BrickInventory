@@ -100,7 +100,7 @@ function manualPartTile(p) {
     <div class="man-tile-name">${open}</div>
     ${colorRow}
     <div class="tile-more"${k.part(0)}>
-    <div class="tag-row">
+    <div class="tag-row-center">
       <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
     </div>
     <div class="price man-price">${priceStr}</div>
