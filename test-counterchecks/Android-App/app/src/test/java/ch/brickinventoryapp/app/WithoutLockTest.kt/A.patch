@@ -1,0 +1,19 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/WithoutLockTest.kt
+Breaks: without a screen lock the step runs without a word
+Red: without a screen lock the step guard warns
+
+diff --git a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/StepGuard.kt b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/StepGuard.kt
+--- a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/StepGuard.kt
++++ b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/StepGuard.kt
+@@ -121,10 +121,7 @@
+             return
+         }
+         if (!lock.secure()) {
+-            withoutLock.question(reason) {
+-                deadline.confirmed()
+-                next()
+-            }
++            next()
+             return
+         }
+         // Without a bound key, no proceeding except where the server needs none (StepFlow.confirmWithoutKey):

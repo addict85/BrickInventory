@@ -7,6 +7,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import java.security.PublicKey
 import java.security.Signature
 
@@ -15,9 +16,9 @@ import java.security.Signature
  * lock ([AppUnlocking]), not the callback alone. Without a screen lock there is no such key and
  * nothing to ask; then it just continues.
  */
-public fun unlockWithDevicesLock(activity: FragmentActivity, texts: UnlockTexts, next: () -> Unit) {
+public fun unlockWithDevicesLock(activity: FragmentActivity, enrollment: EnrollmentWatch, texts: UnlockTexts, next: () -> Unit) {
     if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return next()
-    AppUnlocking(AppLockKey) { signature, credentialOnly, response ->
+    AppUnlocking(WatchedUnlockKey(AppLockKey, enrollment)) { signature, credentialOnly, response ->
         // Since minSdk 30 the key can authorize both (KeystoreKey); a fresh one only the screen lock.
         val info = BiometricPrompt.PromptInfo.Builder().setTitle(texts.title)
             .setSubtitle(if (credentialOnly) texts.newKey else texts.subtitle)
@@ -41,18 +42,30 @@ internal interface UnlockKey {
     fun public(): PublicKey
     fun discard()
 
-    /** A fresh key that opens only with the screen lock, not yet with a fingerprint. */
+    /** Only the screen lock opens now, not yet a fingerprint: a fresh key, or a new enrolment. */
     fun credentialOnly(): Boolean
 
-    /** After the screen lock opened a fresh key: from now on biometrics count again. */
+    /** After the screen lock opened it: from now on biometrics count again. */
     fun renew()
+}
+
+/**
+ * [key], asking for the screen lock also after a new enrolment. The key first, then [EnrollmentWatch.confirmed]: if
+ * the key cannot be renewed, the next unlock asks for the screen lock again.
+ */
+internal class WatchedUnlockKey(private val key: UnlockKey, private val enrollment: EnrollmentWatch) : UnlockKey by key {
+    override fun credentialOnly(): Boolean = enrollment.changed() || key.credentialOnly()
+    override fun renew() {
+        key.renew()
+        enrollment.confirmed()
+    }
 }
 
 /**
  * The app lock only lifts after a crypto operation: the signature released by the prompt must sign a fresh random
  * number matching the public key — a hooked-up success callback without a real release fails at sign(). If it can't
- * sign (key invalid in the meantime), a new one is created and exactly one more follow-up question. A fresh key asks
- * for the screen lock once: a fingerprint enrolled since the last unlock invalidated the old key and must not open the new one.
+ * sign (key invalid in the meantime), a new one is created and exactly one more follow-up question. A fresh key and
+ * a new enrolment ask for the screen lock once: a finger added since the last unlock must not open the app unasked.
  */
 internal class AppUnlocking(
     private val key: UnlockKey,

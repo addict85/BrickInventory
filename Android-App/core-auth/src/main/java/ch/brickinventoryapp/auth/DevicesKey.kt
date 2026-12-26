@@ -27,14 +27,14 @@ internal object DevicesKey : KeystoreKey("schrittschutz"), StepKey
 
 /**
  * The key behind the app lock; its own, so discarding it doesn't affect the server's. A new one opens only with the
- * screen lock: it replaces one a newly enrolled fingerprint invalidated, and that fingerprint must not open it unasked.
+ * screen lock: nobody has confirmed yet whose fingers are enrolled ([WatchedUnlockKey] covers later enrolments).
  */
 internal object AppLockKey : KeystoreKey(LegacyNames.APP_LOCK_ALIAS, credentialFirst = true)
 
 /**
  * A Keystore key EC P-256 that only signs per use after strong biometrics or
- * the screen lock (validity 0). A newly enrolled fingerprint invalidates it;
- * then a new one is created.
+ * the screen lock (validity 0). Removing the screen lock invalidates it; then a new
+ * one is created. A new fingerprint does not, since it also accepts the screen lock.
  */
 internal open class KeystoreKey(
     private val alias: String,

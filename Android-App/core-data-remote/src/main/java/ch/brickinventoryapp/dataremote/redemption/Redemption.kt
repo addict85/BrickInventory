@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
+import ch.brickinventoryapp.dataremote.device.SessionEnd
 import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.di.AccessState
@@ -53,6 +54,21 @@ public class LogoutState @Inject constructor(
                 LogoutPath.CAUGHT_UP.also { planner.scheduleWork(job) }
             }
         }
+    }
+}
+
+/**
+ * Ends the session on the device without asking the server first, for a sign-out nobody may be able to hold up (the
+ * app PIN's last wrong try): the revocation goes into the queue while the token is still there, then the token goes.
+ */
+public class QueuedLogout @Inject constructor(
+    private val source: RedemptionSource,
+    private val planner: RedemptionPlanner,
+    private val end: SessionEnd,
+) {
+    public suspend fun run() {
+        source.redemptionJob()?.let(planner::scheduleWork)
+        end.clearSession()
     }
 }
 

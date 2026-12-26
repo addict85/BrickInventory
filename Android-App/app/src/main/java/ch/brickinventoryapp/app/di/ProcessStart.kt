@@ -74,6 +74,9 @@ internal abstract class StartModule {
     abstract fun leftovers(s: LeftoversStart): StartStep
 
     @Binds @IntoSet
+    abstract fun pinErase(s: PinEraseStart): StartStep
+
+    @Binds @IntoSet
     abstract fun language(s: LanguageStart): StartStep
 }
 

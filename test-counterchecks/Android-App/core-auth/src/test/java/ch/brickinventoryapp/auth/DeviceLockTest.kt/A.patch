@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-auth/src/test/java/ch/brickinventoryapp/auth/DeviceLockTest.kt
+Breaks: without a screen lock the app asks for one that does not exist
+Red: without a screen lock the app opens at once
+
+diff --git a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
+--- a/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
++++ b/Android-App/core-auth/src/main/java/ch/brickinventoryapp/auth/AppUnlocking.kt
+@@ -17,7 +17,6 @@
+  * nothing to ask; then it just continues.
+  */
+ public fun unlockWithDevicesLock(activity: FragmentActivity, enrollment: EnrollmentWatch, texts: UnlockTexts, next: () -> Unit) {
+-    if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return next()
+     AppUnlocking(WatchedUnlockKey(AppLockKey, enrollment)) { signature, credentialOnly, response ->
+         // Since minSdk 30 the key can authorize both (KeystoreKey); a fresh one only the screen lock.
+         val info = BiometricPrompt.PromptInfo.Builder().setTitle(texts.title)

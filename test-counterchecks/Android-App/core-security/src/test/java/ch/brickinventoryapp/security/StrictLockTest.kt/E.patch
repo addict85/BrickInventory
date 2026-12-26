@@ -1,14 +1,13 @@
 Counter-check E of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
-Breaks: a key invalidated by a new fingerprint is not renewed
-Red: a new fingerprint renews the strict key
+Breaks: an invalidated key is not renewed
+Red: a removed screen lock renews the strict key
 
 diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
-index 55543bd4..3c772983 100644
 --- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
 +++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
-@@ -247,6 +247,4 @@ private const val TAG_BITS = 128
+@@ -255,6 +255,4 @@
  
- /** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
+ /** The screen lock was removed or replaced and with it the key: the mode stays on with a fresh key; what it sealed counts as gone. */
  private fun AuthBoundKey.renew() {
 -    delete()
 -    create()

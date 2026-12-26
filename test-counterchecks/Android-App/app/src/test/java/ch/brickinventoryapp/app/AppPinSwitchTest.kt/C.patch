@@ -3,14 +3,13 @@ Breaks: erase() signs out without renewing the store key
 Red: the last wrong PIN shreds the store key and signs out
 
 diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
-index c6078a85..da5bedea 100644
 --- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
 +++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
-@@ -70,7 +70,6 @@ internal class AppPinSwitch @Inject constructor(
- 
-     /** Crypto-shredding first (synchronous), then the sign-out with its server call. */
-     private fun erase() {
--        catchUnlessCancelled { store.renew() }.onFailure { AppLog.warning("AppPin", "Store not renewed", it) }
-         session.logout()
-     }
- }
+@@ -99,7 +99,6 @@
+             catchUnlessCancelled {
+                 // Without the PIN's key first: renew() must not seal the new store key under a PIN that goes.
+                 pin.dropKey()
+-                store.renew()
+                 signOut.run()
+                 session.logout().join()
+                 pin.forget()

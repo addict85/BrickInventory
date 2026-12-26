@@ -1,0 +1,15 @@
+Counter-check E of Android-App/app/src/test/java/ch/brickinventoryapp/app/AppPinSwitchTest.kt
+Breaks: the token waits for the server
+Red: while the server hangs the token is gone
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwitch.kt
+@@ -100,7 +100,6 @@
+                 // Without the PIN's key first: renew() must not seal the new store key under a PIN that goes.
+                 pin.dropKey()
+                 store.renew()
+-                signOut.run()
+                 session.logout().join()
+                 pin.forget()
+             }.onFailure { AppLog.warning("AppPin", "Not everything erased, still locked", it) }

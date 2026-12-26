@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.log.AppLog
 import java.io.File
@@ -54,10 +55,18 @@ internal object AndroidAuthBoundKey : AuthBoundKey {
     }
 }
 
+/** [key], counting as not authenticated while [enrollment] waits for the screen lock: a new finger opens no data. */
+internal class WatchedKey(private val key: AuthBoundKey, private val enrollment: EnrollmentWatch) : AuthBoundKey by key {
+    override fun cipher(mode: Int, iv: ByteArray?): Cipher {
+        if (enrollment.changed()) throw UserNotAuthenticatedException("new biometric enrolment")
+        return key.cipher(mode, iv)
+    }
+}
+
 /**
- * The strict key's conditions. Invalidated by a new fingerprint: someone who learned the screen lock must not add
- * their finger and read the data. The price is the local stock and outbox; StrictLock renews the key and the app
- * reloads.
+ * The strict key's conditions. A new fingerprint does not invalidate it, because it also accepts the screen lock;
+ * [WatchedKey] keeps it shut then until the screen lock confirms. Removing the screen lock does invalidate it:
+ * StrictLock renews it, the local stock and outbox are gone and the app reloads.
  */
 internal fun strictSpec(alias: String): KeyGenParameterSpec =
     KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -69,7 +78,6 @@ internal fun strictSpec(alias: String): KeyGenParameterSpec =
             StrictLock.TIMEOUT_SECONDS,
             KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
         )
-        .setInvalidatedByBiometricEnrollment(true)
         .setUnlockedDeviceRequired(true)
         .build()
 
@@ -245,7 +253,7 @@ private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val IV_LENGTH = 12
 private const val TAG_BITS = 128
 
-/** A new fingerprint invalidated the key: the mode stays on with a fresh key; what it sealed counts as gone. */
+/** The screen lock was removed or replaced and with it the key: the mode stays on with a fresh key; what it sealed counts as gone. */
 private fun AuthBoundKey.renew() {
     delete()
     create()

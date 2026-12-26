@@ -1,14 +1,21 @@
 package ch.brickinventoryapp.app
 
 import ch.brickinventoryapp.app.di.AppPinSwitch
+import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataremote.device.SessionEnd
+import ch.brickinventoryapp.dataremote.redemption.QueuedLogout
+import ch.brickinventoryapp.dataremote.redemption.RedemptionJob
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.PinOutcome
 import ch.brickinventoryapp.security.AppPin
 import ch.brickinventoryapp.security.PinVault
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
+import ch.brickinventoryapp.state.session.SessionRepository
 import ch.brickinventoryapp.state.testing.SessionFake
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,11 +28,13 @@ import java.util.Base64
 /**
  * The settings' PIN switch over the real [AppPin]: what the screens read (on, locked) follows every step, locking
  * drops the secrets from memory only while a PIN guards them, the right PIN brings them back, and the last wrong
- * try shreds the store key and signs out.
+ * try shreds the store key and signs out before the lock opens, over a hanging server and a process end.
  *
  * Counter-checks:
  *   A  lockNow() without the enabled() guard → red „without a PIN locking wipes nothing“
  *   B  unlock() not calling lockWipe.restore() → red „locking wipes the secrets, the right PIN restores them“
+ *   D  erase() with pin.forget() before the sign-out → red „while the server hangs the token is gone and the lock stays …“
+ *   E  erase() without signOut.run() → red „while the server hangs …“ (the token waits for the server)
  *   C  erase() without store.renew() → red „the last wrong PIN shreds the store key and signs out“
  */
 class AppPinSwitchTest {
@@ -39,13 +48,25 @@ class AppPinSwitchTest {
 
     private val folder = File(System.getProperty("java.io.tmpdir"), "bim-pin-switch-${System.nanoTime()}").apply { mkdirs() }
     private var now = 1_000L
-    private val pin = AppPin(File(folder, "app_pin"), clock = { now }, iterations = 1_000)
+    private val pin = AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { 1 }, iterations = 1_000)
     private val store = StoreKey(File(folder, "store.key"), PinVault(PlainVault(), pin))
     private val lockWipe = LockWipe()
     private val session = SessionFake()
+
+    /** What happened at the server's end and to the token, in order. */
+    private val signOut = mutableListOf<String>()
+    private val queued = QueuedLogout(
+        source = { RedemptionJob("https://brick.example", "SECRET") },
+        planner = { signOut += "queued" },
+        end = object : SessionEnd {
+            override suspend fun clearSession() {
+                signOut += "token gone"
+            }
+        },
+    )
     private var wiped = 0
     private var restored = 0
-    private val switch = AppPinSwitch(pin, store, lockWipe, session, Dispatchers.Unconfined).also {
+    private val switch = AppPinSwitch(pin, store, lockWipe, queued, session, Dispatchers.Unconfined).also {
         lockWipe.register(wipe = { wiped++ }, restore = { restored++ })
     }
 
@@ -99,8 +120,48 @@ class AppPinSwitchTest {
         }
         assertEquals(PinOutcome.Exhausted, last)
         assertEquals("the store key is renewed", renewals + 1, store.state)
+        assertEquals(listOf("queued", "token gone"), signOut)
         assertEquals(1, session.logouts)
         assertEquals("nothing is left to guard", false to false, switch.enabled.value to switch.locked.value)
+    }
+
+    @Test
+    fun `while the server hangs the token is gone and the lock stays, and the next process finishes the erase`() = runBlocking {
+        store.fetch()
+        assertEquals(PinOutcome.Ok, switch.turnOn(PIN, PIN))
+        pin.dropKey()
+        val logoutAnswers = Job()
+        val hanging = AppPinSwitch(
+            pin,
+            store,
+            lockWipe,
+            queued,
+            object : SessionRepository by session {
+                override fun logout(guestShares: GuestShares): Job = logoutAnswers
+            },
+            Dispatchers.Unconfined,
+        )
+        val waiting = launch(Dispatchers.Unconfined) {
+            repeat(AppPin.MAX_ATTEMPTS) {
+                now += DAY
+                hanging.unlock("999999")
+            }
+        }
+        assertEquals("the token does not wait for the server", listOf("queued", "token gone"), signOut)
+        assertTrue("signed in or not, the app stays locked until everything is gone", pin.locked())
+        assertEquals(PinOutcome.Exhausted, pin.unlock(PIN))
+
+        // The process ends here: a new one has the same files and nothing in memory.
+        val files = AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { 1 }, iterations = 1_000)
+        val next = AppPinSwitch(files, store, lockWipe, queued, session, Dispatchers.Unconfined)
+        assertTrue(next.locked.value)
+        next.finishErase()
+        assertEquals(1, session.logouts)
+        assertEquals(false to false, next.enabled.value to next.locked.value)
+        next.finishErase()
+        assertEquals("nothing left to finish", 1, session.logouts)
+        logoutAnswers.complete()
+        waiting.join()
     }
 
     private companion object {
