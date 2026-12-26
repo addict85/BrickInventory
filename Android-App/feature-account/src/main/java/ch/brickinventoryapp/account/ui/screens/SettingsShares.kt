@@ -209,9 +209,9 @@ private fun ViewChoice(form: InviteForm, enabled: Boolean, focus: FocusRequester
         problem(form, InviteField.VIEWS)?.let { ErrorMessage(it) }
         BoxRow(
             stringResource(R.string.shares_purchase_prices),
-            form.showPurchasePrices,
+            form.pricesShown,
             { actions.edit(form.copy(showPurchasePrices = it)) },
-            enabled = enabled,
+            enabled = enabled && SharedView.FINANCES in form.views,
         )
     }
 }

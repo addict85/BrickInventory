@@ -769,7 +769,6 @@ CREATE TABLE parts (
 );
 CREATE INDEX idx_parts_color_id ON parts USING btree (user_id, color_id);
 CREATE INDEX idx_parts_group ON parts USING btree (user_id, part_number, color_id);
-CREATE INDEX idx_parts_number_trgm ON parts USING gin (lower(part_number) gin_trgm_ops);
 CREATE INDEX idx_parts_set ON parts USING btree (user_id, set_number);
 CREATE INDEX idx_parts_storage_id ON parts USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_parts_storage_ref ON parts USING btree (storage_id) WHERE (storage_id IS NOT NULL);
@@ -807,6 +806,9 @@ CREATE TABLE parts_summary (
   in_sets text,
   storage text,
   changed_xid bigint NOT NULL DEFAULT 0,
+  search_text text GENERATED ALWAYS AS (lower(((((COALESCE(part_number, ''::text) || '
+'::text) || COALESCE(part_name, ''::text)) || '
+'::text) || COALESCE(bl_part_number, ''::text)))) STORED,
   CONSTRAINT parts_summary_pkey PRIMARY KEY (user_id, part_key, color_id),
   CONSTRAINT parts_summary_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -814,9 +816,6 @@ CREATE INDEX idx_parts_summary_cat ON parts_summary USING btree (user_id, catego
 CREATE INDEX idx_parts_summary_changed ON parts_summary USING btree (user_id, changed_xid);
 CREATE INDEX idx_parts_summary_color ON parts_summary USING btree (user_id, color_id);
 CREATE INDEX idx_parts_summary_sort ON parts_summary USING btree (user_id, color_name, part_name);
-CREATE INDEX idx_psum_blnumber_trgm ON parts_summary USING gin (bl_part_number gin_trgm_ops) WITH (fastupdate=off);
-CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_ops) WITH (fastupdate=off);
-CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
 CREATE TRIGGER trg_parts_summary_gone AFTER DELETE ON parts_summary REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_gone();
 CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_revived();
 CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary FOR EACH ROW EXECUTE FUNCTION parts_summary_stamp();
@@ -1280,6 +1279,27 @@ CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_minifigs FOR EA
 CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
 CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
+CREATE TABLE set_missing_parts (
+  user_id integer NOT NULL,
+  set_number text NOT NULL,
+  kind text NOT NULL,
+  number text NOT NULL,
+  color_id integer NOT NULL DEFAULT 0,
+  quantity integer NOT NULL,
+  CONSTRAINT set_missing_parts_kind CHECK ((kind = ANY (ARRAY['part'::text, 'minifig'::text]))),
+  CONSTRAINT set_missing_parts_minifig_without_color CHECK (((kind = 'part'::text) OR (color_id = 0))),
+  CONSTRAINT set_missing_parts_number CHECK (((length(number) >= 1) AND (length(number) <= 64))),
+  CONSTRAINT set_missing_parts_pkey PRIMARY KEY (user_id, set_number, kind, number, color_id),
+  CONSTRAINT set_missing_parts_quantity CHECK (((quantity >= 1) AND (quantity <= 100000))),
+  CONSTRAINT set_missing_parts_set_fk FOREIGN KEY (user_id, set_number) REFERENCES sets(user_id, set_number) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT set_missing_parts_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text)),
+  CONSTRAINT set_missing_parts_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+ALTER TABLE set_missing_parts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE set_missing_parts FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON set_missing_parts TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON set_missing_parts USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE set_parts (
   set_number text NOT NULL,
   part_number text NOT NULL,
@@ -1459,7 +1479,7 @@ CREATE TABLE shares (
   invitee_name text NOT NULL,
   owner_name text NOT NULL,
   views text[] NOT NULL,
-  show_purchase_prices boolean NOT NULL DEFAULT true,
+  show_purchase_prices boolean NOT NULL DEFAULT false,
   language text NOT NULL DEFAULT 'de'::text,
   token_hash text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -1935,6 +1955,20 @@ BEGIN
                   WHERE u.id = account_of_secret(proof) AND u.is_admin AND u.is_active) THEN
     RAISE EXCEPTION 'no administrator proven for this call' USING ERRCODE = '42501';
   END IF;
+END $function$;
+
+CREATE OR REPLACE FUNCTION app_logs_cleanup()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+BEGIN
+  DELETE FROM app_logs WHERE logged_at < now() - interval '48 hours';
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
 END $function$;
 
 CREATE OR REPLACE FUNCTION assert_account(uid integer)
@@ -2844,7 +2878,7 @@ BEGIN
   IF share IS NULL THEN
     RETURN false;
   END IF;
-  RETURN COALESCE((SELECT s.show_purchase_prices FROM shares s WHERE s.id = share), false);
+  RETURN COALESCE((SELECT s.show_purchase_prices AND 'finances' = ANY (s.views) FROM shares s WHERE s.id = share), false);
 END $function$;
 
 CREATE OR REPLACE FUNCTION session_extend(session_hash text, until timestamp with time zone)
@@ -2881,6 +2915,13 @@ CREATE OR REPLACE FUNCTION session_remove(session_hash text)
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ DELETE FROM user_sessions WHERE sid = session_hash $function$;
+
+CREATE OR REPLACE FUNCTION session_update(session_hash text, content json, until timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE user_sessions SET sess = content, expire = until WHERE sid = session_hash $function$;
 
 CREATE OR REPLACE FUNCTION session_write(session_hash text, content json, until timestamp with time zone)
  RETURNS void
@@ -3063,6 +3104,22 @@ CREATE OR REPLACE FUNCTION share_session_open(digest text, share integer, via te
 AS $function$
   INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES (digest, share, via, app_key)
 $function$;
+
+CREATE OR REPLACE FUNCTION share_session_open(digest text, share integer, via text, app_key text, token text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM 1 FROM shares s
+    WHERE s.id = share AND s.token_hash = token AND s.revoked_at IS NULL AND s.expires_at > now() FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES (digest, share, via, app_key);
+  RETURN true;
+END $function$;
 
 CREATE OR REPLACE FUNCTION share_session_touch(digest text)
  RETURNS void
@@ -4839,6 +4896,17 @@ CREATE OR REPLACE FUNCTION token_family_alive(p_uid integer, p_since timestamp w
 AS $function$
   SELECT EXISTS (SELECT 1 FROM api_tokens t
                   WHERE t.user_id = p_uid AND date_trunc('milliseconds', t.created_at) = p_since)
+$function$;
+
+CREATE OR REPLACE FUNCTION upload_bytes_own(p_uid integer)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT ((SELECT COALESCE(sum(i.file_bytes), 0) FROM instructions i
+            WHERE i.user_id = p_uid AND i.local_path LIKE '/data/uploads/' || p_uid || '/%')
+        + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM vouchers v WHERE v.user_id = p_uid))::bigint
 $function$;
 
 CREATE OR REPLACE FUNCTION upload_bytes_total()

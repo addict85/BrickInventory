@@ -47,11 +47,14 @@ import java.util.UUID
  * Counter-checks for 5 → 6 (Robolectric, local): the Kotlin backfill of `shape` left out → red „version 5 becomes 6 …“
  * (the row with fassung 2 keeps null); the LIKE update left out → red there too (plain rows keep null); the kind
  * of a new item not written → red at „a new item counts only for its own list“.
- * Counter-checks for 6 → 7 (18.12.2026, not yet run): the backfill of stock_grams left out → red „version 6 becomes
+ * Counter-checks for 6 → 7 (not measured): the backfill of stock_grams left out → red „version 6 becomes
  * 7 …“ (the stored part is not found by „001“); GRAMS_TABLE_7 with another column order → red there too (Room's check).
- * Counter-checks for 7 → 8 (20.12.2026, not yet run): MIGRATION_7_8 left out of MIGRATIONS → red „version 7 becomes
+ * Counter-checks for 7 → 8 (not measured): MIGRATION_7_8 left out of MIGRATIONS → red „version 7 becomes
  * 8 …“ (no path from 7 to 8); its table without the primary key → red there too (Room's schema check). The
  * version-7 sample without its stock_grams row → red at „every earlier version …“ (POLIZEI finds nothing, 20.12.2026).
+ * Counter-checks for 8 → 9 (seen red in „version 8 becomes 9 …“):
+ *   A  the index not refilled (nothing found by „001“)
+ *   B  refilled with docids of their own (two entries after the row's new text)
  * A change to the schema of the newest version is no use as a counter-check: Room
  * rewrites it when compiling.
  */
@@ -327,6 +330,46 @@ class StockMigrationTest {
             assertEquals(listOf("p"), runBlocking { stock.read("a", StockKind.PARTS) }.list.map { it.key })
             runBlocking { stock.rememberTags("a", StockKind.PARTS, listOf("\"t1\"", "\"t2\"")) }
             assertEquals(listOf("\"t1\"", "\"t2\""), runBlocking { stock.tags("a", StockKind.PARTS) })
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 8 becomes 9, waiting edits stay and the search index follows its rows`() {
+        val name = "migration-8-9.db"
+        context.deleteDatabase(name)
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
+            afterSchema(old, 8)
+            old.execSQL(
+                "INSERT INTO stock (area, kind, `key`, position, content, searchText, shape) VALUES ('a', 'PARTS', 'p', 0, ?, ?, 1)",
+                arrayOf(PART, "3001pr0001\nbrick 2 x 4")
+            )
+            // The index as version 8 wrote it: its docids counted up and say nothing about the row.
+            old.execSQL(
+                "INSERT INTO stock_grams (area, kind, `key`, grams) VALUES ('a', 'PARTS', 'p', ?)",
+                arrayOf(searchGrams("3001pr0001"))
+            )
+            old.execSQL(
+                "INSERT INTO outbox (id, area, editing, created, attempts, `key`, kind) VALUES (7, 'a', ?, 42, 2, 'k-7', 'SETS')",
+                arrayOf(EDIT)
+            )
+        }
+        val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
+            .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        try {
+            val waiting = runBlocking { RoomOutbox(room, StockGate(), BrickJson).all("a") }
+            assertEquals(listOf(OutboxItem(7, Editing.SetQuantity("10001-1", 1), 42, 2, "k-7")), waiting)
+            val stock = RoomInventory(room, StockGate())
+            fun found(text: String) =
+                runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = text)) }.list.map { it.key }
+            assertEquals(listOf("p"), found("001"))
+            // A new text for the row takes its old index entry with it.
+            val renamed = LocalRow("p", PART, FilterColumns(searchText = "3020"))
+            runBlocking { stock.applyRows("a", StockKind.PARTS, listOf(renamed), emptyList(), null) }
+            assertEquals(listOf("p"), found("3020"))
+            assertEquals(1, room.query("SELECT * FROM stock_grams", null).use { it.count })
         } finally {
             room.close()
             context.deleteDatabase(name)

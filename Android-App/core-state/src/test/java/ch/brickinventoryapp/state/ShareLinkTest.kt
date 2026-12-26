@@ -22,7 +22,7 @@ import org.junit.Test
  *      (every local literal opens); isLocalAddress() without the ULA mask → red there for [fd12:3456::1];
  *      ipv4() accepting leading zeros → red „bad hosts open nothing“ (010.0.0.1)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   H  shareParams() accepting `t` again → red „a plaintext token never opens …“ (t beside h)
  *   I  parseShare() taking `t` as the secret when `h` is missing → red „a plaintext token never opens …“
  */

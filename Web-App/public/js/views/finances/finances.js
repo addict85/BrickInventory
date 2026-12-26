@@ -135,7 +135,7 @@ const financesState = viewState(() => ({
   all: false,
   /** @type {{ field: string, ab: boolean }} */
   sort: { field: '', ab: false },
-  /** @type {null | { sets: ValuedSet[], parts: import('../../../../frontend-types/contract').PartsValuationResponse['parts'], figs: import('../../../../frontend-types/contract').FigsValuationResponse['figs'], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
+  /** @type {null | { sets: ValuedSet[], parts: import('../../components/finance-rows.js').ManualItem[], figs: import('../../components/finance-rows.js').ManualItem[], purchase: { sets: number, parts: number, figs: number, all: number }, value: { sets: number, parts: number, figs: number, all: number }, cur: string, basis: FinBasis, ctx: RowContext }} */
   loaded: null,
   /** The tables' windows, one per drawn kind. @type {import('../../components/windowed-rows.js').Windowed[]} */
   windows: [],
@@ -220,7 +220,7 @@ function kinds(
             .map(p =>
               pmRows(
                 p,
-                html`${p.part_name || p.part_number}${p.color_name ? html` <span class="text-mut text-1">(${colorName(p.color_name)})</span>` : ''}`,
+                html`${p.part_name || p.part_number}${p.color_name ? html` <span class="text-mut text-1">(${colorName(String(p.color_name))})</span>` : ''}`,
                 st.ctx,
               ),
             ),

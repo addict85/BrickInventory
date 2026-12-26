@@ -1,7 +1,6 @@
 // The schemas of the finance overview: cards, sections and the value curve.
 import { z } from 'zod';
-import { time, whole } from './base';
-import { FigValuationItem, PartValuationItem } from './shared';
+import { AccountName, time, whole } from './base';
 
 const MONEY = z.number();
 
@@ -89,6 +88,47 @@ export const OverviewChart = z.looseObject({
   change: OverviewChange.nullable(),
 });
 
+/** The rows of the web's finance table: only what it draws. The valuation lists repeat every price of a part
+ * several times over; for 18,000 parts that was most of a 12 MB answer. */
+const ROW_VALUES = {
+  quantity: whole,
+  purchase_price: z.number().nullable(),
+  purchase_total: z.number().nullable(),
+  avg_price: z.number().nullable(),
+  value_total: z.number().nullable(),
+  pnl_percent: z.number().nullable(),
+};
+const PIECE_ROW = {
+  ...ROW_VALUES,
+  image_url: z.string().nullable(),
+  image_local: z.string().nullable(),
+  owners: z.array(AccountName).optional(),
+  acquisitions: z.array(
+    z.looseObject({
+      ...ROW_VALUES,
+      condition: z.string(),
+      created_at: time.nullable(),
+      price_estimated: z.boolean().optional(),
+      original_purchase_total: z.number().optional(),
+      purchase_currency: z.string().optional(),
+    }),
+  ),
+};
+export const FinancePartRow = z.looseObject({
+  ...PIECE_ROW,
+  part_number: z.string(),
+  part_name: z.string().nullable(),
+  color_id: whole,
+  color_name: z.string().nullable(),
+});
+export const FinanceFigRow = z.looseObject({
+  ...PIECE_ROW,
+  fig_number: z.string(),
+  fig_name: z.string().nullable(),
+  estimated_from_parts: z.boolean().optional(),
+  coverage: z.number().optional(),
+});
+
 export const FinanceOverviewResponse = z.looseObject({
   success: z.boolean(),
   as_of: time,
@@ -103,7 +143,7 @@ export const FinanceOverviewResponse = z.looseObject({
   chart: OverviewChart,
   /** Only with `pieces=1`: the valued manual parts and figures of the same snapshot, so the web's finance
    * table needs no second valuation of them. */
-  pieces: z.looseObject({ parts: z.array(PartValuationItem), figs: z.array(FigValuationItem) }).optional(),
+  pieces: z.looseObject({ parts: z.array(FinancePartRow), figs: z.array(FinanceFigRow) }).optional(),
 });
 
 /** A period change: only the chart, from the same basis as the last overview's cards. */

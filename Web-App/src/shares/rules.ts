@@ -64,3 +64,9 @@ export function sameDigest(a: string, b: string): boolean {
 export function onlyViews(v: readonly string[]): ShareView[] {
   return SHARE_VIEWS.filter(n => v.includes(n));
 }
+
+/** Purchase prices belong to the finances: released apps send the switch as on for a share without them, and its
+ * owner never saw it. Applies where a share is created and where one is read. */
+export function pricesShown(views: readonly string[], wanted: boolean): boolean {
+  return wanted && views.includes('finances');
+}

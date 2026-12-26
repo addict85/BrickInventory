@@ -50,7 +50,7 @@ import java.util.Locale
  * connection, so the stored list stands with its time, or, without a store (catalog, details), the error says
  * offline. Destinations without an empty state are named in [WITHOUT_EMPTY] with the reason.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  LoadState's ERROR branch showing the empty block → photo diff “state-*-error”
  *   B  OfflineHint left out of GalleryScreen → photo diff “state-gallery-offline” (and the wait for offline times out)
  *   C  the gallery's empty hint replaced by the error hint → photo diff “state-gallery-empty”
@@ -94,6 +94,19 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
             "wanted-detail" to "one item from the wishlist: without its catalog data the detail shows the error",
             "catalog-detail" to "one catalog set: the server answers an unknown one with an error",
         )
+
+        /** An account without a purchase: the finances' head comes from a call of its own and has to be empty too. */
+        private const val EMPTY_OVERVIEW = """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF",
+            "prices_oldest_at":null,
+            "cards":{"cost_basis":null,"market_value":0.0,"pnl_amount":null,"pnl_percent":null,"total_paid":0.0,
+                "total_market_value":0.0,"cost_partial":false,"value_partial":false},
+            "positions":{"total":0,"valued":0,"without_market_price":0,"without_purchase_price":0,"estimated_purchase_prices":0,
+                "foreign_currency_purchases":0},
+            "excluded":{"without_market_price_cost":0.0,"without_purchase_price_value":0.0},
+            "sections":{"sets":{"purchase":0.0,"value":0.0},"parts":{"purchase":0.0,"value":0.0},"figs":{"purchase":0.0,"value":0.0}},
+            "price_range":null,
+            "chart":{"period":"week","resolution":"day","enough_history":false,"points":[],"x_ticks":[],"y_ticks":[],
+                "reference_line":null,"change":null}}"""
 
         /** The catalog's answers; SampleWorld holds none, since only these photos ask the catalog. */
         private val CATALOG = mapOf(
@@ -329,6 +342,7 @@ class StateMatrixPhotoTest(private val target: String, private val state: String
                 compose.mainClock.advanceTimeBy(LOADING_MS)
             }
             "empty" -> {
+                if (target == "finances") world.paths.responses["/api/v2/finance/overview"] = EMPTY_OVERVIEW
                 world.paths.responses[endpoint] = emptied(checkNotNull(TARGETS.getValue(target).second))
                 val s = shown().also { it.reload() }
                 studio.show(name, ready = { s.fetch().let { it is Load.Data } }, condition = { s.fetch() }) { s.content() }

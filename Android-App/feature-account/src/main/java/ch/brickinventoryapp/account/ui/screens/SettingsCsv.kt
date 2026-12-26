@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -30,6 +29,7 @@ import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Section
+import ch.brickinventoryapp.ui.components.expandable
 import ch.brickinventoryapp.ui.components.rememberMessages
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -163,7 +163,7 @@ private fun TechnicalColumns() {
     var open by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .toggleable(value = open, role = Role.Switch, onValueChange = { open = it }),
+            .expandable(open) { open = it },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.csv_columns_show), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)

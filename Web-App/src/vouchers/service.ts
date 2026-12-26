@@ -10,9 +10,10 @@ import { VOUCHER_DIR, voucherFile, readVoucherPdf, readVoucherPdfOrNothing, writ
 import { countryAllowed, countryForCurrency } from './balanceLookup';
 import { checkBalanceThrottled, type Locked } from './balanceThrottle';
 import type { ParsedVoucher } from './pdfParsing';
-import { combineVouchers } from './pdfExport';
+import { EXPORT_MAX_BYTES, type ExportVoucher } from './pdfExport';
 import { issueTicket } from './pdfTicket';
-import { MAX_PAGES, readInBackground } from './pdfReader';
+import { MAX_PAGES } from './pdfReader';
+import { inPdfProcess } from './pdfProcess';
 import type { VoucherContext } from './context';
 import { PIN_MASK, voucherNumber, voucherPin, voucherCurrency, numberMask } from '../contract/voucherValues';
 import { fillTemplate } from './templatePdf';
@@ -156,16 +157,14 @@ export async function voucherFromPdf(
   pdf: Buffer,
   typed: VoucherChange,
 ): Promise<FromPdf> {
-  const reading = await readInBackground(pdf);
+  const reading = (await inPdfProcess({ kind: 'read', data: pdf })) ?? { kind: 'unreadable' };
   if (reading.kind === 'too_many_pages')
     failDomain('unprocessable', 'pdf_too_many_pages', { pages: reading.pages, max: MAX_PAGES });
-  if (reading.kind === 'unreadable') failDomain('unprocessable', 'pdf_unreadable');
+  if (reading.kind !== 'read') failDomain('unprocessable', 'pdf_unreadable');
   if (reading.batch.length >= 2) return { kind: 'batch', report: await batchCreate(k, uid, reading.batch) };
   // The media type is a claim by the client: what is checked is the signature, since
-  // the file goes out later as application/pdf. A decompression bomb would otherwise
-  // reach pdf-lib, which unpacks without a limit.
-  if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-' || reading.single === 'too_large')
-    failDomain('unprocessable', 'pdf_unreadable');
+  // the file goes out later as application/pdf.
+  if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') failDomain('unprocessable', 'pdf_unreadable');
   const read = typeof reading.single === 'object' ? reading.single : NOTHING_READ;
   const raw = {
     number: typed.number ?? read.number,
@@ -293,21 +292,31 @@ export async function voucherPdf(k: VoucherContext, uid: number, id: number): Pr
   return pdf ?? fillTemplate({ number: row.number, pin: row.pin, amount: Number(row.amount), currency: row.currency });
 }
 
-/** A missing file does not abort the export, otherwise it would take every other voucher with it. */
+/** Cards in one export: a drawn one brings 200 KB of template, and more would reach the memory limit. */
+const EXPORT_MAX_VOUCHERS = 300;
+
+/** A missing file does not abort the export, otherwise it would take every other voucher with it; an
+ * original beyond the size limit is drawn like a card without one. */
 export async function exportVouchers(k: VoucherContext, uid: number) {
   const rows = await voucherList(k, uid, 'aelteste');
   if (!rows.length) failDomain('not_found', 'no_vouchers');
-  const vouchers = [];
-  for (const row of rows)
+  if (rows.length > EXPORT_MAX_VOUCHERS) failDomain('too_large', 'request_too_large');
+  const vouchers: ExportVoucher[] = [];
+  let bytes = 0;
+  for (const row of rows) {
+    const pdf =
+      row.pdf_path && bytes < EXPORT_MAX_BYTES ? await readVoucherPdfOrNothing(voucherFile(uid, row.pdf_path)) : null;
+    bytes += pdf?.length ?? 0;
     vouchers.push({
       id: row.id,
       number: row.number,
       pin: row.pin,
       amount: Number(row.amount),
       currency: row.currency,
-      pdf: row.pdf_path ? await readVoucherPdfOrNothing(voucherFile(uid, row.pdf_path)) : null,
+      pdf,
     });
-  return combineVouchers(vouchers);
+  }
+  return (await inPdfProcess({ kind: 'export', vouchers })) ?? failDomain('unprocessable', 'pdf_unreadable');
 }
 
 export type BalanceResult =

@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/collection/offline-copy-ui.test.js
+Breaks: the tab stores the lists the worker keeps
+Red: a list the worker keeps is not stored a second time
+
+diff --git a/Web-App/public/js/generic/api.js b/Web-App/public/js/generic/api.js
+index 44ecff28..6ae5428b 100644
+--- a/Web-App/public/js/generic/api.js
++++ b/Web-App/public/js/generic/api.js
+@@ -160,7 +160,7 @@ const workerKeeps = (/** @type {string} */ path) =>
+ 
+ /** @param {string} path @param {unknown} data */
+ function inCache(path, data) {
+-  if (!ZS_PATHS.test(path) || workerKeeps(path)) return;
++  if (!ZS_PATHS.test(path)) return;
+   // Serialising and storing a long list takes a while (a page of 500 valued sets on a phone some 45 ms): once
+   // the page has drawn and nobody waits for the main thread.
+   whenIdle(5000).then(() => {

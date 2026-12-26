@@ -3,6 +3,9 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.ManualMinifigView
+import ch.brickinventoryapp.model.domain.ManualPartView
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.WantedRequest
@@ -34,6 +37,12 @@ public sealed class Editing : OfflineStore.Effect {
     /** Which server entry the version belongs to; edits of one entry share it. */
     public open val entryKey: String? get() = null
 
+    /** What it replaces whole: only the newest edit of one such key still waits, the older ones would be undone by it. */
+    public open val replaces: String? get() = null
+
+    /** Whether a stored list shows the edit; if not, neither applying nor losing it touches that list. */
+    public open val inList: Boolean get() = true
+
     public data class SetQuantity(val setNumber: String, val step: Int) : Editing() {
         override val kind: StockKind get() = StockKind.SETS
         override val target: String get() = setNumber
@@ -42,6 +51,14 @@ public sealed class Editing : OfflineStore.Effect {
     public data class RecordSet(val wish: EntryRequest) : Editing() {
         override val kind: StockKind get() = StockKind.SETS
         override val target: String get() = wish.setNumber
+    }
+
+    /** The whole list of what a set lacks. No gallery row carries it, so it changes none (see [MissingParts]). */
+    public data class SetMissing(val setNumber: String, val missing: MissingParts) : Editing() {
+        override val kind: StockKind get() = StockKind.SETS
+        override val target: String get() = setNumber
+        override val replaces: String get() = "missing/$setNumber"
+        override val inList: Boolean get() = false
     }
 
     public data class CreateWantedItem(val wish: WantedRequest) : Editing() {
@@ -71,6 +88,10 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = partNumber
         override val entryKey: String get() = partEntry(partNumber, colorId, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+
+        /** Whether [p] is the row this edit means; without an owner the own one, first in the list. */
+        public fun matches(p: ManualPartView): Boolean =
+            p.partNumber == partNumber && p.colorId == colorId && (owner == null || p.userId == owner)
     }
 
     /** Deleting waits like every change; what the server no longer knows counts as deleted. */
@@ -101,6 +122,9 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = figNumber
         override val entryKey: String get() = figureEntry(figNumber, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+
+        /** Whether [f] is the row this edit means; without an owner the own one, first in the list. */
+        public fun matches(f: ManualMinifigView): Boolean = f.figNumber == figNumber && (owner == null || f.userId == owner)
     }
 
     public data class DeleteFigure(val figNumber: String, val owner: Int?, override val base: String? = null) : Editing() {

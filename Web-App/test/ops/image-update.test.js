@@ -2,7 +2,8 @@
 
 /**
  * When Image-Updates (.github/scripts/image-update.js) merges a Dependabot PR on its own: only
- * Dependabot's, only from this repository, only image pins, only with every check green.
+ * Dependabot's, only from this repository, only commits Dependabot signed, only image pins, only after a
+ * day and only with every check green.
  *
  * Counter-checks (measured 11.12.2026, each alone):
  *   A  the Dependabot author check removed → red „a person's PR is never merged“
@@ -12,6 +13,8 @@
  *   E  the empty check list allowed → red „without any check yet nothing is merged“
  *   F  the repository check removed → red „a PR from a fork is never merged“
  *   G  `null` (still running) counted as done → red „running checks hold the merge back“
+ *   H  (26.12.2026) the commit check removed → red „a commit Dependabot did not sign holds the PR back“
+ *   I  WAIT_MS = 0 → red „a young PR waits a day“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,9 +35,17 @@ const green = [
   { name: 'Trivy (Caddy, eigener Bau)', status: 'completed', conclusion: 'success' },
   { name: 'Android', status: 'completed', conclusion: 'skipped' },
 ];
+const NOW = Date.parse('2026-12-26T12:00:00Z');
+const commit = (over = {}, /** @type {object} */ inner = {}) => ({
+  sha: SHA,
+  author: { login: 'dependabot[bot]' },
+  committer: { login: 'web-flow' },
+  commit: { committer: { date: '2026-12-25T05:00:00Z' }, verification: { verified: true }, ...inner },
+  ...over,
+});
 const PINS = ['Web-App/Dockerfile.postgres', 'Web-App/Dockerfile', 'Web-App/compose.yaml'];
 const merge = (/** @type {object} */ o) =>
-  verdict({ pr: pr(), files: PINS, checks: green, sha: SHA, repo: REPO, ...o }).merge;
+  verdict({ pr: pr(), commits: [commit()], files: PINS, checks: green, sha: SHA, repo: REPO, now: NOW, ...o }).merge;
 
 test('a green Dependabot PR that only moves image pins is merged', () => {
   assert.equal(merge({}), true);
@@ -43,6 +54,23 @@ test('a green Dependabot PR that only moves image pins is merged', () => {
 
 test("a person's PR is never merged", () => {
   assert.equal(merge({ pr: pr({ user: { login: 'addict85' } }) }), false);
+});
+
+test('a commit Dependabot did not sign holds the PR back', () => {
+  const foreign = {
+    'a person’s commit on the branch': commit({ author: { login: 'someone' }, committer: { login: 'someone' } }),
+    'edited in the web interface': commit({ author: { login: 'someone' } }),
+    'Dependabot’s name without a signature': commit({}, { verification: { verified: false } }),
+    'an author GitHub does not know': commit({ author: null }),
+  };
+  for (const [what, c] of Object.entries(foreign)) assert.equal(merge({ commits: [commit(), c] }), false, what);
+  assert.equal(merge({ commits: [] }), false);
+});
+
+test('a young PR waits a day', () => {
+  const young = commit({}, { committer: { date: '2026-12-26T05:00:00Z' } });
+  assert.equal(merge({ commits: [commit(), young] }), false);
+  assert.equal(merge({ commits: [commit({}, { committer: null })] }), false, 'no date');
 });
 
 test('a PR from a fork is never merged', () => {

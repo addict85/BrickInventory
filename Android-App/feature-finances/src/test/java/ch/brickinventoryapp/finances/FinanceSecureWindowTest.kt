@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  PrivacyShield() removed from FinanceScreen → red “the finances tab secures its window”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  PrivacyShield's onDispose without giveFree → red “… and frees it on leaving”
  */
 @RunWith(RobolectricTestRunner::class)

@@ -12,6 +12,6 @@ index 76d903d9..2993f928 100644
      override fun onReceive(context: Context, intent: Intent) {
 -        lockWipe.get().restore()
 +        lockWipe.get()
-         areas.application.launch { catchUnlessCancelled { tokenAdoption.get().levelTokenHigh() } }
+         areas.application.launch { catchUnlessCancelled { tokenAdoption.get().upgradeToken() } }
          areas.application.launch { catchUnlessCancelled { CollectionWidget().updateAll(context) } }
      }

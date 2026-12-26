@@ -37,7 +37,7 @@ import org.junit.Test
  *      primary/secondary, market value petrol) → red „im Dunkeln leuchtet …“ with
  *      `brick/dunkel.leiste` 0.45, `.detailBar` 0.63, `.markt` 0.17
  *
- * Page background (the scaffolds draw surfaceContainerLow; as a patch, not yet run):
+ * Page background (the scaffolds draw surfaceContainerLow; not measured):
  *   F  status.success of classic lightened until it passes on background but not on surfaceContainerLow
  *      → red „below 4.5:1“ with `classic.erfolg/surfaceContainerLow`
  *

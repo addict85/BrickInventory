@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -23,7 +24,8 @@ import org.robolectric.RobolectricTestRunner
  * and management no longer open silently there, the app first says that they are
  * unprotected. Robolectric by itself reports no secured device.
  *
- * Counter-check: in DevicesStepProtection.confirm() without lock again `next()`
+ * Counter-check:
+ *   A  in DevicesStepProtection.confirm() without lock again `next()`
  * instead of `withoutLock.question(…)` → red “without a screen lock the step guard warns
  * …” (the step went on silently)
  */
@@ -33,10 +35,15 @@ class WithoutLockTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val unchanged = object : EnrollmentWatch {
+        override fun changed() = false
+        override fun confirmed() = Unit
+    }
+
     @Test
     fun `without a screen lock the step guard warns instead of silently letting through`() {
         val activity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
-        val protection = DevicesStepProtection(activity, Dispatchers.Unconfined) { "" }
+        val protection = DevicesStepProtection(activity, Dispatchers.Unconfined, enrollment = unchanged) { "" }
         var next = 0
         compose.runOnUiThread { protection.confirm("Gutschein-PIN anzeigen") { next++ } }
         assertEquals("without a lock the step silently went on", 0, next)

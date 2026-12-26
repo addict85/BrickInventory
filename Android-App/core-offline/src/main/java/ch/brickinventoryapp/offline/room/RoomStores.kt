@@ -38,14 +38,17 @@ internal class RoomInventory @Inject constructor(
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
         onChangeOf(area, kind) { state -> Local(dao.read(area, kind.name).map(::asLocal), state) }
 
-    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> = with(filter) {
-        onChangeOf(area, kind) { state ->
-            val rows = dao.filter(
-                area, kind.name, gramQuery(searchText), searchText?.let(::containsPattern), theme, storageLocation, color, category,
-                sparePart, condition
-            )
-            Local(rows.map(::asLocal), state)
-        }
+    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> =
+        onChangeOf(area, kind) { state -> Local(rows(area, kind, filter), state) }
+
+    private suspend fun rows(area: String, kind: StockKind, f: FilterColumns): List<LocalRow> {
+        val gramsAlso = gramQuery(f.searchAlso)
+        // A second search too short for the index must be looked for in every row, so then the first may not narrow either.
+        val grams = gramQuery(f.searchText).takeIf { f.searchAlso == null || gramsAlso != null }
+        return dao.filter(
+            area, kind.name, grams, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
+            f.category, f.sparePart, f.condition, gramsAlso, f.searchAlso?.let(::containsPattern)
+        ).map(::asLocal)
     }
 
     /**
@@ -68,14 +71,8 @@ internal class RoomInventory @Inject constructor(
     override suspend fun read(area: String, kind: StockKind) =
         Local(dao.read(area, kind.name).map(::asLocal), dao.state(area, kind.name))
 
-    override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> {
-        val f = filter
-        val rows = dao.filter(
-            area, kind.name, gramQuery(f.searchText), f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
-            f.category, f.sparePart, f.condition
-        )
-        return Local(rows.map(::asLocal), dao.state(area, kind.name))
-    }
+    override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> =
+        Local(rows(area, kind, filter), dao.state(area, kind.name))
 
     override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) =
         dao.replace(
@@ -91,6 +88,20 @@ internal class RoomInventory @Inject constructor(
 
     override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) =
         dao.upsertOne(area, kind.name, key, row?.let { asRow(it, area, kind, 0) }, replaces, state)
+
+    override suspend fun applyRows(
+        area: String,
+        kind: StockKind,
+        rows: List<LocalRow>,
+        removed: List<String>,
+        state: Long?,
+        front: Boolean
+    ) = dao.applyRows(area, kind.name, rows.associateBy { it.key }.values.map { asRow(it, area, kind, 0) }, removed, state, front)
+
+    override suspend fun readUnder(area: String, kind: StockKind, prefix: String): List<LocalRow> =
+        dao.between(area, kind.name, prefix, prefix.dropLast(1) + (prefix.last() + 1)).map(::asLocal)
+
+    override suspend fun <R> atomically(block: suspend () -> R): R = db.withTransaction { block() }
 
     // Room re-runs this only on writes to stock_revision, i.e. when a list really changed.
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
@@ -161,16 +172,40 @@ internal class RoomOutbox @Inject constructor(
 
     override fun count(area: String) = dao.count(area).acrossDeviceLock(gate)
 
-    override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) =
-        dao.addOne(
-            OutboxRow(
-                area = area,
-                editing = InitialForm.encode(json, editing),
-                created = now,
-                key = key,
-                kind = editing.kind.name,
-            )
-        )
+    override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) = db.withTransaction {
+        dao.addOne(row(area, editing, now, key)).also { replaced(area, editing, it) }
+    }
+
+    /** What [editing], waiting as [id], says anew goes, whether it waits or is held. */
+    private suspend fun replaced(area: String, editing: Editing, id: Long) {
+        val what = editing.replaces ?: return
+        for (z in dao.all(area)) if (z.id < id && read(z)?.editing?.replaces == what) dao.remove(z.id)
+        dropHeld(area, what)
+    }
+
+    private suspend fun dropHeld(area: String, what: String) {
+        for (z in db.held().all(area)) if (heldItem(z)?.editing?.replaces == what) db.held().remove(z.id)
+    }
+
+    private fun row(area: String, editing: Editing, now: Long, key: String) =
+        OutboxRow(area = area, editing = InitialForm.encode(json, editing), created = now, key = key, kind = editing.kind.name)
+
+    override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long = db.withTransaction {
+        editing.replaces?.let { dropHeld(area, it) }
+        dao.addOne(row(area, editing, now, key).copy(direct = true))
+    }
+
+    // An unreadable one was never applied here: as a waiting item it is reported by cleanUnreadable().
+    override suspend fun begun(area: String): List<OutboxItem> = dao.begun(area).mapNotNull { z ->
+        read(z).also { if (it == null) dao.waits(z.id) }
+    }
+
+    override suspend fun waits(id: Long) = db.withTransaction {
+        dao.waits(id)
+        val row = dao.one(id)
+        val item = row?.let(::read)
+        if (row != null && item != null) replaced(row.area, item.editing, id)
+    }
 
     override suspend fun all(area: String) = dao.all(area).mapNotNull { read(it) }
 
@@ -192,17 +227,21 @@ internal class RoomOutbox @Inject constructor(
     override suspend fun remove(id: Long) = dao.remove(id)
 
     override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = db.withTransaction {
-        discarded?.let { rememberDiscarded(area, it) }
-        held?.let { hold(area, it) }
-        dao.remove(id)
+        if (dao.one(id) != null) {
+            discarded?.let { rememberDiscarded(area, it) }
+            held?.let { hold(area, it) }
+            dao.remove(id)
+        }
     }
 
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)
 
-    override suspend fun empty() {
-        dao.empty()
-        db.held().empty()
+    override suspend fun giveUp(area: String) = db.withTransaction {
+        dao.emptyArea(area)
+        db.held().emptyArea(area)
     }
+
+    override suspend fun any(): Boolean = dao.any() || db.held().any()
 
     override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = db.withTransaction {
         dao.remove(id)

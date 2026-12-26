@@ -137,7 +137,11 @@ const SIGNED_IN = {
     reference_line: null,
     change: null,
   }),
-  '/v2/settings/raw': { success: true, settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' } },
+  '/v2/settings/raw': {
+    success: true,
+    settings: { currency: 'EUR', language: 'de', rebrickable_api_key: 'probe' },
+    effective_condition: 'N',
+  },
   '/v2/auth/users': {
     success: true,
     users: [

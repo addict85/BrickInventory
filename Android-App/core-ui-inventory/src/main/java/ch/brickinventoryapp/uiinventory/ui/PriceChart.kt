@@ -49,7 +49,7 @@ public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
     // Low and high across BOTH series — the same scale. No „Current“: the current
     // price is already shown above by each card, it would otherwise stand there three times.
     val allValues = lines.flatMap { it.points }.map { it.value }
-    val deepHigh = stringResource(
+    val lowHigh = stringResource(
         R.string.price_chart_low_high,
         fmtMoney(allValues.min(), currency),
         fmtMoney(allValues.max(), currency)
@@ -57,7 +57,7 @@ public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
     // Below three data points a line makes no statement: two points without an axis
     // read like a trend. Then low and high and a sentence why there's no chart.
     if (lines.maxOf { it.points.size } < MIN_POINTS_HISTORY) {
-        Text(deepHigh, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(lowHigh, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Text(
             stringResource(R.string.price_chart_too_few),
             style = MaterialTheme.typography.bodySmall,
@@ -66,7 +66,7 @@ public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
         return
     }
     val look = ChartLook(LocalChartColors.current, stringResource(R.string.condition_new), stringResource(R.string.condition_used))
-    PriceChartLegend(deepHigh, lines, look)
+    PriceChartLegend(lowHigh, lines, look)
     PriceChartPlot(lines, bounds, currency, look)
 
     // Edge label of the time axis — the server's shared axis.
@@ -102,14 +102,14 @@ private class ChartLook(private val colors: ChartColors, private val labelNew: S
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PriceChartLegend(deepHigh: String, lines: List<ChartLine>, look: ChartLook) {
+private fun PriceChartLegend(lowHigh: String, lines: List<ChartLine>, look: ChartLook) {
     FlowRow(
         Modifier.fillMaxWidth().padding(bottom = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.large),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
     ) {
         Text(
-            deepHigh,
+            lowHigh,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -151,11 +151,11 @@ private fun PriceChartPlot(lines: List<ChartLine>, bounds: ChartBounds, currency
         stringResource(
             R.string.price_chart_summary,
             look.labelFor(z.condition),
-            z.of,
+            z.from,
             z.until,
             fmtAmount(z.begin),
             fmtAmount(z.end),
-            fmtAmount(z.deep),
+            fmtAmount(z.low),
             fmtAmount(z.high)
         )
     }.joinToString("; ")

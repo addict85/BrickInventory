@@ -22,11 +22,11 @@ import java.util.Collections
  * What Room really runs when lists are written and watched, read from its query log: a list is read again only
  * when it changed, and a refresh that delivers the same list writes no row.
  *
- * Counter-checks (A run red on 20.12.2026, B and C not yet run):
+ * Counter-checks (A and B seen red; C: not measured):
  *   A  RoomInventory.observe back on dao.observe (Room re-runs it on every write to `stock`) → red "a write to
  *      another list does not read this one again" (a second read of PARTS after the SETS write)
- *   B  InventoryDao.replace deleting and re-inserting the list as before → red "an unchanged list writes no row"
- *      (DELETE and INSERT on `stock` in the log)
+ *   B  writeDifferences() writing every row, changed or not → red "an unchanged list writes no row"
+ *      (UPDATE on `stock` in the log)
  *   C  replace without writeDifferences for a changed list (delete + insert all) → red "a changed list writes only
  *      its differences" (the unchanged rows are deleted and inserted)
  */

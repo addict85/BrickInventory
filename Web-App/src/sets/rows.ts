@@ -33,4 +33,6 @@ export interface CatalogPart {
   color_hex: string | null;
   image_url: string | null;
   image_local: string | null;
+  total_quantity: number;
+  is_spare: boolean | null;
 }

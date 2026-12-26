@@ -2,6 +2,7 @@ package ch.brickinventoryapp.security
 
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.UserNotAuthenticatedException
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
@@ -28,13 +29,14 @@ import javax.crypto.spec.GCMParameterSpec
  *      opens nothing“ (the locked check answers first elsewhere; here a new key would drop the stock)
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
  *   D  StrictVault.stale() always false → red „a strict wrapping left by a crash …“ (turnOff rewraps itself)
- *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
- *   F  (20.12.2026, not yet run) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
+ *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a removed screen lock renews the strict key …“
+ *   F  (not measured) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
  *      screen lock starts strict …“
  *   G  settleDefault() turning strict on despite an existing store key → red „an existing install keeps its choice
  *      and is offered once“ (enabled, and the store key would need a re-wrap nobody authenticated for)
  *   H  offerAnswered() not writing the choice → red „… offered once“ (the offer is still pending)
  *   I  settleDefault() deciding without a screen lock → red „without a screen lock nothing is decided …“
+ *   K  WatchedKey.cipher() not asking the watch → red „a new fingerprint keeps the strict data shut …“
  *   J  startStrict() without its catch → red „a fresh install whose strict key cannot be made …“ (the exception)
  */
 class StrictLockTest {
@@ -63,7 +65,7 @@ class StrictLockTest {
         }
         override fun cipher(mode: Int, iv: ByteArray?): Cipher {
             val k = key ?: throw KeyPermanentlyInvalidatedException("gone")
-            if (invalidated) throw KeyPermanentlyInvalidatedException("new fingerprint")
+            if (invalidated) throw KeyPermanentlyInvalidatedException("screen lock replaced")
             if (!authenticated) throw UserNotAuthenticatedException("not authenticated")
             return Cipher.getInstance("AES/GCM/NoPadding").apply {
                 if (iv == null) init(mode, k) else init(mode, k, GCMParameterSpec(128, iv))
@@ -169,7 +171,7 @@ class StrictLockTest {
     }
 
     @Test
-    fun `a new fingerprint renews the strict key, the old stock is gone and the mode stays on`() {
+    fun `a removed screen lock renews the strict key, the old stock is gone and the mode stays on`() {
         val before = store().fetch()
         strict.turnOn(store())
         auth.invalidated = true
@@ -182,6 +184,32 @@ class StrictLockTest {
         assertTrue(strict.enabled())
         assertTrue("sealed under the new key", stored().startsWith(StrictLock.PREFIX))
         assertArrayEquals(now, store().fetch())
+    }
+
+    @Test
+    fun `a new fingerprint keeps the strict data shut until the screen lock confirms, and loses nothing`() {
+        val enrollment = object : EnrollmentWatch {
+            var new = false
+            override fun changed() = new
+            override fun confirmed() {
+                new = false
+            }
+        }
+        val watched = StrictLock(File(folder, "strict_lock"), WatchedKey(auth, enrollment))
+        fun stores() = StoreKey(file, StrictVault(PlainVault(), watched))
+        val before = stores().fetch()
+        watched.turnOn(stores())
+        enrollment.new = true
+        assertTrue("the finger just unlocked the device, the data stays shut", watched.locked())
+        try {
+            stores().fetch()
+            fail("a new finger must not open the data")
+        } catch (_: IOException) {
+            // expected
+        }
+        enrollment.confirmed()
+        assertFalse(watched.locked())
+        assertArrayEquals("nothing was thrown away", before, stores().fetch())
     }
 
     @Test

@@ -202,14 +202,22 @@ export async function dropCode(db: DbInterface, shareId: number): Promise<void> 
   await db.run('SELECT public.share_code_drop($1)', [shareId]);
 }
 
+/** Only under the link the guest used: false if it was replaced or ended meanwhile (migration 0292). */
 export async function insertSession(
   db: DbInterface,
   hash: string,
-  shareId: number,
+  share: { id: number; tokenHash: string },
   client: string,
   requestKey: string | null,
-): Promise<void> {
-  await db.run('SELECT public.share_session_open($1, $2, $3, $4)', [hash, shareId, client, requestKey]);
+): Promise<boolean> {
+  const row = await db.get<{ ok: boolean }>('SELECT public.share_session_open($1, $2, $3, $4, $5) AS ok', [
+    hash,
+    share.id,
+    client,
+    requestKey,
+    share.tokenHash,
+  ]);
+  return row?.ok === true;
 }
 
 export type SessionRow = ShareRow &

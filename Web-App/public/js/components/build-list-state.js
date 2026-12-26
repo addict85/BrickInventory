@@ -14,4 +14,13 @@ export const buildList = {
   parts: null,
   /** @type {Record<string, number>} */
   rbToBl: {},
+  /** Whether the last reading brought every parts and minifigure list whole. */
+  complete: false,
+  /** What a row's "available" starts with; null: 0. @type {((p: PlPart) => number) | null} */
+  presentOf: null,
+  /** Whether a changed row is saved (build-list-set.js): then the field is locked without a connection. */
+  autosave: false,
 };
+
+/** Names a row in the table and in what is stored. @param {PlPart} p */
+export const partKey = p => `${p.part_number}__${p.color_id || 0}`;

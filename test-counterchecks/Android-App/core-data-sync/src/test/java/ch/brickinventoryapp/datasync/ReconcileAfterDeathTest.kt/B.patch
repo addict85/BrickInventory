@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/ReconcileAfterDeathTest.kt
+Breaks: holding a conflict and removing its item are two steps
+Red: a conflict that dies before it leaves the outbox is held once, never held and queued
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -226,7 +226,7 @@ internal class RoomOutbox @Inject constructor(
+ 
+     override suspend fun remove(id: Long) = dao.remove(id)
+ 
+-    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = db.withTransaction {
++    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = run {
+         if (dao.one(id) != null) {
+             discarded?.let { rememberDiscarded(area, it) }
+             held?.let { hold(area, it) }

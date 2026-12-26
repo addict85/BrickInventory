@@ -15,11 +15,11 @@ import { registerView } from '../../core/view-hooks.js';
 import {
   deleteManualFig,
   manualMinifigs,
-  manualQuery,
   manualTable,
   setManualMinifigs,
   tablesView,
 } from '../../components/manual-items.js';
+import { manualQuery } from '../../components/manual-lists.js';
 import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { showListPosition } from '../../components/list-position.js';
@@ -327,7 +327,7 @@ function renderManualFigsTable() {
         <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
         <div class="man-tile-name">${open}</div>
         <div class="tile-more"${k.part(0)}>
-        <div class="tag-row">
+        <div class="tag-row-center">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>
         <div class="price man-price">${priceStr}</div>

@@ -45,8 +45,8 @@ class AlarmFetchTest {
         PriceAlertView(
             setNumber = sn, condition = Condition.NEW, direction = direction,
             threshold = Money.from(threshold)!!, currencyCode = CurrencyCode("EUR"),
-            triggered = true, lastlyAt = Instant.parse("2026-09-19T17:00:00.000Z"),
-            lastlyPrice = price.asMoney(), name = null, imageLocal = null, imageUrl = null, setImgUrl = null, owns = false
+            triggered = true, lastAt = Instant.parse("2026-09-19T17:00:00.000Z"),
+            lastPrice = price.asMoney(), name = null, imageLocal = null, imageUrl = null, setImgUrl = null, owns = false
         )
 
     private fun response(vararg a: PriceAlertView, now: String? = "2026-09-19T18:00:00.000Z") =
@@ -66,7 +66,7 @@ class AlarmFetchTest {
                 "marker=${without?.let { "\"$it\"" }}: $e instead of Marked — a freshly " +
                     "set-up app would start with old thresholds"
             }
-            assert((e as AlarmFetch.Outcome.Marked).newBrand == "2026-09-19T18:00:00.000Z")
+            assert((e as AlarmFetch.Outcome.Marked).newMark == "2026-09-19T18:00:00.000Z")
             assert(askedWith == null) {
                 "an empty marker was sent along as `since`: $askedWith"
             }
@@ -86,7 +86,7 @@ class AlarmFetchTest {
         // The new marker is the SERVER's, not the one passed in and not
         // the phone's clock. Otherwise clock drift would decide
         // whether a notification arrives twice or not at all.
-        assert(e.newBrand == "2026-09-19T18:00:00.000Z") { "newBrand=${e.newBrand}" }
+        assert(e.newMark == "2026-09-19T18:00:00.000Z") { "newMark=${e.newMark}" }
         assert(askedWith == "2026-09-19T17:30:00.000Z") { "asked with $askedWith" }
     }
 
@@ -98,7 +98,7 @@ class AlarmFetchTest {
         assert(e is AlarmFetch.Outcome.Fetched) { "$e instead of Fetched" }
         e as AlarmFetch.Outcome.Fetched
         assert(e.messages.isEmpty())
-        assert(e.newBrand == "2026-09-19T18:00:00.000Z")
+        assert(e.newMark == "2026-09-19T18:00:00.000Z")
     }
 
     @Test

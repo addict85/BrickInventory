@@ -1,0 +1,16 @@
+Counter-check K of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt
+Breaks: the strict key does not ask whether a finger was added
+Red: a new fingerprint keeps the strict data shut
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt
+@@ -58,7 +58,7 @@
+ /** [key], counting as not authenticated while [enrollment] waits for the screen lock: a new finger opens no data. */
+ internal class WatchedKey(private val key: AuthBoundKey, private val enrollment: EnrollmentWatch) : AuthBoundKey by key {
+     override fun cipher(mode: Int, iv: ByteArray?): Cipher {
+-        if (enrollment.changed()) throw UserNotAuthenticatedException("new biometric enrolment")
++        if (false) throw UserNotAuthenticatedException("new biometric enrolment")
+         return key.cipher(mode, iv)
+     }
+ }

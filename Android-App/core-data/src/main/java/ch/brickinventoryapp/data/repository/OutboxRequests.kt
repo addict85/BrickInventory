@@ -3,11 +3,15 @@ package ch.brickinventoryapp.data.repository
 import ch.brickinventoryapp.contract.AddMinifigRequest
 import ch.brickinventoryapp.contract.AddPartRequest
 import ch.brickinventoryapp.contract.AddSetRequest
+import ch.brickinventoryapp.contract.MissingPartsRequest
+import ch.brickinventoryapp.contract.MissingPartsRequestMinifigsEntry
+import ch.brickinventoryapp.contract.MissingPartsRequestPartsEntry
 import ch.brickinventoryapp.contract.SetAggregate
 import ch.brickinventoryapp.contract.UpdateManualItemRequest
 import ch.brickinventoryapp.contract.WantedItemRequest
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.SetTotals
@@ -57,11 +61,16 @@ public fun QuantityChange.asRequest(): UpdateManualItemRequest = UpdateManualIte
     blFigNumber = blNumber
 )
 
+public fun MissingParts.asRequest(): MissingPartsRequest = MissingPartsRequest(
+    parts = parts.map { (key, quantity) -> MissingPartsRequestPartsEntry(key.number, key.color, quantity) },
+    minifigs = minifigs.map { (number, quantity) -> MissingPartsRequestMinifigsEntry(number, quantity) }
+)
+
 public fun SetAggregate.asSummary(): SetTotals = SetTotals(
     setNumber = setNumber,
     condition = condition,
     states = conditions,
     used = usedCount,
     highestPurchasePrice = maxPurchasePrice.asMoney(),
-    purchasePriceCut = avgPurchasePrice.asMoney()
+    averagePurchasePrice = avgPurchasePrice.asMoney()
 )

@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.buildlogic.edges
 
-/** A dependency [of] one module [after] another, in the Gradle configuration [configuration]. */
-data class ModuleEdge(val of: String, val configuration: String, val after: String) {
+/** A dependency of module [from] on module [on], in the Gradle configuration [configuration]. */
+data class ModuleEdge(val from: String, val configuration: String, val on: String) {
     /** testImplementation, kspTest, androidTestImplementation …: what only tests see, the app does not ship. */
     val onlyTest: Boolean get() = "test" in configuration.lowercase()
 }
@@ -104,16 +104,13 @@ object ModuleEdges {
     /**
      * The ViewModels that may lie in core-state, each with a reason. A ViewModel that only one
      * area needs belongs in that area; here only lies what the activity or several
-     * areas share that must not know each other. DevicesSettingsViewModel and PurchasesViewModel each serve one
-     * area now; their reasons say what keeps them here until they move.
+     * areas share that must not know each other.
      */
     val stateViewModels: Map<String, String> = mapOf(
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
-        "DevicesSettingsViewModel" to "device switches in the settings (feature-account) and the admins' monitoring (feature-management); " +
-            "moving it renames a class of the baseline profile, a change of its own",
         "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts), the app's test " +
             "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )
@@ -137,9 +134,9 @@ object ModuleEdges {
      * interfaces an implementation serves; another implementation of them (base or sibling area module) does not
      * use this one, so a test may build on it.
      */
-    private fun reverseTest(k: ModuleEdge): Boolean = k.of.startsWith("core-") &&
-        (k.after.startsWith("feature-") || k.after == "app" || k.of in below(k.after) ||
-            (implemented[k.of] in below(k.after) && k.after !in implemented))
+    private fun reverseTest(k: ModuleEdge): Boolean = k.from.startsWith("core-") &&
+        (k.on.startsWith("feature-") || k.on == "app" || k.from in below(k.on) ||
+            (implemented[k.from] in below(k.on) && k.on !in implemented))
 
     /**
      * An implementation lies where its interfaces lie: whoever builds on core-data-api builds on core-data-remote,
@@ -152,18 +149,18 @@ object ModuleEdges {
     fun violations(edges: Collection<ModuleEdge>): List<String> = edges.mapNotNull { k ->
         when {
             // api passes a module on to everyone who knows this one; only core-model is a common language.
-            k.configuration == "api" && k.after != "core-model" ->
-                "module edges via api only to core-model: ${k.of} → ${k.after}"
-            k.onlyTest && reverseTest(k) -> "${k.of} tests with ${k.after}, which builds on ${k.of}: the test belongs in ${k.after}"
+            k.configuration == "api" && k.on != "core-model" ->
+                "module edges via api only to core-model: ${k.from} → ${k.on}"
+            k.onlyTest && reverseTest(k) -> "${k.from} tests with ${k.on}, which builds on ${k.from}: the test belongs in ${k.on}"
             k.onlyTest -> null
-            k.after == "core-contract" && k.of !in wireMarker ->
-                "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
-            k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
-            k.of.startsWith("feature-") && k.after in depthCores ->
-                "${k.of} depends on ${k.after}, which lies below the state"
-            k.of.startsWith("core-") && k.after !in cores[k.of].orEmpty() ->
-                "layering of the core modules: ${k.of} depends on ${k.after}" +
-                    if (k.of in cores) "" else " (${k.of} has no rule in ModuleEdges.cores)"
+            k.on == "core-contract" && k.from !in wireMarker ->
+                "${k.from} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
+            k.from.startsWith("feature-") && !k.on.startsWith("core-") -> "${k.from} depends on ${k.on}"
+            k.from.startsWith("feature-") && k.on in depthCores ->
+                "${k.from} depends on ${k.on}, which lies below the state"
+            k.from.startsWith("core-") && k.on !in cores[k.from].orEmpty() ->
+                "layering of the core modules: ${k.from} depends on ${k.on}" +
+                    if (k.from in cores) "" else " (${k.from} has no rule in ModuleEdges.cores)"
             else -> null
         }
     }.distinct()

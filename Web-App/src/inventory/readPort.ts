@@ -234,6 +234,19 @@ const HELD_KEYS: Record<ChangeList, string> = {
   figs: 'SELECT LOWER(TRIM(fig_number)) FROM minifigs WHERE user_id = ANY($1)',
 };
 
+/** A value over the shared changes (catalog, prices, rates) that touch a set of the accounts: it differs as
+ * soon as one of them is written again, and stays while other accounts' sets get new prices. A hash per key,
+ * because the newest id alone would miss a write that commits after a later one. */
+export async function heldSetsChanges(db: Pick<DbInterface, 'get'>, uids: number[]): Promise<string> {
+  const r = await db.get<{ h: string }>(
+    `SELECT COALESCE(sum(hashtextextended(key || ':' || changed_xid, 0)), 0)::text AS h FROM list_changes_global
+      WHERE area = 'sets' AND (key = '${WHOLE_LIST}'
+         OR key IN (SELECT set_number FROM sets WHERE user_id = ANY($1)))`,
+    [uids],
+  );
+  return r?.h ?? '0';
+}
+
 /** The keys written from [since] on, in the scope's accounts and in the shared tables; of the shared ones only
  * keys the scope holds, as a price run touches every set of the catalog. */
 export function changedListKeys(

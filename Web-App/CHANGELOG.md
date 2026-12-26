@@ -23,6 +23,59 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
+Migrations 0290–0311, all quick.
+
+### Security
+
+- Voucher PDFs are read and exported in a process of their own with a memory and a time limit, and unpack only up to a
+  fixed size: a small file made for it could exhaust the server's memory or hold up every request. An export covers at
+  most 300 cards; an original that cannot be read is drawn anew instead of ending the export.
+- A request still open when its session ends (sign-out, another device ending it) no longer brings the session back.
+- Resending a share invitation also ends a confirmation that was still running with the old link.
+- `POST /api/v2/outbox/batch` counts every entry towards the request budget instead of one for up to 50 entries.
+- The database roles of app and jobs only read the list of applied migrations and only append to the log table; old log
+  lines are removed by the hourly cleanup.
+- A change of the mail server is reported to all administrators, through the previous mail server.
+- The request proof has a version 3 that also signs the address of the server, so a proof does not hold at another one.
+  The server accepts it next to versions 1 and 2 and announces it in `GET /api/v2/auth/me` when `APP_BASE_URL` is set.
+
+### Added
+
+- The detail of a set has a link “Show parts & minifigures”. It opens the build list for this set with every row
+  complete; whoever lacks something reduces “Have” and creates the BrickLink XML at once. What is missing is saved with
+  the set, the detail shows the number, and the way back leads to the detail again. A list composed by hand waits
+  meanwhile.
+- Missing parts go with their set: to the trash and back, to another account and, as the column `missing_parts`, into
+  the CSV export and import of the sets. New routes: `GET` and `PUT /api/v2/sets/{set_number}/missing-parts`.
+
+### Changed
+
+- On the phone the rows of the build list fit the screen: the name stands below the number.
+- Voucher PDFs count towards the account's upload quota (`UPLOAD_QUOTA_MB`) like uploaded instructions.
+- The parts search finds names captured by hand in German again and the catalog's English ones with the same word:
+  “Stein” finds «Stein vom Flohmarkt» and “Brick 2 x 4”.
+- Own parts open in a fraction of the time (18,000 parts: 1.0 s to 0.1 s per page); the gallery by purchase price,
+  the set detail and the finance tab are faster too, and prices fetched for other accounts' sets no longer make
+  one's own valuation start over.
+- `GET /parts/manual` without `page_size` ends at 50,000 parts; `total` names all of them. `search_also` is a second
+  search text for the parts lists, `GET /settings/raw` also names `effective_condition`.
+
+### Fixed
+
+- After a reload the address of a page keeps its filters; until now it lost them when the page loaded late.
+- A large import no longer holds up everyone's background jobs: parts-list PDFs and imports someone waits for go first
+  and keep a place free (from `JOB_PARALLEL=2`), and accounts take turns.
+- A schedule (prices, cleanup) whose next run could not be entered is entered again within minutes, not only at the
+  next start.
+- Sorted by year, name or price, a large collection repeated some sets while scrolling and never showed others; the
+  same for one part in several colours among the own parts.
+- A share without the finances shows no purchase prices, whatever the app that created it sent; existing shares are
+  corrected.
+- Leaving a page while images load no longer leaves open files and temporary files behind on the server.
+- Tiles without a picture show the placeholder, quantity and price centred.
+
 ## [2.1.0] - 2026-12-26
 
 Operators: `compose.yaml` renames the containers; whoever takes it over adjusts an own proxy and scripts
@@ -241,7 +294,8 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

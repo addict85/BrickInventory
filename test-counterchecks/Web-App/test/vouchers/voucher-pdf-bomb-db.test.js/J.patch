@@ -1,0 +1,17 @@
+Counter-check J of Web-App/test/vouchers/voucher-pdf-bomb-db.test.js
+Breaks: pdf-lib unpacks without a limit
+Red: pdf-lib unpacks within the limit, whatever the filter or object
+
+diff --git a/Web-App/src/vouchers/pdfLimits.ts b/Web-App/src/vouchers/pdfLimits.ts
+index 54027f08..79b7adf9 100644
+--- a/Web-App/src/vouchers/pdfLimits.ts
++++ b/Web-App/src/vouchers/pdfLimits.ts
+@@ -53,7 +53,7 @@ function limitDecoders(): void {
+   };
+   s.limited = true;
+ }
+-limitDecoders();
++// limitDecoders();
+ 
+ /** One document's work under one budget. Documents run one after the other in the PDF process. pdf-lib turns
+  * some errors of a broken object into a placeholder, so a spent budget is checked again at the end. */

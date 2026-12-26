@@ -129,6 +129,7 @@ public interface ShareApi {
     public suspend fun getShareParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
+        @Query("search_also") searchAlso: String? = null,
         @Query("color") color: String? = null,
         @Query("category") category: String? = null,
         @Query("spare") spare: String? = null,
@@ -162,6 +163,7 @@ public interface ShareApi {
     public suspend fun getShareManualParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
+        @Query("search_also") searchAlso: String? = null,
         @Query("page") page: Int,
         @Query("page_size") pageSize: Int,
     ): Response<GuestManualPartsResponse>

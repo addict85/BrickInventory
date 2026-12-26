@@ -27,7 +27,7 @@ internal class SharedPiecesReader(private val reads: ShareReads) : SharedPieces 
         }
         ask {
             getShareParts(
-                auth, query.search.orNull(), query.color.orNull(), query.category.orNull(), spare, query.order,
+                auth, query.search.orNull(), query.search.inEnglish(), query.color.orNull(), query.category.orNull(), spare, query.order,
                 query.excludeManual.toggle(), query.withSets.toggle(), page, PAGE_ROWS,
             )
         }.then { r -> SharePage(r.parts.map { it.asView() }, r.total) }
@@ -50,7 +50,7 @@ internal class SharedPiecesReader(private val reads: ShareReads) : SharedPieces 
 
     override suspend fun manualParts(id: String, search: String, page: Int): ShareResult<SharePage<ManualPartView>> =
         reads.read(id) { auth ->
-            ask { getShareManualParts(auth, search.orNull(), page, PAGE_ROWS) }.then { r ->
+            ask { getShareManualParts(auth, search.orNull(), search.inEnglish(), page, PAGE_ROWS) }.then { r ->
                 SharePage(r.parts.mapIndexed { i, p -> p.asView().copy(id = rowId(page, i)) }, r.total)
             }
         }

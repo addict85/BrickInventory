@@ -53,7 +53,7 @@ import java.time.Duration
  *   H  GuestGallery's sorts without the purchase-price filter → red „without purchase prices the gallery …“
  *      (price sort offered)
  *   K  the banner's „end on this device“ with onClick = {} → red „ending the share on this device …“;
- *      the remove question back in ShareScreen → red there too (planned, verify in test phase: a dialog, removed 0)
+ *      the remove question back in ShareScreen → red there too (not measured: a dialog, removed 0)
  *   L  AreaFailure's offline hint with onRetry = {} → red „a network failure …“; problem() reading every
  *      ShareResult.Failure as Other (not by Outcome.Failure.transient) → red there too (no offline hint)
  *   M  ShareScreen without the collection switcher → red „two parts of the collection …“

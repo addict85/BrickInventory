@@ -21,7 +21,7 @@ import java.util.jar.JarFile
  * with the same hash and text, the third must differ. StableModelValues (detekt) keeps out var and mutable types;
  * this test sees what that rule cannot: a class that is no data class any more, or a field compared by identity.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (not measured):
  *   A  `data class SumsView` → `class SumsView` → red „…ValuationView: twins differ“ (the nested value compares
  *      by identity);
  *   B  a ByteArray property added to a data class → red „…: twins differ“ (arrays compare by identity);

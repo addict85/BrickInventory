@@ -1,0 +1,16 @@
+Counter-check J of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/purchases/PurchasesViewModelTest.kt
+Breaks: signed out the waiting input goes out as well
+Red: signed out, the waiting location is not sent with the next token
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
+@@ -62,7 +62,7 @@
+         val w = waiting ?: return
+         waiting = null
+         w.job.cancel()
+-        if (writes.signedIn) writes.launch { order.withLock { w.write() } }
++        writes.launch { order.withLock { w.write() } }
+     }
+ 
+     /** What waits under [key] is dropped, because something else decided the entry. */

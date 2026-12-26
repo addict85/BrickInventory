@@ -957,6 +957,8 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
     .image-ph{display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:var(--s50);color:var(--s400);border-radius:6px;overflow:hidden;width:40px;height:40px}
     .image-ph > img{width:70%;height:70%;object-fit:contain;opacity:.85;padding:0;background:none}
     .image-ph .ico{width:55%;height:55%;max-width:32px;max-height:32px;stroke-width:1.6}
+    /* The image's own class comes along and may say display:block, which would leave the icon in the corner. */
+    :is(.man-tile-img,.image-34).image-ph{display:flex}
     .sci .image-ph{width:100%;height:100%;border-radius:0}
     .part-img.image-ph{width:70px;height:70px;margin:0 auto 8px}
     .man-tile-img.image-ph{width:64px;height:64px;margin:0 auto 8px}
@@ -1230,7 +1232,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 }
 
 /* ── Amounts ── */
-.man-price{font-size:var(--fs-2);margin-top:3px}
+.man-price{font-size:var(--fs-2);margin-top:3px;text-align:center}
 .mk-price{white-space:nowrap}
 /* A bare amount said neither what it is nor for which condition; the caption sits above it. */
 .mk-price-box{display:inline-flex;flex-direction:column;line-height:1.25}
@@ -1581,7 +1583,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-state select{width:auto}
 .pl-bl-char{vertical-align:middle;margin-right:4px;flex-shrink:0}
 .pl-stock-row{display:flex;margin-top:.75rem;align-items:center;gap:.5rem;flex-wrap:wrap}
-.pl-choice{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--mut);flex-shrink:0}
+.pl-choice{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--mut);min-width:0}
 /* Empty collection and empty finances: no zero cards, filters and periods without effect. */
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
@@ -1907,12 +1909,25 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-group-title{font-weight:700;font-size:var(--fs-4);padding:6px 0;border-bottom:2px solid var(--b200);margin-bottom:.5rem;color:var(--b700)}
 .pl-row{display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid var(--bdr)}
 .pl-head{padding:3px 4px;font-size:var(--fs-0);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--b200)}
-.pl-col{width:6.5em;flex-shrink:0;padding-left:6px}
+.pl-col{width:max(100px,5.25rem);flex-shrink:0;padding-left:6px}
 .pl-col-amount{width:6.5em;text-align:right;flex-shrink:0;white-space:nowrap}
 .pl-col-total{font-weight:700;font-size:var(--fs-3);width:6.5em;text-align:right;flex-shrink:0}
 .pl-col-image{width:44px;flex-shrink:0}
 .pl-col-number{min-width:65px;flex-shrink:0}
 .pl-number{font-family:monospace;font-size:var(--fs-2);color:var(--b600)}
+.pl-set-head{margin-bottom:var(--sp-3)}
+.pl-set-head[hidden],.pl-back[hidden]{display:none}
+.pl-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--b600);font-size:var(--fs-3)}
+.pl-set-title{font-size:var(--fs-5);margin:0 0 .25rem;overflow-wrap:anywhere}
+.pl-set-bar{position:sticky;bottom:1rem;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .75rem;
+  border:1px solid var(--bdr);border-radius:var(--rad);background:var(--sur);box-shadow:var(--sh1)}
+.pl-set-bar[hidden]{display:none}
+/* What floats at the bottom stays clear of the bar, and a focused field scrolls above it. */
+:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 3.7rem);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
+:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) :is(.to-top,#toasts){bottom:calc(var(--pl-bar-top) + 12px)}
+.pl-missing{font-weight:700;color:var(--mut)}
+.pl-missing.some,.m-missing{font-weight:700;color:var(--txt)}
+#m-build-list{display:inline-flex;align-items:center;font-size:var(--fs-3)}
 .pl-qty-field{width:58px;height:28px;border:1px solid var(--field-border);border-radius:5px;padding:0 6px;font-size:var(--fs-2);text-align:center}
 /* Parts of a set (detail dialog). */
 .sp-table{width:100%;border-collapse:collapse}

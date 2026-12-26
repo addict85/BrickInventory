@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/InventoryDatabaseTest.kt
+Breaks: the first search narrows by the index although the second is too short for it
+Red: a second search widens the first
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
+@@ -44,7 +44,7 @@
+     private suspend fun rows(area: String, kind: StockKind, f: FilterColumns): List<LocalRow> {
+         val gramsAlso = gramQuery(f.searchAlso)
+         // A second search too short for the index must be looked for in every row, so then the first may not narrow either.
+-        val grams = gramQuery(f.searchText).takeIf { f.searchAlso == null || gramsAlso != null }
++        val grams = gramQuery(f.searchText)
+         return dao.filter(
+             area, kind.name, grams, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
+             f.category, f.sparePart, f.condition, gramsAlso, f.searchAlso?.let(::containsPattern)

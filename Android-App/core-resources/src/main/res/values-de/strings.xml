@@ -91,7 +91,6 @@
 
     <!-- ══════════════ Barcode result dialog ══════════════ -->
     <string name="barcode_add">Hinzufügen</string>
-    <string name="barcode_purchase_price">Kaufpreis (optional)</string>
 
     <!-- ══════════════ Barcode scanner screen ══════════════ -->
     <string name="scanner_hint_default">Halte die Kamera auf den Barcode der Schachtel</string>
@@ -154,7 +153,6 @@
     <string name="gallery_card_market">Marktpreis</string>
     <string name="gallery_card_no_market">Kein Marktpreis</string>
     <string name="common_undo">Rückgängig</string>
-    <string name="gallery_pieces_suffix"> Teile</string>
     <string name="gallery_scan_barcode">Barcode scannen</string>
     <string name="offline_state">Offline – Stand von %1$s</string>
     <string name="offline_discarded">Nicht übernommen: %1$s – %2$s</string>
@@ -226,7 +224,7 @@
     <string name="common_hours_short">h</string>
     <string name="common_times">×</string>
     <string name="partslist_reset">Zurücksetzen</string>
-    <string name="partslist_fill_owned">Mein Bestand</string>
+    <string name="partslist_fill_owned">Mit Bestand abgleichen</string>
     <string name="storage_manage">Lagerorte</string>
     <string name="storage_manage_hint">Diese Orte stehen beim Erfassen zur Auswahl. Der Stern markiert den vorausgewählten.</string>
     <string name="storage_new">Neuer Lagerort</string>
@@ -257,7 +255,7 @@
     <string name="alert_channel_desc">Meldet, wenn ein Set einen deiner Grenzpreise erreicht.</string>
     <string name="alert_locked">Ein Set hat einen deiner Grenzpreise erreicht.</string>
     <string name="alert_notify">Auf diesem Gerät melden</string>
-    <string name="alert_notify_hint">Fragt stündlich im Hintergrund nach. Ohne ihn kommt nur die E-Mail.</string>
+    <string name="alert_notify_hint">Fragt stündlich im Hintergrund nach. Ausgeschaltet meldet dir nur die E-Mail einen erreichten Preis.</string>
     <string name="alert_notify_blocked">Android zeigt Preisalarme auf diesem Gerät zurzeit nicht an: Benachrichtigungen sind in den Systemeinstellungen ausgeschaltet.</string>
     <string name="alert_open_system_settings">Systemeinstellungen öffnen</string>
     <string name="alert_schedule_failed">Preisalarm konnte nicht eingeplant werden: %1$s</string>
@@ -317,6 +315,43 @@
         <item quantity="other">×%1$d  ·  %2$d Typen</item>
     </plurals>
     <string name="partslist_rb_prefix">RB: %1$s</string>
+    <string name="detail_contents">Inhalt</string>
+    <string name="detail_show_contents">Teile &amp; Minifiguren anzeigen</string>
+    <string name="partslist_all_present">Alles vorhanden</string>
+    <string name="partslist_set_hint">Reduziere «Vorhanden», wo etwas fehlt. Es wird beim Set gespeichert.</string>
+    <string name="partslist_set_hint_foreign">Dieses Set ist nicht in deiner Sammlung. «Vorhanden» zeigt deinen Bestand; gespeichert wird hier nichts.</string>
+    <string name="partslist_set_hint_unsaved">Reduziere «Vorhanden», wo etwas fehlt. Dein Server kann es noch nicht beim Set speichern; es gilt nur, solange die Liste offen ist.</string>
+    <string name="partslist_incomplete">Die Minifiguren liessen sich nicht laden, die Liste ist unvollständig.</string>
+    <string name="partslist_set_hint_incomplete">Die Minifiguren liessen sich nicht laden, die Liste ist unvollständig. Darum wird hier nichts gespeichert.</string>
+    <string name="partslist_have">Vorhanden</string>
+    <string name="partslist_have_state">%1$s von %2$s vorhanden</string>
+    <string name="partslist_have_fewer">Weniger vorhanden: %1$s</string>
+    <string name="partslist_have_more">Mehr vorhanden: %1$s</string>
+    <string name="partslist_bl_xml">BrickLink-XML</string>
+    <string name="partslist_bl_condition">Zustand für BrickLink</string>
+    <string name="partslist_bl_any">Beliebig</string>
+    <string name="partslist_bl_none_missing">Keine fehlenden Teile – alle Teile sind vorhanden!</string>
+    <string name="partslist_bl_split">In %1$d Dateien geteilt: BrickLink nimmt höchstens 200 KB je Datei. Speichere jede einzeln.</string>
+    <string name="partslist_bl_no_color_title">Nicht in der Datei</string>
+    <string name="partslist_no_parts_title">Für dieses Set liegt noch keine Teileliste vor</string>
+    <string name="partslist_no_parts_text">Die Teilelisten stammen aus dem Rebrickable-Katalog, den der Server regelmässig lädt. Ist er nicht erreichbar, bleibt die Liste leer.</string>
+    <string name="partslist_reimport">Teile neu importieren</string>
+    <plurals name="parts_missing">
+        <item quantity="one">%1$s Teil fehlt</item>
+        <item quantity="other">%1$s Teile fehlen</item>
+    </plurals>
+    <plurals name="partslist_bl_exported">
+        <item quantity="one">%1$d fehlender Teiletyp exportiert</item>
+        <item quantity="other">%1$d fehlende Teiletypen exportiert</item>
+    </plurals>
+    <plurals name="partslist_bl_no_color">
+        <item quantity="one">%1$d Posten ohne bekannte BrickLink-Farbe:</item>
+        <item quantity="other">%1$d Posten ohne bekannte BrickLink-Farbe:</item>
+    </plurals>
+    <plurals name="outbox_set_missing">
+        <item quantity="one">Set %1$s: %2$d fehlendes Teil</item>
+        <item quantity="other">Set %1$s: %2$d fehlende Teile</item>
+    </plurals>
     <string name="partslist_legend">Grün: genug im eigenen Bestand. Rot: Es fehlen noch Teile.</string>
     <string name="partslist_needed">Benötigt: %1$s</string>
     <string name="partslist_present">Vorhanden: %1$s</string>
@@ -469,6 +504,16 @@
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
+    <string name="logout_unsent_sending">Es gibt Änderungen, die noch nicht auf dem Server sind. Die App versucht, sie jetzt zu senden …</string>
+    <string name="logout_unsent_confirm">Trotzdem abmelden</string>
+    <plurals name="logout_unsent_text">
+        <item quantity="one">%d Änderung ist noch nicht auf dem Server. Wenn du dich jetzt abmeldest, geht sie verloren.</item>
+        <item quantity="other">%d Änderungen sind noch nicht auf dem Server. Wenn du dich jetzt abmeldest, gehen sie verloren.</item>
+    </plurals>
+    <plurals name="logout_unsent_kept">
+        <item quantity="one">%d Änderung ist noch nicht gesendet. Sie bleibt auf diesem Gerät und geht raus, sobald du dich mit demselben Konto wieder anmeldest.</item>
+        <item quantity="other">%d Änderungen sind noch nicht gesendet. Sie bleiben auf diesem Gerät und gehen raus, sobald du dich mit demselben Konto wieder anmeldest.</item>
+    </plurals>
     <string name="logout_remove_shares">Auch «Mit mir geteilt» entfernen</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
@@ -557,6 +602,7 @@
     <string name="common_delete">Löschen</string>
     <string name="common_edit">Bearbeiten</string>
     <string name="detail_edit_prices">Kaufpreise bearbeiten</string>
+    <string name="acq_autosave">Jede Änderung wird sofort gespeichert.</string>
     <string name="common_condition">Zustand</string>
     <string name="monitoring_starting">Wird gestartet…</string>
     <string name="monitoring_quota_tight">Kontingent fast aufgebraucht</string>
@@ -622,6 +668,7 @@
     <string name="catalog_buy_bricklink">Auf BrickLink kaufen</string>
     <string name="catalog_search_bricklink">Auf BrickLink suchen</string>
     <string name="catalog_name_english">Name auf Englisch, wie bei Rebrickable und BrickLink</string>
+    <string name="catalog_name_original">Auf Englisch: %1$s</string>
     <string name="finance_purchase_short">Kaufpreis %1$s</string>
     <string name="finance_price_failed">Abruf fehlgeschlagen</string>
     <string name="finance_purchase_total">Kaufpreis %1$s\n(je %2$s)</string>
@@ -703,7 +750,7 @@
     <string name="err_empty_response">Der Server hat keine Daten geschickt. Bitte nochmals versuchen.</string>
     <string name="err_server">Der Server hat gerade ein Problem. Bitte gleich noch einmal versuchen. (Fehlercode %1$d)</string>
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
-    <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter «Server wechseln» die https-Adresse eintragen oder den QR-Code neu scannen.</string>
+    <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter «Server ändern» die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
     <string name="err_unknown">Etwas ist schiefgelaufen. Bitte nochmals versuchen.</string>
     <string name="err_upload_running">Für dieses Konto wird schon eine solche Datei hochgeladen. Bitte warten, bis das fertig ist.</string>
@@ -798,13 +845,16 @@
     <string name="register_not_sent">Konto erstellt, aber die Bestätigungsmail ging nicht hinaus. Der Administrator kann dein Konto freischalten.</string>
     <string name="register_console_hint">SMTP ist nicht eingerichtet – der Bestätigungslink steht in der Server-Konsole.</string>
     <string name="forgot_title">Passwort zurücksetzen</string>
-    <string name="forgot_hint">Wir schicken dir einen Link, mit dem du ein neues Passwort setzt. Öffne ihn auf diesem Gerät – er führt zur Weboberfläche deines Servers.</string>
+    <string name="forgot_hint">Wir schicken dir einen Link, mit dem du ein neues Passwort setzt. Öffne ihn auf diesem Gerät – er führt zur Web-App deines Servers.</string>
     <string name="forgot_button">Link senden</string>
     <string name="forgot_email_required">Bitte gib deine E-Mail-Adresse ein.</string>
     <string name="forgot_done">Falls die Adresse existiert, wurde ein Link gesendet.</string>
 
     <!-- ══════════════ Account card (profile / password) ══════════════ -->
     <string name="account_title">Konto</string>
+    <string name="account_security_title">Zweiter Faktor und Passkeys</string>
+    <string name="account_deletion_title">Daten und Konto löschen</string>
+    <string name="settings_more_pages">Zugang und Daten</string>
     <string name="account_email_unverified">E-Mail-Adresse nicht bestätigt</string>
     <string name="account_save">Profil speichern</string>
     <string name="account_saved">Profil gespeichert</string>
@@ -890,8 +940,8 @@
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
 
 
-    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis «Neu» übernommen – für «Gebraucht» führt BrickLink keinen Preis.</string>
-    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis «Gebraucht» übernommen – für «Neu» führt BrickLink keinen Preis.</string>
+    <string name="price_from_other_condition_new">Kaufpreis aus dem Marktpreis «Neuware» übernommen – für «Gebraucht» führt BrickLink keinen Preis.</string>
+    <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis «Gebraucht» übernommen – für «Neuware» führt BrickLink keinen Preis.</string>
 
 
     <!-- Watchlist -->
@@ -954,7 +1004,7 @@
     <string name="app_lock_from">Aus</string>
     <string name="app_lock_minutes">%1$d Min.</string>
     <string name="app_lock_locked">BrickInventory ist gesperrt</string>
-    <string name="app_lock_new_key">Die App-Sperre hat einen neuen Schlüssel, etwa weil ein Fingerabdruck hinzugekommen ist. Entsperre einmal mit PIN, Muster oder Passwort; danach geht es wieder mit dem Fingerabdruck.</string>
+    <string name="app_lock_new_key">Seit dem letzten Mal ist ein Fingerabdruck oder Gesicht dazugekommen oder die Sperre ist neu. Bestätige einmal mit PIN, Muster oder Passwort; danach geht es wieder mit dem Fingerabdruck.</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="app_lock_strict">Auch die Daten sperren</string>
     <string name="app_lock_strict_hint">Streng: Die Daten auf diesem Telefon öffnen sich erst nach Fingerabdruck oder Displaysperre, nicht nur die Anzeige. Änderungen senden und das Widget warten, bis du wieder entsperrst.</string>
@@ -1081,7 +1131,7 @@
     <string name="cert_trust">Diesem Zertifikat vertrauen</string>
     <string name="cert_trust_new">Neues Zertifikat annehmen</string>
     <string name="cert_title_key_new">Der Server hat ein neues Zertifikat</string>
-    <string name="cert_text_key_new">%1$s zeigt einen neuen, nicht angekündigten Serverschlüssel; es wurde nichts gesendet. Bestätige ihn mit einem neuen QR-Code aus der Web-Oberfläche.</string>
+    <string name="cert_text_key_new">%1$s zeigt einen neuen, nicht angekündigten Serverschlüssel; es wurde nichts gesendet. Bestätige ihn mit einem neuen QR-Code aus der Web-App.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
     <string name="cert_changed_input">In der Web-App im Menü unter deinem Namen → Android-App → Server-Zertifikat steht der «Prüfcode für die App» (32 Zeichen in Viererblöcken, z. B. 3FA2 81C0 …). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_key_new_input">Ohne Kamera: Der Browser am Computer zeigt in den Zertifikatdetails dieser Seite beim untersten Zertifikat (dem des Servers) den «Öffentlichen Schlüssel (SHA-256)». Die letzten 32 Zeichen hier abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
@@ -1104,9 +1154,11 @@
     <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer auf diesem Gerät installierten Stelle. Bestätige es mit dem QR-Code aus der Web-App.</string>
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
     <string name="cert_title_code_mismatch">Der Server passt nicht zum QR-Code</string>
-    <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Menü unter deinem Namen → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
+    <string name="cert_text_code_mismatch">Die Anmeldung wurde abgebrochen und nichts gesendet, denn %1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code.</string>
+    <string name="cert_text_code_mismatch_more">Das passiert, wenn jemand die Verbindung umleitet, oder wenn der Code alt ist. Erzeuge in der Web-App (Menü unter deinem Namen → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
     <string name="cert_title_proof_mismatch">Hier antwortet ein anderer Server</string>
-    <string name="cert_text_proof_mismatch">%1$s hat mit deiner Anmeldung bestätigt, dass er einen anderen Schlüssel verwendet als den hier gezeigten. Die Verbindung wurde abgebrochen, deine Anmeldung und deine Daten wurden nicht gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn das Zertifikat des Servers genau in diesem Moment gewechselt hat. Versuche es in einem anderen Netz noch einmal. Bleibt die Meldung im eigenen Netz, prüfe auf dem Server die Einstellung TLS_PROOF_ADDRESS.</string>
+    <string name="cert_text_proof_mismatch">Die Verbindung wurde abgebrochen und nichts gesendet, denn %1$s verwendet einen anderen Schlüssel als den hier gezeigten.</string>
+    <string name="cert_text_proof_mismatch_more">Das passiert, wenn jemand die Verbindung umleitet, oder wenn das Zertifikat des Servers genau in diesem Moment gewechselt hat. Versuche es in einem anderen Netz noch einmal. Bleibt die Meldung im eigenen Netz, prüft der Betreiber auf dem Server die Einstellung TLS_PROOF_ADDRESS.</string>
     <string name="cert_proven_key">Vom Server bestätigt</string>
     <string name="cert_aloud_code">Laut QR-Code</string>
     <string name="cert_from_server">Vom Server gezeigt</string>
@@ -1142,7 +1194,7 @@
     <string name="nav_group_account">Konto</string>
     <string name="detail_pnl_tile">Gewinn / Verlust</string>
     <string name="finance_stat_purchase">Kaufpreis</string>
-    <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>
+    <string name="finance_stat_purchase_basis">Bezahlt für bewertete Positionen</string>
     <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
@@ -1262,7 +1314,7 @@
     <string name="outbox_held_expired">zu alt, bitte prüfen</string>
     <string name="outbox_send_as_new">Als neue Änderung senden</string>
     <string name="outbox_held_refused">vom Server nicht angenommen: %1$s</string>
-    <string name="outbox_held_forbidden">Keine Berechtigung, zum Beispiel weil die Freigabe nur lesend ist. Erneut senden ändert daran nichts – verwirf die Änderung.</string>
+    <string name="outbox_held_forbidden">Zum Beispiel ist die Freigabe nur lesend. Erneut senden ändert daran nichts – verwirf die Änderung.</string>
     <string name="outbox_server_state">Server-Stand ansehen</string>
     <string name="outbox_apply_anyway">Meine Änderung trotzdem übernehmen</string>
     <string name="outbox_retry">Erneut versuchen</string>
@@ -1444,7 +1496,7 @@
     <string name="more_server_admin_hint">Öffnet die Web-App im Browser</string>
     <string name="settings_color_scheme">Farbschema</string>
     <string name="finance_details">Kaufpreise und Preisspanne</string>
-    <string name="finance_details_hint">«Bezahlt für bewertete Teile» zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. «Insgesamt bezahlt» sind alle Kaufpreise.</string>
+    <string name="finance_details_hint">«Bezahlt für bewertete Positionen» zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. «Insgesamt bezahlt» sind alle Kaufpreise.</string>
     <string name="error_code_detail">Fehlercode %1$s</string>
     <string name="csv_columns_show">Technische Spaltennamen</string>
     <string name="csv_columns_hint">Die erste Zeile der Datei nennt die Spalten so. Ältere Dateien mit «richtung» und «schwelle» gehen weiterhin.</string>
@@ -1620,7 +1672,8 @@
     <string name="share_code_label">Code aus der E-Mail</string>
     <string name="share_confirm">Sammlung öffnen</string>
     <string name="share_resend">Neuen Code senden</string>
-    <string name="share_pin_type">Die Einladung nennt das Zertifikat der eigenen Zertifizierungsstelle von %1$s. Ein Link von jemand anderem könnte genauso deren eigenes nennen; darum vertraut die App ihm erst mit dem Prüfcode aus zweiter Quelle: Frag die Person, die mit dir teilt (Webapp, Menü unter ihrem Namen → Android-App → Server-Zertifikat), oder schau im Browser am Computer nach: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → «Öffentlicher Schlüssel, SHA-256». Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
+    <string name="share_pin_type">Frag die Person, die mit dir teilt, nach dem Prüfcode ihres Servers %1$s und tippe die letzten 32 Zeichen ab.</string>
+    <string name="share_pin_type_more">Die Einladung nennt das Zertifikat einer eigenen Zertifizierungsstelle. Ein Link von jemand anderem könnte genauso deren eigenes nennen, darum zählt es erst mit dem Prüfcode.\n\nDie Person findet ihn in der Web-App im Menü unter ihrem Namen → Android-App → Server-Zertifikat. Oder du siehst im Browser am Computer nach: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → «Öffentlicher Schlüssel, SHA-256». Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="share_pin_check">Prüfen</string>
     <string name="share_banner">Geteilt von %1$s – nur ansehen</string>
     <string name="share_until">Verfügbar bis %1$s</string>
@@ -1705,6 +1758,8 @@
     <string name="share_removed">Sammlung von %1$s entfernt</string>
     <string name="crash_report_deleted">Absturzbericht gelöscht</string>
     <string name="outbox_sent">Alle Änderungen gesendet</string>
+    <string name="outbox_send_now">Jetzt senden</string>
+    <string name="outbox_send_failed">Der Server ist gerade nicht erreichbar. Die Änderungen bleiben auf diesem Gerät gespeichert und gehen später von selbst raus.</string>
     <string name="register_username_missing">Benutzername eingeben</string>
     <string name="register_email_missing">E-Mail-Adresse eingeben</string>
     <string name="register_password_missing">Passwort eingeben</string>

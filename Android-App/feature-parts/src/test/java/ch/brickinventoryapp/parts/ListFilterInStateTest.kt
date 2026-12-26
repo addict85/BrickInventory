@@ -22,7 +22,7 @@ import org.junit.Test
  * with a total count from another query. `search`, `theme` and `sort` restrict a list next to a total;
  * every paging loader under ui/ (also CatalogViewModel) holds them in its state.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  PartsViewModel loads the next page without the search text of its state → red
  *      “first page, loading more and manual parts carry view and search text”
  */
@@ -51,7 +51,7 @@ class ListFilterInStateTest {
                     t.scrollMemory,
                     testPartsRepository(t.api),
                     t.accountView,
-                    SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))
+                    SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Brick")))
                 )
             ).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
@@ -60,7 +60,7 @@ class ListFilterInStateTest {
             assertTrue("second page", paths.requestsTo("page=2").isNotEmpty())
             val fetches = paths.requestsTo("GET /api/v2/parts?") + paths.requestsTo("GET /api/v2/parts/manual")
             assertTrue("Not two pages: $fetches", fetches.count { it.startsWith("GET /api/v2/parts?") } >= 2)
-            for (a in fetches) for (part in listOf("accounts=own", "search=Stein")) assertTrue("$a without $part", part in a)
+            for (a in fetches) for (part in listOf("accounts=own", "search=Brick")) assertTrue("$a without $part", part in a)
         } finally {
             t.cleanUp()
             Dispatchers.resetMain()

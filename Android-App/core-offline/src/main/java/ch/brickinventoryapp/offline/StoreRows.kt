@@ -72,7 +72,7 @@ internal data class BrickLinkRow(
 )
 
 @Serializable
-internal data class RememberRow(
+internal data class WantedRow(
     @SerialName("set_number") val setNumber: String = "",
     val condition: Condition = Condition.NEW,
     @SerialName("created_at") val createdAt: String? = null,
@@ -85,12 +85,12 @@ internal data class RememberRow(
     @SerialName("marktpreis") val marketPrice: Double? = null,
     @SerialName("waehrung") val currency: CurrencyCode = CurrencyCode.EUR,
     val owned: Boolean = false,
-    val alarm: RememberAlarmRow? = null,
+    val alarm: WantedAlarmRow? = null,
     @SerialName("preisvergleich_url") val priceComparisonUrl: String? = null,
 )
 
 @Serializable
-internal data class RememberAlarmRow(
+internal data class WantedAlarmRow(
     @SerialName("richtung") val direction: AlarmDirection = AlarmDirection.BELOW,
     @SerialName("schwelle") val threshold: Double = 0.0,
     @SerialName("ausgeloest") val triggered: Boolean = false,
@@ -136,7 +136,7 @@ internal data class MinifigRow(
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
     @SerialName("owners") val owner: List<AccountRow> = emptyList(),
-    @SerialName("avg_purchase_price") val purchasePriceCut: Double? = null,
+    @SerialName("avg_purchase_price") val averagePurchasePrice: Double? = null,
     @SerialName("fig_name") val figName: String? = null,
     val quantity: Int = 1,
     @SerialName("total_quantity") val totalQuantity: Int? = null,
@@ -153,7 +153,7 @@ internal data class ValuationPurchaseRow(
     val condition: Condition = Condition.NEW,
     val quantity: Int = 1,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
-    @SerialName("avg_price") val priceCut: Double? = null,
+    @SerialName("avg_price") val averagePrice: Double? = null,
     @SerialName("total_avg") val totalAvg: String? = null,
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
@@ -188,8 +188,8 @@ internal data class ManualPartRow(
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("unit_price") val unitPrice: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
-    @SerialName("avg_purchase_price") val purchasePriceCut: Double? = null,
-    @SerialName("avg_price") val priceCut: Double? = null,
+    @SerialName("avg_purchase_price") val averagePurchasePrice: Double? = null,
+    @SerialName("avg_price") val averagePrice: Double? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     val condition: Condition? = null,
@@ -223,8 +223,8 @@ internal data class ManualMinifigRow(
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("unit_price") val unitPrice: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
-    @SerialName("avg_purchase_price") val purchasePriceCut: Double? = null,
-    @SerialName("avg_price") val priceCut: Double? = null,
+    @SerialName("avg_purchase_price") val averagePurchasePrice: Double? = null,
+    @SerialName("avg_price") val averagePrice: Double? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     val condition: Condition? = null,
@@ -258,8 +258,8 @@ internal data class AlarmRow(
     @SerialName("schwelle") val threshold: Double = 0.0,
     @SerialName("currency_code") val currencyCode: CurrencyCode = CurrencyCode.NONE,
     @SerialName("ausgeloest") val triggered: Boolean = false,
-    @SerialName("zuletzt_am") val lastlyAt: String? = null,
-    @SerialName("zuletzt_preis") val lastlyPrice: Double? = null,
+    @SerialName("zuletzt_am") val lastAt: String? = null,
+    @SerialName("zuletzt_preis") val lastPrice: Double? = null,
     val name: String? = null,
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
@@ -340,13 +340,13 @@ internal object StoreRows {
         priceComparisonUrl = z.priceComparisonUrl
     )
 
-    fun remember(m: WantedItemView) = RememberRow(
+    fun wanted(m: WantedItemView) = WantedRow(
         m.setNumber, m.condition, time(m.createdAt), m.userId, m.name, m.year, m.numParts,
         m.imageUrl, m.imageLocal, m.marketPrice?.asDouble(), m.currency, m.owned,
-        m.alarm?.let { RememberAlarmRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl
+        m.alarm?.let { WantedAlarmRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl
     )
 
-    fun remember(z: RememberRow) = WantedItemView(
+    fun wanted(z: WantedRow) = WantedItemView(
         setNumber = z.setNumber, condition = z.condition, createdAt = parseInstant(z.createdAt),
         userId = z.userId, name = z.name, year = z.year, numParts = z.numParts, imageUrl = z.imageUrl, imageLocal = z.imageLocal,
         marketPrice = z.marketPrice.asMoney(), currency = z.currency, owned = z.owned,
@@ -373,7 +373,7 @@ internal object StoreRows {
 
     fun figure(m: FigureView) = MinifigRow(
         figNumber = m.figNumber, condition = m.condition, conditions = m.conditions,
-        owner = m.owners.map(::account), purchasePriceCut = m.avgPurchasePrice?.asDouble(), figName = m.figName, quantity = m.quantity,
+        owner = m.owners.map(::account), averagePurchasePrice = m.avgPurchasePrice?.asDouble(), figName = m.figName, quantity = m.quantity,
         totalQuantity = m.totalQuantity, imageUrl = m.imageUrl, imageLocal = m.imageLocal, source = m.source.identifier,
         setAddedAt = time(
             m.setAddedAt
@@ -382,7 +382,7 @@ internal object StoreRows {
 
     fun figure(z: MinifigRow) = FigureView(
         figNumber = z.figNumber, condition = z.condition, conditions = z.conditions,
-        owners = z.owner.map(::account), avgPurchasePrice = z.purchasePriceCut.asMoney(), figName = z.figName, quantity = z.quantity,
+        owners = z.owner.map(::account), avgPurchasePrice = z.averagePurchasePrice.asMoney(), figName = z.figName, quantity = z.quantity,
         totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
         setAddedAt = parseInstant(z.setAddedAt)
     )

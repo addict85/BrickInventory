@@ -48,7 +48,7 @@ internal class ShareInviting(
             inviteeName = form.inviteeName.trim(),
             ownerName = form.ownerName.trim().ifEmpty { null },
             views = form.views,
-            showPurchasePrices = form.showPurchasePrices,
+            showPurchasePrices = form.pricesShown,
             validDays = form.validDays,
             language = language,
         )

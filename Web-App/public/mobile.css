@@ -78,7 +78,8 @@
   .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
   /* The list position rides above the bottom bar, not under it. */
-  .list-position      { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  .list-position, .pl-set-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) { --pl-bar-top: calc(4.5rem + env(safe-area-inset-bottom) + 4rem); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }
@@ -184,6 +185,7 @@
   .btn, .btn-sm, .vb, .v-btn, .period-btn, .ubadge-button, .collection-choice button, .umenu-item,
   details > summary, .import-menu > summary, .error-details summary, .toast-details > summary, .filter-chip,
   #tab-profile .btn, .acq-delete { min-height: 44px; }
+  .pl-options-header { min-height: 44px; align-content: center; }
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
   /* Inline in the offline band's sentence, yet still a control: inline-flex carries the height. */
   /* Inline padding enlarges the finger's area without making the offline band taller. */
@@ -643,6 +645,15 @@
   .capture-grid > .fg:has(> .price-with-currency) { grid-column: 1 / -1; }
   /* Build list: the field for several set numbers across the full width, "Add" below. */
   .pl-setnr { flex-basis: 100%; }
+  /* Its rows: the name below the number, or the field for what is there ran out of the screen. */
+  .pl-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 84px; gap: 0 10px; }
+  .pl-row > :is(.image-44, .pl-col-image, .pl-col-total, .pl-col-amount, .pl-col) { grid-row: 1 / span 2; width: auto; align-self: center; }
+  .pl-row > :is(.image-44, .pl-col-image) { grid-column: 1; }
+  .pl-row > :is(.pl-col-number, .grow) { grid-column: 2; }
+  .pl-row > :is(.pl-col-total, .pl-col-amount) { grid-column: 3; }
+  .pl-row > .pl-col { grid-column: 4; padding-left: 0; }
+  .pl-head > .pl-col-number { display: none; }
+  .pl-row .pl-qty-field { width: 100%; }
   /* Disabled (offline) opaque and grey: semi-transparent, button and card text overlapped and neither was readable. */
   :root .btn.button-floating:disabled { opacity: 1; background: var(--s100); color: var(--mut); border-color: var(--bdr); }
   /* The last row scrolls out above the floating button: distance to its top edge plus some air. */
@@ -801,6 +812,15 @@
 }
 @container main (max-width: 15em) {
   .voucher-row .voucher-actions { grid-template-columns: minmax(0, 1fr); }
+  /* Build list: needed and available below the name, which otherwise had no width left. */
+  .pl-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .pl-row > :is(.pl-col-number, .grow) { grid-column: 2 / -1; }
+  .pl-row > :is(.pl-col-total, .pl-col-amount) { grid-column: 1 / 3; grid-row: 3; text-align: left; }
+  .pl-row > .pl-col { grid-column: 3; grid-row: 3; min-width: 84px; }
+  .pl-head > :is(.pl-col-image, .grow) { display: none; }
+  /* Its bar would cover a third of the screen: at the end of the list, the button on a line of its own. */
+  .pl-set-bar { position: static; flex-wrap: wrap; }
+  .pl-set-bar > .btn { flex: 1 1 100%; }
 }
 
 /* Narrow content (large text): values below the names instead of next to them — otherwise the amount takes

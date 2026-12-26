@@ -53,6 +53,8 @@ export const FILTER = {
     'parts-cat': 'kategorie',
   },
   minifigs: { 'fig-search': 'suche' },
+  // The set the build list opens for (views/partslist/build-list-set.js); the same word in every language.
+  partslist: { 'pl-set': 'set' },
 };
 
 /** English names of the filter parameters; the German ones stay the internal and the readable ones. */

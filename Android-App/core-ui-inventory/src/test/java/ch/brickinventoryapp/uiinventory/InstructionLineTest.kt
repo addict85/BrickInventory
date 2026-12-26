@@ -15,11 +15,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The instruction row the owner's set detail and a share's guest both draw: title and address, the whole row opens
+ * The instruction row the owner's set detail and a share's guest both draw: title and host, the whole row opens
  * it, and what sits beside it (the owner's delete button) is a target of its own.
  *
  * Counter-checks (14.12.2026, each alone, then reverted):
  *   A  the row's clickable with onClick = {} → red „the row opens the instruction …“ (nothing opened)
+ *   C  the whole address instead of hostOf() → red: the same test (no „example.org“)
  *   B  trailing() inside the tappable row → red: the same test (the side button opened the instruction too)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -34,10 +35,10 @@ class InstructionLineTest {
         var opened = 0
         compose.setContent {
             BrickInventoryManagerTheme {
-                InstructionLine("Heft 1", "https://example.org/a.pdf", { opened++ }) { Text("Daneben") }
+                InstructionLine("Heft 1", "https://www.example.org/a.pdf", { opened++ }) { Text("Daneben") }
             }
         }
-        compose.onNodeWithText("https://example.org/a.pdf").assertExists()
+        compose.onNodeWithText("example.org").assertExists()
         compose.onNodeWithText("Daneben").performClick()
         assertEquals("the side button opened the instruction", 0, opened)
         compose.onNodeWithText("Heft 1").performClick()

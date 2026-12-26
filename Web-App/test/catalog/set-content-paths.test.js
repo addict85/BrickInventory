@@ -6,6 +6,8 @@
  *   A  setInfoForAccount() shows a foreign capture row → red “master data …” (in_catalog true)
  *   B  partsFromRebrickable() without the retry under the bare number → red “parts from Rebrickable …”
  *      and “a disrupted Rebrickable …”
+ *   C  partListForSet() without the stored parts when Rebrickable is disrupted → red “a disrupted Rebrickable:
+ *      the stored parts …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -235,6 +237,31 @@ test('a disrupted Rebrickable says so; a set without parts says not found', asyn
   assert.ok(d.error);
   const none = await content.partListWithEnrichment(context({ rbParts: { '1-1': [], 1: [] } }), '1-1');
   assert.deepEqual([none.source, none.parts], ['not_found', []]);
+});
+
+test('a disrupted Rebrickable: the stored parts of an imported set stand in, without its spares', async () => {
+  /** @returns {Record<string, unknown>} */
+  const row = (/** @type {string} */ nr, /** @type {number} */ quantity, spare = false) => ({
+    part_number: nr,
+    bl_part_number: nr,
+    part_name: `Brick ${nr}`,
+    color_id: 4,
+    color_name: 'Red',
+    color_hex: 'C91A09',
+    image_url: null,
+    image_local: null,
+    total_quantity: quantity,
+    is_spare: spare,
+  });
+  const d = await content.partListWithEnrichment(
+    context({ rbParts: { 1: new Error('quota') }, catalog: [row('3001', 6), row('3002', 1, true)] }),
+    '1-1',
+  );
+  assert.deepEqual(
+    d.parts.map((/** @type {any} */ t) => [t.part_number, t.part_name, t.total_quantity]),
+    [['3001', 'Brick 3001', 6]],
+  );
+  assert.deepEqual([d.source, d.error, d.total], ['db', undefined, 1]);
 });
 
 test('figures: the catalog first, then the inventory, then Rebrickable; fetched ones are stored', async () => {

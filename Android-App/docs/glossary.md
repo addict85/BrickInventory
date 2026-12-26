@@ -11,6 +11,12 @@ names the former code term; user-facing texts stay German in `values-de/strings.
 | stock | Bestand | What an account owns (sets, parts, figures) and its offline copy (tables `stock`, `stock_state`). |
 | stock kind | Bestandsart / Art | Which list a stock row belongs to (`StockKind`, column `kind`). |
 | outbox | Ausgang | Local queue of edits that still have to reach the server (table `outbox`); never "exit". |
+| outbox state, outbox notifier | Ausgangslage, Ausgangsmelder | What the UI sees of the outbox (`OutboxState`) and its notices (`OutboxNotifier`). |
+| upload | hochladen | Sending a file to the server; never "load … high". |
+| mark | Marke | How far price alarms were read (`alarmMark`); "brand" is only the app's logo. |
+| average | Durchschnitt | `averagePrice`, `averagePurchasePrice`; never "cut". |
+| marked purchase | vorgemerkter Kauf | A purchase whose deletion can still be undone (`DeletionMark`). |
+| from, to; last | von, zu; zuletzt | Direction and time in names: `from`/`to`, `lastAt`; never "of"/"too"/"lastly". |
 | edit | Bearbeitung | One queued change in the outbox (`Editing`). |
 | store | Ablage | Small persistent storage (DataStore, preferences, file); class suffix `Store`. |
 | vault | Tresor | Keystore-backed encryption of a store. |

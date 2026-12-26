@@ -96,7 +96,10 @@ async function againAtTwin<T>(f: () => Promise<T>): Promise<T> {
     throw e;
   }
 }
-/** A 'running' with an expired deadline belongs to a vanished process and
+/** The next due row: first the kinds someone waits for, then the account with the fewest running jobs (those
+ * without an account count as one), then by due time. An import that queues hundreds of jobs therefore holds up
+ * nobody else, and with nobody else waiting it still gets every place.
+ * A 'running' with an expired deadline belongs to a vanished process and
  * is reassigned. SKIP LOCKED: two workers never grab the same row; two
  * exclusive ones of the same kind are prevented by the trigger from migration 0099.
  * @param except identifiers this process is still executing: never reassign to itself */
@@ -107,11 +110,15 @@ export async function claimJob(
   occupiedOf: string = randomUUID(),
   exclusive: readonly string[] = [],
   except: readonly string[] = [],
+  interactive: readonly string[] = [],
 ): Promise<JobRow | null> {
   const row = await db.get<RawRow>(
     `UPDATE jobs SET status = 'running', attempts = attempts + 1, locked_by = $1, waiting = false,
             deadline_at = NOW() + make_interval(secs => $2), started_at = NOW(), updated_at = NOW()
-      WHERE id = (SELECT a.id FROM jobs a
+      WHERE id = (WITH load AS MATERIALIZED (
+                    SELECT COALESCE(r.user_id, 0) AS account, COUNT(*) AS n FROM jobs r
+                     WHERE r.status = 'running' AND r.deadline_at >= NOW() GROUP BY 1)
+                  SELECT a.id FROM jobs a LEFT JOIN load ON load.account = COALESCE(a.user_id, 0)
                    WHERE a.type = ANY($3)
                      AND a.id::text <> ALL($5::text[])
                      AND ((a.status = 'pending' AND a.due_at <= NOW())
@@ -120,10 +127,10 @@ export async function claimJob(
                      AND NOT ((a.type = ANY($4) OR EXISTS (SELECT 1 FROM job_exclusive_locks e WHERE e.type = a.type))
                           AND EXISTS (SELECT 1 FROM jobs l WHERE l.type = a.type AND l.status = 'running'
                                          AND l.deadline_at >= NOW() AND l.id <> a.id))
-                   ORDER BY a.due_at, a.id LIMIT 1
-                   FOR UPDATE SKIP LOCKED)
+                   ORDER BY a.type = ANY($6) DESC, COALESCE(load.n, 0), a.due_at, a.id LIMIT 1
+                   FOR UPDATE OF a SKIP LOCKED)
       RETURNING ${COLUMNS}`,
-    [occupiedOf, deadlineSec, [...kinds], [...exclusive], [...except]],
+    [occupiedOf, deadlineSec, [...kinds], [...exclusive], [...except], [...interactive]],
   );
   return row ? asRow(row) : null;
 }

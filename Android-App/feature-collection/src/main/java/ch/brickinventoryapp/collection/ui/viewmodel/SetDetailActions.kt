@@ -15,6 +15,6 @@ internal interface SetDetailActions {
     fun changeQuantityBy(setNumber: String, step: Int)
     fun setSetLocation(setNumber: String, location: String)
     fun loadLocationStock(owner: List<Int>)
-    fun loadInstructionHigh(setNumber: String, file: FileRef)
+    fun uploadInstruction(setNumber: String, file: FileRef)
     fun deleteInstruction(setNumber: String, instrId: Int)
 }

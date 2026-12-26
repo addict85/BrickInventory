@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/PartsPhotoVariantsTest.kt
+Breaks: a row of the set's build list has no number field
+Red: setBuildListLight
+
+diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
+--- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
++++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
+@@ -182,7 +182,7 @@ internal fun PartListRow(
+             // Beside the text there is no room for both at large font.
+             if (below) edit?.invoke()
+         }
+-        if (!below) edit?.invoke()
++        if (!below && part.quantity < 0) edit?.invoke()
+     }
+ }
+ 

@@ -39,7 +39,7 @@ import java.lang.reflect.Proxy
  * device card, no account card → red “device and account settings …”
  * Counter-checks for the merged settings (30.11.2026, run locally):
  *   the design choice in the device card → red “the design and the way to the account …”
- *   AccountLink without onClick → red the same check (openAccount not called)
+ *   the row to the account without its onClick → red the same check (openAccount not called)
  *   the logout button back at the end → red “signing out is not offered here …”
  * Counter-checks for the source link (08.12.2026, run locally):
  *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
@@ -48,7 +48,7 @@ import java.lang.reflect.Proxy
  *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
  *      sources and the LEGO trademark …”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the Text with about_data_sources removed → red the same check
  */
 @RunWith(RobolectricTestRunner::class)

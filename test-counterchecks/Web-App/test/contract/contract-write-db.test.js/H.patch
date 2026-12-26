@@ -1,0 +1,16 @@
+Counter-check H of Web-App/test/contract/contract-write-db.test.js
+Breaks: the missing parts of a set answer their amounts as text
+Red: every step answers with 200
+
+diff --git a/Web-App/src/inventory/repository/missingParts.ts b/Web-App/src/inventory/repository/missingParts.ts
+--- a/Web-App/src/inventory/repository/missingParts.ts
++++ b/Web-App/src/inventory/repository/missingParts.ts
+@@ -10,7 +10,7 @@ export interface MissingRow {
+ 
+ export function missingRows(db: DbInterface, userId: number, setNumber: string) {
+   return db.all<MissingRow>(
+-    `SELECT kind, number, color_id, quantity FROM set_missing_parts
++    `SELECT kind, number, color_id, quantity::text AS quantity FROM set_missing_parts
+       WHERE user_id = $1 AND set_number = $2 ORDER BY kind DESC, number, color_id`,
+     [userId, setNumber],
+   );

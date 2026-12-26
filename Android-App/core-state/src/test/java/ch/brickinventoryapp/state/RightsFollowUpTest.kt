@@ -20,9 +20,9 @@ import org.junit.Test
  *
  * Counter-checks:
  *   A  the check `if (!state.value.isAdmin) return false` removed → red
- *      „ein entzogenes Recht wird einmal nachgezogen …“ (second /me fetch)
+ *      “a revoked right is followed up once …” (second /me fetch)
  *   B  without a response, keeps the right (`me !is Success -> return false`) → red
- *      „ohne Antwort von /auth/me gilt das 403“
+ *      “without a response from auth me the 403 applies”
  */
 class RightsFollowUpTest {
 

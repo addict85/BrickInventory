@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: the rows of a set start at 0 instead of complete
+Red: the link opens the list with every row complete
+
+diff --git a/Web-App/public/js/views/partslist/build-list-set.js b/Web-App/public/js/views/partslist/build-list-set.js
+index 5a1ed8b1..45a11610 100644
+--- a/Web-App/public/js/views/partslist/build-list-set.js
++++ b/Web-App/public/js/views/partslist/build-list-set.js
+@@ -201,7 +201,7 @@ async function openSet(raw) {
+   const stored = unsavedMissing(setNumber) ?? r.saved;
+   buildList.sets = [{ set_number: setNumber, name, unknown }];
+   buildList.autosave = setView.owned;
+-  buildList.presentOf = setView.owned ? presentAfter(stored) : null;
++  buildList.presentOf = null;
+   await plGenerate();
+   if (run !== setView.run) return;
+   buildList.presentOf = null;

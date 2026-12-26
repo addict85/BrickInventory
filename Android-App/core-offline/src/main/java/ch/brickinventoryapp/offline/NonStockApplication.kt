@@ -17,23 +17,23 @@ internal object NonStockApplication {
         is Editing.CreateWantedItem -> {
             val a = b.wish
             val newValue = WantedItemView(setNumber = a.setNumber, condition = a.condition, userId = a.owner ?: 0)
-            if (list.any { rememberKey(it) == rememberKey(newValue) }) list else listOf(newValue) + list
+            if (list.any { wantedKey(it) == wantedKey(newValue) }) list else listOf(newValue) + list
         }
         is Editing.DeleteWantedItem -> list.filterNot {
             it.setNumber == b.setNumber && it.condition == b.condition && (b.owner == null || it.userId == b.owner)
         }
         is FollowUp.WantedItemAdopted -> wantedList(list, Editing.DeleteWantedItem(b.setNumber, b.condition, b.owner))
         is FollowUp.WantedItemMoved -> {
-            val target = rememberKey(WantedItemView(setNumber = b.setNumber, condition = b.condition, userId = b.too))
+            val target = wantedKey(WantedItemView(setNumber = b.setNumber, condition = b.condition, userId = b.to))
             // If the target already had the item, the server merges: one remains.
-            val present = list.any { rememberKey(it) == target }
+            val present = list.any { wantedKey(it) == target }
             list.mapNotNull {
-                if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.of) {
+                if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.from) {
                     it
-                } else if (present) null else it.copy(userId = b.too)
+                } else if (present) null else it.copy(userId = b.to)
             }
         }
-        is Editing.SetQuantity, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
+        is Editing.SetQuantity, is Editing.SetMissing, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
         is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure, is Editing.DeleteFigure,
         is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
         is FollowUp.SetSummary, is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation,
@@ -78,5 +78,5 @@ internal object NonStockApplication {
         is FollowUp.AlarmRemoved -> list
     }
 
-    fun rememberKey(m: WantedItemView) = "${m.setNumber}|${m.condition.identifier}|${m.userId}"
+    fun wantedKey(m: WantedItemView) = "${m.setNumber}|${m.condition.identifier}|${m.userId}"
 }

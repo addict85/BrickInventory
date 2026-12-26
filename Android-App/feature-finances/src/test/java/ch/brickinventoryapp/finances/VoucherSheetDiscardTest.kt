@@ -1,8 +1,11 @@
 package ch.brickinventoryapp.finances
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -19,6 +22,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +36,9 @@ import org.robolectric.annotation.Config
  *
  * Counter-check (seen red): confirmValueChange that always returns true (no question)
  *   → red “a filled-in form is not closed by a stray tap”.
+ * Counter-checks (patches under test-counterchecks/):
+ *   A  rememberChanged() saving the fields themselves → red “the saved state holds neither number nor PIN …”
+ *   B  rememberChanged() restoring to the current fields → red there (“after the rotation the form still asks”)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port")
@@ -46,26 +53,32 @@ class VoucherSheetDiscardTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
 
+    /** The saved state as Android gets it; another one stands for the activity after a rotation. */
+    private var registry by mutableStateOf(SaveableStateRegistry(null) { true })
+
     private fun show() {
         compose.setContent {
             BrickInventoryManagerTheme {
+                val saved = registry
                 if (open) {
-                    VoucherFormSheet(
-                        uiState = state,
-                        pdfSelected = false,
-                        onField = { n, p, a, c ->
-                            state = state.copy(
-                                number = n ?: state.number, pin = p ?: state.pin,
-                                amount = a ?: state.amount, currency = c ?: state.currency
-                            )
-                        },
-                        onPdfChoose = {},
-                        onSave = {},
-                        onClose = {
-                            closed++
-                            open = false
-                        },
-                    )
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
+                        VoucherFormSheet(
+                            uiState = state,
+                            pdfSelected = false,
+                            onField = { n, p, a, c ->
+                                state = state.copy(
+                                    number = n ?: state.number, pin = p ?: state.pin,
+                                    amount = a ?: state.amount, currency = c ?: state.currency
+                                )
+                            },
+                            onPdfChoose = {},
+                            onSave = {},
+                            onClose = {
+                                closed++
+                                open = false
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -105,5 +118,27 @@ class VoucherSheetDiscardTest {
         compose.onNode(hasText(text(R.string.record_discard)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals("„Verwerfen“ closes it", 1, closed)
+    }
+
+    @Test
+    fun `the saved state holds neither number nor PIN, and a rotation still knows that something was typed`() {
+        state = VoucherUiState(number = "6061 9999", pin = "8842")
+        show()
+        compose.runOnUiThread { state = state.copy(number = "6061 2345", pin = "4711") }
+        compose.waitForIdle()
+        val saved = compose.runOnUiThread { registry.performSave() }
+        val text = saved.toString()
+        for (secret in listOf("6061 9999", "8842", "6061 2345", "4711")) assertFalse("$secret is in $text", secret in text)
+
+        compose.runOnUiThread { open = false }
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            registry = SaveableStateRegistry(saved) { true }
+            open = true
+        }
+        compose.waitForIdle()
+        tapScrim()
+        assertEquals("after the rotation the form still asks", 0, closed)
+        assertTrue(asks())
     }
 }

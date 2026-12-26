@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/TaggedRefreshTest.kt
+Breaks: an unchanged list keeps its old time
+Red: an unchanged list is confirmed
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ListTags.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ListTags.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ListTags.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/ListTags.kt
+@@ -20,7 +20,7 @@
+ 
+     /** Every page answered 304: the stored list is the server's, only the time of the delivery moves. */
+     public suspend fun confirmUnchanged(domain: Domain<*>, area: String) {
+-        lists.lock(area, domain.kind).withLock { stock.touch(area, domain.kind, lists.clock()) }
++        lists.lock(area, domain.kind).withLock { }
+     }
+ 
+     /**

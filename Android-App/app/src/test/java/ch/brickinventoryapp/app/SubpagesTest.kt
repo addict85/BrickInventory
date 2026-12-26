@@ -36,14 +36,11 @@ import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
-import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
-import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
-import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testHouseholdRepository
 import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
@@ -51,6 +48,7 @@ import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.parts.ui.PartListUiState
+import ch.brickinventoryapp.parts.ui.ResolvedSet
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
@@ -82,6 +80,7 @@ import java.util.Locale
  * the empty build list stands centered with a margin and offers no reset.
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
+ *   A  AccountRoute not passing the profile on → red “account saves the profile …”
  *   logout-without-confirmation     „Abmelden“ under More signs out immediately → red “sign-out asks …”
  *   location-deletes-immediately      deleting in the menu without confirmation → red “storage locations stand as rows …”
  *   household-removes-immediately     „Entfernen“ unlinks immediately → red “household structures …”
@@ -129,15 +128,11 @@ class SubpagesTest {
         val profile = t.track(
             ProfileViewModel(testAccountRepository(t.api), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api), t.messages, SessionFake(), RequestBinding.NONE))
-        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
         val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api), t.messages, t.session, testPasskeyOrigin()))
         show {
             AccountRoute(
                 snackbarHostState = remember { SnackbarHostState() },
                 profile = profile,
-                devices = devices,
-                secondFactor = secondFactor,
                 passkeys = passkeys,
                 onBack = {}
             )
@@ -509,7 +504,7 @@ class SubpagesTest {
         val resolved = mutableListOf<String>()
         val vm = world.buildList { nr ->
             resolved += nr
-            "Baumhaus" to emptyList()
+            ResolvedSet("Baumhaus", emptyList())
         }
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number))).performTextInput("21318")

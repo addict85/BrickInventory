@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/StockMigrationTest.kt
+Breaks: 8 to 9 empties the search index without refilling it
+Red: version 8 becomes 9, waiting edits stay and the search index follows its rows
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+@@ -579,7 +579,7 @@
+     override fun migrate(db: SupportSQLiteDatabase) {
+         db.execSQL("ALTER TABLE `outbox` ADD COLUMN `direct` INTEGER NOT NULL DEFAULT 0")
+         db.execSQL("DELETE FROM `stock_grams`")
+-        db.query("SELECT area, kind, `key`, searchText FROM `stock` WHERE length(searchText) >= 3").use { c ->
++        db.query("SELECT area, kind, `key`, searchText FROM `stock` WHERE length(searchText) >= 3000").use { c ->
+             while (c.moveToNext()) {
+                 val (area, kind, key, text) = List(4) { c.getString(it) }
+                 db.execSQL(

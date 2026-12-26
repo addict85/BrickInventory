@@ -10,21 +10,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const KOTLIN_DIR = path.join(
-  ROOT,
-  'Android-App',
-  'core-ui-state',
-  'src',
-  'main',
-  'java',
-  'ch',
-  'brickinventoryapp',
-  'uistate',
-);
+/** Where the Kotlin list goes: beside its only reader; the part words are also searched by, below the UI. */
+const kotlinDir = (/** @type {string} */ module, /** @type {string} */ pkg) =>
+  path.join(ROOT, 'Android-App', module, 'src', 'main', 'java', 'ch', 'brickinventoryapp', ...pkg.split('.'));
 const SCRIPT = 'Web-App/scripts/generate/generate-word-lists.js';
 
 /**
- * @typedef {{ name: string, what: string, jsWords: string, jsPrefixes?: string, ktObject: string }} WordList
+ * @typedef {{ name: string, what: string, jsWords: string, jsPrefixes?: string, ktObject: string, ktModule?: string, ktPackage?: string }} WordList
  * @typedef {{ words: Record<string, string>, prefixes?: string[] }} Vocabulary
  */
 
@@ -38,15 +30,24 @@ const LISTS = [
     jsPrefixes: 'CATEGORY_PREFIX_DE',
     ktObject: 'CategoryWords',
   },
-  { name: 'part', what: 'part name', jsWords: 'PART_WORDS_DE', ktObject: 'PartWords' },
+  {
+    name: 'part',
+    what: 'part name',
+    jsWords: 'PART_WORDS_DE',
+    ktObject: 'PartWords',
+    ktModule: 'core-model',
+    ktPackage: 'model.words',
+  },
 ];
+
+const ktPackage = (/** @type {WordList} */ list) => list.ktPackage ?? 'uistate';
 
 /** @param {WordList} list */
 function files(list) {
   return {
     source: path.join(ROOT, 'shared', `${list.name}-words.json`),
     js: path.join(ROOT, 'Web-App', 'public', `${list.name}-words.js`),
-    kt: path.join(KOTLIN_DIR, `${list.ktObject}.kt`),
+    kt: path.join(kotlinDir(list.ktModule ?? 'core-ui-state', ktPackage(list)), `${list.ktObject}.kt`),
   };
 }
 
@@ -90,7 +91,7 @@ function buildKotlin(list, data) {
       ]
     : [];
   return [
-    'package ch.brickinventoryapp.uistate',
+    `package ch.brickinventoryapp.${ktPackage(list)}`,
     '',
     `// ${hint(list)}`,
     '',

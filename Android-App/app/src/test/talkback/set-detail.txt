@@ -20,6 +20,8 @@ CHF 780
 Button | Preisvergleich
 Erfasst am
 14.03.2026
+Inhalt
+Button | Teile & Minifiguren anzeigen
 Lagerort
 DropdownList | Kein Lagerort
 Anzahl · 1

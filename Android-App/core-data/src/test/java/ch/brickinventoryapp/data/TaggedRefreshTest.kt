@@ -22,9 +22,9 @@ import retrofit2.Response
  * A list fetched conditionally: the pages go out with the tags the stored list came from; every page 304 leaves
  * the rows untouched and only moves the time, a changed page fetches the list whole without conditions.
  *
- * Counter-checks (20.12.2026, not yet run):
- *   refreshTagged() sending no tags (always null) → red “an unchanged list is confirmed …” (rows rewritten, two full pages)
- *   confirmUnchanged() not moving the state → red there (the time stays 1)
+ * Counter-checks (A and B seen red; the others: not measured):
+ *   A  refreshTagged() sending no tags (always null) → red “an unchanged list is confirmed …” (rows rewritten, two full pages)
+ *   B  confirmUnchanged() not moving the state → red there (the time stays 1)
  *   a changed page 2 continuing from page 2 instead of starting over → red “a changed later page …” (page 1 missing)
  *   adopt() keeping old tags on an untagged answer → red “an answer without tags …” (the old tags stay)
  */

@@ -1,0 +1,15 @@
+Counter-check AG of Web-App/test/shares/shares-db.test.js
+Breaks: pricesShown() returns the switch as sent
+Red: without the finances no share shows purchase prices
+
+diff --git a/Web-App/src/shares/rules.ts b/Web-App/src/shares/rules.ts
+index aeb61f15..97e0ae52 100644
+--- a/Web-App/src/shares/rules.ts
++++ b/Web-App/src/shares/rules.ts
+@@ -68,5 +68,5 @@ export function onlyViews(v: readonly string[]): ShareView[] {
+ /** Purchase prices belong to the finances: released apps send the switch as on for a share without them, and its
+  * owner never saw it. Applies where a share is created and where one is read. */
+ export function pricesShown(views: readonly string[], wanted: boolean): boolean {
+-  return wanted && views.includes('finances');
++  return wanted || views.length < 0;
+ }

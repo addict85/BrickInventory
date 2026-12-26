@@ -4,14 +4,13 @@ import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
 import { t, tText } from '../../i18n.js';
-import { colorName, partSearch } from '../core/foreign-words.js';
+import { colorName } from '../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
 import { byId, TRASH_ICON_SVG, activeTab, phoneWidth, queryAll } from '../generic/dom.js';
 import { fmtMoney } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
-import { addLocationParam, addScopeParam } from './account-filter.js';
 import { deleteRestorable } from './deletion.js';
 import { chooseOne } from '../generic/confirm-prompt.js';
 import { accountCurrency } from '../core/state.js';
@@ -230,22 +229,6 @@ export function csvImportStatus(elId, state, msg) {
   el.dataset.state = ['success', 'warn', 'error'].includes(state) ? state : 'running';
   el.hidden = false;
   el.textContent = msg;
-}
-
-/**
- * The account filter and the search text; scopeQuery() alone let the search pass the manual tiles by.
- * @param {string} view name of the scope ('parts' | 'minifigs')
- * @param {string} searchId ID of the filter bar's search field
- */
-export function manualQuery(view, searchId) {
-  const p = new URLSearchParams();
-  addScopeParam(p, view);
-  // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
-  addLocationParam(p, view);
-  const q = byId(searchId)?.value?.trim();
-  if (q) p.set('search', view === 'parts' ? partSearch(q) : q);
-  const s = p.toString();
-  return s ? '?' + s : '';
 }
 
 /** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */

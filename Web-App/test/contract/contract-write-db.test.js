@@ -21,6 +21,8 @@
  *
  *   G  the share steps removed → red: “every writing route is checked or omitted with a reason” with
  *      POST /api/v2/shares and its three actions (14.12.2026)
+ *   H  (26.12.2026) missingRows() reading quantity as text → red: “every step answers with 200”
+ *      (PUT missing-parts: 500 contract_violated)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -65,6 +67,10 @@ const OMITTED = new Map([
   ['POST /api/v2/admin/catalog-images', 'reiht Bilder für den Download im Netz ein'],
   ['POST /api/v2/vouchers/{id}/balance', 'fragt das Guthaben bei LEGO im Netz ab'],
   ['POST /api/v2/sets/partslist-pdf', 'liefert eine Datei, kein JSON-Modell'],
+  [
+    'POST /api/v2/sets/{setNumber}/parts',
+    'holt die Teileliste bei Rebrickable im Netz; geprüft in parts-import-ownership-db',
+  ],
   [
     'POST /api/v2/auth/passkey/login/options',
     'braucht APP_BASE_URL mit Domain; die Optionen bleiben JSON (passkeys-db)',
@@ -432,6 +438,14 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
     { m: 'PUT', p: '/api/v2/sets/{setNumber}/alert', body: { direction: 'below', threshold: 30, condition: 'N' } },
     { m: 'DELETE', p: '/api/v2/sets/{setNumber}/alert', q: 'condition=N' },
     { m: 'PUT', p: '/api/v2/sets/{setNumber}/storage', body: { storage: 'Regal Probe 2' } },
+    {
+      m: 'PUT',
+      p: '/api/v2/sets/{setNumber}/missing-parts',
+      body: {
+        parts: [{ part_number: PART, color_id: COLOR, quantity: 2 }],
+        minifigs: [{ fig_number: FIGURE, quantity: 1 }],
+      },
+    },
     {
       m: 'POST',
       p: '/api/v2/sets/{setNumber}/instructions/upload',

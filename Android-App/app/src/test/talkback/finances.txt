@@ -13,7 +13,7 @@ RadioButton | Jahr
 RadioButton | Max
 +1.3%
 Entwicklung des Marktwerts seit 27.10.2026
-Switch | Off | Kaufpreise und Preisspanne
+Button | action: Aufklappen | Kaufpreise und Preisspanne
 heading | Positionen
 Checkbox | selected | Alle
 Checkbox | Sets

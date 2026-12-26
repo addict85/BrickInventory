@@ -85,7 +85,7 @@ would be the proof that the apps answer differently.
 Rebrickable colour, part category and part names stay English in the data (BrickLink, search and
 filters need them); only the display translates word for word. `Web-App/scripts/generate/generate-word-lists.js`
 generates from them `Web-App/public/{color,category,part}-words.js` and
-`Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords,PartWords}.kt`; both CI runs check with `--check`.
+`Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt` and `Android-App/core-model/.../model/words/PartWords.kt`; both CI runs check with `--check`.
 Part names know no compound words (no `prefixes`); dimensions like “2 x 4” stay as they are.
 
 ## `pairing-compare-code.json` — the short comparison when pairing

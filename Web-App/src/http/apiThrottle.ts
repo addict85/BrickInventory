@@ -3,6 +3,7 @@
  * every web process on it shares the same budget. */
 import type { Request, Response, NextFunction } from 'express';
 import { userId } from './userId';
+import { failDomain } from '../infra/errorTexts';
 import { sendError } from './httpResponse';
 import { keyForRequest, type Key } from '../contract';
 import type { Clock } from '../infra/clock';
@@ -30,6 +31,7 @@ const JOBS: ReadonlySet<Key> = new Set<Key>([
   'POST /api/v2/alerts/import/csv',
   'POST /api/v2/settings/import',
   'POST /api/v2/vouchers/pdf',
+  'GET /api/v2/vouchers/export/pdf',
   'GET /api/v2/settings/export/data',
 ]);
 
@@ -60,8 +62,11 @@ export interface BudgetStore {
 }
 
 /** Rejected requests do not count, otherwise an attack would extend its own lock endlessly. */
-export async function checkBudget(store: BudgetStore, uid: number, method: string, path: string, now: number) {
-  const { cost, job } = classification(method, path);
+export function checkBudget(store: BudgetStore, uid: number, method: string, path: string, now: number) {
+  return claim(store, uid, classification(method, path), now);
+}
+
+async function claim(store: BudgetStore, uid: number, { cost, job }: { cost: number; job: boolean }, now: number) {
   const r = await store.claimApiBudget(uid, {
     cost: cost,
     job: job,
@@ -74,6 +79,25 @@ export async function checkBudget(store: BudgetStore, uid: number, method: strin
   return { allowed: r.allowed, cost, job, restSec, units: r.units, jobs: r.jobs };
 }
 
+type Claimed = Awaited<ReturnType<typeof checkBudget>>;
+
+function budgetHeaders(res: Response, r: Claimed): void {
+  res.setHeader('RateLimit-Limit', String(BUDGET));
+  res.setHeader('RateLimit-Remaining', String(Math.max(0, BUDGET - r.units)));
+  res.setHeader('RateLimit-Reset', String(r.restSec));
+  if (!r.allowed) res.setHeader('Retry-After', String(r.restSec));
+}
+const minutes = (r: Claimed) => ({ minutes: Math.max(1, Math.ceil(r.restSec / 60)) });
+
+/** What a request turns out to cost once its body is read, on top of the unit it paid at the entrance:
+ * a batch does the work of all its items. All or nothing, so a refused batch has done none of it. */
+export async function claimMore(store: BudgetStore, clock: Clock, uid: number, res: Response, units: number) {
+  if (units <= 0) return;
+  const r = await claim(store, uid, { cost: units, job: false }, clock.now());
+  budgetHeaders(res, r);
+  if (!r.allowed) failDomain('too_many', 'too_many_requests', minutes(r));
+}
+
 /** Behind loginAtInbox: without an account there is nothing to limit, and
  * login has its own brakes (src/account/credentials/loginLimiter.ts). A database error goes to the error
  * path: without the database the request could not be served anyway. */
@@ -84,21 +108,15 @@ export function apiThrottle(store: BudgetStore, clock: Clock) {
       next();
       return;
     }
-    let r: Awaited<ReturnType<typeof checkBudget>>;
+    let r: Claimed;
     try {
       r = await checkBudget(store, uid, req.method, req.path, clock.now());
     } catch (e) {
       next(e);
       return;
     }
-    res.setHeader('RateLimit-Limit', String(BUDGET));
-    res.setHeader('RateLimit-Remaining', String(Math.max(0, BUDGET - r.units)));
-    res.setHeader('RateLimit-Reset', String(r.restSec));
-    if (r.allowed) {
-      next();
-      return;
-    }
-    res.setHeader('Retry-After', String(r.restSec));
-    sendError(req, res, 'too_many', 'too_many_requests', { minutes: Math.max(1, Math.ceil(r.restSec / 60)) });
+    budgetHeaders(res, r);
+    if (r.allowed) next();
+    else sendError(req, res, 'too_many', 'too_many_requests', minutes(r));
   };
 }

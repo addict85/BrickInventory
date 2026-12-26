@@ -1,0 +1,17 @@
+Counter-check Q of Web-App/test/ui/listen-paging-ui.test.js
+Breaks: fetchManualParts() without the loop
+Red: a stock above the server
+
+diff --git a/Web-App/public/js/components/manual-lists.js b/Web-App/public/js/components/manual-lists.js
+index 7f57433e..2aa16697 100644
+--- a/Web-App/public/js/components/manual-lists.js
++++ b/Web-App/public/js/components/manual-lists.js
+@@ -33,7 +33,7 @@ export async function fetchManualParts() {
+   const d = await api('GET', `/v2/parts/manual${query}`);
+   if (!d.success) return null;
+   const parts = d.parts || [];
+-  while (parts.length < d.total) {
++  while (parts.length < 0) {
+     const page = Math.floor(parts.length / REST_PAGE) + 1;
+     const next = await api('GET', `/v2/parts/manual${query || '?'}&page=${page}&page_size=${REST_PAGE}`);
+     if (!next.success || !next.parts?.length) break;

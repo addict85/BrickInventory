@@ -38,8 +38,10 @@ export function buildSettingsGlobalRouter(
 
   // Via readSettings(), so the masking does not get bypassed by the packaging.
   router.endpoint('GET /api/v2/settings/raw', async req => {
+    const uid = req.apiUser.user_id;
     return {
-      settings: await d.settings.readSettings(req.apiUser.user_id, await asAdmin(d, req)),
+      settings: await d.settings.readSettings(uid, await asAdmin(d, req)),
+      effective_condition: await d.settings.userDefaultCondition(uid),
     };
   });
 

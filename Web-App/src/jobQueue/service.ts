@@ -126,7 +126,7 @@ export async function abortJob(k: JobsContext, id: string): Promise<JobRow | nul
 
 export async function repeat(k: JobsContext, id: string): Promise<boolean> {
   const yes = await k.jobs.placeAgainOne(id);
-  if (yes) await wakeWorker(k, 'wiederholt');
+  if (yes) await wakeWorker(k, 'retried');
   return yes;
 }
 

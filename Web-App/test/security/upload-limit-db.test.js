@@ -1,14 +1,14 @@
 /**
  * A voucher PDF with too many pages is rejected before it is read
- * page by page; reading happens in a worker thread. Per account at most
+ * page by page; reading happens in a process of its own. Per account at most
  * one voucher PDF and a limited number of uploads and event streams run
  * at the same time — a second account is not affected by it.
  *
  * Counter-checks (measured on 04.11.2026, one change each, reverted afterwards):
  *   A  MAX_PAGES query deleted in readUploadedPdf() → red:
  *      “250 pages: 422 with an understandable message” (the stack is read)
- *   B  readInBackground() calls readUploadedPdf() directly → red: “reading happens
- *      in a worker thread”
+ *   B  voucherFromPdf() calls readUploadedPdf() directly → red: “reading happens
+ *      in a process of its own”
  *   C  accountLimit('voucherPdf') deleted on POST /vouchers/pdf → red:
  *      “a second voucher PDF of the same account does not wait”
  *   D  the release on 'close' deleted in accountLimit() → red: “… after
@@ -17,6 +17,7 @@
  *      event streams per account”
  *   F  the release on 'finish' deleted in accountLimit() → red: “the
  *      slot is free as soon as the response is handed over”
+ *   G  POST /vouchers/pdf reserves without the account → red: “voucher PDFs count towards the account's quota”
  *
  * REQUIRE_DB=1.
  */
@@ -24,7 +25,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
-const wt = require('node:worker_threads');
 const { until } = require('../helpers/time');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -121,24 +121,29 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
     assert.equal((await db.get('SELECT count(*)::int AS n FROM vouchers WHERE user_id = $1', [A])).n, 0);
   });
 
-  await t.test('reading happens in a worker thread', async () => {
-    const { readInBackground } = _req('src/vouchers/pdfReader.js');
-    const Real = wt.Worker;
-    let started = 0;
-    wt.Worker = class extends Real {
-      constructor(/** @type {ConstructorParameters<typeof Real>} */ ...a) {
-        super(...a);
-        started++;
+  await t.test('reading happens in a process of its own', async () => {
+    const cp = require('node:child_process');
+    const real = cp.fork;
+    /** @type {NodeJS.ProcessEnv[]} */
+    const started = [];
+    cp.fork = /** @type {typeof cp.fork} */ (
+      (
+        /** @type {string} */ file,
+        /** @type {string[]} */ args,
+        /** @type {import('node:child_process').ForkOptions} */ o,
+      ) => {
+        started.push(o.env ?? {});
+        return real(file, args, o);
       }
-    };
+    );
     try {
-      const r = await readInBackground(await pdfWith(3));
-      assert.equal(r.kind, 'read');
-      assert.equal(r.pages, 3);
+      const r = await uploadIt(a.base, await pdfWith(3));
+      assert.equal(r.status, 422, JSON.stringify(r.body));
     } finally {
-      wt.Worker = Real;
+      cp.fork = real;
     }
-    assert.equal(started, 1);
+    assert.equal(started.length, 1);
+    assert.equal(started[0]?.DATABASE_URL, undefined, 'the child gets no secrets');
   });
 
   await t.test('a second voucher PDF of the same account does not wait', async () => {
@@ -159,6 +164,22 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
   await t.test('… after the end it works again', async () => {
     const r = await uploadIt(a.base, await pdfWith(1));
     assert.notEqual(r.status, 429, JSON.stringify(r.body));
+  });
+
+  await t.test("voucher PDFs count towards the account's quota", async () => {
+    const quota = _req('src/infra/config.js').config().uploadQuotaMb * 1024 * 1024;
+    const card = await fetch(`${a.base}/api/v2/vouchers`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ number: '6391001234567890123', pin: '1234', amount: 5, currency: 'CHF' }),
+    });
+    assert.equal(card.status, 200, await card.text());
+    await db.run('UPDATE vouchers SET pdf_bytes = $2 WHERE user_id = $1', [A, quota]);
+    const own = await uploadIt(a.base, await pdfWith(1));
+    assert.equal(own.status, 413, JSON.stringify(own.body));
+    assert.equal(own.body.code, 'upload_quota_full');
+    assert.equal((await uploadIt(b.base, await pdfWith(1))).status, 422, 'another account has its own quota');
+    await db.run('DELETE FROM vouchers WHERE user_id = $1', [A]);
   });
 
   await t.test('at most six event streams per account', async () => {

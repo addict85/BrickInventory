@@ -6,8 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.room.HeldRow
 import ch.brickinventoryapp.offline.room.InventoryDatabase
@@ -36,6 +38,10 @@ import org.robolectric.RobolectricTestRunner
  *   B  `db.withTransaction` struck in RoomOutbox.accept → red “an accepted item whose followers cannot be moved
  *      stays in front” (removed, the follower still on "v1")
  *   C  RoomOutbox.release without the `item == null` branch → red “an unreadable held row is reported …”
+ *   D  `db.withTransaction` struck in RoomInventory.atomically → red “an edit whose local effect fails is not queued
+ *      either” (one item waits, the list without it)
+ *   E  (26.12.2026) RoomOutbox.replaced() returning at once → red “the newest list of a set …” (two waiting) and “an
+ *      attempt becomes the newest …”; settle() without the `dao.one(id)` check → red “an answer to a replaced list …”
  */
 @RunWith(RobolectricTestRunner::class)
 class OutboxStepsTest {
@@ -66,6 +72,88 @@ class OutboxStepsTest {
         assertEquals(listOf(Editing.SetQuantity("10305-1", 1)), restarted().all("a").map { it.editing })
         assertEquals(2, store.read(Slots.SETS)!!.list.single().quantity)
         assertTrue("gone already", !store.held.resend(id))
+    }
+
+    @Test
+    fun `an edit whose local effect fails is not queued either`() = runBlocking {
+        store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10305-1", quantity = 1).asView()))
+        db.openHelper.writableDatabase
+            .execSQL("CREATE TRIGGER fail BEFORE UPDATE ON stock BEGIN SELECT RAISE(ABORT, 'dead'); END")
+
+        val died = runCatching { store.queue.buffer(Editing.SetQuantity("10305-1", 1)) }.exceptionOrNull()
+
+        assertTrue(died is SQLiteException)
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a"))
+    }
+
+    @Test
+    fun `an online attempt is hidden while it runs and waits once it is known to be unfinished`() = runBlocking {
+        val id = outbox.begin("a", Editing.SetQuantity("10305-1", 1), 5, "k1")
+        assertEquals(0 to 0, restarted().count("a").first() to restarted().countOf("a", StockKind.SETS))
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a"))
+        assertTrue("but it is on the device", restarted().any())
+
+        outbox.waits(id)
+        assertEquals(listOf(OutboxItem(id, Editing.SetQuantity("10305-1", 1), 5, 0, "k1")), restarted().all("a"))
+        assertEquals(emptyList<OutboxItem>(), restarted().begun("a"))
+    }
+
+    private fun missing(set: String, quantity: Int) = Editing.SetMissing(set, MissingParts(minifigs = mapOf("sw0001" to quantity)))
+
+    @Test
+    fun `the newest list of a set replaces the ones still waiting or held, and only those`() = runBlocking {
+        outbox.enqueue("a", missing("10305-1", 1), 5, "k1")
+        outbox.enqueue("a", Editing.SetQuantity("10305-1", 1), 5, "k2")
+        outbox.enqueue("a", missing("21330-1", 4), 5, "k3")
+        outbox.enqueue("b", missing("10305-1", 9), 5, "k4")
+        outbox.hold("a", HeldItem(0, missing("10305-1", 2), 5, conflict = false, "gesperrt", 423))
+
+        store.queue.buffer(missing("10305-1", 3), "k5")
+
+        assertEquals(
+            listOf(Editing.SetQuantity("10305-1", 1), missing("21330-1", 4), missing("10305-1", 3)),
+            restarted().all("a").map { it.editing }
+        )
+        assertEquals("a held older list would undo the new one later", emptyList<HeldItem>(), restarted().held("a").first())
+        assertEquals("another account's list stays", 1, restarted().all("b").size)
+    }
+
+    @Test
+    fun `an attempt becomes the newest list once it waits`() = runBlocking {
+        outbox.enqueue("a", missing("10305-1", 1), 5, "k1")
+        val id = outbox.begin("a", missing("10305-1", 2), 5, "k2")
+        assertEquals(listOf(missing("10305-1", 1)), restarted().all("a").map { it.editing })
+        outbox.waits(id)
+        assertEquals(listOf(missing("10305-1", 2)), restarted().all("a").map { it.editing })
+    }
+
+    @Test
+    fun `an answer to a replaced list keeps nothing of it`() = runBlocking {
+        val sent = outbox.enqueue("a", missing("10305-1", 1), 5, "k1")
+        outbox.enqueue("a", missing("10305-1", 2), 5, "k2")
+        outbox.settle(
+            "a",
+            sent,
+            HeldItem(0, missing("10305-1", 1), 5, conflict = false),
+            Outbox.DiscardedItem("k1", "10305-1", "nein", 403)
+        )
+        assertEquals(emptyList<HeldItem>(), restarted().held("a").first())
+        assertEquals(emptyList<Outbox.DiscardedItem>(), restarted().discarded("a").first())
+        assertEquals(listOf(missing("10305-1", 2)), restarted().all("a").map { it.editing })
+    }
+
+    @Test
+    fun `giving up touches only the account that signs out`() = runBlocking {
+        outbox.enqueue("a", Editing.SetQuantity("10305-1", 1), 5, "k1")
+        outbox.begin("a", Editing.SetQuantity("10305-1", 1), 5, "k2")
+        outbox.hold("a", HeldItem(0, Editing.SetQuantity("10305-1", 1), 5, conflict = false))
+        outbox.enqueue("b", Editing.SetQuantity("10305-1", 2), 5, "k3")
+
+        store.held.giveUpAll()
+
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a") + restarted().begun("a"))
+        assertEquals(emptyList<HeldItem>(), restarted().held("a").first())
+        assertEquals("the other account's edit waits for its sign-in", listOf("k3"), restarted().all("b").map { it.key })
     }
 
     @Test

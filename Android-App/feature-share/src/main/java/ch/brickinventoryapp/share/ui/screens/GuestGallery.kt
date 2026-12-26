@@ -36,6 +36,7 @@ import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.ReadableColumns
+import ch.brickinventoryapp.ui.components.RowColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.StateHint
@@ -150,7 +151,7 @@ private fun GuestRaster(
         val singleColumn = with(columns) { density.count(maxWidth - Spacing.medium * 2, Spacing.small) } <= 1
         val row = largeFont() || singleColumn
         LazyVerticalGrid(
-            columns = columns,
+            columns = if (row) RowColumns else columns,
             state = gridState,
             modifier = Modifier.testTag("guest-sets"),
             contentPadding = PaddingValues(Spacing.medium),

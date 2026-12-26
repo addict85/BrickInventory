@@ -1,0 +1,15 @@
+Counter-check A of Android-App/feature-management/src/test/java/ch/brickinventoryapp/management/PrewarmViewModelTest.kt
+Breaks: clearing leaves the preview store as it is
+Red: the preview store can be viewed and cleared
+
+diff --git a/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/PrewarmViewModel.kt b/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/PrewarmViewModel.kt
+--- a/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/PrewarmViewModel.kt
++++ b/Android-App/feature-management/src/main/java/ch/brickinventoryapp/management/ui/viewmodel/PrewarmViewModel.kt
+@@ -43,7 +43,6 @@
+ 
+     /** Fills up again while scrolling; nothing is left offline afterwards. */
+     public fun clearStore() {
+-        preview.clearAll()
+         _storeBytes.value = preview.occupied()
+         messages.show(Message.Resource(R.string.monitoring_cache_saved))
+     }

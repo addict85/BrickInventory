@@ -76,6 +76,48 @@ public data class InstructionsLoaded(
 )
 
 @Serializable
+public data class MissingPartsRequest(
+    @SerialName("parts") val parts: List<MissingPartsRequestPartsEntry>,
+    @SerialName("minifigs") val minifigs: List<MissingPartsRequestMinifigsEntry>,
+)
+
+@Serializable
+public data class MissingPartsRequestMinifigsEntry(
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
+public data class MissingPartsRequestPartsEntry(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
+public data class MissingPartsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("owned") val owned: Boolean,
+    @SerialName("missing_total") val missingTotal: Int,
+    @SerialName("parts") val parts: List<MissingPartsResponsePartsEntry>,
+    @SerialName("minifigs") val minifigs: List<MissingPartsResponseMinifigsEntry>,
+)
+
+@Serializable
+public data class MissingPartsResponseMinifigsEntry(
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
+public data class MissingPartsResponsePartsEntry(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
 public data class MoveSetRequest(
     @SerialName("from_user_id") val fromUserId: Int? = null,
     @SerialName("to_user_id") val toUserId: Int,
@@ -284,6 +326,7 @@ public data class SetItem(
     @SerialName("instructions") val instructions: List<Instruction>,
     @SerialName("bricklink") val bricklink: BrickLinkRef? = null,
     @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
+    @SerialName("missing_parts") val missingParts: Int = 0,
     @SerialName("purchase_total") val purchaseTotal: Double?,
     @SerialName("tile_price") val tilePrice: Double?,
     @SerialName("tile_pnl_pct") val tilePnlPct: Double?,

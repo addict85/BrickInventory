@@ -1,0 +1,16 @@
+Counter-check I of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/PartListTest.kt
+Breaks: an answer without its source counts as an empty list
+Red: a source the server cannot ask is no empty list
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/catalog/SetCatalogRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/catalog/SetCatalogRepositoryImpl.kt
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/catalog/SetCatalogRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/catalog/SetCatalogRepositoryImpl.kt
+@@ -24,7 +24,7 @@ internal class SetCatalogRepositoryImpl @Inject constructor(private val api: Set
+         .promised({ it.success && it.error.isBlank() }, { it.error }) { r -> r.parts.map { it.asView() } }
+ 
+     override suspend fun getSetMinifigsList(setNumber: String) = safeCall { api.getSetMinifigsList(setNumber) }
+-        .promised({ it.success && it.error.isBlank() }, { it.error }) { r -> r.figs.map { it.asView() } }
++        .promised({ it.success }, { it.error }) { r -> r.figs.map { it.asView() } }
+ 
+     override suspend fun getMinifigParts(figNumber: String) = safeCall { api.getMinifigParts(figNumber) }
+         .promised({ it.success }) { r ->

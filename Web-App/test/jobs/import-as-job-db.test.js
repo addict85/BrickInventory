@@ -16,6 +16,9 @@
  *      own job in the request's account).
  *   F  (11.12.2026) 0153 without the rename of `eingabe` → red: “a job placed before 0153 still runs”
  *      (the job ends as error, the part is missing)
+ *   G  (26.12.2026) waitOnJob() reads the row every 150 ms again → red: “a long wait reads the row rarely …”
+ *      (13 reads instead of at most 4)
+ *   H  statusSignal() does not listen → red: the same test (the answer waits for the next look, 5 s)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -27,6 +30,7 @@ const { buildAndRequire, asAccount } = require('../helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { importWorker } = require('../helpers/jobs');
+const { until } = require('../helpers/time');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -87,6 +91,32 @@ test('import as a job', { concurrency: 1 }, async t => {
       [uid],
     );
     assert.deepEqual(a, { status: 'done', result: null }, 'read is read');
+  });
+
+  await t.test('a long wait reads the row rarely and still answers at once', async tt => {
+    const { testAccess, testServices } = require('../helpers/sources');
+    const clock = testServices().account.clock;
+    tt.after(() => clock.back());
+    const { Client } = require('pg');
+    const original = Client.prototype.query;
+    let looks = 0;
+    tt.mock.method(Client.prototype, 'query', function (/** @type {any[]} */ ...a) {
+      const sql = typeof a[0] === 'string' ? a[0] : a[0]?.text;
+      if (/FROM jobs WHERE id = \$1 AND user_id/.test(String(sql))) looks++;
+      // @ts-expect-error `this` is the client
+      return original.apply(this, a);
+    });
+    const waiting = importAsTask(uid, 'parts_csv', { text: csv('lang1') });
+    await until(() => looks > 0);
+    // As if the request had waited for a minute already.
+    clock.ago(60_000);
+    await new Promise(r => setTimeout(r, 2000));
+    assert.ok(looks <= 4, `${looks} reads in two seconds`);
+    const t0 = Date.now();
+    importWorker(tt, _req);
+    assert.equal((await waiting).total, 1);
+    assert.ok(Date.now() - t0 < 2500, `answered after ${Date.now() - t0} ms`);
+    await testAccess().notification.close();
   });
 
   await t.test('a job placed before 0153 still runs', async tt => {

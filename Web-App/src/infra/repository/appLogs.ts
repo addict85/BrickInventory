@@ -12,6 +12,11 @@ export function writeLogRows(pool: Querier, rows: { level: string; message: stri
   );
 }
 
-export function deleteOldLogRows(pool: Querier) {
-  return pool.query(`DELETE FROM app_logs WHERE logged_at < NOW() - INTERVAL '48 hours'`);
+interface Reader {
+  get<T>(sql: string): Promise<T | undefined>;
+}
+
+/** The roles of the app only append; the age (48 hours) is fixed in the owner's function (migration 0293). */
+export async function deleteOldLogRows(db: Reader): Promise<number> {
+  return (await db.get<{ n: number }>('SELECT app_logs_cleanup() AS n'))?.n ?? 0;
 }

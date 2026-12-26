@@ -37,11 +37,11 @@ public data class ChartBounds(
 /** What TalkBack says per line: time span, start and end value, low and high. */
 internal data class LinesSummary(
     val condition: Condition,
-    val of: String,
+    val from: String,
     val until: String,
     val begin: Double,
     val end: Double,
-    val deep: Double,
+    val low: Double,
     val high: Double,
 )
 

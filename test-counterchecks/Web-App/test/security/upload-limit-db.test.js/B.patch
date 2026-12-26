@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/security/upload-limit-db.test.js
+Breaks: the web process reads the PDF itself
+Red: reading happens in a process of its own
+
+diff --git a/Web-App/src/vouchers/service.ts b/Web-App/src/vouchers/service.ts
+index 389b7ddf..5e1a059a 100644
+--- a/Web-App/src/vouchers/service.ts
++++ b/Web-App/src/vouchers/service.ts
+@@ -157,7 +157,7 @@ export async function voucherFromPdf(
+   pdf: Buffer,
+   typed: VoucherChange,
+ ): Promise<FromPdf> {
+-  const reading = (await inPdfProcess({ kind: 'read', data: pdf })) ?? { kind: 'unreadable' };
++  const reading = (await (await import('./pdfReader.js')).readUploadedPdf(pdf)) ?? { kind: 'unreadable' };
+   if (reading.kind === 'too_many_pages')
+     failDomain('unprocessable', 'pdf_too_many_pages', { pages: reading.pages, max: MAX_PAGES });
+   if (reading.kind !== 'read') failDomain('unprocessable', 'pdf_unreadable');

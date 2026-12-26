@@ -25,7 +25,7 @@ import org.junit.Test
  * asks for one, and read the answer into the view. The screens of feature-account check what they show; this test
  * checks what crosses the wire, which no screen sees.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (not measured):
  *   A  StepUpProof.asRequest without the code → red „the proof travels with every guarded change“;
  *   B  updateProfile reading `emailSent` as `emailChanged` → red „the answers become the views“ (ProfileSaved);
  *   C  qrLogin without the pickup check → red „a pairing without pickup is refused“;

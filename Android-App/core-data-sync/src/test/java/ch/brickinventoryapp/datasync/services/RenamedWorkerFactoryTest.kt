@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  createWorker passes workerClassName instead of the mapped name to the delegate → red „Hilt gets the current name“
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the reflection fallback removed (delegate result returned as is) → red „a worker without Hilt …“
  *   C  the PartListsCleaner row removed from RENAMED_WORKERS → red „a worker without Hilt …“
  */

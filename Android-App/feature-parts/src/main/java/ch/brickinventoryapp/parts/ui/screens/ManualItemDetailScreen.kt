@@ -39,6 +39,7 @@ import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
+import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.parts.ManualItemFacts
@@ -173,7 +174,7 @@ internal fun ManualItemDetailScreen(
     )
     val fig = entry.fig
     val part = entry.part
-    val title = entry.title
+    val title = if (isFig) entry.title else partNameTranslator()(entry.title)
     val imageUrl = resolveFullUrlViaProxy(
         state.serverUrl,
         fig?.imageLocal ?: part?.imageLocal,

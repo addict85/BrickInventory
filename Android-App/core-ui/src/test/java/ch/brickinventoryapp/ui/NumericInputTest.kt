@@ -23,7 +23,7 @@ import org.junit.Test
  * Since Nov 8 the set number also lets letters through (llca30, comcon001), like
  * the web app's normalizeSetNumber; its fields show the text keyboard for that.
  * Counter-check (patch set-number-digits-only): the filter back to only
- * digits and "-" → red „die Setnummer laesst Buchstaben und Ziffern durch …“.
+ * digits and "-" → red “the set number lets letters and digits through …”.
  *
  * Amount and quantity: readAmount follows the web app's readAmount (`format.js`).
  * Counter-check (patch amount-thousands-dot): price() cuts off again at the

@@ -11,7 +11,9 @@ import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.SetTotals
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
@@ -26,9 +28,11 @@ import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -60,10 +64,12 @@ import org.junit.Test
  *      → red “a new fetch cancels the running one of the same section” (2 instead of 1)
  *   H  in loadPrice() and loadHistory() the error discarded again
  *      → red “if price and history fail, the error stands in the state …”
- *   I  (16.12.2026) in loadInstructionHigh() the type check dropped → red “an instruction that is too large …”
+ *   I  (16.12.2026) in uploadInstruction() the type check dropped → red “an instruction that is too large …”
  *      (the Word file goes to the server, its refusal stands instead of the app's own message)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
+ *   M  (26.12.2026) SetDetailSources.missingParts() not collected → red “the count of missing parts is what was typed …”
+ *      (1); without `arrived()` → red there in its last line (3)
  *   J  deleteInstruction() calls the server right away again → red “undo brings a removed instruction back …”
  *      (DELETE before undo)
  *   K  withoutInstruction() returns the state unchanged → red “undo brings …” (instruction still listed while marked)
@@ -94,7 +100,7 @@ class SetDetailViewModelTest {
         SetDetailViewModel(
             t.area(),
             t.sets(),
-            SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+            SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts(), t.missingParts),
             t.setFiles(),
             reader,
             SavedStateHandle(mapOf("setNumber" to setNumber))
@@ -135,6 +141,28 @@ class SetDetailViewModelTest {
         "detail loaded",
         vm.setDetailState.value.setDetail != null && vm.setDetailState.value.acquisitions.isNotEmpty()
     )
+
+    @Test
+    fun `the count of missing parts is what was typed, until the server has it`() {
+        val detail = "/api/v2/sets/75192-1"
+        paths.responses[detail] = """{"success":true,"quantity":1,"set":{"set_number":"75192-1","name":"Falke","quantity":1,"missing_parts":1}}"""
+        val missing = "$detail/missing-parts"
+        paths.responses[missing] = """{"success":true,"set_number":"75192-1","owned":true,"missing_total":3,"parts":[],"minifigs":[]}"""
+        paths.missing += missing
+        val vm = vm()
+        assertEquals(1, vm.setDetailState.value.setDetail?.missingParts)
+
+        val saving = CoroutineScope(Dispatchers.Main).launch {
+            t.missingParts.save("75192-1", MissingParts(mapOf(PartialKey("3001", 4) to 2), mapOf("sw0001" to 1)))
+        }
+        vm.refresh()
+        assertEquals("the server still says 1", 3, vm.setDetailState.value.setDetail?.missingParts)
+
+        paths.responses[detail] = """{"success":true,"quantity":1,"set":{"set_number":"75192-1","name":"Falke","quantity":1,"missing_parts":4}}"""
+        paths.release()
+        assertTrue(saving.isCompleted)
+        assertEquals("once it is there, the server counts", 4, vm.setDetailState.value.setDetail?.missingParts)
+    }
 
     @Test
     fun `the set comes from the SavedStateHandle and everything is loaded on creation`() {
@@ -205,7 +233,7 @@ class SetDetailViewModelTest {
                         states = listOf(Condition.USED),
                         used = 1,
                         highestPurchasePrice = null,
-                        purchasePriceCut = null
+                        averagePurchasePrice = null
                     )
                 )
             )
@@ -221,7 +249,7 @@ class SetDetailViewModelTest {
                         states = listOf(Condition.USED),
                         used = 1,
                         highestPurchasePrice = null,
-                        purchasePriceCut = null
+                        averagePurchasePrice = null
                     )
                 )
             )
@@ -288,7 +316,7 @@ class SetDetailViewModelTest {
                 override suspend fun readAtMost(file: FileRef, limit: Long): Read = read
             }
             val vm = vm(reader = reader)
-            vm.loadInstructionHigh("75192-1", FileRef("content://anleitung"))
+            vm.uploadInstruction("75192-1", FileRef("content://anleitung"))
             assertEquals(message, t.messages.text)
             t.messages.acknowledge()
         }

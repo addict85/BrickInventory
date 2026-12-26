@@ -1,0 +1,15 @@
+Counter-check J of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/AppPinTest.kt
+Breaks: turning off deletes the PIN file before the store key is re-wrapped
+Red: a process end while turning off
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/AppPin.kt
+@@ -97,6 +97,7 @@
+         val outcome = unlock(pin)
+         if (outcome != PinOutcome.Ok) return outcome
+         unwrapping = true
++        file.delete()
+         try {
+             store.rewrap()
+             forget()

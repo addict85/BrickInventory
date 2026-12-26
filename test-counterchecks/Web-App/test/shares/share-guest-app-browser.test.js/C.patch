@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/shares/share-guest-app-browser.test.js
+Breaks: the set dialog shows the purchase rows to every guest
+Red: purchase prices only with the owner
+
+diff --git a/Web-App/public/js/views/gallery/set-detail-parts.js b/Web-App/public/js/views/gallery/set-detail-parts.js
+index 1173a900..30f5e7ab 100644
+--- a/Web-App/public/js/views/gallery/set-detail-parts.js
++++ b/Web-App/public/js/views/gallery/set-detail-parts.js
+@@ -46,7 +46,7 @@ export function setDetailHtml(sn, acqs) {
+   const editPrices = isGuest()
+     ? ''
+     : html`<button class="btn btn-secondary btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tText('detail.edit_prices')}</button>`;
+-  const acqRows = guestSeesPrices()
++  const acqRows = guestSeesPrices() || true
+     ? detailRow(t('detail.purchase_price'), html`${renderAcquisitionSummary(acqs, sn)}${editPrices}`, {
+         class: 'dr-top',
+         valueId: 'm-acq-summary',

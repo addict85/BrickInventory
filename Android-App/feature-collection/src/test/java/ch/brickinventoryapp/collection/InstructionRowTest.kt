@@ -62,7 +62,7 @@ class InstructionRowTest {
         override fun changeQuantityBy(setNumber: String, step: Int) = Unit
         override fun setSetLocation(setNumber: String, location: String) = Unit
         override fun loadLocationStock(owner: List<Int>) = Unit
-        override fun loadInstructionHigh(setNumber: String, file: FileRef) = Unit
+        override fun uploadInstruction(setNumber: String, file: FileRef) = Unit
         override fun deleteInstruction(setNumber: String, instrId: Int) { deleted += instrId }
     }
 
@@ -111,7 +111,7 @@ class InstructionRowTest {
     fun `tapping the title opens the manual from the own server`() {
         show()
         compose.onNodeWithText(title).performClick()
-        compose.onNodeWithText("$server/instructions/7.pdf").performClick()
+        compose.onNodeWithText("brick.example").performClick()
         assertEquals(List(2) { "$server/instructions/7.pdf" to title }, opened)
         assertEquals(emptyList<Int>(), actions.deleted)
     }

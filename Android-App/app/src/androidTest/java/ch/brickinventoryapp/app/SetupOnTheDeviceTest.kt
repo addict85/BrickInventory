@@ -22,7 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
  * „Weiter“ stays tappable on a wrong address (it then names the fault at the field), so the
  * test taps it and checks that setup stays open instead of reading its enabled state.
  *
- * Counter-checks (planned, verify in test phase on a device):
+ * Counter-checks (not measured, needs a device):
  *   A  in SetupScreen.save() the addressError check removed → red at „http://brick.example.org“
  *      (setup leaves for the server check; the subtitle is gone)
  *   B  NetworkPolicy.DEVELOPMENT_HOSTS without "10.0.2.2" → red at the emulator host (the

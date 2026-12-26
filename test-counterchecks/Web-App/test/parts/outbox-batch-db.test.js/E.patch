@@ -1,0 +1,26 @@
+Counter-check E of Web-App/test/parts/outbox-batch-db.test.js
+Breaks: a batch costs one unit
+Red: a batch costs as many units as it has items
+
+diff --git a/Web-App/routes/api/outbox.ts b/Web-App/routes/api/outbox.ts
+index f798563a..ee33f0a7 100644
+--- a/Web-App/routes/api/outbox.ts
++++ b/Web-App/routes/api/outbox.ts
+@@ -1,7 +1,6 @@
+ /** POST /api/v2/outbox/batch — the app's offline outbox in one request instead of one per waiting edit. Each item
+  * runs as the single request it stands for: the same contract checks, handler, If-Match and Idempotency-Key. */
+ import { accessGuards } from '../../src/account/http';
+-import { claimMore } from '../../src/http/apiThrottle';
+ import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
+ import { runBatch } from '../../src/idempotency/http';
+ import type { Key } from '../../src/contract';
+@@ -30,8 +29,7 @@ export function buildOutboxRouter(
+   operations: OutboxOperations,
+ ) {
+   const router = contractRouter('/api/v2', accessGuards(d));
+-  router.endpoint('POST /api/v2/outbox/batch', async (req, res) => {
+-    await claimMore(d.throttle, d.clock, req.apiUser.user_id, res, req.input.items.length - 1);
++  router.endpoint('POST /api/v2/outbox/batch', async (req) => {
+     return { results: await runBatch(d.idempotency, req, operations) };
+   });
+   return router;

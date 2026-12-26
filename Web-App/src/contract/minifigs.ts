@@ -161,7 +161,6 @@ export const routes = {
   'POST /api/v2/minifigs/import/csv': { access: 'login', form: true, response: CsvImportResult },
   'GET /api/v2/minifigs/:figNumber/parts': {
     access: 'login',
-    clients: CALLERS.webFeature,
     small: true,
     response: MinifigParts,
   },

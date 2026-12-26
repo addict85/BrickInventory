@@ -106,8 +106,8 @@ export async function setTiles(k: FinancesContext, viewerId: number, idsChoice: 
 }
 
 // ── Stored valuation ─────────────────────────────────────────────────────────
-// The whole collection's set valuation is kept per viewer and scope (migration 0212), valid while the price
-// counter and the accounts' counters match what it was built from. The gallery sorts by its tile columns in
+// The whole collection's set valuation is kept per viewer and scope (migration 0212), valid while the
+// price changes of its sets and the accounts' counters match what it was built from. The gallery sorts by its tile columns in
 // SQL; /pnl reads the rest from `valued` and joins the live set rows (names, condition) as before.
 
 /** One set's valuation as stored: short keys, the JSON repeats for every set. */
@@ -181,6 +181,13 @@ async function storedSetRows(k: FinancesContext, key: ValuationKey, uids: number
   return { flagged, flaggedPerSet: new Map(), values, setResults: sets.map(s => pnlSetRow(s, values)) };
 }
 
+/** What a valuation of the scope depends on now, the prices of its sets and the accounts' counters, and what the
+ * stored one was built from. */
+async function valuationState(k: FinancesContext, key: ValuationKey, uids: number[]) {
+  const [prices, own] = await Promise.all([k.holdings.heldSetsChanges(uids), k.valuationStore.state(key, uids)]);
+  return { current: `${prices}:${own.current}`, built: own.built };
+}
+
 /** The stored valuation of the scope, built first when the counters moved. `key` is null when this request
  * may not store it (a share's guest only reads; another request is building it): `rows` then is this
  * request's own calculation, the same numbers. */
@@ -192,7 +199,7 @@ async function valuationFor(
   rowsWanted: boolean,
 ): Promise<{ key: ValuationKey | null; rows: SetRows | null; version: string }> {
   const key = valuationKey(viewerId, uids, currency);
-  const state = await k.valuationStore.state(key, uids);
+  const state = await valuationState(k, key, uids);
   const version = state.current;
   if (state.built === state.current) {
     if (!rowsWanted) return { key, rows: null, version };
@@ -216,9 +223,9 @@ async function valuationFor(
   return { key: stored ? key : null, rows, version };
 }
 
-/** The counters a valuation of this scope depends on now; equal counters mean equal set prices. */
+/** What a valuation of this scope depends on now; equal values mean equal set prices. */
 export async function valuationVersion(k: FinancesContext, viewerId: number, uids: number[], currency: string) {
-  return (await k.valuationStore.state(valuationKey(viewerId, uids, currency), uids)).current;
+  return (await valuationState(k, valuationKey(viewerId, uids, currency), uids)).current;
 }
 
 /** For the gallery's value sorts: the stored valuation to sort by in SQL, or, where it cannot be stored, the

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OutboxItem
 
@@ -10,12 +11,28 @@ internal fun OutboxItem.orderKey(): String = "${editing.kind.name}/${editing.tar
 
 /** [p] left the outbox unaccepted: its list still carries the edit, so it is fetched whole, not „unchanged“. */
 internal suspend fun OfflineStore.unconfirmed(area: String, p: OutboxItem, affected: MutableSet<StockKind>) {
+    if (!p.editing.inList) return
     tags.forget(p.editing.kind, area)
     affected += p.editing.kind
 }
 
+/**
+ * The first of these that fit into one batch. The server reads a body of at most 256 KB as a whole, and lists of
+ * missing parts are the only long items: beyond [MAX_ROWS] rows the next one waits for the following request.
+ */
+internal fun List<OutboxItem>.inOneBatch(): List<OutboxItem> {
+    var rows = 0
+    return take(Reconcile.MAX_BATCH).takeWhile { p ->
+        rows += (p.editing as? Editing.SetMissing)?.missing?.let { it.parts.size + it.minifigs.size } ?: 0
+        p === first() || rows <= MAX_ROWS
+    }
+}
+
+/** About 60 bytes each: with the other items well below the limit. */
+private const val MAX_ROWS = 2000
+
 /** What one send run remembers between its requests. */
-internal class RunState {
+internal class RunState(val counted: Boolean) {
     /** Entries whose first item got „later“: their items wait for the next run. */
     val blocked = mutableSetOf<String>()
 

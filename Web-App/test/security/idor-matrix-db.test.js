@@ -82,6 +82,10 @@ const EXCEPTIONS = {
   'GET /api/v2/sets/exists/:setNumber': { kind: 'own-view', why: 'whether the caller’s own scope holds the set' },
   'GET /api/v2/sets/:setNumber/parts-list': { kind: 'own-view', why: 'the catalog inventory of the set' },
   'GET /api/v2/sets/:setNumber/minifigs-list': { kind: 'own-view', why: 'the catalog figures of the set' },
+  'GET /api/v2/sets/:setNumber/missing-parts': {
+    kind: 'own-view',
+    why: 'the list of a set in the caller’s write scope, else an empty one',
+  },
   'GET /api/v2/sets/:setNumber/alert': { kind: 'own-view', why: 'the caller’s own price alerts for the number' },
   // Caller-owned: the PUT above made the caller's own alert for the number, which this removes again.
   'DELETE /api/v2/sets/:setNumber/alert': { kind: 'caller-owned', why: 'removes only the caller’s own alerts' },

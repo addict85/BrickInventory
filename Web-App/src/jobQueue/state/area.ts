@@ -14,7 +14,7 @@ export function createJobState(a: JobsDependencies, inspect?: Inspect<JobsContex
       ...bindAll(k, startState, ['reportStartState', 'currentStartState']),
       ...bindAll(k, schedule, ['scheduleChanged']),
       advanceSchedule: bound(k)(schedule.advanceSchedule),
-      ...bindAll(k, schedule, ['planAll', 'dailyTimeOfDay']),
+      ...bindAll(k, schedule, ['planAll', 'planMissing', 'dailyTimeOfDay']),
       ...bindAll(k, process, ['registerProcess', 'deregisterProcess']),
       // Markers across process boundaries (sign of life, legacy data, reconciliation); read by the admin.
       readState: k.runState.readState,

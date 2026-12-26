@@ -167,7 +167,8 @@ steckt; er vergeht mit dem Betrachter oder dem Prozess. Drucken und
 Herunterladen gibt es nur für Anleitungen, nicht für Gutscheine (der
 Druckdialog kann „Als PDF speichern“).
 
-**Abmelden:** Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
+**Abmelden:** Zuerst geht das Token, dann werden laufende PDF-Exporte und Import-Beobachter beendet (`SessionWork`), damit
+keiner eine Datei oder Meldung zurückbringt; Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
 Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind danach
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
@@ -233,7 +234,10 @@ Namen oder Setnummern tragen), und das Abmelden löscht ihn (`CrashRecorderTest`
 der eigenen Pakete (`ch.brickinventoryapp.`); Gerätekennung, Speicherangaben und fremde Frames fallen weg
 (`CrashRecorder.ownFramesOnly`).
 
-**Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
+**Kein Selbst-Update:** Die App kommt über Google Play, das sie aktualisiert, oder als freie Fassung ohne
+Google-Dienste aus dem GitHub-Release (`BrickInventory-foss-<Fassung>.apk`, mit eigenem Schlüssel signiert). Die
+freie Fassung meldet keine neue Version: Wer sie von Hand installiert, muss dort selbst nach Updates schauen, auch
+nach Sicherheitskorrekturen, oder das einem Werkzeug wie Obtainium überlassen (F-Droid, sobald sie dort steht).
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
 nicht (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).
 
@@ -267,7 +271,15 @@ Widget verdeckt seine Beträge, sobald die Sperre greifen kann
 (`AppLock.hiddenWidget`). Entsperrt nur eine Signatur des eigenen Keystore-Schlüssels
 (Biometrie oder Displaysperre, `CryptoObject`); der Zustand auf der Platte trägt ein
 HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“ oder „aus“
-ändert, bricht das Siegel, und die App startet gesperrt.
+ändert, bricht das Siegel, und die App startet gesperrt. Endet der Prozess, während die App vorne ist, ohne
+vorher in den Hintergrund zu gehen, sperrt der nächste Start ebenfalls: Es gibt keine Zeit, von der aus gezählt würde.
+
+**App-PIN (Geräte ohne Displaysperre):** Ein aus der PIN abgeleiteter Schlüssel umhüllt den Ablage-Schlüssel ein
+zweites Mal (`AppPin`, `PinVault`). Ab dem dritten Fehlversuch wartet der nächste; die Wartezeit läuft nach der
+monotonen Uhr und beginnt mit dem Gerät neu, die Uhr vorzustellen überspringt also nichts. Nach dem zehnten
+öffnet keine PIN mehr: Die App erneuert den Ablage-Schlüssel, legt die Entwertung des Tokens in die Warteschlange, löscht das
+Token, ohne auf den Server zu warten, räumt den Rest auf und entfernt zuletzt die PIN (`AppPinSwitch`). Endet der
+Prozess dazwischen, bleibt die App gesperrt, und der nächste Start macht fertig (`AppPinSwitchTest`).
 
 **Strenge Sperre (neu installiert mit Displaysperre: an):** Einstellungen → „Auch die Daten sperren“. Der
 Ablage-Schlüssel (SQLCipher-Bestand, verschlüsselte Dateien) liegt dann zusätzlich unter einem
@@ -281,10 +293,17 @@ Keystore-Schlüssel mit `setUserAuthenticationRequired(true)` und
 - Ausgang (`OutboxWorker`) und Widget warten mit `Result.retry()`: `DeviceLock` meldet „gesperrt“, solange
   der strenge Schlüssel nichts freigibt; die Datenbank wirft `StockLocked`, Flows warten auf das Tor.
   Der Preisalarm braucht nur das Token und läuft weiter.
-- Verfall bei neuem Fingerabdruck (`setInvalidatedByBiometricEnrollment(true)`): Wer die Displaysperre
-  kennt, kann so keinen eigenen Finger hinzufügen und damit die Daten öffnen. Der Preis: Ablage und noch
-  nicht gesendeter Ausgang gelten als weg; `StrictLock` erzeugt einen neuen Schlüssel, der Modus bleibt an,
-  die App lädt die Sammlung neu vom Server.
+- Nach einem neuen Fingerabdruck oder Gesicht öffnet einmal nur die Displaysperre die App-Sperre, die strengen
+  Daten und die Schritt-Bestätigung; danach zählt auch der neue Finger. Von selbst tut der Keystore das nicht:
+  `setInvalidatedByBiometricEnrollment` wirkt nicht bei einem Schlüssel, der auch die Displaysperre annimmt, und das
+  tun diese alle. Ein eigener Schlüssel, den nur Biometrie öffnen könnte (`BiometricEnrollment`, sonst nie benutzt),
+  verfällt mit der Erfassung, und bis jemand mit der Displaysperre bestätigt, hält `WatchedKey` den
+  strengen Schlüssel zu (nichts geht verloren) und die Abfragen bieten keine Biometrie an (`WatchedUnlockKey`,
+  `BiometricScreenLock`). Restrisiko: Das entscheidet die App, nicht der Keystore, und wer die Displaysperre kennt,
+  kann den Finger bestätigen. Es zeigt dem Besitzer, dass einer dazukam. Die erste Prüfung nach Installation
+  oder Update nimmt die Erfassung dieses Moments als gegeben.
+- Wird die Displaysperre entfernt, geht der strenge Schlüssel mit: Ablage und noch nicht gesendeter Ausgang gelten
+  als weg; `StrictLock` erzeugt einen neuen Schlüssel, die App lädt die Sammlung neu vom Server.
 - Ein- und Ausschalten fragen Fingerabdruck oder Displaysperre und schlüsseln nur den Ablage-Schlüssel
   um (`StoreKey.rewrap`); die Datenbank wird nicht neu verschlüsselt. Misslingt das, bleibt der alte Modus.
 - Das Löschen der Moduldatei schwächt nichts: Eine `s1:`-Hülle lässt sich nur mit Authentisierung öffnen.

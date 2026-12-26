@@ -23,6 +23,63 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
+Migrationen 0290–0311, alle schnell.
+
+### Sicherheit
+
+- Gutschein-PDFs werden in einem eigenen Prozess mit Grenze für Speicher und Zeit gelesen und exportiert und nur bis zu
+  einer festen Grösse entpackt: Eine kleine, dafür gebaute Datei konnte den Speicher des Servers füllen oder alle
+  Anfragen aufhalten. Ein Export umfasst höchstens 300 Karten; ein unlesbares Original wird neu gezeichnet, statt den
+  Export zu beenden.
+- Eine Anfrage, die beim Ende ihrer Sitzung (Abmelden, Beenden von einem anderen Gerät) noch offen ist, holt die Sitzung
+  nicht mehr zurück.
+- Eine neu gesendete Einladung zu einer Freigabe beendet auch eine Bestätigung, die mit dem alten Link noch lief.
+- `POST /api/v2/outbox/batch` zählt jeden Eintrag zum Anfrage-Budget statt einer für bis zu 50 Einträge.
+- Die Datenbankrollen von App und Jobs lesen die Liste der eingespielten Migrationen nur noch und hängen an die
+  Log-Tabelle nur an; alte Log-Zeilen entfernt die stündliche Bereinigung.
+- Ein Wechsel des Mailservers wird allen Administratoren gemeldet, und zwar über den bisherigen Mailserver.
+- Der Anfragebeweis hat eine Version 3, die auch die Adresse des Servers signiert: Ein Beweis gilt damit an keiner
+  anderen. Der Server nimmt sie neben den Versionen 1 und 2 an und kündigt sie in `GET /api/v2/auth/me` an, wenn
+  `APP_BASE_URL` gesetzt ist.
+
+### Hinzugefügt
+
+- Die Detailseite eines Sets hat einen Link «Teile & Minifiguren anzeigen». Er öffnet die Bauliste für dieses Set, jede
+  Zeile ist vollständig; wem etwas fehlt, der reduziert «Vorhanden» und erzeugt gleich das BrickLink-XML. Das Fehlende
+  wird beim Set gespeichert, die Detailseite zeigt die Anzahl, und zurück führt wieder dorthin. Eine von Hand
+  zusammengestellte Liste wartet so lange.
+- Fehlende Teile gehen mit ihrem Set mit: in den Papierkorb und zurück, in ein anderes Konto und als Spalte
+  `missing_parts` in den CSV-Export und -Import der Sets. Neue Routen: `GET` und
+  `PUT /api/v2/sets/{set_number}/missing-parts`.
+
+### Geändert
+
+- Auf dem Telefon passen die Zeilen der Bauliste auf den Bildschirm: Der Name steht unter der Nummer.
+- Gutschein-PDFs zählen zum Upload-Kontingent des Kontos (`UPLOAD_QUOTA_MB`), wie hochgeladene Anleitungen.
+- Die Teilesuche findet von Hand auf Deutsch erfasste Namen wieder und mit demselben Wort die englischen des
+  Katalogs: «Stein» findet «Stein vom Flohmarkt» und «Brick 2 x 4».
+- Eigene Teile öffnen in einem Bruchteil der Zeit (18 000 Teile: 1,0 s auf 0,1 s je Seite); auch die Galerie nach
+  Kaufpreis, das Set-Detail und die Finanzen sind schneller, und Preise für Sets anderer Konten lassen die eigene
+  Bewertung nicht mehr von vorn beginnen.
+- `GET /parts/manual` ohne `page_size` endet bei 50 000 Teilen; `total` nennt alle. `search_also` ist ein zweiter
+  Suchtext für die Teilelisten, `GET /settings/raw` nennt auch `effective_condition`.
+
+### Behoben
+
+- Nach dem Neuladen behält die Adresse einer Seite ihre Filter; bisher gingen sie verloren, wenn die Seite spät lud.
+- Ein grosser Import hält nicht mehr die Hintergrundarbeiten aller auf: Stücklisten-PDFs und Importe, auf die jemand
+  wartet, gehen vor und behalten einen Platz frei (ab `JOB_PARALLEL=2`), und die Konten wechseln sich ab.
+- Ein Zeitplan (Preise, Bereinigung), dessen nächster Lauf nicht eingetragen werden konnte, wird binnen Minuten neu
+  eingetragen, nicht erst beim nächsten Start.
+- Nach Jahr, Name oder Preis sortiert wiederholte eine grosse Sammlung beim Blättern einige Sets und zeigte andere
+  nie; ebenso ein Teil in mehreren Farben bei den eigenen Teilen.
+- Eine Freigabe ohne Finanzen zeigt keine Kaufpreise, was auch immer die App beim Anlegen geschickt hat;
+  bestehende Freigaben werden berichtigt.
+- Wer eine Seite verlässt, während Bilder laden, hinterlässt auf dem Server keine offenen und temporären Dateien mehr.
+- Kacheln ohne Bild zeigen Platzhalter, Anzahl und Preis mittig.
+
 ## [2.1.0] - 2026-12-26
 
 Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an
@@ -242,7 +299,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

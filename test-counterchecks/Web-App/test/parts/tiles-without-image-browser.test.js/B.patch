@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/parts/tiles-without-image-browser.test.js
+Breaks: the quantity row of the tiles starts at the left edge
+Red: tiles without an image are centred
+
+diff --git a/Web-App/public/styles.css b/Web-App/public/styles.css
+index 8a5412a4..b00d4c29 100644
+--- a/Web-App/public/styles.css
++++ b/Web-App/public/styles.css
+@@ -1882,7 +1882,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
+ .icon-inline{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.18em}
+ .inline-row-5{display:flex;align-items:center;gap:5px}
+ .tag-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px}
+-.tag-row-center{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px}
++.tag-row-center{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+ /* Small buttons inside lists and cards. */
+ .btn.btn-compact{padding:2px 8px;font-size:var(--fs-1)}
+ .btn.btn-tiny{margin-top:4px;font-size:var(--fs-1);padding:2px 10px}

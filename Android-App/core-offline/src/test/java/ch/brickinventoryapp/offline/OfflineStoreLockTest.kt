@@ -23,7 +23,7 @@ import org.junit.Test
  * second operation lies exactly in the window between reading and writing of the first.
  *
  * Counter-checks (kotlinc and JUnit against OfflineStore.kt):
- *   A  in uebernimm() and puffere() the lock removed → red “a puffere during
+ *   A  in adopt() and OutboxQueue.buffer() the lock removed → red “a buffered edit during
  *      a server response is not lost” (quantity 1 instead of 2)
  *   B  in applyChange() the lock removed → red “two simultaneous applyChange both
  *      count” (quantity 2 instead of 3)
@@ -32,7 +32,7 @@ import org.junit.Test
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   store-adopt-without-lock  server response and buffering without the lock: a step between read and write is lost
- *       → red “a puffere during a server response is not lost”
+ *       → red “a buffered edit during a server response is not lost”
  *   store-apply-without-lock  applyChange without the lock: one of two simultaneous changes is lost
  *       → red “two simultaneous applyChange both count”
  *   store-scope-without-flow  the observed area comes from the point query instead of the session flow
@@ -68,7 +68,7 @@ class OfflineStoreLockTest {
     private suspend fun quantity() = store.read(Slots.SETS)!!.list.single().quantity
 
     @Test
-    fun `a puffere during a server response is not lost`() = runBlocking {
+    fun `a buffered edit during a server response is not lost`() = runBlocking {
         store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10001-1", quantity = 1)).map { it.asView() })
         val gate = stock.hold()
         // The server doesn't know about the change yet: its response already read the

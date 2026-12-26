@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/finances/price-run-paths.test.js
+Breaks: a run without its last steps does not say so
+Red: ohne Tagesstand
+
+diff --git a/Web-App/src/finances/priceRun.ts b/Web-App/src/finances/priceRun.ts
+index a66c0187..5afc7bf0 100644
+--- a/Web-App/src/finances/priceRun.ts
++++ b/Web-App/src/finances/priceRun.ts
+@@ -193,7 +193,6 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
+     ...(state.ok ? [] : [{ code: 'daily-state', word: 'Tagesstand' }]),
+     ...(alerts.ok ? [] : [{ code: 'price-alerts', word: 'Preisalarme' }]),
+   ];
+-  if (missing.length) await job?.progress(progressWithout(missing));
+ }
+ 
+ async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {

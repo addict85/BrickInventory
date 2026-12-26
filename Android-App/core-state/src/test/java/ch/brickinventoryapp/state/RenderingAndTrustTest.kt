@@ -37,10 +37,10 @@ import java.util.Base64
  * instead of the DataStore files and in virtual time.
  *
  * Counter-checks:
- *   theme-set-late        StoreAccountValues starts with the default instead of the remembered theme → red „der Zustand wird mit …“
- *   widget-not-triggered    `widget.refresh()` removed → red „eine Wahl wird gemerkt …“
- *   trust-without-discard       after trustCertificate() no `drop.discard()` → red „ein bestätigter …“
- *   unknown-ca-without-typing in CertificateQuestion.confirm() the typing-in requirement removed → red „ohne bekannte CA …“
+ *   theme-set-late        StoreAccountValues starts with the default instead of the remembered theme → red “the state is born with the remembered design”
+ *   widget-not-triggered    `widget.refresh()` removed → red “a choice is remembered …”
+ *   trust-without-discard       after trustCertificate() no `drop.discard()` → red “a confirmed first contact …”
+ *   unknown-ca-without-typing in CertificateQuestion.confirm() the typing-in requirement removed → red “without a known CA …”
  *   (run locally) confirmByCode() adopts the pin whatever check() says → red „only a scanned code …“
  *   sign-in-leaf-trusts-any        the sign-in code's leaf counts without the comparison → red „… by the server's own key“
  *   certificate-code-without-discard trustByCode() without `drop.discard()` → red „only a scanned code …“

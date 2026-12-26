@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: a new list is added instead of replacing the stored one
+Red: a list replaces the one before
+
+diff --git a/Web-App/src/inventory/repository/missingParts.ts b/Web-App/src/inventory/repository/missingParts.ts
+index 33c8f2e4..ee59fbf7 100644
+--- a/Web-App/src/inventory/repository/missingParts.ts
++++ b/Web-App/src/inventory/repository/missingParts.ts
+@@ -41,7 +41,6 @@ export async function replaceMissing(
+     setNumber,
+   ]);
+   if (!held) return false;
+-  await db.run('DELETE FROM set_missing_parts WHERE user_id = $1 AND set_number = $2', [userId, setNumber]);
+   if (!rows.length) return true;
+   await db.run(
+     `INSERT INTO set_missing_parts (user_id, set_number, kind, number, color_id, quantity)

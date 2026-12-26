@@ -2,10 +2,12 @@
  * A release tag vX.Y.Z (docker-publish.yml, job check): release-gate.sh runs in a real Git repository
  * with a `gh` stand-in. It releases only a vX.Y.Z tag on main with green CI whose version package.json
  * and the CHANGELOG name, picks the image of the last commit that changed Web-App/, and moves `latest`
- * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes.
+ * and `X.Y` only for the newest version. changelog-section.js cuts that version's notes, github-release.sh
+ * writes them into the release entry.
  *
  * Counter-checks (measured 22.12.2026, each alone):
  *   K  (25.12.2026) `git log` without --first-parent → red “a merged pull request …”
+ *   L  (26.12.2026) github-release.sh edits without --latest → red “the release entry …”
  *   H  changelog-section.js without the link-reference stop → red “a section ends at the next version or the links”
  * Counter-checks (planned, verify in test phase):
  *   A  the package.json comparison removed → red “package.json must name the version”
@@ -167,6 +169,24 @@ test('an older patch release moves neither latest nor X.Y', t => {
   assert.deepEqual([gate(t, samePatch.dir).out.latest, gate(t, samePatch.dir).out.minor], ['false', 'false']);
   const older = repo(t, { tags: ['v1.1.9', 'v0.9.0'] });
   assert.deepEqual([gate(t, older.dir).out.latest, gate(t, older.dir).out.minor], ['true', 'true']);
+});
+
+test('the release entry is Latest only for the newest version, also when it was created by hand', t => {
+  const { dir } = repo(t);
+  fs.symlinkSync(path.join(__dirname, '../../../.github'), path.join(dir, '.github'));
+  for (const existing of [true, false])
+    for (const LATEST of ['true', 'false']) {
+      const bin = W.fakeBin(t, {
+        gh: `[ "$2" != view ] || exit ${existing ? 0 : 1}; printf '%s\\n' "$@" > called`,
+        docker: `echo '{"digest":"sha256:${'a'.repeat(64)}"}'`,
+      });
+      const env = { VERSION: '1.2.0', LATEST, IMAGES: 'o/app', GITHUB_REPOSITORY: 'o/r', RUNNER_TEMP: dir };
+      const r = W.runScript(t, 'docker/github-release.sh', { cwd: dir, bin, env });
+      assert.equal(r.status, 0, r.log);
+      const called = fs.readFileSync(path.join(dir, 'called'), 'utf8').split('\n');
+      assert.deepEqual(called.slice(0, 3), ['release', existing ? 'edit' : 'create', 'v1.2.0']);
+      assert.ok(called.includes(`--latest=${LATEST}`), `${existing} ${LATEST}: ${called}`);
+    }
 });
 
 test('a section ends at the next version or the links', () => {

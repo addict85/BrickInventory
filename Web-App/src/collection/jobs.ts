@@ -9,6 +9,7 @@ export function collectionJobKinds(k: CollectionContext): JobKindRegistration[] 
       kind: 'csv_import',
       payload: CsvImportPayload,
       discardPayload: true,
+      interactive: true,
       run: (n, l, a) => ('source' in n ? runImportFrom(k, n, l, a) : k.setCsvImport.runCsvImportFrom(n, l)),
       givenUp: async (n, error) => {
         if (!('source' in n)) await k.setCsvImport.csvImportGivenUp(n, error);

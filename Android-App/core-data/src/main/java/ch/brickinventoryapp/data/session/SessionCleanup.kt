@@ -21,6 +21,7 @@ import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
 import coil3.ImageLoader
@@ -37,7 +38,8 @@ import javax.inject.Inject
  * with them (offline store, preview names), and after the renewal whatever is left stays unreadable.
  */
 internal enum class CleanupOrder {
-    SESSION, GUEST_SHARES, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY, REQUEST_KEY
+    SESSION, BACKGROUND_WORK, GUEST_SHARES, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY,
+    REQUEST_KEY
 }
 
 /** One part of what belongs to the account; Hilt collects them into [DevicesCleanup] (LocalModule, @IntoSet). */
@@ -78,6 +80,15 @@ internal class SessionEndStep @Inject constructor(
         prefs.clearSession()
         passwordRequired.done()
         secondFactorRequired.done()
+    }
+}
+
+/** Before anything is cleared: an export still running would put the old account's parts list back afterwards. */
+internal class BackgroundWorkStep @Inject constructor(private val work: SessionWork) : CleanupStep {
+    override val order = CleanupOrder.BACKGROUND_WORK
+
+    override suspend fun run(guestShares: GuestShares) {
+        catchUnlessCancelled { work.stop() }
     }
 }
 
@@ -160,15 +171,19 @@ internal class NotificationsStep @Inject constructor(@param:ApplicationContext p
     }
 }
 
-/** A new store key: remnants on the flash are no longer readable afterwards. */
+/**
+ * A new store key: remnants on the flash are no longer readable afterwards. Unsent edits kept for the account's next
+ * sign-in lie under the old one, so it stays until they are gone.
+ */
 internal class StoreKeyStep @Inject constructor(
     private val store: StoreKey,
+    private val edits: OfflineStore,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : CleanupStep {
     override val order = CleanupOrder.STORE_KEY
 
     override suspend fun run(guestShares: GuestShares) {
-        withContext(io) { catchUnlessCancelled { store.renew() } }
+        withContext(io) { catchUnlessCancelled { if (!edits.held.anyLeft()) store.renew() } }
     }
 }
 

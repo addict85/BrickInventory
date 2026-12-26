@@ -6,7 +6,7 @@ import type { AccountImageRow } from './repository/management';
 import fs from 'node:fs';
 import { FetchError, type FetchStream } from '../infra/fetch';
 import path from 'node:path';
-import { DATA_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
+import { IMG_PROXY_CACHE_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { errorMessage, withoutMissingFile } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { failDomain } from '../infra/errorTexts';
@@ -39,7 +39,7 @@ export async function imageProbe(k: ManagementContext, url: string) {
   for (const v of VARIANTS) results.push(await probeVariant(k, url, v));
 
   const key = proxyCacheKey(url);
-  const dir = path.join(DATA_DIR, 'img_proxy_cache');
+  const dir = IMG_PROXY_CACHE_DIR;
   const cached = await fileSize(path.join(dir, key));
   const thumb = await fileSize(path.join(dir, key + '_thumb.jpg'));
 

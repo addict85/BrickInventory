@@ -140,14 +140,14 @@ class PartsViewModelTest {
         first.setPartsSpare(SparePartChoice.ONLY)
         first.setPartsView(ListView.TABLE)
         first.setPartsOrder(PartsFilter.Order.QUANTITY)
-        first.setPartsQuery("stein")
+        first.setPartsQuery("brick")
         assertTrue("before with account", "accounts=own" in paths.requestsTo("GET /api/v2/parts?").last())
 
         paths.newProcess(io = tick) { paths, t ->
             val newValue = vm(wanted, t)
             assertEquals(
                 PartsFilter(
-                    "stein",
+                    "brick",
                     SparePartChoice.ONLY,
                     ListView.TABLE,
                     PartsFilter.Order.QUANTITY,
@@ -160,7 +160,7 @@ class PartsViewModelTest {
             newValue.loadParts()
             assertTrue("List loaded", newValue.partsState.value.parts.isNotEmpty())
             val fetch = paths.requestsTo("GET /api/v2/parts?").single()
-            assertTrue(fetch, listOf("color=5", "category=11", "spare=1", "with_sets=1", "search=stein").all { it in fetch })
+            assertTrue(fetch, listOf("color=5", "category=11", "spare=1", "with_sets=1", "search=brick").all { it in fetch })
             assertTrue(fetch, "accounts=" !in fetch)
         }
     }

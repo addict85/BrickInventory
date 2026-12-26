@@ -13,8 +13,15 @@ import {
   setPartsTable,
 } from '../../catalog/readPort';
 
-/** Purchase price weighted by quantity in the account currency. */
-export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'part' | 'fig', uids: number[]) {
+/** Purchase price weighted by quantity in the account currency, for the asked parts (number and color) or
+ * figures (number) only: a page of 60 must not sum the purchases of the whole account. */
+export function entryMetrics(
+  db: DbInterface,
+  l: InventoryReadContract,
+  kind: 'part' | 'fig',
+  uids: number[],
+  asked: { numbers: string[]; colors: number[] },
+) {
   return db.all<{
     part_number?: string;
     color_id?: number | null;
@@ -30,6 +37,7 @@ export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'p
                 SUM(unit_price * quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')})::numeric
                   / NULLIF(SUM(quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')}), 0) AS avg_purchase_price
            FROM ${l.partAcquisitions('= ANY($1)')} e ${accountCurrencyJoin('e')}
+          WHERE (part_number, color_id) IN (SELECT * FROM unnest($2::text[], $3::int[]))
           GROUP BY part_number, color_id`
       : `SELECT fig_number,
                 COUNT(*)::int AS acq_count,
@@ -37,8 +45,9 @@ export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'p
                 SUM(unit_price * quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')})::numeric
                   / NULLIF(SUM(quantity) FILTER (WHERE unit_price IS NOT NULL AND ${inAccountCurrency('e')}), 0) AS avg_purchase_price
            FROM ${l.figAcquisitions('= ANY($1)')} e ${accountCurrencyJoin('e')}
+          WHERE fig_number = ANY($2)
           GROUP BY fig_number`,
-    [uids],
+    kind === 'part' ? [uids, asked.numbers, asked.colors] : [uids, asked.numbers],
   );
 }
 

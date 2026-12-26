@@ -8,9 +8,9 @@ import ch.brickinventoryapp.data.repository.classify
 import ch.brickinventoryapp.data.repository.deleteClassify
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
-import ch.brickinventoryapp.data.repository.rememberOrder
 import ch.brickinventoryapp.data.repository.setOrder
 import ch.brickinventoryapp.data.repository.sorted
+import ch.brickinventoryapp.data.repository.wantedOrder
 import ch.brickinventoryapp.data.repository.withPrecondition
 import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.PasswordRequiredState
@@ -44,7 +44,7 @@ import java.time.Instant
  * response becomes an Outcome is SafeCallTest in core-data-remote). pitest mutates these packages
  * (core-data/build.gradle.kts); this test is what kills the mutants.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (A and B seen red; the others: not measured):
  *   A  classifyError without 401/408/429 in the exception set → red „a status the server may judge again …“;
  *   B  deleteClassify without its 404 branch → red „deleting what is gone has arrived“;
  *   D  setOrder YEAR with `reverseOrder` dropped → red „the offline set list sorts like the server“;
@@ -96,7 +96,7 @@ class RepositoryRulesTest {
             WantedItemView(setNumber = "10294-1"),
             wanted("42115-1", "lamborghini", 2020, 400_0000, 100),
         )
-        fun order(sort: WantedSort?) = wanted.sorted(rememberOrder(sort)).map { it.setNumber }
+        fun order(sort: WantedSort?) = wanted.sorted(wantedOrder(sort)).map { it.setNumber }
         assertEquals(listOf("75192-1", "10294-1", "42115-1"), order(WantedSort.NEWEST))
         assertEquals(listOf("42115-1", "75192-1", "10294-1"), order(WantedSort.OLDEST))
         assertEquals(listOf("75192-1", "42115-1", "10294-1"), order(WantedSort.NAME))
@@ -172,7 +172,7 @@ class RepositoryRulesTest {
         )
         val totals = SetAggregate("75192-1", Condition.NEW, 2, 1, listOf(Condition.NEW, Condition.USED), 799.99, 650.5, 1300.0).asSummary()
         assertEquals(Money(799_9900), totals.highestPurchasePrice)
-        assertEquals(Money(650_5000), totals.purchasePriceCut)
+        assertEquals(Money(650_5000), totals.averagePurchasePrice)
         assertEquals(1, totals.used)
         assertEquals(listOf(Condition.NEW, Condition.USED), totals.states)
     }

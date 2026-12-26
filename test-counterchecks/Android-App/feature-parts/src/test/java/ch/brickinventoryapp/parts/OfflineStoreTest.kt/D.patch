@@ -1,0 +1,19 @@
+Counter-check D of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/OfflineStoreTest.kt
+Breaks: emptying the lists gives the unsent edits up as well
+Red: sign-out empties the lists, the outbox only once the edits are given up
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -536,7 +536,10 @@
+     internal val writeLock: Mutex = Mutex()
+ 
+     /** On sign-out: the lists of all areas. The unsent edits are no copy of the server; they go by [HeldEdits.giveUpAll]. */
+-    public suspend fun empty(): Unit = stock.empty()
++    public suspend fun empty() {
++        stock.empty()
++        held.giveUpAll()
++    }
+ }
+ 
+ private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }

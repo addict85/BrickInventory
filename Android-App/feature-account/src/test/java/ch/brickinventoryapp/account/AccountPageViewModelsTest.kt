@@ -77,7 +77,7 @@ import java.time.Instant
  *    removed): "profile loads with the account page …" red.
  *  - deleteAccount() with `asked = false` → "deleting the account asks for the proof first …" red
  *    (a DELETE before the dialog); its `sessionService.logout()` removed → same check red (not signed out);
- *    its logout without GuestShares.REMOVE → same check red (20.12.2026, not yet run).
+ *    its logout without GuestShares.REMOVE → same check red (not measured).
  *  - Patch step-up-passkey-any-rpid (no rpId check in passkeyStepUp): "a passkey for another server …" red.
  *    StepUpGate.confirmWithPasskey() sending the code field instead of `passkey` → "with the second factor a
  *    passkey proves …" red (no passkey in the body).

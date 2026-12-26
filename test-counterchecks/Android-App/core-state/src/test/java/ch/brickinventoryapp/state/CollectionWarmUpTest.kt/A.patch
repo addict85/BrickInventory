@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/CollectionWarmUpTest.kt
+Breaks: the warm-up starts without asking for network, battery and space
+Red: the app start
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Prewarm.kt
+@@ -114,7 +114,6 @@
+         area.launch {
+             delay(PreviewWarming.RAMP_UP_MS)
+             // Check network state and space first, otherwise every start costs four list fetches for nothing.
+-            if (!prewarmer.mayStart()) return@launch
+             val basis = catchUnlessCancelled { prefs.serverUrlNow() }.getOrNull().orEmpty()
+             if (basis.isBlank()) return@launch
+             prewarmer.prewarm(imageAddressesTheCollection(sets, parts, figures, accountView, viewport, basis))

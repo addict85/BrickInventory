@@ -95,7 +95,7 @@ const JSDOM_EAGER = [
   'views/finances/finances.js',
   'views/catalog/catalog.js',
   'views/catalog/catalog-detail.js',
-  'views/partslist/build-list.js',
+  'views/partslist/build-list-set.js',
   'views/profile/settings.js',
   'views/more/markup.js',
 ];

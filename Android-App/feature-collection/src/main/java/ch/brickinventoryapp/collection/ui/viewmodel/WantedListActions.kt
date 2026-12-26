@@ -25,7 +25,7 @@ internal interface WantedListActions : WantedItemActions {
 /** One watchlist item: add, move, take over into the collection, its detail and alert. */
 internal interface WantedItemActions {
     fun createWantedItem(setNumber: String, condition: Condition, owner: Int? = null)
-    fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int)
+    fun moveWantedItem(setNumber: String, condition: Condition, fromId: Int, toId: Int)
     fun deleteWantedItem(setNumber: String, condition: Condition, owner: Int?)
     fun adoptWantedItem(
         setNumber: String,

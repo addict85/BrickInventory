@@ -1,0 +1,15 @@
+Counter-check C of Web-App/test/collection/list-pages-complete-db.test.js
+Breaks: no limit without page_size
+Red: without page_size the manual parts stop at the limit and say so
+
+diff --git a/Web-App/src/parts/queries.ts b/Web-App/src/parts/queries.ts
+index 3c030c76..b50777d3 100644
+--- a/Web-App/src/parts/queries.ts
++++ b/Web-App/src/parts/queries.ts
+@@ -290,5 +290,5 @@
+  * and takes what comes for the whole stock: the limit lies far above what a person records one by one,
+  * not where an answer gets uncomfortable. */
+-const MANUAL_UNPAGED_LIMIT = 50_000;
++const MANUAL_UNPAGED_LIMIT = 1_000_000;
+ 
+ type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;

@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.state.purchases
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.datacollection.parts.testing.testMinifigsRepository
@@ -36,23 +38,26 @@ import org.junit.Test
  *
  * Counter-checks (measured 28.10.2026, kotlinc against PurchasesViewModel.kt):
  *   A  in setChanged() the summary not taken over (always fetches the whole inventory
- *      instead) → red „ein geänderter Kauf eines Sets schreibt seine Zusammenfassung …“
- *   B  on a rejected date change, doesn't reload → red „eine abgelehnte Datumsänderung lädt die Liste neu“
+ *      instead) → red “a changed purchase of a set writes its summary …”
+ *   B  on a rejected date change, doesn't reload → red “a rejected date change reloads the list”
  *   C  on an owner change, the response's numbers replaced with 0, or dropped the catching-up
- *      of the store → red „ein Besitzerwechsel meldet die mitgewanderten Teile …“
+ *      of the store → red “an owner change reports the parts and figures …”
  *   D  in load() left another entry's history standing → red
  *      „the price history of another entry does not stay“
  *   E  in changeForPiece() `purchasePrice = price` instead of
- *      `unitPrice = price` → red „ein Set schickt purchase_price, Teile und Figuren unit_price“ (part)
+ *      `unitPrice = price` → red “a set sends purchase_price, parts and figures unit_price” (part)
  *   F  in HouseholdRepository.updateAcquisition() changeForPiece instead of changeForSet →
  *      red at the same spot (set)
  *   G  in updateManualAcquisition() the body built by hand,
  *      `UpdateAcquisitionRequest(purchasePrice = unitPrice, …)` → red at
  *      the same spot (part)
  *   H  in loadManualPriceHistory() always getPartPriceHistory
- *      (patch purchases-history-parts-only) → red „der Preisverlauf kommt für Teile und Figuren …“ (figure without history; only measurable in CI)
+ *      (patch purchases-history-parts-only) → red “the price history for parts and figures …” (figure without history; only measurable in CI)
  *   purchases-do-not-load-on-show  (measured red as a patch) purchasesOf without a fetch on the first observer
- *      → red „die Kaeufe eines Eintrags laden, sobald …“
+ *      → red “the purchases of an entry load as soon as …”
+ *   I  pendingInput() without addCloseable → red „leaving the page sends …“
+ *   J  PendingInput.sendNow() without the signedIn question → red „signed out, the waiting location …“
+ *   K  updateAcquisition() back in the viewModelScope → red „a price field that saves …“
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   purchases-without-summary  a changed purchase fetches the whole stock instead of taking the summary
@@ -60,6 +65,10 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PurchasesViewModelTest {
+
+    private companion object {
+        const val LOCATION = "PUT /api/v2/parts/3001/5/storage"
+    }
 
     private val clock = TestCoroutineScheduler()
     private lateinit var paths: PathServer
@@ -83,6 +92,7 @@ class PurchasesViewModelTest {
             "/api/v2/sets/75192-1/acquisitions" to """{"success":true,"acquisitions":[{"id":7,"quantity":1}]}""",
             "/api/v2/sets/75192-1/acquisitions/7" to """{"success":true,"set":{"set_number":"75192-1","used_count":1},
                 "parts":12,"minifigs":2}""",
+            "/api/v2/parts/3001/5/storage" to """{"success":true,"storage":"Kiste 3"}""",
             "/api/v2/parts/3001/5/acquisitions" to """{"success":true,"acquisitions":[{"id":9,"quantity":4}]}""",
             "/api/v2/parts/3001/5/price-history" to """{"success":true,"set_number":"3001"}""",
             "/api/v2/minifigs/sw0001/price-history" to """{"success":true,"set_number":"sw0001"}""",
@@ -96,6 +106,41 @@ class PurchasesViewModelTest {
         t.cleanUp()
         Dispatchers.resetMain()
         paths.server.shutdown()
+    }
+
+    /** Leaves the page: its ViewModel is cleared, as going back does. */
+    private fun ViewModel.leave() = ViewModelStore().also { it.put("page", this) }.clear()
+
+    @Test
+    fun `leaving the page sends the location still waiting for its pause`() {
+        t.session.loggedIn(admin = false)
+        val vm = vm()
+        vm.setManualLocation(ItemKind.PART, "3001", 5, "Kiste")
+        vm.setManualLocation(ItemKind.PART, "3001", 5, "Kiste 3")
+        assertEquals("still typing", 0, paths.requestsTo(LOCATION).size)
+
+        vm.leave()
+
+        assertEquals("one request, with the last text", 1, paths.requestsTo(LOCATION).size)
+        clock.advanceUntilIdle()
+        assertEquals("and no second one after the pause", 1, paths.requestsTo(LOCATION).size)
+    }
+
+    @Test
+    fun `signed out, the waiting location is not sent with the next token`() {
+        val vm = vm()
+        vm.setManualLocation(ItemKind.PART, "3001", 5, "Kiste 3")
+        vm.leave()
+        clock.advanceUntilIdle()
+        assertEquals(0, paths.requestsTo(LOCATION).size)
+    }
+
+    @Test
+    fun `a price field that saves while its page is already gone still saves`() {
+        val vm = vm()
+        vm.leave()
+        vm.updateAcquisition("75192-1", 7, purchasePrice = Money(4_990_000))
+        assertEquals(1, paths.requestsTo("PUT /api/v2/sets/75192-1/acquisitions/7").size)
     }
 
     @Test

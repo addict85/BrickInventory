@@ -5,7 +5,7 @@ import { FORM_LIMITS, reserveUpload } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accessGuards, accountGate, requireRevealRelease } from '../../src/account/http';
+import { accessGuards, accountGate, requireRevealRelease, signedInUserId } from '../../src/account/http';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -62,7 +62,7 @@ export function buildVouchersRouter(d: Deps) {
     // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
     async (req: express.Request, res: express.Response, next: express.NextFunction) => {
       const length = Number(req.headers['content-length']) || PDF_MAX_BYTES;
-      res.on('close', await reserveUpload(length, d.config, d.sets.uploads));
+      res.on('close', await reserveUpload(length, d.config, d.sets.uploads, signedInUserId(req)));
       next();
     },
     upload.single('file'),
@@ -71,7 +71,9 @@ export function buildVouchersRouter(d: Deps) {
 
   // The batch paths BEFORE the :id paths: otherwise `:id` would catch the word "export".
   router.endpoint('POST /api/v2/vouchers/export/pdf-grant', (req, res) => postVouchersExportPdfGrant(d, req, res));
-  router.endpoint('GET /api/v2/vouchers/export/pdf', (req, res) => getVouchersExportPdf(d, req, res));
+  router.endpoint('GET /api/v2/vouchers/export/pdf', accountGate('voucherExport'), (req, res) =>
+    getVouchersExportPdf(d, req, res),
+  );
   router.endpoint('PUT /api/v2/vouchers/:id', req => putVouchers(d, req));
   router.endpoint('DELETE /api/v2/vouchers/:id', req => deleteVouchers(d, req));
   router.endpoint('POST /api/v2/vouchers/:id/restore', req => postVouchersRestore(d, req));

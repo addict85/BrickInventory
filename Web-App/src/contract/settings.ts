@@ -126,6 +126,8 @@ export const SetupState = z.looseObject({
 export const RawSettings = z.looseObject({
   success: z.literal(true),
   settings: z.record(z.string(), z.string()),
+  /** The condition a new purchase starts with, as in GET /settings: the web asks for both in one request. */
+  effective_condition: z.enum(['N', 'U']),
 });
 export const TlsState = z.looseObject({
   success: z.literal(true),
@@ -183,7 +185,7 @@ export const SettingsSaved = GenericResponse.extend({ updated: whole });
 
 export const routes = {
   'GET /api/v2/settings/theme': { access: 'public', response: AppThemeResponse },
-  'GET /api/v2/settings': { access: 'login', response: SettingsResponse },
+  'GET /api/v2/settings': { access: 'login', clients: CALLERS.appOwnRead, response: SettingsResponse },
   'GET /api/v2/settings/default-condition': { access: 'login', response: DefaultConditionResponse },
   'GET /api/v2/startup-status': { access: 'public', response: StartupStatus, small: true },
   'POST /api/v2/settings/user/theme': {

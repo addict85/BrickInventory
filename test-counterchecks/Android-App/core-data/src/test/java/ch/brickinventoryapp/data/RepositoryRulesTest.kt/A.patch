@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/RepositoryRulesTest.kt
+Breaks: 401, 408 and 429 count as a refusal
+Red: a status the server may judge again
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
+@@ -37,7 +37,7 @@
+ private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {
+     is Outcome.Failure.EmptyResponse -> SendOutcome.Accepted()
+     is Outcome.Failure.Server ->
+-        if (r.status in 400..499 && r.status !in setOf(401, 408, 429)) {
++        if (r.status in 400..499) {
+             SendOutcome.Rejected(r.message, r.status)
+         } else {
+             SendOutcome.Later

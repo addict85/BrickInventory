@@ -1,0 +1,17 @@
+Counter-check B of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: the detail does not wait for the last change to be saved
+Red: back leads to the open detail
+
+diff --git a/Web-App/public/js/views/gallery/set-detail.js b/Web-App/public/js/views/gallery/set-detail.js
+index f14c3c33..1bcc88a9 100644
+--- a/Web-App/public/js/views/gallery/set-detail.js
++++ b/Web-App/public/js/views/gallery/set-detail.js
+@@ -123,7 +123,7 @@ async function openModal(sn) {
+     Promise.all([api('GET', `/v2/sets/${sn}`), api('GET', `/v2/sets/${sn}/acquisitions`), writableAccounts()]);
+   // Back from the build list: its last change first, or the detail counts the missing parts without it.
+   const saving = flushMissing();
+-  const answers = saving ? saving.then(load) : load();
++  const answers = saving ? load() : load();
+   // Opening moves the focus, which lays out the whole dialog at once: in a task of its own.
+   await yieldToMain();
+   if (run !== setDetailState.detailRun) return;

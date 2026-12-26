@@ -1,0 +1,25 @@
+Counter-check B of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: the trash entry holds no missing parts
+Red: the trash gives the list back
+
+diff --git a/Web-App/src/inventory/repository/trash.ts b/Web-App/src/inventory/repository/trash.ts
+index bf982f9c..dc9f1ca5 100644
+--- a/Web-App/src/inventory/repository/trash.ts
++++ b/Web-App/src/inventory/repository/trash.ts
+@@ -13,7 +13,6 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
+     { table: 'parts', where: 'user_id = $1 AND set_number = $2' },
+     { table: 'minifigs', where: 'user_id = $1 AND set_number = $2' },
+     { table: 'set_acquisitions', where: 'user_id = $1 AND set_number = $2' },
+-    { table: 'set_missing_parts', where: 'user_id = $1 AND set_number = $2' },
+   ],
+   teil: [
+     { table: 'parts', where: "user_id = $1 AND part_number = $2 AND color_id = $3 AND source = 'manual'" },
+@@ -197,7 +196,7 @@ const TRASH_ALL: Record<PaperKind, string> = {
+     INSERT INTO trash (user_id, type, number, color_id, label, rows)
+     SELECT $1::int, $2::text, own.set_number, NULL, NULLIF(rb_sets.name, ''),
+            jsonb_build_object('sets', own.z, 'parts', COALESCE(p.z, '[]'), 'minifigs', COALESCE(m.z, '[]'),
+-                              'set_acquisitions', COALESCE(a.z, '[]'), 'set_missing_parts', COALESCE(f.z, '[]'))
++                              'set_acquisitions', COALESCE(a.z, '[]'))
+       FROM own
+       LEFT JOIN p USING (set_number) LEFT JOIN m USING (set_number) LEFT JOIN a USING (set_number)
+       LEFT JOIN f USING (set_number)

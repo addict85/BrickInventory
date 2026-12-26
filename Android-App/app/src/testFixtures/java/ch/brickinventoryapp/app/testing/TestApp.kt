@@ -24,7 +24,8 @@ import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
@@ -36,7 +37,7 @@ import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.network.util.NetworkAddressRules
-import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.parts.ui.ResolvedSet
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.share.ui.ShareLinks
@@ -75,7 +76,7 @@ class TestApp(
     texts: Texts = NumbersTexts,
     val images: ImageLoader = noImages(),
     /** Name and parts per set number for the parts list. */
-    partLists: (String) -> Pair<String, List<PlPart>> = { error("no parts list in this test") },
+    partLists: (String) -> ResolvedSet = { error("no parts list in this test") },
     /** False: the session has not read the store yet, as in the first frames after a cold start. */
     signedIn: Boolean = true,
 ) : AutoCloseable {
@@ -114,6 +115,7 @@ class TestApp(
             put { world.parts(it) }
             put { world.figures(it) }
             put<PartListViewModel> { world.buildList(it, partLists) }
+            put { world.setBuildList(it, partLists) }
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
@@ -183,7 +185,7 @@ class TestApp(
 
 private object NoSession : SessionRepository {
     override fun launch() = Unit
-    override fun logout(guestShares: GuestShares): Job = Job().apply { complete() }
+    override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = Job().apply { complete() }
     override fun secondFactorConfigured() = Unit
     override fun loadSettings() = Unit
     override fun loadMembers() = Unit
@@ -193,9 +195,10 @@ private object NoSession : SessionRepository {
 private object NoOutbox : OutboxNotifier {
     override val pending: StateFlow<Int> = MutableStateFlow(0)
     override fun launch(scope: CoroutineScope) = Unit
-    override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+    override val waiting: Flow<List<OutboxState.WaitingChange>> = flowOf(emptyList())
+    override suspend fun sendNow() = true
     override suspend fun discard(id: Long) = false
-    override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
+    override val held: Flow<List<OutboxState.HeldChange>> = flowOf(emptyList())
     override suspend fun resend(id: Long) = false
     override suspend fun dropHeld(id: Long) = false
 }

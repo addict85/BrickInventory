@@ -1,0 +1,18 @@
+Counter-check L of Web-App/test/images/img-proxy-stream.test.js
+Breaks: intoCache() without body.on('close', …)
+Red: aborted requests leave neither an open file nor a temporary one
+
+diff --git a/Web-App/src/images/http/imageProxy.ts b/Web-App/src/images/http/imageProxy.ts
+index 452d2c58..df4d3514 100644
+--- a/Web-App/src/images/http/imageProxy.ts
++++ b/Web-App/src/images/http/imageProxy.ts
+@@ -152,9 +152,6 @@ function intoCache(
+   });
+   // pipe() ends `ws` only at the body's end; a body destroyed without an error (the client scrolled past)
+   // would leave the descriptor and the .tmp file. That is no failure of the CDN and is not counted.
+-  body.on('close', () => {
+-    if (!body.readableEnded && !aborted) drop();
+-  });
+   // The DECOMPRESSED stream goes into the cache — the file is always a real image.
+   body.pipe(ws);
+   ws.on('finish', async () => {

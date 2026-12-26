@@ -165,13 +165,12 @@ async function postAuthLogout(
   // An error goes to the client: if the logout were reported as successful, the token would stay valid.
   if (auth.startsWith('Bearer ')) await d.login.deleteToken(auth.slice(7));
   // destroy only exists with session middleware; the app calls without a cookie.
-  if (req.session?.destroy) {
-    req.session.destroy(() => {
-      // Open streams of this session check immediately, not only at the next tick.
-      reportAccessChange();
-      res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config)).json({ success: true });
-    });
-    return;
+  const { session } = req;
+  if (session?.destroy) {
+    await new Promise<void>((ok, failed) => session.destroy((e?: unknown) => (e ? failed(e) : ok())));
+    // Open streams of this session check immediately, not only at the next tick.
+    reportAccessChange();
+    res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config));
   }
   return {};
 }

@@ -16,14 +16,16 @@ import javax.crypto.SecretKey
  * What the Keystore is asked for when a vault creates its key: the specs handed to the generator, recorded
  * instead of a Keystore (Robolectric has none). A vault with the unlocked condition asks for
  * setUnlockedDeviceRequired on the StrongBox attempt and on the TEE fallback; with a screen lock it writes
- * under the `_sperre` alias only; the strict key asks for authentication, unlock and fingerprint invalidation.
+ * under the `_sperre` alias only; the strict key asks for authentication, and an unlocked device, the enrolment watch
+ * for biometrics alone, since only then the Keystore honours the fingerprint invalidation.
  *
  * Counter-checks (each alone, then reverted):
  *   A  generateVaultKey's fallback built with vaultSpec(alias, false) → red „both attempts carry the condition“
  *   B  generateVaultKey without setIsStrongBoxBacked(true) → red: the same test („StrongBox first“)
  *   C  writeKey() always through key() → red „with a lock the vault writes under the _sperre alias …“
  *   D  writeKey() ignoring deviceSecure() → red „without a lock the vault writes under its own alias …“
- *   E  strictSpec without setUnlockedDeviceRequired or setInvalidatedByBiometricEnrollment → red „the strict key …“
+ *   E  strictSpec without setUnlockedDeviceRequired → red „the strict key …“
+ *   F  enrollmentSpec also accepting AUTH_DEVICE_CREDENTIAL → red „the enrolment watch …“
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -78,13 +80,25 @@ class VaultKeySpecTest {
     }
 
     @Test
-    fun `the strict key needs authentication, an unlocked device, and dies with a new fingerprint`() {
+    fun `the strict key needs authentication and an unlocked device`() {
         val spec = strictSpec("strict")
         assertEquals("strict", spec.keystoreAlias)
         assertTrue("the strict key needs authentication", spec.isUserAuthenticationRequired)
         assertEquals(StrictLock.TIMEOUT_SECONDS, spec.userAuthenticationValidityDurationSeconds)
         assertEquals(KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL, spec.userAuthenticationType)
         assertTrue("the strict key works only unlocked", spec.isUnlockedDeviceRequired)
-        assertTrue("the strict key dies with a new fingerprint", spec.isInvalidatedByBiometricEnrollment)
+    }
+
+    @Test
+    fun `the enrolment watch accepts only biometrics, per use, and dies with a new fingerprint`() {
+        val spec = enrollmentSpec("watch")
+        assertTrue(spec.isUserAuthenticationRequired)
+        assertEquals(
+            "the screen lock as a second way would switch the invalidation off",
+            KeyProperties.AUTH_BIOMETRIC_STRONG,
+            spec.userAuthenticationType
+        )
+        assertEquals("a time window would let init fail for want of an authentication", 0, spec.userAuthenticationValidityDurationSeconds)
+        assertTrue(spec.isInvalidatedByBiometricEnrollment)
     }
 }

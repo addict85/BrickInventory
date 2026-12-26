@@ -43,6 +43,7 @@ import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
+import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -302,7 +303,12 @@ private fun DeviationDialog(question: CertificateUnresolved, onClose: () -> Unit
         title = { Text(title, modifier = Modifier.semantics { heading() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(explanation, question.key.substringBeforeLast(':')))
+                ExplainText(
+                    stringResource(explanation, question.key.substringBeforeLast(':')),
+                    stringResource(if (proven) R.string.cert_text_proof_mismatch_more else R.string.cert_text_code_mismatch_more),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    theme = title,
+                )
                 question.expected?.let {
                     Text(stringResource(expectedFrom), style = MaterialTheme.typography.labelMedium)
                     Text(fingerprintBlocks(it), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)

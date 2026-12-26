@@ -104,6 +104,9 @@ sequenceDiagram
 - Binding at sign-in: `bindNonce`/`bindAtSignIn` in `src/devices/requestProof.ts`, called in
   `signedInResponses()` (`routes/auth.ts`); app: `RequestBindingImpl.chainForSignIn()` (core-data-remote),
   `AccountRepositoryImpl.login()`.
+- Version 3 adds the server's origin as the last line; the app uses it when `GET /auth/me` announces
+  exactly the address it is connected to (`proofOrigin()`, `token_info.request_proof_origin`).
+  App: `ProofOrigin` (`RequestProof.kt`), filled by `AccountRepositoryImpl.getMe()`; a guest share stays on version 2.
 - A family without a key stays valid unsigned until `REQUEST_PROOF_REQUIRED_FROM` takes effect
   (without a value from 2027-02-01 in every mode except `NODE_ENV=test`, can be switched off with `off`; tokens created in the browser end after `WEB_TOKEN_MAX_DAYS` anyway, default 30 days); the administration counts them
   (`GET /api/v2/admin/request-binding`).

@@ -67,13 +67,22 @@ public class OutboxQueue internal constructor(
      */
     public suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
         val areaId = area() ?: return false
-        // Enqueue and apply under one lock: a reader of the list sees both or neither.
+        queued(areaId, editing) { outbox.enqueue(areaId, editing, lists.clock(), key) }
+        return true
+    }
+
+    /**
+     * [step] and the local effect of [editing] under the list's lock and as one step on the device, then the sending
+     * is scheduled: a reader or a restart sees both or neither.
+     */
+    internal suspend fun queued(areaId: String, editing: Editing, step: suspend () -> Unit) {
         lists.lock(areaId, editing.kind).withLock {
-            outbox.enqueue(areaId, editing, lists.clock(), key)
-            lists.applyLocked(editing.kind, editing, areaId)
+            lists.stock.atomically {
+                step()
+                lists.applyLocked(editing.kind, editing, areaId)
+            }
         }
         catchUnlessCancelled { planner.scheduleWork(userChange = true) }
-        return true
     }
 
     /**
@@ -82,17 +91,70 @@ public class OutboxQueue internal constructor(
      */
     internal suspend fun requeue(areaId: String, id: Long, editing: Editing): Boolean {
         val queued = lists.lock(areaId, editing.kind).withLock {
-            outbox.requeue(areaId, id, editing, lists.clock(), newKey()).also { if (it) lists.applyLocked(editing.kind, editing, areaId) }
+            lists.stock.atomically {
+                outbox.requeue(areaId, id, editing, lists.clock(), newKey())
+                    .also { if (it) lists.applyLocked(editing.kind, editing, areaId) }
+            }
         }
         if (queued) catchUnlessCancelled { planner.scheduleWork(userChange = true) }
         return queued
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork(userChange = false) }
+    public suspend fun scheduleSend(): Result<Unit> = catchUnlessCancelled { planner.scheduleWork(userChange = false) }
 
     /** The clock that dates every queued edit; the outbox measures an item's age on it. */
-    public fun now(): Long = lists.clock()
+    public val now: Long get() = lists.clock()
+}
+
+/**
+ * Edits on their way to the server without the queue. Each lies on the device from before its attempt on, so that a
+ * process that dies during it does not lose it; beside the queue, because nothing waits yet and nobody needs a hint.
+ */
+public class DirectAttempts internal constructor(
+    private val outbox: Outbox,
+    private val lists: AreaLists,
+    private val queue: OutboxQueue,
+    private val area: suspend () -> String?,
+) {
+    @Volatile private var recovered: String? = null
+
+    /** null if nobody is signed in. Call [arrived] or [waits] with the id when the attempt ends. */
+    public suspend fun begin(editing: Editing, key: String): Long? = area()?.let { outbox.begin(it, editing, lists.clock(), key) }
+
+    /** The server has answered [id]; nothing is left to send. */
+    public suspend fun arrived(id: Long): Unit = outbox.remove(id)
+
+    /**
+     * [id] did not reach the server: it waits like an edit made without network. false if the
+     * account it belongs to is no longer signed in; then it waits for that account's next sign-in.
+     */
+    public suspend fun waits(id: Long, editing: Editing, areaId: String): Boolean {
+        if (area() != areaId) {
+            recovered = null
+            return false
+        }
+        queue.queued(areaId, editing) { outbox.waits(id) }
+        return true
+    }
+
+    internal suspend fun mayBeLeft(): Boolean = area().let { it != null && it != recovered }
+
+    /**
+     * Attempts that ended with the process, not with an answer: from now on they wait. Only while none runs (inside
+     * `serialized`); once per account and process, since no other can be left behind.
+     */
+    internal suspend fun recover() {
+        val areaId = area()?.takeIf { it != recovered } ?: return
+        for (p in outbox.begun(areaId)) {
+            queue.queued(areaId, p.editing) {
+                outbox.waits(p.id)
+                // It may have arrived after all and lie in the list already: that one is fetched whole next time.
+                if (p.editing.inList) lists.stock.rememberTags(areaId, p.editing.kind, null)
+            }
+        }
+        recovered = areaId
+    }
 }
 
 /**
@@ -127,9 +189,17 @@ public class HeldEdits internal constructor(
      */
     public suspend fun holdConflict(editing: Editing, server: EntryValues?): Boolean {
         val areaId = area() ?: return false
-        outbox.hold(areaId, HeldItem(0, editing, queue.now(), conflict = true, server = server))
+        outbox.hold(areaId, HeldItem(0, editing, queue.now, conflict = true, server = server))
         return true
     }
+
+    /** Sign-out without waiting: what the signed-in account has not sent or not decided goes; another account's stays. */
+    public suspend fun giveUpAll() {
+        area()?.let { outbox.giveUp(it) }
+    }
+
+    /** Whether edits of any account are still on the device; then the key they lie under must stay. */
+    public suspend fun anyLeft(): Boolean = outbox.any()
 
     /** Give a held edit up; the local list shows the server's state since the conflict. */
     public suspend fun drop(id: Long): Boolean {

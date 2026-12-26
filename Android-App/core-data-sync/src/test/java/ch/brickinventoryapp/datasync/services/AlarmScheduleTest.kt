@@ -15,7 +15,7 @@ import kotlin.coroutines.CoroutineContext
  * Scheduling the price alert must not crash the app: WorkManager boots up on first
  * access and can fail doing so. Run against a context without an app, where
  * WorkManager.getInstance() throws; that the ViewModel reports the error is checked by
- * DevicesSettingsViewModelTest.
+ * AlertMessagesViewModelTest.
  *
  * Counter-checks (measured red as patches in CI):
  *   schedule-throws         schedule() passes the error on (getOrThrow) → red „einplanen meldet …“

@@ -16,13 +16,14 @@ import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataremote.testing.BrickApiService
 import ch.brickinventoryapp.dataremote.testing.TestStore
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.offline.OfflineStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
 // The account area's repositories without Hilt, with the test defaults core-data's Factories describe.
 
-fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson, SignInBinding.NONE)
+fun testAccountRepository(api: AccountApi): AccountRepository = AccountRepositoryImpl(api, BrickJson, SignInBinding.NONE, ProofOrigin())
 
 fun testHouseholdRepository(api: HouseholdApi, store: OfflineStore = TestStore()): HouseholdRepository =
     HouseholdRepositoryImpl(api, store)

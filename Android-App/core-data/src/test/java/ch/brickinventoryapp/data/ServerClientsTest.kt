@@ -20,6 +20,7 @@ import ch.brickinventoryapp.dataremote.testing.testTrustCipher
 import ch.brickinventoryapp.network.di.RotationReason
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.ImageHostGuard
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreCipher
@@ -60,7 +61,7 @@ import java.util.concurrent.TimeUnit
  * via exactly this image client. Under Robolectric with a real store.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   server-client-follows-redirect  followRedirects(false) in buildInterceptorClient removed → red “no server client …”
+ *   A  followRedirects(false) in buildInterceptorClient turned to true → red “no server client …”
  *   image-client-without-guard      ImageHostGuard not hooked in → red “the image client talks …”
  *   image-client-without-token         the ServerGuard taken out of the image client → red “both clients …”
  *   image-client-without-fallback     the FORCE_CACHE fallback keeps throwing → red “if the server is …”
@@ -104,7 +105,7 @@ class ServerClientsTest {
             val device = TestDevice(ctx, store, testTrustCipher())
             val token = testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
             token.saveServerUrl(server.url("/").toString())
-            NetworkStores(token, device.trust, RequestKeyStore.NONE)
+            NetworkStores(token, device.trust, RequestKeyStore.NONE, ProofOrigin())
         }
     }
 
@@ -181,7 +182,12 @@ class ServerClientsTest {
         val other = runBlocking {
             val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "other-${System.nanoTime()}.preferences_pb") }
             val device = TestDevice(ctx, store, testTrustCipher())
-            NetworkStores(testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() }, device.trust, RequestKeyStore.NONE)
+            NetworkStores(
+                testTokenStore(store, PlainVault, device, area).also { it.waitOnStart() },
+                device.trust,
+                RequestKeyStore.NONE,
+                ProofOrigin()
+            )
         }
         assertNotSame(
             "a second graph got the first one's base",
@@ -201,7 +207,7 @@ class ServerClientsTest {
         token.saveServerUrl(server.url("/").toString())
         token.saveAuthToken("token-brickfan")
         val signal = ExpiredState()
-        val stores = NetworkStores(token, device.trust, RequestKeyStore.NONE)
+        val stores = NetworkStores(token, device.trust, RequestKeyStore.NONE, ProofOrigin())
         val client = buildInterceptorClient(
             buildBaseClient(stores, CertificateQuestion()),
             stores,

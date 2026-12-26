@@ -3,20 +3,28 @@ package ch.brickinventoryapp.parts
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PartsListAndDetailRoute
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.PlSet
+import ch.brickinventoryapp.parts.ui.SetBuildListUiState
+import ch.brickinventoryapp.parts.ui.WantedUiState
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
+import ch.brickinventoryapp.parts.ui.screens.SetBuildListScreen
 import ch.brickinventoryapp.parts.ui.screens.buildListsGroups
+import ch.brickinventoryapp.parts.ui.viewmodel.SetBuildListActions
+import ch.brickinventoryapp.parts.ui.viewmodel.WantedActions
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -39,7 +47,9 @@ import java.util.Locale
  * adding dialogs, the part detail as sheet and side by side, the single page of a manually added
  * part, empty and failed lists.
  *
- * Counter-check: a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
+ * Counter-checks:
+ *   A  (26.12.2026) the number field beside a row left out → red “setBuildListLight”
+ *   B  a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -137,11 +147,49 @@ class PartsPhotoVariantsTest {
 
     private fun buildListPhoto(name: String, uiState: PartListUiState, font: Float) {
         studio.show(name, font = font) {
-            PartsListScreen(uiState, serverUrl = "", imageLoader = images, onScanBarcode = {})
+            PartsListScreen(uiState, serverUrl = "", imageLoader = images, onScanBarcode = {}, onPresent = { _, _ -> })
         }
         studio.pause()
         studio.photo(name)
     }
+
+    /** Opened from a set's detail: hint and condition, every row with its number, the file always in reach. */
+    private fun setBuildListPhoto(dark: Boolean = false, device: String = "phone", font: Float = 1f) {
+        val name = if (font == 1f) "set-build-list" else "set-build-list-font200"
+        studio.show(name, dark = dark, device = device, font = font) {
+            SetBuildListScreen(
+                SetBuildListUiState("75192-1", "Millennium Falcon", Load.Data(Unit), buildListFilled.groups),
+                WantedUiState(),
+                object : SetBuildListActions {
+                    override fun refresh() = Unit
+                    override fun setPresent(key: PartialKey, present: Int) = Unit
+                    override fun saveNow() = Unit
+                    override fun importParts() = Unit
+                },
+                object : WantedActions {
+                    override fun setCondition(condition: Condition?) = Unit
+                    override fun create(parts: List<PlPart>) = Unit
+                    override fun handled() = Unit
+                },
+                serverUrl = "",
+                imageLoader = images,
+                onBack = {},
+            )
+        }
+        studio.pause()
+        compose.onAllNodes(hasSetTextAction())[0].assertExists("a row without its number field")
+        studio.photo(name, dark = dark, device = device)
+    }
+
+    @Test fun setBuildListLight() = setBuildListPhoto()
+
+    @Test fun setBuildListDark() = setBuildListPhoto(dark = true)
+
+    @Test fun setBuildListTablet() = setBuildListPhoto(device = "tablet")
+
+    @Test fun setBuildListNarrow() = setBuildListPhoto(device = "narrow")
+
+    @Test fun setBuildListFont200() = setBuildListPhoto(font = 2f)
 
     @Test fun addDialogPart() = addPhoto("dialog-part-add", figure = false, font = 1f)
 

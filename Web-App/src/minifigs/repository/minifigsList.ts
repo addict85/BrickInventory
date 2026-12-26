@@ -208,7 +208,8 @@ export async function manualMinifigsList(
           LIMIT 1
        ) latest ON TRUE
       WHERE m.user_id = ANY($1) AND m.source = 'manual'${searchSql}
-      ORDER BY ${MINIFIG.name} ASC, m.fig_number ASC${limit}`,
+      -- The id last: in the household two accounts can own the same figure.
+      ORDER BY ${MINIFIG.name} ASC, m.fig_number ASC, m.id ASC${limit}`,
     params,
   );
   return figs;

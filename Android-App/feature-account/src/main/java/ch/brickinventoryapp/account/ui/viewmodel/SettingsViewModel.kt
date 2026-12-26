@@ -27,11 +27,10 @@ import ch.brickinventoryapp.state.ui.viewmodel.DeletionMark
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
+import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.servers
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -56,6 +55,7 @@ public class SettingsViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     /** On opening settings, once per server address, not as a standing subscription: the state barely changes outside it. */
     public val state: StateFlow<AppUiState> = session.state.refreshingOn(session.servers()) { session.loadSettings(account) }
@@ -97,7 +97,7 @@ public class SettingsViewModel @Inject constructor(
 
     /** A different currency or condition changes every price: the cache fetches them anew. */
     override fun saveSettings(currency: CurrencyCode, condition: Condition) {
-        viewModelScope.launch {
+        writes.launch {
             when (val r = account.updateSettings(currency, condition)) {
                 is Outcome.Success -> {
                     messages.show(messages.text(R.string.vm_settings_saved))
@@ -111,7 +111,7 @@ public class SettingsViewModel @Inject constructor(
 
     /** Afterward, settings again: the server resolves the effective condition. */
     override fun saveUserDefaultCondition(condition: Condition?) {
-        viewModelScope.launch {
+        writes.launch {
             when (val r = account.setUserDefaultCondition(condition)) {
                 is Outcome.Success -> {
                     // The choice applies without a save button; without this message it stayed unclear whether it arrived.
@@ -123,7 +123,7 @@ public class SettingsViewModel @Inject constructor(
         }
     }
 
-    // ── Preisalarme ──────────────────────────────────────────────────────────
+    // ── Price alerts ──────────────────────────────────────────────────────────
 
     override fun loadAlarmOverview() {
         viewModelScope.launch {
@@ -138,7 +138,7 @@ public class SettingsViewModel @Inject constructor(
     }
 
     override fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money) {
-        waitingThresholds.remove(setNumber to condition)?.cancel()
+        thresholdInput.drop(setNumber to condition)
         if (!threshold.positive) {
             messages.show(messages.text(R.string.alerts_bad_value))
             return
@@ -146,23 +146,19 @@ public class SettingsViewModel @Inject constructor(
         alarmLock { alerts.setPriceAlarm(setNumber, direction, threshold, condition) }
     }
 
-    /** Typed thresholds waiting out their quiet period — one per (set, condition). */
-    private val waitingThresholds = mutableMapOf<Pair<String, Condition>, Job>()
+    /** The typed threshold waiting out its quiet period; editing another alert or leaving the page sends it. */
+    private val thresholdInput = pendingInput(writes)
 
     /**
      * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every alert field behaves
-     * the same, without a save button. In the ViewModel, so the input survives leaving the page. An empty
+     * the same, without a save button. An empty
      * field doesn't delete here — the trash icon next to it is for that.
      */
     override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
         val key = setNumber to condition
-        waitingThresholds.remove(key)?.cancel()
+        thresholdInput.drop(key)
         val threshold = AlarmInput.number(raw) ?: return
-        waitingThresholds[key] = viewModelScope.launch {
-            delay(AlarmInput.QUIET_MS)
-            waitingThresholds.remove(key)
-            changeAlarmThreshold(setNumber, condition, direction, threshold)
-        }
+        thresholdInput.set(key) { changeAlarmThreshold(setNumber, condition, direction, threshold) }
     }
 
     override fun deleteAlarm(setNumber: String, condition: Condition): Unit =
@@ -185,7 +181,7 @@ public class SettingsViewModel @Inject constructor(
 
     /** Change and delete: call, report, refresh the overview if it's already showing. */
     private fun alarmLock(perform: suspend () -> Outcome<Unit>) {
-        viewModelScope.launch {
+        writes.launch {
             when (val r = perform()) {
                 is Outcome.Success -> Unit
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
@@ -197,7 +193,7 @@ public class SettingsViewModel @Inject constructor(
     /** Fresh from the server, even after writing it ourselves: the price run sets the trigger, not the app. */
     private fun alertsNew(): Unit = if (_alarmOverview.value.loaded) loadAlarmOverview() else Unit
 
-    // ── Lagerorte ────────────────────────────────────────────────────────────
+    // ── Storage locations ────────────────────────────────────────────────────────────
 
     override fun createLocation(name: String): Unit = locationLock { parts.createLocation(name).evaluate() }
 
@@ -216,7 +212,7 @@ public class SettingsViewModel @Inject constructor(
     override fun deleteLocation(id: Int): Unit = locationLock { parts.deleteLocation(id).evaluate() }
 
     private fun locationLock(perform: suspend () -> Pair<Boolean, String?>) {
-        viewModelScope.launch {
+        writes.launch {
             val (succeeded, error) = perform()
             if (!succeeded) {
                 messages.show(error)

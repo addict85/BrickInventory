@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +59,7 @@ internal fun VoucherFormSheet(
     val wrong = voucherError(uiState.number, uiState.amount, pdfSelected)
     val numberField = checks.required(VoucherField.NUMBER in wrong, stringResource(R.string.vouchers_number_missing))
     val amountField = checks.required(VoucherField.AMOUNT in wrong, stringResource(R.string.vouchers_amount_invalid))
-    val initial = rememberSaveable { listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) }
-    val changed = pdfSelected || listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) != initial
+    val changed = pdfSelected || rememberChanged(listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency))
     val sheetState = discardGuardedSheet(changed, onClose)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().imePadding()) {
@@ -102,6 +102,23 @@ internal fun VoucherFormSheet(
             )
         }
     }
+}
+
+/**
+ * Whether [fields] differ from when the form opened, over a rotation too. Only the answer is saved, never a field:
+ * Android writes the saved state to disk, and number and PIN redeem money.
+ */
+@Composable
+private fun rememberChanged(fields: List<String>): Boolean {
+    val now by rememberUpdatedState(fields)
+    val opened = rememberSaveable(
+        saver = Saver(
+            save = { opened: List<String> -> opened != now },
+            // An empty list equals no fields: what was changed before stays changed.
+            restore = { changed -> if (changed) emptyList() else now },
+        ),
+    ) { fields }
+    return fields != opened
 }
 
 /**

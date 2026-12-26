@@ -21,6 +21,7 @@ import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.time.Clock
+import ch.brickinventoryapp.model.words.GermanPartNames
 import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Slots
@@ -103,29 +104,46 @@ internal class StoreAccountView @Inject constructor(
     }
 
     override val wantedList =
-        ServerList<AccountView.RememberQuery, WantedItemView>(store, arrayOf(Slots.WANTED_LIST)) { a: AccountView.RememberQuery ->
+        ServerList<AccountView.WantedQuery, WantedItemView>(store, arrayOf(Slots.WANTED_LIST)) { a: AccountView.WantedQuery ->
             retry.retry {
                 safeCall { sets.getWantedList(a.search, a.condition?.identifier, a.sort?.identifier, a.accounts.request) }
             }.mapData { r -> r.item.map { it.asView() } }
         }
 
     override val partList = ServerList<AccountView.PartsQuery, PartView>(store, arrayOf(Slots.PARTS)) { a: AccountView.PartsQuery ->
+        inShownWords(a.search, { "${it.partNumber}|${it.colorId}|${it.isSpare}" }) { search -> partPages(a, search) }
+    }
+
+    private suspend fun partPages(a: AccountView.PartsQuery, search: String?): Outcome<List<PartView>> =
         allPages({ it.parts }, { "${it.partNumber}|${it.colorId}|${it.isSpare}" }, { it.total }, retry) { page ->
             safeCall {
                 parts.getParts(
-                    search = a.search, color = a.color.value, category = a.category.value, page = page, pageSize = 500,
+                    search = search, color = a.color.value, category = a.category.value, page = page, pageSize = 500,
                     excludeManual = "1", accounts = a.accounts?.request,
                     spare = a.spareParts.asQuery(), withSets = withSetsAsQuery(a.withSets), storage = a.storageLocation
                 )
             }
         }.mapData { l -> l.map { it.asView() } }
-    }
 
     override val manualParts =
         ServerList<AccountView.ManualQuery, ManualPartView>(store, arrayOf(Slots.MANUAL_PARTS)) { a: AccountView.ManualQuery ->
-            retry.retry { safeCall { parts.getManualParts(a.accounts?.request, a.search, a.storageLocation) } }
-                .mapData { r -> r.parts.map { it.asView() } }
+            inShownWords(a.search, Slots.MANUAL_PARTS.key) { search ->
+                retry.retry { safeCall { parts.getManualParts(a.accounts?.request, search, a.storageLocation) } }
+                    .mapData { r -> r.parts.map { it.asView() } }
+            }
         }
+
+    /** The server knows only the English part names: a search with German words asks once more, translated back. */
+    private suspend fun <T> inShownWords(
+        search: String?,
+        key: (T) -> String,
+        fetch: suspend (String?) -> Outcome<List<T>>,
+    ): Outcome<List<T>> {
+        val asTyped = fetch(search)
+        val also = search?.let(GermanPartNames::searchedInEnglish)
+        if (also == null || asTyped !is Outcome.Success) return asTyped
+        return fetch(also).mapData { (asTyped.data + it).distinctBy(key) }
+    }
 
     override val figureList =
         ServerList<AccountView.MinifigsQuery, FigureView>(store, arrayOf(Slots.FIGURES)) { a: AccountView.MinifigsQuery ->

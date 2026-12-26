@@ -1,12 +1,15 @@
 name: Image-Updates
 
 # Dependabot's new base-image digests (postgres, caddy, node) go in by themselves once every check
-# on the PR is green; then CI and the image build start on main. The build keeps its docker-hub
+# on the PR is green and its commits are a day old; then CI and the image build start on main. The build keeps its docker-hub
 # approval. Reads no code of the PR: the script only calls the API (.github/scripts/image-update.js).
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] runs no PR code; merges only Dependabot's image PRs of this repository
     workflows: [CI, Sicherheit]
     types: [completed]
+  # Picks up what was still too young when its checks finished.
+  schedule:
+    - cron: '23 4,16 * * *'
 
 permissions: {}
 
@@ -19,11 +22,12 @@ jobs:
   merge:
     name: Image-Update übernehmen
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      (startsWith(github.event.workflow_run.head_branch, 'dependabot/docker/') ||
-       startsWith(github.event.workflow_run.head_branch, 'dependabot/docker_compose/'))
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       (startsWith(github.event.workflow_run.head_branch, 'dependabot/docker/') ||
+        startsWith(github.event.workflow_run.head_branch, 'dependabot/docker_compose/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:

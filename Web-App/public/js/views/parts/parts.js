@@ -4,7 +4,7 @@ import { stored } from '../../core/storage.js';
 import { subscribe } from '../../core/events.js';
 import { registerActions } from '../../core/registry.js';
 import { tText } from '../../../i18n.js';
-import { partSearch } from '../../core/foreign-words.js';
+import { setPartSearch } from '../../core/foreign-words.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
 import { loadGuard } from '../../core/load-guard.js';
@@ -84,7 +84,7 @@ function partsParams(size = PARTS_PAGE_SIZE) {
   if (partsFilter.color) p.set('color', partsFilter.color);
   if (partsFilter.cat) p.set('category', partsFilter.cat);
   const search = byId('parts-search').value.trim();
-  if (search) p.set('search', partSearch(search));
+  if (search) setPartSearch(p, search);
   const spare = byId('parts-spare').value;
   if (spare !== '') p.set('spare', spare);
   const order = byId('parts-order').value;
