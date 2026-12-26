@@ -1,10 +1,16 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeDialogState
@@ -33,6 +39,8 @@ import org.robolectric.annotation.Config
  *
  * Counter-checks (each measured red once):
  *   barcode-stepper-ignored   plus no longer counts up → red “the stepper sets …” (1 instead of 3)
+ *   A  the dialog without `changed` → red “an unreadable price sends nothing … leaving with input asks first”
+ *   B  EntryForm.request() without the priceInvalid check → red there (“nothing silently sent …”)
  *   barcode-without-currency  price field without the currency → red “the purchase price names …”
  *
  * A phone-sized screen: on Robolectric's 320×470 default the full dialog lays out at zero size
@@ -50,7 +58,8 @@ class BarcodeFormTest {
     private class Recorder : EntryActions {
         var wish: EntryRequest? = null
         override fun confirmAddBarcode(wish: EntryRequest) { this.wish = wish }
-        override fun cancelBarcode() = Unit
+        var cancelled = 0
+        override fun cancelBarcode() { cancelled++ }
         override fun cancelCheck() = Unit
     }
 
@@ -87,6 +96,29 @@ class BarcodeFormTest {
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
         assertEquals(3, actions.wish?.quantity)
+    }
+
+    @Test
+    fun `an unreadable price sends nothing, a foreign currency goes along, and leaving with input asks first`() {
+        val actions = open()
+        val add = compose.onNodeWithText(ctx.getString(R.string.barcode_add))
+        compose.onNodeWithText(ctx.getString(R.string.acq_bought_at)).performScrollTo().assertExists()
+        val price = compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_purchase_price)))
+        price.performScrollTo().performTextInput(",")
+        add.performClick()
+        compose.waitForIdle()
+        assertEquals("nothing silently sent without the price", null, actions.wish)
+
+        price.performTextReplacement("649.90")
+        compose.onNode(hasClickAction() and hasText("CHF")).performScrollTo().performClick()
+        compose.onNodeWithText("EUR", substring = true).performClick()
+        compose.onNodeWithText(ctx.getString(R.string.common_cancel)).performClick()
+        compose.waitForIdle()
+        assertEquals("input is not thrown away unasked", 0, actions.cancelled)
+        assertTrue(compose.onAllNodesWithText(ctx.getString(R.string.record_discard_title)).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText(ctx.getString(R.string.record_discard)).performClick()
+        compose.waitForIdle()
+        assertEquals(1, actions.cancelled)
     }
 
     @Test
