@@ -32,11 +32,7 @@ function eitherText(f: SearchTexts, params: unknown[], condition: (placeholder: 
 
 /** The search over columns or expressions of a query. */
 export function partsSearch(f: SearchTexts, params: unknown[], number: string, name: string, blNumber: string) {
-  return eitherText(
-    f,
-    params,
-    p => `${number} ILIKE ${p}${E} OR ${name} ILIKE ${p}${E} OR ${blNumber} ILIKE ${p}${E}`,
-  );
+  return eitherText(f, params, p => `${number} ILIKE ${p}${E} OR ${name} ILIKE ${p}${E} OR ${blNumber} ILIKE ${p}${E}`);
 }
 
 /** The same search in parts_summary, whose `search_text` holds the three in lower case (0311). */
