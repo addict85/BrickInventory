@@ -107,8 +107,8 @@ internal fun AcquisitionManagementScreen(
     Scaffold(
         snackbarHost = { MessageHost(message) },
         topBar = {
-            // The title is a part or set name: two lines instead of a hard cut-off.
-            DetailTopAppBar(title, onBack, close = false)
+            // What the page is for comes first; which set or part it belongs to stands below it.
+            DetailTopAppBar(stringResource(R.string.detail_edit_prices), onBack, subtitle = title, close = false)
         }
     ) { innerPadding ->
         if (acquisitions.isEmpty()) {
@@ -133,6 +133,13 @@ internal fun AcquisitionManagementScreen(
             // No column headers: quantity and price sit side by side, the condition below;
             // headers over three columns matched none of the rows. Every field carries its own
             // label.
+            item(key = "autosave") {
+                Text(
+                    stringResource(R.string.acq_autosave),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             moveMessage?.let { msg ->
                 item(key = "move-message") {
                     Text(

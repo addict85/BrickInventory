@@ -11,6 +11,7 @@
     <string name="settings_price_condition">Market value with prices for</string>
     <string name="common_condition">Condition</string>
     <string name="detail_edit_prices">Edit prices</string>
+    <string name="acq_autosave">Every change is saved right away.</string>
     <string name="detail_purchase_price">Purchase price</string>
     <string name="detail_price_placeholder">Market price</string>
         <string name="common_back">Back</string>
@@ -111,7 +112,6 @@
 
     <!-- ══════════════ Barcode result dialog ══════════════ -->
     <string name="barcode_add">Add</string>
-    <string name="barcode_purchase_price">Purchase price (optional)</string>
 
     <!-- ══════════════ Barcode scanner screen ══════════════ -->
     <string name="scanner_hint_default">Point the camera at the barcode on the box</string>
@@ -174,7 +174,6 @@
     <string name="gallery_card_market">Market price</string>
     <string name="gallery_card_no_market">No market price</string>
     <string name="common_undo">Undo</string>
-    <string name="gallery_pieces_suffix"> parts</string>
     <string name="gallery_scan_barcode">Scan barcode</string>
     <string name="offline_state">Offline – data as of %1$s</string>
     <string name="offline_discarded">Not applied: %1$s – %2$s</string>
@@ -246,7 +245,7 @@
     <string name="common_hours_short">h</string>
     <string name="common_times">×</string>
     <string name="partslist_reset">Reset</string>
-    <string name="partslist_fill_owned">My parts</string>
+    <string name="partslist_fill_owned">Compare with my parts</string>
     <string name="storage_manage">Storage locations</string>
     <string name="storage_manage_hint">These locations are offered when adding items. The star marks the preselected one.</string>
     <string name="storage_new">New storage location</string>
@@ -277,7 +276,7 @@
     <string name="alert_channel_desc">Tells you when a set reaches one of your limit prices.</string>
     <string name="alert_locked">A set reached one of your limit prices.</string>
     <string name="alert_notify">Notify me on this device</string>
-    <string name="alert_notify_hint">Checks hourly in the background. Without it you only get the e-mail.</string>
+    <string name="alert_notify_hint">Checks hourly in the background. Turned off, only the e-mail tells you about a reached price.</string>
     <string name="alert_notify_blocked">Android does not show price alerts on this device right now: notifications are turned off in the system settings.</string>
     <string name="alert_open_system_settings">Open system settings</string>
     <string name="alert_schedule_failed">Price alert could not be scheduled: %1$s</string>
@@ -635,6 +634,7 @@
     <string name="catalog_buy_bricklink">Buy on BrickLink</string>
     <string name="catalog_search_bricklink">Search on BrickLink</string>
     <string name="catalog_name_english">Name in English, as on Rebrickable and BrickLink</string>
+    <string name="catalog_name_original">In English: %1$s</string>
     <string name="finance_purchase_short">Purchase price %1$s</string>
     <string name="finance_price_failed">Fetch failed</string>
     <string name="finance_purchase_total">Purchase price %1$s\n(%2$s each)</string>
@@ -814,13 +814,16 @@
     <string name="register_not_sent">Account created, but the confirmation email could not be sent. The administrator can approve your account.</string>
     <string name="register_console_hint">SMTP is not configured — the confirmation link is in the server console.</string>
     <string name="forgot_title">Reset password</string>
-    <string name="forgot_hint">We will send you a link to set a new password. Open it on this device — it leads to the web interface of your server.</string>
+    <string name="forgot_hint">We will send you a link to set a new password. Open it on this device — it leads to the web app of your server.</string>
     <string name="forgot_button">Send link</string>
     <string name="forgot_email_required">Please enter your email address.</string>
     <string name="forgot_done">If the address exists, a link has been sent.</string>
 
     <!-- ══════════════ Account card (profile / password) ══════════════ -->
     <string name="account_title">Account</string>
+    <string name="account_security_title">Second factor and passkeys</string>
+    <string name="account_deletion_title">Delete data and account</string>
+    <string name="settings_more_pages">Access and data</string>
     <string name="account_email_unverified">Email address not confirmed</string>
     <string name="account_save">Save profile</string>
     <string name="account_saved">Profile saved</string>
@@ -975,7 +978,7 @@
     <string name="app_lock_from">Off</string>
     <string name="app_lock_minutes">%1$d min</string>
     <string name="app_lock_locked">BrickInventory is locked</string>
-    <string name="app_lock_new_key">The app lock has a new key, for example because a fingerprint was added. Unlock once with your PIN, pattern or password; after that your fingerprint works again.</string>
+    <string name="app_lock_new_key">A fingerprint or face was added since last time, or the lock is new. Confirm once with your PIN, pattern or password; after that your fingerprint works again.</string>
     <string name="app_lock_unlock">Unlock</string>
     <string name="app_lock_strict">Lock the data too</string>
     <string name="app_lock_strict_hint">Strict: the data on this phone opens only after your fingerprint or screen lock, not just the screen. Sending changes and the widget wait until you unlock again.</string>
@@ -1105,7 +1108,7 @@
     <string name="cert_trust">Trust this certificate</string>
     <string name="cert_trust_new">Accept the new certificate</string>
     <string name="cert_title_key_new">The server has a new certificate</string>
-    <string name="cert_text_key_new">%1$s shows a new server key it did not announce; nothing has been sent. Confirm it with a new QR code from the web interface.</string>
+    <string name="cert_text_key_new">%1$s shows a new server key it did not announce; nothing has been sent. Confirm it with a new QR code from the web app.</string>
     <string name="cert_user_ca">Use an authority installed on this device instead</string>
     <string name="cert_changed_input">In the web app, menu under your name → Android app → Server certificate shows the “Check code for the app” (32 characters in blocks of four, e.g. 3FA2 81C0 …). Type it here; spaces don’t matter.</string>
     <string name="cert_key_new_input">Without a camera: in the certificate details of this page, the browser on your computer shows the “Public key (SHA-256)” of the bottom certificate (the server’s own). Type its last 32 characters here; colons and spaces don’t matter.</string>
@@ -1128,9 +1131,11 @@
     <string name="cert_text_user_ca">The certificate of %1$s comes from an authority installed on this device. Confirm it with the QR code from the web app.</string>
     <string name="cert_title_user_ca">Certificate from an installed authority</string>
     <string name="cert_title_code_mismatch">The server does not match the QR code</string>
-    <string name="cert_text_code_mismatch">%1$s shows a different key than the QR code you just scanned. Sign-in was cancelled; nothing has been sent. This happens when someone redirects the connection – or when the code is old. Create a new QR code in the web app (menu under your name → Android app) and scan it again.</string>
+    <string name="cert_text_code_mismatch">Sign-in was cancelled and nothing was sent, because %1$s shows a different key than the QR code you just scanned.</string>
+    <string name="cert_text_code_mismatch_more">This happens when someone redirects the connection, or when the code is old. Create a new QR code in the web app (menu under your name → Android app) and scan it again.</string>
     <string name="cert_title_proof_mismatch">Another server is answering</string>
-    <string name="cert_text_proof_mismatch">%1$s confirmed with your sign-in that it uses a different key than the one shown here. The connection was cancelled; your sign-in and your data were not sent. This happens when someone redirects the connection, or when the server’s certificate changed at this very moment. Try again in another network. If the message stays although the network is yours, check the server’s setting TLS_PROOF_ADDRESS.</string>
+    <string name="cert_text_proof_mismatch">The connection was cancelled and nothing was sent, because %1$s uses a different key than the one shown here.</string>
+    <string name="cert_text_proof_mismatch_more">This happens when someone redirects the connection, or when the server’s certificate changed at this very moment. Try again in another network. If the message stays in your own network, the operator checks the server’s setting TLS_PROOF_ADDRESS.</string>
     <string name="cert_proven_key">The server confirmed</string>
     <string name="cert_aloud_code">According to the QR code</string>
     <string name="cert_from_server">Shown by the server</string>
@@ -1286,7 +1291,7 @@
     <string name="outbox_held_expired">too old, please check</string>
     <string name="outbox_send_as_new">Send as a new change</string>
     <string name="outbox_held_refused">not accepted by the server: %1$s</string>
-    <string name="outbox_held_forbidden">No permission, for example because the share is read-only. Sending again won’t change that – discard the change.</string>
+    <string name="outbox_held_forbidden">The share is read-only, for example. Sending again won’t change that – discard the change.</string>
     <string name="outbox_server_state">View server state</string>
     <string name="outbox_apply_anyway">Apply my change anyway</string>
     <string name="outbox_retry">Try again</string>
@@ -1641,7 +1646,8 @@
     <string name="share_code_label">Code from the e-mail</string>
     <string name="share_confirm">Open collection</string>
     <string name="share_resend">Send a new code</string>
-    <string name="share_pin_type">The invitation names the certificate of %1$s’s own authority. A link from someone else could name theirs just the same, so the app trusts it only with its check code from a second source: ask the person who shares with you (web app, menu under their name → Android app → Server certificate), or in the browser on your computer: padlock next to the address → certificate details → topmost certificate → “Public key, SHA-256”. Type the last 32 characters; colons and spaces don\'t matter.</string>
+    <string name="share_pin_type">Ask the person who shares with you for the check code of their server %1$s and type its last 32 characters.</string>
+    <string name="share_pin_type_more">The invitation names the certificate of a private authority. A link from someone else could name theirs just the same, so it counts only with the check code.\n\nThe person finds it in the web app in the menu under their name → Android app → Server certificate. Or look in the browser on your computer: padlock next to the address → certificate details → topmost certificate → “Public key, SHA-256”. Colons and spaces don’t matter.</string>
     <string name="share_pin_check">Check</string>
     <string name="share_banner">Shared by %1$s – view only</string>
     <string name="share_until">Available until %1$s</string>

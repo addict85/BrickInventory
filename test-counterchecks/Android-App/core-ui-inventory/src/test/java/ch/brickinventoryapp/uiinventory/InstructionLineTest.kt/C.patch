@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-ui-inventory/src/test/java/ch/brickinventoryapp/uiinventory/InstructionLineTest.kt
+Breaks: the instruction shows its raw address
+Red: the row opens the instruction
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/ui/InstructionLine.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/ui/InstructionLine.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/ui/InstructionLine.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/ui/InstructionLine.kt
+@@ -69,7 +69,7 @@
+                     overflow = TextOverflow.Ellipsis
+                 )
+                 Text(
+-                    hostOf(address),
++                    address,
+                     style = MaterialTheme.typography.bodySmall,
+                     color = MaterialTheme.colorScheme.primary,
+                     maxLines = 1,

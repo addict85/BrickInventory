@@ -28,6 +28,7 @@ import ch.brickinventoryapp.app.nav.TargetEnvironment
 import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.OutboxDecision
@@ -53,6 +54,8 @@ import ch.brickinventoryapp.uiinventory.outbox.WaitingList
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlin.reflect.KClass
 
 /** The CSV import for the bar above the content: its state, and how to cancel it from the bar. */
@@ -254,6 +257,8 @@ fun TabScaffold(
     val open by vm.pendingChanges.collectAsStateWithLifecycle()
     val waiting by vm.waitingChanges.collectAsStateWithLifecycle()
     val held by vm.heldChanges.collectAsStateWithLifecycle()
+    val currency by remember(vm) { vm.state.map { it.currency }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(CurrencyCode.DEFAULT)
     val csvImport = environment.activity.csvImport
     MainScaffold(
         title = title,
@@ -269,6 +274,7 @@ fun TabScaffold(
             remember(held) { held.map { it.shown() } },
             { vm.decide(OutboxDecision.Resend(it)) },
             { vm.decide(OutboxDecision.DropHeld(it)) },
+            currency,
         ) {
             vm.decide(OutboxDecision.Discard(it))
         },
