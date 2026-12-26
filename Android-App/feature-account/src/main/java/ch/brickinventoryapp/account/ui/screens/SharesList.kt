@@ -87,14 +87,17 @@ private fun ShareRow(share: OwnShare, waiting: Boolean, actions: SharesActions, 
     ) { Text("${share.inviteeName} · ${share.email}") }
 }
 
-/** The areas, and under finances whether purchase prices show; without finances there are none to show. */
+/**
+ * The areas and whether purchase prices show. A share that shows them without the finances (an older server took the
+ * flag alone) says so too: the owner did not choose it knowingly.
+ */
 @Composable
 private fun shareViews(share: OwnShare): String {
     val views = SharedView.entries.filter { it in share.views }.map { stringResource(viewName(it)) }
-    val prices = if (SharedView.FINANCES in share.views) {
-        stringResource(if (share.showPurchasePrices) R.string.shares_with_prices else R.string.shares_without_prices)
-    } else {
-        null
+    val prices = when {
+        share.showPurchasePrices -> stringResource(R.string.shares_with_prices)
+        SharedView.FINANCES in share.views -> stringResource(R.string.shares_without_prices)
+        else -> null
     }
     return (listOf(views.joinToString(", ")) + listOfNotNull(prices)).joinToString(" · ")
 }
