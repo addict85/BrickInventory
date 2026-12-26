@@ -30,7 +30,14 @@ const LISTS = [
     jsPrefixes: 'CATEGORY_PREFIX_DE',
     ktObject: 'CategoryWords',
   },
-  { name: 'part', what: 'part name', jsWords: 'PART_WORDS_DE', ktObject: 'PartWords', ktModule: 'core-model', ktPackage: 'model.words' },
+  {
+    name: 'part',
+    what: 'part name',
+    jsWords: 'PART_WORDS_DE',
+    ktObject: 'PartWords',
+    ktModule: 'core-model',
+    ktPackage: 'model.words',
+  },
 ];
 
 const ktPackage = (/** @type {WordList} */ list) => list.ktPackage ?? 'uistate';

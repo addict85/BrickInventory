@@ -11,8 +11,8 @@ import org.junit.Test
  * The outbox as the list shows it: the data layer's kinds and refusals translated for core-ui (uiinventory).
  *
  * Counter-checks (each made by hand, the named test turned red):
- *   PART_CHANGED → ChangeKind.PART_DELETED in Kind.shown() → "every kind keeps its meaning" (PART_CHANGED)
- *   `forbidden = httpCode == 409` → "only a refusal for lack of permission is final" (403 not forbidden)
+ *   A  PART_CHANGED → ChangeKind.PART_DELETED in Kind.shown() → "every kind keeps its meaning" (PART_CHANGED)
+ *   B  HTTP_FORBIDDEN = 409 → "only a refusal for lack of permission is final" (403 not forbidden)
  *   `expired = false` → same test (expired lost)
  */
 class OutboxEntriesTest {
