@@ -528,7 +528,7 @@ class LargeFontAndTabletTest {
             )
             // One pattern for all detail headers: close to the left of the title, the tile marked.
             val title = compose.onNode(
-                androidx.compose.ui.test.hasText("Brick 2 x 4") and
+                androidx.compose.ui.test.hasText("Stein 2 x 4") and
                     androidx.compose.ui.test.isHeading()
             ).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part with close left of the title ($too / $title)", too.right <= title.left)
