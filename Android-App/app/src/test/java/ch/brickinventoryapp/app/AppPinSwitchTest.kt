@@ -147,20 +147,24 @@ class AppPinSwitchTest {
                 hanging.unlock("999999")
             }
         }
-        assertEquals("the token does not wait for the server", listOf("queued", "token gone"), signOut)
-        assertTrue("signed in or not, the app stays locked until everything is gone", pin.locked())
-        assertEquals(PinOutcome.Exhausted, pin.unlock(PIN))
+        try {
+            assertEquals("the token does not wait for the server", listOf("queued", "token gone"), signOut)
+            assertTrue("signed in or not, the app stays locked until everything is gone", pin.locked())
+            assertEquals(PinOutcome.Exhausted, pin.unlock(PIN))
 
-        // The process ends here: a new one has the same files and nothing in memory.
-        val files = AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { 1 }, iterations = 1_000)
-        val next = AppPinSwitch(files, store, lockWipe, queued, session, Dispatchers.Unconfined)
-        assertTrue(next.locked.value)
-        next.finishErase()
-        assertEquals(1, session.logouts)
-        assertEquals(false to false, next.enabled.value to next.locked.value)
-        next.finishErase()
-        assertEquals("nothing left to finish", 1, session.logouts)
-        logoutAnswers.complete()
+            // The process ends here: a new one has the same files and nothing in memory.
+            val files = AppPin(File(folder, "app_pin"), uptime = { now }, devicesStart = { 1 }, iterations = 1_000)
+            val next = AppPinSwitch(files, store, lockWipe, queued, session, Dispatchers.Unconfined)
+            assertTrue(next.locked.value)
+            next.finishErase()
+            assertEquals(1, session.logouts)
+            assertEquals(false to false, next.enabled.value to next.locked.value)
+            next.finishErase()
+            assertEquals("nothing left to finish", 1, session.logouts)
+        } finally {
+            // The erase cannot be cancelled: without an answer a red assertion would hang the run instead of ending it.
+            logoutAnswers.complete()
+        }
         waiting.join()
     }
 
