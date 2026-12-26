@@ -1,16 +1,16 @@
 Counter-check A of Android-App/feature-parts/src/test/java/ch/brickinventoryapp/parts/PartsPhotoVariantsTest.kt
-Breaks: the number field of a row has no visible name
+Breaks: a row of the set's build list has no number field
 Red: setBuildListLight
 
 diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
 --- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
 +++ b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/BuildListRows.kt
-@@ -194,7 +194,7 @@ private fun PresentStepper(part: PlPart, onPresent: (PartialKey, Int) -> Unit) {
-     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-         // The field says the same with the part's number; read aloud alone, the word would hang in the air.
-         Text(
--            label,
-+            "",
-             Modifier.clearAndSetSemantics {},
-             style = MaterialTheme.typography.labelMedium,
-             color = MaterialTheme.colorScheme.onSurfaceVariant
+@@ -182,7 +182,7 @@ internal fun PartListRow(
+             // Beside the text there is no room for both at large font.
+             if (below) edit?.invoke()
+         }
+-        if (!below) edit?.invoke()
++        if (!below && part.quantity < 0) edit?.invoke()
+     }
+ }
+ 

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.parts
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -47,7 +48,7 @@ import java.util.Locale
  * part, empty and failed lists.
  *
  * Counter-checks:
- *   A  (26.12.2026, not measured) the word above the number field left out → red the set build list's photos
+ *   A  (26.12.2026) the number field beside a row left out → red “setBuildListLight”
  *   B  a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -176,6 +177,7 @@ class PartsPhotoVariantsTest {
             )
         }
         studio.pause()
+        compose.onAllNodes(hasSetTextAction())[0].assertExists("a row without its number field")
         studio.photo(name, dark = dark, device = device)
     }
 

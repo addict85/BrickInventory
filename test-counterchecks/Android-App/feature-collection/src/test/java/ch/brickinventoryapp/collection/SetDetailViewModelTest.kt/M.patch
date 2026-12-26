@@ -5,12 +5,12 @@ Red: the count of missing parts is what was typed, until the server has it
 diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailSources.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailSources.kt
 --- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailSources.kt
 +++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/viewmodel/SetDetailSources.kt
-@@ -56,7 +56,7 @@ public class SetDetailSources @Inject constructor(
+@@ -55,7 +55,7 @@ public class SetDetailSources @Inject constructor(
+             val count = now.count
              if (count != null) {
                  state.update { it.copy(setDetail = it.setDetail?.copy(missingParts = count)) }
-             } else if (before != null && before != now) {
--                arrived()
-+                Unit
+-            } else if (before != null && before != now) {
++            } else if (before != null && before != now && now.count != null) {
+                 arrived()
              }
              before = now
-         }

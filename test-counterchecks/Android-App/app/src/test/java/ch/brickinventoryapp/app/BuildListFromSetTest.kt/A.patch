@@ -1,6 +1,6 @@
 Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/BuildListFromSetTest.kt
-Breaks: leaving the build list does not save what waits for the pause
-Red: back leads to the same detail, which shows the new count
+Breaks: covering the build list does not save what waits for the pause
+Red: another app in front saves without waiting for the pause
 
 diff --git a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt b/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt
 --- a/Android-App/feature-parts/src/main/java/ch/brickinventoryapp/parts/ui/screens/SetBuildListScreen.kt

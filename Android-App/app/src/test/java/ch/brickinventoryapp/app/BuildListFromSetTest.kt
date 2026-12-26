@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
@@ -41,7 +42,8 @@ import org.robolectric.annotation.Config
  * on the page itself is still there afterwards.
  *
  * Counter-checks (measured 26.12.2026: A; the others not):
- *   A  the ON_PAUSE effect struck from SetBuildListRoute → red “back leads to the same detail …” (no PUT at once)
+ *   A  the ON_PAUSE effect struck from SetBuildListRoute → red “another app in front saves …” (going back saves anyway:
+ *      the ViewModel sends what waits when it ends)
  *   B  openBuildList() navigating without the set → red “the link opens …” (the empty page instead of the rows)
  *   C  partListsTarget() without the branch for a set → red there too
  *   D  SetBuildListViewModel replaced by PartListViewModel's list → red “a list composed by hand …”
@@ -144,6 +146,19 @@ class BuildListFromSetTest {
     fun `on the tablet back leads to the gallery with the detail beside it`() {
         roundTrip()
         assertTrue("the gallery beside it", shows(text(R.string.gallery_search_placeholder)))
+    }
+
+    @Test
+    fun `another app in front saves without waiting for the pause`() {
+        openDetail()
+        openList()
+        field("3020").performTextReplacement("1")
+        compose.waitForIdle()
+        val before = paths.requestsTo("PUT $missing").size
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        idle()
+        assertEquals("the page is covered, the process may end", before + 1, paths.requestsTo("PUT $missing").size)
+        assertTrue(paths.bodyBytes.last { "3020" in it }.contains("\"quantity\":3"))
     }
 
     @Test
