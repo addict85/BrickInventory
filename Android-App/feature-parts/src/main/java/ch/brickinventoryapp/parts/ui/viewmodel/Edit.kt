@@ -6,7 +6,8 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
-import kotlinx.coroutines.launch
+import ch.brickinventoryapp.state.ui.viewmodel.Writes
+import kotlinx.coroutines.isActive
 
 /**
  * The success message after entering, along with the origin of the purchase price: BrickLink
@@ -26,19 +27,20 @@ internal fun entryMessage(messages: Messages, created: Boolean, number: String?,
 /**
  * The changing paths of parts and figures: call and report; the repository changes the
  * lists in the store. A failure without a sentence stays silent — then the
- * session layer has already reported it.
+ * session layer has already reported it. [after] belongs to the page (it navigates) and is left out once that is gone.
  */
 internal fun ViewModel.applyChangeTo(
+    writes: Writes,
     messages: Messages,
     successSet: String,
     after: () -> Unit = {},
     perform: suspend () -> Outcome<Unit>,
 ) {
-    viewModelScope.launch {
+    writes.launch {
         when (val r = perform()) {
             is Outcome.Success -> {
                 messages.show(successSet)
-                after()
+                if (viewModelScope.isActive) after()
             }
             is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
         }

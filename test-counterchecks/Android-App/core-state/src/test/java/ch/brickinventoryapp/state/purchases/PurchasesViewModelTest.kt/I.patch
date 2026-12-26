@@ -1,0 +1,13 @@
+Counter-check I of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/purchases/PurchasesViewModelTest.kt
+Breaks: what waits is not sent when the page goes
+Red: leaving the page sends the location still waiting for its pause
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/Writes.kt
+@@ -75,4 +75,4 @@
+ 
+ /** A [PendingInput] of this ViewModel; it sends what waits when the ViewModel goes. */
+ public fun ViewModel.pendingInput(writes: Writes): PendingInput =
+-    PendingInput(writes).also { input -> addCloseable(AutoCloseable { input.sendNow() }) }
++    PendingInput(writes).also { addCloseable(AutoCloseable { }) }

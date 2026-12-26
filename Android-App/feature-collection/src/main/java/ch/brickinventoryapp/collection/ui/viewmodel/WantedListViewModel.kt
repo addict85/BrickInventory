@@ -30,6 +30,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
+import ch.brickinventoryapp.state.ui.viewmodel.pendingInput
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.uistate.Load
@@ -64,6 +65,7 @@ public class WantedListViewModel @Inject constructor(
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
+    private val writes = area.writes
 
     public val state: StateFlow<AppUiState> = session.state
 
@@ -140,7 +142,7 @@ public class WantedListViewModel @Inject constructor(
     public val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
 
     private val alarmInput = PriceAlarmInput(
-        scope = viewModelScope,
+        input = pendingInput(writes),
         alerts = alerts,
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
@@ -169,7 +171,7 @@ public class WantedListViewModel @Inject constructor(
             messages.show(messages.text(R.string.wanted_need_number))
             return
         }
-        viewModelScope.launch {
+        writes.launch {
             messages.show(createWantedItem(wantedList, messages, number, condition, owner))
         }
     }
@@ -178,7 +180,7 @@ public class WantedListViewModel @Inject constructor(
 
     override fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int) {
         if (ofId == toId) return
-        viewModelScope.launch {
+        writes.launch {
             when (val r = wantedList.moveWantedItem(setNumber, condition, ofId, toId)) {
                 is Outcome.Success -> {
                     messages.show(
@@ -216,7 +218,7 @@ public class WantedListViewModel @Inject constructor(
         val v = _reserved.value ?: return
         if (only != null && v != only) return
         _reserved.value = null
-        viewModelScope.launch {
+        writes.launch {
             when (val r = wantedList.deleteWantedItem(v.setNumber, v.condition, v.owner)) {
                 // „genommen“ was already in the snackbar with „Rückgängig“; the store no longer has it.
                 is Outcome.Success -> Unit
@@ -235,7 +237,7 @@ public class WantedListViewModel @Inject constructor(
         recordedAs: Condition?,
         storageLocation: String?,
     ) {
-        viewModelScope.launch {
+        writes.launch {
             val price = AlarmInput.number(purchasePriceRaw)
             when (
                 val r = wantedList.adoptWantedItem(
