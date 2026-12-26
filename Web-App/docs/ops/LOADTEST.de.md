@@ -23,6 +23,15 @@ Die Ausgabe hat drei Teile:
 Nach dem Befüllen baut das Skript die Teilezusammenfassung so, wie es der Job
 `parts_summary` tut; Teile-Statistik und Teile-Liste lesen dann wie in einem echten Haushalt.
 
+Die Adresse in `TEST_DATABASE_URL` gehört einem **Superuser**: Er leert die Datenbank, legt die Rollen aus
+[`postgres/app-role.sh`](../../postgres/app-role.sh) unter eigenen Namen an (`loadtest_<datenbank>_…`, am
+Schluss entfernt), lässt die Migrationsrolle das Schema bauen und füllt die Zeilen ein. Alles Gemessene läuft
+wie der Webprozess im Betrieb (`brickinventory_app`, daneben `brickinventory_system_web`); Zeilenschutz und
+Kontonachweis stecken damit in jeder Zahl. Der Katalogimport läuft mit den Jobs-Rollen. Umgeht die
+gemessene Rolle den Zeilenschutz, bricht das Skript ab. **Vor dem 26.12.2026 mass das Skript als
+Superuser**, an allen Regeln vorbei: Die Tabellen weiter unten stammen aus dieser Zeit und liegen um
+die Kosten der Regeln zu tief.
+
 ## Latenzbudget (`--latency`)
 
 ```sh

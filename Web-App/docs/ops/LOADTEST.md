@@ -23,6 +23,15 @@ The output has three parts:
 After filling, the script builds the parts summary the way the job
 `parts_summary` does; parts statistics and parts list then read as in a real household.
 
+The address in `TEST_DATABASE_URL` belongs to a **superuser**: it empties the database, creates the roles
+of [`postgres/app-role.sh`](../../postgres/app-role.sh) under names of its own (`loadtest_<database>_…`,
+removed at the end), lets the migration role build the schema and seeds the rows. Everything measured runs
+as the web process does in production (`brickinventory_app` with `brickinventory_system_web` beside it), so
+row security and its account proof are part of every number; the catalogue import runs as the jobs roles.
+If the measured role escapes row security, the script stops. **Before 26 Dec 2026 the script measured as
+superuser**, past every policy: the tables further down are from that time and too low by what
+the policies cost.
+
 ## Latency budget (`--latency`)
 
 ```sh
