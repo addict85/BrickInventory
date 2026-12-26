@@ -3552,6 +3552,13 @@
             },
             {
               "in": "query",
+              "wire": "search_also",
+              "name": "searchAlso",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
               "wire": "color",
               "name": "color",
               "type": "String?",
@@ -3665,6 +3672,13 @@
               "in": "query",
               "wire": "search",
               "name": "search",
+              "type": "String?",
+              "default": "null"
+            },
+            {
+              "in": "query",
+              "wire": "search_also",
+              "name": "searchAlso",
               "type": "String?",
               "default": "null"
             },

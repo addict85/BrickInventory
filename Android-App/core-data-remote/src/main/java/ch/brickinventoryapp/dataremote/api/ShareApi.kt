@@ -129,7 +129,6 @@ public interface ShareApi {
     public suspend fun getShareParts(
         @Header("Authorization") auth: String,
         @Query("search") search: String? = null,
-        /** The same search in the words the server stores, if the UI shows others. */
         @Query("search_also") searchAlso: String? = null,
         @Query("color") color: String? = null,
         @Query("category") category: String? = null,

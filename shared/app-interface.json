@@ -1915,6 +1915,10 @@
           "required": false
         },
         {
+          "name": "search_also",
+          "required": false
+        },
+        {
           "name": "color",
           "required": false
         },
@@ -1981,6 +1985,10 @@
       "query": [
         {
           "name": "search",
+          "required": false
+        },
+        {
+          "name": "search_also",
           "required": false
         },
         {
