@@ -307,7 +307,7 @@ export async function manualPartsList(
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
   // prices the list stays usable; `ab` collects why for `degraded`.
   const prices = await ab.orElse(
-    'marktpreise',
+    'market-price',
     k.finances.marketPricesFromCacheForParts(withState, viewerId),
     new Map<string, number>(),
   );

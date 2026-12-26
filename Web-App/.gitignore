@@ -1,12 +1,12 @@
-# Ohne diese Datei erfasste `git add -A` node_modules, dist und data (216 MB).
+# Without this file `git add -A` would take in node_modules, dist and data (216 MB).
 
-# Abhängigkeiten und Bauergebnisse. Ohne Schrägstrich, damit auch ein
-# Symlink namens node_modules (geteilter Arbeitsbaum) ignoriert wird.
+# Dependencies and build output. Without a slash, so a symlink named node_modules
+# (shared working tree) is ignored as well.
 node_modules
 dist
 
-# Das Frontend baut nach dist/public (scripts/build-frontend.js); public/ ist nur Quelle.
-# Ältere Bauten schrieben ihre Erzeugnisse nach public/: übrig gebliebene bleiben ignoriert.
+# The frontend builds to dist/public (scripts/build-frontend.js); public/ is source only.
+# Older builds wrote their output to public/: what is left over stays ignored.
 public/js/app.bundle.js
 public/js/app.bundle.js.*
 public/js/share.bundle.js
@@ -21,38 +21,39 @@ public/**/*.gz
 public/**/*.br.*.tmp
 public/**/*.gz.*.tmp
 
-# Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände. Verankert, weil
-# views/data/ (Vorlagen der Ansicht „Daten“) Quellcode ist.
+# Runtime data: images, previews, uploads, intermediate states. Anchored, because
+# views/data/ (templates of the view «Daten») is source code.
 /data/
 /keys/
 schluessel/
-# Docker-Secrets (scripts/ops/setup-secrets.sh) und Empfänger der Sicherung
+# Docker secrets (scripts/ops/setup-secrets.sh) and the backup's recipients;
+# schluessel/, geheimnisse/ and backup-empfaenger.txt are the names from before the English rename
 geheimnisse/
 secrets/
 backup-empfaenger.txt
 backup-recipients.txt
-# Standardziel von scripts/ops/backup.sh: Dumps samt Schlüsselkopie
+# Default target of scripts/ops/backup.sh: dumps with a copy of the key
 backups/
 pgdata/
 pgdata18/
-# Caddy: CA mit privatem Schlüssel und Zertifikate
+# Caddy: CA with its private key, and certificates
 caddy/
 
-# Protokolle und lokale Umgebung
+# Logs and local environment
 *.log
 .env
 .env.*
-# ... aber eine Beispieldatei gehört ins Repository.
+# … but the example file belongs in the repository.
 !.env.example
 
-# Betriebssystem und Editor
+# Operating system and editor
 .DS_Store
 Thumbs.db
 *.swp
 
-# Abdeckungsbericht (npm run coverage)
+# Coverage report (npm run coverage)
 coverage
 
-# Mutationstests (npm run mutation)
+# Mutation tests (npm run mutation)
 .stryker-tmp
 reports/mutation

@@ -1,36 +1,14 @@
 /*
- * Schriften — selbst gehostet.
+ * Self-hosted fonts: the interface also runs in a LAN without internet, tells no third
+ * party who opens it, and the CSP needs no foreign host.
  *
- * ── Warum nicht mehr von Google ─────────────────────────────────────────────
- * index.html lud Plus Jakarta Sans und JetBrains Mono von fonts.googleapis.com
- * (Stylesheet) und fonts.gstatic.com (Dateien). Das war nach dem Umzug von
- * qrcodejs nach vendor/ die letzte Fremdquelle der Oberfläche, mit drei Folgen:
+ * Variable cuts of @fontsource-variable (SIL Open Font License, the licence texts lie next
+ * to them). A -ext file loads only when a character from its unicode-range occurs.
  *
- *   • Eine Installation im reinen LAN- oder Offline-Betrieb bekam die Schriften
- *     gar nicht — die Typografie fiel auf Systemschriften zurück, und zwar
- *     ausgerechnet dort, wo die Anwendung sonst vollständig ohne Internet läuft.
- *   • Jeder Seitenaufruf meldete IP-Adresse und User-Agent jedes Benutzers an
- *     einen Dritten. Für eine selbstgehostete Bestandsverwaltung ist das ein
- *     seltsamer Handel.
- *   • Die CSP musste zwei fremde Hosts offen halten (style-src und font-src).
- *     Beide stehen jetzt auf 'self'.
- *
- * ── Was hier liegt ──────────────────────────────────────────────────────────
- * Variable Schnitte (@fontsource-variable, SIL Open Font License — die
- * Lizenztexte liegen daneben). Eine Datei je Familie deckt den ganzen
- * Gewichtsbereich ab: statt fünf Einzelgewichten für Plus Jakarta Sans und zwei
- * für JetBrains Mono lädt der Browser zwei Dateien, zusammen rund 68 KB für
- * Latein. Die -ext-Dateien kommen nur, wenn ein Zeichen daraus vorkommt — die
- * unicode-range unten entscheidet das, nicht der Code.
- *
- * ── Wenn die Schriften aktualisiert werden sollen ───────────────────────────
- *   npm pack @fontsource-variable/plus-jakarta-sans @fontsource-variable/jetbrains-mono @fontsource-variable/nunito
- * entpacken, die vier woff2 aus package/files/ hierher kopieren und die
- * unicode-range aus package/index.css übernehmen. Nichts davon gehört in den
- * Build — public/vendor/ ist unverändert ausgelieferter Inhalt.
- *
- * Die Familiennamen sind bewusst OHNE „Variable“ geschrieben: styles.css
- * (--font, --mono) bleibt damit unverändert.
+ * To update: `npm pack @fontsource-variable/plus-jakarta-sans @fontsource-variable/jetbrains-mono
+ * @fontsource-variable/nunito`, copy the woff2 files from package/files/ here and take the
+ * unicode-range from package/index.css. The family names deliberately lack “Variable”:
+ * styles.css (--font, --mono) uses them without it.
  */
 
 /* ── Plus Jakarta Sans ─────────────────────────────────────────────────────── */
@@ -70,15 +48,9 @@
 }
 
 /* ── Nunito ─────────────────────────────────────────────────────────────────
-   NUR fuer das Design "noppe" (themes/noppe.css setzt --font darauf um). Eine
-   @font-face-Regel laedt von sich aus nichts — der Browser holt die Datei erst,
-   wenn ein Element die Familie tatsaechlich benutzt. Wer ein anderes Design
-   faehrt, zahlt fuer diese beiden Dateien also nichts.
-
-   Warum ueberhaupt eine dritte Familie: "noppe" lebt von fetten, runden
-   Buchstaben; Plus Jakarta Sans ist geometrisch und bleibt auch bei 800 kantig.
-   Die Android-App fuehrt dieselbe Schrift (res/font/nunito_*.ttf), sonst waere
-   dasselbe Design auf beiden Oberflaechen verschieden. */
+   Only for the design "noppe" (themes/noppe.css), as in the Android app
+   (res/font/nunito_*.ttf). A browser fetches the files only when an element uses the
+   family, so the other designs pay nothing for them. */
 @font-face {
   font-family: 'Nunito';
   font-style: normal;

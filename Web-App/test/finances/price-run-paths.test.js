@@ -6,6 +6,7 @@
  * Counter-checks (19.12.2026, each alone, then reverted):
  *   A  fetchAndCachePrice() without the fallback after a zero answer → red “a full run …” (no U fetch)
  *   B  runPriceRefresh() without the JobMove on a taken lock → red “a lock held elsewhere …”
+ *   C  (26.12.2026) afterRun() not reporting the missing steps → red “a full run …” (no „ohne Tagesstand“)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -186,7 +187,7 @@ test('a full run: cached, gear, zero answers with fallback, errors and both cond
   assert.match(log, /Done: 3 updated, 3 skipped, 0 errors —/);
   assert.equal(k.seen.released, 1);
   const last = k.seen.progress.at(-1);
-  assert.deepEqual([last.text, last.without], ['ohne tagesstand', ['tagesstand']]);
+  assert.deepEqual([last.text, last.without], ['ohne Tagesstand', ['daily-state']]);
   assert.equal(k.seen.progress.find((/** @type {any} */ p) => p.parts?.[0]?.code === 'updated_errors')?.done, 6);
 });
 
