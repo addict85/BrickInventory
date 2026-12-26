@@ -39,6 +39,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 - Voucher PDFs count towards the account's upload quota (`UPLOAD_QUOTA_MB`) like uploaded instructions.
 
+### Fixed
+
+- A large import no longer holds up everyone's background jobs: parts-list PDFs and imports someone waits for go first
+  and keep a place free (from `JOB_PARALLEL=2`), and accounts take turns.
+- A schedule (prices, cleanup) whose next run could not be entered is entered again within minutes, not only at the
+  next start.
+
 ## [2.1.0] - 2026-12-26
 
 Operators: `compose.yaml` renames the containers; whoever takes it over adjusts an own proxy and scripts

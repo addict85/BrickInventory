@@ -10,6 +10,8 @@ export interface Handler<A extends JobKind = JobKind> {
   run(payload: Payload<A>, k: JobContext, a: JobRow): Promise<void>;
   givenUp?(payload: Payload<A>, error: string, a: JobRow): Promise<void>;
   exclusive?: boolean;
+  /** Someone sits in front of it: claimed before the others, and one place of the worker stays free for it. */
+  interactive?: boolean;
 }
 
 export interface JobKindRegistration<A extends JobKind = JobKind> extends Handler<A> {

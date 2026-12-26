@@ -13,6 +13,7 @@ const HEARTBEAT_FILES = ['/tmp/brickinventory-jobs.alive', '/tmp/brickinventory-
 /** The admin sees from the same stamp in run_state whether a job process is running; stored, hence German. */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';
 const HEARTBEAT_MS = 30_000;
+const PLAN_CHECK_MS = 5 * 60_000;
 /** If the worker does not complete a round for this long, the sign of life stays out. */
 const STILL_AT_MOST_MS = 2 * HEARTBEAT_MS;
 
@@ -20,6 +21,7 @@ export interface JobsRun {
   /** `lastRound()` is a performance.now() stamp: only its distance counts. */
   worker: { lastRound(): number; stop(): Promise<void> } | null;
   heartbeat: NodeJS.Timeout | null;
+  planCheck: NodeJS.Timeout | null;
 }
 
 /** Only a worker that completes rounds counts as alive; an interval alone would report a failed start. */
@@ -52,13 +54,20 @@ export async function startJobs(d: Services): Promise<JobsRun> {
   void renewHeartbeat(d, worker);
   const heartbeat = setInterval(() => renewHeartbeat(d, worker), HEARTBEAT_MS);
   heartbeat.unref();
-  return { worker, heartbeat };
+  const planCheck = setInterval(
+    () => void d.jobState.planMissing().catch(logAndContinue('jobs:plan-check')),
+    PLAN_CHECK_MS,
+  );
+  planCheck.unref();
+  return { worker, heartbeat, planCheck };
 }
 
 /** On shutdown: finish running jobs or return them. */
 export async function stopJobs(d: Services, run: JobsRun): Promise<void> {
   if (run.heartbeat) clearInterval(run.heartbeat);
   run.heartbeat = null;
+  if (run.planCheck) clearInterval(run.planCheck);
+  run.planCheck = null;
   const worker = run.worker;
   run.worker = null;
   await worker?.stop().catch(logAndContinue('shutdown:jobs'));

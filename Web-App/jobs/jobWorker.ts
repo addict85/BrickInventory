@@ -1,10 +1,11 @@
-/** The job worker: claims rows, starts runs (jobDispatch.ts) and keeps the pump going; lease and
+/** The job worker: claims rows, starts runs (jobClaim.ts, jobDispatch.ts) and keeps the pump going; lease and
  * failure handling live in jobLease.ts and jobFailure.ts. */
-import { JobMove, type JobsServices, type JobKind } from '../src/jobQueue';
-import { logAndContinue, reportError } from '../src/infra/error';
+import { JobMove, type JobsServices } from '../src/jobQueue';
+import { reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';
 import { log } from '../src/infra/log';
-import { claimAndStart, interruptRunning, type Claimer, type HandlerTable, type Run } from './jobDispatch';
+import { claimAndStart, createClaimer } from './jobClaim';
+import { interruptRunning, type HandlerTable, type Run } from './jobDispatch';
 
 export type { HandlerTable } from './jobDispatch';
 
@@ -16,8 +17,6 @@ export interface WorkerOptions {
 
 /** Several workers share the work via SKIP LOCKED; the NOTIFY on enqueueing wakes earlier than the tick. */
 function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = {}) {
-  const kinds = Object.keys(editor);
-  const exclusive = kinds.filter(a => editor[a as JobKind]?.exclusive);
   // The start passes the configured values (startup/jobsProcess.ts); tests create workers without them.
   const parallel = Math.max(1, o.parallel ?? DEFAULT.jobParallel);
   const deadlineSec = o.deadlineSec ?? DEFAULT.jobDeadlineSec;
@@ -30,8 +29,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
   let lastRound = Number.NEGATIVE_INFINITY;
 
-  const ready = d.rememberExclusive(exclusive).catch(logAndContinue('jobs:exclusive'));
-  const claimer: Claimer = { d, editor, kinds, exclusive, deadlineSec, running, isEnded: () => ended, ready };
+  const claimer = createClaimer(d, editor, { parallel, deadlineSec, running, isEnded: () => ended });
   const receiptsAndStart = () => claimAndStart(claimer);
 
   async function processOne(): Promise<boolean> {

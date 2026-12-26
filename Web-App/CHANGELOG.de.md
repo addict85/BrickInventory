@@ -41,6 +41,13 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 - Gutschein-PDFs zählen zum Upload-Kontingent des Kontos (`UPLOAD_QUOTA_MB`), wie hochgeladene Anleitungen.
 
+### Behoben
+
+- Ein grosser Import hält nicht mehr die Hintergrundarbeiten aller auf: Stücklisten-PDFs und Importe, auf die jemand
+  wartet, gehen vor und behalten einen Platz frei (ab `JOB_PARALLEL=2`), und die Konten wechseln sich ab.
+- Ein Zeitplan (Preise, Bereinigung), dessen nächster Lauf nicht eingetragen werden konnte, wird binnen Minuten neu
+  eingetragen, nicht erst beim nächsten Start.
+
 ## [2.1.0] - 2026-12-26
 
 Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an
