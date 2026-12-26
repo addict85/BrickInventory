@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/ServerClientsTest.kt
+Breaks: the server clients follow redirects on their own, past the guard
+Red: no server client follows a redirect itself
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerClient.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerClient.kt
+@@ -120,7 +120,7 @@ public fun buildBaseClient(
+         }
+         // No redirect past the guard: it only sees what it sends itself, and
+         // follows only within the same origin (ServerGuard's send).
+-        .followRedirects(false)
++        .followRedirects(true)
+         .followSslRedirects(false)
+         // A network interceptor: only it sees the handshake the announcement came over.
+         .addNetworkInterceptor(NextLeafAnnouncement(prefs.trust) { ownServerKey(prefs) })

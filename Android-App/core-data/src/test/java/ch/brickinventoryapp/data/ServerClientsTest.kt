@@ -61,7 +61,7 @@ import java.util.concurrent.TimeUnit
  * via exactly this image client. Under Robolectric with a real store.
  *
  * Counter-checks (Robolectric, each measured red once):
- *   server-client-follows-redirect  followRedirects(false) in buildInterceptorClient removed → red “no server client …”
+ *   A  followRedirects(false) in buildInterceptorClient turned to true → red “no server client …”
  *   image-client-without-guard      ImageHostGuard not hooked in → red “the image client talks …”
  *   image-client-without-token         the ServerGuard taken out of the image client → red “both clients …”
  *   image-client-without-fallback     the FORCE_CACHE fallback keeps throwing → red “if the server is …”
