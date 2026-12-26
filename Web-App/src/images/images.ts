@@ -2,7 +2,7 @@
 
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
+import { APP_ROOT, IMAGES_DIR, IMG_PROXY_CACHE_DIR } from '../infra/appPaths';
 import path from 'node:path';
 import { Cache } from '../infra/cache';
 import { imageFilePresent } from './imageGuard';
@@ -131,7 +131,7 @@ export function proxyCacheKey(url: string): string {
 // The proxy cache's storage rule in one place, also for the image diagnostics.
 export function proxyCachePathFor(url: string): string | null {
   if (!url) return null;
-  return path.join(APP_ROOT, 'data', 'img_proxy_cache', proxyCacheKey(url));
+  return path.join(IMG_PROXY_CACHE_DIR, proxyCacheKey(url));
 }
 
 /** The address from ?url=, or the status with which it is rejected. */

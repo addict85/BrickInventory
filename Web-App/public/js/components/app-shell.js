@@ -2,7 +2,7 @@
 // condition, household members, open price alerts) and applies the address.
 import { stored } from '../core/storage.js';
 import { emit } from '../core/events.js';
-import { LANG, applyLang, setLangValue, tText } from '../../i18n.js';
+import { LANG, LANGUAGES, applyLang, setLangValue, tText } from '../../i18n.js';
 import { api } from '../generic/api.js';
 import { earlySettings } from '../generic/early-requests.js';
 import { byId, queryAll } from '../generic/dom.js';
@@ -52,7 +52,7 @@ function showApp() {
       // The server's language wins (explicit choice); update localStorage too
       const srvLang = d.settings.language;
       // Also a language not loaded yet: applyLang loads it.
-      if (srvLang === 'de' || srvLang === 'en') {
+      if (srvLang && LANGUAGES.includes(srvLang)) {
         if (srvLang !== LANG) applyLang(srvLang, false);
         stored.set('bim_lang', srvLang);
       }
