@@ -543,6 +543,7 @@ BEGIN
   FOREACH writer IN ARRAY ARRAY['public.share_by_token(text)', 'public.share_claim(integer, text)',
                                 'public.share_code_put(integer, text, timestamptz)', 'public.share_code_attempt(integer)',
                                 'public.share_code_drop(integer)', 'public.share_session_open(text, integer, text, text)',
+                                'public.share_session_open(text, integer, text, text, text)',
                                 'public.share_session_of(text)', 'public.share_session_touch(text)',
                                 'public.share_session_close(text)', 'public.share_images_grant(integer, text[])',
                                 'public.share_image_granted(integer, text)', 'public.share_end_all(integer)'] LOOP

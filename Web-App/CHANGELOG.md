@@ -29,6 +29,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
   fixed size: a small file made for it could exhaust the server's memory or hold up every request. An export covers at
   most 300 cards; an original that cannot be read is drawn anew instead of ending the export.
 - A request still open when its session ends (sign-out, another device ending it) no longer brings the session back.
+- Resending a share invitation also ends a confirmation that was still running with the old link.
+- `POST /api/v2/outbox/batch` counts every entry towards the request budget instead of one for up to 50 entries.
 
 ### Changed
 

@@ -31,6 +31,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   Export zu beenden.
 - Eine Anfrage, die beim Ende ihrer Sitzung (Abmelden, Beenden von einem anderen Gerät) noch offen ist, holt die Sitzung
   nicht mehr zurück.
+- Eine neu gesendete Einladung zu einer Freigabe beendet auch eine Bestätigung, die mit dem alten Link noch lief.
+- `POST /api/v2/outbox/batch` zählt jeden Eintrag zum Anfrage-Budget statt einer für bis zu 50 Einträge.
 
 ### Geändert
 

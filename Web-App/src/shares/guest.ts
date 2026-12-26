@@ -132,7 +132,10 @@ export async function confirmShare(
       const bound = await t.guestRepository.claimShare(s.id, client === 'app' ? (requestKey ?? null) : null);
       if (bound !== null && bound !== (requestKey ?? null)) failDomain('forbidden', 'share_bound_elsewhere');
       await t.guestRepository.dropCode(s.id);
-      await t.guestRepository.insertSession(secretHash(secret), s.id, client, requestKey ?? null);
+      // The owner may have sent a new link since the look-up above; that ended this one.
+      const link = { id: s.id, tokenHash: secretHash(token) };
+      if (!(await t.guestRepository.insertSession(secretHash(secret), link, client, requestKey ?? null)))
+        failDomain('invalid', 'share_code_invalid');
       await t.guestRepository.logAccess(s.id, 'confirmed', client, ACCESS_LOG_KEEP);
     }),
   );

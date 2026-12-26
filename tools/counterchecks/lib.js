@@ -28,7 +28,7 @@ function allPatches() {
   if (!fs.existsSync(base)) return out;
   for (const rel of fs.readdirSync(base, { recursive: true, encoding: 'utf8' })) {
     const f = rel.split(path.sep).join('/');
-    const m = /^(.+)\/([A-Z])\.patch$/.exec(f);
+    const m = /^(.+)\/([A-Z]{1,2})\.patch$/.exec(f);
     if (m) out.push({ test: m[1], letter: m[2], file: `${PATCH_DIR}/${f}` });
   }
   return out.sort((a, b) => a.file.localeCompare(b.file));

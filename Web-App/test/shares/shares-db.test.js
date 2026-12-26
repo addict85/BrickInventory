@@ -64,6 +64,9 @@
  *   AD migration 0159 passing created_at and day unmasked → red: “the database masks purchase prices …”
  *      (the day shows without prices)
  *
+ *   AG (26.12.2026) share_session_open() opening without comparing the link's hash → red: “a new link also ends a
+ *      confirmation still running”
+ *
  * Counter-checks (planned, verify in test phase):
  *   AE insertShare() stores s.email instead of the sealed value → red: “the share row holds the guest's
  *      address and both names only sealed”
@@ -81,6 +84,7 @@ process.env.APP_BASE_URL = 'http://localhost';
 const S = require('../helpers/sources');
 const _req = S.buildAndRequire();
 const { dataOrSkip, missingPrecondition } = require('../helpers/db');
+const { until } = require('../helpers/time');
 const { testServer } = require('../helpers/server');
 const { mailFake, enterMailServer } = require('../helpers/mail-fake');
 const { holdsPart, holdsMinifig } = require('../helpers/inventory');
@@ -485,6 +489,34 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map((/** @type {{ id: unknown }} */ s) => s.id);
     assert.ok(!ids.includes(g.id) && ids.includes(h.id), 'the ended share stays');
     assert.equal((await db.get('SELECT count(*)::int AS n FROM shares WHERE id = $1', [g.id])).n, 0);
+  });
+
+  await t.test('a new link also ends a confirmation still running', async () => {
+    const email = `gast40_${P}@example.org`;
+    const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
+    const { id } = created.body.share;
+    const token = tokenFor(email);
+    await asGuest('POST', '/api/v2/share/open', { token });
+    // The resend holds the share's row, its COMMIT comes after the confirmation has read the old link.
+    const c = await db.systemPool.connect();
+    /** @type {ReturnType<typeof asGuest>} */
+    let running;
+    try {
+      await c.query('BEGIN');
+      await c.query('UPDATE shares SET token_hash = $2 WHERE id = $1', [id, 'f'.repeat(64)]);
+      running = asGuest('POST', '/api/v2/share/confirm', { token, code: codeFor(email) });
+      const { pid } = (await c.query('SELECT pg_backend_pid() AS pid')).rows[0];
+      const waits = async () =>
+        (await db.get('SELECT count(*)::int AS n FROM pg_stat_activity WHERE $1 = ANY (pg_blocking_pids(pid))', [pid]))
+          .n > 0;
+      assert.ok(await until(waits, 5000), 'the confirmation waits for the row');
+      await c.query('COMMIT');
+    } finally {
+      c.release(true); // closes it: nothing of an unfinished transaction stays
+    }
+    const r = await running;
+    assert.deepEqual([r.status, r.body.code], [400, 'share_code_invalid']);
+    assert.equal((await db.get('SELECT count(*)::int AS n FROM share_sessions WHERE share_id = $1', [id])).n, 0);
   });
 
   await t.test('codes per share are limited; five wrong codes end the code', async () => {

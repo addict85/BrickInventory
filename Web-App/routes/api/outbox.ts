@@ -1,6 +1,7 @@
 /** POST /api/v2/outbox/batch — the app's offline outbox in one request instead of one per waiting edit. Each item
  * runs as the single request it stands for: the same contract checks, handler, If-Match and Idempotency-Key. */
 import { accessGuards } from '../../src/account/http';
+import { claimMore } from '../../src/http/apiThrottle';
 import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import { runBatch } from '../../src/idempotency/http';
 import type { Key } from '../../src/contract';
@@ -25,12 +26,13 @@ type OutboxKey = (typeof OUTBOX_ROUTES)[number];
 type OutboxOperations = { [K in OutboxKey]: (req: ContractRequest<K>) => Promise<object> };
 
 export function buildOutboxRouter(
-  d: Pick<Services, 'idempotency' | 'account' | 'login' | 'accesses'>,
+  d: Pick<Services, 'idempotency' | 'account' | 'login' | 'accesses' | 'throttle' | 'clock'>,
   operations: OutboxOperations,
 ) {
   const router = contractRouter('/api/v2', accessGuards(d));
-  router.endpoint('POST /api/v2/outbox/batch', async req => ({
-    results: await runBatch(d.idempotency, req, operations),
-  }));
+  router.endpoint('POST /api/v2/outbox/batch', async (req, res) => {
+    await claimMore(d.throttle, d.clock, req.apiUser.user_id, res, req.input.items.length - 1);
+    return { results: await runBatch(d.idempotency, req, operations) };
+  });
   return router;
 }
