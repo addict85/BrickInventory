@@ -85,6 +85,11 @@ internal class CsvImportWorker @AssistedInject constructor(
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, job)
         }
+
+        /** Returns once WorkManager has noted it (sign-out); the import itself goes on at the server. */
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NAME).result.get()
+        }
     }
 }
 

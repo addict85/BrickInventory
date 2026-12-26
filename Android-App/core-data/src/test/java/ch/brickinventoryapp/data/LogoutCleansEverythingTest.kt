@@ -12,6 +12,7 @@ import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.session.AccountDataStep
 import ch.brickinventoryapp.data.session.AccountFilesStep
+import ch.brickinventoryapp.data.session.BackgroundWorkStep
 import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
 import ch.brickinventoryapp.data.session.GuestSharesStep
@@ -21,6 +22,7 @@ import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.RequestKeyStep
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.data.session.SessionEndStep
+import ch.brickinventoryapp.data.session.SessionWork
 import ch.brickinventoryapp.data.session.StoreKeyStep
 import ch.brickinventoryapp.data.session.TokenKeyStep
 import ch.brickinventoryapp.data.util.PDF_CONFIDENTIAL_FOLDER
@@ -100,6 +102,7 @@ import java.io.File
  * Counter-checks (20.12.2026, not yet run):
  *   GuestSharesStep removing whatever the choice → red "received shares stay unless asked" (after sign-out …)
  *   GuestSharesStep ignoring REMOVE → red "asked, the received shares go"
+ *   A  BACKGROUND_WORK after FILES in CleanupOrder → red "PartList" (the stopped export's file stays)
  *   GUEST_SHARES after ACCOUNT_DATA in CleanupOrder → red "received shares go right after the session"
  */
 @RunWith(RobolectricTestRunner::class)
@@ -151,6 +154,14 @@ class LogoutCleansEverythingTest {
         }
     }
 
+    /** An export that is done just then puts its parts list on the disk, as the real one could until it is stopped. */
+    private val sessionWork = SessionWork {
+        stoppedWork++
+        atStop()
+    }
+    private var stoppedWork = 0
+    private var atStop: suspend () -> Unit = {}
+
     /** One kept report, as CrashRecorder keeps them in the app. */
     private class KeptCrash : CrashReports {
         var text: String? = "java.lang.IllegalStateException\n\tat ch.brickinventoryapp.app.MainActivity.onCreate"
@@ -181,7 +192,7 @@ class LogoutCleansEverythingTest {
                 PartListGrants { },
                 Dispatchers.IO
             ),
-            AccountDataStep(accountData), GuestSharesStep(guestShares),
+            AccountDataStep(accountData), GuestSharesStep(guestShares), BackgroundWorkStep(sessionWork),
             SessionEndStep(prefs, PasswordRequiredState(), SecondFactorState()),
         ),
     )
@@ -261,8 +272,13 @@ class LogoutCleansEverythingTest {
             if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
         }
         requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
+        atStop = {
+            assertEquals("the session ends before its work, or the work would start anew", "", prefs.tokenNow())
+            file(ctx.filesDir, "pdf/teileliste.bin")
+        }
         cleanup(parts.sessionEnd, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false)
             .cleanUp(GuestShares.KEEP)
+        assertEquals("background work is stopped", 1, stoppedWork)
 
         assertEquals(
             "the keys go last, in their order",
