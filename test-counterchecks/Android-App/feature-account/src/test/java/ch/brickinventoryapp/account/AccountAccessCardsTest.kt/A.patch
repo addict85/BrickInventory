@@ -1,12 +1,11 @@
 Counter-check A of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/AccountAccessCardsTest.kt
-Breaks: DeleteAllDataCard's button deletes without asking
+Breaks: emptying the collection asks nothing
 Red: emptying the collection asks once and then sends one request
 
 diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
-index fcdbafdb..f2a0a35b 100644
 --- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
 +++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsAccount.kt
-@@ -369,7 +369,7 @@ internal fun DeleteAllDataCard(running: Boolean, onDelete: () -> Unit) {
+@@ -369,7 +369,7 @@
      SettingsCard(title = stringResource(R.string.data_delete_title), icon = Icons.Default.Delete) {
          Text(stringResource(R.string.data_delete_text), style = MaterialTheme.typography.bodyMedium)
          OutlinedButton(
