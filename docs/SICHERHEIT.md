@@ -916,7 +916,8 @@ betreibt, setzt beides ebenso.
   Dependabot schlägt neue Fassungen vor: Actions, Dockerfiles (auch
   `Dockerfile.caddy`) und die Dienste in `compose.yaml` (`docker-compose`), npm und Gradle
   (`.github/dependabot.yml`), npm und Gradle frühestens drei Tage nach
-  Erscheinen (`cooldown`).
+  Erscheinen, Basis-Images nach zwei (`cooldown`). `image-updates.yml` übernimmt einen Basis-Image-PR nur dann selbst,
+  wenn jeder Commit als der von Dependabot signiert und einen Tag alt ist und alle Prüfungen grün sind.
 - Die Workflows selbst prüft zizmor (Job `zizmor` in `security.yml`, per Hash von PyPI,
   offline, rot ab „low“): Einschleusen über `${{ }}`, Zugangsdaten im Checkout,
   gefährliche Auslöser, `secrets: inherit`. Ausnahmen stehen mit Grund auf ihrer Zeile

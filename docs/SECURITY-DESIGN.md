@@ -915,7 +915,8 @@ sets both the same way.
   Dependabot proposes new versions: actions, Dockerfiles (also
   `Dockerfile.caddy`) and the services in `compose.yaml` (`docker-compose`), npm and Gradle
   (`.github/dependabot.yml`), npm and Gradle at the earliest three days after
-  release (`cooldown`).
+  release, base images two (`cooldown`). `image-updates.yml` merges a base-image PR by itself only when
+  every commit is signed as Dependabot's, is a day old and all checks are green.
 - The workflows themselves are checked by zizmor (job `zizmor` in `security.yml`, by hash from PyPI,
   offline, red from “low”): injection via `${{ }}`, credentials in the checkout,
   dangerous triggers, `secrets: inherit`. Exceptions are on their line with a reason
