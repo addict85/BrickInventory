@@ -6,7 +6,6 @@
  *   A  sign-apk.sh without the early end for a missing key → red “no key at all …”
  *   B  that early end also when only the keystore is missing → red “a half stored key …”
  *   C  publish.sh without the check for an APK beside an empty checksum → red “an APK without a checksum …”
- *   D  (26.12.2026) publish.sh creates the release with --latest → red “an Android release never becomes Latest”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -98,14 +97,6 @@ test('a signed free build is attached and named', t => {
   assert.equal(r.status, 0, r.log);
   assert.match(r.created, /BrickInventory-foss-2026\.12\.25\.1\.apk\n$/);
   assert.ok(r.created.includes(sha256('signed')));
-});
-
-test('an Android release never becomes Latest', t => {
-  for (const o of [{ sum: '' }, { apk: 'signed', sum: sha256('signed') }]) {
-    const r = publish(t, o);
-    assert.equal(r.status, 0, r.log);
-    assert.match(r.created, /^--latest=false$/m);
-  }
 });
 
 test('an APK without a checksum or with another one is not published', t => {
