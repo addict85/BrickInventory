@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/parts/PartsChangesTest.kt
+Breaks: a change writes the whole list
+Red: only the changed rows are written
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -518,7 +518,7 @@
+             val rows = waiting.fold(changed) { rows, w -> domain.overlay(rows, w) }.filter { domain.key(it) in keys }
+             val written = rows.mapTo(HashSet(), domain.key)
+             stock.atomically {
+-                stock.applyRows(area, domain.kind, lists.encode(domain, rows), (removed - keys) + (keys - written), clock())
++                stock.applyRows(area, domain.kind, lists.encode(domain, read(domain)!!.list + rows), (removed - keys) + (keys - written), clock())
+                 stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
+             }
+             if (removed.isNotEmpty() || changed.isNotEmpty()) lists.adoptions.count(area, domain.kind)

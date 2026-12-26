@@ -63,7 +63,7 @@ import org.junit.Test
  *   I  (16.12.2026) in loadInstructionHigh() the type check dropped → red “an instruction that is too large …”
  *      (the Word file goes to the server, its refusal stands instead of the app's own message)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   J  deleteInstruction() calls the server right away again → red “undo brings a removed instruction back …”
  *      (DELETE before undo)
  *   K  withoutInstruction() returns the state unchanged → red “undo brings …” (instruction still listed while marked)

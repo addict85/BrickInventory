@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.model.util.DeviceLock
@@ -19,6 +20,7 @@ import ch.brickinventoryapp.offline.OutboxPlanner
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -35,7 +37,7 @@ internal class OutboxWorker @AssistedInject constructor(
     private val lock: DeviceLock,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = outboxResult(lock::locked) { sync.send() }
+    override suspend fun doWork(): Result = outboxResult(lock::locked) { sync.send(counted = runAttemptCount > 0) }
 
     companion object {
         /** Unique work name; German, as WorkManager has queued work under it on existing installs. */
@@ -57,16 +59,19 @@ internal suspend fun outboxResult(locked: () -> Boolean, send: suspend () -> Rec
 }
 
 /**
- * Schedules a send run. APPEND_OR_REPLACE instead of KEEP: if one is running and has
- * already seen the outbox empty, an item just queued would otherwise only get its turn
- * at the next occasion.
+ * Schedules a send run. Behind a running one it is appended (APPEND_OR_REPLACE instead of KEEP): that run may have seen
+ * the outbox empty already. One that waits, for the network or up to five hours of backoff, is replaced: appended, the
+ * new run would wait behind it although the server is long back.
  */
 internal class WorkManagerPlanner @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : OutboxPlanner {
-    override fun scheduleWork(userChange: Boolean) {
+    override suspend fun scheduleWork(userChange: Boolean) {
         val job = outboxRequest(userChange, Build.VERSION.SDK_INT)
-        WorkManager.getInstance(context).enqueueUniqueWork(OutboxWorker.STORED_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, job)
+        val work = WorkManager.getInstance(context)
+        val running = work.getWorkInfosForUniqueWorkFlow(OutboxWorker.STORED_WORK_NAME).first().any { it.state == WorkInfo.State.RUNNING }
+        val policy = if (running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE
+        work.enqueueUniqueWork(OutboxWorker.STORED_WORK_NAME, policy, job)
     }
 }
 

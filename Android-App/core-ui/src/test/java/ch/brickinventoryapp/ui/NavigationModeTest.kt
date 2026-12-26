@@ -15,7 +15,7 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   E  the height check dropped from navigationMode() → red “a phone held sideways …”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   F  the height check without `!` → red “a phone in portrait …” and “a small tablet …”
  */
 class NavigationModeTest {

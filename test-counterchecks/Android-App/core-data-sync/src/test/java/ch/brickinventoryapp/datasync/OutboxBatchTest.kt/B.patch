@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt
+Breaks: a batch carries more edits than the server takes
+Red: a batch holds at most the server's limit
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+@@ -211,7 +211,7 @@
+             reportFinished(area, p.editing.kind, affected)
+         }
+         if (fresh.isEmpty()) return true
+-        val group = fresh.take(MAX_BATCH)
++        val group = fresh.take(MAX_BATCH + 1)
+         val batched = if (run.batch && group.size > 1) sender.sendBatch(group.map { it.editing to it.key }) else null
+         val sent = if (batched != null) group else group.take(1)
+         if (batched == null) {

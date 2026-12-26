@@ -13,7 +13,7 @@ public sealed class ReconcileEvent {
  * What the UI sees of the outbox: the number of open changes and what happened
  * during sending. core-state thus knows neither store nor edits.
  */
-public interface Baseline {
+public interface Baseline : OutboxRuns, UnsentStore {
     /**
      * An edit the server refused. Not a transient event: it lies in the
      * store until its hint has been shown. [target] names it for the hint („10001-1“);
@@ -81,7 +81,25 @@ public interface Baseline {
 
     /** The hint for [v] has been shown. */
     public suspend fun acknowledge(v: DiscardedChange)
+}
+
+/** When the outbox is sent: at once, or scheduled for later. */
+public interface OutboxRuns {
+    /** Send what waits now, without waiting for the next scheduled attempt; true if nothing is left. */
+    public suspend fun sendNow(): Boolean
+
+    /** Emits when the account whose edits wait here becomes known: at the start and after every sign-in. */
+    public fun signedIn(): Flow<Unit>
 
     /** Schedule for sending what is still waiting from last time. */
     public suspend fun scheduleLeftover()
+}
+
+/** What a sign-out has to decide about the outbox. */
+public interface UnsentStore {
+    /** Edits of the signed-in account that exist only on this device: waiting and held ones. */
+    public suspend fun unsent(): Int
+
+    /** Sign-out without waiting: the signed-in account's unsent and held edits go for good. */
+    public suspend fun giveUpUnsent()
 }

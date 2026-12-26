@@ -1,0 +1,22 @@
+Counter-check B of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
+Breaks: index entries are found by reading the whole index
+Red: three hundred changes in a long list are one step and leave the index right
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/InventoryDatabase.kt
+@@ -153,11 +153,10 @@
+     abstract suspend fun addGrams(rows: List<InventoryGrams>)
+ 
+     /** By docid ([gramsId]): any other column makes FTS4 read the whole index for every statement. */
+-    @Query("DELETE FROM stock_grams WHERE rowid IN (:ids)")
+-    abstract suspend fun deleteSomeGrams(ids: List<Long>)
++    @Query("DELETE FROM stock_grams WHERE area = :area AND `key` = :key")
++    abstract suspend fun deleteSomeGrams(area: String, key: String)
+ 
+-    private suspend fun unindexed(rows: List<InventoryRow>) =
+-        rows.filter { it.hasGrams() }.map { gramsId(it.area, it.kind, it.key) }.chunked(KEYS_PER_STATEMENT).forEach { deleteSomeGrams(it) }
++    private suspend fun unindexed(rows: List<InventoryRow>) = rows.forEach { deleteSomeGrams(it.area, it.key) }
+ 
+     @Query("DELETE FROM stock_grams WHERE area != :area")
+     abstract suspend fun deleteOtherGrams(area: String)

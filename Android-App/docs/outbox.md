@@ -12,10 +12,16 @@ How the app accepts changes without a network and later brings them to the serve
 
 - A change (`Editing`: quantity, new set/part/figure, edit, delete,
   wanted list) is queued with `OutboxQueue.buffer()` and **applied locally
-  at once**, both under the lock of the affected list: whoever reads the list
-  sees both or neither.
+  at once**, both under the lock of the affected list and in one Room transaction: whoever reads the list, or
+  restarts after a process death, sees both or neither.
+- **Online** the edit goes out directly, but first it lies in the outbox with the mark `direct` (version 9): it counts
+  nowhere and is not sent, and goes with the server's answer. Without an answer it becomes an ordinary waiting item. If
+  the process dies during the attempt, the next start or sign-in does that (`recoverAttempts`). A session that
+  ends during the attempt (401) counts as no answer. Checked: `WriteOutlivesScreenTest`.
 - The outbox belongs to a scope (account on a server). Without a sign-in there is
-  no scope, and then nothing is accepted.
+  no scope, and then nothing is accepted. When a session expires, the unsent edits stay under their account's scope;
+  another account neither sees nor sends them, and they go out once the same account signs in again. Signing out by
+  hand first tries to send, then names the number and gives them up with “Sign out anyway”.
 - What is stored is the own form (`InitialForm`), never the server request; an
   incompatible change of the format gets a new version next to it
   (INVARIANTS.md, “Offline store”).
@@ -52,6 +58,9 @@ How the app accepts changes without a network and later brings them to the serve
   the first has arrived or is queued; it does not overtake it and does not send
   the same version again (otherwise the app would hold a conflict against its own
   change). Checked: `DirectWriteOrderTest`.
+- **When:** a change and the app start schedule a run. One that waits in backoff (up to five hours) is replaced by it, a
+  running one is followed by it. “Send now” in the bar sends at once (`Baseline.sendNow`); that and the first run of
+  a job do not count as an attempt. Checked: `OutboxPlanTest`.
 - Before every send the run checks whether the scope is still the same: after an
   account change the item would otherwise go out under the foreign token.
 - Checked: `ReconcileOnRoomTest` (“random edits reach a fake server in order, each
@@ -65,9 +74,10 @@ The server is the source of truth; the app does not calculate against it.
 - **Accepted** (2xx, also without a body): the item leaves the outbox. The local
   row already shows the change; it only takes over what the server knows about it
   (`ServerSender.adoptAccepted`): the new version for edits, the server row
-  of the set for quantities, nothing for deletions. Only a new entry (part, figure,
-  wanted list), whose name, image and prices only the server knows, reloads its list
-  — conditionally (`If-None-Match`), see “Reconciling lists”.
+  of the set for quantities, nothing for deletions. A new entry (part, figure,
+  wanted list), whose name, image and prices only the server knows, reloads its list. So does an edit whose row no
+  longer carries the version it was made on: a refresh came in between. In both cases the list's tags go first, because
+  that refresh may have laid the edit over a list that already held it. Checked: `RefreshBeforeAcceptTest`.
   If the server creates a new set, the same step remembers its number
   (`CreatedSet`, in `stock` like the discarded hints); afterwards the
   server row replaces the local tile, and only then is the entry forgotten. If the
@@ -123,6 +133,8 @@ The server is the source of truth; the app does not calculate against it.
   If all pages answer 304, the list stays untouched, only the state (“Offline – as
   of …”) moves forward. Every page carries the total count, so a grown stock
   changes every day.
+- A refresh lays the waiting edits over the server's list again, but a step only over a row still on the edit's
+  version: on a newer one the server may already have booked it.
 - If an item leaves the outbox **without** acceptance (conflict, rejection, discarded, too
   old, unreadable), the local list still carries its effect, which the server never had.
   Then the app forgets the tags of this list (`ListTags.forget`), and the next reconciliation

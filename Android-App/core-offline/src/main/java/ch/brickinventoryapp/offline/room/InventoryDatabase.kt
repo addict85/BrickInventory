@@ -13,7 +13,6 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
-import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import ch.brickinventoryapp.offline.LegacyNames
@@ -73,6 +72,8 @@ internal data class InventoryTags(val area: String, val kind: String, val tags: 
  * An outbox item; [id] rises and is the order of sending.
  * [key] is the item's Idempotency-Key (since version 2). [kind] is the list it changes (since 6), so a run can
  * count what still waits per list; null for an item written before, which then counts for every list.
+ * [direct] (since 9): the online attempt of this edit is still running; it waits for nobody and is not shown. Left
+ * behind by a dead process, it becomes an ordinary waiting item (Outbox.begun).
  */
 @Entity(tableName = "outbox", indices = [Index("area")])
 internal data class OutboxRow(
@@ -83,6 +84,7 @@ internal data class OutboxRow(
     val attempts: Int = 0,
     @ColumnInfo(defaultValue = "''") val key: String,
     val kind: String? = null,
+    @ColumnInfo(defaultValue = "0") val direct: Boolean = false,
 )
 
 /**
@@ -139,20 +141,25 @@ internal abstract class InventoryDao {
     @Update
     abstract suspend fun refresh(rows: List<InventoryRow>)
 
+    /** At most [KEYS_PER_STATEMENT] keys: SQLite refuses more than 32,766 variables in one statement. */
     @Query("DELETE FROM stock WHERE area = :area AND kind = :kind AND `key` IN (:key)")
-    abstract suspend fun deleteKeys(area: String, kind: String, key: List<String>)
+    abstract suspend fun deleteSome(area: String, kind: String, key: List<String>)
+
+    suspend fun deleteKeys(area: String, kind: String, key: Collection<String>) =
+        key.chunked(KEYS_PER_STATEMENT).forEach { deleteSome(area, kind, it) }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun setStatus(state: InventoryStatus)
 
-    @Upsert
-    abstract suspend fun upsert(row: InventoryRow)
-
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun addGrams(rows: List<InventoryGrams>)
 
-    @Query("DELETE FROM stock_grams WHERE area = :area AND kind = :kind AND `key` IN (:key)")
-    abstract suspend fun deleteGramsKeys(area: String, kind: String, key: List<String>)
+    /** By docid ([gramsId]): any other column makes FTS4 read the whole index for every statement. */
+    @Query("DELETE FROM stock_grams WHERE rowid IN (:ids)")
+    abstract suspend fun deleteSomeGrams(ids: List<Long>)
+
+    private suspend fun unindexed(rows: List<InventoryRow>) =
+        rows.filter { it.hasGrams() }.map { gramsId(it.area, it.kind, it.key) }.chunked(KEYS_PER_STATEMENT).forEach { deleteSomeGrams(it) }
 
     @Query("DELETE FROM stock_grams WHERE area != :area")
     abstract suspend fun deleteOtherGrams(area: String)
@@ -166,11 +173,18 @@ internal abstract class InventoryDao {
         if (grams.isNotEmpty()) addGrams(grams)
     }
 
-    @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind AND `key` = :key")
-    abstract suspend fun one(area: String, kind: String, key: String): InventoryRow?
+    @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind AND `key` IN (:key)")
+    abstract suspend fun some(area: String, kind: String, key: List<String>): List<InventoryRow>
+
+    /** The rows whose key lies in [[from], [to]), over the primary key; every key for null bounds is [read]. */
+    @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind AND `key` >= :from AND `key` < :to ORDER BY position")
+    abstract suspend fun between(area: String, kind: String, from: String, to: String): List<InventoryRow>
 
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM stock WHERE area = :area AND kind = :kind")
     abstract suspend fun nextPosition(area: String, kind: String): Int
+
+    @Query("SELECT COALESCE(MIN(position), 0) FROM stock WHERE area = :area AND kind = :kind")
+    abstract suspend fun firstPosition(area: String, kind: String): Int
 
     @Query("UPDATE stock_revision SET revision = revision + 1 WHERE area = :area AND kind = :kind")
     abstract suspend fun raiseRevision(area: String, kind: String): Int
@@ -206,27 +220,28 @@ internal abstract class InventoryDao {
     /** One row in place; see LocalInventory.upsertOne. */
     @Transaction
     open suspend fun upsertOne(area: String, kind: String, key: String, row: InventoryRow?, replaces: String?, state: Long?) {
-        val old = one(area, kind, key)
-        var changed = false
-        if (replaces != null && one(area, kind, replaces) != null) {
-            deleteKeys(area, kind, listOf(replaces))
-            deleteGramsKeys(area, kind, listOf(replaces))
-            changed = true
+        applyRows(area, kind, listOfNotNull(row), listOfNotNull(replaces, key.takeIf { row == null }), state, front = false)
+    }
+
+    /** Some rows in place, the others neither read nor written; see LocalInventory.applyRows. One revision step for all. */
+    @Transaction
+    open suspend fun applyRows(area: String, kind: String, rows: List<InventoryRow>, removed: List<String>, state: Long?, front: Boolean) {
+        val old = (rows.map { it.key } + removed).distinct().chunked(KEYS_PER_STATEMENT)
+            .flatMap { some(area, kind, it) }.associateBy { it.key }
+        val gone = removed.mapNotNull { old[it] }
+        if (gone.isNotEmpty()) deleteKeys(area, kind, gone.map { it.key })
+        val (known, fresh) = rows.partition { it.key in old }
+        val changed = known.map { it.copy(position = old.getValue(it.key).position) }.filter { it != old[it.key] }
+        if (changed.isNotEmpty()) refresh(changed)
+        if (fresh.isNotEmpty()) {
+            val start = if (front) firstPosition(area, kind) - fresh.size else nextPosition(area, kind)
+            addOne(fresh.mapIndexed { i, z -> z.copy(position = start + i) })
         }
-        if (row == null) {
-            if (old != null) deleteKeys(area, kind, listOf(key))
-            changed = changed || old != null
-        } else {
-            val placed = row.copy(position = old?.position ?: nextPosition(area, kind))
-            if (placed != old) upsert(placed)
-            changed = changed || placed != old
-        }
-        if (row == null || row.searchText != old?.searchText) {
-            deleteGramsKeys(area, kind, listOf(key))
-            row?.let { indexed(listOf(it)) }
-        }
+        val search = changed.filter { it.searchText != old[it.key]?.searchText }
+        unindexed(gone + search.mapNotNull { old[it.key] })
+        indexed(search + fresh)
         if (state != null) setStatus(InventoryStatus(area, kind, state))
-        if (changed) bump(area, kind)
+        if (gone.isNotEmpty() || changed.isNotEmpty() || fresh.isNotEmpty()) bump(area, kind)
     }
 
     /**
@@ -255,13 +270,12 @@ internal abstract class InventoryDao {
         val pos = positions(old.mapValues { it.value.position }, rows.map { it.key })
         val newValue = rows.mapIndexed { i, z -> z.copy(position = pos[i]) }
         val gone = old.keys - newValue.map { it.key }.toSet()
-        if (gone.isNotEmpty()) deleteKeys(area, kind, gone.toList())
+        if (gone.isNotEmpty()) deleteKeys(area, kind, gone)
         val (known, fresh) = newValue.filter { old[it.key] != it }.partition { it.key in old }
         if (known.isNotEmpty()) refresh(known)
         if (fresh.isNotEmpty()) addOne(fresh)
         val search = known.filter { it.searchText != old[it.key]?.searchText }
-        val dropped = gone + search.map { it.key }
-        if (dropped.isNotEmpty()) deleteGramsKeys(area, kind, dropped.toList())
+        unindexed((gone + search.map { it.key }).map { old.getValue(it) })
         indexed(search + fresh)
         return gone.isNotEmpty() || known.isNotEmpty() || fresh.isNotEmpty()
     }
@@ -300,6 +314,9 @@ internal abstract class InventoryDao {
     abstract suspend fun emptyStates()
 }
 
+/** Well below SQLite's limit of 32,766 variables, and few enough that one statement stays short. */
+private const val KEYS_PER_STATEMENT = 500
+
 /** The query of [InventoryDao.filter]; [grams] narrows by the index first. */
 private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = :kind
         AND (:grams IS NULL OR `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :grams AND area = :area AND kind = :kind)
@@ -313,27 +330,37 @@ private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = 
 
 @Dao
 internal interface OutboxDao {
-    @Query("SELECT COUNT(*) FROM outbox WHERE area = :area")
+    // Everything but begun() leaves out the edits whose online attempt still runs.
+    @Query("SELECT COUNT(*) FROM outbox WHERE area = :area AND direct = 0")
     fun count(area: String): Flow<Int>
 
     /** Items of [kind], and those of unknown kind written before version 6. */
-    @Query("SELECT COUNT(*) FROM outbox WHERE area = :area AND (kind = :kind OR kind IS NULL)")
+    @Query("SELECT COUNT(*) FROM outbox WHERE area = :area AND direct = 0 AND (kind = :kind OR kind IS NULL)")
     suspend fun countOf(area: String, kind: String): Int
 
     @Insert
     suspend fun addOne(row: OutboxRow): Long
 
-    @Query("SELECT * FROM outbox WHERE area = :area ORDER BY id")
+    @Query("SELECT * FROM outbox WHERE area = :area AND direct = 0 ORDER BY id")
     suspend fun all(area: String): List<OutboxRow>
+
+    @Query("SELECT * FROM outbox WHERE area = :area AND direct = 1 ORDER BY id")
+    suspend fun begun(area: String): List<OutboxRow>
+
+    @Query("UPDATE outbox SET direct = 0 WHERE id = :id")
+    suspend fun waits(id: Long)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM outbox)")
+    suspend fun any(): Boolean
+
+    @Query("DELETE FROM outbox WHERE area = :area")
+    suspend fun emptyArea(area: String)
 
     @Query("DELETE FROM outbox WHERE id = :id")
     suspend fun remove(id: Long)
 
     @Query("UPDATE outbox SET attempts = attempts + 1 WHERE id = :id")
     suspend fun attemptFailed(id: Long)
-
-    @Query("DELETE FROM outbox")
-    suspend fun empty()
 
     @Query("UPDATE outbox SET editing = :editing WHERE id = :id")
     suspend fun rewrite(id: Long, editing: String)
@@ -353,8 +380,11 @@ internal interface HeldDao {
     @Query("DELETE FROM outbox_held WHERE id = :id")
     suspend fun remove(id: Long)
 
-    @Query("DELETE FROM outbox_held")
-    suspend fun empty()
+    @Query("SELECT EXISTS(SELECT 1 FROM outbox_held)")
+    suspend fun any(): Boolean
+
+    @Query("DELETE FROM outbox_held WHERE area = :area")
+    suspend fun emptyArea(area: String)
 }
 
 /**
@@ -367,7 +397,7 @@ internal interface HeldDao {
         InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class, InventoryRevision::class, InventoryGrams::class,
         InventoryTags::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 internal abstract class InventoryDatabase : RoomDatabase() {
@@ -380,7 +410,7 @@ internal abstract class InventoryDatabase : RoomDatabase() {
 
         /** All migrations, in the order of the versions. */
         val MIGRATIONS: Array<Migration> =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 
         /**
          * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
@@ -542,6 +572,26 @@ internal val MIGRATION_7_8 = object : Migration(7, 8) {
             "CREATE TABLE IF NOT EXISTS `stock_tag` (`area` TEXT NOT NULL, `kind` TEXT NOT NULL, `tags` TEXT NOT NULL, " +
                 "PRIMARY KEY(`area`, `kind`))"
         )
+    }
+}
+
+/**
+ * 8 → 9: the outbox keeps an edit from before its online attempt on (`direct`), and the search index gets docids that
+ * follow from the row ([gramsId]). Waiting items stay as they are; the index is refilled from the stored rows.
+ */
+internal val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `outbox` ADD COLUMN `direct` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("DELETE FROM `stock_grams`")
+        db.query("SELECT area, kind, `key`, searchText FROM `stock` WHERE length(searchText) >= 3").use { c ->
+            while (c.moveToNext()) {
+                val (area, kind, key, text) = List(4) { c.getString(it) }
+                db.execSQL(
+                    "INSERT INTO `stock_grams` (docid, area, kind, `key`, grams) VALUES (?, ?, ?, ?, ?)",
+                    arrayOf<Any>(gramsId(area, kind, key), area, kind, key, searchGrams(text)),
+                )
+            }
+        }
     }
 }
 

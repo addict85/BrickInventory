@@ -68,7 +68,7 @@ script, and the convention only checks them. An SDK jump is one line in
 | `feature-parts` | `ch.brickinventoryapp.parts` | Parts, minifigures, own entries, parts lists; it opens set, purchases and scanner of the gallery via callbacks of the app |
 | `feature-finances` | `ch.brickinventoryapp.finances` | Finances, vouchers, PDF viewer |
 | `feature-account` | `ch.brickinventoryapp.account` | Settings, including the management of own shares (`SharesViewModel`) |
-| `feature-management` | `ch.brickinventoryapp.management` | Monitoring for administrators: cache, quotas, log, background work; it shares device switches and step lock with the settings via `core-state` and `core-ui-shell` |
+| `feature-management` | `ch.brickinventoryapp.management` | Monitoring for administrators: cache, quotas, log, background work; it shares the step lock with the settings via `core-ui-shell` |
 | `feature-share` | `ch.brickinventoryapp.share` | Shares: view for guests (online only, read-only) from the building blocks of the owner views; the management for the owner lies in `feature-account` |
 | `app` | `ch.brickinventoryapp.app` | Assembles the navigation (every area holds its routes and opens foreign targets via callbacks that only `TargetEnvironment` fulfils), Hilt entry point, activity, CSV import bar, widget |
 | `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Produces the baseline profile of the app and measures start and gallery (macrobenchmarks) on a managed device; not part of the delivered app |

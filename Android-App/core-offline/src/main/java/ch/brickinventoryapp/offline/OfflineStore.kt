@@ -29,11 +29,13 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.model.words.GermanPartNames
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -58,10 +60,24 @@ public class Domain<T : Any> internal constructor(
     internal val form: StoreShape<T, *>,
     public val key: (T) -> String,
     public val apply: (List<T>, OfflineStore.Effect) -> List<T> = { l, _ -> l },
+    /** The key prefix of the rows an effect can touch, so only they are read; null: it may touch the whole list. */
+    internal val reach: (OfflineStore.Effect) -> String? = { null },
+    /** Whether the server's row is newer than the version the edit was made on: its step may already be in it. */
+    internal val booked: (T, Editing) -> Boolean = { _, _ -> false },
     /** The search in the words the rows are stored in, if the UI shows others; null if it is the same. */
     private val searchAlso: (String) -> String? = { null },
     public val columns: (T) -> FilterColumns = { FilterColumns() },
 ) {
+    /**
+     * [waiting] over a list from the server. A step is left out where it may already be in the row: applied again the
+     * quantity would count it twice, while accepting or refusing the edit fetches the row anyway.
+     */
+    internal fun overlay(list: List<T>, waiting: Editing): List<T> {
+        val asDelivered = list.filter { booked(it, waiting) }.associateBy(key)
+        val changed = apply(list, waiting)
+        return if (asDelivered.isEmpty()) changed else changed.map { asDelivered[key(it)] ?: it }
+    }
+
     internal fun asked(filter: FilterColumns): FilterColumns = filter.copy(searchAlso = filter.searchText?.let(searchAlso))
 }
 
@@ -70,7 +86,8 @@ public object Slots {
         StockKind.SETS,
         StoreShape(SetRow.serializer(), StoreRows::set, StoreRows::set),
         { it.setNumber },
-        LocalApplication::sets
+        LocalApplication::sets,
+        EditReach::set,
     ) {
         // Like the server: number, name, theme and year (without year „0“).
         FilterColumns(
@@ -84,7 +101,8 @@ public object Slots {
             StockKind.WANTED_LIST,
             StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
             { NonStockApplication.rememberKey(it) },
-            NonStockApplication::wantedList
+            NonStockApplication::wantedList,
+            EditReach::wanted,
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
@@ -118,8 +136,10 @@ public object Slots {
     public val MANUAL_PARTS: Domain<ManualPartView> = Domain(
         StockKind.MANUAL_PARTS,
         StoreShape(ManualPartRow.serializer(), ManualRows::manualPart, ManualRows::manualPart),
-        { "${it.partNumber}|${it.colorId}|${it.userId}" },
+        { "${manualPartPrefix(it.partNumber, it.colorId)}${it.userId}" },
         LocalApplication::manualParts,
+        EditReach::part,
+        { p, w -> w is Editing.EditPart && w.change.step != null && w.base != null && w.matches(p) && p.version != w.base },
         GermanPartNames::searchedInEnglish,
     ) {
         FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), storageLocation = it.storage)
@@ -127,8 +147,10 @@ public object Slots {
     public val MANUAL_FIGURES: Domain<ManualMinifigView> = Domain(
         StockKind.MANUAL_FIGURES,
         StoreShape(ManualMinifigRow.serializer(), ManualRows::manualMinifig, ManualRows::manualMinifig),
-        { "${it.figNumber}|${it.userId}" },
-        LocalApplication::manualMinifigs
+        { "${manualFigurePrefix(it.figNumber)}${it.userId}" },
+        LocalApplication::manualMinifigs,
+        EditReach::figure,
+        { m, w -> w is Editing.EditFigure && w.change.step != null && w.base != null && w.matches(m) && m.version != w.base },
     ) {
         FilterColumns(searchText(it.figNumber, it.figName))
     }
@@ -145,7 +167,8 @@ public object Slots {
             StockKind.PRICE_ALARMS,
             StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
             { "${it.setNumber}|${it.condition.identifier}" },
-            NonStockApplication::priceAlarms
+            NonStockApplication::priceAlarms,
+            EditReach::alarm,
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
@@ -227,6 +250,12 @@ public object Slots {
     /** The key of [FIGURES] for a group the server names by its number. */
     public fun figureKey(figNumber: String): String = figNumber.trim().lowercase()
 
+    /** What the keys of [MANUAL_PARTS] for one part and color begin with; the owner follows. */
+    public fun manualPartPrefix(partNumber: String, colorId: Int): String = "$partNumber|$colorId|"
+
+    /** What the keys of [MANUAL_FIGURES] for one figure begin with; the owner follows. */
+    public fun manualFigurePrefix(figNumber: String): String = "$figNumber|"
+
     private fun searchText(vararg fields: String?) = fields.filterNotNull().joinToString("\n").lowercase()
 }
 
@@ -235,7 +264,7 @@ public object Slots {
  * changed something and waits for it to reach the server, so the run may go ahead of other background work.
  */
 public fun interface OutboxPlanner {
-    public fun scheduleWork(userChange: Boolean)
+    public suspend fun scheduleWork(userChange: Boolean)
 }
 
 /**
@@ -369,10 +398,16 @@ public class OfflineStore(
 
     private val current: Flow<String?> = areaFlow.map { valid(it) }.distinctUntilChanged()
 
-    private val lists = AreaLists(stock, json, log, clock)
+    /** Emits whenever an account becomes the current one: at the start and after a sign-in. */
+    public val signIns: Flow<Unit> = current.filterNotNull().map { }
+
+    internal val lists: AreaLists = AreaLists(stock, json, log, clock)
 
     /** What waits for the server; it changes the lists here under their locks. */
     public val queue: OutboxQueue = OutboxQueue(outbox, lists, ::area, current, planner, keySource)
+
+    /** Edits whose online attempt runs; until its end they are kept beside the queue. */
+    public val attempts: DirectAttempts = DirectAttempts(outbox, lists, queue, ::area)
 
     /** What the server did not take over, until the user decides. */
     public val held: HeldEdits = HeldEdits(outbox, queue, ::area, current)
@@ -447,13 +482,14 @@ public class OfflineStore(
     ) {
         val areaId = area ?: area() ?: return
         val marks = changesCursor?.let { listOf(ListTags.cursorTag(it)) } ?: tags
-        stock.cleanOther(areaId)
+        lists.claim(areaId)
         // Under the lock: a buffer() between reading the outbox and
         // writing would otherwise get lost with the server list.
         lists.lock(areaId, domain.kind).withLock {
             val waiting = outbox.all(areaId).map { it.editing }.filter { it.kind == domain.kind }
             var together = list
-            for (w in waiting) together = domain.apply(together, w)
+            for (w in waiting) together = domain.overlay(together, w)
+            lists.adoptions.count(areaId, domain.kind)
             // Tags first gone, then the rows, then the new tags: a death in between leaves no tag for rows it did not name.
             stock.rememberTags(areaId, domain.kind, null)
             stock.replace(areaId, domain.kind, lists.encode(domain, together), clock())
@@ -467,11 +503,11 @@ public class OfflineStore(
      * Edits still waiting lie over the row, as in [adopt], so a queued change does not vanish.
      */
     public suspend fun <T : Any> adoptOne(domain: Domain<T>, item: T, area: String, replaces: String? = null) {
-        stock.cleanOther(area)
+        lists.claim(area)
         lists.lock(area, domain.kind).withLock {
             val key = domain.key(item)
             var row = listOf(item)
-            for (w in outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }) row = domain.apply(row, w)
+            for (w in outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }) row = domain.overlay(row, w)
             // One row written, the others neither read nor decoded: a set list of thousands stays untouched.
             val kept = lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull()
             stock.upsertOne(area, domain.kind, key, kept, replaces?.takeIf { it != key }, clock())
@@ -480,24 +516,22 @@ public class OfflineStore(
 
     /**
      * Take over what changed at the server since the list's cursor: [changed] rows replace theirs, the rows under
-     * [removed] go, every other row is neither read nor written. The cursor goes first and the new one comes last,
-     * so a death in between leaves none and the next refresh fetches the list whole.
+     * [removed] go, every other row is neither read nor written. One step with the cursor: a transaction and an
+     * observer's reading per list instead of per row, and no death in between leaves a cursor for rows not written.
      */
     public suspend fun <T : Any> adoptChanges(domain: Domain<T>, changed: List<T>, removed: List<String>, cursor: String, area: String) {
-        stock.cleanOther(area)
+        lists.claim(area)
         lists.lock(area, domain.kind).withLock {
             val waiting = outbox.all(area).map { it.editing }.filter { it.kind == domain.kind }
-            val now = clock()
-            stock.rememberTags(area, domain.kind, null)
-            for (key in removed) stock.upsertOne(area, domain.kind, key, null, null, now)
-            for (item in changed) {
-                val key = domain.key(item)
-                var row = listOf(item)
-                for (w in waiting) row = domain.apply(row, w)
-                stock.upsertOne(area, domain.kind, key, lists.encode(domain, row.filter { domain.key(it) == key }).firstOrNull(), null, now)
+            val keys = changed.mapTo(LinkedHashSet(), domain.key)
+            // An edit may add a row of its own (a new entry); only the rows the server named are written here.
+            val rows = waiting.fold(changed) { rows, w -> domain.overlay(rows, w) }.filter { domain.key(it) in keys }
+            val written = rows.mapTo(HashSet(), domain.key)
+            stock.atomically {
+                stock.applyRows(area, domain.kind, lists.encode(domain, rows), (removed - keys) + (keys - written), clock())
+                stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
             }
-            if (removed.isEmpty() && changed.isEmpty()) stock.touch(area, domain.kind, now)
-            stock.rememberTags(area, domain.kind, listOf(ListTags.cursorTag(cursor)))
+            if (removed.isNotEmpty() || changed.isNotEmpty()) lists.adoptions.count(area, domain.kind)
         }
     }
 
@@ -511,11 +545,8 @@ public class OfflineStore(
     /** One write of this store at a time ([serialized]). */
     internal val writeLock: Mutex = Mutex()
 
-    /** On sign-out: lists and outbox of all areas. */
-    public suspend fun empty() {
-        stock.empty()
-        outbox.empty()
-    }
+    /** On sign-out: the lists of all areas. The unsent edits are no copy of the server; they go by [HeldEdits.giveUpAll]. */
+    public suspend fun empty(): Unit = stock.empty()
 }
 
 private fun valid(areaId: String?) = areaId?.takeIf { it.isNotBlank() }
@@ -529,11 +560,17 @@ private fun <T : Any> Flow<Local<LocalRow>>.decodedBy(decoder: () -> Incremental
 /**
  * Runs [block] as the only write of this store at a time: whether something waits, the base row a precondition
  * names, the direct attempt and its buffering happen in one turn, so two writes neither overtake each other nor
- * send the same version twice. A nested call in the same coroutine runs inside the outer turn.
+ * send the same version twice. A nested call in the same coroutine runs inside the outer turn. Once called it is not
+ * cancelled: leaving the screen ends its ViewModel's scope, and a tapped change must still arrive or be queued.
  */
 public suspend fun <R> OfflineStore.serialized(block: suspend () -> R): R {
     if (currentCoroutineContext()[WriteTurn]?.store === this) return block()
-    return writeLock.withLock { withContext(WriteTurn(this)) { block() } }
+    return withContext(NonCancellable) { writeLock.withLock { withContext(WriteTurn(this@serialized)) { block() } } }
+}
+
+/** Lets edits a dead process left mid-attempt wait for the server; waits for a running attempt only if there may be some. */
+public suspend fun OfflineStore.recoverAttempts() {
+    if (attempts.mayBeLeft()) serialized { attempts.recover() }
 }
 
 private class WriteTurn(val store: OfflineStore) : AbstractCoroutineContextElement(WriteTurn) {

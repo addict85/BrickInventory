@@ -36,6 +36,9 @@ public interface OutboxNotifier {
     /** What waits, for the list behind the outbox bar. */
     public val waiting: Flow<List<WaitingChange>>
 
+    /** „Jetzt senden“: true if nothing is left afterwards. */
+    public suspend fun sendNow(): Boolean
+
     /** Drop one waiting change; false if it already went out. */
     public suspend fun discard(id: Long): Boolean
 
@@ -61,6 +64,8 @@ public class InitialObserver @Inject constructor(
 
     override val waiting: Flow<List<WaitingChange>> get() = situation.waiting()
 
+    override suspend fun sendNow(): Boolean = situation.sendNow()
+
     override suspend fun discard(id: Long): Boolean = situation.discard(id)
 
     override val held: Flow<List<HeldChange>> get() = situation.held()
@@ -82,8 +87,8 @@ public class InitialObserver @Inject constructor(
         scope.launch { situation.events.collect { report(it) } }
         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
         scope.launch { reportConflicts() }
-        // Whatever is still waiting from last time goes out at startup.
-        scope.launch { situation.scheduleLeftover() }
+        // Whatever is still waiting from last time goes out at startup, and what a sign-out kept at the next sign-in.
+        scope.launch { situation.signedIn().collect { situation.scheduleLeftover() } }
     }
 
     private suspend fun report(e: ReconcileEvent) {

@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit
  * confirmation names the public key, every later request of that share carries a proof the server verifies with
  * it; a failed confirmation and a removed share leave no key behind.
  *
- * Counter-checks (17.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  confirm() without requestKey in ShareConfirmRequest → red "the confirmation names the key …" (no request_key)
  *   B  ShareRepositoryImpl without setting clients.signerFor → red "… and every request carries its proof" (no header)
  *   C  confirm() keeping the key after a refused code → red "a refused code leaves no key" (one key left)

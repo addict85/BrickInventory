@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/WriteOutlivesScreenTest.kt
+Breaks: a sent edit is applied even over a list that already holds it
+Red: a refresh during the attempt that already holds the change does not count it twice
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineEntries.kt
+@@ -38,7 +38,7 @@
+  */
+ public suspend fun OfflineStore.applySent(edit: Editing, area: String, adoptions: Long): Boolean =
+     lists.lock(area, edit.kind).withLock {
+-        val alone = lists.adoptions.of(area, edit.kind) == adoptions
++        val alone = adoptions >= 0
+         if (alone) lists.applyLocked(edit.kind, edit, area) else lists.stock.rememberTags(area, edit.kind, null)
+         alone
+     }

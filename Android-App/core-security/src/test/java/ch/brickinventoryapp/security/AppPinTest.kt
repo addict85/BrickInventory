@@ -25,7 +25,7 @@ import java.util.Base64
  *   I  waitSeconds() not comparing the device start → red “a restart of the device starts the wait anew …”
  *   J  turnOff() deleting the PIN file before the re-wrap → red “a process end while turning off …”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  PinVault.layer() ignoring enabled() → red “turning on wraps the store key under the PIN”
  *   B  PinVault.openBytes() returning null while locked → red “locked, the store key is not right now, not gone”
  *   C  unlock() without check() (any PIN opens) → red “a wrong PIN opens nothing and counts”

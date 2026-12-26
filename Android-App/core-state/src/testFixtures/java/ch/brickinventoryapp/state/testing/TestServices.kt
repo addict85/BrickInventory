@@ -44,6 +44,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AreaFilter
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.PendingDeletions
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
+import ch.brickinventoryapp.state.ui.viewmodel.Writes
 import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +124,9 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     private val filterArea by filterAreaLazy
     fun filter(): FilterChoice = AreaFilter(viewport, filterArea)
 
+    /** Like the filter outside the ViewModel, so a test that ends one sees its writes go on. */
+    fun writes(): Writes = Writes(filterArea, Dispatchers.Main, session)
+
     /** One per test like the app's singleton: the tab and the detail of a test share their delete marks. */
     val deletions = PendingDeletions(session)
 
@@ -130,7 +134,7 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
      * Session, filter and notifications as an area ViewModel takes them. Sorting runs on Main: the test's
      * main dispatcher controls it, and flowOn on the collector's own dispatcher adds no hop.
      */
-    fun area(): AreaContext = AreaContext(session, filter(), hints, Dispatchers.Main, deletions)
+    fun area(): AreaContext = AreaContext(session, filter(), hints, Dispatchers.Main, deletions, writes())
 
     private val created = mutableListOf<androidx.lifecycle.ViewModel>()
 
@@ -142,7 +146,8 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
      * store otherwise keep running and hit a missing Main.
      */
     fun cleanUp() {
-        val jobs = created.mapNotNull { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job] }
+        val jobs = created.mapNotNull { it.viewModelScope.coroutineContext[kotlinx.coroutines.Job] } +
+            listOfNotNull(filterAreaLazy.takeIf { it.isInitialized() }?.value?.coroutineContext?.get(kotlinx.coroutines.Job))
         created.forEach { it.viewModelScope.cancel() }
         if (filterAreaLazy.isInitialized()) filterArea.cancel()
         // Cancelling alone isn't enough: a response already in flight

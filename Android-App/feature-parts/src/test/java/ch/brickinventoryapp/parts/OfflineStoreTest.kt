@@ -28,12 +28,13 @@ import org.junit.Test
  * on top of it again. Separated per account.
  *
  * Counter-checks:
- *   A  in OfflineStore.uebernimm the loop over the outbox removed → red
+ *   A  in OfflineStore.adopt the loop over the outbox removed → red
  *      “a server response swallows no pending change” (quantity 1 instead of 2)
- *   B  in OfflineStore.puffere `applyChange` left out → red “what was edited offline
+ *   B  in OutboxQueue.applied `applyLocked` left out → red “what was edited offline
  *      shows up in the list right away”
  *   C  in StorageInventory.cleanOther the filter reversed → red “a different
  *      account sees none of it”
+ *   D  OfflineStore.empty() taking the outbox along → red “sign-out empties the lists …” (nothing kept)
  */
 class OfflineStoreTest {
 
@@ -113,11 +114,13 @@ class OfflineStoreTest {
     }
 
     @Test
-    fun `sign-out empties lists and outbox`() = runBlocking {
+    fun `sign-out empties the lists, the outbox only once the edits are given up`() = runBlocking {
         store.adopt(Slots.SETS, listOf(set("10001-1", 1)).map { it.asView() })
         store.queue.buffer(Editing.SetQuantity("10001-1", 1))
         store.empty()
         assertEquals(emptyList<SetItem>(), store.read(Slots.SETS)!!.list)
+        assertEquals("kept for the account's next sign-in", 1, outbox.all("a").size)
+        store.held.giveUpAll()
         assertNull(outbox.first("a"))
     }
 }

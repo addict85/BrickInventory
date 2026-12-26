@@ -16,7 +16,7 @@ import org.junit.Test
  *   E  `!f.publicPin &&` dropped before fitsPin() → red “public pin carried in the chain, system rejects”
  *   F  in decideWithoutHost() `&& leafFits` dropped → red “hostless, public pin, other leaf”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   G  the announced-leaf branch in leafUnderPublicPin() removed → red “public pin, new leaf announced”
  *   H  that branch made unconditional (`else -> TrustedRecordingLeaf`) → red “public pin, new leaf”
  *   I  the announced check in decideWithoutHost() removed → red “hostless, public pin, announced leaf”

@@ -1,6 +1,6 @@
-package ch.brickinventoryapp.state
+package ch.brickinventoryapp.account
 
-import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.account.ui.viewmodel.AlertMessagesViewModel
 import ch.brickinventoryapp.data.message.MessageQueue
 import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
@@ -8,8 +8,6 @@ import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.dataremote.testing.text
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.StoreCipher
-import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,34 +21,29 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.nio.file.Files
 
 /**
- * The alert switch and the warm-up networks write via the ViewModel: the wish
+ * The alert switch writes via the ViewModel: the wish
  * is stored, the alert scheduled, and a scheduling failure comes
  * with class and message into the notification channel.
  *
  * Counter-checks (measured red as patches locally with fakes):
  *   device-alarm-not-scheduled  alarmMessages() doesn't schedule
  *                                  → red „the switch saves and schedules“
- *   device-error-swallowed      the scheduling error doesn't go into the channel
+ *   A  the scheduling error doesn't go into the channel
  *                                  → red „a failure when scheduling is reported“
- *   device-store-not-cleared    clearStore() doesn't clear the preview store
- *                                  → red „the preview store can be viewed and cleared“
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class DevicesSettingsViewModelTest {
+class AlertMessagesViewModelTest {
 
     private class Store : DevicesSettings {
         val alarm = MutableStateFlow(false)
-        val networks = PrewarmNetwork.entries.associateWith { MutableStateFlow(it == PrewarmNetwork.WIFI) }
         override val alarmMessagesEnabled: Flow<Boolean> = alarm
         override suspend fun setAlarmMessages(on: Boolean) { alarm.value = on }
-        override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = networks.getValue(network)
-        override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) { networks.getValue(network).value = allowed }
+        override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = alarm
+        override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = Unit
     }
 
     private class Planner : AlarmPlanner {
@@ -65,19 +58,15 @@ class DevicesSettingsViewModelTest {
     private val store = Store()
     private val planner = Planner()
     private val channel = MessageQueue()
-    private val root = Files.createTempDirectory("vorschau").toFile()
-    private val preview = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 4 } }) { ByteArray(32) { 14 } }
-    private lateinit var vm: DevicesSettingsViewModel
+    private lateinit var vm: AlertMessagesViewModel
     private lateinit var collector: Job
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        preview.write("https://brick.example/api/v2/proxy?u=x&thumb=1", ByteArray(500) { 1 })
-        vm = DevicesSettingsViewModel(store, planner, channel, preview)
+        vm = AlertMessagesViewModel(store, planner, channel)
         collector = CoroutineScope(Dispatchers.Main).launch {
             launch { vm.alarmMessagesEnabled.collect {} }
-            launch { vm.prewarm.collect {} }
         }
     }
 
@@ -85,7 +74,6 @@ class DevicesSettingsViewModelTest {
     fun tearDown() {
         collector.cancel()
         Dispatchers.resetMain()
-        root.deleteRecursively()
     }
 
     @Test
@@ -107,25 +95,5 @@ class DevicesSettingsViewModelTest {
             Message.Resource(R.string.alert_schedule_failed, listOf("IllegalStateException: WorkManager is missing")),
             channel.message.value
         )
-    }
-
-    @Test
-    fun `the networks can be set individually`() {
-        assertEquals(DevicesSettingsViewModel.WARM_UP_DEFAULT, vm.prewarm.value)
-        vm.prewarm(PrewarmNetwork.ROAMING, true)
-        vm.prewarm(PrewarmNetwork.WIFI, false)
-        assertEquals(
-            mapOf(PrewarmNetwork.WIFI to false, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to true),
-            vm.prewarm.value
-        )
-    }
-
-    @Test
-    fun `the preview store can be viewed and cleared`() {
-        assertTrue("the occupied store shows no bytes", vm.storeBytes.value > 0)
-        vm.clearStore()
-        assertEquals(0L, vm.storeBytes.value)
-        assertEquals(0L, preview.occupied())
-        assertEquals(Message.Resource(R.string.monitoring_cache_saved), channel.message.value)
     }
 }

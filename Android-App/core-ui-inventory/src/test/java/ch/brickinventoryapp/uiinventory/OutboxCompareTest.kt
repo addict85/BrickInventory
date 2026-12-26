@@ -27,7 +27,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * The comparison of a conflict reads each row with its column names, and it can be left without deciding.
  *
- * Counter-checks (to be measured red, :core-ui:testDebugUnitTest):
+ * Counter-checks (not measured):
  *   CompareLine merging its texts again (semantics(mergeDescendants = true) for every row) → red
  *     (no node with „Quantity: server 3, this device 4“)
  *   the neutral TextButton(onClick = onClose) left out of dismissButton → red (no „Close“ to tap)

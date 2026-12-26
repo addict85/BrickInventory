@@ -48,7 +48,7 @@ import java.lang.reflect.Proxy
  *   A  the Text with about_trademark removed from PrivacyCard → red “the privacy card names the data
  *      sources and the LEGO trademark …”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the Text with about_data_sources removed → red the same check
  */
 @RunWith(RobolectricTestRunner::class)

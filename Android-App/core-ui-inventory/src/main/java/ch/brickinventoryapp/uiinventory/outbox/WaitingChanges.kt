@@ -85,6 +85,8 @@ public class WaitingList(
     public val dropHeld: (Long) -> Unit = {},
     /** The account's, for the prices a conflict compares; the server converts every entry to it. */
     public val currency: CurrencyCode = CurrencyCode.DEFAULT,
+    /** „Jetzt senden“, without waiting for the next scheduled attempt; null while a send already runs. */
+    public val sendNow: (() -> Unit)? = null,
     public val discard: (Long) -> Unit,
 )
 
@@ -173,6 +175,11 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
+        dismissButton = {
+            list.sendNow?.takeIf { list.changes.isNotEmpty() }?.let { send ->
+                TextButton(onClick = send) { Text(stringResource(R.string.outbox_send_now)) }
+            }
+        },
     )
 }
 

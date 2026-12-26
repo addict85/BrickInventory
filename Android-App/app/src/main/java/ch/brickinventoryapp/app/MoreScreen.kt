@@ -42,6 +42,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -71,6 +73,9 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
+
+/** Edits only this device has: how many, whether a send runs right now, and [send] to try it. */
+class UnsentState(val count: Int = 0, val sending: Boolean = false, val send: () -> Unit = {})
 
 /** Opens the server administration of the web app; the app has no admin settings of its own. */
 internal object ServerAdministration
@@ -141,6 +146,7 @@ fun MoreScreen(
     modifier: Modifier = Modifier,
     /** Whether this device holds shares received as a guest: then sign-out offers to remove them too. */
     hasShares: Boolean = false,
+    unsent: UnsentState = UnsentState(),
 ) {
     // Sign-out ends the session on this device; a mistap would mean password and second factor
     // from the start. That is why it asks like deleting a set.
@@ -148,10 +154,17 @@ fun MoreScreen(
     // On by default: sign-out hands the device over, and received shares open without an account.
     var removeShares by rememberSaveable { mutableStateOf(true) }
     if (logoutAsks) {
+        // Trying to send comes first: what still arrives needs no decision, and the number below falls with it.
+        LaunchedEffect(Unit) { if (unsent.count > 0) unsent.send() }
+        val lossy = unsent.count > 0
         Prompt(
             title = stringResource(R.string.logout_confirm_title),
-            text = stringResource(R.string.logout_confirm_text),
-            confirm = stringResource(R.string.main_menu_logout),
+            text = when {
+                lossy && unsent.sending -> stringResource(R.string.logout_unsent_sending)
+                lossy -> pluralStringResource(R.plurals.logout_unsent_text, unsent.count, unsent.count)
+                else -> stringResource(R.string.logout_confirm_text)
+            },
+            confirm = stringResource(if (lossy) R.string.logout_unsent_confirm else R.string.main_menu_logout),
             onConfirm = {
                 logoutAsks = false
                 onLogout(hasShares && removeShares)

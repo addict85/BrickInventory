@@ -38,7 +38,7 @@ import java.util.Locale
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  heading() removed from SectionCard titles → red snapshot diff (“heading” gone) on finances and set-detail
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  the set detail's hero image moved after the details (SetDetailColumns) → red “set-detail” (snapshot diff)
  *   C  the sort uses only the tree order, not top/left → red on every page with side-by-side tiles
  */

@@ -1,0 +1,15 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/AppViewModelTest.kt
+Breaks: the foreground reloads without a sign-in
+Red: signed out the foreground reloads nothing, signed in settings and filter lists
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/AppViewModel.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/AppViewModel.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/AppViewModel.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/viewmodel/AppViewModel.kt
+@@ -111,7 +111,6 @@
+      * startup catch up. Signed out, nobody asks.
+      */
+     public fun inForeground() {
+-        if (!state.value.isLoggedIn) return
+         loadSettings()
+         loadHouseholdMembers()
+         loadStorageLocations()

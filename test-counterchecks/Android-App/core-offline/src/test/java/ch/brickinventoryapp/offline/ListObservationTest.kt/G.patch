@@ -3,12 +3,13 @@ Breaks: the store searches only the words as typed
 Red: a part is found by the German name
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+index ee117f76..514aaf88 100644
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
-@@ -62,7 +62,7 @@
-     private val searchAlso: (String) -> String? = { null },
-     public val columns: (T) -> FilterColumns = { FilterColumns() },
- ) {
+@@ -78,7 +78,7 @@ public class Domain<T : Any> internal constructor(
+         return if (asDelivered.isEmpty()) changed else changed.map { asDelivered[key(it)] ?: it }
+     }
+ 
 -    internal fun asked(filter: FilterColumns): FilterColumns = filter.copy(searchAlso = filter.searchText?.let(searchAlso))
 +    internal fun asked(filter: FilterColumns): FilterColumns = filter
  }

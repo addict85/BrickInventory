@@ -23,7 +23,7 @@ import org.robolectric.RobolectricTestRunner
  * that throws while fetching a created set's tile. Whatever the moment, the server sees each edit take effect once,
  * the device's own edit never comes back as a conflict, and a created set still gets its tile.
  *
- * Counter-checks (named, not yet measured):
+ * Counter-checks (each seen red):
  *   A  `db.withTransaction` struck in RoomOutbox.accept → red “an accept that dies before its followers move …”
  *      (the follower stays on "v1" and is held as a conflict)
  *   B  `db.withTransaction` struck in RoomOutbox.settle → red “a conflict that dies before it leaves …” (held twice)

@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.ProfileChange
 import ch.brickinventoryapp.model.domain.StepUpProof
@@ -166,7 +167,7 @@ public class ProfileViewModel @Inject constructor(
         when (val r = account.deleteAccount(proof)) {
             is Outcome.Success -> {
                 // The account is gone for good: nothing of this person stays, received shares included.
-                sessionService.logout(GuestShares.REMOVE)
+                sessionService.logout(GuestShares.REMOVE, UnsentEdits.DROP)
                 messages.show(Message.Resource(R.string.account_deleted))
                 _accountState.value = AccountUiState()
                 null

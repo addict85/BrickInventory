@@ -60,7 +60,7 @@ import java.util.Locale
  * Counter-checks (measured 22.12.2026, each alone):
  *   D  AlarmCreate's button without checks.submit() → red “creating with a missing field …” (PUT sent)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  alarmDeleteReserve calls deleteAlarm directly → red “the overview fetches …” (DELETE before the message ends)
  *   B  withoutAlarm returns the overview unchanged → red “undo brings …” (row still there while marked)
  *   C  UndoMessage's onUndo wired to execute → red “undo brings …” (DELETE after „Rückgängig“)

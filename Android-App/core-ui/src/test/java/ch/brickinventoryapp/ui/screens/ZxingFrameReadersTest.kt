@@ -14,7 +14,7 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  decodeLuma() without the second, turned attempt → red "a barcode across the frame is read too"
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  the row copy using `row * width` instead of `row * rowStride` → red "rows with padding are read"
  *   C  POSSIBLE_FORMATS dropped from zxingReader() → red "only the formats asked for are read"
  */

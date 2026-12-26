@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/WriteOutlivesScreenTest.kt
+Breaks: a write ends with the screen that asked for it
+Red: a change whose screen is left while it is sent waits when the server does not answer
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -555,7 +555,7 @@
+  */
+ public suspend fun <R> OfflineStore.serialized(block: suspend () -> R): R {
+     if (currentCoroutineContext()[WriteTurn]?.store === this) return block()
+-    return withContext(NonCancellable) { writeLock.withLock { withContext(WriteTurn(this@serialized)) { block() } } }
++    return writeLock.withLock { withContext(WriteTurn(this@serialized)) { block() } }
+ }
+ 
+ /** Lets edits a dead process left mid-attempt wait for the server; waits for a running attempt only if there may be some. */

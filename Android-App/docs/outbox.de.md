@@ -12,10 +12,17 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
 
 - Eine Änderung (`Editing`: Menge, neues Set/Teil/Figur, Bearbeiten, Löschen,
   Merkliste) wird mit `OutboxQueue.buffer()` eingereiht und **sofort lokal
-  angewandt**, beides unter der Sperre der betroffenen Liste: Wer die Liste liest,
-  sieht beides oder keins.
+  angewandt**, beides unter der Sperre der betroffenen Liste und in einer Room-Transaktion: Wer die Liste liest
+  oder nach einem Prozesstod neu startet, sieht beides oder keins.
+- **Online** geht die Änderung direkt hinaus, liegt aber vorher mit der Marke `direct` (Fassung 9) im Ausgang: Sie zählt
+  nirgends und wird nicht gesendet und geht mit der Antwort des Servers. Ohne Antwort wird sie ein gewöhnlicher
+  wartender Posten. Stirbt der Prozess während des Versuchs, macht das der nächste Start oder die nächste Anmeldung
+  (`recoverAttempts`). Eine Sitzung, die dabei endet (401), gilt als keine Antwort. Geprüft: `WriteOutlivesScreenTest`.
 - Der Ausgang gehört einem Bereich (Konto auf einem Server). Ohne Anmeldung gibt es
-  keinen Bereich, dann wird nichts angenommen.
+  keinen Bereich, dann wird nichts angenommen. Läuft eine Sitzung ab, bleibt das nicht Gesendete unter dem Bereich
+  seines Kontos; ein anderes Konto sieht und sendet es nicht, und es geht hinaus, sobald sich dasselbe Konto wieder
+  anmeldet. Wer sich selbst abmeldet, für den versucht die App zuerst zu senden, nennt dann die Anzahl und gibt sie mit
+  „Trotzdem abmelden“ auf.
 - Abgelegt wird die eigene Form (`InitialForm`), nie die Server-Anfrage; eine
   unverträgliche Änderung des Formats bekommt eine neue Fassung daneben
   (INVARIANTEN.md, „Offline-Ablage“).
@@ -52,6 +59,9 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   der erste angekommen oder eingereiht ist; er überholt ihn nicht und schickt nicht
   dieselbe Fassung noch einmal (sonst hielte die App einen Konflikt gegen die eigene
   Änderung). Geprüft: `DirectWriteOrderTest`.
+- **Wann:** Eine Änderung und der Start der App planen einen Lauf. Einen, der im Backoff wartet (bis fünf Stunden),
+  ersetzt er, einem laufenden folgt er. „Jetzt senden“ in der Leiste sendet sofort (`Baseline.sendNow`); das und der
+  erste Lauf eines Auftrags zählen nicht als Versuch. Geprüft: `OutboxPlanTest`.
 - Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
   Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.
 - Geprüft: `ReconcileOnRoomTest` („random edits reach a fake server in order, each
@@ -65,9 +75,11 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
 - **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang. Die lokale
   Zeile zeigt die Änderung schon; sie übernimmt nur, was der Server dazu weiss
   (`ServerSender.adoptAccepted`): die neue Fassung bei Bearbeitungen, die Server-Zeile
-  des Sets bei Mengen, nichts bei Löschungen. Nur ein neuer Eintrag (Teil, Figur,
-  Merkliste), dessen Name, Bild und Preise erst der Server kennt, lädt seine Liste
-  neu — bedingt (`If-None-Match`), siehe „Listen abgleichen“.
+  des Sets bei Mengen, nichts bei Löschungen. Ein neuer Eintrag (Teil, Figur,
+  Merkliste), dessen Name, Bild und Preise erst der Server kennt, lädt seine Liste neu. Ebenso eine Bearbeitung,
+  deren Zeile nicht mehr die Fassung trägt, auf der sie gemacht wurde: Dazwischen kam eine Aktualisierung. In beiden
+  Fällen gehen zuerst die Tags der Liste, weil diese Aktualisierung die Änderung über eine Liste gelegt haben kann,
+  die sie schon enthielt. Geprüft: `RefreshBeforeAcceptTest`.
   Legt der Server ein neues Set an, merkt sich derselbe Schritt seine Nummer
   (`CreatedSet`, in `stock` wie die verworfenen Hinweise); danach ersetzt die
   Server-Zeile die lokale Kachel, und erst dann wird der Eintrag vergessen. Stirbt der
@@ -123,6 +135,8 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   Antworten alle Seiten 304, bleibt die Liste unberührt, nur der Stand („Offline – Stand
   von …“) rückt vor. Jede Seite trägt die Gesamtzahl, ein gewachsener Bestand ändert
   also jeden Tag.
+- Eine Aktualisierung legt die wartenden Änderungen wieder über die Liste des Servers, einen Schritt aber nur über eine
+  Zeile auf der Fassung der Änderung: Bei einer neueren kann der Server ihn schon verbucht haben.
 - Verlässt ein Posten den Ausgang **ohne** Annahme (Konflikt, Ablehnung, verworfen, zu
   alt, unlesbar), trägt die lokale Liste noch seine Wirkung, die der Server nie hatte.
   Dann vergisst die App die Tags dieser Liste (`ListTags.forget`), und der nächste Abgleich

@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/SessionServiceTest.kt
+Breaks: a 401 signs out without a session
+Red: 401
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
+@@ -51,7 +51,7 @@
+     public suspend fun signOutOnExpiry(logout: () -> Unit) {
+         sessionExpired.expired.filter { it }.collect {
+             sessionExpired.acknowledge()
+-            if (prefs.tokenNow().isNotBlank()) {
++            if (prefs.tokenNow().length >= 0) {
+                 val text = when (sessionExpired.reason) {
+                     ExpiryReason.TOKEN -> R.string.vm_session_expired
+                     ExpiryReason.DEVICE_UNBOUND -> R.string.vm_session_device_unbound

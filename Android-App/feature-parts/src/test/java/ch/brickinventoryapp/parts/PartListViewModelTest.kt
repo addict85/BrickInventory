@@ -69,7 +69,7 @@ import java.io.File
  *      („The finished list goes to the chooser once“)
  *   H  createNow() without `groups = groups` (the screen would get no groups) → red “the ViewModel hands the
  *      screen the list grouped by color”; loadInventory() without it → red there in its second half
- *      (not yet run, 20.12.2026)
+ *      (not measured)
  *
  * Robolectric: the grouping sorts with ICU's collator, which a plain JVM test does not have.
  */

@@ -497,6 +497,18 @@
     <string name="main_menu_logout">Se déconnecter</string>
     <string name="logout_confirm_title">Se déconnecter ?</string>
     <string name="logout_confirm_text">Tu seras déconnecté sur cet appareil. Pour continuer, reconnecte-toi avec ton mot de passe.</string>
+    <string name="logout_unsent_sending">Des modifications ne sont pas encore sur le serveur. L’app essaie de les envoyer maintenant …</string>
+    <string name="logout_unsent_confirm">Se déconnecter quand même</string>
+    <plurals name="logout_unsent_text">
+        <item quantity="one">%d modification n’est pas encore sur le serveur. Si tu te déconnectes maintenant, elle est perdue.</item>
+        <item quantity="many">%d modifications ne sont pas encore sur le serveur. Si tu te déconnectes maintenant, elles sont perdues.</item>
+        <item quantity="other">%d modifications ne sont pas encore sur le serveur. Si tu te déconnectes maintenant, elles sont perdues.</item>
+    </plurals>
+    <plurals name="logout_unsent_kept">
+        <item quantity="one">%d modification n’est pas encore envoyée. Elle reste sur cet appareil et partira dès que tu te reconnecteras avec le même compte.</item>
+        <item quantity="many">%d modifications ne sont pas encore envoyées. Elles restent sur cet appareil et partiront dès que tu te reconnecteras avec le même compte.</item>
+        <item quantity="other">%d modifications ne sont pas encore envoyées. Elles restent sur cet appareil et partiront dès que tu te reconnecteras avec le même compte.</item>
+    </plurals>
     <string name="logout_remove_shares">Retirer aussi les collections partagées avec moi</string>
     <string name="main_menu_change_server">Changer de serveur</string>
     <string name="vm_settings_saved">Paramètres enregistrés</string>
@@ -1773,6 +1785,8 @@
     <string name="share_removed">Collection de %1$s retirée</string>
     <string name="crash_report_deleted">Rapport de plantage supprimé</string>
     <string name="outbox_sent">Toutes les modifications envoyées</string>
+    <string name="outbox_send_now">Envoyer maintenant</string>
+    <string name="outbox_send_failed">Le serveur est injoignable pour le moment. Les modifications restent enregistrées sur cet appareil et partiront plus tard d’elles-mêmes.</string>
     <string name="register_username_missing">Saisis un nom d’utilisateur</string>
     <string name="register_email_missing">Saisis une adresse e-mail</string>
     <string name="register_password_missing">Saisis un mot de passe</string>

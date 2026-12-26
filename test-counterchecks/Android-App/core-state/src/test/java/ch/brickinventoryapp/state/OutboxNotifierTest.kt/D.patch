@@ -1,0 +1,15 @@
+Counter-check D of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/OutboxNotifierTest.kt
+Breaks: what waits is not scheduled at the start
+Red: things saved offline are reported, sent reloads, rejected says why
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/OutboxNotifier.kt
+@@ -88,7 +88,6 @@
+         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
+         scope.launch { reportConflicts() }
+         // Whatever is still waiting from last time goes out at startup, and what a sign-out kept at the next sign-in.
+-        scope.launch { situation.signedIn().collect { situation.scheduleLeftover() } }
+     }
+ 
+     private suspend fun report(e: ReconcileEvent) {

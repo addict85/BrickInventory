@@ -8,8 +8,8 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.viewmodel.PendingInput
 import ch.brickinventoryapp.uistate.Load
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -76,10 +76,10 @@ public class SetDetailSources @Inject constructor(
 
     /** Setting an alert goes to the same alerts the section shows. */
     internal fun alarmInput(
-        scope: CoroutineScope,
+        input: PendingInput,
         report: (String?) -> Unit,
         describe: (Outcome.Failure) -> String?,
         saved: (setNumber: String) -> Unit
     ) =
-        PriceAlarmInput(scope = scope, alerts = alerts, report = report, describe = describe, saved = saved)
+        PriceAlarmInput(input = input, alerts = alerts, report = report, describe = describe, saved = saved)
 }

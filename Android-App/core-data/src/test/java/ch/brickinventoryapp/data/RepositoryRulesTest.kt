@@ -44,7 +44,7 @@ import java.time.Instant
  * response becomes an Outcome is SafeCallTest in core-data-remote). pitest mutates these packages
  * (core-data/build.gradle.kts); this test is what kills the mutants.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (A and B seen red; the others: not measured):
  *   A  classifyError without 401/408/429 in the exception set → red „a status the server may judge again …“;
  *   B  deleteClassify without its 404 branch → red „deleting what is gone has arrived“;
  *   D  setOrder YEAR with `reverseOrder` dropped → red „the offline set list sorts like the server“;

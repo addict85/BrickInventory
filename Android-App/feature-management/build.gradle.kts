@@ -1,5 +1,5 @@
-// The admins' monitoring: cache, quotas, log and background jobs of the server. It shares the device switches
-// with the settings through core-state (DevicesSettingsViewModel) and the step lock through core-ui-shell.
+// The admins' monitoring: cache, quotas, log and background jobs of the server. It shares the step lock
+// with the settings through core-ui-shell.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }

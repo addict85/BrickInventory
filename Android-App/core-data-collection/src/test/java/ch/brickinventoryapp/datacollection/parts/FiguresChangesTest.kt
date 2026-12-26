@@ -25,7 +25,7 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   C  Slots.FIGURES keyed by figNumber again → red "a removed group leaves the list" (" SW0003 " stays)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  refreshMinifigs() back on refreshTagged → red "one change costs one request" (the whole list again)
  *   B  wholeFigureList() without changes = "1" → red "the first refresh holds a cursor"
  *   D  figuresChangedSince() without source = "set" → red "one change costs one request" (request without source)
@@ -37,9 +37,16 @@ class FiguresChangesTest {
     private var upserts = 0
     private var replaces = 0
     private val stock = object : LocalInventory by inner {
-        override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) {
-            if (kind == StockKind.FIGURES) upserts++
-            inner.upsertOne(area, kind, key, row, replaces, state)
+        override suspend fun applyRows(
+            area: String,
+            kind: StockKind,
+            rows: List<LocalRow>,
+            removed: List<String>,
+            state: Long?,
+            front: Boolean
+        ) {
+            if (kind == StockKind.FIGURES) upserts += rows.size + removed.size
+            inner.applyRows(area, kind, rows, removed, state, front)
         }
 
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {

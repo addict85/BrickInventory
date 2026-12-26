@@ -158,7 +158,7 @@ fun MainScaffold(
                                 pendingChanges,
                                 waiting.heldCount(),
                                 with(LocalDensity.current) { snackbarHeight.toDp() },
-                                waiting?.let { { showWaiting = true } },
+                                waiting?.let { w -> OutboxActions({ showWaiting = true }, w.sendNow) },
                                 content
                             )
                         }
@@ -200,6 +200,9 @@ private fun MainTopBar(title: String, navController: NavController, currentDest:
 /** How many held edits the bar names; kept out of MainScaffold, which sits at detekt's complexity limit. */
 private fun WaitingList?.heldCount(): Int = this?.held?.size ?: 0
 
+/** What the outbox bar offers: the list behind it, and sending at once (null while a send runs). */
+private class OutboxActions(val show: () -> Unit, val sendNow: (() -> Unit)?)
+
 /** Outbox and CSV bars above the destination's content, and what the content learns from the scaffold. */
 @Composable
 private fun MainContent(
@@ -207,12 +210,13 @@ private fun MainContent(
     pendingChanges: Int,
     heldChanges: Int,
     snackbarSpace: Dp,
-    onShowWaiting: (() -> Unit)?,
+    outboxActions: OutboxActions?,
     content: @Composable (OutboxNotice) -> Unit,
 ) {
+    val onShowWaiting = outboxActions?.show
     val offlineHints = remember { mutableIntStateOf(0) }
     // If an offline hint is shown, it names the pending changes itself.
-    if (offlineHints.intValue == 0) OutboxBar(pendingChanges, onShowWaiting)
+    if (offlineHints.intValue == 0) OutboxBar(pendingChanges, onShowWaiting, onSend = outboxActions?.sendNow)
     HeldBar(heldChanges, onShowWaiting)
     // Global CSV import bar: appears on all tabs (as in the
     // web app) as soon as an import runs — no matter where it was started.
@@ -259,6 +263,7 @@ fun TabScaffold(
     val held by vm.heldChanges.collectAsStateWithLifecycle()
     val currency by remember(vm) { vm.state.map { it.currency }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(CurrencyCode.DEFAULT)
+    val sending by vm.sending.collectAsStateWithLifecycle()
     val csvImport = environment.activity.csvImport
     MainScaffold(
         title = title,
@@ -275,6 +280,7 @@ fun TabScaffold(
             { vm.decide(OutboxDecision.Resend(it)) },
             { vm.decide(OutboxDecision.DropHeld(it)) },
             currency,
+            if (sending) null else ({ vm.decide(OutboxDecision.SendNow) }),
         ) {
             vm.decide(OutboxDecision.Discard(it))
         },

@@ -71,6 +71,25 @@ public interface LocalInventory {
      */
     public suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?)
 
+    /**
+     * Several rows in one step: [rows] replace theirs in place, those under [removed] go, all others are neither read nor
+     * written. New rows go after the last one, or before the first with [front]. [state] as in [replace].
+     */
+    public suspend fun applyRows(
+        area: String,
+        kind: StockKind,
+        rows: List<LocalRow>,
+        removed: List<String>,
+        state: Long?,
+        front: Boolean = false,
+    )
+
+    /** The rows whose key begins with [prefix] (not empty), in the list's order, found by the key instead of by reading the list. */
+    public suspend fun readUnder(area: String, kind: StockKind, prefix: String): List<LocalRow>
+
+    /** Runs [block] as one step on the device: dying inside leaves nothing of it, writes to the [Outbox] included. */
+    public suspend fun <R> atomically(block: suspend () -> R): R
+
     /** A mark that changes with every write that changes rows of [kind]; first the current one. */
     public fun observeRevision(area: String, kind: StockKind): Flow<Long>
 

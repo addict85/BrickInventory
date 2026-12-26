@@ -3,6 +3,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.state.session.AppUiState
@@ -74,6 +75,9 @@ public class AppViewModel @Inject constructor(
     public fun decide(d: OutboxDecision) {
         viewModelScope.launch { notices.decide(d) }
     }
+
+    public val sending: StateFlow<Boolean> = notices.sending
+
     public fun clearSnackbar(): Unit = notices.acknowledge()
 
     /** With a starting password, MainActivity shows the replacement screen instead of the app. */
@@ -92,7 +96,8 @@ public class AppViewModel @Inject constructor(
 
     public fun secondFactorConfigured(): Unit = mandatory.secondFactorConfigured()
 
-    public fun logout(guestShares: GuestShares = GuestShares.KEEP): Job = sessionService.logout(guestShares)
+    public fun logout(guestShares: GuestShares = GuestShares.KEEP, unsent: UnsentEdits = UnsentEdits.KEEP): Job =
+        sessionService.logout(guestShares, unsent)
 
     public fun loadHouseholdMembers(): Unit = sessionService.loadMembers()
 

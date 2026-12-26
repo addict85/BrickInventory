@@ -43,7 +43,7 @@ public data class PartsFilter(
     /** The value (`category_name`), not the label: the server filters by it. */
     val category: CategoryChoice = CategoryChoice.All,
 ) : Serializable {
-    /** The web app's three sort orders; the rules live in sorted() (PartsOrder.kt). */
+    /** The web app's three sort orders; the rules live in PartsSorter (PartsOrder.kt). */
     public enum class Order { COLOR, NAME, QUANTITY }
 
     private companion object {

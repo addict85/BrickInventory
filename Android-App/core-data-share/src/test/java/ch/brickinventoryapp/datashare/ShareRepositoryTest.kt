@@ -89,7 +89,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
- *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (20.12.2026, not yet run) removeAll() without its remove() loop → red „removing all ends each share at its
+ *      (5 requests); the overview mapping with costBasis ?: Money.NULL → red there too (0 instead of null) *   R  (not measured) removeAll() without its remove() loop → red „removing all ends each share at its
  *      server …“ (no logout request); without store.clearAll() → red there too (the trusted host stays on disk)
  */
 @RunWith(RobolectricTestRunner::class)

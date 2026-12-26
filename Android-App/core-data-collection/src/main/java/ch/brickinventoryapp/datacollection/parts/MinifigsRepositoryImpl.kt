@@ -39,6 +39,8 @@ import ch.brickinventoryapp.offline.FilterColumns
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.offline.changeOne
+import ch.brickinventoryapp.offline.readOne
 import ch.brickinventoryapp.offline.serialized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -112,7 +114,8 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             val request = entry.asRequest()
             store.write(
                 Editing.RecordFigure(entry),
-                { AddMinifigResponse(success = true, action = "gepuffert", figNumber = figNumber) }
+                { AddMinifigResponse(success = true, action = "gepuffert", figNumber = figNumber) },
+                ::refreshManualFigures
             ) { key ->
                 safeCall { api.addMinifig(request, key) }
             }.promised({ it.success }) { Recorded(it.action == "added", it.figNumber, it.priceFromCondition) }
@@ -141,19 +144,19 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             blNumber = blFigNumber
         )
         val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
-        val r = store.write(editing, { GenericResponse(success = true) }) { key ->
+        val r = store.write(editing, { GenericResponse(success = true) }, ::refreshManualFigures) { key ->
             store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
                 api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base))
             }
         }
-        if (r is Outcome.Success && !r.buffered) adoptVersion(figNumber, owner, r.data.version)
+        if (r is Outcome.Success && !r.buffered) adoptVersion(editing, r.data.version)
         r.done()
     }
 
     /** Offline too, like PartsRepository.deletePart. */
     override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> = store.serialized {
         val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
-        store.write(editing, { GenericResponse(success = true) }) { key ->
+        store.write(editing, { GenericResponse(success = true) }, ::refreshManualFigures) { key ->
             store.directWithPrecondition(json, editing, Json::figureConflict, ::refreshManualFigures) {
                 api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base))
             }
@@ -161,15 +164,17 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     }
 
     /** Like PartsRepositoryImpl.adoptVersion: the next edit builds on the version after this one. */
-    private suspend fun adoptVersion(figNumber: String, owner: Int?, version: String) {
+    private suspend fun adoptVersion(e: Editing.EditFigure, version: String) {
         val v = version.ifBlank { null } ?: return
         val area = store.area() ?: return
-        manualRow(figNumber, owner)?.let { store.adoptOne(Slots.MANUAL_FIGURES, it.copy(version = v), area) }
+        store.changeOne(Slots.MANUAL_FIGURES, area, Slots.manualFigurePrefix(e.figNumber), e::matches) { row ->
+            row.copy(version = v).takeIf { row.version == e.base }
+        }
     }
 
     /** The row the user edited, as the local list shows it (step base and precondition). */
-    private suspend fun manualRow(figNumber: String, owner: Int?) = store.read(Slots.MANUAL_FIGURES)?.list
-        ?.firstOrNull { it.figNumber == figNumber && (owner == null || it.userId == owner) }
+    private suspend fun manualRow(figNumber: String, owner: Int?) =
+        store.readOne(Slots.MANUAL_FIGURES, Slots.manualFigurePrefix(figNumber)) { owner == null || it.userId == owner }
 
     override suspend fun getMinifigStats(accounts: AccountSelection?): Outcome<MinifigsMetricsView> =
         safeCall { api.getMinifigStats(accounts?.request) }.mapData { it.stats.asView() }
