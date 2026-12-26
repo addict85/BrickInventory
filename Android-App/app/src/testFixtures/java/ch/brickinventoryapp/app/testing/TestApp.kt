@@ -24,6 +24,7 @@ import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
@@ -183,7 +184,7 @@ class TestApp(
 
 private object NoSession : SessionRepository {
     override fun launch() = Unit
-    override fun logout(guestShares: GuestShares): Job = Job().apply { complete() }
+    override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = Job().apply { complete() }
     override fun secondFactorConfigured() = Unit
     override fun loadSettings() = Unit
     override fun loadMembers() = Unit
@@ -194,6 +195,7 @@ private object NoOutbox : OutboxNotifier {
     override val pending: StateFlow<Int> = MutableStateFlow(0)
     override fun launch(scope: CoroutineScope) = Unit
     override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+    override suspend fun sendNow() = true
     override suspend fun discard(id: Long) = false
     override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
     override suspend fun resend(id: Long) = false

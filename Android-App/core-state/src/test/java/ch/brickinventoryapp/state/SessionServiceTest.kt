@@ -66,16 +66,16 @@ import java.time.Instant
  * time (StandardTestDispatcher), so „nothing happens“ is testable without waiting.
  *
  * Counter-checks:
- *   logout-without-session-check  `isLoggedIn` removed from the 401 branch → red „ein 401 …“
- *   permissions-without-message             the notification on right revocation removed → red „entzogene …“
- *   theme-not-remembered            the mirror after saveAppTheme removed → red „das Design …“
- *   server-start-endless           `r.data.ready` removed from the stop condition → red „der Serverstart …“
- *   expired-before-start        the 401 collector with drop(1) → red „ein 401 vor dem Start …“
+ *   A  the token question removed from the 401 branch → red “a 401 signs out the signed-in session …”
+ *   permissions-without-message             the notification on right revocation removed → red “revoked admin rights …”
+ *   theme-not-remembered            the mirror after saveAppTheme removed → red “the server's design applies …”
+ *   server-start-endless           `r.data.ready` removed from the stop condition → red “the server start is followed …”
+ *   expired-before-start        the 401 collector with drop(1) → red “a 401 before the start is not lost”
  *   login-without-cancel          in sequenceLogin `collect` instead of `collectLatest` and the
  *                                   steps in `area` instead of the sign-in's own scope → red
- *                                   „eine späte Antwort des alten Kontos …“ (CHF instead of USD)
+ *                                   “a late response of the old account …” (CHF instead of USD)
  *   currency-mirrored-back      in launch() restored `session.state.map { it.currency }…
- *                                   collect { prefs.saveCurrency(it) }` → red „Währung und Design kommen aus der Ablage …“ (one write instead of none)
+ *                                   collect { prefs.saveCurrency(it) }` → red “currency and design come from the store …” (one write instead of none)
  *   ablauf-ohne-hinweis             the loginExpiresSoon() check in login() removed → red
  *                                   „a sign-in near its end asks …“ (no notification)
  *   server-ende-ignoriert           tokenEndsSoon(…) removed from that check → red „a server end within a week …“
@@ -151,7 +151,7 @@ class SessionServiceTest {
                 secondFactorRequired = SecondFactorState()
             ),
             followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
-            logoutProcess = LogoutProcess {
+            logoutProcess = LogoutProcess { _, _ ->
                 logouts++
                 store.token.value = ""
                 session.loggedOut()

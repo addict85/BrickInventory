@@ -21,6 +21,7 @@ import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
 import coil3.ImageLoader
@@ -160,15 +161,19 @@ internal class NotificationsStep @Inject constructor(@param:ApplicationContext p
     }
 }
 
-/** A new store key: remnants on the flash are no longer readable afterwards. */
+/**
+ * A new store key: remnants on the flash are no longer readable afterwards. Unsent edits kept for the account's next
+ * sign-in lie under the old one, so it stays until they are gone.
+ */
 internal class StoreKeyStep @Inject constructor(
     private val store: StoreKey,
+    private val edits: OfflineStore,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : CleanupStep {
     override val order = CleanupOrder.STORE_KEY
 
     override suspend fun run(guestShares: GuestShares) {
-        withContext(io) { catchUnlessCancelled { store.renew() } }
+        withContext(io) { catchUnlessCancelled { if (!edits.held.anyLeft()) store.renew() } }
     }
 }
 

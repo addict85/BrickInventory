@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/LogoutOrderTest.kt
+Breaks: signing out gives unsent edits up whatever was chosen
+Red: unsent edits stay and are named, unless the person gave them up
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Logout.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Logout.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Logout.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/ui/Logout.kt
+@@ -43,7 +43,7 @@
+ 
+     /** What stays is named: otherwise nobody would know that signing in again sends it. */
+     private suspend fun settle(unsent: UnsentEdits) {
+-        if (unsent == UnsentEdits.DROP) return edits.giveUpUnsent()
++        if (unsent in UnsentEdits.entries) return edits.giveUpUnsent()
+         val kept = edits.unsent()
+         if (kept > 0) messages.show(Message.Quantity(R.plurals.logout_unsent_kept, kept))
+     }

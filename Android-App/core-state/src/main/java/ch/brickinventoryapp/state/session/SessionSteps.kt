@@ -2,11 +2,12 @@ package ch.brickinventoryapp.state.session
 
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.LogoutPath
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 
 /** Sign out, the way SessionService triggers it; this lets its test run without a context and image loader. */
 public fun interface LogoutProcess {
     /** Reports whether the server revokes the token only later; null without a sign-in. */
-    public suspend fun execute(guestShares: GuestShares): LogoutPath?
+    public suspend fun execute(guestShares: GuestShares, unsent: UnsentEdits): LogoutPath?
 }
 
 /** The one step that SessionService knows from warming up. */

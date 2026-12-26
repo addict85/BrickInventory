@@ -9,7 +9,9 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.SessionRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 /**
@@ -31,31 +33,48 @@ public class ScaffoldNotices @Inject constructor(
     /** Edits the server did not take over; the same bar opens them. */
     public val held: Flow<List<HeldChange>> = outboxNotifier.held
 
+    private val _sending = MutableStateFlow(false)
+
+    /** While „Jetzt senden“ runs, its button takes no second tap. */
+    public val sending: StateFlow<Boolean> = _sending.asStateFlow()
+
     /** Each decision confirms itself in the snackbar only if the entry was still there. */
     public suspend fun decide(d: OutboxDecision) {
         val done = when (d) {
             is OutboxDecision.Discard -> outboxNotifier.discard(d.id)
             is OutboxDecision.Resend -> outboxNotifier.resend(d.id)
             is OutboxDecision.DropHeld -> outboxNotifier.dropHeld(d.id)
+            OutboxDecision.SendNow -> return sendNow()
         }
         if (done) messages.show(Message.Resource(if (d is OutboxDecision.Resend) R.string.outbox_resent else R.string.outbox_discarded))
+    }
+
+    /** The bar itself says when all are out; only what stayed needs a word. */
+    private suspend fun sendNow() {
+        if (!_sending.compareAndSet(expect = false, update = true)) return
+        try {
+            if (!outboxNotifier.sendNow()) messages.show(Message.Resource(R.string.outbox_send_failed))
+        } finally {
+            _sending.value = false
+        }
     }
 
     public fun acknowledge() { messages.acknowledge() }
 }
 
-/** One decision in the list behind the outbox bar, by the id of a waiting or held change. */
+/** One decision at the outbox bar or in the list behind it, there by the id of a waiting or held change. */
 public sealed interface OutboxDecision {
-    public val id: Long
+    /** What waits goes out now, not with the next scheduled run. Sign-out asks for it before anything is given up. */
+    public data object SendNow : OutboxDecision
 
     /** A waiting change is not sent. */
-    public data class Discard(override val id: Long) : OutboxDecision
+    public data class Discard(val id: Long) : OutboxDecision
 
     /** A held change is queued again („trotzdem übernehmen“, „erneut versuchen“). */
-    public data class Resend(override val id: Long) : OutboxDecision
+    public data class Resend(val id: Long) : OutboxDecision
 
     /** A held change is given up; the server's state stays. */
-    public data class DropHeld(override val id: Long) : OutboxDecision
+    public data class DropHeld(val id: Long) : OutboxDecision
 }
 
 /**

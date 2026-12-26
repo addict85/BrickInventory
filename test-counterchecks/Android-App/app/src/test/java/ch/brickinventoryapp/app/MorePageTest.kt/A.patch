@@ -1,0 +1,16 @@
+Counter-check A of Android-App/app/src/test/java/ch/brickinventoryapp/app/MorePageTest.kt
+Breaks: the sign-out question ignores what is not sent yet
+Red: sign-out sends what waits first and names what would be lost
+
+diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
+--- a/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
++++ b/Android-App/app/src/main/java/ch/brickinventoryapp/app/MoreScreen.kt
+@@ -156,7 +156,7 @@
+     if (logoutAsks) {
+         // Trying to send comes first: what still arrives needs no decision, and the number below falls with it.
+         LaunchedEffect(Unit) { if (unsent.count > 0) unsent.send() }
+-        val lossy = unsent.count > 0
++        val lossy = unsent.count < 0
+         Prompt(
+             title = stringResource(R.string.logout_confirm_title),
+             text = when {
