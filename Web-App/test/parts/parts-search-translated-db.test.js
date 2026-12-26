@@ -6,6 +6,8 @@
  *   A  partsSearch() reads only f.searchAlso where both are given (as the client's replaced text did) → red:
  *      “manual parts …” (the own German name missing)
  *   B  partsFilter() without `searchAlso` → red: “set parts …” (the English catalog name missing)
+ *   C  searchPageWithTotal() counts its page instead of the matches → red: “the summary …” (total 1)
+ *   D  summarySearch() without lower() → red: “the summary …” (typed in capitals, nothing is found)
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -72,5 +74,20 @@ test('parts search in both languages', { concurrency: 1 }, async t => {
     await _req('src/parts/summary.js').rebuildNow(uid);
     const r = await numbers('parts?exclude_manual=1&search=stein&search_also=brick');
     assert.deepEqual([r.source, r.found, r.total], ['summary', both, 2]);
+  });
+
+  await t.test('the summary names all matches on every page, whatever the case', async () => {
+    const page = async (/** @type {number} */ n) => {
+      const r = await numbers(`parts?exclude_manual=1&search=STEIN&search_also=Brick&page=${n}&page_size=1`);
+      return [r.source, r.found.length, r.total];
+    };
+    assert.deepEqual(
+      [await page(1), await page(2), await page(3)],
+      [
+        ['summary', 1, 2],
+        ['summary', 1, 2],
+        ['summary', 0, 2],
+      ],
+    );
   });
 });
