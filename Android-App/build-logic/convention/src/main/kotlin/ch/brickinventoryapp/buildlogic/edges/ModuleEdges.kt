@@ -104,16 +104,13 @@ object ModuleEdges {
     /**
      * The ViewModels that may lie in core-state, each with a reason. A ViewModel that only one
      * area needs belongs in that area; here only lies what the activity or several
-     * areas share that must not know each other. DevicesSettingsViewModel and PurchasesViewModel each serve one
-     * area now; their reasons say what keeps them here until they move.
+     * areas share that must not know each other.
      */
     val stateViewModels: Map<String, String> = mapOf(
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
-        "DevicesSettingsViewModel" to "device switches in the settings (feature-account) and the admins' monitoring (feature-management); " +
-            "moving it renames a class of the baseline profile, a change of its own",
         "PurchasesViewModel" to "purchases of a set (feature-collection) and of a manual part or figure (feature-parts), the app's test " +
             "world builds it; it uses DeletionMark, whose constructor stays internal to core-state",
     )

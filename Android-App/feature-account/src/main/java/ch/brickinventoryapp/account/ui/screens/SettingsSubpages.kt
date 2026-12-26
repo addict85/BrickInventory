@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.account.ui.viewmodel.AlertMessagesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
@@ -19,7 +20,6 @@ import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
@@ -37,7 +37,7 @@ import coil3.ImageLoader
 
 /** The notification switch wired up with the device settings. */
 @Composable
-internal fun PriceAlertToggleRoute(device: DevicesSettingsViewModel = hiltViewModel()) {
+internal fun PriceAlertToggleRoute(device: AlertMessagesViewModel = hiltViewModel()) {
     val alertsOn by device.alarmMessagesEnabled.collectAsStateWithLifecycle()
     PriceAlertCard(alertsOn, device::alarmMessages)
 }

@@ -1,8 +1,7 @@
-package ch.brickinventoryapp.state.ui.viewmodel
+package ch.brickinventoryapp.management.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.dataapi.device.AlarmPlanner
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PreviewStore
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
@@ -19,44 +18,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * This device's settings (price-alert notifications, networks for warming up). The
- * screens only show state and report wishes; writing and scheduling
- * run here, in the viewModelScope, and so survive leaving the page.
- */
+/** The images this device fetches ahead: on which networks, and the space they take. The page only shows and reports wishes. */
 @HiltViewModel
-public class DevicesSettingsViewModel @Inject constructor(
+public class PrewarmViewModel @Inject constructor(
     private val settings: DevicesSettings,
-    private val planner: AlarmPlanner,
     private val messages: MessageChannel,
     private val preview: PreviewStore,
 ) : ViewModel() {
-
-    public val alarmMessagesEnabled: StateFlow<Boolean> =
-        settings.alarmMessagesEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), false)
 
     /** Default until the first read: Wi-Fi only. */
     public val prewarm: StateFlow<Map<PrewarmNetwork, Boolean>> = combine(
         PrewarmNetwork.entries.map { network -> settings.warmUpAllowed(network) },
     ) { values -> PrewarmNetwork.entries.zip(values.toList()).toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), WARM_UP_DEFAULT)
-
-    /**
-     * The wish applies immediately, even if scheduling fails; the failure
-     * comes with class and message into the snackbar, so „on“ without effect stands out.
-     */
-    public fun alarmMessages(on: Boolean) {
-        viewModelScope.launch {
-            settings.setAlarmMessages(on)
-            val error = planner.schedule(on) ?: return@launch
-            messages.show(
-                Message.Resource(
-                    R.string.alert_schedule_failed,
-                    listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")
-                )
-            )
-        }
-    }
 
     public fun prewarm(network: PrewarmNetwork, allowed: Boolean) {
         viewModelScope.launch { settings.warmUpSet(network, allowed) }

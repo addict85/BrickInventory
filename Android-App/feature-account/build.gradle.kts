@@ -1,5 +1,5 @@
 // Settings: account, household, storage locations, CSV, alerts and one's own shares. The admins' monitoring is
-// feature-management; the device switches both show live in core-state.
+// feature-management.
 plugins {
     alias(libs.plugins.brickinventory.android.feature)
 }

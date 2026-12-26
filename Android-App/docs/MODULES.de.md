@@ -68,7 +68,7 @@ des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 | `feature-parts` | `ch.brickinventoryapp.parts` | Teile, Minifiguren, eigene Einträge, Teilelisten; Set, Käufe und Scanner der Galerie öffnet es über Rückrufe der App |
 | `feature-finances` | `ch.brickinventoryapp.finances` | Finanzen, Gutscheine, PDF-Betrachter |
 | `feature-account` | `ch.brickinventoryapp.account` | Einstellungen, darunter die Verwaltung der eigenen Freigaben (`SharesViewModel`) |
-| `feature-management` | `ch.brickinventoryapp.management` | Monitoring für Verwalter: Cache, Kontingente, Protokoll, Hintergrundarbeit; Geräteschalter und Schrittsperre teilt es mit den Einstellungen über `core-state` und `core-ui-shell` |
+| `feature-management` | `ch.brickinventoryapp.management` | Monitoring für Verwalter: Cache, Kontingente, Protokoll, Hintergrundarbeit; die Schrittsperre teilt es mit den Einstellungen über `core-ui-shell` |
 | `feature-share` | `ch.brickinventoryapp.share` | Freigaben: Ansicht für Gäste (nur online, nur lesen) aus den Bausteinen der Besitzeransichten; die Verwaltung für den Besitzer liegt in `feature-account` |
 | `app` | `ch.brickinventoryapp.app` | Setzt die Navigation zusammen (jeder Bereich hält seine Routen, fremde Ziele öffnet er über Rückrufe, die nur `TargetEnvironment` erfüllt), Hilt-Einstieg, Activity, CSV-Import-Balken, Widget |
 | `baselineprofile` | `ch.brickinventoryapp.baselineprofile` | Erzeugt das Baseline-Profil der App und misst Start und Galerie (Makrobenchmarks) auf einem verwalteten Gerät; kein Teil der ausgelieferten App |
