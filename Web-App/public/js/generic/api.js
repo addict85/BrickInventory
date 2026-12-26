@@ -70,7 +70,7 @@ function stampStatus(res, data) {
  * @param {M} method
  * @param {P} path
  * @param {FormData | object | null} [body]
- * @param {{ signal?: AbortSignal, cache?: RequestCache, headers?: Record<string, string> }} [o]
+ * @param {{ signal?: AbortSignal, cache?: RequestCache, headers?: Record<string, string>, keepalive?: boolean }} [o]
  * @returns {Promise<import('../../../frontend-types/api').ApiResponse<M, P>>}
  */
 export async function api(method, path, body, o = {}) {

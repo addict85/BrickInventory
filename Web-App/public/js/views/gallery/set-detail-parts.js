@@ -4,8 +4,9 @@ import { viewState } from '../../core/view-state.js';
 import { loggedInAccount, openSet } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
 import { byId, ico, setHtml } from '../../generic/dom.js';
-import { fmtDate } from '../../generic/format.js';
+import { counted, fmtDate } from '../../generic/format.js';
 import { toast, discardToasts, showError } from '../../generic/messages.js';
+import { pathFor } from '../../generic/route-names.js';
 import { locationBlock } from '../../components/detail-fields.js';
 import { alertBlock } from '../../components/price-alert-field.js';
 import { detailRow, orStroke, openCapture } from '../../components/components.js';
@@ -64,6 +65,7 @@ export function setDetailHtml(sn, acqs) {
     ${qtyRow}
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
+    ${contentsRow(set, sn)}
     ${storageRow(set, sn)}
     ${detailRow(t('detail.created'), html`${ico('calendar')} ${addedFmt}`, { class: 'dr-quiet', pair: true })}</dl>`;
   const alert = isGuest()
@@ -78,6 +80,18 @@ export function setDetailHtml(sn, acqs) {
         { class: 'alert-row dr-top', pair: true, valueClass: 'dv-row dv-end dv-wrap' },
       )}</dl>`;
   return { links: left, right: right, alert };
+}
+
+/** The way to the set's build list, where missing parts are marked, with their count. Not for a guest: the
+ * page is the owner's. @param {import('../../core/state.js').Tile} set @param {string} sn */
+function contentsRow(set, sn) {
+  if (isGuest()) return '';
+  const missing = Number(set.missing_parts) || 0;
+  return detailRow(
+    t('detail.contents'),
+    html`${missing ? html`<span class="m-missing" id="m-missing">${counted('common.n_missing', missing)}</span>` : ''}<a class="close-view" id="m-build-list" data-owner-only href="#/${pathFor('partslist')}?set=${encodeURIComponent(sn)}">${tText('detail.show_contents')}</a>`,
+    { valueClass: 'dv-row dv-end dv-wrap', pair: true },
+  );
 }
 
 /** Where the set is kept: the owner's, never shown to a share's guest.

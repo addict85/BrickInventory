@@ -78,7 +78,8 @@
   .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
   /* The list position rides above the bottom bar, not under it. */
-  .list-position      { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  .list-position, .pl-set-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) { --pl-bar-top: calc(4.5rem + env(safe-area-inset-bottom) + 64px); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }
@@ -643,6 +644,15 @@
   .capture-grid > .fg:has(> .price-with-currency) { grid-column: 1 / -1; }
   /* Build list: the field for several set numbers across the full width, "Add" below. */
   .pl-setnr { flex-basis: 100%; }
+  /* Its rows: the name below the number, or the field for what is there ran out of the screen. */
+  .pl-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 84px; gap: 0 10px; }
+  .pl-row > :is(.image-44, .pl-col-image, .pl-col-total, .pl-col-amount, .pl-col) { grid-row: 1 / span 2; width: auto; align-self: center; }
+  .pl-row > :is(.image-44, .pl-col-image) { grid-column: 1; }
+  .pl-row > :is(.pl-col-number, .grow) { grid-column: 2; }
+  .pl-row > :is(.pl-col-total, .pl-col-amount) { grid-column: 3; }
+  .pl-row > .pl-col { grid-column: 4; padding-left: 0; }
+  .pl-head > .pl-col-number { display: none; }
+  .pl-row .pl-qty-field { width: 100%; }
   /* Disabled (offline) opaque and grey: semi-transparent, button and card text overlapped and neither was readable. */
   :root .btn.button-floating:disabled { opacity: 1; background: var(--s100); color: var(--mut); border-color: var(--bdr); }
   /* The last row scrolls out above the floating button: distance to its top edge plus some air. */

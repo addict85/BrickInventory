@@ -23,7 +23,7 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-Migrations 0300–0301, both quick.
+Migrations 0290–0310, all quick.
 
 ### Security
 
@@ -37,8 +37,18 @@ Migrations 0300–0301, both quick.
   lines are removed by the hourly cleanup.
 - A change of the mail server is reported to all administrators, through the previous mail server.
 
+### Added
+
+- The detail of a set has a link “Show parts & minifigures”. It opens the build list for this set with every row
+  complete; whoever lacks something reduces “Have” and creates the BrickLink XML at once. What is missing is saved with
+  the set, the detail shows the number, and the way back leads to the detail again. A list composed by hand waits
+  meanwhile.
+- Missing parts go with their set: to the trash and back, to another account and, as the column `missing_parts`, into
+  the CSV export and import of the sets. New routes: `GET` and `PUT /api/v2/sets/{set_number}/missing-parts`.
+
 ### Changed
 
+- On the phone the rows of the build list fit the screen: the name stands below the number.
 - Voucher PDFs count towards the account's upload quota (`UPLOAD_QUOTA_MB`) like uploaded instructions.
 - The parts search finds names captured by hand in German again and the catalog's English ones with the same word:
   “Stein” finds «Stein vom Flohmarkt» and “Brick 2 x 4”.
@@ -50,6 +60,7 @@ Migrations 0300–0301, both quick.
 
 ### Fixed
 
+- After a reload the address of a page keeps its filters; until now it lost them when the page loaded late.
 - A large import no longer holds up everyone's background jobs: parts-list PDFs and imports someone waits for go first
   and keep a place free (from `JOB_PARALLEL=2`), and accounts take turns.
 - A schedule (prices, cleanup) whose next run could not be entered is entered again within minutes, not only at the

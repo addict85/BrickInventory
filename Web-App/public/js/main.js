@@ -124,9 +124,19 @@ registerPart(
 // The build list's page; its PDF and BrickLink export follow at once, before a click needs them.
 registerPart(
   'partslist',
-  () => import('./views/partslist/build-list.js').then(() => loadPart('buildListExport')),
+  () => import('./views/partslist/build-list-set.js').then(() => loadPart('buildListExport')),
   ['partslist'],
-  ['plAddSet', 'plFillStock', 'plGenerate', 'plRemoveSet', 'plReset'],
+  [
+    'plAddSet',
+    'plFillStock',
+    'plGenerate',
+    'plRemoveSet',
+    'plReset',
+    'plBackToSet',
+    'plOpenAgain',
+    'plReimport',
+    'plShortfall',
+  ],
 );
 registerPart(
   'buildListExport',

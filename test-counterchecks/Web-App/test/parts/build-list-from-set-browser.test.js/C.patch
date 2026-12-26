@@ -1,0 +1,17 @@
+Counter-check C of Web-App/test/parts/build-list-from-set-browser.test.js
+Breaks: the menu keeps the set the build list was opened for
+Red: the menu opens the list composed by hand
+
+diff --git a/Web-App/public/js/generic/router.js b/Web-App/public/js/generic/router.js
+index 974caefe..f506328d 100644
+--- a/Web-App/public/js/generic/router.js
++++ b/Web-App/public/js/generic/router.js
+@@ -69,7 +69,7 @@ export function reportView(view) {
+   }
+   routerState.view = view;
+   if (!routerState.started || routerState.applyOn) return;
+-  dropAddressOnly(view);
++  if (!view) dropAddressOnly(view);
+   // An open dialog does not stay above a page change.
+   const url = address();
+   if (!newValue && location.hash === url) return;

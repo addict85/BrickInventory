@@ -1909,12 +1909,25 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-group-title{font-weight:700;font-size:var(--fs-4);padding:6px 0;border-bottom:2px solid var(--b200);margin-bottom:.5rem;color:var(--b700)}
 .pl-row{display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid var(--bdr)}
 .pl-head{padding:3px 4px;font-size:var(--fs-0);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--b200)}
-.pl-col{width:6.5em;flex-shrink:0;padding-left:6px}
+.pl-col{width:100px;flex-shrink:0;padding-left:6px}
 .pl-col-amount{width:6.5em;text-align:right;flex-shrink:0;white-space:nowrap}
 .pl-col-total{font-weight:700;font-size:var(--fs-3);width:6.5em;text-align:right;flex-shrink:0}
 .pl-col-image{width:44px;flex-shrink:0}
 .pl-col-number{min-width:65px;flex-shrink:0}
 .pl-number{font-family:monospace;font-size:var(--fs-2);color:var(--b600)}
+.pl-set-head{margin-bottom:var(--sp-3)}
+.pl-set-head[hidden],.pl-back[hidden]{display:none}
+.pl-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--b600);font-size:var(--fs-3)}
+.pl-set-title{font-size:var(--fs-5);margin:0 0 .25rem;overflow-wrap:anywhere}
+.pl-set-bar{position:sticky;bottom:1rem;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .75rem;
+  border:1px solid var(--bdr);border-radius:var(--rad);background:var(--sur);box-shadow:var(--sh1)}
+.pl-set-bar[hidden]{display:none}
+/* What floats at the bottom stays clear of the bar, and a focused field scrolls above it. */
+:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 58px);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
+:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) :is(.to-top,#toasts){bottom:calc(var(--pl-bar-top) + 12px)}
+.pl-missing{font-weight:700;color:var(--mut)}
+.pl-missing.some,.m-missing{font-weight:700;color:var(--txt)}
+#m-build-list{display:inline-flex;align-items:center;font-size:var(--fs-3)}
 .pl-qty-field{width:58px;height:28px;border:1px solid var(--field-border);border-radius:5px;padding:0 6px;font-size:var(--fs-2);text-align:center}
 /* Parts of a set (detail dialog). */
 .sp-table{width:100%;border-collapse:collapse}

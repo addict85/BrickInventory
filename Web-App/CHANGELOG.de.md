@@ -23,7 +23,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-Migrationen 0300–0301, beide schnell.
+Migrationen 0290–0310, alle schnell.
 
 ### Sicherheit
 
@@ -39,8 +39,19 @@ Migrationen 0300–0301, beide schnell.
   Log-Tabelle nur an; alte Log-Zeilen entfernt die stündliche Bereinigung.
 - Ein Wechsel des Mailservers wird allen Administratoren gemeldet, und zwar über den bisherigen Mailserver.
 
+### Hinzugefügt
+
+- Die Detailseite eines Sets hat einen Link «Teile & Minifiguren anzeigen». Er öffnet die Bauliste für dieses Set, jede
+  Zeile ist vollständig; wem etwas fehlt, der reduziert «Vorhanden» und erzeugt gleich das BrickLink-XML. Das Fehlende
+  wird beim Set gespeichert, die Detailseite zeigt die Anzahl, und zurück führt wieder dorthin. Eine von Hand
+  zusammengestellte Liste wartet so lange.
+- Fehlende Teile gehen mit ihrem Set mit: in den Papierkorb und zurück, in ein anderes Konto und als Spalte
+  `missing_parts` in den CSV-Export und -Import der Sets. Neue Routen: `GET` und
+  `PUT /api/v2/sets/{set_number}/missing-parts`.
+
 ### Geändert
 
+- Auf dem Telefon passen die Zeilen der Bauliste auf den Bildschirm: Der Name steht unter der Nummer.
 - Gutschein-PDFs zählen zum Upload-Kontingent des Kontos (`UPLOAD_QUOTA_MB`), wie hochgeladene Anleitungen.
 - Die Teilesuche findet von Hand auf Deutsch erfasste Namen wieder und mit demselben Wort die englischen des
   Katalogs: «Stein» findet «Stein vom Flohmarkt» und «Brick 2 x 4».
@@ -52,6 +63,7 @@ Migrationen 0300–0301, beide schnell.
 
 ### Behoben
 
+- Nach dem Neuladen behält die Adresse einer Seite ihre Filter; bisher gingen sie verloren, wenn die Seite spät lud.
 - Ein grosser Import hält nicht mehr die Hintergrundarbeiten aller auf: Stücklisten-PDFs und Importe, auf die jemand
   wartet, gehen vor und behalten einen Platz frei (ab `JOB_PARALLEL=2`), und die Konten wechseln sich ab.
 - Ein Zeitplan (Preise, Bereinigung), dessen nächster Lauf nicht eingetragen werden konnte, wird binnen Minuten neu

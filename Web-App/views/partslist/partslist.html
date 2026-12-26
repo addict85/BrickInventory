@@ -2,8 +2,15 @@
     <div class="tab" id="tab-partslist">
       <div class="ph" data-page-head data-title="nav.partslist" data-sub="pl.subtitle" data-tab="partslist">
       </div>
+      <!-- Opened for one set by the address (?set=…): the router fills the field, build-list-set.js the rest. -->
+      <input type="hidden" id="pl-set" />
+      <div class="pl-set-head" id="pl-set-head" hidden>
+        <a class="pl-back" id="pl-back" href="#/sammlung" data-click="plBackToSet" hidden><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span id="pl-back-text"></span></a>
+        <h2 class="pl-set-title" id="pl-set-title"></h2>
+        <p class="hint-paragraph" id="pl-set-hint"></p>
+      </div>
       <!-- The same card as Preisvergleich and Lagerorte: the field no longer hangs right under the subtitle. -->
-      <div class="ssec full pl-card">
+      <div class="ssec full pl-card" id="pl-compose">
         <div class="pl-bar">
           <div class="pl-field">
             <label for="pl-setnr" data-i18n="pl.field_setnr">Setnummern (mehrere mit Komma trennen)</label>
@@ -47,4 +54,9 @@
       </details>
       <!-- Parts list table -->
       <div id="pl-result"></div>
+      <!-- Always in view while the rows scroll: the count of missing pieces and the way to order them. -->
+      <div class="pl-set-bar" id="pl-set-bar" hidden>
+        <span class="pl-missing" id="pl-missing" role="status"></span>
+        <button class="btn btn-primary" data-click="plExportBricklink" id="btn-pl-set-bl" data-ico="export">BrickLink XML</button>
+      </div>
     </div>

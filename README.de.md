@@ -77,7 +77,7 @@ abgeleitet.</td>
 | **Finanzen** | Portfolio-Wert über BrickLink-Preise, Kaufpreis gegen Marktwert, Verlauf, Preisalarme, Gutscheine |
 | **Merkliste** | gesuchte Sets und Teile, Import der BrickLink-Wanted-Liste |
 | **Katalog** | Set-Suche über Rebrickable, mit Jahres-Regler |
-| **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr») |
+| **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr»); aus der Detailseite eines Sets geöffnet merkt sie sich, was diesem Set fehlt, und erzeugt daraus die BrickLink-Wanted-Liste |
 | **Anleitungen** | automatisch geholt (Rebrickable, Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
 | **Haushalt** | Konten verknüpfen: Ein Elternkonto sieht und bearbeitet die Sammlungen seiner direkt verknüpften Kinder; ein Kind kann mehrere Elternkonten haben (z. B. beide Eltern) |
 | **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar |

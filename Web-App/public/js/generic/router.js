@@ -9,35 +9,12 @@ import { loggedInAccount } from '../core/state.js';
 import { guestHome, guestShows, isGuest } from '../core/share-mode.js';
 import { viewState } from '../core/view-state.js';
 import { subscribe } from '../core/events.js';
+import { defaultFor, filterOf, readAddress } from './route-address.js';
 import { PATHS } from './route-paths.js';
-import {
-  FILTER,
-  FILTER_FIELD,
-  ONLY_ADMIN,
-  PARAMS_DE,
-  VIEW,
-  VIEWS,
-  localizeLinks,
-  localized,
-  paramFor,
-  pathFor,
-} from './route-names.js';
+import { FILTER, FILTER_FIELD, ONLY_ADMIN, VIEWS, localizeLinks, localized, pathFor } from './route-names.js';
 
 // A hash router needs no server routes and leaves login links (?token=, ?set=) alone; open dialogs are
 // history entries, so "back" closes them.
-
-/** Values that state in the fields on load: they do not belong in the address. */
-const _default = new Map();
-/**
- * @param {string} id
- */
-function defaultFor(id) {
-  if (!_default.has(id)) {
-    const el = byId(id);
-    _default.set(id, el instanceof HTMLSelectElement ? (el.options[0]?.value ?? '') : '');
-  }
-  return _default.get(id);
-}
 
 const routerState = viewState(() => ({
   view: 'gallery',
@@ -50,32 +27,6 @@ const routerState = viewState(() => ({
   /** Filters of the address for a view whose page is still loading: set when it mounts. @type {{ view: string, filter: Record<string, string> } | null} */
   pendingFilter: null,
 }));
-
-/** Splits `#/path/part?a=b` into view, subpath and filters. */
-function readAddress(hash = location.hash) {
-  if (!hash || hash === '#/') return { view: 'gallery', sub: '', set: '', filter: {} };
-  const m = /^#\/([^?]*)(?:\?(.*))?$/.exec(hash || '');
-  if (!m) return null;
-  const parts = m[1].split('/').filter(Boolean).map(decodeURIComponent);
-  const filter = Object.fromEntries([...new URLSearchParams(m[2] || '')].map(([k, v]) => [PARAMS_DE[k] ?? k, v]));
-  if (parts[0] === 'set' && parts[1]) return { view: 'gallery', set: parts[1], filter: {} };
-  const view = VIEW[parts[0]];
-  if (!view) return null;
-  const set = parts[1] === 'set' && parts[2] ? parts[2] : '';
-  return { view, sub: set ? '' : parts[1] || '', set, filter };
-}
-
-/**
- * @param {string} view
- */
-function filterOf(view) {
-  const q = new URLSearchParams();
-  for (const [id, name] of Object.entries(FILTER[view] || {})) {
-    const v = elementById(id, HTMLInputElement)?.value?.trim();
-    if (v && v !== defaultFor(id)) q.set(paramFor(name), v);
-  }
-  return q.toString();
-}
 
 /** The address of the current view, with filters and subpage. */
 function address(view = routerState.view) {
@@ -93,6 +44,18 @@ function openDialogs() {
   return /** @type {string[]} */ (history.state?.dlg || []).slice();
 }
 
+/** A field only an address fills: a click in the menu means the page itself, not the set it was open for. */
+/** @type {Record<string, string>} */
+const ADDRESS_ONLY = { partslist: 'pl-set' };
+
+/** @param {string} view */
+function dropAddressOnly(view) {
+  const el = elementById(ADDRESS_ONLY[view] ?? '', HTMLInputElement);
+  if (!el?.value) return;
+  el.value = '';
+  withRouter(() => el.dispatchEvent(new Event('input', { bubbles: true })));
+}
+
 /**
  * A view was switched (tab, menu, switch).
  * @param {string} view
@@ -106,6 +69,7 @@ export function reportView(view) {
   }
   routerState.view = view;
   if (!routerState.started || routerState.applyOn) return;
+  dropAddressOnly(view);
   // An open dialog does not stay above a page change.
   const url = address();
   if (!newValue && location.hash === url) return;
@@ -324,6 +288,27 @@ function showsSet(sn) {
   return open === sn || open === `${sn}-1`;
 }
 
+/** Whether the entry below is the open detail the build list's link was in: "back" then leads there.
+ * @param {PopStateEvent} ev @param {NonNullable<ReturnType<typeof readAddress>>} target @returns {boolean} */
+function cameFromDetail(ev, target) {
+  if (ev.state) return !!ev.state.fromDetail;
+  const set = 'set' in target.filter ? target.filter.set : '';
+  return target.view === 'partslist' && !!set && showsSet(set);
+}
+
+/** From the build list back to the set's open detail. Opened by a bookmark there is none below: then the
+ * collection takes this entry's place, so that closing the detail does not lead back to the list.
+ * @param {string} setNumber */
+export function backToSet(setNumber) {
+  if (history.state?.fromDetail) {
+    history.back();
+    return;
+  }
+  showView('gallery', '');
+  history.replaceState({ brick: 1, view: 'gallery', dlg: [] }, '', address('gallery'));
+  jumpTo('setDetail', setNumber);
+}
+
 /** A back step the app took itself: what waited for it runs once the last one arrives. */
 function ownBackArrived() {
   if (--routerState.ownBack !== 0) return;
@@ -350,6 +335,7 @@ window.addEventListener('popstate', ev => {
   const target = readAddress();
   if (!target) return noTarget();
   const dlg = /** @type {string[]} */ (ev.state?.dlg || (target.set ? ['set-modal'] : []));
+  const fromDetail = cameFromDetail(ev, target);
   if (applyOn(target, dlg)) {
     history.replaceState(state({ dlg: [] }), '', address());
     sayRedirect('admin');
@@ -357,7 +343,7 @@ window.addEventListener('popstate', ev => {
   }
   // Dialogs that cannot be restored drop out of the entry.
   const open = dlg.filter(id => (byId(id) && isOpen(byId(id))) || (id === 'set-modal' && target.set));
-  history.replaceState({ brick: 1, view: routerState.view, dlg: open }, '', localized(location.hash));
+  history.replaceState({ brick: 1, view: routerState.view, dlg: open, fromDetail }, '', localized(location.hash));
 });
 
 /** After login: read the address and open the matching view. @returns {unknown} the set dialog's opening, if named */
@@ -372,7 +358,9 @@ export function routeOnStart() {
     return;
   }
   const rejected = applyOn(target, []);
-  history.replaceState({ brick: 1, view: routerState.view, dlg: [] }, '', address());
+  // A reload keeps the entries below, so also the way back to the detail.
+  const fromDetail = !!history.state?.fromDetail;
+  history.replaceState({ brick: 1, view: routerState.view, dlg: [], fromDetail }, '', address());
   if (rejected) {
     sayRedirect('admin');
     return;
@@ -395,6 +383,8 @@ if (typeof document !== 'undefined') {
     if (pending && id === `tab-${pending.view}`) {
       routerState.pendingFilter = null;
       withRouter(() => setFilter(pending.view, pending.filter));
+      // The address was written while the fields were missing: a reload would lose its filters otherwise.
+      if (routerState.view === pending.view) reportFilter();
     }
   });
 }
