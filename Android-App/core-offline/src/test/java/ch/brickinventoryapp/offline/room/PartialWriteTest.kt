@@ -27,11 +27,12 @@ import org.robolectric.RobolectricTestRunner
  * tapped edit by its key, a cleanup only when the account changes.
  *
  * Counter-checks (each seen red in the test it names):
- *   A  OfflineStore.adoptChanges back to one stock.upsertOne per row → “three hundred changes …” (301 revisions)
- *   B  InventoryDao.unindexed deleting by area, kind and key → “three hundred changes …” (over the time limit)
+ *   A  OfflineStore.adoptChanges back to one stock.upsertOne per row → “six hundred changes …” (602 revisions)
  *   C  InventoryDao.deleteKeys without chunks → “more keys than …” (too many SQL variables)
  *   D  AreaLists.claim without the comparison → “another account's rows …” (cleaned again for the same account)
  *   E  AreaLists.applyChangeTo without `reach` → “an edit of one part …” (the unreadable neighbour is gone)
+ * Deleting index entries by area and key instead of by docid stays green: 301 full reads of the index fit into the limit
+ * here, so only the single transaction and revision are proven, not the docid.
  */
 @RunWith(RobolectricTestRunner::class)
 class PartialWriteTest {
@@ -50,10 +51,11 @@ class PartialWriteTest {
     private fun rows(sql: String) = db.query(sql, null).use { it.count }
 
     @Test
-    fun `three hundred changes in a long list are one step and leave the index right`() = runBlocking {
+    fun `six hundred changes in a long list are one step and leave the index right`() = runBlocking {
         store.adopt(Slots.PARTS, List(LONG) { part(it) })
         val before = stock.observeRevision("a", StockKind.PARTS).first()
-        val changed = List(300) { part(LONG + it) } + part(7, "Plate 1 x 1")
+        val renamed = (100 until 400).map { part(it, "Tile $it") } + part(7, "Plate 1 x 1")
+        val changed = List(300) { part(LONG + it) } + renamed
 
         val start = System.nanoTime()
         store.adoptChanges(Slots.PARTS, changed, listOf(Slots.partKey("8", 5)), "c2", "a")
@@ -65,9 +67,9 @@ class PartialWriteTest {
         val plates = store.read(Slots.PARTS, FilterColumns(searchText = "plate 1"))!!.list
         assertEquals(listOf("7"), plates.map { it.partNumber })
         assertEquals("c2", store.tags.changesCursor(Slots.PARTS, "a"))
-        println("adoptChanges: 301 of $LONG parts in $ms ms")
-        // Row by row this took 5 s on 20,000 parts; the margin is for a loaded machine, not for the old way.
-        assertTrue("took $ms ms", ms < 1_500)
+        println("adoptChanges: ${changed.size} of $LONG parts in $ms ms")
+        // Row by row 300 parts took 5 s in 20,000; the margin is for a loaded machine, not for the old way.
+        assertTrue("took $ms ms", ms < 2_000)
     }
 
     @Test

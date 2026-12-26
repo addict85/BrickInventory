@@ -1,6 +1,6 @@
 Counter-check A of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/room/PartialWriteTest.kt
 Breaks: changes from the server are written row by row
-Red: three hundred changes in a long list are one step and leave the index right
+Red: six hundred changes in a long list are one step and leave the index right
 
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
