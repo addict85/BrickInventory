@@ -5,12 +5,12 @@ Red: a conflict that dies before it leaves the outbox is held once, never held a
 diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
 --- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
 +++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/room/RoomStores.kt
-@@ -210,7 +210,7 @@
+@@ -226,7 +226,7 @@ internal class RoomOutbox @Inject constructor(
  
      override suspend fun remove(id: Long) = dao.remove(id)
  
 -    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = db.withTransaction {
 +    override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = run {
-         discarded?.let { rememberDiscarded(area, it) }
-         held?.let { hold(area, it) }
-         dao.remove(id)
+         if (dao.one(id) != null) {
+             discarded?.let { rememberDiscarded(area, it) }
+             held?.let { hold(area, it) }

@@ -33,7 +33,7 @@ internal class AreaLists(
     }
 
     /** Call only under the lock of ([b], [kind]). */
-    suspend fun applyLocked(kind: StockKind, w: OfflineStore.Effect, b: String) = when (kind) {
+    suspend fun applyLocked(kind: StockKind, w: OfflineStore.Effect, b: String) = when (kind.takeIf { w !is Editing || w.inList }) {
         StockKind.SETS -> applyChangeTo(Slots.SETS, b, w)
         StockKind.WANTED_LIST -> applyChangeTo(Slots.WANTED_LIST, b, w)
         StockKind.MANUAL_PARTS -> applyChangeTo(Slots.MANUAL_PARTS, b, w)
@@ -43,7 +43,7 @@ internal class AreaLists(
         // Only delivered by the server, never edited locally.
         StockKind.PARTS, StockKind.FIGURES, StockKind.VOUCHERS, StockKind.METRICS,
         StockKind.CATALOG_META, StockKind.VALUATION, StockKind.PARTS_VALUATION, StockKind.FIGURES_VALUATION,
-        StockKind.PROFIT, StockKind.VALUE_HISTORY, StockKind.HOUSEHOLD, StockKind.HOUSEHOLD_MEMBERS -> Unit
+        StockKind.PROFIT, StockKind.VALUE_HISTORY, StockKind.HOUSEHOLD, StockKind.HOUSEHOLD_MEMBERS, null -> Unit
     }
 
     private suspend fun <T : Any> applyChangeTo(domain: Domain<T>, b: String, w: OfflineStore.Effect) {

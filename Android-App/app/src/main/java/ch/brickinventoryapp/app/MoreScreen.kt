@@ -108,7 +108,7 @@ internal val MORE_SECTIONS = listOf(
             MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
             MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
             MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
-            MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
+            MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList()),
         )
     ),
     MoreSection(

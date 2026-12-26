@@ -48,6 +48,7 @@ import ch.brickinventoryapp.dataremote.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.parts.ui.PartListUiState
+import ch.brickinventoryapp.parts.ui.ResolvedSet
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
@@ -503,7 +504,7 @@ class SubpagesTest {
         val resolved = mutableListOf<String>()
         val vm = world.buildList { nr ->
             resolved += nr
-            "Baumhaus" to emptyList()
+            ResolvedSet("Baumhaus", emptyList())
         }
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number))).performTextInput("21318")

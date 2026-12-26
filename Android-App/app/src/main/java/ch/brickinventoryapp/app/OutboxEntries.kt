@@ -22,6 +22,7 @@ private const val HTTP_FORBIDDEN = 403
 private fun OutboxState.WaitingChange.Kind.shown(): ChangeKind = when (this) {
     OutboxState.WaitingChange.Kind.SET_ADDED -> ChangeKind.SET_ADDED
     OutboxState.WaitingChange.Kind.SET_QUANTITY -> ChangeKind.SET_QUANTITY
+    OutboxState.WaitingChange.Kind.SET_MISSING -> ChangeKind.SET_MISSING
     OutboxState.WaitingChange.Kind.WANTED_ADDED -> ChangeKind.WANTED_ADDED
     OutboxState.WaitingChange.Kind.WANTED_REMOVED -> ChangeKind.WANTED_REMOVED
     OutboxState.WaitingChange.Kind.PART_ADDED -> ChangeKind.PART_ADDED

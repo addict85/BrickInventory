@@ -76,6 +76,25 @@ public data class InstructionsLoaded(
 )
 
 @Serializable
+public data class MissingPartsRequest(
+    @SerialName("parts") val parts: List<MissingPartsRequestPartsEntry>,
+    @SerialName("minifigs") val minifigs: List<MissingPartsRequestMinifigsEntry>,
+)
+
+@Serializable
+public data class MissingPartsRequestMinifigsEntry(
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
+public data class MissingPartsRequestPartsEntry(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("quantity") val quantity: Int,
+)
+
+@Serializable
 public data class MissingPartsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,

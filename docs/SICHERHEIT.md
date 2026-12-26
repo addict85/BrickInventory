@@ -574,7 +574,8 @@ betreibt, setzt beides ebenso.
     Adresse erstellter Beweis gilt an keiner anderen. Der Server nennt diese Herkunft in
     `token_info.request_proof_origin` von `GET /auth/me`; eine App signiert Version 3 nur, solange sie der eigenen
     Adresse gleicht, sonst (LAN-Adresse, kein `APP_BASE_URL`, älterer Server) Version 2. Beide bleiben gültig, siehe das
-    Restrisiko in ADR 0011. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    Restrisiko in ADR 0011. Eine abgelehnte Version 3 wiederholt die App einmal als Version 2 und bleibt dabei, bis der
+    Server seine Herkunft wieder nennt (`ProofOrigin`, nur im Speicher); Freigaben signieren immer Version 2. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server

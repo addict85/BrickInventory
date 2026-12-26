@@ -21,7 +21,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 @Composable
 public fun CrossLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
-        Text(text)
+        // Weighted, so a text over two lines leaves the arrow its place.
+        Text(text, Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(Spacing.tiny))
         Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(withFont(16.dp)))
     }

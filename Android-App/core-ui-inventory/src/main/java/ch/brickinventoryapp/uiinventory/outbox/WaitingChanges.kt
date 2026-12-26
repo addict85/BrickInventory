@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -43,7 +44,7 @@ import ch.brickinventoryapp.ui.util.twentyFourHours
 
 /** What a change in the outbox does, for its line in the list; the app maps the data layer's kinds onto it. */
 public enum class ChangeKind {
-    SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED, PART_DELETED,
+    SET_ADDED, SET_QUANTITY, SET_MISSING, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED, PART_DELETED,
     FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED,
 }
 
@@ -290,6 +291,7 @@ private fun waitingText(what: ChangeKind, target: String, amount: Int?): String 
         target,
         (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" }
     )
+    ChangeKind.SET_MISSING -> pluralStringResource(R.plurals.outbox_set_missing, amount ?: 0, target, amount ?: 0)
     ChangeKind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
     ChangeKind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
     ChangeKind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)

@@ -11,10 +11,13 @@ import ch.brickinventoryapp.contract.GenericAdminResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.HoldingCleared
 import ch.brickinventoryapp.contract.MinifigsResponse
+import ch.brickinventoryapp.contract.MissingPartsRequest
+import ch.brickinventoryapp.contract.MissingPartsResponse
 import ch.brickinventoryapp.contract.MoveSetRequest
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.OutboxBatchRequest
 import ch.brickinventoryapp.contract.OutboxBatchResponse
+import ch.brickinventoryapp.contract.PartsLoaded
 import ch.brickinventoryapp.contract.PartsResponse
 import ch.brickinventoryapp.contract.PdfJobRequest
 import ch.brickinventoryapp.contract.PdfJobResponse
@@ -297,6 +300,26 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
     public suspend fun getSetMinifigsList(
         @Path("setNumber") setNumber: String,
     ): Response<MinifigsResponse>
+
+    /** What the own copy lacks; `owned` false when nobody in the household holds the set. */
+    @GET("api/v2/sets/{setNumber}/missing-parts")
+    public suspend fun getMissingParts(
+        @Path("setNumber") setNumber: String,
+    ): Response<MissingPartsResponse>
+
+    /** Replaces the stored list whole: what it does not name is complete. */
+    @PUT("api/v2/sets/{setNumber}/missing-parts")
+    public suspend fun putMissingParts(
+        @Path("setNumber") setNumber: String,
+        @Body request: MissingPartsRequest,
+        @Header("Idempotency-Key") key: String? = null,
+    ): Response<MissingPartsResponse>
+
+    /** Fetches the parts of an owned set from Rebrickable once more, when its import never came through. */
+    @POST("api/v2/sets/{setNumber}/parts")
+    public suspend fun importSetParts(
+        @Path("setNumber") setNumber: String,
+    ): Response<PartsLoaded>
 
     @GET("api/v2/sets/exists/{setNumber}")
     public suspend fun getSetExists(

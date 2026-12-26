@@ -315,6 +315,43 @@
         <item quantity="other">×%1$d  ·  %2$d Typen</item>
     </plurals>
     <string name="partslist_rb_prefix">RB: %1$s</string>
+    <string name="detail_contents">Inhalt</string>
+    <string name="detail_show_contents">Teile &amp; Minifiguren anzeigen</string>
+    <string name="partslist_all_present">Alles vorhanden</string>
+    <string name="partslist_set_hint">Reduziere «Vorhanden», wo etwas fehlt. Es wird beim Set gespeichert.</string>
+    <string name="partslist_set_hint_foreign">Dieses Set ist nicht in deiner Sammlung. «Vorhanden» zeigt deinen Bestand; gespeichert wird hier nichts.</string>
+    <string name="partslist_set_hint_unsaved">Reduziere «Vorhanden», wo etwas fehlt. Dein Server kann es noch nicht beim Set speichern; es gilt nur, solange die Liste offen ist.</string>
+    <string name="partslist_incomplete">Die Minifiguren liessen sich nicht laden, die Liste ist unvollständig.</string>
+    <string name="partslist_set_hint_incomplete">Die Minifiguren liessen sich nicht laden, die Liste ist unvollständig. Darum wird hier nichts gespeichert.</string>
+    <string name="partslist_have">Vorhanden</string>
+    <string name="partslist_have_state">%1$s von %2$s vorhanden</string>
+    <string name="partslist_have_fewer">Weniger vorhanden: %1$s</string>
+    <string name="partslist_have_more">Mehr vorhanden: %1$s</string>
+    <string name="partslist_bl_xml">BrickLink-XML</string>
+    <string name="partslist_bl_condition">Zustand für BrickLink</string>
+    <string name="partslist_bl_any">Beliebig</string>
+    <string name="partslist_bl_none_missing">Keine fehlenden Teile – alle Teile sind vorhanden!</string>
+    <string name="partslist_bl_split">In %1$d Dateien geteilt: BrickLink nimmt höchstens 200 KB je Datei. Speichere jede einzeln.</string>
+    <string name="partslist_bl_no_color_title">Nicht in der Datei</string>
+    <string name="partslist_no_parts_title">Für dieses Set liegt noch keine Teileliste vor</string>
+    <string name="partslist_no_parts_text">Die Teilelisten stammen aus dem Rebrickable-Katalog, den der Server regelmässig lädt. Ist er nicht erreichbar, bleibt die Liste leer.</string>
+    <string name="partslist_reimport">Teile neu importieren</string>
+    <plurals name="parts_missing">
+        <item quantity="one">%1$s Teil fehlt</item>
+        <item quantity="other">%1$s Teile fehlen</item>
+    </plurals>
+    <plurals name="partslist_bl_exported">
+        <item quantity="one">%1$d fehlender Teiletyp exportiert</item>
+        <item quantity="other">%1$d fehlende Teiletypen exportiert</item>
+    </plurals>
+    <plurals name="partslist_bl_no_color">
+        <item quantity="one">%1$d Posten ohne bekannte BrickLink-Farbe:</item>
+        <item quantity="other">%1$d Posten ohne bekannte BrickLink-Farbe:</item>
+    </plurals>
+    <plurals name="outbox_set_missing">
+        <item quantity="one">Set %1$s: %2$d fehlendes Teil</item>
+        <item quantity="other">Set %1$s: %2$d fehlende Teile</item>
+    </plurals>
     <string name="partslist_legend">Grün: genug im eigenen Bestand. Rot: Es fehlen noch Teile.</string>
     <string name="partslist_needed">Benötigt: %1$s</string>
     <string name="partslist_present">Vorhanden: %1$s</string>

@@ -572,7 +572,9 @@ sets both the same way.
     host and port of `APP_BASE_URL`, never the `Host` of the request, which a proxy may change): a proof made for
     one address does not hold at another. The server names this origin in `token_info.request_proof_origin` of
     `GET /auth/me`; an app signs version 3 only while that equals the address it uses, otherwise (LAN address, no
-    `APP_BASE_URL`, older server) version 2. Both stay accepted, see the residual risk in ADR 0011. The time may deviate ±120 s from the server's clock (the
+    `APP_BASE_URL`, older server) version 2. Both stay accepted, see the residual risk in ADR 0011.
+    A refused version 3 is repeated once as version 2, and the app stays there until the server names its origin again
+    (`ProofOrigin`, only in memory); guest shares always sign version 2. The time may deviate ±120 s from the server's clock (the
     app adjusts via the header `Date`); the nonce is valid once per family
     (`request_proof_nonces`; expired ones are dropped at the family's next proof and hourly,
     so the stock stays limited to one time window per family). The server hashes the body

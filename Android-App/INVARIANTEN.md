@@ -70,8 +70,10 @@ Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 neu (Umleitung, Rotation, Nachsenden) über die Bytes, die wirklich hinausgehen (`RequestProof.buffered`), und den
 Pfad unterhalb des Basispfads. Der Anfrageschlüssel ist ein eigener (`KeystoreRequestKey`: TEE, ohne
 Nutzerauthentisierung, damit Ausgang und Widget gesperrt signieren), entsteht nach jeder Anmeldung mit der Nonce
-des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Ein abgelehnter Beweis
-(`request_proof_*`) wird genau einmal neu signiert wiederholt, mit der Uhr aus der Kopfzeile `Date`.
+des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Solange der Server die
+Adresse, die die App nutzt, als seine Herkunft nennt (/auth/me), signiert der Beweis auch sie (Version 3,
+`ProofOrigin`). Ein abgelehnter Beweis (`request_proof_*`) wird genau einmal neu signiert und ohne die Herkunft
+wiederholt, mit der Uhr aus der Kopfzeile `Date`.
 Dateien: `network/di/ServerGuard.kt`, `network/util/RequestProof.kt`, `security/RequestKey.kt`,
 `dataremote/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
 `LogoutCleansEverythingTest`
@@ -161,6 +163,12 @@ geht beim Verlassen der Seite sofort hinaus (`PendingInput`), und die Repositori
 (`serialized`, `caughtUp`). Vor einem direkten Versuch liegt die Änderung im Ausgang (`direct`), damit ein Prozess, der
 dabei stirbt, sie nicht verliert (`recoverAttempts`). Dateien: `state/ui/viewmodel/Writes.kt`, `data/repository/Fetch.kt`,
 `offline/OutboxQueue.kt` · Tests: `WriteOutlivesScreenTest`, `PurchasesViewModelTest`, `OutboxStepsTest`
+
+**Fehlende Teile werden nur aus einer ganzen Lesung gespeichert.** Die Bauliste eines Sets legt eine Liste ab, die von
+jedem anderen Teil sagt, es sei da. Darum wird nichts gespeichert, wenn die abgelegte Liste, die Teile oder die Figuren
+nicht lesbar waren oder mit `error` kamen; die neuste Liste eines Sets ersetzt die wartenden (`Editing.replaces`).
+Dateien: `parts/ui/viewmodel/SetBuildListViewModel.kt`, `datacollection/MissingPartsRepositoryImpl.kt`,
+`offline/room/RoomStores.kt` · Tests: `SetBuildListViewModelTest`, `MissingPartsRepositoryTest`, `OutboxStepsTest`
 
 **Kein Schritt zählt doppelt.** Eine Aktualisierung kann einen wartenden Schritt schon enthalten. Er liegt nur über
 einer Zeile, die noch auf der Fassung der Änderung steht (`Domain.overlay`); nach der Annahme übernimmt die Zeile die

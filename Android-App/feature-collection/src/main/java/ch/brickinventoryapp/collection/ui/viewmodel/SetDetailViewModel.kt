@@ -104,6 +104,7 @@ public class SetDetailViewModel @Inject constructor(
                 }
             }
         }
+        launch { sources.missingParts(setNumber, _setDetailState) { requests.emit(Section.DETAIL) } }
         combine(_setDetailState, instructionDelete.value) { st, gone -> withoutInstruction(st, gone) }.collect { send(it) }
     }.stateIn(viewModelScope, WHILE_SHOWN, SetDetailUiState())
 

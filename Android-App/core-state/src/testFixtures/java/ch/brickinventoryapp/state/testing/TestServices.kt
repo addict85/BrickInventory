@@ -8,6 +8,7 @@ import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.catalog.SetCatalogRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
+import ch.brickinventoryapp.dataapi.collection.MissingPartsRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
@@ -23,6 +24,7 @@ import ch.brickinventoryapp.datacollection.parts.testing.testPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testAlarmRepository
 import ch.brickinventoryapp.datacollection.testing.testCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testFinancesRepository
+import ch.brickinventoryapp.datacollection.testing.testMissingPartsRepository
 import ch.brickinventoryapp.datacollection.testing.testSetCatalogRepository
 import ch.brickinventoryapp.datacollection.testing.testSetFilesRepository
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
@@ -98,6 +100,9 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     fun household(): HouseholdRepository = testHouseholdRepository(api, store)
     fun wantedList(): WantedRepository = testWantedRepository(api, store)
     fun alerts(): AlarmRepository = testAlarmRepository(api, store)
+
+    /** One, like the app's singleton: the set detail sees what the build list is saving. */
+    val missingParts: MissingPartsRepository = testMissingPartsRepository(api, store)
     fun setCatalog(): SetCatalogRepository = testSetCatalogRepository(api)
     fun setFiles(): SetFilesRepository = testSetFilesRepository(api)
     fun parts(): PartsRepository = testPartsRepository(api, store)

@@ -4,8 +4,10 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.WantedRequest
 import ch.brickinventoryapp.model.json.BrickJson
@@ -44,6 +46,8 @@ class InitialFormTest {
         """{"type":"set_menge","setNumber":"10001-1","schritt":-2}""" to Editing.SetQuantity("10001-1", -2),
         """{"type":"set_erfassen","anfrage":{"set_number":"10001-1","quantity":2,"purchase_price":49.9,"condition":"U","owner_user_id":7,"storage":"Regal A"}}""" to
             Editing.RecordSet(EntryRequest(setNumber = "10001-1", quantity = 2, purchasePrice = Money.from(49.9), condition = Condition.USED, owner = 7, storageLocation = "Regal A")),
+        """{"type":"set_missing","setNumber":"10001-1","parts":[{"part_number":"3001","color_id":4,"quantity":2}],"minifigs":[{"fig_number":"fig-000001","quantity":1}]}""" to
+            Editing.SetMissing("10001-1", MissingParts(mapOf(PartialKey("3001", 4) to 2), mapOf("fig-000001" to 1))),
         """{"type":"merkposten_anlegen","anfrage":{"set_number":"75192-1","condition":"N","owner_user_id":3}}""" to
             Editing.CreateWantedItem(WantedRequest(setNumber = "75192-1", condition = Condition.NEW, owner = 3)),
         """{"type":"merkposten_loeschen","setNumber":"75192-1","zustand":"U","besitzer":null}""" to

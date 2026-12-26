@@ -172,21 +172,40 @@ internal class RoomOutbox @Inject constructor(
 
     override fun count(area: String) = dao.count(area).acrossDeviceLock(gate)
 
-    override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) =
-        dao.addOne(row(area, editing, now, key))
+    override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) = db.withTransaction {
+        dao.addOne(row(area, editing, now, key)).also { replaced(area, editing, it) }
+    }
+
+    /** What [editing], waiting as [id], says anew goes, whether it waits or is held. */
+    private suspend fun replaced(area: String, editing: Editing, id: Long) {
+        val what = editing.replaces ?: return
+        for (z in dao.all(area)) if (z.id < id && read(z)?.editing?.replaces == what) dao.remove(z.id)
+        dropHeld(area, what)
+    }
+
+    private suspend fun dropHeld(area: String, what: String) {
+        for (z in db.held().all(area)) if (heldItem(z)?.editing?.replaces == what) db.held().remove(z.id)
+    }
 
     private fun row(area: String, editing: Editing, now: Long, key: String) =
         OutboxRow(area = area, editing = InitialForm.encode(json, editing), created = now, key = key, kind = editing.kind.name)
 
-    override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long =
+    override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long = db.withTransaction {
+        editing.replaces?.let { dropHeld(area, it) }
         dao.addOne(row(area, editing, now, key).copy(direct = true))
+    }
 
     // An unreadable one was never applied here: as a waiting item it is reported by cleanUnreadable().
     override suspend fun begun(area: String): List<OutboxItem> = dao.begun(area).mapNotNull { z ->
         read(z).also { if (it == null) dao.waits(z.id) }
     }
 
-    override suspend fun waits(id: Long) = dao.waits(id)
+    override suspend fun waits(id: Long) = db.withTransaction {
+        dao.waits(id)
+        val row = dao.one(id)
+        val item = row?.let(::read)
+        if (row != null && item != null) replaced(row.area, item.editing, id)
+    }
 
     override suspend fun all(area: String) = dao.all(area).mapNotNull { read(it) }
 
@@ -208,9 +227,11 @@ internal class RoomOutbox @Inject constructor(
     override suspend fun remove(id: Long) = dao.remove(id)
 
     override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) = db.withTransaction {
-        discarded?.let { rememberDiscarded(area, it) }
-        held?.let { hold(area, it) }
-        dao.remove(id)
+        if (dao.one(id) != null) {
+            discarded?.let { rememberDiscarded(area, it) }
+            held?.let { hold(area, it) }
+            dao.remove(id)
+        }
     }
 
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)

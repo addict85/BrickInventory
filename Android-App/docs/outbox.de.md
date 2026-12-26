@@ -59,6 +59,13 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   der erste angekommen oder eingereiht ist; er überholt ihn nicht und schickt nicht
   dieselbe Fassung noch einmal (sonst hielte die App einen Konflikt gegen die eigene
   Änderung). Geprüft: `DirectWriteOrderTest`.
+- **Was einem Set fehlt** (`Editing.SetMissing`, `PUT /sets/{n}/missing-parts`), geht als ganze Liste hinaus, darum
+  wartet nur die neuste eines Sets: Beim Einreihen gehen ältere desselben Sets aus dem Ausgang und aus „Nicht
+  übernommen“, und von einer inzwischen ersetzten bleibt nach der Antwort nichts. Bei zwei Geräten gilt, wer zuletzt
+  schreibt. Keine abgelegte Liste zeigt sie; das Set-Detail zählt mit, was hier wartet
+  (`MissingPartsRepository.observeUnsent`). Ein 404 (Set weg oder älterer Server) gilt als angekommen. Ein Stapel fasst
+  höchstens rund 2000 Zeilen solcher Listen, weil der Server 256 KB je Anfrage liest (`inOneBatch`). Geprüft:
+  `OutboxStepsTest`, `MissingPartsRepositoryTest`, `OutboxBatchTest`.
 - **Wann:** Eine Änderung und der Start der App planen einen Lauf. Einen, der im Backoff wartet (bis fünf Stunden),
   ersetzt er, einem laufenden folgt er. „Jetzt senden“ in der Leiste sendet sofort (`OutboxState.sendNow`); das und der
   erste Lauf eines Auftrags zählen nicht als Versuch. Geprüft: `OutboxPlanTest`.

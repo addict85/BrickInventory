@@ -284,6 +284,7 @@ const REQUESTS = {
   'PUT /api/v2/sets/{setNumber}': 'UpdateQuantityRequest',
   'PUT /api/v2/sets/{setNumber}/acquisitions/{id}': 'UpdateAcquisitionRequest',
   'PUT /api/v2/sets/{setNumber}/alert': 'PriceAlertRequest',
+  'PUT /api/v2/sets/{setNumber}/missing-parts': 'MissingPartsRequest',
   'PUT /api/v2/sets/{setNumber}/storage': 'StorageRequest',
   'PUT /api/v2/storage/default': 'StorageDefaultRequest',
   'PUT /api/v2/storage/locations/{id}': 'StorageNameRequest',

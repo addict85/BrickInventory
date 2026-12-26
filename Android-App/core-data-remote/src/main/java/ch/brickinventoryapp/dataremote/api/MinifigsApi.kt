@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.AddMinifigRequest
 import ch.brickinventoryapp.contract.AddMinifigResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.ManualFigsResponse
+import ch.brickinventoryapp.contract.MinifigParts
 import ch.brickinventoryapp.contract.MinifigStatsResponse
 import ch.brickinventoryapp.contract.MinifigsChangesResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
@@ -39,6 +40,12 @@ public interface MinifigsQueryApi {
         /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
         @Header("If-None-Match") tag: String? = null,
     ): Response<MinifigsResponse>
+
+    /** The parts of one figure, for a wanted list: BrickLink sells the parts more often than the figure. */
+    @GET("api/v2/minifigs/{figNumber}/parts")
+    public suspend fun getMinifigParts(
+        @Path("figNumber") figNumber: String,
+    ): Response<MinifigParts>
 }
 
 /**

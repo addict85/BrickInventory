@@ -64,6 +64,7 @@ public fun SetDetailRoute(
     onDelete: (String) -> Unit,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
+    onOpenBuildList: () -> Unit = {},
     /** Which links may leave the app and which manual addresses are the server's own. */
     addresses: AddressRules,
 ) {
@@ -81,7 +82,8 @@ public fun SetDetailRoute(
     SetDetailScreen(
         setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,
-        onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf, addresses = addresses,
+        onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf, onOpenBuildList = onOpenBuildList,
+        addresses = addresses,
     )
 }
 
@@ -115,6 +117,8 @@ internal fun SetDetailScreen(
     onDelete: (String) -> Unit,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
+    /** The set's parts as a build list, where missing ones are marked and ordered. */
+    onOpenBuildList: () -> Unit = {},
     addresses: AddressRules,
 ) {
     // Purchase price and value: no screenshot or recording, like the finances tab.
@@ -186,7 +190,8 @@ internal fun SetDetailScreen(
                 uiState.storageUiState,
                 actions,
                 PurchaseSummary(acquisitions, currency, ::fmtDate),
-                onNavigateToAcqMgmt
+                onNavigateToAcqMgmt,
+                onOpenBuildList,
             )
             setDetailAlarmSection(setNumber, detailState.priceAlarms, currency, actions::setPriceAlert)
             setDetailInstructionsSection(

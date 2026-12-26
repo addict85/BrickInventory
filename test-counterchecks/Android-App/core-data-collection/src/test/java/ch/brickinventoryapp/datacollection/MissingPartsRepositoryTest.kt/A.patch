@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryTest.kt
+Breaks: a list still waiting here is not asked for
+Red: a list not sent yet comes before the server's
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryImpl.kt
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/MissingPartsRepositoryImpl.kt
+@@ -44,7 +44,7 @@ internal class MissingPartsRepositoryImpl @Inject constructor(
+         // Before the server is asked: what is sent while the question runs may be missing from its answer.
+         val waiting = here.value.saving[setNumber] ?: store.queue.items().first().missingOf(setNumber)
+         return when (val r = safeCall { api.getMissingParts(setNumber) }.promised({ it.success }) { it }) {
+-            is Outcome.Success -> r.mapData { StoredMissing(it.owned, it.owned, waiting?.takeIf { _ -> it.owned } ?: it.asMissing()) }
++            is Outcome.Success -> r.mapData { StoredMissing(it.owned, it.owned, waiting?.takeIf { _ -> !it.owned } ?: it.asMissing()) }
+             is Outcome.Failure -> if (r.unknown) Outcome.Success(StoredMissing(held(setNumber), kept = false)) else r
+         }
+     }

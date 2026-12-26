@@ -254,7 +254,6 @@ export const routes = {
   'POST /api/v2/parts/import/csv': { access: 'login', form: true, response: CsvImportResult },
   'GET /api/v2/parts/bl-color-map': {
     access: 'login',
-    clients: CALLERS.webFeature,
     small: true,
     response: BlColorTable,
   },

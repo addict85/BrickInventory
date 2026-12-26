@@ -4,6 +4,7 @@ package ch.brickinventoryapp.dataremote.api
 
 import ch.brickinventoryapp.contract.AddPartRequest
 import ch.brickinventoryapp.contract.AddPartResponse
+import ch.brickinventoryapp.contract.BlColorTable
 import ch.brickinventoryapp.contract.BrickColorsResponse
 import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.HoldingRequest
@@ -67,6 +68,10 @@ public interface PartsQueryApi {
         /** The ETag of the page held offline; unchanged, the server answers 304 without a body. */
         @Header("If-None-Match") tag: String? = null,
     ): Response<PartsResponse>
+
+    /** Rebrickable color to BrickLink color, for rows that do not name theirs. */
+    @GET("api/v2/parts/bl-color-map")
+    public suspend fun getBlColorMap(): Response<BlColorTable>
 }
 
 /**

@@ -48,7 +48,8 @@ internal class CollectionWorld(texts: Texts) : SampleWorld(texts) {
                 t.setCatalog(),
                 testFinancesRepository(t.api),
                 testHouseholdRepository(t.api),
-                t.alerts()
+                t.alerts(),
+                t.missingParts
             ),
             t.setFiles(),
             noFiles,

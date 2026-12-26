@@ -41,7 +41,7 @@ internal object LocalApplication {
                 it
             }
         }
-        is Editing.CreateWantedItem, is Editing.DeleteWantedItem, is Editing.RecordPart,
+        is Editing.SetMissing, is Editing.CreateWantedItem, is Editing.DeleteWantedItem, is Editing.RecordPart,
         is Editing.EditPart, is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure,
         is Editing.DeleteFigure, is FollowUp.WantedItemMoved, is FollowUp.PartLocation, is FollowUp.PartColor,
         is FollowUp.MinifigLocation, is FollowUp.LocationCreated, is FollowUp.LocationDeleted, is FollowUp.LocationDefault,
@@ -102,7 +102,7 @@ internal object LocalApplication {
                 it
             }
         }
-        is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
+        is Editing.SetQuantity, is Editing.SetMissing, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordFigure, is Editing.EditFigure,
         is Editing.DeleteFigure, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,
         is FollowUp.SetMoved, is FollowUp.SetSummary, is FollowUp.WantedItemMoved,
@@ -178,7 +178,7 @@ internal object LocalApplication {
                 it
             }
         }
-        is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
+        is Editing.SetQuantity, is Editing.SetMissing, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordPart, is Editing.EditPart,
         is Editing.DeletePart, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,
         is FollowUp.SetMoved, is FollowUp.SetSummary, is FollowUp.WantedItemMoved,

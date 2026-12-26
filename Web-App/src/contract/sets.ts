@@ -393,7 +393,6 @@ export const routes = {
   'GET /api/v2/sets/export/rebrickable': { access: 'login', clients: CALLERS.webFeature, kind: 'csv' },
   'POST /api/v2/sets/:setNumber/parts': {
     access: 'login',
-    clients: CALLERS.webFeature,
     input: WITHOUT_BODY,
     response: PartsLoaded,
   },

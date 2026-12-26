@@ -19,6 +19,7 @@ import ch.brickinventoryapp.dataremote.redemption.Redeemer
 import ch.brickinventoryapp.dataremote.token.TokenSwap
 import ch.brickinventoryapp.network.di.PLACEHOLDER_BASE
 import ch.brickinventoryapp.network.util.NetworkPolicy
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.SystemRoots
@@ -39,6 +40,11 @@ import javax.inject.Singleton
 internal object RemoteNetworkModule {
 
     /** The shared base: built once from the injected stores, never cached outside the graph. */
+    /** One for the clients that sign and the repository that hears the server name it. */
+    @Provides
+    @Singleton
+    fun provideProofOrigin(): ProofOrigin = ProofOrigin()
+
     @Provides
     @Singleton
     @BaseClient

@@ -38,7 +38,7 @@ public fun OfflineStore.adoptions(area: String, kind: StockKind): Long = lists.a
  */
 public suspend fun OfflineStore.applySent(edit: Editing, area: String, adoptions: Long): Boolean =
     lists.lock(area, edit.kind).withLock {
-        val alone = lists.adoptions.of(area, edit.kind) == adoptions
+        val alone = !edit.inList || lists.adoptions.of(area, edit.kind) == adoptions
         if (alone) lists.applyLocked(edit.kind, edit, area) else lists.stock.rememberTags(area, edit.kind, null)
         alone
     }

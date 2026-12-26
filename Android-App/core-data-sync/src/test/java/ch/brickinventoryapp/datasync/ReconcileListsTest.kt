@@ -9,8 +9,10 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.MissingParts
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.WantedRequest
 import ch.brickinventoryapp.model.local.StockKind
@@ -35,6 +37,7 @@ import org.junit.Test
  * item out. Runs under pitest (core-data-sync).
  *
  * Counter-checks (run locally, each on its own):
+ *   M kindAndAmount: SetMissing → null → red “every waiting edit names its kind and amount”
  *   kindAndAmount: EditFigure → FIGURE_DELETED → red “every waiting edit names its kind and amount”
  *   values(): EditFigure without blNumber → red “a held edit carries what it would set”
  *   discard() without `outbox.remove(id)` → red “discarding a waiting edit removes it and reloads its list”
@@ -48,6 +51,7 @@ class ReconcileListsTest {
     private val editings = listOf(
         Editing.RecordSet(EntryRequest("10305-1", quantity = 2)) to (Kind.SET_ADDED to 2),
         Editing.SetQuantity("10305-1", -1) to (Kind.SET_QUANTITY to -1),
+        Editing.SetMissing("10305-1", MissingParts(mapOf(PartialKey("3001", 4) to 2), mapOf("sw0001" to 1))) to (Kind.SET_MISSING to 3),
         Editing.CreateWantedItem(WantedRequest("21330-1")) to (Kind.WANTED_ADDED to null),
         Editing.DeleteWantedItem("21330-1", Condition.NEW, null) to (Kind.WANTED_REMOVED to null),
         Editing.RecordPart(PartEntry("3001", quantity = 7)) to (Kind.PART_ADDED to 7),

@@ -14,6 +14,9 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.parts.ui.PartListsSource
 import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.parts.ui.ResolvedSet
+import ch.brickinventoryapp.parts.ui.WantedExport
+import ch.brickinventoryapp.parts.ui.missing
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
@@ -50,7 +53,7 @@ import java.io.File
  * the source and export) and with StandardTestDispatcher instead of waiting.
  *
  * Counter-checks:
- *   A  in createNow() the key `"${p.blPartNumber ?: p.partNumber}|${p.colorName}"`
+ *   A  in createNow() the key `"${p.partNumber}|${p.colorId}|${p.colorName}"`
  *      replaced with `"${p.partNumber}|${p.colorName}|${combined.size}"`
  *      (patch build-list-without-merging) → red “identical parts
  *      across several sets are counted together”
@@ -70,6 +73,9 @@ import java.io.File
  *   H  createNow() without `groups = groups` (the screen would get no groups) → red “the ViewModel hands the
  *      screen the list grouped by color”; loadInventory() without it → red there in its second half
  *      (not measured)
+ *
+ *   I  (26.12.2026, not measured) the key of A back to the BrickLink number → red “two parts with one BrickLink number
+ *      stay two rows”; setPresent() changing only `groups` → red “a compared row corrected by hand …”
  *
  * Robolectric: the grouping sorts with ICU's collator, which a plain JVM test does not have.
  */
@@ -101,10 +107,10 @@ class PartListViewModelTest {
         val asked = mutableListOf<String>()
         var brake: CompletableDeferred<Unit>? = null
         var stock: List<PlPart>? = null
-        override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<Pair<String, List<PlPart>>> {
+        override suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<ResolvedSet> {
             asked += setNumber
             brake?.await()
-            return Outcome.Success("Name $setNumber" to parts[setNumber].orEmpty())
+            return Outcome.Success(ResolvedSet("Name $setNumber", parts[setNumber].orEmpty()))
         }
         override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = stock
         override fun sorted(parts: Collection<PlPart>) = parts.sortedBy { it.partNumber }
@@ -127,7 +133,7 @@ class PartListViewModelTest {
         source: Source = Source(),
         export: Export = Export(ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))),
         wanted: SavedStateHandle = SavedStateHandle(),
-    ) = PartListViewModel(t.session, t.hints, source, export, wanted, tick).also { created += it }
+    ) = PartListViewModel(t.session, t.hints, source, export, WantedExport(t.setCatalog()), wanted, tick).also { created += it }
 
     private fun part(nr: String, quantity: Int, color: String = "Rot") =
         PlPart(partNumber = nr, partName = nr, colorName = color, colorHex = null, quantity = quantity, imageUrl = null)
@@ -179,6 +185,34 @@ class PartListViewModelTest {
         advanceUntilIdle()
         val quantities = vm.uiState.value.parts.associate { "${it.partNumber}|${it.colorName}" to it.quantity }
         assertEquals(mapOf("3001|Rot" to 5, "3002|Rot" to 1, "3001|Blau" to 1), quantities)
+    }
+
+    @Test
+    fun `two parts with one BrickLink number stay two rows`() = runTest(tick) {
+        val source = Source(mapOf("10294-1" to listOf("970c00", "970c11").map { part(it, 1).copy(blPartNumber = "970c00") }))
+        val vm = vm(source)
+        vm.createNow("10294")
+        advanceUntilIdle()
+        assertEquals(listOf("970c00", "970c11"), vm.uiState.value.parts.map { it.partNumber })
+    }
+
+    @Test
+    fun `a compared row corrected by hand counts in the wanted list`() = runTest(tick) {
+        val rows = listOf(part("3001", 4).copy(blColorId = 5), part("3002", 1).copy(blColorId = 5))
+        val source = Source(mapOf("10294-1" to rows))
+        val vm = vm(source)
+        vm.createNow("10294")
+        advanceUntilIdle()
+        source.stock = rows.map { it.copy(present = it.quantity) }
+        vm.loadInventory()
+        advanceUntilIdle()
+        vm.setPresent(rows[0].key, 1)
+        assertEquals(3, vm.uiState.value.groups.missing)
+        assertNull("the comparison's sentence no longer holds", vm.uiState.value.status)
+        vm.wantedList.create(vm.uiState.value.parts)
+        while (vm.wantedList.state.value.files == null) advanceUntilIdle()
+        val file = vm.wantedList.state.value.files!!.files.single()
+        assertTrue(file, "<ITEMID>3001</ITEMID>\n  <COLOR>5</COLOR>\n  <MINQTY>3</MINQTY>" in file && "3002" !in file)
     }
 
     @Test

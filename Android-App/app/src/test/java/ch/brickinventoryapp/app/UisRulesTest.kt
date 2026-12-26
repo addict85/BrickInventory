@@ -640,7 +640,7 @@ class UisRulesTest {
             }
         }
         // As from within a set: the build list directly above the gallery, without “More”.
-        compose.runOnIdle { nav!!.navigate(PartsTarget.PartsList) }
+        compose.runOnIdle { nav!!.navigate(PartsTarget.PartsList()) }
         compose.onNodeWithText("Baulistenseite").fetchSemanticsNode()
         compose.onNodeWithContentDescription(ctx.getString(R.string.common_back)).performClick()
         compose.waitForIdle()

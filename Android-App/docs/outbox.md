@@ -58,6 +58,12 @@ How the app accepts changes without a network and later brings them to the serve
   the first has arrived or is queued; it does not overtake it and does not send
   the same version again (otherwise the app would hold a conflict against its own
   change). Checked: `DirectWriteOrderTest`.
+- **What a set lacks** (`Editing.SetMissing`, `PUT /sets/{n}/missing-parts`) goes out as the whole list, so only the
+  newest one of a set waits: queueing it takes older ones of the same set out of the outbox and out of “Not applied”,
+  and an answer to one replaced meanwhile keeps nothing of it. Of two devices the last writer wins. No stored list shows
+  it; the set detail counts what waits here (`MissingPartsRepository.observeUnsent`). A 404 (the set is gone, or an older
+  server) counts as arrived. A batch holds at most about 2,000 rows of such lists, because the server reads
+  256 KB per request (`inOneBatch`). Checked: `OutboxStepsTest`, `MissingPartsRepositoryTest`, `OutboxBatchTest`.
 - **When:** a change and the app start schedule a run. One that waits in backoff (up to five hours) is replaced by it, a
   running one is followed by it. “Send now” in the bar sends at once (`OutboxState.sendNow`); that and the first run of
   a job do not count as an attempt. Checked: `OutboxPlanTest`.
