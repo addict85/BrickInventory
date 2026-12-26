@@ -42,7 +42,7 @@ TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --part
 füllt eine grosse Sammlung (5000 Sets, 100 000 Setteile, 18 000 manuelle Teile mit Käufen,
 Preisverlauf), erhebt danach die Statistik (`ANALYZE`) und misst je Endpunkt das p95 aus `runs`
 aufeinanderfolgenden Aufrufen nach einem Aufwärmaufruf: Galerie, Galerie nach Wert (erste und
-tiefe Seite), GuV, Finanzübersicht und Datenexport. Über einem Wert aus
+tiefe Seite) und nach Kaufpreis, Set-Detail und seine Teile, eigene Teile, GuV, Finanzübersicht und Datenexport. Über einem Wert aus
 `scripts/ops/latency-budget.json` endet das Skript mit Code 1; der Lauf unter gleichzeitigen
 Nutzern entfällt dann. Die CI startet ihn in `web-ci.yml` (Job `perf-budget`). Die Werte haben
 Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen.
@@ -55,6 +55,29 @@ Spielraum für einen geteilten Runner; gesenkt wird, sobald die Läufe es zeigen
 
 Ausserhalb des Latenzlaufs legt das Skript 200 manuelle Teile an: genug, dass eine Abfrage je Teil
 im Leistungsbudget auffällt, ohne den gleichzeitigen Lauf gegenüber früheren zu verändern.
+
+### Messung 26.12.2026 (mit der Rolle der App)
+
+Erste Messung mit Zeilenschutz, vor und nach der Leistungsrunde dieses Tages. Vier geteilte Kerne, daneben
+andere Läufe, p95 aus 20 Aufrufen:
+
+| Endpunkt | Budget | vorher | nachher |
+|---|---:|---:|---:|
+| Galerie (Seite 1) | 500 | 99 | 94 |
+| Galerie nach Wert (Seite 1) | 700 | 68 | 77 |
+| Galerie nach Wert (Seite 40) | 700 | 80 | 72 |
+| Galerie nach Kaufpreis (Seite 1) | 250 | 269 | 85 |
+| Set-Detail | 300 | 31 | 25 |
+| Teile eines Sets | 300 | 146 | 70 |
+| Eigene Teile (Seite 1 von 18 000) | 300 | 1026 | 77 |
+| GuV | 1500 | 681 | 683 |
+| Finanzübersicht | 2000 | 600 | 653 |
+| Finanzübersicht mit Teilen und Figuren | 2000 | 983 | 841 |
+| Wertkurve | 500 | 53 | 23 |
+| Datenexport (ZIP) | 5000 | 206 | 260 |
+
+Mit `--concurrent` (50 Nutzer, Last 12): Listen p95 81–115 ms mit der Rolle der App, 54–89 ms als Superuser;
+die Differenz fehlte in den alten Zahlen.
 
 ### Messung 20.12.2026 (perf-budget, PR #204)
 

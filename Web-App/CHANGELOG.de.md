@@ -23,6 +23,27 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+Migrationen 0300–0301, beide schnell.
+
+### Geändert
+
+- Die Teilesuche findet von Hand auf Deutsch erfasste Namen wieder und mit demselben Wort die englischen des
+  Katalogs: «Stein» findet «Stein vom Flohmarkt» und «Brick 2 x 4».
+- Eigene Teile öffnen in einem Bruchteil der Zeit (18 000 Teile: 1,0 s auf 0,1 s je Seite); auch die Galerie nach
+  Kaufpreis, das Set-Detail und die Finanzen sind schneller, und Preise für Sets anderer Konten lassen die eigene
+  Bewertung nicht mehr von vorn beginnen.
+- `GET /parts/manual` ohne `page_size` endet bei 10 000 Teilen; `total` nennt alle. `search_also` ist ein zweiter
+  Suchtext für die Teilelisten, `GET /settings/raw` nennt auch `effective_condition`.
+
+### Behoben
+
+- Nach Jahr, Name oder Preis sortiert wiederholte eine grosse Sammlung beim Blättern einige Sets und zeigte andere
+  nie; ebenso ein Teil in mehreren Farben bei den eigenen Teilen.
+- Eine Freigabe ohne Finanzen zeigt keine Kaufpreise, was auch immer die App beim Anlegen geschickt hat;
+  bestehende Freigaben werden berichtigt.
+- Wer eine Seite verlässt, während Bilder laden, hinterlässt auf dem Server keine offenen und temporären Dateien mehr.
+- Kacheln ohne Bild zeigen Platzhalter, Anzahl und Preis mittig.
+
 ## [2.1.0] - 2026-12-26
 
 Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an
