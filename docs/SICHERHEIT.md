@@ -212,7 +212,8 @@ Was bleibt, ehrlich:
   Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
   Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
   SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
-  selbst; beides bleibt als Änderung sichtbar, wird aber nicht gemeldet.
+  selbst; beides bleibt als Änderung sichtbar, wird hier aber nicht gemeldet, weil dieser Code an
+  der Einstellungsseite vorbei schreibt. Eine Änderung dort wird gemeldet (siehe die Administrator-Schritte).
 - **Gefälschte Erneuerung:** Sie bleibt ohne Mail, beendet aber das Token des
   echten Geräts nach fünf Minuten; die App meldet sich ab bzw. meldet die
   Wiederverwendung (`token_reused`), sobald der Angreifer das neue Token benutzt.
@@ -387,7 +388,10 @@ betreibt, setzt beides ebenso.
     Geräts **und** Beweis. Eigene Werte in `POST /settings` bleiben ohne Beweis. Ohne Beweis bleiben
     bewusst die Betriebsschalter (Cache, Hintergrundarbeiten, Proben, Design, Ersteinrichtung
     abschliessen, SMTP-Test) und der Import der Konfiguration, der heikle Werte (Mailserver,
-    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`.
+    Registrierung, API-Schlüssel) ohnehin nie übernimmt — `admin-step-up-db`, `step-protection-db`. Einen geänderten
+    Mailserver, die Registrierung oder einen API-Schlüssel meldet eine Mail allen Administratoren, einen neuen
+    Mailserver über den bisherigen (verschickt der nichts mehr, steht es nur im Verwaltungsprotokoll) —
+    `smtp-change-notice-db`.
   - Alle übrigen Schritte (eigene Einstellungen, Token widerrufen, „andere beenden“) fragen
     weiter nichts nach; ältere Apps dürfen die
     Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.

@@ -35,6 +35,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 - `POST /api/v2/outbox/batch` zählt jeden Eintrag zum Anfrage-Budget statt einer für bis zu 50 Einträge.
 - Die Datenbankrollen von App und Jobs lesen die Liste der eingespielten Migrationen nur noch und hängen an die
   Log-Tabelle nur an; alte Log-Zeilen entfernt die stündliche Bereinigung.
+- Ein Wechsel des Mailservers wird allen Administratoren gemeldet, und zwar über den bisherigen Mailserver.
 
 ### Geändert
 

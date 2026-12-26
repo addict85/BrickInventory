@@ -212,7 +212,8 @@ What remains, honestly:
   switches off sending leaves the notices unsent; `jobs` then enters them into the
   administration log (`new_device_unmailed`), which is append-only. Whoever switches the
   SMTP server or the account's address to themselves reads the mail
-  themselves; both remain visible as a change but are not reported.
+  themselves; both remain visible as a change but are not reported here, since this code
+  writes past the settings page. A change there is reported (see the administrator steps).
 - **Forged renewal:** it stays without a mail, but ends the token of the
   real device after five minutes; the app signs out or reports the
   reuse (`token_reused`) as soon as the attacker uses the new token.
@@ -387,7 +388,9 @@ sets both the same way.
     **and** a proof. Own values in `POST /settings` stay without proof. Deliberately without proof
     are the operating switches (cache, background work, probes, design, finishing the initial setup,
     SMTP test) and the import of the configuration, which never takes over sensitive values (mail server,
-    registration, API keys) anyway — `admin-step-up-db`, `step-protection-db`.
+    registration, API keys) anyway — `admin-step-up-db`, `step-protection-db`. A changed mail server,
+    registration or API key is mailed to all administrators, a new mail server through the previous one
+    (if that one no longer sends, only the administration log shows it) — `smtp-change-notice-db`.
   - All other steps (own settings, revoking a token, “end other sessions”) ask
     for nothing further; older apps may send the
     fields there, and the server ignores them (`legacyConfirmation()`) — `login-is-enough-db`.
