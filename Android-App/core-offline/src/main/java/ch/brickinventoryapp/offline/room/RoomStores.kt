@@ -92,6 +92,20 @@ internal class RoomInventory @Inject constructor(
     override suspend fun upsertOne(area: String, kind: StockKind, key: String, row: LocalRow?, replaces: String?, state: Long?) =
         dao.upsertOne(area, kind.name, key, row?.let { asRow(it, area, kind, 0) }, replaces, state)
 
+    override suspend fun applyRows(
+        area: String,
+        kind: StockKind,
+        rows: List<LocalRow>,
+        removed: List<String>,
+        state: Long?,
+        front: Boolean
+    ) = dao.applyRows(area, kind.name, rows.associateBy { it.key }.values.map { asRow(it, area, kind, 0) }, removed, state, front)
+
+    override suspend fun readUnder(area: String, kind: StockKind, prefix: String): List<LocalRow> =
+        dao.between(area, kind.name, prefix, prefix.dropLast(1) + (prefix.last() + 1)).map(::asLocal)
+
+    override suspend fun <R> atomically(block: suspend () -> R): R = db.withTransaction { block() }
+
     // Room re-runs this only on writes to stock_revision, i.e. when a list really changed.
     override fun observeRevision(area: String, kind: StockKind): Flow<Long> =
         dao.observeRevision(area, kind.name).map { it ?: 0L }.distinctUntilChanged().acrossDeviceLock(gate)
@@ -162,15 +176,20 @@ internal class RoomOutbox @Inject constructor(
     override fun count(area: String) = dao.count(area).acrossDeviceLock(gate)
 
     override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) =
-        dao.addOne(
-            OutboxRow(
-                area = area,
-                editing = InitialForm.encode(json, editing),
-                created = now,
-                key = key,
-                kind = editing.kind.name,
-            )
-        )
+        dao.addOne(row(area, editing, now, key))
+
+    private fun row(area: String, editing: Editing, now: Long, key: String) =
+        OutboxRow(area = area, editing = InitialForm.encode(json, editing), created = now, key = key, kind = editing.kind.name)
+
+    override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long =
+        dao.addOne(row(area, editing, now, key).copy(direct = true))
+
+    // An unreadable one was never applied here: as a waiting item it is reported by cleanUnreadable().
+    override suspend fun begun(area: String): List<OutboxItem> = dao.begun(area).mapNotNull { z ->
+        read(z).also { if (it == null) dao.waits(z.id) }
+    }
+
+    override suspend fun waits(id: Long) = dao.waits(id)
 
     override suspend fun all(area: String) = dao.all(area).mapNotNull { read(it) }
 
@@ -199,10 +218,12 @@ internal class RoomOutbox @Inject constructor(
 
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)
 
-    override suspend fun empty() {
-        dao.empty()
-        db.held().empty()
+    override suspend fun giveUp(area: String) = db.withTransaction {
+        dao.emptyArea(area)
+        db.held().emptyArea(area)
     }
+
+    override suspend fun any(): Boolean = dao.any() || db.held().any()
 
     override suspend fun accept(area: String, id: Long, follow: Rebase?, created: CreatedSet?) = db.withTransaction {
         dao.remove(id)

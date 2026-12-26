@@ -25,14 +25,14 @@ import org.robolectric.RobolectricTestRunner
  * The Room store itself (only in CI: Room needs Android). The same
  * promises as the in-memory stores, against a real SQLite database.
  *
- * Counter-checks: to be measured in CI as soon as the run is green —
- *   A  in InventoryDao.beobachte remove `ORDER BY position` → “keeps the order”
+ * Counter-checks (not measured):
+ *   A  in InventoryDao.observe remove `ORDER BY position` → “keeps the order”
  *   patch store-changes-whole-list (OfflineStore's change replaces the
  *      whole list again) → red “a local edit writes only the affected row”
  *   patch discarded-never-acknowledged (RoomOutbox.acknowledgeDiscarded deletes nothing)
  *      → red “a discarded item stays in the database until …”
  *   RoomOutbox.settle without dao.remove (seen red 13.12.2026) → red “a settled item is held, keeps its hint …”
- * Counter-checks (18.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   upsertOne() deleting and re-adding the list (as adoptOne did) → red “one row is written in place …” (the row
  *      moves to the end); bump() left out of syncRows() → red “the revision moves only …”; replace() bumping without
  *      the comparison → red there too (an identical list moves it)
@@ -165,7 +165,7 @@ class InventoryDatabaseTest {
     }
 
     /**
-     * Counter-checks (as patches, not yet run): InventoryDao.append without deleteKeys → red (the key exists, the
+     * Counter-checks (not measured): InventoryDao.append without deleteKeys → red (the key exists, the
      * insert fails); append keeping an existing row's position → red „a repeated item moves behind the others“.
      */
     @Test

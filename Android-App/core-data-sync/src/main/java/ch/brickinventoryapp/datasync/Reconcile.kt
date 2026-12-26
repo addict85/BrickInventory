@@ -24,8 +24,6 @@ import ch.brickinventoryapp.dataremote.api.adoptGalleryRow
 import ch.brickinventoryapp.dataremote.api.galleryRow
 import ch.brickinventoryapp.dataremote.client.safeCall
 import ch.brickinventoryapp.model.domain.EntryValues
-import ch.brickinventoryapp.model.domain.ManualMinifigView
-import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.CreatedSet
@@ -38,10 +36,13 @@ import ch.brickinventoryapp.offline.OutboxItem
 import ch.brickinventoryapp.offline.Rebase
 import ch.brickinventoryapp.offline.STORED_ITEM_KEY_PREFIX
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.offline.changeOne
+import ch.brickinventoryapp.offline.recoverAttempts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -137,12 +138,35 @@ internal class Reconcile @Inject constructor(
         true
     }
 
+    // The rows first: on a locked device that fails at once, while the flow would wait for unlocking.
+    override suspend fun unsent(): Int {
+        val area = store.area() ?: return 0
+        return outbox.all(area).size + outbox.held(area).first().size
+    }
+
+    override fun signedIn(): Flow<Unit> = store.signIns
+
+    override suspend fun giveUpUnsent(): Unit = lock.withLock { store.held.giveUpAll() }
+
     override suspend fun scheduleLeftover() {
+        store.recoverAttempts()
         if (store.queue.waiting()) store.queue.scheduleSend()
     }
 
-    suspend fun send(): ReconcileOutcome = running.withLock {
+    /**
+     * Sends right away instead of waiting for the scheduled run and its backoff; true if nothing is left. The attempt
+     * is the person's, not the schedule's: tapping during an outage must not use up the items' [MAX_ATTEMPTS].
+     */
+    override suspend fun sendNow(): Boolean {
+        val outcome = send(counted = false)
+        if (outcome == ReconcileOutcome.LATER) store.queue.scheduleSend()
+        return outcome == ReconcileOutcome.DONE
+    }
+
+    /** [counted]: whether a „later“ counts as one of the items' attempts; the first run of a job does not, its retries do. */
+    suspend fun send(counted: Boolean = true): ReconcileOutcome = running.withLock {
         val area = store.area() ?: return@withLock ReconcileOutcome.NOT_SIGNED_IN
+        store.recoverAttempts()
         val affected = mutableSetOf<StockKind>()
         // Before sending: what can no longer be read is reported instead of skipped; its list no longer
         // matches the server's, whichever list it was.
@@ -150,7 +174,7 @@ internal class Reconcile @Inject constructor(
         // A run that died after an accept left its created sets on disk: their tiles are swapped now.
         adoptCreated(area)
         try {
-            jobRun(area, affected)
+            jobRun(area, RunState(counted), affected)
         } finally {
             lock.withLock { inFlight = emptySet() }
             if (affected.isNotEmpty()) _events.tryEmit(ReconcileEvent.Sent(affected))
@@ -164,8 +188,7 @@ internal class Reconcile @Inject constructor(
             .also { l -> inFlight = l.mapTo(mutableSetOf()) { it.id } }
     }
 
-    private suspend fun jobRun(area: String, affected: MutableSet<StockKind>): ReconcileOutcome {
-        val run = RunState()
+    private suspend fun jobRun(area: String, run: RunState, affected: MutableSet<StockKind>): ReconcileOutcome {
         while (true) {
             // Immediately before every send: the guard attaches the token that applies
             // NOW. After an account switch the item would otherwise go out under a foreign account.
@@ -203,14 +226,15 @@ internal class Reconcile @Inject constructor(
 
     /** One verdict: settled in the outbox; „later“ blocks the entry; accepted, the row takes over what the server changed. */
     private suspend fun answered(area: String, p: OutboxItem, e: SendOutcome, run: RunState, affected: MutableSet<StockKind>) {
-        if (lock.withLock { settle(area, p, e, affected) }) {
+        if (lock.withLock { settle(area, p, e, run, affected) }) {
             run.blocked += p.orderKey()
             return
         }
-        // Only where the row cannot take it over, the list reloads.
+        // Only where the row cannot take it over, the list reloads — whole: a refresh since the server booked the
+        // edit may have laid it over a list that held it already, and „unchanged“ would keep it counted twice.
         if (e is SendOutcome.Accepted) {
             if (e.createdSet != null) adoptCreated(area)
-            if (!sender.adoptAccepted(p.editing, e, area)) affected += p.editing.kind
+            if (!sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
         }
         reportFinished(area, p.editing.kind, affected)
     }
@@ -222,7 +246,7 @@ internal class Reconcile @Inject constructor(
     }
 
     /** Applies the server's verdict on [p] to the outbox; true if it stays in front for a later run. */
-    private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, affected: MutableSet<StockKind>): Boolean {
+    private suspend fun settle(area: String, p: OutboxItem, e: SendOutcome, run: RunState, affected: MutableSet<StockKind>): Boolean {
         when (e) {
             // The row is brought up to date after the lock (accepted()), since that may ask the server.
             is SendOutcome.Accepted -> outbox.accept(area, p.id, p.followers(e.version), p.created(e.createdSet))
@@ -233,6 +257,7 @@ internal class Reconcile @Inject constructor(
             }
             is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
             SendOutcome.Later -> {
+                if (!run.counted) return true
                 if (p.attempts + 1 < MAX_ATTEMPTS) {
                     outbox.attemptFailed(p.id)
                     return true
@@ -294,11 +319,6 @@ internal class Reconcile @Inject constructor(
         private val OUTBOX_KINDS = listOf(StockKind.SETS, StockKind.WANTED_LIST, StockKind.MANUAL_PARTS, StockKind.MANUAL_FIGURES)
     }
 }
-
-private fun Editing.EditPart.matches(p: ManualPartView) =
-    p.partNumber == partNumber && p.colorId == colorId && (owner == null || p.userId == owner)
-
-private fun Editing.EditFigure.matches(f: ManualMinifigView) = f.figNumber == figNumber && (owner == null || f.userId == owner)
 
 private const val HTTP_NOT_FOUND = 404
 
@@ -368,7 +388,9 @@ internal class ServerSender @Inject constructor(
      * the send takes seconds. Its server row carries name and image at once.
      */
     override suspend fun adopt(set: CreatedSet, area: String) {
-        sets.galleryRow(set.created)?.let { store.adoptGalleryRow(it, area, replaces = set.requested) }
+        val row = sets.galleryRow(set.created)
+        // Without the server's row the local assumption stays; then the next refresh fetches the list whole.
+        if (row == null) store.tags.forget(StockKind.SETS, area) else store.adoptGalleryRow(row, area, replaces = set.requested)
     }
 
     override suspend fun sendBatch(items: List<Pair<Editing, String>>): List<SendOutcome>? {
@@ -393,15 +415,18 @@ internal class ServerSender @Inject constructor(
         } ?: false
         // adoptCreated() swaps the tile for the server's row.
         is Editing.RecordSet -> accepted.createdSet != null
-        // The row already shows the edit; only the version is the server's, and the next edit sends it as If-Match.
+        // A row still on the edit's version shows the edit; only the new version is missing, and the next edit sends it as
+        // If-Match. Any other row came from the server since and may lack the edits behind this one.
         is Editing.EditPart -> accepted.version?.let { v ->
-            val row = store.read(Slots.MANUAL_PARTS)?.list?.firstOrNull(b::matches)
-            row?.let { store.adoptOne(Slots.MANUAL_PARTS, it.copy(version = v), area) }
-        } != null
+            store.changeOne(Slots.MANUAL_PARTS, area, Slots.manualPartPrefix(b.partNumber, b.colorId), b::matches) { row ->
+                row.copy(version = v).takeIf { row.version == b.base }
+            }
+        } ?: false
         is Editing.EditFigure -> accepted.version?.let { v ->
-            val row = store.read(Slots.MANUAL_FIGURES)?.list?.firstOrNull(b::matches)
-            row?.let { store.adoptOne(Slots.MANUAL_FIGURES, it.copy(version = v), area) }
-        } != null
+            store.changeOne(Slots.MANUAL_FIGURES, area, Slots.manualFigurePrefix(b.figNumber), b::matches) { row ->
+                row.copy(version = v).takeIf { row.version == b.base }
+            }
+        } ?: false
         // Gone locally as on the server.
         is Editing.DeletePart, is Editing.DeleteFigure, is Editing.DeleteWantedItem -> true
         // A new entry: name, image and prices only the server knows.

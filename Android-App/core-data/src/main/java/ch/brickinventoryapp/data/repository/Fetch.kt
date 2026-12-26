@@ -7,9 +7,14 @@ import ch.brickinventoryapp.offline.Domain
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.Effect
+import ch.brickinventoryapp.offline.adoptions
+import ch.brickinventoryapp.offline.applySent
+import ch.brickinventoryapp.offline.recoverAttempts
 import ch.brickinventoryapp.offline.serialized
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /*
@@ -63,37 +68,51 @@ internal const val MAX_PAGES = 500
 /**
  * Write with an outbox: online directly, otherwise (or when something already waits, to keep the order) buffered and
  * applied locally. Both attempts carry the same Idempotency-Key, so a lost response does not make the server act twice.
- * One write at a time ([serialized]): a direct attempt still running counts as waiting for the next.
+ * One write at a time ([serialized]): a direct attempt still running counts as waiting for the next. The edit is on
+ * the device before the attempt starts, so neither leaving the screen nor the end of the process loses it. [reload]
+ * fetches the list when a refresh came in during the attempt and may already hold the edit.
  */
 public suspend fun <T> OfflineStore.write(
     editing: Editing,
     spare: () -> T,
+    reload: suspend () -> Outcome<Unit>,
     direct: suspend (key: String) -> Outcome<T>,
 ): Outcome<T> = serialized {
+    recoverAttempts()
     val key = queue.newKey()
     if (queue.waiting() && queue.buffer(editing, key)) return@serialized Outcome.Success(spare(), buffered = true)
     val before = area()
+    val attempt = attempts.begin(editing, key)
+    val adoptions = before?.let { adoptions(it, editing.kind) } ?: 0L
     val r = direct(key)
-    if (r is Outcome.Failure && r.transient && queue.buffer(editing, key)) {
-        return@serialized Outcome.Success(spare(), buffered = true)
+    if (before == null || attempt == null) return@serialized r
+    if (r is Outcome.Failure && r.mayStillArrive) {
+        // Signed out meanwhile, the edit stays kept for that account; the screen it belonged to is gone.
+        return@serialized if (attempts.waits(attempt, editing, before)) Outcome.Success(spare(), buffered = true) else r
     }
-    if (r is Outcome.Success) applyInSameArea(editing, before)
+    if (r is Outcome.Success && area() == before && !applySent(editing, before, adoptions)) reload()
+    attempts.arrived(attempt)
     r
 }
+
+/** Unreached, or a session that ended meanwhile: the server has not judged the edit, so it is kept for the next attempt. */
+private val Outcome.Failure.mayStillArrive: Boolean
+    get() = transient || this is Outcome.Failure.Rejected
 
 /**
  * Writing that only works online: what succeeds updates the store via [effect]
  * (null = the response reports no success). The list thus stays the only
- * source; nobody has to call „please reload“ afterwards.
+ * source; nobody has to call „please reload“ afterwards. Not cancelled once called: leaving the
+ * screen must not take back a change already entered.
  */
 public suspend fun <T> OfflineStore.caughtUp(
     effect: (T) -> Effect?,
     call: suspend () -> Outcome<T>,
-): Outcome<T> {
+): Outcome<T> = withContext(NonCancellable) {
     val before = area()
     val r = call()
     if (r is Outcome.Success) effect(r.data)?.let { applyInSameArea(it, before) }
-    return r
+    r
 }
 
 /** If the account changed during the call, the response does not belong in the new store. */

@@ -3,6 +3,8 @@ package ch.brickinventoryapp.offline
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.FigureEntry
+import ch.brickinventoryapp.model.domain.ManualMinifigView
+import ch.brickinventoryapp.model.domain.ManualPartView
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.domain.WantedRequest
@@ -71,6 +73,10 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = partNumber
         override val entryKey: String get() = partEntry(partNumber, colorId, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+
+        /** Whether [p] is the row this edit means; without an owner the own one, first in the list. */
+        public fun matches(p: ManualPartView): Boolean =
+            p.partNumber == partNumber && p.colorId == colorId && (owner == null || p.userId == owner)
     }
 
     /** Deleting waits like every change; what the server no longer knows counts as deleted. */
@@ -101,6 +107,9 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = figNumber
         override val entryKey: String get() = figureEntry(figNumber, owner)
         override fun rebased(version: String?): Editing = copy(base = version)
+
+        /** Whether [f] is the row this edit means; without an owner the own one, first in the list. */
+        public fun matches(f: ManualMinifigView): Boolean = f.figNumber == figNumber && (owner == null || f.userId == owner)
     }
 
     public data class DeleteFigure(val figNumber: String, val owner: Int?, override val base: String? = null) : Editing() {

@@ -8,6 +8,7 @@ import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import ch.brickinventoryapp.offline.room.HeldRow
 import ch.brickinventoryapp.offline.room.InventoryDatabase
@@ -36,6 +37,8 @@ import org.robolectric.RobolectricTestRunner
  *   B  `db.withTransaction` struck in RoomOutbox.accept → red “an accepted item whose followers cannot be moved
  *      stays in front” (removed, the follower still on "v1")
  *   C  RoomOutbox.release without the `item == null` branch → red “an unreadable held row is reported …”
+ *   D  `db.withTransaction` struck in RoomInventory.atomically → red “an edit whose local effect fails is not queued
+ *      either” (one item waits, the list without it)
  */
 @RunWith(RobolectricTestRunner::class)
 class OutboxStepsTest {
@@ -66,6 +69,44 @@ class OutboxStepsTest {
         assertEquals(listOf(Editing.SetQuantity("10305-1", 1)), restarted().all("a").map { it.editing })
         assertEquals(2, store.read(Slots.SETS)!!.list.single().quantity)
         assertTrue("gone already", !store.held.resend(id))
+    }
+
+    @Test
+    fun `an edit whose local effect fails is not queued either`() = runBlocking {
+        store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10305-1", quantity = 1).asView()))
+        db.openHelper.writableDatabase
+            .execSQL("CREATE TRIGGER fail BEFORE UPDATE ON stock BEGIN SELECT RAISE(ABORT, 'dead'); END")
+
+        val died = runCatching { store.queue.buffer(Editing.SetQuantity("10305-1", 1)) }.exceptionOrNull()
+
+        assertTrue(died is SQLiteException)
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a"))
+    }
+
+    @Test
+    fun `an online attempt is hidden while it runs and waits once it is known to be unfinished`() = runBlocking {
+        val id = outbox.begin("a", Editing.SetQuantity("10305-1", 1), 5, "k1")
+        assertEquals(0 to 0, restarted().count("a").first() to restarted().countOf("a", StockKind.SETS))
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a"))
+        assertTrue("but it is on the device", restarted().any())
+
+        outbox.waits(id)
+        assertEquals(listOf(OutboxItem(id, Editing.SetQuantity("10305-1", 1), 5, 0, "k1")), restarted().all("a"))
+        assertEquals(emptyList<OutboxItem>(), restarted().begun("a"))
+    }
+
+    @Test
+    fun `giving up touches only the account that signs out`() = runBlocking {
+        outbox.enqueue("a", Editing.SetQuantity("10305-1", 1), 5, "k1")
+        outbox.begin("a", Editing.SetQuantity("10305-1", 1), 5, "k2")
+        outbox.hold("a", HeldItem(0, Editing.SetQuantity("10305-1", 1), 5, conflict = false))
+        outbox.enqueue("b", Editing.SetQuantity("10305-1", 2), 5, "k3")
+
+        store.held.giveUpAll()
+
+        assertEquals(emptyList<OutboxItem>(), restarted().all("a") + restarted().begun("a"))
+        assertEquals(emptyList<HeldItem>(), restarted().held("a").first())
+        assertEquals("the other account's edit waits for its sign-in", listOf("k3"), restarted().all("b").map { it.key })
     }
 
     @Test

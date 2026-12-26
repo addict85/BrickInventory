@@ -10,9 +10,9 @@ import org.junit.Test
  *
  * Counter-checks (kotlinc and JUnit against Positionen.kt, measured red as patches):
  *   positions-always-new    positions() always counts from the start
- *                           → red „ein Loeschen in der Mitte …“ and „neue Zeilen …“
+ *                           → red “a deletion in the middle …” and “new rows …”
  *   positions-before-wrong new rows before the first remaining one start at `after + 1`
- *                           → red „neue Zeilen nehmen freie Positionen …“ (the order shifts)
+ *                           → red “new rows take free positions …” (the order shifts)
  *   pitest: `p <= before` as `p < before` → red "two staying rows on one position renumber"
  *                           (KILLED, SURVIVED before)
  */

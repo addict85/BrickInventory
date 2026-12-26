@@ -12,6 +12,20 @@ import ch.brickinventoryapp.offline.OfflineStore.FollowUp
  * these counts quantities; they only add, move and remove entries.
  */
 internal object NonStockApplication {
+    /** The rows of the set a wish names, in every condition and for every owner. */
+    fun wantedReach(b: Effect): String? = when (b) {
+        is Editing.CreateWantedItem -> "${b.wish.setNumber}|"
+        is Editing.DeleteWantedItem -> "${b.setNumber}|"
+        is FollowUp.WantedItemAdopted -> "${b.setNumber}|"
+        is FollowUp.WantedItemMoved -> "${b.setNumber}|"
+        else -> null
+    }
+
+    fun alarmReach(b: Effect): String? = when (b) {
+        is FollowUp.AlarmSet -> "${b.alarm.setNumber}|"
+        is FollowUp.AlarmRemoved -> "${b.setNumber}|"
+        else -> null
+    }
 
     fun wantedList(list: List<WantedItemView>, b: Effect): List<WantedItemView> = when (b) {
         is Editing.CreateWantedItem -> {

@@ -29,7 +29,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets {
+public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, BegunItems {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -55,7 +55,12 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets {
     public suspend fun cleanUnreadable(area: String): Int
     public suspend fun remove(id: Long)
     public suspend fun attemptFailed(id: Long)
-    public suspend fun empty()
+
+    /** The person signs out of [area] without waiting: its unsent and held edits go; another account's stay. */
+    public suspend fun giveUp(area: String)
+
+    /** Whether any account still has an edit here, sent or held. */
+    public suspend fun any(): Boolean
 
     /**
      * Takes the accepted [id] out, lets later items of [follow]'s entry carry its new version and records [created],
@@ -69,6 +74,21 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets {
      * hold and remove would leave the edit held and still queued, so it went out twice.
      */
     public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
+}
+
+/** Edits whose online attempt runs; no waiting items yet. */
+public interface BegunItems {
+    /**
+     * Keep [editing] from before its online attempt on: a process that dies during it leaves the edit here instead of
+     * losing it. Until [waits] or [Outbox.remove] it counts nowhere and is not sent.
+     */
+    public suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long
+
+    /** The edits whose online attempt never ended; only asked while none is running. */
+    public suspend fun begun(area: String): List<OutboxItem>
+
+    /** The online attempt of [id] did not reach the server: from now on it is an ordinary waiting item. */
+    public suspend fun waits(id: Long)
 }
 
 /** How much waits, without reading the items. */

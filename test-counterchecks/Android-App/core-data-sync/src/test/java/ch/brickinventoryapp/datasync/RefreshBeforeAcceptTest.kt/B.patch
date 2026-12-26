@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/RefreshBeforeAcceptTest.kt
+Breaks: the tags stay after an accepted edit whose row the server must name
+Red: a new part the refresh already held is fetched whole after it is accepted
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+@@ -234,7 +234,7 @@
+         // edit may have laid it over a list that held it already, and „unchanged“ would keep it counted twice.
+         if (e is SendOutcome.Accepted) {
+             if (e.createdSet != null) adoptCreated(area)
+-            if (!sender.adoptAccepted(p.editing, e, area)) store.unconfirmed(area, p, affected)
++            if (!sender.adoptAccepted(p.editing, e, area)) affected += p.editing.kind
+         }
+         reportFinished(area, p.editing.kind, affected)
+     }

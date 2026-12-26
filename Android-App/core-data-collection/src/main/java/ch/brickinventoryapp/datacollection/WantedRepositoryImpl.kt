@@ -73,7 +73,7 @@ internal class WantedRepositoryImpl @Inject constructor(
                     marketPrice = null, currency = CurrencyCode.NONE, owned = false, alarm = null, priceComparisonUrl = null
                 )
             )
-        }) { key -> safeCall { api.createWantedItem(request, key) } }.mapData { it.wasNew }
+        }, ::refreshWanted) { key -> safeCall { api.createWantedItem(request, key) } }.mapData { it.wasNew }
     }
 
     override suspend fun moveWantedItem(
@@ -91,7 +91,11 @@ internal class WantedRepositoryImpl @Inject constructor(
         condition: Condition,
         ownerUserId: Int?
     ): Outcome<Unit> =
-        store.write(Editing.DeleteWantedItem(setNumber, condition, ownerUserId), { GenericResponse(success = true) }) { key ->
+        store.write(
+            Editing.DeleteWantedItem(setNumber, condition, ownerUserId),
+            { GenericResponse(success = true) },
+            ::refreshWanted
+        ) { key ->
             safeCall { api.deleteWantedItem(setNumber, condition.identifier, ownerUserId, key) }
         }.withoutContent()
 

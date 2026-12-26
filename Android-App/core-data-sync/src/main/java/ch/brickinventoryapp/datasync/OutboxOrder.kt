@@ -15,7 +15,7 @@ internal suspend fun OfflineStore.unconfirmed(area: String, p: OutboxItem, affec
 }
 
 /** What one send run remembers between its requests. */
-internal class RunState {
+internal class RunState(val counted: Boolean) {
     /** Entries whose first item got „later“: their items wait for the next run. */
     val blocked = mutableSetOf<String>()
 
