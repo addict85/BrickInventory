@@ -10,6 +10,7 @@ import * as content from './content';
 import * as barcode from './barcode';
 import { setsJobKinds } from './jobs';
 import * as renumber from './renumber';
+import { createSetMissing } from './missing';
 import { createSetCsvImport } from './csvImport';
 import { ownInstructions } from './instructions';
 import { createSetPrices } from './prices';
@@ -26,6 +27,7 @@ export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: 
     setCsvImport: createSetCsvImport(deps, inspect?.('setCsvImport')),
     setPrices: createSetPrices(deps, inspect?.('setPrices')),
     setChanges: createSetChanges(deps, inspect?.('setChanges')),
+    setMissing: createSetMissing(deps, inspect?.('setMissing')),
   };
 }
 
@@ -62,3 +64,4 @@ export type SetsServices = ReturnType<typeof createSets>['sets'];
 export type { SetCsvImportServices } from './csvImport';
 export type { SetPricesServices } from './prices';
 export type { SetChangesServices } from './changes';
+export type { SetMissingServices } from './missing';

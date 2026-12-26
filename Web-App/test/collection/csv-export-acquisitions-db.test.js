@@ -100,7 +100,7 @@ test('sets export: one row per acquisition, without an acquisition the set row',
     // Without an entry: one line with quantity 0, without price, without date, condition 'N';
     // quantity and price only come from entries.
     assert.deepEqual(per('0001-1'), [
-      { set_number: '0001-1', quantity: '0', purchase_price: '', condition: 'N', acquired_at: '' },
+      { set_number: '0001-1', quantity: '0', purchase_price: '', condition: 'N', acquired_at: '', missing_parts: '' },
     ]);
 
     // Two entries, oldest first — the order carries the meaning.
@@ -122,7 +122,7 @@ test('sets export: one row per acquisition, without an acquisition the set row',
 
     // Set without an entry: quantity 0, condition 'N', price empty.
     assert.deepEqual(per('0004-1'), [
-      { set_number: '0004-1', quantity: '0', purchase_price: '', condition: 'N', acquired_at: '' },
+      { set_number: '0004-1', quantity: '0', purchase_price: '', condition: 'N', acquired_at: '', missing_parts: '' },
     ]);
   } finally {
     await db.run('DELETE FROM set_acquisitions WHERE user_id = $1', [uid]).catch(() => {});

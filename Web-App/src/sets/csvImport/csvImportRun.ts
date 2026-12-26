@@ -15,6 +15,7 @@ const CsvRowSchema = z.object({
   purchasePrice: z.number().nullable(),
   condition: z.string().nullable(),
   acquiredAt: z.string().nullable(),
+  missing: z.string().optional(),
   // Line of the file and, if it already failed while reading, why: the result then names it in its place.
   row: z.number().int().optional(),
   error: z
@@ -59,6 +60,7 @@ async function bookRow(sk: SetsContext, row: CsvRow, userId: number, run: string
         purchasePrice: row.purchasePrice,
         condition: row.condition,
         recordedAt: row.acquiredAt,
+        ...(row.missing ? { missing: row.missing } : {}),
         ifPresent: 'aufstocken',
         rework: 'csv',
         importRun: run,

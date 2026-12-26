@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: moving a set leaves its missing parts behind
+Red: a moved set takes its list along
+
+diff --git a/Web-App/src/sets/setMove.ts b/Web-App/src/sets/setMove.ts
+index 290b2c68..b8b40190 100644
+--- a/Web-App/src/sets/setMove.ts
++++ b/Web-App/src/sets/setMove.ts
+@@ -68,7 +68,6 @@ export async function setEntriesReassign(
+     return { quantity: movingQty, acquisitions: wanted.length, merged: !!dst, ...counts, source_emptied: false };
+   }
+   // Only the whole set takes its missing parts along: nobody said which of several copies lacks them.
+-  await t.inventory.missingParts.copyMissing(sn, fromId, toId);
+   await repo.removeInstructions(t.db, fromId, sn);
+   await t.inventory.setContent.remove([fromId], sn);
+   return { quantity: movingQty, acquisitions: wanted.length, merged: !!dst, ...counts, source_emptied: true };

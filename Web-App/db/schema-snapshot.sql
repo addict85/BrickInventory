@@ -1276,6 +1276,27 @@ CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON set_minifigs FOR EA
 CREATE TRIGGER trg_list_changes_upd_figs AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('figs', 'LOWER(TRIM(r.fig_number))');
 CREATE TRIGGER trg_list_changes_upd_sets AFTER UPDATE ON set_minifigs REFERENCING OLD TABLE AS alt NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 
+CREATE TABLE set_missing_parts (
+  user_id integer NOT NULL,
+  set_number text NOT NULL,
+  kind text NOT NULL,
+  number text NOT NULL,
+  color_id integer NOT NULL DEFAULT 0,
+  quantity integer NOT NULL,
+  CONSTRAINT set_missing_parts_kind CHECK ((kind = ANY (ARRAY['part'::text, 'minifig'::text]))),
+  CONSTRAINT set_missing_parts_minifig_without_color CHECK (((kind = 'part'::text) OR (color_id = 0))),
+  CONSTRAINT set_missing_parts_number CHECK (((length(number) >= 1) AND (length(number) <= 64))),
+  CONSTRAINT set_missing_parts_pkey PRIMARY KEY (user_id, set_number, kind, number, color_id),
+  CONSTRAINT set_missing_parts_quantity CHECK (((quantity >= 1) AND (quantity <= 100000))),
+  CONSTRAINT set_missing_parts_set_fk FOREIGN KEY (user_id, set_number) REFERENCES sets(user_id, set_number) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  CONSTRAINT set_missing_parts_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text)),
+  CONSTRAINT set_missing_parts_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+ALTER TABLE set_missing_parts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE set_missing_parts FORCE ROW LEVEL SECURITY;
+CREATE POLICY database_owner ON set_missing_parts TO pg_database_owner USING (true) WITH CHECK (true);
+CREATE POLICY row_security ON set_missing_parts USING ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS row_security_accounts)::integer[])));
+
 CREATE TABLE set_parts (
   set_number text NOT NULL,
   part_number text NOT NULL,

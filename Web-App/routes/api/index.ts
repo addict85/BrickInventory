@@ -1,6 +1,6 @@
 /** The order of the routers here is not critical: no path pattern and no middleware of one router hits a path of
  * another, so a new router can go anywhere. Within a router it matters (fixed paths before `:setNumber` in sets.ts). */
-import { buildSetsRouter, postSets, putSets } from './sets';
+import { buildSetsRouter, postSets, putMissingParts, putSets } from './sets';
 import { buildSetsStorageRouter } from './setsStorage';
 import { buildSetsImportRouter } from './setsImport';
 import { buildSetsInstructionsRouter } from './setsInstructions';
@@ -53,6 +53,7 @@ export function buildApiRouter(
     | 'setCsvImport'
     | 'setPrices'
     | 'setChanges'
+    | 'setMissing'
     | 'parts'
     | 'minifigs'
     | 'wanted'
@@ -94,6 +95,7 @@ export function buildApiRouter(
     buildOutboxRouter(d, {
       'POST /api/v2/sets': req => postSets(d, req),
       'PUT /api/v2/sets/:setNumber': req => putSets(d, req),
+      'PUT /api/v2/sets/:setNumber/missing-parts': req => putMissingParts(d, req),
       'POST /api/v2/wanted': req => postWanted(d, req),
       'DELETE /api/v2/wanted/:setNumber/:condition': req => deleteWanted(d, req),
       'POST /api/v2/parts': req => postParts(d, req),

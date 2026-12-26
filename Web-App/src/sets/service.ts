@@ -11,6 +11,7 @@ import { attempts, valueOr, Degradations } from '../infra/result';
 import { normalizeLocation } from '../inventory';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as detailRepo from './repository/setDetail';
+import { missingAsText } from './missing';
 import type { SetsContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
@@ -233,11 +234,16 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
 }
 
 /** The sets CSV in chunks, read through a cursor: the caller holds the transaction (the data export). */
-export function setsCsvChunks(sk: SetsContext, uid: number) {
-  return csvChunks(
-    ['set_number', 'quantity', 'purchase_price', 'condition', 'acquired_at'],
+export async function* setsCsvChunks(sk: SetsContext, uid: number) {
+  const missing = await sk.inventory.missingParts.missingOfAccount(uid);
+  yield* csvChunks(
+    ['set_number', 'quantity', 'purchase_price', 'condition', 'acquired_at', 'missing_parts'],
     repo.setsCsvBatches(sk.db, uid),
-    r => ({ ...r, purchase_price: r.purchase_price ?? '' }),
+    r => ({
+      ...r,
+      purchase_price: r.purchase_price ?? '',
+      missing_parts: r.first_line ? missingAsText(missing.get(String(r.set_number)) ?? []) : '',
+    }),
   );
 }
 

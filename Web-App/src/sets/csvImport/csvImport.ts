@@ -18,6 +18,8 @@ export interface ImportRow {
   purchasePrice: number | null;
   condition: string | null;
   acquiredAt: string | null;
+  /** The export's field `missing_parts` (missingParts.ts); only filled when the file has one. */
+  missing?: string;
   row?: number;
   error?: { code: 'csv_quantity_invalid' | 'csv_no_set_number'; value?: string };
 }
@@ -58,6 +60,7 @@ function importRowOf(row: Record<string, string>, line: number | undefined): Imp
     condition: ['N', 'U'].includes(state) ? state : null,
     // 05.03.2026 is the 5th of March, not the 3rd of May.
     acquiredAt: csvDate(csvFirst(row, 'acquired_at', 'gekauft am', 'kaufdatum', 'erfassungsdatum', 'datum')),
+    ...(row.missing_parts?.trim() ? { missing: row.missing_parts.trim() } : {}),
   };
 }
 

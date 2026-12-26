@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: the import ignores the missing parts
+Red: an export brings the list back
+
+diff --git a/Web-App/src/sets/addSet.ts b/Web-App/src/sets/addSet.ts
+index 5903dcf3..07872bb0 100644
+--- a/Web-App/src/sets/addSet.ts
++++ b/Web-App/src/sets/addSet.ts
+@@ -190,7 +190,6 @@ async function createSet(c: Capture): Promise<SetRecorded> {
+   const { t, e, sn, owner, acquisition, location } = c;
+   const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
+   await t.inventory.createSet(owner, sn);
+-  if (e.missing) await t.inventory.missingParts.replaceMissing(owner, sn, missingFromText(e.missing));
+   await bookEntry(t, acquisition, journal(c, true));
+   if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
+   await followUp(c, 'ergaenzen');

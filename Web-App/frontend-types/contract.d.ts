@@ -2170,6 +2170,35 @@ export type MinifigStatsResponse = {
   stats: MinifigStats;
   [field: string]: unknown;
 };
+export type MissingPartsInput = {
+  parts: {
+    part_number: string;
+    color_id: number;
+    quantity: number;
+  }[];
+  minifigs: {
+    fig_number: string;
+    quantity: number;
+  }[];
+};
+export type MissingPartsResponse = {
+  success: boolean;
+  set_number: string;
+  owned: boolean;
+  missing_total: number;
+  parts: {
+    part_number: string;
+    color_id: number;
+    quantity: number;
+    [field: string]: unknown;
+  }[];
+  minifigs: {
+    fig_number: string;
+    quantity: number;
+    [field: string]: unknown;
+  }[];
+  [field: string]: unknown;
+};
 export type MoveSetResponse = {
   success: boolean;
   set_number: string;
@@ -3041,6 +3070,7 @@ export type SetItem = {
     [field: string]: unknown;
   } | null;
   price_comparison_url?: string | null;
+  missing_parts?: number;
   purchase_total: number | null;
   tile_price: number | null;
   tile_pnl_pct: number | null;
@@ -3844,6 +3874,8 @@ export type Route =
   | { m: 'GET'; p: `/v2/sets/${string}/instructions/fetch`; a: InstructionFetch }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions/upload`; a: InstructionUploaded }
   | { m: 'GET'; p: `/v2/sets/${string}/minifigs-list`; a: SetMinifigsResponse }
+  | { m: 'GET'; p: `/v2/sets/${string}/missing-parts`; a: MissingPartsResponse }
+  | { m: 'PUT'; p: `/v2/sets/${string}/missing-parts`; a: MissingPartsResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/parts`; a: PartsLoaded }
   | { m: 'GET'; p: `/v2/sets/${string}/parts-list`; a: SetPartsResponse }

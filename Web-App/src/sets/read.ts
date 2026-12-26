@@ -302,18 +302,21 @@ export function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber
 async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
   const userId = await sk.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
-  const [row, shared, uploaded] = await Promise.all([
+  const viewer = viewerOf(userIdChoice, uids);
+  const [row, shared, uploaded, missing] = await Promise.all([
     // The own row wins for condition and purchase price; the QUANTITY is the sum
     // over the scope.
     repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
     sk.instructions.instructionsToSet(setNumber),
     repo.ownInstructionsForSet(sk.db, uids, setNumber),
+    // Over the whole household whatever the account filter says: the list behind the count opens like that.
+    sk.household.scopeIds(viewer).then(all => sk.inventory.missingParts.missingTotal(all, viewer, setNumber)),
   ]);
   if (!row) return null;
   // The same fields as readSets(sk), so that a client can overwrite the tile with the
   // detail.
   const agg = await conditionAggregate(sk, uids, setNumber);
-  const tile = (await sk.finances.setTiles(viewerOf(userIdChoice, uids), uids, [setNumber])).get(setNumber) ?? NO_TILE;
+  const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
   const bricklink = await sk.bricklink.resolveBlLink(setNumber);
   const { owner_ids, ...withoutIds } = row;
   const [set] = await sk.household.attachOwners(uids, [uids.length > 1 ? { ...withoutIds, owner_ids } : withoutIds]);
@@ -325,6 +328,7 @@ async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumbe
     // The purchase addresses from the server: one address in four places would be four truths.
     bricklink,
     price_comparison_url: forSet(setNumber, row.name),
+    missing_parts: missing,
     image_local: resolveImageLocal(row.image_local),
     instructions: mergeInstructions(shared, uploaded),
   };

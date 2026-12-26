@@ -11,6 +11,7 @@ import type { Services } from '../../src/services';
 const OUTBOX_ROUTES = [
   'POST /api/v2/sets',
   'PUT /api/v2/sets/:setNumber',
+  'PUT /api/v2/sets/:setNumber/missing-parts',
   'POST /api/v2/wanted',
   'DELETE /api/v2/wanted/:setNumber/:condition',
   'POST /api/v2/parts',

@@ -198,6 +198,12 @@ import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
 import ch.brickinventoryapp.contract.MinifigsChangesResponse
 import ch.brickinventoryapp.contract.MinifigsResponse
+import ch.brickinventoryapp.contract.MissingPartsInput
+import ch.brickinventoryapp.contract.MissingPartsInputMinifigsEntry
+import ch.brickinventoryapp.contract.MissingPartsInputPartsEntry
+import ch.brickinventoryapp.contract.MissingPartsResponse
+import ch.brickinventoryapp.contract.MissingPartsResponseMinifigsEntry
+import ch.brickinventoryapp.contract.MissingPartsResponsePartsEntry
 import ch.brickinventoryapp.contract.MoveSetResponse
 import ch.brickinventoryapp.contract.NewShare
 import ch.brickinventoryapp.contract.OthersEnded
@@ -3411,6 +3417,66 @@ fun testMinifigsResponse(
     error = error,
 )
 
+fun testMissingPartsInput(
+    parts: List<MissingPartsInputPartsEntry> = emptyList(),
+    minifigs: List<MissingPartsInputMinifigsEntry> = emptyList(),
+): MissingPartsInput = MissingPartsInput(
+    parts = parts,
+    minifigs = minifigs,
+)
+
+fun testMissingPartsInputMinifigsEntry(
+    figNumber: String = "",
+    quantity: Int = 0,
+): MissingPartsInputMinifigsEntry = MissingPartsInputMinifigsEntry(
+    figNumber = figNumber,
+    quantity = quantity,
+)
+
+fun testMissingPartsInputPartsEntry(
+    partNumber: String = "",
+    colorId: Int = 0,
+    quantity: Int = 0,
+): MissingPartsInputPartsEntry = MissingPartsInputPartsEntry(
+    partNumber = partNumber,
+    colorId = colorId,
+    quantity = quantity,
+)
+
+fun testMissingPartsResponse(
+    success: Boolean = false,
+    setNumber: String = "",
+    owned: Boolean = false,
+    missingTotal: Int = 0,
+    parts: List<MissingPartsResponsePartsEntry> = emptyList(),
+    minifigs: List<MissingPartsResponseMinifigsEntry> = emptyList(),
+): MissingPartsResponse = MissingPartsResponse(
+    success = success,
+    setNumber = setNumber,
+    owned = owned,
+    missingTotal = missingTotal,
+    parts = parts,
+    minifigs = minifigs,
+)
+
+fun testMissingPartsResponseMinifigsEntry(
+    figNumber: String = "",
+    quantity: Int = 0,
+): MissingPartsResponseMinifigsEntry = MissingPartsResponseMinifigsEntry(
+    figNumber = figNumber,
+    quantity = quantity,
+)
+
+fun testMissingPartsResponsePartsEntry(
+    partNumber: String = "",
+    colorId: Int = 0,
+    quantity: Int = 0,
+): MissingPartsResponsePartsEntry = MissingPartsResponsePartsEntry(
+    partNumber = partNumber,
+    colorId = colorId,
+    quantity = quantity,
+)
+
 fun testMoveSetResponse(
     success: Boolean = false,
     setNumber: String = "",
@@ -4802,6 +4868,7 @@ fun testSetItem(
     instructions: List<Instruction> = emptyList(),
     bricklink: BrickLinkRef? = null,
     priceComparisonUrl: String? = null,
+    missingParts: Int = 0,
     purchaseTotal: Double? = null,
     tilePrice: Double? = null,
     tilePnlPct: Double? = null,
@@ -4836,6 +4903,7 @@ fun testSetItem(
     instructions = instructions,
     bricklink = bricklink,
     priceComparisonUrl = priceComparisonUrl,
+    missingParts = missingParts,
     purchaseTotal = purchaseTotal,
     tilePrice = tilePrice,
     tilePnlPct = tilePnlPct,

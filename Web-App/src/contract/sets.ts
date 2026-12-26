@@ -33,6 +33,8 @@ import {
   PdfState,
 } from './setsInstructions';
 import { PendingAlertsResponse, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
+import { MISSING_COUNT, missingRoutes } from './setsMissing';
+export { MissingPartsInput, MissingPartsResponse } from './setsMissing';
 export { PendingAlertsResponse, PriceAlert, PriceAlertResponse, PriceAlertsResponse } from './setsAlerts';
 export {
   Instruction,
@@ -116,6 +118,7 @@ export const SetItem = z.looseObject({
   instructions: z.array(Instruction),
   bricklink: BrickLinkRef.nullable().optional(),
   price_comparison_url: z.string().nullable().optional(),
+  ...MISSING_COUNT,
   /** The purchase price of the whole quantity and the tile's numbers, computed by the server. */
   purchase_total: z.number().nullable(),
   ...TILE_VALUES,
@@ -251,6 +254,7 @@ const NewSet = z.strictObject({
 });
 
 export const routes = {
+  ...missingRoutes,
   'GET /api/v2/sets/info/:setNumber': { access: 'login', response: SetInfoResponse },
   'GET /api/v2/sets': {
     access: 'login',

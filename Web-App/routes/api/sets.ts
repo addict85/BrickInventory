@@ -7,7 +7,7 @@ import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 export type SetsDeps = Pick<
   Services,
-  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'setChanges' | 'settings'
+  'household' | 'account' | 'login' | 'accesses' | 'sets' | 'setPrices' | 'setChanges' | 'setMissing' | 'settings'
 >;
 
 /** The same implementation as /api/finance/price-history (src/finances/priceHistory.ts). Without BrickLink
@@ -54,6 +54,10 @@ export async function putSets(d: SetsDeps, req: ContractRequest<'PUT /api/v2/set
   // at 0 yields a different number than the one sent.
   const r = await d.sets.changeSet(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
   return { ...(r || {}) };
+}
+
+export function putMissingParts(d: SetsDeps, req: ContractRequest<'PUT /api/v2/sets/:setNumber/missing-parts'>) {
+  return d.setMissing.writeMissingParts(req.apiUser.user_id, req.pathArgs.setNumber, req.input);
 }
 
 export function buildSetsRouter(d: SetsDeps) {
@@ -118,6 +122,12 @@ export function buildSetsRouter(d: SetsDeps) {
     if (!set) notFound('set_not_found');
     return { set };
   });
+
+  /** What one copy lacks, as the build list stores it; the list is replaced whole, so a repeat changes nothing. */
+  router.endpoint('GET /api/v2/sets/:setNumber/missing-parts', req =>
+    d.setMissing.readMissingParts(req.apiUser.user_id, req.pathArgs.setNumber),
+  );
+  router.endpoint('PUT /api/v2/sets/:setNumber/missing-parts', req => putMissingParts(d, req));
 
   router.endpoint('POST /api/v2/sets', req => postSets(d, req));
   router.endpoint('PUT /api/v2/sets/:setNumber', req => putSets(d, req));

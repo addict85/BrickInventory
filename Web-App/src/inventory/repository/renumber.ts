@@ -66,6 +66,12 @@ export async function renumberHoldings(
     [uid, from, to],
   );
   await db.run('UPDATE minifigs SET set_number = $3 WHERE user_id = $1 AND set_number = $2', [uid, from, to]);
+  // A list the target already keeps stays; the old one then goes with its set row.
+  await db.run(
+    `UPDATE set_missing_parts SET set_number = $3 WHERE user_id = $1 AND set_number = $2
+        AND NOT EXISTS (SELECT 1 FROM set_missing_parts n WHERE n.user_id = $1 AND n.set_number = $3)`,
+    [uid, from, to],
+  );
   return r;
 }
 

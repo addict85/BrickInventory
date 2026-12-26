@@ -219,7 +219,8 @@ test('response fields are required where the server always delivers them: option
     // error without a line number has row null.
     // +1 each: SetsResponse.next_cursor, sent only for a keyset page and null on the last one.
     // +1 each: SetsResponse.changes_cursor (only with `changes=1`), +1 nullable the changes feed's cursor.
-    sets: { free: 43, nullable: 68 },
+    // +1 free: SetItem.missing_parts, sent in the detail only and missing from servers before it.
+    sets: { free: 44, nullable: 68 },
     // +1 each: PartsResponse.next_cursor, sent only for a keyset page and null on the last one.
     parts: { free: 10, nullable: 21 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.

@@ -577,6 +577,10 @@ set_number,quantity
 10300,2
 ```
 
+An export also has `purchase_price`, `condition`, `acquired_at` and `missing_parts`: what one copy of the set lacks, as
+`part number:colour id*quantity` or `figure number*quantity`, separated by spaces (`3001:4*2 fig-000123*1`). The import
+takes it over only for a set it creates; a set already there keeps its own list, and an entry it cannot read is left out.
+
 
 ## Tests
 

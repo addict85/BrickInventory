@@ -616,6 +616,14 @@ export interface Tables {
     quantity: number;
     updated_at: Date;
   };
+  set_missing_parts: {
+    user_id: number;
+    set_number: string;
+    kind: string;
+    number: string;
+    color_id: number;
+    quantity: number;
+  };
   set_parts: {
     set_number: string;
     part_number: string;

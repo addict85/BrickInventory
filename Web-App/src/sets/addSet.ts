@@ -7,6 +7,7 @@ import * as repo from './repository/sets';
 import { journalBooking } from './repository/importJournal';
 import { attempts, valueOr } from '../infra/result';
 import { aliasTarget } from './setNumbers';
+import { missingFromText } from './missing';
 import type { SetsContext } from './context';
 
 /** An acquisition: one row in set_acquisitions, the only place for purchase price and condition. */
@@ -100,6 +101,8 @@ export interface NewSet {
   rework?: ReworkKind;
   /** The CSV import run that books: its bookings can be taken back. */
   importRun?: string;
+  /** An export's list of missing parts: only for a set this creates, a set already there keeps its own. */
+  missing?: string;
 }
 
 export type SetRecorded =
@@ -184,9 +187,10 @@ async function topUp(c: Capture): Promise<SetRecorded> {
 }
 
 async function createSet(c: Capture): Promise<SetRecorded> {
-  const { t, sn, owner, acquisition, location } = c;
+  const { t, e, sn, owner, acquisition, location } = c;
   const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
   await t.inventory.createSet(owner, sn);
+  if (e.missing) await t.inventory.missingParts.replaceMissing(owner, sn, missingFromText(e.missing));
   await bookEntry(t, acquisition, journal(c, true));
   if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
   await followUp(c, 'ergaenzen');

@@ -579,6 +579,11 @@ set_number,quantity
 10300,2
 ```
 
+Ein Export hat dazu `purchase_price`, `condition`, `acquired_at` und `missing_parts`: was einem Exemplar des Sets fehlt,
+als `Teilenummer:Farbnummer*Anzahl` oder `Figurennummer*Anzahl`, durch Leerzeichen getrennt (`3001:4*2 fig-000123*1`).
+Der Import übernimmt es nur für ein Set, das er anlegt; ein vorhandenes Set behält seine Liste, und ein Eintrag, den er
+nicht lesen kann, fällt weg.
+
 
 ## Tests
 
