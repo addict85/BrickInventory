@@ -23,6 +23,16 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Security
+
+- Voucher PDFs are read and exported in a process of their own with a memory and a time limit, and unpack only up to a
+  fixed size: a small file made for it could exhaust the server's memory or hold up every request. An export covers at
+  most 300 cards; an original that cannot be read is drawn anew instead of ending the export.
+
+### Changed
+
+- Voucher PDFs count towards the account's upload quota (`UPLOAD_QUOTA_MB`) like uploaded instructions.
+
 ## [2.1.0] - 2026-12-26
 
 Operators: `compose.yaml` renames the containers; whoever takes it over adjusts an own proxy and scripts

@@ -746,7 +746,9 @@ sets both the same way.
 - The API reads only JSON bodies (no `urlencoded` parser): a form of a foreign page that can be
   submitted without a CORS preflight arrives as an empty body (400) —
   `form-body-ignored-db`.
-- Voucher PDF at most 2 MB, decompression limit: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
+- Voucher PDF at most 2 MB, read and exported in a process of its own (`src/vouchers/pdfProcess.ts`: no
+  secrets, memory and time limit), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
+  `voucher-pdf-bomb-db`.
 - Voucher PDFs encrypted; deleting an account removes uploads and
   vouchers: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 

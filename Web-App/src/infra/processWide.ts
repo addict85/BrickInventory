@@ -6,6 +6,8 @@ export const REASONS = {
   accountLimit: 'the slots counted across processes live as advisory locks on this process’s own connection',
   pageQueue: 'the database pool belongs to this process; one account’s catalog pages wait for it here',
   cdnQueue: 'the CDN connections of the image proxy belong to this process; one account’s fetches wait here',
+  pdfProcess: 'child processes share this machine’s memory; every access waits for the same few places',
+  pdfBudget: 'pdf-lib’s decoder is one class per process; its limit and the running budget belong there',
   loginFallback: 'fallback of the sign-in throttle while the database is stuck: counts without it',
   tokenLock: 'shortcut of the failed-attempt lock per address; count and lock are read from the database',
   serverProofProbe: 'one look at the certificate this machine shows, shared by the proofs asked for at that moment',

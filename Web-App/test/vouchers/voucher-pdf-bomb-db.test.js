@@ -18,6 +18,9 @@
  *   g) font choice takes the first instead of the last Tf → 6 red
  *   h) route without the branch for PdfTooLarge → 7 red (status 200)
  *   i) upload limit again 20 MB → 8 red (2.5 MB were stored)
+ *   J) limitDecoders() not called → red: “pdf-lib unpacks within the limit, whatever the filter or object”
+ *   K) documentOf() without the replacement for an unreadable original → red: “a hostile original costs only itself”
+ *   L) no memory limit in inPdfProcess() → red: “a document over its limits ends its process, not the server”
  *
  * Prerequisite for 7 and 8: test DB via TEST_DATABASE_URL. Without DB: skip,
  * unless REQUIRE_DB=1.
@@ -119,6 +122,111 @@ test('4. open beginnings cost no quadratic computing time', async () => {
     assert.equal(error, null, `${name}: ${error}`);
     assert.ok(ms < 500, `${name}: ${ms.toFixed(0)} ms — reading is not linear`);
   }
+});
+
+/** A one-page PDF; `contents` is the page's /Contents, `extra` further objects.
+ * @param {string} contents @param {[string, Buffer][]} extra dictionary and stream, objects 4 ff. */
+function pagePdf(contents, extra) {
+  /** @type {Buffer[]} */
+  const parts = [
+    Buffer.from(
+      '%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n' +
+        '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n' +
+        `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${contents} >>\nendobj\n`,
+    ),
+  ];
+  extra.forEach(([dict, stream], i) => {
+    parts.push(
+      Buffer.from(`${i + 4} 0 obj\n<< ${dict} /Length ${stream.length} >>\nstream\n`),
+      stream,
+      Buffer.from('\nendstream\nendobj\n'),
+    );
+  });
+  parts.push(Buffer.from('trailer << /Size 9 /Root 1 0 R >>\n%%EOF'));
+  return Buffer.concat(parts);
+}
+
+const MB = 1024 * 1024;
+const spaces = (/** @type {number} */ mb) => zlib.deflateSync(Buffer.alloc(mb * MB, 0x20), { level: 9 });
+const CARD = Buffer.from('BT /F1 12 Tf (im Wert von 50 CHF:) Tj (6391001234567890123) Tj (PIN: 1234) Tj ET');
+/** Two filters: pdfText() sees plain hex digits, only pdf-lib unpacks both. */
+const chain = (/** @type {number} */ mb) =>
+  pagePdf('[4 0 R 5 0 R]', [
+    ['', CARD],
+    ['/Filter [/ASCIIHexDecode /FlateDecode]', Buffer.from(spaces(mb).toString('hex') + '>')],
+  ]);
+
+test('pdf-lib unpacks within the limit, whatever the filter or object', async () => {
+  const { readUploadedPdf } = _req('src/vouchers/pdfReader.js');
+  const objects = Buffer.alloc(60 * MB, 0x20);
+  objects.write('7 0 << /A 1 >>', 0, 'latin1');
+  const objStm = zlib.deflateSync(objects, { level: 9 });
+  const flate = (/** @type {string} */ type) => `/Type /${type} /N 1 /First 4 /Filter /FlateDecode`;
+  /** @type {Record<string, Buffer>} */
+  const cases = {
+    'object stream': pagePdf('4 0 R', [
+      ['', CARD],
+      [flate('ObjStm'), objStm],
+    ]),
+    // Only pdf-lib's parser sees this one: hex digits to pdfText(), and names written with #.
+    'object stream in a filter chain': pagePdf('4 0 R', [
+      ['', CARD],
+      [
+        '/Type /ObjStm /N 1 /First 4 /F#69lter [/ASCIIHexDecode /Fl#61teDecode]',
+        Buffer.from(objStm.toString('hex') + '>'),
+      ],
+    ]),
+    'filter chain': chain(60),
+    'one stream many times': pagePdf(`[${'4 0 R '.repeat(200)}]`, [
+      ['/Filter [/ASCIIHexDecode /FlateDecode]', Buffer.from(spaces(1).toString('hex') + '>')],
+    ]),
+  };
+  for (const [name, pdf] of Object.entries(cases)) {
+    const before = process.memoryUsage().arrayBuffers;
+    const r = await readUploadedPdf(pdf);
+    assert.equal(r.kind, 'too_large', `${name}: ${JSON.stringify(r)}`);
+    assert.ok(process.memoryUsage().arrayBuffers - before < 150 * MB, `${name}: too much memory`);
+  }
+  const fine = await readUploadedPdf(chain(1));
+  assert.deepEqual([fine.kind, fine.single?.number], ['read', '6391001234567890123'], 'a small chain is a voucher');
+});
+
+test('a hostile original costs only itself', async () => {
+  const { combineVouchers, readPageByPage } = _req('src/vouchers/pdfExport.js');
+  const card = { pin: '1234', amount: 10, currency: 'CHF' };
+  const { pdf, results } = await combineVouchers([
+    { ...card, id: 1, number: '6391001234567890123', pdf: chain(60) },
+    { ...card, id: 2, number: '6391001234567890124', pdf: Buffer.from('%PDF-1.4\n%%EOF\n') },
+    { ...card, id: 3, number: '6391001234567890125', pdf: null },
+  ]);
+  assert.deepEqual(
+    results.map((/** @type {{ kind: string }} */ r) => r.kind),
+    ['unveraendert', 'unveraendert', 'erzeugt'],
+  );
+  assert.match(results[0].reason, /unpack.*drawn anew/);
+  assert.equal((await readPageByPage(pdf)).length, 3, 'all three cards are in the export');
+});
+
+test('a document over its limits ends its process, not the server', async () => {
+  const { inPdfProcess, LIMITS } = _req('src/vouchers/pdfProcess.js');
+  const task = { kind: 'read', data: chain(1) };
+  const set = { ...LIMITS, timeMs: { ...LIMITS.timeMs } };
+  try {
+    assert.equal((await inPdfProcess(task))?.kind, 'read');
+    LIMITS.memoryKb = 10 * 1024;
+    assert.equal(await inPdfProcess(task), null, 'memory');
+    LIMITS.memoryKb = set.memoryKb;
+    LIMITS.timeMs.read = 1;
+    assert.equal(await inPdfProcess(task), null, 'time');
+  } finally {
+    Object.assign(LIMITS, set);
+  }
+  // Four at once: two run, the others wait their turn.
+  const all = await Promise.all([1, 2, 3, 4].map(() => inPdfProcess(task)));
+  assert.deepEqual(
+    all.map(r => r?.kind),
+    ['read', 'read', 'read', 'read'],
+  );
 });
 
 test('5. valid text operators are still read', async () => {

@@ -1,0 +1,16 @@
+Counter-check K of Web-App/test/vouchers/voucher-pdf-bomb-db.test.js
+Breaks: an unreadable original ends the export
+Red: a hostile original costs only itself
+
+diff --git a/Web-App/src/vouchers/pdfExport.ts b/Web-App/src/vouchers/pdfExport.ts
+index e71ad50c..99cd1891 100644
+--- a/Web-App/src/vouchers/pdfExport.ts
++++ b/Web-App/src/vouchers/pdfExport.ts
+@@ -247,6 +247,7 @@ async function documentOf(
+   try {
+     return await withPdfBudget(() => documentFromOriginal(g, g.pdf!));
+   } catch (e) {
++    if (e) throw e;
+     return {
+       doc: await PdfLibDocument.load(await buildPage(g)),
+       kind: 'unveraendert',

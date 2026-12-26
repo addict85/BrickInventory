@@ -312,6 +312,12 @@ export function config(): Readonly<AppConfig> {
   return K.v;
 }
 
+/** For a child process that must not know the secrets: only what Node itself needs. */
+export function bareEnvironment(): NodeJS.ProcessEnv {
+  const { NODE_ENV, PATH, LANG, TZ, NODE_V8_COVERAGE } = process.env;
+  return { NODE_ENV, PATH, LANG, TZ, ...(NODE_V8_COVERAGE ? { NODE_V8_COVERAGE } : {}) };
+}
+
 /** For tests: lay individual values over the read configuration; null lifts that. */
 export function setConfig(part: Partial<AppConfig> | null): Readonly<AppConfig> {
   K.v = part ? Object.freeze({ ...loadConfig(process.env), ...part }) : null;

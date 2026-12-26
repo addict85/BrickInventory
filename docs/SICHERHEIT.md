@@ -746,7 +746,9 @@ betreibt, setzt beides ebenso.
 - Die API liest nur JSON-Rümpfe (kein `urlencoded`-Parser): Ein Formular einer fremden Seite, das ohne
   CORS-Vorabfrage abgeschickt werden kann, kommt als leerer Rumpf an (400) —
   `form-body-ignored-db`.
-- Gutschein-PDF höchstens 2 MB, Entpackgrenze: `src/vouchers/pdfParsing.ts` — `voucher-pdf-bomb-db`.
+- Gutschein-PDF höchstens 2 MB, gelesen und exportiert in einem eigenen Prozess (`src/vouchers/pdfProcess.ts`:
+  ohne Geheimnisse, mit Speicher- und Zeitgrenze), Entpackgrenze im Decoder von pdf-lib: `src/vouchers/pdfLimits.ts` —
+  `voucher-pdf-bomb-db`.
 - Gutschein-PDFs verschlüsselt, Konto löschen entfernt Uploads und
   Gutscheine: `src/vouchers/voucherFiles.ts` — `account-files-db`.
 

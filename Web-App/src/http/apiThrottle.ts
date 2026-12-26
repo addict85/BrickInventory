@@ -30,6 +30,7 @@ const JOBS: ReadonlySet<Key> = new Set<Key>([
   'POST /api/v2/alerts/import/csv',
   'POST /api/v2/settings/import',
   'POST /api/v2/vouchers/pdf',
+  'GET /api/v2/vouchers/export/pdf',
   'GET /api/v2/settings/export/data',
 ]);
 

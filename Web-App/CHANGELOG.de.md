@@ -23,6 +23,17 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+### Sicherheit
+
+- Gutschein-PDFs werden in einem eigenen Prozess mit Grenze für Speicher und Zeit gelesen und exportiert und nur bis zu
+  einer festen Grösse entpackt: Eine kleine, dafür gebaute Datei konnte den Speicher des Servers füllen oder alle
+  Anfragen aufhalten. Ein Export umfasst höchstens 300 Karten; ein unlesbares Original wird neu gezeichnet, statt den
+  Export zu beenden.
+
+### Geändert
+
+- Gutschein-PDFs zählen zum Upload-Kontingent des Kontos (`UPLOAD_QUOTA_MB`), wie hochgeladene Anleitungen.
+
 ## [2.1.0] - 2026-12-26
 
 Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an

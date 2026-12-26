@@ -1,0 +1,17 @@
+Counter-check L of Web-App/test/vouchers/voucher-pdf-bomb-db.test.js
+Breaks: no memory limit for the PDF process
+Red: a document over its limits ends its process, not the server
+
+diff --git a/Web-App/src/vouchers/pdfProcess.ts b/Web-App/src/vouchers/pdfProcess.ts
+index 5093b316..75aea74e 100644
+--- a/Web-App/src/vouchers/pdfProcess.ts
++++ b/Web-App/src/vouchers/pdfProcess.ts
+@@ -93,7 +93,7 @@ function watchMemory(child: ChildProcess, over: () => void): NodeJS.Timeout {
+   return setInterval(() => {
+     fs.promises.readFile(`/proc/${child.pid}/status`, 'latin1').then(
+       s => {
+-        if (Number(/^VmRSS:\s+(\d+) kB$/m.exec(s)?.[1] ?? 0) > LIMITS.memoryKb) over();
++        if (Number(/^VmRSS:\s+(\d+) kB$/m.exec(s)?.[1] ?? 0) > LIMITS.memoryKb * 1e9) over();
+       },
+       () => undefined,
+     );

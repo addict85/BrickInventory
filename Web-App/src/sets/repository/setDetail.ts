@@ -142,13 +142,9 @@ export function addInstructionOne(
   );
 }
 
-/** The account's own upload folder only: a moved set's row may point into another account's folder. */
+/** The account's own uploads and voucher PDFs (migration 0290). */
 export async function uploadedBytes(db: DbInterface, uid: number): Promise<number> {
-  const row = await db.get<{ n: string }>(
-    `SELECT COALESCE(sum(file_bytes), 0)::bigint AS n FROM instructions WHERE user_id = $1 AND local_path LIKE $2`,
-    [uid, `/data/uploads/${uid}/%`],
-  );
-  return Number(row?.n ?? 0);
+  return Number((await db.get<{ n: string }>('SELECT upload_bytes_own($1) AS n', [uid]))?.n ?? 0);
 }
 
 /** Every account's uploads and voucher PDFs, through the owner's function (migration 0252). */
