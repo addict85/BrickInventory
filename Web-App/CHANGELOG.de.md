@@ -33,6 +33,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   nicht mehr zurück.
 - Eine neu gesendete Einladung zu einer Freigabe beendet auch eine Bestätigung, die mit dem alten Link noch lief.
 - `POST /api/v2/outbox/batch` zählt jeden Eintrag zum Anfrage-Budget statt einer für bis zu 50 Einträge.
+- Die Datenbankrollen von App und Jobs lesen die Liste der eingespielten Migrationen nur noch und hängen an die
+  Log-Tabelle nur an; alte Log-Zeilen entfernt die stündliche Bereinigung.
 
 ### Geändert
 

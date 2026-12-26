@@ -80,8 +80,8 @@ production (`checkJobsSystemRole()`, exception `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`) 
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) is still created by `db-roles`, for
 repairs with `psql`; no service knows its password. `web_tables` in `postgres/app-role.sql` gives the web system role **no table with
 row security** (0221–0225; `app-role.sh` aborts if one is listed there) and no policy, only
-- full row privileges on `global_settings` and `rate_limit_attempts`, `admin_log` only read and
-  append;
+- full row privileges on `global_settings` and `rate_limit_attempts`, `admin_log` and `app_logs` only read and
+  append (0293: for the runtime role too, which only reads `schema_migrations`);
 - full row privileges on tables without an account reference (catalogue, price and image stores,
   run state), which the runtime role also has;
 - functions of the owner (`SECURITY DEFINER`, fixed `search_path`), per call one account,

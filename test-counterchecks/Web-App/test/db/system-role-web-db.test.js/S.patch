@@ -1,0 +1,17 @@
+Counter-check S of Web-App/test/db/system-role-web-db.test.js
+Breaks: the web system role may change and delete log lines
+Red: the web system role has exactly these table privileges
+
+diff --git a/Web-App/postgres/app-role.sql b/Web-App/postgres/app-role.sql
+index f6e482c7..7fd2ed92 100644
+--- a/Web-App/postgres/app-role.sql
++++ b/Web-App/postgres/app-role.sql
+@@ -125,7 +125,7 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
+   ('admin_log', ARRAY['SELECT', 'INSERT']),
+   ('api_cadence', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+   ('api_calls', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+-  ('app_logs', ARRAY['SELECT', 'INSERT']),
++  ('app_logs', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+   ('barcode_sets', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+   ('bl_mapping', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+   ('catalog_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),

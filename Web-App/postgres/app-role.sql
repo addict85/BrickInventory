@@ -125,7 +125,7 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
   ('admin_log', ARRAY['SELECT', 'INSERT']),
   ('api_cadence', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('api_calls', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
-  ('app_logs', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+  ('app_logs', ARRAY['SELECT', 'INSERT']),
   ('barcode_sets', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('bl_mapping', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('catalog_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
@@ -423,6 +423,18 @@ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM PUBLIC';
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', app_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I, %I', sys_role, sysjobs_role);
+  END IF;
+  -- The log only takes appends, old lines go through the function with a fixed age; which migrations have
+  -- run is written by the migration role alone (migration 0293).
+  IF pg_catalog.to_regclass('public.app_logs') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.app_logs FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
+  END IF;
+  IF pg_catalog.to_regclass('public.schema_migrations') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.schema_migrations FROM %I, %I, %I', app_role, sys_role, sysjobs_role);
+  END IF;
+  IF pg_catalog.to_regprocedure('public.app_logs_cleanup()') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.app_logs_cleanup() FROM PUBLIC, %I, %I', app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.app_logs_cleanup() TO %I, %I', sys_role, sysjobs_role);
   END IF;
   -- New-device notices (migration 0151): only the owner's triggers and functions write them, so the
   -- web process can neither hold a notice back nor make a device known. The jobs service reads the

@@ -1,7 +1,6 @@
 /** express-session's store over the session functions of migration 0171: the web system role has no rights
  * on user_sessions itself, so it reads one session by its hash and cannot list or dump the table. */
 import session from 'express-session';
-import type { Request } from 'express';
 import type { Pool } from 'pg';
 
 type Callback<T = unknown> = (err?: unknown, value?: T) => void;
@@ -48,7 +47,7 @@ export class FunctionSessionStore extends session.Store {
     );
   }
 
-  override createSession(req: Request, sess: Data) {
+  override createSession(req: Parameters<session.Store['createSession']>[0], sess: Data) {
     const read = super.createSession(req, sess);
     this.withRow.add(read);
     return read;

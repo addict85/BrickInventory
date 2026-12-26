@@ -31,6 +31,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 - A request still open when its session ends (sign-out, another device ending it) no longer brings the session back.
 - Resending a share invitation also ends a confirmation that was still running with the old link.
 - `POST /api/v2/outbox/batch` counts every entry towards the request budget instead of one for up to 50 entries.
+- The database roles of app and jobs only read the list of applied migrations and only append to the log table; old log
+  lines are removed by the hourly cleanup.
 
 ### Changed
 

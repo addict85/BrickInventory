@@ -80,8 +80,8 @@ Betrieb nicht (`checkJobsSystemRole()`, Ausnahme `DB_ALLOW_JOBS_SYSTEM_BYPASS=1`
 `system-role-jobs-db`. `brickinventory_system` (`BYPASSRLS`) legt `db-roles` weiter an, für
 Reparaturen mit `psql`; kein Dienst kennt ihr Passwort. `web_tables` in `postgres/app-role.sql` gibt der Web-Systemrolle **keine Tabelle mit
 Zeilenschutz** (0221–0225; `app-role.sh` bricht ab, wenn eine dort steht) und keine Policy, nur
-- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` nur lesen und
-  anfügen;
+- volle Zeilenrechte auf `global_settings` und `rate_limit_attempts`, `admin_log` und `app_logs` nur lesen und
+  anfügen (0293 auch für die Laufzeitrolle, die `schema_migrations` nur liest);
 - volle Zeilenrechte auf Tabellen ohne Kontobezug (Katalog, Preis- und Bildspeicher,
   Laufzustand), die auch die Laufzeitrolle hat;
 - Funktionen der Eigentümerin (`SECURITY DEFINER`, fester `search_path`), je Aufruf ein Konto,

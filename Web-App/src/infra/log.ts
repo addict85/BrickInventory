@@ -110,7 +110,6 @@ interface State {
   lastError: string;
   lastlyReported: number;
   reportTimer: NodeJS.Timeout | null;
-  onCleanupTick: NodeJS.Timeout | null;
 }
 const P = processWide('log', () => ({ z: null as State | null }));
 const pidTag = String(process.pid).slice(-4);
@@ -200,23 +199,17 @@ export function logToDatabase(pool: Querier): void {
   if (!P.z) return;
   P.z.pool = pool;
   void emptyLog();
-  if (P.z.onCleanupTick) clearInterval(P.z.onCleanupTick);
-  P.z.onCleanupTick = setInterval(
-    () => {
-      logs.deleteOldLogRows(pool).catch((e: unknown) => writeError(0, e));
-    },
-    6 * 60 * 60 * 1000,
-  );
-  P.z.onCleanupTick.unref();
 }
+
+/** For the hourly cleanup. @returns how many lines went */
+export const deleteOldLines = logs.deleteOldLogRows;
 
 /** Last before closing the pool, so that the messages of the other
  * shutdown steps still land in app_logs; afterwards only stdout works. */
 export async function stopLog(): Promise<void> {
   if (!P.z) return;
   if (P.z.timer) clearTimeout(P.z.timer);
-  if (P.z.onCleanupTick) clearInterval(P.z.onCleanupTick);
-  P.z.timer = P.z.onCleanupTick = null;
+  P.z.timer = null;
   // Every batch, not only the next: each round takes rows out of `pending`, so this ends.
   while (P.z?.pool && (P.z.pending.length || P.z.writing)) await emptyLog();
   reportWriteError();
@@ -246,12 +239,10 @@ export function installLog(output: Output = PROCESS): () => void {
     lastError: '',
     lastlyReported: -Infinity,
     reportTimer: null,
-    onCleanupTick: null,
   };
   return () => {
     if (P.z?.timer) clearTimeout(P.z.timer);
     if (P.z?.reportTimer) clearTimeout(P.z.reportTimer);
-    if (P.z?.onCleanupTick) clearInterval(P.z.onCleanupTick);
     P.z = null;
   };
 }

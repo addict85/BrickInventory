@@ -4,7 +4,7 @@ import { checkAbort, type JobRun } from '../jobQueue';
 import { errorMessage } from '../infra/error';
 import { cleanOldBackupsOn } from '../../db/migrate';
 import type { ManagementContext } from './context';
-import { log } from '../infra/log';
+import { deleteOldLines, log } from '../infra/log';
 
 type Step = [name: string, run: () => Promise<unknown>];
 
@@ -32,6 +32,7 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
       ['expired image requests', k.images.deleteExpired],
       ['idempotency keys', k.idempotency.cleanupIdempotency],
       ['PDF tickets and deleted vouchers', k.vouchers.cleanUp],
+      ['application log', () => deleteOldLines(k.db)],
       ['upload sizes', () => measureUploadSizes(k)],
     ],
     run,
