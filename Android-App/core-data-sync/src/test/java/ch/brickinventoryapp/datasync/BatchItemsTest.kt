@@ -26,7 +26,7 @@ import org.junit.Test
  *      (Rejected instead of Accepted)
  *   answerOf() without the edit_conflict branch → red there too (Rejected(409) instead of Conflict); the figure
  *      branch of conflictOf() returning null → red there („a figure's conflict is held as well“)
- *   SetMissing in answerOf() classified like any edit → red there too (Rejected(404))
+ *   S  SetMissing in answerOf() classified like any edit → red there too (Rejected(404))
  *   answerOf() dropping the version → red “an accepted edit carries the new version”
  */
 class BatchItemsTest {

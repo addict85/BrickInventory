@@ -46,7 +46,9 @@ import java.util.Locale
  * adding dialogs, the part detail as sheet and side by side, the single page of a manually added
  * part, empty and failed lists.
  *
- * Counter-check: a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
+ * Counter-checks:
+ *   A  (26.12.2026, not measured) the word above the number field left out → red the set build list's photos
+ *   B  a colour changed in Theme.kt → verifyRoborazziDebug red (measured on LoginPhotoGridTest).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

@@ -61,8 +61,9 @@ import kotlin.math.abs
  *      (no session end)
  *   L  (20.12.2026) reportRejection() without the `imageProof` exception → red "a refused proof on an image does not
  *      end the session" (expired 1 instead of 0); the exception also for the API client → red there too
- *   M  (26.12.2026) ProofOrigin.matching() returning the origin for any address → red “version 3 signs …” and “the origin is
- *      compared …”; proceedSigned() without `refused()` → red “a refused origin goes back to version 2 …” (version 3 again)
+ *   M  (26.12.2026) proceedSigned() signing the refused origin again → red “a refused origin goes back to version 2 …”
+ *   N  (26.12.2026) ProofOrigin.matching() returning the origin for any address → red “version 3 signs …” and “the
+ *      origin is compared …”
  */
 class RequestSigningTest {
 
