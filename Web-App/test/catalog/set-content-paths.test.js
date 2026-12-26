@@ -240,6 +240,7 @@ test('a disrupted Rebrickable says so; a set without parts says not found', asyn
 });
 
 test('a disrupted Rebrickable: the stored parts of an imported set stand in, without its spares', async () => {
+  /** @returns {Record<string, unknown>} */
   const row = (/** @type {string} */ nr, /** @type {number} */ quantity, spare = false) => ({
     part_number: nr,
     bl_part_number: nr,
