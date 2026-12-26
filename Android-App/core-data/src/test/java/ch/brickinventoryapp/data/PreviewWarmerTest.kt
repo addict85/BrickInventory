@@ -7,6 +7,7 @@ import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.dataremote.device.NetworkState
 import ch.brickinventoryapp.dataremote.testing.testNetworkState
+import ch.brickinventoryapp.dataremote.testing.testPowerState
 import ch.brickinventoryapp.security.StoreCipher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,7 @@ import java.util.Collections
  *   prewarm-without-marker          the tag Vorwaermung removed → red “it fetches only …”
  *   prewarm-beyond-the-limit    space per batch no longer asked → red “when the limit …”
  *   prewarm-network-only-at-start    network state per batch no longer asked → red “when the device leaves …”
+ *   A  power.allowsExtras() struck per batch → red “with a low battery …” (all six fetched)
  *   prewarm-mobile-unasked     MOBILE without the permission → red “it starts only …”
  *   prewarm-without-pause          delay(PAUSE_MS) removed → red “between batches …”
  */
@@ -49,6 +51,7 @@ class PreviewWarmerTest {
     private val root = File(System.getProperty("java.io.tmpdir"), "bim-vorwaermen-${System.nanoTime()}")
     private val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } }
     private var situation = NetworkState.Kind.WIFI
+    private var battery = true
     private val allowed = mutableMapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
     private val posed: MutableList<Request> = Collections.synchronizedList(mutableListOf())
 
@@ -69,7 +72,7 @@ class PreviewWarmerTest {
             .body("bild".toResponseBody("image/jpeg".toMediaType())).build()
     }.build()
 
-    private val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, prefs, client)
+    private val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, prefs, client, testPowerState { battery })
 
     @After
     fun tearDown() { root.deleteRecursively() }
@@ -90,7 +93,8 @@ class PreviewWarmerTest {
         PreviewMemory({ root }, StoreCipher { ByteArray(32) { 9 } }) { ByteArray(32) { 19 } },
         testNetworkState { situation },
         prefs,
-        client
+        client,
+        testPowerState { battery }
     )
 
     @Test
@@ -125,6 +129,14 @@ class PreviewWarmerTest {
         afterRequest = { situation = NetworkState.Kind.MOBILE }
         prewarmer.prewarm((10..15).map(::preview))
         assertEquals(2, posed.size)
+    }
+
+    @Test
+    fun `with a low battery it neither starts nor goes on after the running batch`() = runTest {
+        afterRequest = { battery = false }
+        prewarmer.prewarm((10..15).map(::preview))
+        assertEquals(2, posed.size)
+        assertFalse(prewarmer.mayStart())
     }
 
     @Test

@@ -15,6 +15,7 @@ import ch.brickinventoryapp.dataremote.device.NetworkState
 import ch.brickinventoryapp.dataremote.testing.PathServer
 import ch.brickinventoryapp.dataremote.testing.TestApi
 import ch.brickinventoryapp.dataremote.testing.testNetworkState
+import ch.brickinventoryapp.dataremote.testing.testPowerState
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.state.testing.StorageStore
@@ -50,7 +51,8 @@ import java.io.File
  *   prewarm-without-viewport  the parts fetched without the account filter → red „vorgewärmt wird …“
  *   prewarm-without-figures    the figures no longer collected → red „vorgewärmt wird …“
  * Counter-checks (run here): `delay(RAMP_UP_MS)` removed from CollectionWarmUp.kick → red “the app start
- * waits …”; the `mayStart()` question removed → red, the same test.
+ * waits …”
+ *   A  the `mayStart()` question removed → red, the same test
  */
 class CollectionWarmUpTest {
 
@@ -114,7 +116,7 @@ class CollectionWarmUpTest {
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(404).message("x")
                 .body("".toResponseBody("image/jpeg".toMediaType())).build()
         }.build()
-        val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, settings, images)
+        val prewarmer = PreviewPrewarmer(memory, testNetworkState { situation }, settings, images, testPowerState())
         val credentials = object : Credentials {
             override suspend fun serverUrlNow() = "https://brick.example"
             override suspend fun tokenNow() = "token"
