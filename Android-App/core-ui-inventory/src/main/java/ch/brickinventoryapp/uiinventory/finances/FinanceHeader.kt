@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.uiinventory.finances
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -15,12 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.expandable
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -38,9 +38,9 @@ import java.time.Instant
 public fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val c = o.cards
     val missing = o.positions.withoutMarketPrice
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    CardPair({ modifier ->
         StatCard(
-            Modifier.weight(1f).fillMaxHeight(),
+            modifier,
             stringResource(if (c.valuePartial) R.string.finance_stat_value_basis else R.string.finance_stat_value),
             when {
                 c.marketValue.tenThousandths > 0 -> fmtValue(c.marketValue)
@@ -54,7 +54,22 @@ public fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
             },
             highlighted = true
         )
-        PnlCard(Modifier.weight(1f).fillMaxHeight(), o, fmtValue)
+    }) { modifier -> PnlCard(modifier, o, fmtValue) }
+}
+
+/** Two cards of one height side by side; at a large font below each other, where half the width broke the amounts. */
+@Composable
+private fun CardPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (largeFont()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            first(Modifier.weight(1f).fillMaxHeight())
+            second(Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 
@@ -66,7 +81,7 @@ public fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String, 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(value = open, role = Role.Switch, onValueChange = { open = it }),
+                .expandable(open) { open = it },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -87,15 +102,16 @@ public fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String, 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        CardPair({ modifier ->
             StatCard(
-                Modifier.weight(1f).fillMaxHeight(),
+                modifier,
                 stringResource(if (c.costPartial) R.string.finance_stat_purchase_basis else R.string.finance_stat_purchase),
                 c.costBasis?.let(fmtValue) ?: DASH,
                 stringResource(R.string.finance_stat_purchase_hint)
             )
+        }) { modifier ->
             StatCard(
-                Modifier.weight(1f).fillMaxHeight(),
+                modifier,
                 stringResource(R.string.finance_stat_paid),
                 if (c.totalPaid.tenThousandths > 0) fmtValue(c.totalPaid) else DASH,
                 if (o.positions.foreignCurrencyPurchases > 0) {

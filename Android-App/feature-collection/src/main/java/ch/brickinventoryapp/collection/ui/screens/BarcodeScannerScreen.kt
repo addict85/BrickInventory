@@ -25,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -209,7 +211,7 @@ private fun ScannerOverlay(
             Spacer(Modifier.height(Spacing.small))
             OverlayButton(Icons.Default.Keyboard, stringResource(R.string.scanner_number_type_in), typeInOn)
         },
-    ) { ScanFrame(borderColor) }
+    ) { maxHeight -> ScanFrame(borderColor, maxHeight) }
 }
 
 /** A secondary action on the camera image: the same white outline as the torch button. */
@@ -229,13 +231,20 @@ private fun OverlayButton(icon: ImageVector, text: String, onClick: () -> Unit) 
     }
 }
 
+private const val FRAME_RATIO = 1.8f
+
+/** The frame has no text; a test checks by it that nothing lies on top. */
+internal const val SCAN_FRAME = "scan-frame"
+
 /** The wide rectangle with corner angles: a barcode sits sideways, not in a square. */
 @Composable
-private fun ScanFrame(color: Color) {
+private fun ScanFrame(color: Color, maxHeight: Dp) {
     Box(
         Modifier
+            .widthIn(max = maxHeight * FRAME_RATIO)
             .fillMaxWidth(0.88f)
-            .aspectRatio(1.8f)
+            .aspectRatio(FRAME_RATIO)
+            .testTag(SCAN_FRAME)
             .border(2.dp, color, Shapes.field)
     ) {
         val lang = 20.dp
