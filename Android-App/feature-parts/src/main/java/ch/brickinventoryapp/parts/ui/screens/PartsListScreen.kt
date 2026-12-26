@@ -229,8 +229,9 @@ public fun PartsListScreen(
                 val count = setsToCreate(sets, setInput)
                 CreateButton(count, isLoading) { creating(count) }
                 if (generated && parts.isNotEmpty()) {
-                    PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
-                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts)
+                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts) {
+                        PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
+                    }
                 }
 
                 PartsListStatus(status, pdfStatus)

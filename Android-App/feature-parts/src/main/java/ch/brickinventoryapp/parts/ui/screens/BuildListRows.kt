@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.parts.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -12,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +33,7 @@ import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.ui.theme.windowSurface
@@ -183,10 +186,11 @@ private fun QuantitiesPills(part: PlPart) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
     ) {
+        // Neutral: a tint here (red for minifigures in the default look) read as „missing“.
         Pill(
             stringResource(R.string.partslist_needed, fmtInt(part.quantity)),
-            if (part.isFig) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
-            if (part.isFig) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
         )
         // Green if it is enough, otherwise red with the shortfall: "can I build this?" at a glance.
         part.present?.let { have ->
@@ -197,23 +201,28 @@ private fun QuantitiesPills(part: PlPart) {
                 } else {
                     stringResource(R.string.partslist_present_of, fmtInt(have), fmtInt(part.quantity))
                 },
-                if (suffices) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-                if (suffices) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                if (suffices) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.errorContainer,
+                if (suffices) LocalStatusColors.current.success else MaterialTheme.colorScheme.onErrorContainer,
+                // The sign too, not only the color: red and green look alike to some.
+                if (suffices) Icons.Default.Check else Icons.Default.Warning,
             )
         }
     }
 }
 
 @Composable
-private fun Pill(text: String, surface: Color, font: Color) {
-    Surface(color = surface, shape = MaterialTheme.shapes.small) {
-        Text(
-            text,
+private fun Pill(text: String, surface: Color, font: Color, sign: ImageVector? = null) {
+    // The outline carries the color where the ground is the row's own.
+    val edge = if (sign == null) null else BorderStroke(1.dp, font.copy(alpha = 0.5f))
+    Surface(color = surface, contentColor = font, shape = MaterialTheme.shapes.small, border = edge) {
+        Row(
             Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = font
-        )
+            Arrangement.spacedBy(Spacing.tiny),
+            Alignment.CenterVertically
+        ) {
+            if (sign != null) Icon(sign, null, Modifier.size(withFont(14.dp)))
+            Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
