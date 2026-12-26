@@ -30,8 +30,10 @@ const MIN_PAGES = 10;
 const ENDPOINTS = [
   '/api/v2/sets?page_size=50',
   '/api/v2/sets?page_size=50&sort=value_desc',
+  '/api/v2/sets?page_size=50&sort=price_desc',
   '/api/v2/parts?page_size=50&exclude_manual=1',
   '/api/v2/parts?page_size=50',
+  '/api/v2/parts/manual?page_size=50',
   '/api/v2/parts/stats',
   '/api/v2/parts/colors',
   '/api/v2/minifigs?page_size=50',

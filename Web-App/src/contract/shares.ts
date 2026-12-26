@@ -151,8 +151,10 @@ const GUEST_SET_LIST = query({
   sort: queryField.text(40),
   ...PAGE,
 });
+const GUEST_MANUAL_PARTS_LIST = query({ search: queryField.text(), search_also: queryField.text(), ...PAGE });
 const GUEST_PARTS_LIST = query({
   search: queryField.text(),
+  search_also: queryField.text(),
   color: queryField.text(64),
   category: queryField.text(),
   spare: z.enum(['0', '1', '']),
@@ -243,7 +245,11 @@ export const routes = {
   'GET /api/v2/share/parts/stats': { access: 'guest', small: true, response: GuestPartsStatsResponse },
   'GET /api/v2/share/parts/colors': { access: 'guest', small: true, response: GuestPartColorsResponse },
   'GET /api/v2/share/parts/categories': { access: 'guest', small: true, response: GuestPartCategoriesResponse },
-  'GET /api/v2/share/parts/manual': { access: 'guest', response: GuestManualPartsResponse, query: GUEST_LIST },
+  'GET /api/v2/share/parts/manual': {
+    access: 'guest',
+    response: GuestManualPartsResponse,
+    query: GUEST_MANUAL_PARTS_LIST,
+  },
   'GET /api/v2/share/parts/:partNumber/:colorId': { access: 'guest', small: true, response: GuestComponentResponse },
   'GET /api/v2/share/minifigs': { access: 'guest', response: GuestMinifigsResponse, query: GUEST_MINIFIG_LIST },
   'GET /api/v2/share/minifigs/stats': { access: 'guest', small: true, response: GuestMinifigStatsResponse },

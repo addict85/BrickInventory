@@ -1,0 +1,15 @@
+Counter-check L of Web-App/test/ui/listen-paging-ui.test.js
+Breaks: setPartSearch() replaces the typed text by the translation
+Red: parts list: search loads both lists
+
+diff --git a/Web-App/public/js/core/foreign-words.js b/Web-App/public/js/core/foreign-words.js
+index 3b3f910d..ea652223 100644
+--- a/Web-App/public/js/core/foreign-words.js
++++ b/Web-App/public/js/core/foreign-words.js
+@@ -101,5 +101,5 @@ export function setPartSearch(p, q) {
+   p.set('search', q);
+   if (LANG !== 'de') return;
+   const english = q.replace(/\p{L}+/gu, w => PART_WORDS_EN.get(w.toLowerCase()) ?? w);
+-  if (english !== q) p.set('search_also', english);
++  p.set('search', english);
+ }

@@ -8845,6 +8845,15 @@
             }
           },
           {
+            "name": "search_also",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
             "name": "color",
             "in": "query",
             "required": false,
@@ -10502,6 +10511,15 @@
           },
           {
             "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "search_also",
             "in": "query",
             "required": false,
             "schema": {
@@ -16535,6 +16553,15 @@
             }
           },
           {
+            "name": "search_also",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
             "name": "color",
             "in": "query",
             "required": false,
@@ -16800,6 +16827,15 @@
         "parameters": [
           {
             "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "search_also",
             "in": "query",
             "required": false,
             "schema": {

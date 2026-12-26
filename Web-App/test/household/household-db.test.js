@@ -801,8 +801,10 @@ test('household against a real database', async t => {
 
     const numbers = (/** @type {{ part_number?: string, fig_number?: string }[]} */ rows) =>
       rows.map(r => r.part_number ?? r.fig_number);
-    const onlyA = numbers(await handlers.manualPartsList(await household.scopeIds(U.parents, U.kindA)));
-    const everyone = numbers(await handlers.manualPartsList(await household.scopeIds(U.parents, 'all')));
+    const manual = async (/** @type {number[]} */ scope) =>
+      numbers((await handlers.manualPartsPage(scope, U.parents, {})).entries);
+    const onlyA = await manual(await household.scopeIds(U.parents, U.kindA));
+    const everyone = await manual(await household.scopeIds(U.parents, 'all'));
     // kindA still has a manual part ('9999') from an earlier test —
     // hence check for containment instead of the exact list.
     assert.ok(onlyA.includes('m-A'), 'own part is missing');

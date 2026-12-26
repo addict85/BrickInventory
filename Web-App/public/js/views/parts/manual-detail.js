@@ -160,7 +160,7 @@ function loadManPriceHistory(type, id, colorId) {
 }
 
 /**
- * The tab caches follow their filters and the finance table does not, so a missing entry is looked up unfiltered.
+ * The tab caches follow their filters and the finance table does not, so a missing entry is looked up by its number.
  * @param {string} type @param {string} id @param {number} colorId
  */
 async function findManualItem(type, id, colorId) {
@@ -171,8 +171,9 @@ async function findManualItem(type, id, colorId) {
       : parts?.find(p => p.part_number === id && (p.color_id || 0) === colorId);
   const cached = find(manualMinifigs(), manualParts());
   if (cached) return cached;
-  if (type === 'fig') return find((await api('GET', '/v2/minifigs/manual'))?.figs, undefined);
-  return find(undefined, (await api('GET', '/v2/parts/manual'))?.parts);
+  const byNumber = `?search=${encodeURIComponent(id)}&page_size=500`;
+  if (type === 'fig') return find((await api('GET', `/v2/minifigs/manual${byNumber}`))?.figs, undefined);
+  return find(undefined, (await api('GET', `/v2/parts/manual${byNumber}`))?.parts);
 }
 
 /**

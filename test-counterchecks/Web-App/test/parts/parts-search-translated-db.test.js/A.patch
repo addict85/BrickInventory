@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/parts/parts-search-translated-db.test.js
+Breaks: the translation replaces the typed text
+Red: manual parts: the typed name
+
+diff --git a/Web-App/src/parts/repository/partsHoldings.ts b/Web-App/src/parts/repository/partsHoldings.ts
+index 8eb1f37a..3a4baa70 100644
+--- a/Web-App/src/parts/repository/partsHoldings.ts
++++ b/Web-App/src/parts/repository/partsHoldings.ts
+@@ -22,7 +22,7 @@ export interface SearchTexts {
+ 
+ /** The condition for the texts of `f`, their patterns pushed to `params`; null without a text. */
+ export function partsSearch(f: SearchTexts, params: unknown[], number: string, name: string, blNumber: string) {
+-  const texts = new Set([f.search, f.searchAlso].filter(v => !!v));
++  const texts = new Set([f.searchAlso ?? f.search].filter(v => !!v));
+   const either = [...texts].map(text => {
+     params.push(containsPattern(String(text)));
+     const pattern = `$${params.length}${E}`;

@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/parts/parts-search-translated-db.test.js
+Breaks: partsFilter() drops the second text
+Red: set parts: live by set, and from the summary
+
+diff --git a/Web-App/src/parts/queries.ts b/Web-App/src/parts/queries.ts
+index 3c030c76..b35c6406 100644
+--- a/Web-App/src/parts/queries.ts
++++ b/Web-App/src/parts/queries.ts
+@@ -35,7 +35,6 @@ function partsFilter(query: Record<string, unknown>): repo.PartsFilter {
+     color: text(query.color),
+     category: text(query.category),
+     search: text(query.search),
+-    searchAlso: text(query.search_also),
+     spare: query.spare === '0' || query.spare === '1' ? query.spare : null,
+     set_number: query.set_number ? withVersion(String(query.set_number)) : null,
+     storage: text(query.storage),

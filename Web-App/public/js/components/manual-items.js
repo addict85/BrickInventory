@@ -4,7 +4,7 @@ import { emit, subscribe } from '../core/events.js';
 import { genuine, registerActions } from '../core/registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
 import { t, tText } from '../../i18n.js';
-import { colorName, partSearch } from '../core/foreign-words.js';
+import { colorName, setPartSearch } from '../core/foreign-words.js';
 import { escHex, html, joinHtml } from '../core/escaping.js';
 import { api } from '../generic/api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../generic/images.js';
@@ -243,9 +243,31 @@ export function manualQuery(view, searchId) {
   // The location filter exists only for gallery and parts (LOCATION_VIEWS); for 'minifigs' nothing is added.
   addLocationParam(p, view);
   const q = byId(searchId)?.value?.trim();
-  if (q) p.set('search', view === 'parts' ? partSearch(q) : q);
+  if (q && view === 'parts') setPartSearch(p, q);
+  else if (q) p.set('search', q);
   const s = p.toString();
   return s ? '?' + s : '';
+}
+
+/** The parts per request once the unpaged answer reached the server's limit. */
+const REST_PAGE = 500;
+
+/**
+ * Every manually captured part of the filter: tiles, sums and the detail need the whole list. The server cuts an
+ * unpaged answer at 10,000 parts and names the total; the rest of a larger stock follows page by page.
+ */
+export async function fetchManualParts() {
+  const query = manualQuery('parts', 'parts-search');
+  const d = await api('GET', `/v2/parts/manual${query}`);
+  if (!d.success) return null;
+  const parts = d.parts || [];
+  while (parts.length < d.total) {
+    const page = Math.floor(parts.length / REST_PAGE) + 1;
+    const next = await api('GET', `/v2/parts/manual${query || '?'}&page=${page}&page_size=${REST_PAGE}`);
+    if (!next.success || !next.parts?.length) break;
+    parts.push(...next.parts);
+  }
+  return parts;
 }
 
 /** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */

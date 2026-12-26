@@ -10,23 +10,29 @@ import { fmtN } from '../../generic/format.js';
 import { condBadges, ownerBadges, tileName, tileOpen } from '../../components/components.js';
 import { scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
-import { manualParts, manualQuery, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
+import {
+  fetchManualParts,
+  manualParts,
+  manualTable,
+  setManualParts,
+  tablesView,
+} from '../../components/manual-items.js';
 import { drawPartsFilter, partFitsToFilter, reconcilePartsEmpty } from '../../components/parts-filter.js';
 import { isGuest } from '../../core/share-mode.js';
 import { windowRows } from '../../components/windowed-rows.js';
 
 export async function loadManualParts() {
-  const [d, v] = await Promise.all([
-    api('GET', `/v2/parts/manual${manualQuery('parts', 'parts-search')}`),
+  const [parts, v] = await Promise.all([
+    fetchManualParts(),
     // The same filter as the list, or counter and sum would come from different scopes.
     api('GET', `/v2/finance/parts-valuation${scopeQuery('parts')}`),
   ]);
-  if (!d.success) return;
-  setManualParts(d.parts || []);
+  if (!parts) return;
+  setManualParts(parts);
   renderManualParts();
   if (v.success) {
-    if (byId('mp-count')) byId('mp-count').textContent = String(d.parts.length);
-    if (byId('mp-qty')) byId('mp-qty').textContent = String(d.parts.reduce((s, p) => s + (p.quantity || 0), 0));
+    if (byId('mp-count')) byId('mp-count').textContent = String(parts.length);
+    if (byId('mp-qty')) byId('mp-qty').textContent = String(parts.reduce((s, p) => s + (p.quantity || 0), 0));
     if (byId('mp-val')) byId('mp-val').textContent = fmtN(v.value_total, v.currency || accountCurrency);
   }
 }
