@@ -24,6 +24,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
@@ -73,11 +74,21 @@ private fun CompareLine(label: String, server: String, mine: String, head: Boole
     } else {
         Modifier.clearAndSetSemantics { contentDescription = spoken }
     }
-    Row(Modifier.fillMaxWidth().then(reading), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-        Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
-        Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+    // At large font a third of the width breaks amounts and words; the label then takes a line of its own.
+    val stacked = largeFont()
+    Column(Modifier.fillMaxWidth().then(reading)) {
+        if (stacked && !head) CompareLabel(label)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            if (!stacked) CompareLabel(label, Modifier.weight(1f))
+            Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+            Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+        }
     }
+}
+
+@Composable
+private fun CompareLabel(label: String, modifier: Modifier = Modifier) {
+    Text(label, modifier, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
 }
 
 /** (field, server, this device) for every field the own edit sets; a delete compares the entry itself. */
