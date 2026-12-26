@@ -15,11 +15,11 @@ import { registerView } from '../../core/view-hooks.js';
 import {
   deleteManualFig,
   manualMinifigs,
-  manualQuery,
   manualTable,
   setManualMinifigs,
   tablesView,
 } from '../../components/manual-items.js';
+import { manualQuery } from '../../components/manual-lists.js';
 import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { showListPosition } from '../../components/list-position.js';

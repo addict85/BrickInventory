@@ -10,13 +10,8 @@ import { fmtN } from '../../generic/format.js';
 import { condBadges, ownerBadges, tileName, tileOpen } from '../../components/components.js';
 import { scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
-import {
-  fetchManualParts,
-  manualParts,
-  manualTable,
-  setManualParts,
-  tablesView,
-} from '../../components/manual-items.js';
+import { manualParts, manualTable, setManualParts, tablesView } from '../../components/manual-items.js';
+import { fetchManualParts } from '../../components/manual-lists.js';
 import { drawPartsFilter, partFitsToFilter, reconcilePartsEmpty } from '../../components/parts-filter.js';
 import { isGuest } from '../../core/share-mode.js';
 import { windowRows } from '../../components/windowed-rows.js';

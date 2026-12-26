@@ -8,7 +8,7 @@
  *      (year_desc: 356 of 480 sets)
  *   B  the order of manualParts() ends with t.part_number → red: “the pages of the manual parts …”
  *   C  MANUAL_UNPAGED_LIMIT = 1_000_000 → red: “without page_size …”
- *   D  accountCurrencyJoin() without the account's setting (value 'CHF') → red: “purchases in the account's currency …”
+ *   D  accountCurrencyJoin() without the account's setting (value 'CHF') → red: “purchases in the account’s currency …”
  */
 require('../helpers/system-frame');
 const test = require('node:test');
