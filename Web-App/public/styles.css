@@ -1583,7 +1583,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-state select{width:auto}
 .pl-bl-char{vertical-align:middle;margin-right:4px;flex-shrink:0}
 .pl-stock-row{display:flex;margin-top:.75rem;align-items:center;gap:.5rem;flex-wrap:wrap}
-.pl-choice{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--mut);flex-shrink:0}
+.pl-choice{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-2);color:var(--mut);min-width:0}
 /* Empty collection and empty finances: no zero cards, filters and periods without effect. */
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
@@ -1909,7 +1909,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-group-title{font-weight:700;font-size:var(--fs-4);padding:6px 0;border-bottom:2px solid var(--b200);margin-bottom:.5rem;color:var(--b700)}
 .pl-row{display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid var(--bdr)}
 .pl-head{padding:3px 4px;font-size:var(--fs-0);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--b200)}
-.pl-col{width:100px;flex-shrink:0;padding-left:6px}
+.pl-col{width:max(100px,5.25rem);flex-shrink:0;padding-left:6px}
 .pl-col-amount{width:6.5em;text-align:right;flex-shrink:0;white-space:nowrap}
 .pl-col-total{font-weight:700;font-size:var(--fs-3);width:6.5em;text-align:right;flex-shrink:0}
 .pl-col-image{width:44px;flex-shrink:0}
@@ -1923,7 +1923,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
   border:1px solid var(--bdr);border-radius:var(--rad);background:var(--sur);box-shadow:var(--sh1)}
 .pl-set-bar[hidden]{display:none}
 /* What floats at the bottom stays clear of the bar, and a focused field scrolls above it. */
-:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 58px);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
+:root:has(#tab-partslist.active > .pl-set-bar:not([hidden])){--pl-bar-top:calc(1rem + 3.7rem);scroll-padding-bottom:calc(var(--pl-bar-top) + .5rem)}
 :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) :is(.to-top,#toasts){bottom:calc(var(--pl-bar-top) + 12px)}
 .pl-missing{font-weight:700;color:var(--mut)}
 .pl-missing.some,.m-missing{font-weight:700;color:var(--txt)}

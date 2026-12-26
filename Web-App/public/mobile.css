@@ -79,7 +79,7 @@
   .umenu              { flex: 0 0 auto; }
   /* The list position rides above the bottom bar, not under it. */
   .list-position, .pl-set-bar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-  :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) { --pl-bar-top: calc(4.5rem + env(safe-area-inset-bottom) + 64px); }
+  :root:has(#tab-partslist.active > .pl-set-bar:not([hidden])) { --pl-bar-top: calc(4.5rem + env(safe-area-inset-bottom) + 4rem); }
   /* The panel ends above the bottom bar. */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
   #global-import-bar  { min-width: 0 !important; max-width: none !important; flex: 1 1 60px; contain: inline-size; }
@@ -185,6 +185,7 @@
   .btn, .btn-sm, .vb, .v-btn, .period-btn, .ubadge-button, .collection-choice button, .umenu-item,
   details > summary, .import-menu > summary, .error-details summary, .toast-details > summary, .filter-chip,
   #tab-profile .btn, .acq-delete { min-height: 44px; }
+  .pl-options-header { min-height: 44px; align-content: center; }
   .vb, .v-btn, .btn-sm, .ubadge-button, .acq-delete { min-width: 44px; }
   /* Inline in the offline band's sentence, yet still a control: inline-flex carries the height. */
   /* Inline padding enlarges the finger's area without making the offline band taller. */

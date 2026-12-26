@@ -155,6 +155,10 @@ test('build list of a set', { concurrency: 1, timeout: 240_000 }, async t => {
   });
 
   await t.test('back leads to the open detail, which counts what is missing', async () => {
+    // The save takes longer than the detail's reads: only waiting for it gives the right count.
+    await b.evaluate(`(() => { const real = window.fetch;
+      window.fetch = (u, o) => o?.method === 'PUT' && String(u).includes('/missing-parts')
+        ? new Promise(r => setTimeout(r, 1500)).then(() => real(u, o)) : real(u, o); })(); true`);
     // Without a pause: the last change is saved by leaving, not by waiting.
     await b.evaluate(type('3003__15', 3));
     await click('#pl-back');
