@@ -602,6 +602,7 @@ BEGIN
   END IF;
   -- Session store, sessions of an account and the second factor before sign-in (migration 0171).
   FOREACH writer IN ARRAY ARRAY['public.session_read(text)', 'public.session_write(text, json, timestamptz)',
+                                'public.session_update(text, json, timestamptz)',
                                 'public.session_extend(text, timestamptz)', 'public.session_remove(text)',
                                 'public.session_prune()', 'public.account_sessions(integer)',
                                 'public.account_sessions_end(integer, text)',

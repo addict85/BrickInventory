@@ -176,7 +176,7 @@ Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess lauf
 Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr; Token-Hashes liest die
 Web-Systemrolle nur noch einzeln zu einem bekannten Hash (0222), Sitzungszeilen ebenso (0171).
 
-Die Web-Systemrolle schreibt Sitzungen (über `session_write()`) und Tokens (über
+Die Web-Systemrolle schreibt Sitzungen (über `session_write()` und `session_update()`) und Tokens (über
 `sys_token_create()`/`sys_token_swap()`: Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
 ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
 aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**

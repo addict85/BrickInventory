@@ -29,6 +29,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   einer festen Grösse entpackt: Eine kleine, dafür gebaute Datei konnte den Speicher des Servers füllen oder alle
   Anfragen aufhalten. Ein Export umfasst höchstens 300 Karten; ein unlesbares Original wird neu gezeichnet, statt den
   Export zu beenden.
+- Eine Anfrage, die beim Ende ihrer Sitzung (Abmelden, Beenden von einem anderen Gerät) noch offen ist, holt die Sitzung
+  nicht mehr zurück.
 
 ### Geändert
 

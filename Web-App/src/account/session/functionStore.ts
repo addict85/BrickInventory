@@ -1,6 +1,7 @@
 /** express-session's store over the session functions of migration 0171: the web system role has no rights
  * on user_sessions itself, so it reads one session by its hash and cannot list or dump the table. */
 import session from 'express-session';
+import type { Request } from 'express';
 import type { Pool } from 'pg';
 
 type Callback<T = unknown> = (err?: unknown, value?: T) => void;
@@ -10,6 +11,8 @@ const PRUNE_MS = 15 * 60 * 1000;
 
 export class FunctionSessionStore extends session.Store {
   private pruneTimer: NodeJS.Timeout | undefined;
+  /** Sessions that have a row: read from it, or written once by this request. */
+  private readonly withRow = new WeakSet<object>();
 
   constructor(
     private readonly pool: Pool,
@@ -45,11 +48,22 @@ export class FunctionSessionStore extends session.Store {
     );
   }
 
+  override createSession(req: Request, sess: Data) {
+    const read = super.createSession(req, sess);
+    this.withRow.add(read);
+    return read;
+  }
+
+  /** Only a new session creates its row: a request still open across the sign-out must not bring it back. */
   override set(sid: string, sess: Data, cb?: Callback): void {
+    const write = this.withRow.has(sess) ? 'session_update' : 'session_write';
     this.call(
-      `SELECT session_write($1, $2, COALESCE($3::timestamptz, now() + $4 * interval '1 second'))`,
+      `SELECT ${write}($1, $2, COALESCE($3::timestamptz, now() + $4 * interval '1 second'))`,
       [sid, JSON.stringify(sess), this.until(sess), this.ttlSec],
-      cb,
+      (err?: unknown) => {
+        if (!err) this.withRow.add(sess);
+        cb?.(err);
+      },
       () => undefined,
     );
   }

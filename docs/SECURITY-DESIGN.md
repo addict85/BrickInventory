@@ -176,7 +176,7 @@ plain text — the requests that pass through the process during the intrusion.
 Silently reading one account after another via `app.account` is no longer possible; the web system role
 reads token hashes only one at a time for a known hash (0222), session rows likewise (0171).
 
-The web system role writes sessions (via `session_write()`) and tokens (via
+The web system role writes sessions (via `session_write()` and `session_update()`) and tokens (via
 `sys_token_create()`/`sys_token_swap()`: sign-in, QR pairing) and reads the session version. Whoever executes code in the web process
 can thus create a session row or a token for any
 active account and prove it. **This no longer happens silently**
