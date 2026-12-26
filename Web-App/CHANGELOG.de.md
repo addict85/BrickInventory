@@ -23,6 +23,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
 Migrationen 0290–0311, alle schnell.
 
 ### Sicherheit
@@ -297,7 +299,8 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/addict85/BrickInventory/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0
