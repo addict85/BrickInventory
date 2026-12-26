@@ -1,0 +1,16 @@
+Counter-check G of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/account/AccountViewTest.kt
+Breaks: the server is asked only for the words as typed
+Red: a search in German words
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/StoreAccountView.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/StoreAccountView.kt
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/StoreAccountView.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/StoreAccountView.kt
+@@ -141,7 +141,7 @@
+     ): Outcome<List<T>> {
+         val asTyped = fetch(search)
+         val also = search?.let(GermanPartNames::searchedInEnglish)
+-        if (also == null || asTyped !is Outcome.Success) return asTyped
++        if (also == null || asTyped is Outcome.Success || asTyped !is Outcome.Success) return asTyped
+         return fetch(also).mapData { (asTyped.data + it).distinctBy(key) }
+     }
+ 

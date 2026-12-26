@@ -26,6 +26,7 @@ import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.time.Clock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.model.words.GermanPartNames
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
@@ -57,8 +58,12 @@ public class Domain<T : Any> internal constructor(
     internal val form: StoreShape<T, *>,
     public val key: (T) -> String,
     public val apply: (List<T>, OfflineStore.Effect) -> List<T> = { l, _ -> l },
+    /** The search in the words the rows are stored in, if the UI shows others; null if it is the same. */
+    private val searchAlso: (String) -> String? = { null },
     public val columns: (T) -> FilterColumns = { FilterColumns() },
-)
+) {
+    internal fun asked(filter: FilterColumns): FilterColumns = filter.copy(searchAlso = filter.searchText?.let(searchAlso))
+}
 
 public object Slots {
     public val SETS: Domain<SetView> = Domain(
@@ -96,7 +101,8 @@ public object Slots {
                 category = it.categoryName,
                 sparePart = it.isSpare
             )
-        }
+        },
+        searchAlso = GermanPartNames::searchedInEnglish,
     )
 
     /** Keyed like the server's groups (the number trimmed, in lower case), so a removed group names its row. */
@@ -113,7 +119,8 @@ public object Slots {
         StockKind.MANUAL_PARTS,
         StoreShape(ManualPartRow.serializer(), ManualRows::manualPart, ManualRows::manualPart),
         { "${it.partNumber}|${it.colorId}|${it.userId}" },
-        LocalApplication::manualParts
+        LocalApplication::manualParts,
+        GermanPartNames::searchedInEnglish,
     ) {
         FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), storageLocation = it.storage)
     }
@@ -391,7 +398,7 @@ public class OfflineStore(
         when {
             areaId == null -> flowOf(Local(emptyList(), null))
             filter == FilterColumns() -> stock.observe(areaId, domain.kind)
-            else -> stock.observe(areaId, domain.kind, filter)
+            else -> stock.observe(areaId, domain.kind, domain.asked(filter))
         }.decodedBy(lists.incremental(domain, order))
     }.flowOn(background)
 
@@ -418,7 +425,10 @@ public class OfflineStore(
     /** The local list, only with the rows [filter] matches; null if nobody is signed in. */
     public suspend fun <T : Any> read(domain: Domain<T>, filter: FilterColumns = FilterColumns()): Local<T>? {
         val areaId = area() ?: return null
-        val rows = if (filter == FilterColumns()) stock.read(areaId, domain.kind) else stock.filter(areaId, domain.kind, filter)
+        val rows = when (filter) {
+            FilterColumns() -> stock.read(areaId, domain.kind)
+            else -> stock.filter(areaId, domain.kind, domain.asked(filter))
+        }
         return lists.decode(domain, rows)
     }
 

@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.createAndroidComposeRule
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -19,6 +21,7 @@ import org.robolectric.annotation.Config
  * Counter-checks:
  *   CatalogNameHint() without the `foreignToCatalog()` check → red “in English …” (one node instead of none)
  *   CatalogNameHint() returning early always → red “in German …” (no node)
+ *   A  CatalogNameHint() ignoring [part] → red “above a translated part name …”
  *   CatalogNameHint() with `german()` instead of `foreignToCatalog()` → red “in French and Italian …”
  */
 @RunWith(RobolectricTestRunner::class)
@@ -32,6 +35,21 @@ class CatalogNameHintTest {
         compose.waitForIdle()
         return compose.onAllNodesWithText(compose.activity.getString(R.string.catalog_name_english))
             .fetchSemanticsNodes().size
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "de-rCH")
+    fun `above a translated part name stands the English one, above an unknown word only the hint`() {
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                Column {
+                    CatalogNameHint(part = "Brick 2 x 4")
+                    CatalogNameHint(part = "Bionicle 2 x 4")
+                }
+            }
+        }
+        compose.onNodeWithText("Auf Englisch: Brick 2 x 4").assertExists()
+        assertEquals(1, compose.onAllNodesWithText(compose.activity.getString(R.string.catalog_name_english)).fetchSemanticsNodes().size)
     }
 
     @Test

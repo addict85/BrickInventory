@@ -35,6 +35,8 @@ public fun PartDetailHeader(
     image: String?,
     imageLoader: ImageLoader,
     title: String?,
+    /** A part, whose name above reads in German (partName()); a figure's stays English. */
+    isPart: Boolean,
     metrics: List<Pair<String, String>>,
     onZoom: () -> Unit,
     modifier: Modifier = Modifier,
@@ -65,8 +67,8 @@ public fun PartDetailHeader(
                 fallbackSize = 64.dp,
             )
         }
-        // The name above (bar or sheet title) comes from the catalog and stays English.
-        if (title != null) CatalogNameHint()
+        // The name above (bar or sheet title) comes from the catalog, in English.
+        if (title != null) CatalogNameHint(part = title.takeIf { isPart })
         if (metrics.isNotEmpty()) {
             MetricsSeries {
                 metrics.forEach { (label, value) -> StatChip(label = label, value = value) }

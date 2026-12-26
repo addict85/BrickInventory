@@ -113,7 +113,7 @@ internal abstract class InventoryDao {
     @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind ORDER BY position")
     abstract suspend fun read(area: String, kind: String): List<InventoryRow>
 
-    /** The filters as at the server; a null parameter does not restrict. [search] is a LIKE pattern. */
+    /** The filters as at the server; a null parameter does not restrict. [search] or [searchAlso] is a LIKE pattern. */
     @Query(FILTER)
     abstract suspend fun filter(
         area: String,
@@ -126,6 +126,8 @@ internal abstract class InventoryDao {
         category: String?,
         sparePart: Boolean?,
         condition: String?,
+        gramsAlso: String?,
+        searchAlso: String?,
     ): List<InventoryRow>
 
     @Query("SELECT state FROM stock_state WHERE area = :area AND kind = :kind")
@@ -300,8 +302,10 @@ internal abstract class InventoryDao {
 
 /** The query of [InventoryDao.filter]; [grams] narrows by the index first. */
 private const val FILTER = """SELECT * FROM stock WHERE area = :area AND kind = :kind
-        AND (:grams IS NULL OR `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :grams AND area = :area AND kind = :kind))
-        AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
+        AND (:grams IS NULL OR `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :grams AND area = :area AND kind = :kind)
+            OR (:gramsAlso IS NOT NULL AND
+                `key` IN (SELECT `key` FROM stock_grams WHERE stock_grams MATCH :gramsAlso AND area = :area AND kind = :kind)))
+        AND (:search IS NULL OR searchText LIKE :search ESCAPE '\' OR searchText LIKE :searchAlso ESCAPE '\')
         AND (:theme IS NULL OR theme = :theme) AND (:storageLocation IS NULL OR storageLocation = :storageLocation)
         AND (:color IS NULL OR color = :color) AND (:category IS NULL OR category = :category)
         AND (:sparePart IS NULL OR sparePart = :sparePart) AND (:condition IS NULL OR condition = :condition)

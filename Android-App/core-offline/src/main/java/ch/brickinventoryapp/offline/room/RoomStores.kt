@@ -38,14 +38,17 @@ internal class RoomInventory @Inject constructor(
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
         onChangeOf(area, kind) { state -> Local(dao.read(area, kind.name).map(::asLocal), state) }
 
-    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> = with(filter) {
-        onChangeOf(area, kind) { state ->
-            val rows = dao.filter(
-                area, kind.name, gramQuery(searchText), searchText?.let(::containsPattern), theme, storageLocation, color, category,
-                sparePart, condition
-            )
-            Local(rows.map(::asLocal), state)
-        }
+    override fun observe(area: String, kind: StockKind, filter: FilterColumns): Flow<Local<LocalRow>> =
+        onChangeOf(area, kind) { state -> Local(rows(area, kind, filter), state) }
+
+    private suspend fun rows(area: String, kind: StockKind, f: FilterColumns): List<LocalRow> {
+        val gramsAlso = gramQuery(f.searchAlso)
+        // A second search too short for the index must be looked for in every row, so then the first may not narrow either.
+        val grams = gramQuery(f.searchText).takeIf { f.searchAlso == null || gramsAlso != null }
+        return dao.filter(
+            area, kind.name, grams, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
+            f.category, f.sparePart, f.condition, gramsAlso, f.searchAlso?.let(::containsPattern)
+        ).map(::asLocal)
     }
 
     /**
@@ -68,14 +71,8 @@ internal class RoomInventory @Inject constructor(
     override suspend fun read(area: String, kind: StockKind) =
         Local(dao.read(area, kind.name).map(::asLocal), dao.state(area, kind.name))
 
-    override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> {
-        val f = filter
-        val rows = dao.filter(
-            area, kind.name, gramQuery(f.searchText), f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
-            f.category, f.sparePart, f.condition
-        )
-        return Local(rows.map(::asLocal), dao.state(area, kind.name))
-    }
+    override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> =
+        Local(rows(area, kind, filter), dao.state(area, kind.name))
 
     override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) =
         dao.replace(

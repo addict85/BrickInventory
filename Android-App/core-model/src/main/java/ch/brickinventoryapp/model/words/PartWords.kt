@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.uistate
+package ch.brickinventoryapp.model.words
 
 // GENERATED from shared/part-words.json by Web-App/scripts/generate/generate-word-lists.js — do NOT edit by hand.
 

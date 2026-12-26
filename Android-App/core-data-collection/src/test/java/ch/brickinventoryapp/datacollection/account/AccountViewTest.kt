@@ -4,7 +4,10 @@ import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.datacollection.testing.testSetsRepository
 import ch.brickinventoryapp.dataremote.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.dataremote.testing.PathServer
+import ch.brickinventoryapp.model.data.SparePartChoice
 import ch.brickinventoryapp.model.domain.AccountSelection
+import ch.brickinventoryapp.model.domain.CategoryChoice
+import ch.brickinventoryapp.model.domain.ColorPicker
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -44,6 +47,8 @@ import org.junit.Test
  *   F  in refreshPaged applied even on an error → red “the full
  *      view is in the store and carries through a network outage”
  *
+ *   G  inShownWords() without the second request → red “a search in German words …”
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   account-view-without-search  the account view queries the server without the search text
  *       → red “every filter of the account view is in the request”
@@ -77,6 +82,32 @@ class AccountViewTest {
             assertTrue("$part missing: $path", part in path)
         }
         assertEquals(listOf("10-1", "11-1"), view.gallery.observe(query()).first().list.map { it.setNumber })
+    }
+
+    @Test
+    fun `a search in German words asks for the English part names too and lists no part twice`() = runBlocking {
+        paths.priority = { _, path ->
+            val parts = when {
+                "/api/v2/parts" !in path -> null
+                "search=brick" in path -> """{"part_number":"3001","color_id":5,"part_name":"Brick 2 x 4"},{"part_number":"9","color_id":1}"""
+                else -> """{"part_number":"9","color_id":1,"part_name":"Mein Stein"}"""
+            }
+            parts?.let { 200 to """{"success":true,"total":2,"parts":[$it]}""" }
+        }
+        val list = AccountView.PartsQuery(
+            AccountSelection.Account(7),
+            "Stein",
+            ColorPicker.All,
+            CategoryChoice.All,
+            SparePartChoice.ALL,
+            false,
+            null
+        )
+        view.partList.refresh(list)
+        assertEquals(listOf("9", "3001"), view.partList.observe(list).first().list.map { it.partNumber })
+        val manual = AccountView.ManualQuery(AccountSelection.Account(7), "Stein", null)
+        view.manualParts.refresh(manual)
+        assertEquals(listOf("9", "3001"), view.manualParts.observe(manual).first().list.map { it.partNumber })
     }
 
     @Test
