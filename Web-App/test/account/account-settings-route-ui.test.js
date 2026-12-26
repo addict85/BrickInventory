@@ -10,6 +10,7 @@
  *   C  loadHouseholdMembers() asks for the preselected place on its own again → red: “the start asks every address
  *      once …” (/storage/locations twice)
  *   D  effective_condition of /settings/raw not used in app-shell.js → red: the same test
+ *   E  app-shell.js takes only de and en from the account → red: “the account's language wins, French too”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,6 +55,17 @@ test('the start asks every address once and takes the default condition along', 
     const twice = paths.filter((p, n) => paths.indexOf(p) !== n);
     assert.deepEqual(twice, [], 'asked twice at the start');
     assert.ok(!paths.includes('/api/v2/settings'), 'the settings are asked over two routes');
+  } finally {
+    w.close();
+  }
+});
+
+test("the account's language wins, French too", async () => {
+  const { w } = await openUi({
+    '/v2/settings/raw': { success: true, settings: { currency: 'CHF', language: 'fr' }, effective_condition: 'U' },
+  });
+  try {
+    assert.ok(await waitFor(() => w.localStorage.getItem('bim_lang') === 'fr'), 'the browser keeps the language');
   } finally {
     w.close();
   }

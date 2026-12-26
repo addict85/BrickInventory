@@ -106,7 +106,7 @@ function loadLang(lang) {
 }
 
 // The language goes into a script URL (loadLang) and comes from localStorage or the account: only known values.
-const LANGUAGES = Object.keys(GLOBALS);
+export const LANGUAGES = Object.keys(GLOBALS);
 
 // Active language – loaded from localStorage first (instant), then from server
 const _browserLang = LANGUAGES.find(l => navigator.language?.toLowerCase().startsWith(l)) ?? 'en';
