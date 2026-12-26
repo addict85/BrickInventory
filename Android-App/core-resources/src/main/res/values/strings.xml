@@ -352,7 +352,7 @@
     <string name="partslist_bl_condition">Condition for BrickLink</string>
     <string name="partslist_bl_any">Any</string>
     <string name="partslist_bl_none_missing">No missing parts – all parts are in stock!</string>
-    <string name="partslist_bl_split">Split into %1$d files: BrickLink accepts at most 200 KB per file. Save each one.</string>
+    <string name="partslist_bl_split">Too large for one file (BrickLink accepts at most 200 KB). Files to save one by one: %1$d.</string>
     <string name="partslist_bl_no_color_title">Not in the file</string>
     <string name="partslist_no_parts_title">No parts list is available for this set yet</string>
     <string name="partslist_no_parts_text">Parts lists come from the Rebrickable catalogue, which the server loads regularly. If it is not reachable, the list stays empty.</string>
