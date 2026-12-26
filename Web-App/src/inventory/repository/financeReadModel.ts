@@ -2,7 +2,7 @@
  * sets, parts, minifigs and their acquisitions stays with the area that owns these tables. */
 import type { DbInterface } from '../../../db/database';
 import { averageOver, purchasePriceColumns, purchasePriceIn } from './moneySql';
-import { quantityFrom, quantityJoin, setQuantityJoin, subsetFrom } from '../readPort';
+import { heldSetsChanges, quantityFrom, quantityJoin, setQuantityJoin, subsetFrom } from '../readPort';
 import {
   blJoin,
   blNumberSql,
@@ -234,6 +234,7 @@ function purchaseAveragesOfItem(db: DbInterface, key: ItemKey, uids: number[], c
 
 /** Bound to one connection or transaction. */
 export const financeReadModel = (db: DbInterface): HoldingsReadModel => ({
+  heldSetsChanges: uids => heldSetsChanges(db, uids),
   setsWithEntries: (uids, only) => setsWithEntries(db, uids, only),
   loadSetEntries: (uids, currency, only) => loadSetEntries(db, uids, currency, only),
   setsToValuation: uids => setsToValuation(db, uids),

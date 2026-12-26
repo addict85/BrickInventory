@@ -17,15 +17,14 @@ export interface StoredValuation {
   valued: unknown;
 }
 
-/** The counters a valuation of `uids` depends on now, and the ones the stored valuation was built from. */
+/** The accounts' own counters now, and what the stored valuation was built from. */
 export async function valuationState(
   db: DbInterface,
   key: ValuationKey,
   uids: number[],
 ): Promise<{ current: string; built: string | null }> {
   const r = await db.get<{ current: string | null; built: string | null }>(
-    `SELECT (SELECT sum(v) FROM valuation_price_state)::text || ':' ||
-            (SELECT string_agg(COALESCE(vu.v, 0)::text, ',' ORDER BY u.id)
+    `SELECT (SELECT string_agg(COALESCE(vu.v, 0)::text, ',' ORDER BY u.id)
                FROM unnest($3::int[]) AS u(id) LEFT JOIN valuation_version_user vu ON vu.user_id = u.id) AS current,
             (SELECT built_from FROM set_valuation_state WHERE user_id = $1 AND scope = $2) AS built`,
     [key.owner, key.scope, uids],

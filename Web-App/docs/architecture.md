@@ -113,10 +113,11 @@ a mapped type would lose.
   the state it was built from: the parts summary (`parts_summary`, one job per account)
   and the set valuation per viewer and view (`set_valuation`, migration 0212; the gallery sorts
   and pages over it in SQL, `/pnl` and the finance overview read it). Counters that triggers increment at
-  every change (`parts_version_user`, `valuation_version_user`, `valuation_price_state`)
-  say whether the state is still valid; an outdated one is recalculated, never delivered. The price counter
-  has 16 rows, chosen by `pg_backend_pid() % 16` (migration 0250), so that price writers do not wait for each other;
-  the sum is read. Storing the valuation is secondary: in a reading transaction
+  every change (`parts_version_user`, `valuation_version_user`) and, for prices and rates, the noted changes
+  of the scope's own sets (`list_changes_global`, `heldSetsChanges()`) say whether the state is still valid; an
+  outdated one is recalculated, never delivered. A price of a set the scope does not hold changes nothing for it.
+  The former price counter (`valuation_price_state`, 16 rows, migration 0250) is only written any more, for a web
+  process of the previous version during an update; table and triggers go with the next version. Storing the valuation is secondary: in a reading transaction
   a savepoint, otherwise a separate short transaction; if it fails, the request answers from its
   own calculation.
 - **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
