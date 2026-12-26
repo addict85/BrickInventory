@@ -23,6 +23,33 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+Operators: `compose.yaml` renames the containers; whoever takes it over adjusts an own proxy and scripts
+([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#container-names)). The images alone run with the `compose.yaml` of 2.0.0 too.
+
+### Added
+
+- The server proves itself to the signed-in Android app with the sign-in both already share: the app confirms a lost
+  pin or a new server key under a public certificate without a QR code or a typed fingerprint. Needs the app version
+  that asks for it; older apps and servers work as before. With a proxy in front of Caddy or instead of it set
+  `TLS_PROOF_ADDRESS` ([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#server-nachweis)).
+
+### Changed
+
+- Containers are named service first (`app-brickinventory`, `db-brickinventory`, …); an own proxy forwards to
+  `app-brickinventory:3000` ([`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#container-names)).
+
+### Fixed
+
+- Android app: a server key recorded in the background while the phone was locked no longer makes the app forget
+  whom it trusts and ask for its own server after the next start.
+- Android app: the catalog keeps its year bar when the phone was locked in between, and “Try again” brings it back.
+- `compose.yaml` starts without `BRICK_NETWORK_NAME` again: the network had an empty name, and Docker refused it with
+  “invalid name: name is empty”.
+- The first view and the set dialog block a slow phone for less time: they are drawn in short steps, and the browser's
+  number and date formats are prepared while the data is on its way.
+
 ## [2.0.0] - 2026-12-24
 
 Operators: read the breaking steps in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md#breaking-steps-per-version) before updating. Every fallback of `compat.json` stays until 3.0.0.
@@ -214,6 +241,7 @@ also the version (`release`).
   without the hint about the connection data.
 - The web CI checks the suite in six parallel parts.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

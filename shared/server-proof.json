@@ -1,0 +1,36 @@
+{
+  "_notes": [
+    "The server's proof of itself to a signed-in app. K = SHA-256 of the app token (the bytes; the server stores them as hex).",
+    "id = hex SHA-256(\"brickinventory-server-proof-id:v1:\" + hex K); proof = Base64 HMAC-SHA256 under K over the lines \"brickinventory-server-proof:v1\", nonce, host, port, spki joined by \\n.",
+    "Computed with Python's hashlib and hmac, independent of both sides. Server: db/migrations/0282-server-proof.sql, app: core-security ServerProof.kt."
+  ],
+  "cases": [
+    {
+      "token": "de1159ce3158dd19ac203f17f2fc26e9fd93cc3fb5d86a79eddb671a4d96d32c",
+      "id": "580f555c5f731273d74c15336a295a6028e39b8e1bd0390dd8b60ba39d6e08ae",
+      "nonce": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "host": "brick.example.org",
+      "port": 443,
+      "spki": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "proof": "PvptNhJ3CeqvDRRxBLSpcUU7qm9IGTLIdiFIhXVc8JM="
+    },
+    {
+      "token": "9014a4d0716a984af602050e8420e2c649905812d81c5e844fbf4d8292fcd884",
+      "id": "266ef74c13e0d060f9dcc35c1c3e00d0c716efbe4bc20bd7b624b82a5e2209f8",
+      "nonce": "__________________________________________8",
+      "host": "nas.example.lan",
+      "port": 8443,
+      "spki": "p5uEmKH7ARRzjyQ8/Xwe6uPVLoiOeQAOMctvC/LAd+s=",
+      "proof": "Q/uE1xW1ddlqjthw4nGx+xQNu/i8Hm+5qFY9Uk+Xaes="
+    },
+    {
+      "token": "e5709a123b19e0dc37f83a582471de7b1ed1f6de0ee8c0292a6d90363d47e8e3",
+      "id": "9fa64bd0532e510a41f8b0c55892df926e338c35c7b8d4a65716d99c10b39427",
+      "nonce": "eDd7UldXtJRCf4kBT5fXmSjzk40U61HiD7XeyYNOswQ",
+      "host": "fd00::17",
+      "port": 443,
+      "spki": "K6jERaj/psTwJK9TAIZ9fqfVyZtuVk/YM1qrcKNrmvg=",
+      "proof": "Fcop9yWoTsUE5bdNPbjPRTJhAeK9vQNm+rAJNpoEKeo="
+    }
+  ]
+}

@@ -23,6 +23,35 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
+Betreiber: Die `compose.yaml` benennt die Container um; wer sie übernimmt, passt einen eigenen Proxy und Skripte an
+([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#container-namen)). Die Images allein laufen auch mit der `compose.yaml` von 2.0.0.
+
+### Hinzugefügt
+
+- Der Server weist sich gegenüber der angemeldeten Android-App mit der Anmeldung aus, die beide schon teilen: Die App
+  bestätigt einen verlorenen Pin oder einen neuen Serverschlüssel unter einem öffentlichen Zertifikat ohne QR-Code und
+  ohne Abtippen. Nötig ist die App-Fassung, die danach fragt; ältere Apps und Server arbeiten wie bisher. Mit einem
+  Proxy vor Caddy oder an seiner Stelle `TLS_PROOF_ADDRESS` setzen
+  ([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#server-nachweis)).
+
+### Geändert
+
+- Container heissen Dienst zuerst (`app-brickinventory`, `db-brickinventory`, …); ein eigener Proxy leitet an
+  `app-brickinventory:3000` weiter ([`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md#container-namen)).
+
+### Behoben
+
+- Android-App: Ein im Hintergrund bei gesperrtem Telefon gemerkter Serverschlüssel führt nicht mehr dazu, dass die App
+  nach dem nächsten Start vergisst, wem sie vertraut, und nach dem eigenen Server fragt.
+- Android-App: Der Katalog behält seine Jahresleiste, wenn das Telefon dazwischen gesperrt war, und „Erneut versuchen“
+  bringt sie zurück.
+- `compose.yaml` startet wieder ohne `BRICK_NETWORK_NAME`: Das Netz hatte einen leeren Namen, und Docker lehnte es mit
+  „invalid name: name is empty“ ab.
+- Die erste Ansicht und der Set-Dialog blockieren ein langsames Telefon weniger lang: Sie entstehen in kurzen Schritten,
+  und die Zahlen- und Datumsformate des Browsers werden vorbereitet, während die Daten unterwegs sind.
+
 ## [2.0.0] - 2026-12-24
 
 Betreiber: vor dem Update die Bruchstellen in [`docs/ops/UPGRADE.de.md`](docs/ops/UPGRADE.de.md) lesen. Alle Ausweichwege aus `compat.json` bleiben bis 3.0.0.
@@ -213,6 +242,7 @@ dazu die Fassung (`release`).
   ohne den Hinweis auf die Verbindungsdaten.
 - Die Web-CI prüft die Suite in sechs Teilen parallel.
 
-[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/addict85/BrickInventory/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/addict85/BrickInventory/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/addict85/BrickInventory/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/addict85/BrickInventory/commits/v1.0.0

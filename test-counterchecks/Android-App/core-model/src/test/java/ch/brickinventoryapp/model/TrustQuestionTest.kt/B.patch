@@ -1,0 +1,17 @@
+Counter-check B of Android-App/core-model/src/test/java/ch/brickinventoryapp/model/TrustQuestionTest.kt
+Breaks: sameAs() ignores the leaf
+Red: the same question is the same chain
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+index d2ef085..3b316ed 100644
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+@@ -39,7 +39,7 @@ public class CertificateUnresolved(
+ 
+     /** The same question about the same chain, asked by another connection. */
+     public fun sameAs(other: CertificateUnresolved): Boolean =
+-        key == other.key && kind == other.kind && fingerprint == other.fingerprint && sheet == other.sheet
++        key == other.key && kind == other.kind && fingerprint == other.fingerprint
+ 
+     /**
+      * A yes counts only with a transcript from a second source, on every API level: that the

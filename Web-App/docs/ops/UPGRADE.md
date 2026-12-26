@@ -460,7 +460,16 @@ can therefore announce nothing. After a few days, once all devices have
 synchronised once, renew the certificate with `next.key` (certbot:
 `--csr` or `--key-path`). The app then switches without asking. What is announced
 is shown by `/.well-known/brickinventory-next-key.json`. A change that was not announced
-still asks for the QR code.
+still asks for the QR code, unless the server can prove itself (next paragraph).
+
+<a id="server-nachweis"></a>
+**The server proves itself:** a signed-in app first asks the server to confirm a new key itself. For this
+the server looks up its own certificate at the machine that ends TLS. With `UPSTREAM_PROXY=none` that is
+Caddy and there is nothing to set. With a proxy in front of Caddy or instead of it, name that proxy in `.env`,
+as the app container reaches it: `TLS_PROOF_ADDRESS=172.28.73.20:443` (IP address or container name). It must be
+the machine whose certificate the app sees; behind a tunnel or CDN that ends TLS elsewhere set
+`TLS_PROOF_ADDRESS=off`, or the app reports another server. The public name is refused: whoever controls its DNS
+would otherwise be confirmed. Without a value the app asks as before.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy in front of Caddy
@@ -645,6 +654,12 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="container-names"></a>
+- **Containers named service first (2.1.0, December 2026):** `app-brickinventory`, `db-brickinventory`,
+  `jobs-brickinventory`, `caddy-brickinventory` and so on instead of `brickinventory-app`, …. `docker compose up -d`
+  replaces the containers; data, volumes, service names and `.env` stay. An own proxy that
+  forwards to `brickinventory-app:3000` must be pointed to `app-brickinventory:3000`, and own scripts that call
+  `docker exec` or `docker logs` need the new names (or `docker compose exec app` with the service name).
 <a id="personenbezogene-daten"></a>
 - **Addresses and names encrypted (December 2026, migrations 0260–0261):** email addresses,
   first and last names and the details of the guest of a share are stored only encrypted in the

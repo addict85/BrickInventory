@@ -1,0 +1,17 @@
+Counter-check G of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/TrustDecisionTableTest.kt
+Breaks: the question about a changed root does not say that its chain is public
+Red: every combination follows the rules
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+index 041f74d..113c174 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustDecision.kt
+@@ -96,7 +96,7 @@ internal fun decideTrust(f: TrustFacts): TrustDecision {
+     val chain = f.chain()
+     if (!carries(f, chain, pin)) {
+         val kind = if (f.fromCode) CertificateUnresolved.Kind.CODE_MISMATCH else CertificateUnresolved.Kind.CHANGED
+-        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf, public = chain.public)
++        return ask(f.key, chain.fingerprint, kind, expected = pin, sheet = f.leaf)
+     }
+     if (!f.publicPin) return TrustDecision.Trusted
+     return leafUnderPublicPin(f)

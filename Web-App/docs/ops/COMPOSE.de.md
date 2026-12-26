@@ -84,7 +84,8 @@ deshalb einmal nach dem neuen Fingerabdruck. Caddy behält seinen Schlüssel bei
 Erneuern (`reuse_private_keys`). Wer das Zertifikat vor einem eigenen Proxy selbst
 holt, erneuert mit demselben Schlüssel (certbot `--reuse-key`) oder kündigt den
 neuen vorher mit `TLS_NEXT_SPKI` an (UPGRADE.md#schluessel-ankuendigen); dann wechselt
-die App ohne Frage. Mit der eigenen CA wird die Wurzel gepinnt; dort fragt keine
+die App ohne Frage. Eine angemeldete App nimmt auch einen Schlüssel an, für den sich der Server selbst
+ausweist (`TLS_PROOF_ADDRESS`, UPGRADE.md#server-nachweis). Mit der eigenen CA wird die Wurzel gepinnt; dort fragt keine
 Erneuerung.
 
 <a id="alte-namen"></a>

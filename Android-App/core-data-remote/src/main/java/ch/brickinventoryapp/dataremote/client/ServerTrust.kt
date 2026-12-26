@@ -5,6 +5,7 @@ import ch.brickinventoryapp.network.util.RenewableTlsFactory
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinTrust
+import ch.brickinventoryapp.security.ServerConfirmation
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.security.spkiFingerprint
@@ -36,7 +37,7 @@ internal fun serverTls(prefs: NetworkTrust, tm: PinTrust): RenewableTlsFactory {
  * AndroidCAStore including user CAs for the explicit setting — only for the
  * own server; above that its pinning (security/PinTrust.kt).
  */
-internal fun trustServer(prefs: NetworkStores, question: CertificateQuestion): PinTrust {
+internal fun trustServer(prefs: NetworkStores, question: CertificateQuestion, confirmation: ServerConfirmation): PinTrust {
     val system = trust(null)
     return PinTrust(
         userCaTrust = ChoiceTrust(
@@ -48,6 +49,7 @@ internal fun trustServer(prefs: NetworkStores, question: CertificateQuestion): P
         ownServer = { ownServerKey(prefs) },
         question = question,
         foreignHosts = system,
+        confirmation = confirmation,
     )
 }
 

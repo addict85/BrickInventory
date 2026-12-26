@@ -13,6 +13,10 @@ import org.junit.Test
  * Counter-checks (measured 22.12.2026, each alone):
  *   E  in decideWithoutHost() `sameOperator(pin, anchor)` dropped → red “every hostless combination …”
  *
+ * Counter-checks (measured 25.12.2026):
+ *   G  the changed root's question without public = chain.public → red “every combination …” (the server would
+ *      never be asked for its proof)
+ *
  * Counter-checks (planned, verify in test phase):
  *   A  in decideTrust() `f.leaf != f.codeLeaf` turned into `==` → red “every combination …” (code leaf rows)
  *   B  in carries() `chain.viaUserCa &&` dropped → red “every combination …” (UNKNOWN_ANCHORED, private pin)
@@ -64,7 +68,7 @@ class TrustDecisionTableTest {
     }
 
     private sealed interface Outcome {
-        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val sheet: String?) : Outcome
+        data class Ask(val kind: Kind, val fingerprint: String, val expected: String?, val sheet: String?, val public: Boolean) : Outcome
         data class Recording(val leaf: String) : Outcome
         data object Trusted : Outcome
         data object SystemOnly : Outcome
@@ -72,7 +76,7 @@ class TrustDecisionTableTest {
     }
 
     private fun TrustDecision.outcome(): Outcome = when (this) {
-        is TrustDecision.Ask -> Outcome.Ask(question.kind, question.fingerprint, question.expected, question.sheet)
+        is TrustDecision.Ask -> Outcome.Ask(question.kind, question.fingerprint, question.expected, question.sheet, question.publicChain)
         is TrustDecision.TrustedRecordingLeaf -> Outcome.Recording(leaf)
         TrustDecision.Trusted -> Outcome.Trusted
         TrustDecision.SystemOnly -> Outcome.SystemOnly
@@ -82,9 +86,9 @@ class TrustDecisionTableTest {
     /** The rules as the threat model states them, one after the other. */
     private fun rule(c: Case): Outcome {
         val chain = c.chainCase.state
-        if (c.codeLeaf != null && c.codeLeaf != LEAF) return Outcome.Ask(Kind.CODE_MISMATCH, LEAF, c.codeLeaf, null)
-        val pin = c.pinCase.value ?: return Outcome.Ask(c.chainCase.firstKind, chain.fingerprint, null, LEAF)
-        val deviation = Outcome.Ask(if (c.fromCode) Kind.CODE_MISMATCH else Kind.CHANGED, chain.fingerprint, pin, LEAF)
+        if (c.codeLeaf != null && c.codeLeaf != LEAF) return Outcome.Ask(Kind.CODE_MISMATCH, LEAF, c.codeLeaf, null, false)
+        val pin = c.pinCase.value ?: return Outcome.Ask(c.chainCase.firstKind, chain.fingerprint, null, LEAF, chain.public)
+        val deviation = Outcome.Ask(if (c.fromCode) Kind.CODE_MISMATCH else Kind.CHANGED, chain.fingerprint, pin, LEAF, chain.public)
         if (!c.pinCase.public) {
             val userCaAnchor = c.chainCase == Chain.USER_CA && chain.fingerprint == pin
             return if (c.fits || userCaAnchor) Outcome.Trusted else deviation
@@ -95,7 +99,7 @@ class TrustDecisionTableTest {
             c.knownLeaf == LEAF -> Outcome.Trusted
             c.knownLeaf == null || c.fromCode -> Outcome.Recording(LEAF)
             LEAF in c.announced -> Outcome.Recording(LEAF)
-            else -> Outcome.Ask(Kind.KEY_NEW, LEAF, c.knownLeaf, null)
+            else -> Outcome.Ask(Kind.KEY_NEW, LEAF, c.knownLeaf, null, true)
         }
     }
 

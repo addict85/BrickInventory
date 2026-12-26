@@ -264,6 +264,7 @@ export const DE = {
   qr_code_wrong: 'Der Code stimmt nicht. Bitte den Code eingeben, den die App zeigt.',
   qr_compare_unavailable:
     'Dieser Server hat kein eigenes Zertifikat; die App fragt deshalb nach keinem Vergleichscode.',
+  server_proof_unavailable: 'Der Server kann sein eigenes Zertifikat gerade nicht bestätigen.',
   qr_not_pending: 'Kein Gerät wartet auf diese Kopplung, oder sie ist abgelaufen.',
   account_created: 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.',
   account_created_mail_failed:

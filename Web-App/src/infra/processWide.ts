@@ -8,6 +8,7 @@ export const REASONS = {
   cdnQueue: 'the CDN connections of the image proxy belong to this process; one account’s fetches wait here',
   loginFallback: 'fallback of the sign-in throttle while the database is stuck: counts without it',
   tokenLock: 'shortcut of the failed-attempt lock per address; count and lock are read from the database',
+  serverProofProbe: 'one look at the certificate this machine shows, shared by the proofs asked for at that moment',
   imageCacheGrowth: 'the image cache is a folder on this machine’s disk, whichever access fills it',
   config: 'the process environment, read once at startup and handed on as k.config',
   bcrypt: 'the worker threads and their queue belong to this process; every access shares its cores',

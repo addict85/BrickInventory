@@ -410,7 +410,8 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 
 - **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt für die
   Wurzel jede Kette, die die Systemprüfung annimmt; der Blatt-Pin verlangt zusätzlich den
-  bekannten Serverschlüssel, ein neuer fragt immer (`CertificatePinTest`). Ob das System
+  bekannten Serverschlüssel, ein neuer fragt immer (`CertificatePinTest`): zuerst den Server nach einem Nachweis mit
+  der Anmeldung der App, dann den Nutzer (`ServerConfirmationTest`). Ob das System
   dabei Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
   **nicht belegt**: `CertificatePinTest` läuft auf der JVM und zeigt nur, dass der Pin die
   Systemprüfung nicht umgeht. Ein Gerätetest bräuchte eine öffentlich vertraute Kette ohne

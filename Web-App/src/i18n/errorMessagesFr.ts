@@ -266,6 +266,7 @@ export const FR: Record<keyof typeof DE, string> = {
   qr_rejected: 'L’appairage a été refusé dans le navigateur. Crée un nouveau code QR.',
   qr_code_wrong: 'Le code ne correspond pas. Saisis le code affiché dans l’app.',
   qr_compare_unavailable: 'Ce serveur n’a pas de certificat propre ; l’app ne demande donc pas de code de comparaison.',
+  server_proof_unavailable: 'Le serveur ne peut pas confirmer son propre certificat pour le moment.',
   qr_not_pending: 'Aucun appareil n’attend cet appairage, ou il a expiré.',
   account_created: 'Compte créé. Confirme ton adresse e-mail.',
   account_created_mail_failed:

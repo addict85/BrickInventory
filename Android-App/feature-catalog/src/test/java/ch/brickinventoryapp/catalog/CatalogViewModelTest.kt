@@ -57,6 +57,8 @@ import org.junit.Test
  *   catalog-alarm-wrong-direction track() always sends "below" → red "merken legt den Posten an …"
  *   catalog-distribution-without-filter the year distribution without `themeId` → red "the year distribution …"
  *   catalog-does-not-load-on-observe  the state without the pages → red "whoever sees the catalog …"
+ *   A  the kept years not reused (patch) → red "the year bar stays …"
+ *   B  the year distribution without `again` (patch) → red "trying again …"
  *   catalog-filter-not-saved    setCatalogTheme() without `saved[THEME]` → red "search and filters come back …"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -216,6 +218,40 @@ class CatalogViewModelTest {
             listOf(YearCountView(1999, 4), YearCountView(2024, 7)),
             vm.state.value.yearDistribution
         )
+    }
+
+    private val years = CatalogYearDistributionResponse(success = true, years = listOf(YearCount(year = 2024, n = 120)))
+
+    /** Locking the phone stops the state after a pause; the first request after unlocking may find no network. */
+    @Test
+    fun `the year bar stays after locking and unlocking without network`() = withVm { vm ->
+        fake.responses["getCatalogSets"] = page("10294-1")
+        fake.responses["getCatalogYearDistribution"] = years
+        val first = shown(vm)
+        advanceUntilIdle()
+        first.cancel()
+        // Past WHILE_SHOWN; advanceUntilIdle() would neither run the end nor the start of a background observer.
+        advanceTimeBy(6_000)
+        fake.codes["getCatalogYearDistribution"] = 500
+        shown(vm)
+        advanceTimeBy(1_000)
+        assertEquals(setOf(1), vm.state.value.loadedPages.keys)
+        assertEquals(listOf(YearCountView(2024, 120)), vm.state.value.yearDistribution)
+    }
+
+    @Test
+    fun `trying again after an error also brings the year bar`() = withVm { vm ->
+        fake.codes["getCatalogSets"] = 500
+        fake.codes["getCatalogYearDistribution"] = 500
+        shown(vm)
+        advanceUntilIdle()
+        assertEquals(emptyList<YearCountView>(), vm.state.value.yearDistribution)
+        fake.codes.clear()
+        fake.responses["getCatalogSets"] = page("10294-1")
+        fake.responses["getCatalogYearDistribution"] = years
+        vm.loadCatalogSets()
+        advanceUntilIdle()
+        assertEquals(listOf(YearCountView(2024, 120)), vm.state.value.yearDistribution)
     }
 
     @Test

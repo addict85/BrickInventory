@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.trust.sheetPinKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.net.Socket
 import java.security.MessageDigest
@@ -101,7 +102,7 @@ public interface CertificateQuestion {
     /**
      * Yes by a code from the web app ([CertificateCode]): the certificate code or the sign-in code
      * with the server's key. The whole fingerprint from a second source, so it counts wherever a
-     * transcript would — never for [CertificateUnresolved.Kind.CODE_MISMATCH].
+     * transcript would — never for a question that is not [CertificateUnresolved.confirmable].
      */
     public fun confirmByCode(pins: PinStore, payload: String?): CodeCheck
 
@@ -111,6 +112,12 @@ public interface CertificateQuestion {
      * such a code, so for a private CA or a changed key the dialog keeps demanding the transcript.
      */
     public fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck
+
+    /**
+     * Yes by the server's own proof ([ServerAnswer.Proven]) for [question], which was never reported. An open
+     * dialog about the same chain closes: another connection asked before the proof succeeded.
+     */
+    public fun confirmByProof(pins: PinStore, question: CertificateUnresolved)
     public fun discard()
 
     /** The one way to build it, for Hilt and tests alike; the implementation stays internal. */
@@ -135,7 +142,7 @@ internal class CertificatePrompt : CertificateQuestion {
      */
     override fun confirm(pins: PinStore, input: String?): Boolean {
         val f = _open.value ?: return false
-        if (f.kind == CertificateUnresolved.Kind.CODE_MISMATCH) return false
+        if (!f.confirmable) return false
         if (f.transcriptNeeded && !Transcript.confirmed(input, f.fingerprint)) return false
         adopt(pins, f)
         return true
@@ -150,14 +157,23 @@ internal class CertificatePrompt : CertificateQuestion {
     /** The one place where a code's verdict becomes a pin; a deviation from a code never does. */
     private fun decide(pins: PinStore, check: (CertificateUnresolved) -> CodeCheck): CodeCheck {
         val f = _open.value ?: return CodeCheck.FITS_NOT
-        if (f.kind == CertificateUnresolved.Kind.CODE_MISMATCH) return CodeCheck.FITS_NOT
+        if (!f.confirmable) return CodeCheck.FITS_NOT
         return check(f).also { if (it == CodeCheck.MATCHES) adopt(pins, f) }
     }
 
+    override fun confirmByProof(pins: PinStore, question: CertificateUnresolved) {
+        remember(pins, question)
+        _open.update { if (it != null && it.sameAs(question)) null else it }
+    }
+
     private fun adopt(pins: PinStore, f: CertificateUnresolved) {
+        remember(pins, f)
+        _open.value = null
+    }
+
+    private fun remember(pins: PinStore, f: CertificateUnresolved) {
         pins.rememberPin(f.storeKey, f.fingerprint)
         f.sheet?.let { pins.rememberPin(sheetPinKey(f.key), it) }
-        _open.value = null
     }
 
     override fun discard() {

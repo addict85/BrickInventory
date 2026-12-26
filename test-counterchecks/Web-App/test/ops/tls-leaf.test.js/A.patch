@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/ops/tls-leaf.test.js
+Breaks: the fingerprint covers the whole certificate
+Red: the fingerprint is the SPKI hash of the certificate the server shows
+
+diff --git a/Web-App/src/infra/tlsLeaf.ts b/Web-App/src/infra/tlsLeaf.ts
+index 3266f18..e604719 100644
+--- a/Web-App/src/infra/tlsLeaf.ts
++++ b/Web-App/src/infra/tlsLeaf.ts
+@@ -41,7 +41,7 @@ export function leafFingerprint(
+     socket.once('secureConnect', () => {
+       const cert = socket.getPeerX509Certificate();
+       if (!cert) return end(null);
+-      const spki = cert.publicKey.export({ type: 'spki', format: 'der' });
++      const spki = cert.raw;
+       end(crypto.createHash('sha256').update(spki).digest('base64'));
+     });
+     socket.once('error', () => end(null));

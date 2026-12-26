@@ -10,7 +10,7 @@ setzt nur der Maintainer.
 | Was | Etikett | Ergebnis |
 | --- | --- | --- |
 | Web-App | `vX.Y.Z` | Images `X.Y.Z`, `X.Y`, `latest`; GitHub-Release mit dem CHANGELOG-Abschnitt |
-| Android-App | `android-v…` | Bundle in Google Play; GitHub-Release mit `BrickInventory-foss-<fassung>.apk` |
+| Android-App | `android-v…` | Bundle in Google Play; GitHub-Release, mit `BrickInventory-foss-<fassung>.apk`, falls die freie Fassung eingerichtet ist |
 
 Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest` heisst ab jetzt
 «neuestes Release» (`Web-App/docs/ops/UPGRADE.md`, „`latest` ist das neueste Release“).
@@ -25,7 +25,9 @@ Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest`
 2. **Environment `docker-hub` bleibt auf `main`.** Keine Regel für Etiketten eintragen: Der
    Etikett-Push stösst nur einen Lauf auf `main` an (`release-dispatch`), und erst der kommt an die
    Docker-Hub-Zugänge.
-3. **Schlüssel der freien Android-Fassung** (einmal, lokal, nie im Repository):
+3. **Schlüssel der freien Android-Fassung** (freiwillig; einmal, lokal, nie im Repository). Ohne alle Werte
+   unten geht ein Release nur über Google Play, die freie Fassung entfällt; sind nur einige gesetzt, bricht der
+   Lauf ab:
 
    ```sh
    keytool -genkeypair -keystore foss.jks -alias foss -keyalg RSA -keysize 4096 -validity 10000 \
@@ -37,7 +39,7 @@ Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest`
    Im Environment `release` als *Environment secrets*: `FOSS_KEYSTORE_BASE64`,
    `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD`. Als *Variable*
    `ANDROID_FOSS_CERT_SHA256`: der SHA-256-Fingerabdruck (mit oder ohne Doppelpunkte). Ohne Variable
-   signiert der Lauf nichts. Den Keystore sicher verwahren: Wer ihn verliert, kann der freien Fassung
+   signiert der Keystore nichts und der Lauf bricht ab. Den Keystore sicher verwahren: Wer ihn verliert, kann der freien Fassung
    keine Updates mehr liefern (Android nimmt nur denselben Schlüssel an).
 4. **Server für Passkeys der freien Fassung:** Betreiber, deren Nutzer die freie Fassung verwenden,
    tragen deren Fingerabdruck zusätzlich in `PASSKEY_ANDROID_CERTIFICATES` ein
@@ -84,6 +86,8 @@ setzt `v1.0.0` auf den Commit von `main`, auf dem `package.json` 1.0.0 nennt (`g
 markierte Fassung die nächste.
 
 ## Android: Google Play und freie Fassung
+
+Die freie Fassung erscheint erst, wenn ihr Schlüssel hinterlegt ist (Einrichtung, Schritt 3).
 
 Der Ablauf über `android-v…` bleibt wie in `docs/ANDROID-RELEASE.md`. Neu baut `android-release.yml`
 aus demselben Commit die freie Fassung (`-Pdistribution=foss`, Job `foss-build`, ohne Secrets und

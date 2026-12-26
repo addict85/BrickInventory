@@ -27,6 +27,7 @@ export {
   rejectPairing,
   reportDevice,
 } from './qrPairing';
+export { serverProof } from './serverProof';
 export { COMPARE_NONCE, pairingCompareCode } from './compareCode';
 export { emptyTokenCache, listenOnTokenRevocation } from './tokenCache';
 export { tokenDetails, tokenLabel, tokenScope } from './tokenRequest';

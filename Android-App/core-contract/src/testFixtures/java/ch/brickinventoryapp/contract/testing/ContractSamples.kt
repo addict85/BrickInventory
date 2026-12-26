@@ -284,6 +284,7 @@ import ch.brickinventoryapp.contract.SecondFactorCodes
 import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
+import ch.brickinventoryapp.contract.ServerProof
 import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
 import ch.brickinventoryapp.contract.SetCsvImportStartedPreview
@@ -4808,6 +4809,16 @@ fun testSeparatedAccount(
     id = id,
     username = username,
     via = via,
+)
+
+fun testServerProof(
+    success: Boolean = false,
+    spki: String = "",
+    proof: String = "",
+): ServerProof = ServerProof(
+    success = success,
+    spki = spki,
+    proof = proof,
 )
 
 fun testSessionsResponse(

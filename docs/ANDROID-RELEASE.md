@@ -18,7 +18,7 @@ upload key (step 6) and delivers it via the Android Publisher API (step 7). In a
 `android-release.yml` builds the **free version** without Google services from the same commit
 (`-Pdistribution=foss`), signs it with a **separate** key (`FOSS_*` in `release`, never the
 upload key), attests it (`android-foss-attestation.yml`) and attaches it as the **only
-file** to the GitHub release of the tag. Setup and procedure: `docs/RELEASING.md`;
+file** to the GitHub release of the tag. Without its key this part is skipped. Setup and procedure: `docs/RELEASING.md`;
 rebuilding: `docs/REPRODUCIBLE-BUILDS.md`. The app signing key never lies with GitHub: the server trusts
 this signature via the key attestation of the step-up protection; whoever captured it in GitHub
 could sign updates that servers and devices accept. The app does not install updates itself.
@@ -148,7 +148,7 @@ them under *Settings → Environments* and configures them like this:
 6. *Allow administrators to bypass configured protection rules*: **off**.
 7. Under *Environment secrets* there are exactly `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`,
    `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORT` (step 6), `FOSS_KEYSTORE_BASE64`,
-   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD` (free version,
+   `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD` (free version, optional,
    `docs/RELEASING.md`), `REGELN_LESETOKEN` (step 5) and
    `PLAY_SERVICE_ACCOUNT_JSON` (step 7). **Delete** others (`KEYSTORE_*`, `KEY_*`,
    `BESCHREIBUNG_SCHLUESSEL`); the workflow does not read them.

@@ -1,0 +1,17 @@
+Counter-check E of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: whoever waited asks again without deciding anew
+Red: connections that fail together ask once
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..d0a7cc9 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -51,7 +51,7 @@ public class PinTrust(
+         if (certs.isEmpty() || host != ownServer()) return with(foreignHosts)
+         val decision = decideOwn(certs, host, with)
+         if (decision is TrustDecision.Ask && askServerFirst(decision.question)) {
+-            proveOrAsk(host, { with(foreignHosts) }) { decideOwn(certs, host, with) }
++            proveOrAsk(host, { with(foreignHosts) }) { decision }
+         } else {
+             carryOut(decision, host) { with(foreignHosts) }
+         }

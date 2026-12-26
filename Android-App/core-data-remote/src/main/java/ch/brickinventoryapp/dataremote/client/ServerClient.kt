@@ -18,6 +18,8 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.NextLeafAnnouncement
 import ch.brickinventoryapp.security.RequestKeyStore
+import ch.brickinventoryapp.security.ServerAnswer
+import ch.brickinventoryapp.security.ServerConfirmation
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -101,8 +103,13 @@ public fun buildInterceptorClient(
  * singleton, so the stores it reads are the injected ones. It follows a server or CA switch once here; a client
  * with its own dispatcher (images, sign-outs) registers that one itself.
  */
-public fun buildBaseClient(prefs: NetworkStores, question: CertificateQuestion): OkHttpClient {
-    val tm = trustServer(prefs, question)
+public fun buildBaseClient(
+    prefs: NetworkStores,
+    question: CertificateQuestion,
+    /** Asked before the user; by default nobody, and every open question goes to the dialog. */
+    confirmation: ServerConfirmation = ServerConfirmation { _, _ -> ServerAnswer.Unproven },
+): OkHttpClient {
+    val tm = trustServer(prefs, question, confirmation)
     return OkHttpClient.Builder()
         .apply {
             // Outermost on every derived client: image requests too, or their absence in logcat would look

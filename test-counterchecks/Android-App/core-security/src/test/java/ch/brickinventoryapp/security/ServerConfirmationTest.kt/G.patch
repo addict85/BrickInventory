@@ -1,0 +1,17 @@
+Counter-check G of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: a locked device gets the question
+Red: locked, nobody is asked
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..a35fb23 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -76,7 +76,7 @@ public class PinTrust(
+                 throw reported(CertificateUnresolved(f.key, shown, CertificateUnresolved.Kind.PROOF_MISMATCH, answer.key))
+             }
+             ServerAnswer.Unproven -> throw reported(f)
+-            ServerAnswer.Later -> throw CertificateException("Sign-in not readable while locked, so no proof and no question")
++            ServerAnswer.Later -> throw reported(f)
+         }
+     }
+ 

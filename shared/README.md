@@ -95,6 +95,13 @@ Cases of `fp`, the app's six-digit number and the comparison code that the web a
 must compute from them. Both suites read the same file (`test/devices/pairing-compare-code.test.js`,
 `CompareCodeTest`); the security level is described in `Android-App/docs/SECURITY.md`.
 
+## `server-proof.json` — the server's proof of itself
+
+Cases of an app token, the request for a proof (`id`, `nonce`) and the answer the server must give for its address and
+key (`Web-App/db/migrations/0282-server-proof.sql`) and the app must accept (`core-security/.../ServerProof.kt`).
+Both suites read the same file (`test/devices/server-proof-db.test.js`, `ServerProofTest`); the protocol is described in
+`docs/SECURITY-DESIGN.md`, “The server proves itself”.
+
 ## `password-rule.json` — the minimum length of a password
 
 The server rejects a shorter password (`password_too_short`), web forms and app

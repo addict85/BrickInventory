@@ -457,7 +457,16 @@ kontrolliert, kann so nichts ankündigen. Nach ein paar Tagen, wenn alle Geräte
 einmal synchronisiert haben, das Zertifikat mit `next.key` erneuern (certbot:
 `--csr` oder `--key-path`). Die App wechselt dann ohne Frage. Was angekündigt
 ist, zeigt `/.well-known/brickinventory-next-key.json`. Ein nicht angekündigter
-Wechsel fragt weiter nach dem QR-Code.
+Wechsel fragt weiter nach dem QR-Code, ausser der Server kann sich selbst ausweisen (nächster Absatz).
+
+<a id="server-nachweis"></a>
+**Der Server weist sich selbst aus:** Eine angemeldete App bittet zuerst den Server, einen neuen Schlüssel selbst zu
+bestätigen. Dafür schaut der Server sein Zertifikat dort nach, wo TLS endet. Mit `UPSTREAM_PROXY=none` ist das
+Caddy, und es ist nichts einzustellen. Mit einem Proxy vor Caddy oder an seiner Stelle diesen in `.env` nennen, so
+wie ihn der App-Container erreicht: `TLS_PROOF_ADDRESS=172.28.73.20:443` (IP-Adresse oder Containername). Es muss die
+Stelle sein, deren Zertifikat die App sieht; hinter einem Tunnel oder CDN, wo TLS anderswo endet,
+`TLS_PROOF_ADDRESS=off` setzen, sonst meldet die App einen anderen Server. Der öffentliche Name wird abgelehnt: Wer
+sein DNS kontrolliert, würde sonst bestätigt. Ohne Wert fragt die App wie bisher.
 
 <a id="vorgelagerter-proxy"></a>
 ### Proxy vor Caddy
@@ -642,6 +651,12 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="container-namen"></a>
+- **Container heissen Dienst zuerst (2.1.0, Dezember 2026):** `app-brickinventory`, `db-brickinventory`,
+  `jobs-brickinventory`, `caddy-brickinventory` usw. statt `brickinventory-app`, …. `docker compose up -d` ersetzt
+  die Container; Daten, Volumes, Dienstnamen und `.env` bleiben. Ein eigener Proxy, der
+  an `brickinventory-app:3000` leitet, muss auf `app-brickinventory:3000` umgestellt werden; eigene Skripte mit
+  `docker exec` oder `docker logs` brauchen die neuen Namen (oder `docker compose exec app` mit dem Dienstnamen).
 <a id="personenbezogene-daten"></a>
 - **Adressen und Namen verschlüsselt (Dezember 2026, Migrationen 0260–0261):** E-Mail-Adressen,
   Vor- und Nachnamen und die Angaben zum Gast einer Freigabe stehen nur noch verschlüsselt in der

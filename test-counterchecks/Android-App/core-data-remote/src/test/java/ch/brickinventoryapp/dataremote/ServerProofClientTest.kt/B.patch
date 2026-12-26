@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: an answer of any length is read
+Red: whatever is no proof leaves the dialog
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..f42b257 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -112,7 +112,6 @@ private fun proofClient(trust: X509ExtendedTrustManager, timeoutMillis: Long): O
+     .followSslRedirects(false)
+     .retryOnConnectionFailure(false)
+     .callTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
+-    .addInterceptor(ShortAnswer)
+     .build()
+ 
+ private object ShortAnswer : Interceptor {

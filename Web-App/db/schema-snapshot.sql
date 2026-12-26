@@ -128,6 +128,7 @@ CREATE TABLE api_tokens (
 CREATE INDEX idx_api_tokens_expires ON api_tokens USING btree (expires_at) WHERE (expires_at IS NOT NULL);
 CREATE INDEX idx_api_tokens_hard ON api_tokens USING btree (hard_expires_at) WHERE (hard_expires_at IS NOT NULL);
 CREATE INDEX idx_api_tokens_idle ON api_tokens USING btree (last_used) WHERE (expires_at IS NULL);
+CREATE INDEX idx_api_tokens_proof_id ON api_tokens USING btree (encode(sha256((('brickinventory-server-proof-id:v1:'::text || token))::bytea), 'hex'::text));
 CREATE INDEX idx_api_tokens_user_created ON api_tokens USING btree (user_id, created_at DESC);
 CREATE TRIGGER sign_in_token_guard BEFORE UPDATE ON api_tokens FOR EACH ROW EXECUTE FUNCTION sign_in_token_guard();
 CREATE TRIGGER sign_in_token_insert AFTER INSERT ON api_tokens FOR EACH ROW EXECUTE FUNCTION sign_in_token_notice();
@@ -4621,6 +4622,35 @@ AS $function$
               WHERE x.user_id = v.user_id AND x.token_family = v.token_family AND x.token <> p_hash)
   SELECT v.user_id, (SELECT t.label FROM t LIMIT 1) FROM v
 $function$;
+
+CREATE OR REPLACE FUNCTION sys_token_server_proof(p_id text, p_decoy text, p_nonce text, p_host text, p_port integer, p_spki text)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  k bytea := decode(COALESCE(
+    (SELECT t.token FROM api_tokens t JOIN users u ON u.id = t.user_id
+      WHERE encode(sha256(('brickinventory-server-proof-id:v1:' || t.token)::bytea), 'hex') = p_id
+        AND u.is_active AND t.token ~ '^[0-9a-f]{64}$'
+        AND (t.expires_at IS NULL OR t.expires_at > now())
+        AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now())),
+    p_decoy), 'hex');
+  -- HMAC-SHA256 (RFC 2104) with a 32-byte key, block size 64.
+  inner_pad bytea := decode(repeat('36', 64), 'hex');
+  outer_pad bytea := decode(repeat('5c', 64), 'hex');
+BEGIN
+  IF length(k) <> 32 OR concat(p_nonce, p_host, p_spki) ~ '\n' THEN
+    RAISE EXCEPTION 'not a server proof' USING ERRCODE = '22023';
+  END IF;
+  FOR i IN 0..31 LOOP
+    inner_pad := set_byte(inner_pad, i, get_byte(k, i) # 54);
+    outer_pad := set_byte(outer_pad, i, get_byte(k, i) # 92);
+  END LOOP;
+  RETURN encode(sha256(outer_pad || sha256(inner_pad || convert_to(
+    concat_ws(E'\n', 'brickinventory-server-proof:v1', p_nonce, p_host, p_port, p_spki), 'UTF8'))), 'base64');
+END $function$;
 
 CREATE OR REPLACE FUNCTION sys_token_state(p_hash text)
  RETURNS TABLE(scope text, expires_at timestamp with time zone, hard_expires_at timestamp with time zone, never_expires boolean, rotated_at timestamp with time zone)

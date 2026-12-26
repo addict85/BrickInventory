@@ -537,6 +537,17 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/api/v2/auth/server-proof",
+      "type": "ServerProof",
+      "query": [],
+      "body": "ServerProofRequest",
+      "body_fields": [
+        "id",
+        "nonce"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v2/catalog/meta",
       "type": "CatalogMetaResponse",
@@ -2497,7 +2508,8 @@
     "POST /api/v2/auth/qr-login",
     "POST /api/v2/auth/qr-login/collect",
     "POST /api/v2/auth/qr-login/discard",
-    "POST /api/v2/auth/register"
+    "POST /api/v2/auth/register",
+    "POST /api/v2/auth/server-proof"
   ],
   "addresses": [
     "/api/v2/auth/logout",

@@ -1,0 +1,17 @@
+Counter-check F of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/ServerProofClientTest.kt
+Breaks: a token that cannot be read counts as signed out
+Red: locked, there is neither a request nor a question
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+index 3404a55..3ed9bce 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/client/ServerProofClient.kt
+@@ -45,7 +45,7 @@ internal class ServerProofClient(
+     @Volatile private var last: Answered? = null
+ 
+     override fun ask(question: CertificateUnresolved, trust: X509ExtendedTrustManager): ServerAnswer {
+-        val token = try { access.token() } catch (_: IOException) { return ServerAnswer.Later }
++        val token = try { access.token() } catch (_: IOException) { "" }
+         val server = access.serverUrl()
+         // During a pairing the target is a new server; the token belongs to the old one, even at the same address.
+         val own = prefs.pairingTargetState.value == null && pinKey(server) == question.key &&

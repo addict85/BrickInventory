@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/devices/server-proof-db.test.js
+Breaks: another label in the message
+Red: every case of the shared corpus
+
+diff --git a/Web-App/db/migrations/0282-server-proof.sql b/Web-App/db/migrations/0282-server-proof.sql
+index 62f9287..f043228 100644
+--- a/Web-App/db/migrations/0282-server-proof.sql
++++ b/Web-App/db/migrations/0282-server-proof.sql
+@@ -33,7 +33,7 @@ BEGIN
+     outer_pad := set_byte(outer_pad, i, get_byte(k, i) # 92);
+   END LOOP;
+   RETURN encode(sha256(outer_pad || sha256(inner_pad || convert_to(
+-    concat_ws(E'\n', 'brickinventory-server-proof:v1', p_nonce, p_host, p_port, p_spki), 'UTF8'))), 'base64');
++    concat_ws(E'\n', 'brickinventory-server-proof:v2', p_nonce, p_host, p_port, p_spki), 'UTF8'))), 'base64');
+ END $$;
+ 
+ -- Nobody but the system roles, as for every `sys_*` function (0225); app-role.sh grants the same afterwards.

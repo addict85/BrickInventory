@@ -261,6 +261,7 @@ export const EN: Record<keyof typeof DE, string> = {
   qr_rejected: 'Pairing was declined in the browser. Please create a new QR code.',
   qr_code_wrong: 'The code does not match. Please enter the code shown in the app.',
   qr_compare_unavailable: 'This server has no certificate of its own, so the app does not ask for a comparison code.',
+  server_proof_unavailable: 'The server cannot confirm its own certificate right now.',
   qr_not_pending: 'No device is waiting for this pairing, or it has expired.',
   account_created: 'Account created. Please confirm your email address.',
   account_created_mail_failed:

@@ -10,7 +10,7 @@ maintainer sets a tag.
 | What | Tag | Result |
 | --- | --- | --- |
 | Web app | `vX.Y.Z` | Images `X.Y.Z`, `X.Y`, `latest`; GitHub release with the CHANGELOG section |
-| Android app | `android-v…` | Bundle in Google Play; GitHub release with `BrickInventory-foss-<version>.apk` |
+| Android app | `android-v…` | Bundle in Google Play; GitHub release, with `BrickInventory-foss-<version>.apk` if the free version is set up |
 
 A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest` means
 “newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”).
@@ -25,7 +25,9 @@ A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest
 2. **The environment `docker-hub` stays on `main`.** Do not add a rule for tags: the
    tag push only triggers a run on `main` (`release-dispatch`), and only that run gets the
    Docker Hub credentials.
-3. **Key of the free Android version** (once, locally, never in the repository):
+3. **Key of the free Android version** (optional; once, locally, never in the repository). Without any of the
+   values below a release goes through Google Play only and the free version is skipped; with only some of them
+   set the run fails:
 
    ```sh
    keytool -genkeypair -keystore foss.jks -alias foss -keyalg RSA -keysize 4096 -validity 10000 \
@@ -37,7 +39,7 @@ A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest
    In the environment `release` as *Environment secrets*: `FOSS_KEYSTORE_BASE64`,
    `FOSS_KEYSTORE_PASSWORD`, `FOSS_KEY_ALIAS`, `FOSS_KEY_PASSWORD`. As a *variable*
    `ANDROID_FOSS_CERT_SHA256`: the SHA-256 fingerprint (with or without colons). Without the variable
-   the run signs nothing. Keep the keystore safe: whoever loses it can no longer deliver
+   the keystore signs nothing and the run fails. Keep the keystore safe: whoever loses it can no longer deliver
    updates to the free version (Android only accepts the same key).
 4. **Server for passkeys of the free version:** operators whose users use the free version
    also add its fingerprint to `PASSKEY_ANDROID_CERTIFICATES`
@@ -84,6 +86,8 @@ sets `v1.0.0` on the commit of `main` on which `package.json` names 1.0.0 (`git 
 marked version is the next one.
 
 ## Android: Google Play and free version
+
+The free version only appears once its key is stored (setup, step 3).
 
 The flow via `android-v…` stays as in `docs/ANDROID-RELEASE.md`. New: `android-release.yml` builds
 the free version from the same commit (`-Pdistribution=foss`, job `foss-build`, without secrets and

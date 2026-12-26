@@ -188,6 +188,7 @@ jobs:
           retention-days: 3
 
   # Its own key (FOSS_* in release), never the upload key; only the signing script at main, no project code.
+  # Without any FOSS_* value it signs nothing and ends green: the free build is the maintainer's choice.
   foss-sign:
     name: Freie Fassung signieren
     needs: [tag, foss-build]
@@ -219,6 +220,7 @@ jobs:
           FOSS_PASS: ${{ secrets.FOSS_KEY_PASSWORD }}
         run: bash .github/scripts/foss/sign-apk.sh
       - name: Signiertes APK übergeben
+        if: steps.foss_sign.outputs.sum_apk != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: apk-foss-signiert
@@ -228,6 +230,7 @@ jobs:
 
   foss-attest:
     needs: foss-sign
+    if: needs.foss-sign.outputs.sha256_apk != ''
     permissions:
       contents: read
       id-token: write
@@ -239,6 +242,10 @@ jobs:
   # The only job with write access: a record of the delivered version with the free APK as the one attachment.
   release:
     needs: [tag, signing, play, foss-sign, foss-attest]
+    # A skipped attestation counts only where nothing was signed.
+    if: >-
+      !cancelled() && needs.play.result == 'success' && needs.foss-sign.result == 'success' &&
+      (needs.foss-attest.result == 'success' || needs.foss-sign.outputs.sha256_apk == '')
     environment: release
     runs-on: ubuntu-24.04
     permissions:
@@ -256,6 +263,7 @@ jobs:
         env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
         run: bash ../.github/scripts/release/sums.sh "$AAB" app/build/outputs/bundle/release/app-release.aab
       - name: Freie Fassung holen
+        if: needs.foss-sign.outputs.sha256_apk != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: apk-foss-signiert, path: '${{ runner.temp }}/foss' }
       - name: Release-Eintrag mit der freien Fassung anlegen

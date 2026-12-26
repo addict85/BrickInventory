@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/ops/compose-operation.test.js
+Breaks: the app container under its former name
+Red: containers are named service first
+
+diff --git a/Web-App/compose.yaml b/Web-App/compose.yaml
+--- a/Web-App/compose.yaml
++++ b/Web-App/compose.yaml
+@@ -292,7 +292,7 @@
+     build:
+       context: .
+       dockerfile: Dockerfile
+-    container_name: app-brickinventory
++    container_name: brickinventory-app
+     logging: *logging
+     restart: unless-stopped
+     # A small init process as PID 1: forwards signals and reaps

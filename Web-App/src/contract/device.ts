@@ -46,6 +46,17 @@ export const REQUEST_PROOF = {
 /** Base64 of the nonce; the app uses its bytes as the attestation challenge. */
 export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.string() });
 
+/** `id`: hex SHA-256 of "brickinventory-server-proof-id:v1:" and the hex SHA-256 of the app token; `nonce`: 32 random
+ * bytes, Base64url. An unknown id gets a proof that fits no token (src/account/deviceAuth/serverProof.ts). */
+const ServerProofRequest = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{64}$/),
+  nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+
+/** `spki`: Base64 SHA-256 of the key of the server's own certificate; `proof`: Base64 HMAC-SHA256 under the bytes of
+ * the token's SHA-256 over the lines "brickinventory-server-proof:v1", nonce, host, port and spki. */
+export const ServerProof = z.looseObject({ success: z.literal(true), spki: z.string(), proof: z.string() });
+
 export const routes = {
   /** Before the sign-in: the attestation challenge of a request key sent along with it (no token yet). */
   'POST /api/v2/auth/bind-nonce': {
@@ -54,6 +65,14 @@ export const routes = {
     response: KeyNonce,
     secret: true,
     input: WITHOUT_BODY,
+  },
+  // Public: the app sends no token over a connection it does not trust yet, only a hash that names one.
+  'POST /api/v2/auth/server-proof': {
+    access: 'public',
+    clients: CALLERS.appDevice,
+    response: ServerProof,
+    secret: true,
+    input: ServerProofRequest,
   },
   'POST /api/v2/device/key/nonce': {
     access: 'login',

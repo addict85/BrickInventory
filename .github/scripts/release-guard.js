@@ -125,6 +125,13 @@ must(
   json(release.jobs.release.needs) === json(['tag', 'signing', 'play', 'foss-sign', 'foss-attest']),
   'release does not wait for tag, signing, play, foss-sign, foss-attest',
 );
+// Without a key there is no free build; a signed one is never published without its attestation.
+must(release.jobs['foss-attest'].if === "needs.foss-sign.outputs.sha256_apk != ''", 'foss-attest is skipped for another reason than an unsigned free build');
+must(
+  release.jobs.release.if ===
+    "!cancelled() && needs.play.result == 'success' && needs.foss-sign.result == 'success' && (needs.foss-attest.result == 'success' || needs.foss-sign.outputs.sha256_apk == '')",
+  'the release record appears without a delivered bundle or with an unattested free build',
+);
 for (const id of ['play', 'release', 'foss-sign']) must(release.jobs[id].environment === 'release', `${id} runs without the release environment`);
 // The free build: built without secrets, signed with its own key by the script at main only, attested by a file without project code.
 must(!/secrets\.|environment/.test(json(release.jobs['foss-build'])), 'foss-build sees a secret');

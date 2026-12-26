@@ -1,0 +1,17 @@
+Counter-check C of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerConfirmationTest.kt
+Breaks: every question goes to the server first
+Red: the server is not asked where a human compares
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+index 9c42768..63aa328 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt
+@@ -59,7 +59,7 @@ public class PinTrust(
+ 
+     /** A code just scanned is the stronger word and answers itself; everything else may be proven if the question is provable. */
+     private fun askServerFirst(f: CertificateUnresolved): Boolean =
+-        f.provable && pins.codeLeaf(f.key) == null && !pins.fromCode(f.key)
++        pins.codeLeaf(f.key) == null && !pins.fromCode(f.key)
+ 
+     /**
+      * The server's proof in place of the dialog. Asked once per handshake; without a valid one the question goes to

@@ -24,6 +24,19 @@ public data class KeyNonceResponse(
 )
 
 @Serializable
+public data class ServerProof(
+    @SerialName("success") val success: Boolean,
+    @SerialName("spki") val spki: String,
+    @SerialName("proof") val proof: String,
+)
+
+@Serializable
+public data class ServerProofRequest(
+    @SerialName("id") val id: String,
+    @SerialName("nonce") val nonce: String,
+)
+
+@Serializable
 public data class StepApprovalRequest(
     @SerialName("challenge") val challenge: String,
     @SerialName("signature") val signature: String,

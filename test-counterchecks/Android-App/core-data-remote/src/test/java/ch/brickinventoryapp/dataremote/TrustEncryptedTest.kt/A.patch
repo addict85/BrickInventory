@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustEncryptedTest.kt
+Breaks: rememberPin() additionally writes the plaintext
+Red: pin and switch do not lie in plaintext
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+index 8b7ec2a..de519e4 100644
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/device/DeviceTrust.kt
+@@ -161,6 +161,7 @@ public class DeviceTrust @Inject constructor(
+         checkSeal()
+         trustAdoptPlaintext()
+         unsecured[key] = fingerprint
++        trustStore.edit { putString("copy:$key", fingerprint) }
+         sealHeld()
+         retained.remove(key)
+     }

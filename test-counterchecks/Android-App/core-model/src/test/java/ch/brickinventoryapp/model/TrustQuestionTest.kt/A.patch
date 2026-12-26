@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-model/src/test/java/ch/brickinventoryapp/model/TrustQuestionTest.kt
+Breaks: the server may answer for an unknown chain too
+Red: the server may answer only for a publicly valid chain
+
+diff --git a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+index d2ef085..de73546 100644
+--- a/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
++++ b/Android-App/core-model/src/main/java/ch/brickinventoryapp/model/trust/CertificateUnresolved.kt
+@@ -32,7 +32,7 @@ public class CertificateUnresolved(
+      * valid chain: the token's hash also lies in the server's database, and whoever reads a backup of it should
+      * still need a certificate for this name. For another chain a human compares.
+      */
+-    public val provable: Boolean get() = publicChain && kind in setOf(Kind.FIRST_CONTACT, Kind.KEY_NEW, Kind.CHANGED)
++    public val provable: Boolean get() = kind in setOf(Kind.FIRST_CONTACT, Kind.KEY_NEW, Kind.CHANGED)
+ 
+     /** Can any yes answer it? Not once a scanned code or the server's own proof names another key. */
+     public val confirmable: Boolean get() = kind != Kind.CODE_MISMATCH && kind != Kind.PROOF_MISMATCH

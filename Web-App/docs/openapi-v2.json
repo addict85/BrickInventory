@@ -4631,6 +4631,64 @@
         }
       }
     },
+    "/api/v2/auth/server-proof": {
+      "post": {
+        "tags": [
+          "device"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerProof"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "nonce": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "nonce"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "x-secret": true,
+        "x-clients": [
+          "android"
+        ]
+      }
+    },
     "/api/v2/auth/token-create": {
       "post": {
         "tags": [
@@ -22826,6 +22884,7 @@
           "qr_rejected",
           "qr_code_wrong",
           "qr_compare_unavailable",
+          "server_proof_unavailable",
           "qr_not_pending",
           "account_created",
           "account_created_mail_failed",
@@ -34233,6 +34292,27 @@
           "id",
           "username",
           "via"
+        ],
+        "additionalProperties": {}
+      },
+      "ServerProof": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "spki": {
+            "type": "string"
+          },
+          "proof": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "success",
+          "spki",
+          "proof"
         ],
         "additionalProperties": {}
       },

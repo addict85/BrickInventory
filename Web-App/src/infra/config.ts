@@ -25,6 +25,7 @@ import {
   packageName,
   patchMonth,
   percent,
+  proofAddress,
   role,
   secondFactorScope,
   spkiList,
@@ -127,6 +128,8 @@ export interface AppConfig {
   jobDeadlineSec: number;
   /** PEM; null: no own CA. */
   caCertificate: string | null;
+  /** Where the server asks for its own certificate before it proves itself to an app; null: it cannot. */
+  tlsProofAddress: { host: string; port: number } | null;
   behindTls: boolean;
   /** Only in tests: check responses against the API contract (src/http/contractRouter.ts). */
   checkContract: boolean;
@@ -269,6 +272,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     bcryptWorker: optionalInt('BCRYPT_WORKERS', 1, 64),
     jobDeadlineSec: int('JOB_DEADLINE_SEC', DEFAULT.jobDeadlineSec, 1, 86_400),
     caCertificate: text('CA_CERTIFICATE'),
+    tlsProofAddress: proofAddress(env, basis, f),
     behindTls: !!basis && /^https:\/\//i.test(basis),
     checkContract: env.CHECK_CONTRACT?.trim() === '1',
     queryBudget: env.QUERY_BUDGET?.trim() === '1' || (nodeEnv === 'test' && env.QUERY_BUDGET?.trim() !== '0'),

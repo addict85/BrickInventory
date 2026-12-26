@@ -1,0 +1,17 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/ServerProofTest.kt
+Breaks: the nonce is not part of the message
+Red: every case of the shared corpus
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+index d423b89..235b8a5 100644
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/ServerProof.kt
+@@ -52,7 +52,7 @@ public class ServerProof(token: String, random: SecureRandom = SecureRandom()) {
+         val port = question.key.substringAfterLast(':')
+         val expected = Mac.getInstance(HMAC).run {
+             init(SecretKeySpec(k, HMAC))
+-            doFinal(listOf(PROOF_LABEL, nonce, host, port, spki).joinToString("\n").toByteArray(Charsets.UTF_8))
++            doFinal(listOf(PROOF_LABEL, host, port, spki).joinToString("\n").toByteArray(Charsets.UTF_8))
+         }
+         val got = runCatching { Base64.getDecoder().decode(proof) }.getOrNull()
+         return when {

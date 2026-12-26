@@ -29,12 +29,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -103,14 +102,23 @@ internal class CatalogViewModel @Inject constructor(
     /**
      * The year bar's numbers for the list's filters, from the server (only it knows them); years
      * without a year drop out as in the web app — their count stays in `total` (CatalogYearMath).
+     * Kept like the pages: they are not asked for again when the screen returns, and a request that fails
+     * right after unlocking would take the bar away for good.
      */
-    private val distribution: Flow<List<YearCountView>> = filters.flatMapLatest { f ->
-        flow {
-            emit(emptyList())
+    private val distribution: Flow<List<YearCountView>> =
+        combine(filters, again.onStart { emit(Unit) }) { f, _ -> f }.transformLatest { f ->
+            val known = keptYears?.takeIf { it.first == f }?.second
+            emit(known.orEmpty())
+            if (known != null) return@transformLatest
             val r = catalog.getCatalogYearDistribution(q = f.query.ifBlank { null }, themeId = f.themeId, sort = f.sort)
-            if (r is Outcome.Success) emit(r.data.filter { it.year != null })
+            if (r is Outcome.Success) {
+                val years = r.data.filter { it.year != null }
+                keptYears = f to years
+                emit(years)
+            }
         }
-    }
+
+    private var keptYears: Pair<CatalogFilters, List<YearCountView>>? = null
 
     /** Meta is optional: without it the filters stay empty, the list still works. */
     private val meta: Flow<CatalogMetaView?> = catalog.observeCatalogMeta().map { it.single }

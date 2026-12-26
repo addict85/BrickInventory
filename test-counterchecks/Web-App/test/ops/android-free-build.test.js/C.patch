@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/ops/android-free-build.test.js
+Breaks: publish.sh ignores an APK without a checksum
+Red: an APK without a checksum
+
+diff --git a/.github/scripts/release/publish.sh b/.github/scripts/release/publish.sh
+--- a/.github/scripts/release/publish.sh
++++ b/.github/scripts/release/publish.sh
+@@ -16,7 +16,7 @@
+ fi
+ set -- "$FOSS_DIR"/BrickInventory-foss-*.apk
+ if [ -z "$FOSS_SUM" ]; then
+-  if [ -e "$1" ]; then
++  if false; then
+     echo "::error::$1 is there, but the signing job reported no checksum. Nothing is published."
+     exit 1
+   fi

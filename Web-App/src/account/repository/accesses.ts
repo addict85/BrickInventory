@@ -30,6 +30,24 @@ export function validToken(db: DbInterface, hash: string) {
   return db.get<TokenRow>('SELECT * FROM sys_token_valid($1)', [hash]);
 }
 
+/** The HMAC of a server proof under the token hash `id` stands for, or under `decoy` when there is none: the
+ * database computes it (0282), so the hash itself never reaches the web process. */
+export async function serverProof(
+  db: DbInterface,
+  o: { id: string; decoy: string; nonce: string; host: string; port: number; spki: string },
+): Promise<string> {
+  const r = await db.get<{ proof: string }>('SELECT sys_token_server_proof($1, $2, $3, $4, $5, $6) AS proof', [
+    o.id,
+    o.decoy,
+    o.nonce,
+    o.host,
+    o.port,
+    o.spki,
+  ]);
+  if (!r) throw new Error('sys_token_server_proof returned no row');
+  return r.proof;
+}
+
 /** The first use of the successor: the predecessor counts as consumed. */
 export async function endOverlap(db: DbInterface, previous_token: string, hash: string): Promise<void> {
   await db.get('SELECT sys_token_end_overlap($1, $2)', [previous_token, hash]);

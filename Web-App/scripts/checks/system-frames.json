@@ -133,6 +133,7 @@
         "asSystem: startAdmin.openStartPassword",
         "asSystem: startAdmin.createAdmin",
         "asSystem: accesses.validToken",
+        "asSystem: accesses.serverProof",
         "asSystem: accesses.endOverlap",
         "asSystem: accesses.touchToken",
         "asSystem: accesses.insertToken",
