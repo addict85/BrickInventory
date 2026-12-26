@@ -285,9 +285,10 @@ export async function blColorMapQuery(k: PartsContext) {
   return { map, source: Object.keys(map).length ? 'db' : 'empty' };
 }
 
-/** Without page_size (older apps) the list stops here, so no answer holds an unbounded inventory; the total
- * names what is missing. Above the 5000 of sets and figures: a sorted loose stock has more kinds of parts. */
-const MANUAL_UNPAGED_LIMIT = 10_000;
+/** Without page_size the list stops here, so no answer holds an unbounded inventory. The Android app asks this way
+ * and takes what comes for the whole stock: the limit lies far above what a person records one by one,
+ * not where an answer gets uncomfortable. */
+const MANUAL_UNPAGED_LIMIT = 50_000;
 
 type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;
 

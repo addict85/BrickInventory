@@ -61,7 +61,7 @@ Migrationen 0290–0311, alle schnell.
 - Eigene Teile öffnen in einem Bruchteil der Zeit (18 000 Teile: 1,0 s auf 0,1 s je Seite); auch die Galerie nach
   Kaufpreis, das Set-Detail und die Finanzen sind schneller, und Preise für Sets anderer Konten lassen die eigene
   Bewertung nicht mehr von vorn beginnen.
-- `GET /parts/manual` ohne `page_size` endet bei 10 000 Teilen; `total` nennt alle. `search_also` ist ein zweiter
+- `GET /parts/manual` ohne `page_size` endet bei 50 000 Teilen; `total` nennt alle. `search_also` ist ein zweiter
   Suchtext für die Teilelisten, `GET /settings/raw` nennt auch `effective_condition`.
 
 ### Behoben

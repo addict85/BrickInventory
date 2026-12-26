@@ -57,7 +57,7 @@ Migrations 0290–0311, all quick.
 - Own parts open in a fraction of the time (18,000 parts: 1.0 s to 0.1 s per page); the gallery by purchase price,
   the set detail and the finance tab are faster too, and prices fetched for other accounts' sets no longer make
   one's own valuation start over.
-- `GET /parts/manual` without `page_size` ends at 10,000 parts; `total` names all of them. `search_also` is a second
+- `GET /parts/manual` without `page_size` ends at 50,000 parts; `total` names all of them. `search_also` is a second
   search text for the parts lists, `GET /settings/raw` also names `effective_condition`.
 
 ### Fixed

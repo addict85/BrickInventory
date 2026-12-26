@@ -6,12 +6,10 @@ diff --git a/Web-App/src/parts/queries.ts b/Web-App/src/parts/queries.ts
 index 3c030c76..b50777d3 100644
 --- a/Web-App/src/parts/queries.ts
 +++ b/Web-App/src/parts/queries.ts
-@@ -287,7 +287,7 @@ export async function blColorMapQuery(k: PartsContext) {
- 
- /** Without page_size (older apps) the list stops here, so no answer holds an unbounded inventory; the total
-  * names what is missing. Above the 5000 of sets and figures: a sorted loose stock has more kinds of parts. */
--const MANUAL_UNPAGED_LIMIT = 10_000;
+@@ -290,5 +290,5 @@
+  * and takes what comes for the whole stock: the limit lies far above what a person records one by one,
+  * not where an answer gets uncomfortable. */
+-const MANUAL_UNPAGED_LIMIT = 50_000;
 +const MANUAL_UNPAGED_LIMIT = 1_000_000;
  
  type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;
- 

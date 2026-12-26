@@ -26,7 +26,7 @@ const SORTS = [
   ...['qty_desc', 'qty_asc', 'value_desc', 'pnl_asc'],
 ];
 const SETS = 480;
-const LIMIT = 10_000;
+const LIMIT = 50_000;
 
 test('pages of a list are the whole list', { concurrency: 1, timeout: 120_000 }, async t => {
   const db = await dataOrSkip(t, _req);
@@ -72,7 +72,7 @@ test('pages of a list are the whole list', { concurrency: 1, timeout: 120_000 },
     );
   };
   await manual(uid, 2, 150);
-  await manual(big, 101, 100);
+  await manual(big, 501, 100);
   const own = testServer(_req, { session: { userId: uid, username: NAME }, t });
   const large = testServer(_req, { session: { userId: big, username: BIG }, t });
   /** @returns {Promise<any>} */
@@ -116,7 +116,7 @@ test('pages of a list are the whole list', { concurrency: 1, timeout: 120_000 },
 
   await t.test('without page_size the manual parts stop at the limit and say so', async () => {
     const r = await get(large.base, 'parts/manual');
-    assert.deepEqual([r.parts.length, r.total], [LIMIT, 10_100]);
+    assert.deepEqual([r.parts.length, r.total], [LIMIT, LIMIT + 100]);
     const all = await get(own.base, 'parts/manual');
     assert.deepEqual([all.parts.length, all.total], [300, 300]);
   });
