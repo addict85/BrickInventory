@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/ops/loadtest-script-db.test.js
+Breaks: the set detail reads every query over its own connection
+Red: the load script runs through without errors
+
+diff --git a/Web-App/src/sets/read.ts b/Web-App/src/sets/read.ts
+index 53e7a00e..05a109d4 100644
+--- a/Web-App/src/sets/read.ts
++++ b/Web-App/src/sets/read.ts
+@@ -296,7 +296,7 @@ export async function withSetAggregate<T extends object>(
+ 
+ /** The set's detail, read over one connection like the lists. */
+ export function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+-  return readTogether(sk, t => readSetIn(t, userIdChoice, setNumber));
++  return readSetIn(sk, userIdChoice, setNumber);
+ }
+ 
+ async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {

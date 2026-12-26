@@ -35,6 +35,7 @@ function errorText(e) {
 const PATHS = [
   ['gallery-1', 'Galerie (Seite 1)', '/api/v2/sets?page=1&page_size=60'],
   ['gallery-5', 'Galerie (Seite 5)', '/api/v2/sets?page=5&page_size=60'],
+  ['set-detail', 'Set-Detail', '/api/v2/sets/10001-1'],
   ['parts-list', 'Teile-Liste', '/api/v2/parts?exclude_manual=1&page=1&page_size=60'],
   ['parts-search', 'Teile-Suche', '/api/v2/parts?exclude_manual=1&search=Part%201&page=1&page_size=60'],
   ['parts-stats', 'Teile-Statistik', '/api/v2/parts/stats'],
