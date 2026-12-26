@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/account/account-settings-route-ui.test.js
+Breaks: the default condition of the settings is not applied
+Red: the start asks every address once
+
+diff --git a/Web-App/public/js/components/app-shell.js b/Web-App/public/js/components/app-shell.js
+index da3bc624..3e362bed 100644
+--- a/Web-App/public/js/components/app-shell.js
++++ b/Web-App/public/js/components/app-shell.js
+@@ -46,7 +46,6 @@ function showApp() {
+   const settings = earlySettings().then(d => {
+     if (d.success && d.settings) {
+       setSettingsSnapshot(d.settings);
+-      initDefaultCondition(d.effective_condition);
+       setAccountCurrency(d.settings.currency || DEFAULT_CURRENCY);
+       applyTheme(d.settings.app_theme);
+       // The server's language wins (explicit choice); update localStorage too

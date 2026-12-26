@@ -192,10 +192,9 @@ test('response fields are required where the server always delivers them: option
     minifigs: { free: 28, nullable: 47 },
     // +6 nullable: the price history's `current` (PriceNow per condition), z.unknown() before.
     // +1 free: PriceHistoryResponse.bricklink_access, sent for a set only (like set_number).
-    // +23 free, +56 nullable: FinanceOverviewResponse.pieces (only with `pieces=1`) repeats the valuation rows
-    // inline; the fields are the list routes' own, counted a second time.
+    // +11 free, +29 nullable: FinanceOverviewResponse.pieces (only with `pieces=1`), the finance table's rows.
     // +4 each: next_cursor of the four valuation and P&L lists, sent only for a keyset page.
-    finances: { free: 88, nullable: 198 },
+    finances: { free: 76, nullable: 171 },
     // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
     // +4 free, +11 nullable: the parts row (Part) moved here from the parts route, with category_label.
     shared: { free: 40, nullable: 62 },
@@ -242,9 +241,9 @@ test('response fields are required where the server always delivers them: option
     // +1 free: SharesResponse.languages, missing from servers before fr/it; the app invites in en there.
     // +1 each: the guest set detail's pnl_amount, null without the owner's purchase prices.
     // +1 free: Share.unbound_devices, added() for the released app.
-    // +23 free, +56 nullable: the guest overview extends the owner's and inherits its optional `pieces`.
+    // +11 free, +29 nullable: the guest overview extends the owner's and inherits its optional `pieces`.
     // +1 each: the guest parts row's category_label.
-    shares: { free: 86, nullable: 250 },
+    shares: { free: 74, nullable: 223 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, row) => a + row.fields, 0);

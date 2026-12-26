@@ -99,10 +99,13 @@ export async function loadHouseholdMembers() {
   accountLocationsState.household = members;
   // The same response decides about the account filter: more than one account means a main account with sub-accounts.
   initScopeSelects(members);
-  // One call fills the filter selects and the shared <datalist>, so both show the same state.
-  const locations = background(loadLocations(members.map(m => m.id)), 'account-locations:loadLocations');
-  // The preselected location for the capture fields, see loadLocationDefault().
-  background(loadLocationDefault(), 'account-locations:loadLocationDefault');
+  // One call fills the filter selects, the shared <datalist> and the preselected place of the capture fields.
+  const locations = background(
+    loadLocations(members.map(m => m.id)).then(place => {
+      if (place !== null) adoptLocationDefault(place);
+    }),
+    'account-locations:loadLocations',
+  );
   drawAccountSelection(members);
   drawLocationFields();
   // Only with the places is the filter row settled (storage location selection); startup waits for it.
@@ -183,11 +186,15 @@ function drawLocationFields() {
 /** The default comes with the stock and fills only a still empty field, so a choice made meanwhile stays. */
 export async function loadLocationDefault() {
   const d = await api('GET', '/v2/storage/locations');
-  if (!d?.success) return;
-  accountLocationsState.locationDefault = d.preset?.name || '';
-  if (!accountLocationsState.locationDefault) return;
+  if (d?.success) adoptLocationDefault(d.preset?.name || '');
+}
+
+/** @param {string} place */
+function adoptLocationDefault(place) {
+  accountLocationsState.locationDefault = place;
+  if (!place) return;
   for (const id of ACQUISITION_LOCATION_FIELDS) {
-    if (!(byId(id)?.value || '').trim()) drawLocationField(id, accountLocationsState.locationDefault);
+    if (!(byId(id)?.value || '').trim()) drawLocationField(id, place);
   }
 }
 

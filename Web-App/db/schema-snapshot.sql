@@ -769,7 +769,6 @@ CREATE TABLE parts (
 );
 CREATE INDEX idx_parts_color_id ON parts USING btree (user_id, color_id);
 CREATE INDEX idx_parts_group ON parts USING btree (user_id, part_number, color_id);
-CREATE INDEX idx_parts_number_trgm ON parts USING gin (lower(part_number) gin_trgm_ops);
 CREATE INDEX idx_parts_set ON parts USING btree (user_id, set_number);
 CREATE INDEX idx_parts_storage_id ON parts USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_parts_storage_ref ON parts USING btree (storage_id) WHERE (storage_id IS NOT NULL);
@@ -814,9 +813,6 @@ CREATE INDEX idx_parts_summary_cat ON parts_summary USING btree (user_id, catego
 CREATE INDEX idx_parts_summary_changed ON parts_summary USING btree (user_id, changed_xid);
 CREATE INDEX idx_parts_summary_color ON parts_summary USING btree (user_id, color_id);
 CREATE INDEX idx_parts_summary_sort ON parts_summary USING btree (user_id, color_name, part_name);
-CREATE INDEX idx_psum_blnumber_trgm ON parts_summary USING gin (bl_part_number gin_trgm_ops) WITH (fastupdate=off);
-CREATE INDEX idx_psum_name_trgm ON parts_summary USING gin (part_name gin_trgm_ops) WITH (fastupdate=off);
-CREATE INDEX idx_psum_number_trgm ON parts_summary USING gin (part_number gin_trgm_ops) WITH (fastupdate=off);
 CREATE TRIGGER trg_parts_summary_gone AFTER DELETE ON parts_summary REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_gone();
 CREATE TRIGGER trg_parts_summary_revived AFTER INSERT ON parts_summary REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION parts_summary_revived();
 CREATE TRIGGER trg_parts_summary_stamp BEFORE INSERT OR UPDATE ON parts_summary FOR EACH ROW EXECUTE FUNCTION parts_summary_stamp();
@@ -1459,7 +1455,7 @@ CREATE TABLE shares (
   invitee_name text NOT NULL,
   owner_name text NOT NULL,
   views text[] NOT NULL,
-  show_purchase_prices boolean NOT NULL DEFAULT true,
+  show_purchase_prices boolean NOT NULL DEFAULT false,
   language text NOT NULL DEFAULT 'de'::text,
   token_hash text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -2858,7 +2854,7 @@ BEGIN
   IF share IS NULL THEN
     RETURN false;
   END IF;
-  RETURN COALESCE((SELECT s.show_purchase_prices FROM shares s WHERE s.id = share), false);
+  RETURN COALESCE((SELECT s.show_purchase_prices AND 'finances' = ANY (s.views) FROM shares s WHERE s.id = share), false);
 END $function$;
 
 CREATE OR REPLACE FUNCTION session_extend(session_hash text, until timestamp with time zone)

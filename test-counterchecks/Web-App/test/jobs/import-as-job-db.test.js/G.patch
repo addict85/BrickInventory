@@ -1,0 +1,17 @@
+Counter-check G of Web-App/test/jobs/import-as-job-db.test.js
+Breaks: waitOnJob() reads the job every 150 ms
+Red: a long wait reads the row rarely
+
+diff --git a/Web-App/src/jobQueue/tracking/importAsJob.ts b/Web-App/src/jobQueue/tracking/importAsJob.ts
+index 55d2f0ba..32e8fcbf 100644
+--- a/Web-App/src/jobQueue/tracking/importAsJob.ts
++++ b/Web-App/src/jobQueue/tracking/importAsJob.ts
+@@ -105,7 +105,7 @@ export async function waitOnJob<T, A extends JobKind>(
+         await k.jobs.clearOwnResult(id, uid);
+         return (stored.result ?? {}) as T;
+       }
+-      await signal.next(Math.min(atMost, Math.max(FIRST_LOOK_MS, (now - start) / 4), deadline - now + 1));
++      await signal.next(FIRST_LOOK_MS);
+     }
+   } finally {
+     signal.stop();

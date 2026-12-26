@@ -1,13 +1,15 @@
 /**
  * The web app reads and writes the account's own settings over the routes the Android app uses:
- * GET /settings for the effective default condition, PUT /settings for language, currency and the
- * voucher switch (shared/api-usage.json); POST /settings stays for the server's values.
+ * PUT /settings for language, currency and the voucher switch (shared/api-usage.json); POST /settings stays
+ * for the server's values. The effective default condition comes with the settings the start loads anyway.
  *
  * Counter-checks (measured 15.12.2026, each alone, bundle rebuilt):
- *   A  initDefaultCondition() (js/components/account.js) back on GET /settings/user/default-condition
- *      → red: “the capture forms start with the effective default condition …”
  *   B  the languageChanged handler (js/components/account.js) back on POST /settings → red:
  *      “a language switch saves over PUT /settings”
+ * Counter-checks (26.12.2026, each alone):
+ *   C  loadHouseholdMembers() asks for the preselected place on its own again → red: “the start asks every address
+ *      once …” (/storage/locations twice)
+ *   D  effective_condition of /settings/raw not used in app-shell.js → red: the same test
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,14 +29,31 @@ const SETTINGS = {
   },
 };
 
-test('the capture forms start with the effective default condition from GET /settings', async () => {
-  const { w, d, calls } = await openUi({ '/v2/settings': SETTINGS });
+test('the start asks every address once and takes the default condition along', async () => {
+  const { w, d, calls } = await openUi({
+    '/v2/settings/raw': { success: true, settings: { currency: 'CHF', language: 'de' }, effective_condition: 'U' },
+    '/v2/sets/household-members': {
+      success: true,
+      members: [
+        { id: 1, username: 'eltern', is_self: true },
+        { id: 2, username: 'kind', is_self: false },
+      ],
+    },
+    '/v2/storage/locations': { success: true, locations: [{ id: 3, name: 'Regal' }], preset: { id: 3, name: 'Regal' } },
+  });
   try {
     assert.ok(
       await waitFor(() => d.getElementById('add-condition')?.value === 'U'),
       'the capture forms start with the effective default condition of the account',
     );
-    assert.ok(calls.some(c => c.method === 'GET' && c.url.endsWith('/api/v2/settings')));
+    assert.ok(
+      await waitFor(() => /** @type {HTMLInputElement | null} */ (d.getElementById('add-storage'))?.value === 'Regal'),
+      'the preselected place comes with the list of places',
+    );
+    const paths = calls.filter(c => c.method === 'GET').map(c => new URL(c.url, 'http://x').pathname);
+    const twice = paths.filter((p, n) => paths.indexOf(p) !== n);
+    assert.deepEqual(twice, [], 'asked twice at the start');
+    assert.ok(!paths.includes('/api/v2/settings'), 'the settings are asked over two routes');
   } finally {
     w.close();
   }

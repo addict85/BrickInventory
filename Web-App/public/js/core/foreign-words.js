@@ -91,12 +91,15 @@ for (const [en, de] of Object.entries(PART_WORDS_DE))
   if (!PART_WORDS_EN.has(de.toLowerCase())) PART_WORDS_EN.set(de.toLowerCase(), en);
 
 /**
- * Search text for parts: the server searches the English names, the card shows them translated. Whole
- * words of the translation go back, so «Stein 2 x 4» finds what the card says; other words stay. The lists
- * are windowed and paged, so this field, not the browser's in-page search, has to find every part.
- * @param {string} q
+ * Puts a parts search into the query: the typed text finds names captured by hand in German, and with whole
+ * words of the translation turned back («Stein 2 x 4» → “brick 2 x 4”) the catalog's English ones, which the
+ * card shows translated. The lists are windowed and paged, so this field, not the browser's in-page search,
+ * has to find every part.
+ * @param {URLSearchParams} p @param {string} q
  */
-export function partSearch(q) {
-  if (LANG !== 'de') return q;
-  return q.replace(/\p{L}+/gu, w => PART_WORDS_EN.get(w.toLowerCase()) ?? w);
+export function setPartSearch(p, q) {
+  p.set('search', q);
+  if (LANG !== 'de') return;
+  const english = q.replace(/\p{L}+/gu, w => PART_WORDS_EN.get(w.toLowerCase()) ?? w);
+  if (english !== q) p.set('search_also', english);
 }

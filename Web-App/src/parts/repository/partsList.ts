@@ -8,7 +8,6 @@ import {
 } from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
 import { blJoin, blNumberSql, partViewJoin, PART, rbPartsTable } from '../../catalog/readPort';
-import { containsPattern } from '../../../db/likeSearch';
 import { afterKey } from '../../infra/keyset';
 import { partsSearch } from './partsHoldings';
 import { categoryJoin, categoryLabel, orderColumns, orderSql } from './partsShape';
@@ -41,10 +40,8 @@ function summaryWhere(uids: number[], f: PartsFilter) {
     cond.push(`is_spare = $${params.length + 1}`);
     params.push(f.spare === '1');
   }
-  if (f.search) {
-    cond.push(partsSearch('part_number', 'part_name', 'bl_part_number', params.length + 1));
-    params.push(containsPattern(f.search));
-  }
+  const search = partsSearch(f, params, 'part_number', 'part_name', 'bl_part_number');
+  if (search) cond.push(search);
   if (f.groups) {
     const gi = params.length + 1;
     cond.push(`(part_key, color_id) IN (SELECT * FROM unnest($${gi}::text[], $${gi + 1}::int[]))`);
@@ -171,17 +168,14 @@ function partsWhere(uids: number[], f: PartsFilter) {
   if (f.spare === '0') where += ' AND NOT COALESCE(tm_k.is_spare, false)';
   if (f.spare === '1') where += ' AND COALESCE(tm_k.is_spare, false)';
   if (f.withoutManual) where += " AND COALESCE(p.source,'set') <> 'manual'";
-  if (f.search) {
-    where += ` AND ${partsSearch('p.part_number', PART.name, blNumberSql('p.part_number'), pi)}`;
-    params.push(containsPattern(f.search));
-    pi++;
-  }
   // Storage as its own filter, by name, from the stock location view (lo).
   if (f.storage) {
     where += ` AND lo.name = $${pi++}`;
     params.push(String(f.storage));
   }
-  return { where, params, pi };
+  const search = partsSearch(f, params, 'p.part_number', PART.name, blNumberSql('p.part_number'));
+  if (search) where += ` AND ${search}`;
+  return { where, params };
 }
 
 /** With a set filter, no set-count multiplier, because that is about the parts OF a set. */

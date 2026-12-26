@@ -9,6 +9,7 @@ import { checkFallbackInTransaction, reportError } from '../infra/error';
 import { readTogether } from '../infra/area';
 import { Degradations } from '../infra/result';
 import { guestReading } from '../infra/accountContext';
+import type { PagesWish } from '../infra/page';
 import { keysetRequest, nextCursor, type KeysetRequest } from '../infra/keyset';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
@@ -34,6 +35,7 @@ function partsFilter(query: Record<string, unknown>): repo.PartsFilter {
     color: text(query.color),
     category: text(query.category),
     search: text(query.search),
+    searchAlso: text(query.search_also),
     spare: query.spare === '0' || query.spare === '1' ? query.spare : null,
     set_number: query.set_number ? withVersion(String(query.set_number)) : null,
     storage: text(query.storage),
@@ -225,10 +227,16 @@ async function readParts(k: PartsContext, userIdChoice: Viewer | Scope, query: R
     after: keyset?.after ?? null,
     count: keyset?.knownTotal == null,
   });
-  const used = filter.withoutManual ? [] : await k.partsList.usedManualParts(uids);
+  const used =
+    filter.withoutManual || !rows.length
+      ? []
+      : await k.partsList.usedManualParts(uids, {
+          numbers: rows.map(r => r.part_number),
+          colors: rows.map(r => r.color_id),
+        });
   // One "used" acquisition makes the part used; without one, 'N'.
   await preloadImageLocals(rows.map(r => r.image_local));
-  const usedKeys = new Set(used.filter(r => Number(r.any_used) > 0).map(r => `${r.pid}|${r.color_id}`));
+  const usedKeys = new Set(used.map(r => `${r.pid}|${r.color_id}`));
   const parts = rows.map(p => ({
     ...partAsResponse(p),
     total_quantity: p.total_quantity,
@@ -277,32 +285,53 @@ export async function blColorMapQuery(k: PartsContext) {
   return { map, source: Object.keys(map).length ? 'db' : 'empty' };
 }
 
-/** @param viewerId whose settings (currency) apply; `userId` says whose data is read.
- * @param search filter bar's search text, for both lists. */
-export async function manualPartsList(
+/** Without page_size (older apps) the list stops here, so no answer holds an unbounded inventory; the total
+ * names what is missing. Above the 5000 of sets and figures: a sorted loose stock has more kinds of parts. */
+const MANUAL_UNPAGED_LIMIT = 10_000;
+
+type ManualPartsWish = Omit<repo.ManualPartsFilter, 'exact'> & PagesWish;
+
+/** One page of the manual parts, over one connection; purchases and prices are read for its rows only.
+ * @param viewerId whose settings (currency) apply; `userIdChoice` says whose data is read. */
+export function manualPartsPage(
   k: PartsContext,
   userIdChoice: Viewer | Scope,
   viewerId: number,
-  {
-    page = 1,
-    page_size = null,
-    search = null,
-    storage = null,
-    exact,
-  }: {
-    page?: unknown;
-    page_size?: unknown;
-    search?: string | null;
-    storage?: string | null;
-    exact?: { partNumber: string; colorId: number };
-  } = {},
+  { page, page_size, ...filter }: ManualPartsWish,
   ab = new Degradations(),
 ) {
-  const userId = await k.household.scopeFrom(userIdChoice);
-  const uids = asIds(userId);
-  const size = page_size ? clampPageSize(page_size, 60) : null;
-  const pageNo = size ? { size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null;
-  const rows = await k.partsList.manualParts(uids, { search, storage, exact }, pageNo);
+  return readTogether(k, async t => {
+    const uids = asIds(await t.household.scopeFrom(userIdChoice));
+    const size = page_size ? clampPageSize(page_size, 60) : MANUAL_UNPAGED_LIMIT;
+    const no = page_size ? Math.max(1, page ?? 1) : 1;
+    const offset = (no - 1) * size;
+    const entries = await enrichedManualParts(t, uids, viewerId, filter, { size, offset }, ab);
+    // A first page that is not full is the whole list and needs no count.
+    const whole = offset === 0 && entries.length < size;
+    const total = whole ? entries.length : await t.partsList.manualPartsCount(uids, filter);
+    return { entries, total, page: no, page_size: page_size ? size : entries.length };
+  });
+}
+
+/** The one manual part of an account, as the list shows it. */
+export async function manualPartRow(
+  k: PartsContext,
+  owner: number,
+  viewerId: number,
+  exact: { partNumber: string; colorId: number },
+) {
+  return (await enrichedManualParts(k, [owner], viewerId, { exact }, { size: 1, offset: 0 }, new Degradations()))[0];
+}
+
+async function enrichedManualParts(
+  k: PartsContext,
+  uids: number[],
+  viewerId: number,
+  filter: repo.ManualPartsFilter,
+  page: { size: number; offset: number },
+  ab: Degradations,
+) {
+  const rows = await k.partsList.manualParts(uids, filter, page);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
   // prices the list stays usable; `ab` collects why for `degraded`.

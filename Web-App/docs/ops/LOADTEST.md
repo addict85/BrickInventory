@@ -23,6 +23,15 @@ The output has three parts:
 After filling, the script builds the parts summary the way the job
 `parts_summary` does; parts statistics and parts list then read as in a real household.
 
+The address in `TEST_DATABASE_URL` belongs to a **superuser**: it empties the database, creates the roles
+of [`postgres/app-role.sh`](../../postgres/app-role.sh) under names of its own (`loadtest_<database>_…`,
+removed at the end), lets the migration role build the schema and seeds the rows. Everything measured runs
+as the web process does in production (`brickinventory_app` with `brickinventory_system_web` beside it), so
+row security and its account proof are part of every number; the catalogue import runs as the jobs roles.
+If the measured role escapes row security, the script stops. **Before 26 Dec 2026 the script measured as
+superuser**, past every policy: the tables further down are from that time and too low by what
+the policies cost.
+
 ## Latency budget (`--latency`)
 
 ```sh
@@ -33,7 +42,7 @@ TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --part
 fills a large collection (5000 sets, 100,000 set parts, 18,000 manual parts with purchases,
 price history), then collects the statistics (`ANALYZE`) and measures per endpoint the p95 of `runs`
 consecutive calls after a warm-up call: gallery, gallery by value (first and
-deep page), profit and loss, finance overview and data export. Above a value from
+deep page) and by purchase price, set detail and its parts, own parts, profit and loss, finance overview and data export. Above a value from
 `scripts/ops/latency-budget.json` the script ends with code 1; the run under concurrent
 users is then skipped. The CI starts it in `web-ci.yml` (job `perf-budget`). The values have
 headroom for a shared runner; they are lowered as soon as the runs show it.
@@ -46,6 +55,29 @@ headroom for a shared runner; they are lowered as soon as the runs show it.
 
 Outside the latency run the script creates 200 manual parts: enough for a query per part
 to stand out in the performance budget, without changing the concurrent run compared to earlier ones.
+
+### Measurement of 26 Dec 2026 (as the app's role)
+
+First measurement with row security, before and after the performance round of that day. Four shared cores with
+other runs beside them, p95 of 20 calls:
+
+| Endpoint | Budget | before | after |
+|---|---:|---:|---:|
+| Gallery (page 1) | 500 | 99 | 94 |
+| Gallery by value (page 1) | 700 | 68 | 77 |
+| Gallery by value (page 40) | 700 | 80 | 72 |
+| Gallery by purchase price (page 1) | 250 | 269 | 85 |
+| Set detail | 300 | 31 | 25 |
+| Parts of a set | 300 | 146 | 70 |
+| Own parts (page 1 of 18,000) | 300 | 1026 | 77 |
+| Profit and loss | 1500 | 681 | 683 |
+| Finance overview | 2000 | 600 | 653 |
+| Finance overview with parts and figures | 2000 | 983 | 841 |
+| Value curve | 500 | 53 | 23 |
+| Data export (ZIP) | 5000 | 206 | 260 |
+
+With `--concurrent` (50 users, load average 12): lists p95 81–115 ms as the app's role, 54–89 ms as superuser; the
+difference is what the old numbers left out.
 
 ### Measurement of 20 Dec 2026 (perf-budget, PR #204)
 

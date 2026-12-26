@@ -7,7 +7,7 @@ const path = require('node:path');
 const { monitorEventLoopDelay } = require('node:perf_hooks');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DB_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
+const DB_URL = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || '';
 
 if (!DB_URL) {
   console.error('Please set TEST_DATABASE_URL (the schema in it gets EMPTIED).');
@@ -79,35 +79,41 @@ poolProto.connect = function (/** @type {any[]} */ ...a) {
 };
 
 const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
-const db = dbModule.createDb(
-  dbModule.dbConfigFromEnvironment(
-    require(path.join(__dirname, '..', '..', 'dist', 'src', 'infra', 'config.js')).config(),
-  ),
-);
+const { config } = require(path.join(ROOT, 'dist/src/infra/config.js'));
 // The routes call the areas via their wiring, as in the server.
 const wiring = require(path.join(ROOT, 'dist/startup/wiring.js'));
 const { seed, catalogImport } = require('./loadtest-seed');
+const { rolesFor, asRole, applyRoles, dropRoles, environmentOf } = require('./loadtest-db');
 const { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass } = require('./loadtest-report');
-const services = wiring.buildServices(db);
+const ROLES = rolesFor(DB_URL);
 
 const USER = { id: null, username: 'loadtest-user', sid: require('node:crypto').randomBytes(24).toString('hex') };
 
 // The throttle allows one account 1,200 units per five minutes; 50 real users are 50 accounts, here they
 // share one. The concurrent check measures the server, not that budget, so the throttle lets everything pass.
-if (CONCURRENT) {
-  /** @type {any} */ (services).throttle = {
+/** @param {any} services */
+function withoutThrottle(services) {
+  services.throttle = {
     ...services.throttle,
     claimApiBudget: async () => ({ units: 0, jobs: 0, allowed: true, rest_s: 1 }),
   };
 }
 
+/** The access a process with this environment has; the measured one must not hold a superuser's connection.
+ * @param {Record<string, string>} access */
+function accessWith(access) {
+  Object.assign(process.env, access);
+  return dbModule.createDb(dbModule.dbConfigFromEnvironment(config()));
+}
+
 // ── The real stack, as in the parity test ───────────────────────────────────
 // The app from startup/app.ts (buildApp); only the session store is provided,
 // so that the run gets by without login.
-function buildApp() {
+/** @param {any} db @param {any} services */
+function buildApp(db, services) {
   return require(path.join(ROOT, 'dist/startup/app.js')).buildApp({
     pool: db.pool,
-    config: require(path.join(ROOT, 'dist/src/infra/config.js')).config(),
+    config: config(),
     sessionSecret: 'lasttest-sitzungsgeheimnis-lang-genug',
     services,
     sessionStorage: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => {
@@ -204,15 +210,47 @@ async function measureLatency(base, budget) {
   } else console.log('\n✅ Every endpoint within its latency budget.');
 }
 
+/** Empties the database, builds schema and roles as in production and fills it as superuser. */
+async function prepare() {
+  const { Client } = pg;
+  const admin = new Client({ connectionString: DB_URL });
+  await admin.connect();
+  await admin.query('DROP SCHEMA IF EXISTS guest_read, public CASCADE; CREATE SCHEMA public');
+  await admin.end();
+  applyRoles(DB_URL, ROLES);
+  const owner = accessWith({ DATABASE_URL: asRole(DB_URL, ROLES.own) });
+  await owner.initSchemaOnce();
+  await owner.pool.end();
+  applyRoles(DB_URL, ROLES);
+  const db = accessWith({ DATABASE_URL: DB_URL });
+  await seed({ db, services: wiring.buildServices(db), USER, N_SETS, PARTS_PER_SET, LATENCY });
+  await db.pool.end();
+}
+
 async function main() {
-  await seed({ db, services, USER, N_SETS, PARTS_PER_SET, LATENCY });
-  const app = buildApp();
+  try {
+    await prepare();
+    const db = accessWith(environmentOf(DB_URL, ROLES, 'web'));
+    // A superuser or the tables' owner would skip row security, and every number below with it.
+    if ((await db.asSuperuserConnected()) || (await db.escapesRowSecurity()))
+      throw new Error('the measured role escapes row security');
+    console.log(`Measured as ${ROLES.app.name}: row security applies.\n`);
+    await measure(db).finally(() => db.pool.end());
+  } finally {
+    await dropRoles(DB_URL, ROLES);
+  }
+}
+
+/** @param {any} db */
+async function measure(db) {
+  const services = wiring.buildServices(db);
+  if (CONCURRENT) withoutThrottle(services);
+  const app = buildApp(db, services);
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}`;
   if (LATENCY) {
     await measureLatency(base, LATENCY);
     srv.close();
-    await db.pool.end();
     return;
   }
 
@@ -259,7 +297,6 @@ async function main() {
   console.log('endpoint carries the load; clearly above = it becomes the bottleneck.');
 
   srv.close();
-  await db.pool.end();
 }
 
 /**
@@ -274,7 +311,7 @@ async function concurrentBudget(base, pass, alone, budget) {
   const over = [];
   checkPass('without import', pass, budget, over, true);
   console.log(`\n${USERS} concurrent users while the catalog import loads ${budget.import_rows} rows …`);
-  const imported = catalogImport(budget.import_rows);
+  const imported = catalogImport(budget.import_rows, environmentOf(DB_URL, ROLES, 'jobs'));
   const during = await concurrentPass(base, budget.import_duration_s);
   const result = await imported;
   console.log(`  import: ${result.ok ? `${result.seconds.toFixed(1)} s` : `failed (${result.error})`}`);

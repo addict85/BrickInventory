@@ -175,6 +175,7 @@ export async function loadLocationSelection(owner) {
 /**
  * Every place is a choice, even an empty one; the filters show only occupied places.
  * @param {number[]} [accounts] household accounts; without a value the most recently named ones
+ * @returns {Promise<string | null>} the name of the account's preselected place ('' for none), null without an answer
  */
 export async function loadLocations(accounts) {
   if (accounts) detailFieldsState.stockAccounts = accounts;
@@ -200,6 +201,7 @@ export async function loadLocations(accounts) {
     detailFieldsState.used = used.locations || [];
     initStorageSelects(detailFieldsState.used);
   }
+  return supply?.success ? supply.preset?.name || '' : null;
 }
 
 // A view mounted after the places arrived gets the same filter as the views before it.

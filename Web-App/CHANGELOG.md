@@ -23,6 +23,8 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
+Migrations 0300–0301, both quick.
+
 ### Security
 
 - Voucher PDFs are read and exported in a process of their own with a memory and a time limit, and unpack only up to a
@@ -38,6 +40,13 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 ### Changed
 
 - Voucher PDFs count towards the account's upload quota (`UPLOAD_QUOTA_MB`) like uploaded instructions.
+- The parts search finds names captured by hand in German again and the catalog's English ones with the same word:
+  “Stein” finds «Stein vom Flohmarkt» and “Brick 2 x 4”.
+- Own parts open in a fraction of the time (18,000 parts: 1.0 s to 0.1 s per page); the gallery by purchase price,
+  the set detail and the finance tab are faster too, and prices fetched for other accounts' sets no longer make
+  one's own valuation start over.
+- `GET /parts/manual` without `page_size` ends at 10,000 parts; `total` names all of them. `search_also` is a second
+  search text for the parts lists, `GET /settings/raw` also names `effective_condition`.
 
 ### Fixed
 
@@ -45,6 +54,12 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
   and keep a place free (from `JOB_PARALLEL=2`), and accounts take turns.
 - A schedule (prices, cleanup) whose next run could not be entered is entered again within minutes, not only at the
   next start.
+- Sorted by year, name or price, a large collection repeated some sets while scrolling and never showed others; the
+  same for one part in several colours among the own parts.
+- A share without the finances shows no purchase prices, whatever the app that created it sent; existing shares are
+  corrected.
+- Leaving a page while images load no longer leaves open files and temporary files behind on the server.
+- Tiles without a picture show the placeholder, quantity and price centred.
 
 ## [2.1.0] - 2026-12-26
 

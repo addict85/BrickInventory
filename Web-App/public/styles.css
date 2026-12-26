@@ -957,6 +957,8 @@ main:not(#login-screen){padding-bottom:calc(24px + 44px + var(--sp-6))}
     .image-ph{display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:var(--s50);color:var(--s400);border-radius:6px;overflow:hidden;width:40px;height:40px}
     .image-ph > img{width:70%;height:70%;object-fit:contain;opacity:.85;padding:0;background:none}
     .image-ph .ico{width:55%;height:55%;max-width:32px;max-height:32px;stroke-width:1.6}
+    /* The image's own class comes along and may say display:block, which would leave the icon in the corner. */
+    :is(.man-tile-img,.image-34).image-ph{display:flex}
     .sci .image-ph{width:100%;height:100%;border-radius:0}
     .part-img.image-ph{width:70px;height:70px;margin:0 auto 8px}
     .man-tile-img.image-ph{width:64px;height:64px;margin:0 auto 8px}
@@ -1230,7 +1232,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 }
 
 /* ── Amounts ── */
-.man-price{font-size:var(--fs-2);margin-top:3px}
+.man-price{font-size:var(--fs-2);margin-top:3px;text-align:center}
 .mk-price{white-space:nowrap}
 /* A bare amount said neither what it is nor for which condition; the caption sits above it. */
 .mk-price-box{display:inline-flex;flex-direction:column;line-height:1.25}

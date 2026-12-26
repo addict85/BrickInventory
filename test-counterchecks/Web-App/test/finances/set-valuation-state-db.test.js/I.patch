@@ -1,0 +1,17 @@
+Counter-check I of Web-App/test/finances/set-valuation-state-db.test.js
+Breaks: every priced set counts, not only the scope's
+Red: a price of a set nobody here owns leaves the stored valuation valid
+
+diff --git a/Web-App/src/inventory/readPort.ts b/Web-App/src/inventory/readPort.ts
+index fd868901..072a6239 100644
+--- a/Web-App/src/inventory/readPort.ts
++++ b/Web-App/src/inventory/readPort.ts
+@@ -241,7 +241,7 @@ export async function heldSetsChanges(db: Pick<DbInterface, 'get'>, uids: number
+   const r = await db.get<{ h: string }>(
+     `SELECT COALESCE(sum(hashtextextended(key || ':' || changed_xid, 0)), 0)::text AS h FROM list_changes_global
+       WHERE area = 'sets' AND (key = '${WHOLE_LIST}'
+-         OR key IN (SELECT set_number FROM sets WHERE user_id = ANY($1)))`,
++         OR key IN (SELECT set_number FROM price_cache WHERE $1::int[] IS NOT NULL))`,
+     [uids],
+   );
+   return r?.h ?? '0';

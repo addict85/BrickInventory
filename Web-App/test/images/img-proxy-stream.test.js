@@ -15,6 +15,9 @@
  *   I  (07.12.2026) the count on the decompressor in unpacked() removed → red “a gzip bomb …” (64 MB to
  *      the client and into the cache)
  *   J  (07.12.2026) raw.on('error', …) in unpacked() removed → red “a cut-off gzip body …” (it hangs)
+ *   L  (26.12.2026) body.on('close', …) in intoCache() removed → red “aborted requests leave neither …”
+ *      (20 open descriptors and 20 .tmp files)
+ *   M  (26.12.2026) body.destroy() removed from res.on('close') → red the same test (the gzip half)
  *   (The size check before the rename stays green when removed: Node reports a short body as an
  *   error, so the discard path catches it first.)
  */
@@ -223,6 +226,50 @@ test('an aborted client request releases the CDN connection', async t => {
   ac.abort();
   assert.ok(await until(() => closed, 3000), 'the CDN connection stays open');
   assert.equal(fs.existsSync(cached(u)), false, 'a cut-off image went into the cache');
+});
+
+test('aborted requests leave neither an open file nor a temporary one', async t => {
+  const { imgProxyFailures } = _req('src/images/imgProxyStats.js');
+  const failures = imgProxyFailures.other;
+  const gz = zlib.gzipSync(Buffer.from(Array.from({ length: 200_000 }, (_, i) => (i * i) % 251)));
+  await httpsStub(t, (c, res) => {
+    const packed = String(c.path).includes('gz');
+    const body = packed ? gz : IMAGE;
+    res.writeHead(200, {
+      'content-type': 'image/png',
+      ...(packed ? { 'content-encoding': 'gzip' } : {}),
+      'content-length': String(body.length),
+    });
+    // The rest never comes: the clients leave in the middle of the image.
+    res.write(body.subarray(0, body.length >> 1));
+  });
+  const urls = Array.from({ length: 20 }, (_, i) => cdn(`leak${i % 2 ? 'gz' : ''}${i}`));
+  const keys = urls.map(u => proxyCacheKey(u));
+  const files = () => fs.readdirSync(cacheDir).filter(f => keys.some(k => f.startsWith(k)));
+  /** This process's open files in the cache folder (Linux). */
+  const open = () =>
+    !fs.existsSync('/proc/self/fd')
+      ? []
+      : fs.readdirSync('/proc/self/fd').filter(fd => {
+          try {
+            return fs.readlinkSync(`/proc/self/fd/${fd}`).startsWith(fs.realpathSync(cacheDir));
+          } catch {
+            return false;
+          }
+        });
+  let seen = 0;
+  for (const u of urls) {
+    const ac = new AbortController();
+    const r = await fetch(proxied(u), { signal: ac.signal });
+    await (r.body ?? assert.fail('response without body')).getReader().read();
+    seen = Math.max(seen, files().length);
+    ac.abort();
+  }
+  assert.ok(seen > 0, 'test setup: no temporary file was ever open');
+  await until(() => files().length === 0 && open().length === 0, 3000);
+  assert.deepEqual(files(), [], 'temporary files stay');
+  assert.deepEqual(open(), [], 'descriptors stay open');
+  assert.equal(imgProxyFailures.other, failures, 'a client that leaves counts as a failure of the CDN');
 });
 
 test('a cut-off response is neither cached nor kept', async t => {
