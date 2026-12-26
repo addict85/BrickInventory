@@ -17,8 +17,16 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
+    /** Also the startup profile, which orders the code in the APK: only what a cold start with the gallery needs. */
     @Test
-    fun startupAndMainTabs() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+    fun startup() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+        pressHome()
+        startActivityAndWait()
+        TestAccount.fromArguments()?.let { signIn(it) }
+    }
+
+    @Test
+    fun mainTabs() = rule.collect(packageName = PACKAGE) {
         pressHome()
         startActivityAndWait()
         val account = TestAccount.fromArguments() ?: return@collect
