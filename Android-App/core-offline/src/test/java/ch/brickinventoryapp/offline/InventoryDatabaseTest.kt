@@ -32,6 +32,7 @@ import org.robolectric.RobolectricTestRunner
  *   patch discarded-never-acknowledged (RoomOutbox.acknowledgeDiscarded deletes nothing)
  *      → red “a discarded item stays in the database until …”
  *   RoomOutbox.settle without dao.remove (seen red 13.12.2026) → red “a settled item is held, keeps its hint …”
+ *   A  RoomInventory.rows() narrowing by the first search's pieces although the second has none → red “a second search …”
  * Counter-checks (18.12.2026, not yet run):
  *   upsertOne() deleting and re-adding the list (as adoptOne did) → red “one row is written in place …” (the row
  *      moves to the end); bump() left out of syncRows() → red “the revision moves only …”; replace() bumping without
@@ -90,6 +91,27 @@ class InventoryDatabaseTest {
         assertEquals("the index follows the change", emptyList<String>(), find("pr00"))
         stock.upsertOne("a", StockKind.PARTS, "r", part("r", "6141\nround plate"), null, null)
         assertEquals(listOf("q", "r"), find("plate"))
+    }
+
+    @Test
+    fun `a second search widens the first, also when one of them is too short for the index`() = runBlocking {
+        val part = { key: String, text: String, color: String -> LocalRow(key, "{}", FilterColumns(searchText = text, color = color)) }
+        stock.replace(
+            "a",
+            StockKind.PARTS,
+            listOf(part("p", "3001\nbrick 2 x 4", "Red"), part("q", "x1\nmein stein", "Red"), part("r", "3003\nbrick 2 x 2", "Blue")),
+            1L
+        )
+        val find = { f: FilterColumns -> runBlocking { stock.filter("a", StockKind.PARTS, f) }.list.map { it.key } }
+        assertEquals(listOf("p", "q", "r"), find(FilterColumns(searchText = "stein", searchAlso = "brick")))
+        assertEquals(
+            "the other filters still restrict",
+            listOf("p", "q"),
+            find(FilterColumns("stein", color = "Red", searchAlso = "brick"))
+        )
+        assertEquals("short beside long", listOf("p", "q", "r"), find(FilterColumns(searchText = "stein", searchAlso = "br")))
+        assertEquals("long beside short", listOf("p", "q", "r"), find(FilterColumns(searchText = "x1", searchAlso = "brick")))
+        assertEquals("alone it narrows", listOf("q"), find(FilterColumns(searchText = "stein")))
     }
 
     @Test

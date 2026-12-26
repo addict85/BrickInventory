@@ -72,6 +72,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.TilePrice
+import ch.brickinventoryapp.model.words.GermanPartNames
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
@@ -91,7 +92,6 @@ import ch.brickinventoryapp.uiinventory.finances.setRows
 import ch.brickinventoryapp.uiinventory.gallery.SetCard
 import ch.brickinventoryapp.uistate.ErrorAction
 import ch.brickinventoryapp.uistate.ErrorClass
-import ch.brickinventoryapp.uistate.GermanPartNames
 import ch.brickinventoryapp.uistate.loading
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
@@ -114,6 +114,7 @@ import java.util.Locale
  * SetTileTest and ValueTilesTest in the modules that own them.
  *
  * Counter-checks (measured red as patches in CI — Robolectric):
+ *   A  partName() without the translation → red “parts at 200 percent …”
  *   tablet-toggle-on-top          switcher in the app bar on the tablet too → red “tablet has the switcher …”
  *   error-hint-raw-sentence        the data layer's sentence also for OFFLINE → red “error hint …”
  *   wanted-list-empty-without-buttons     button „Set merken“ without label → red “empty wishlist …”

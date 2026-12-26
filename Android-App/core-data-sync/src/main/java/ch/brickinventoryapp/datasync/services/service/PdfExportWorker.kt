@@ -40,9 +40,20 @@ internal class PdfExportWorker @AssistedInject constructor(
     private val appLanguage: LocalizedLanguage,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result =
-        PdfFollowUp(manager::follow, manager.state, AndroidPdfNotifier(applicationContext, appLanguage))
-            .run(inputData.keyValueMap[KEY_JOB] as? String)
+    override suspend fun doWork(): Result {
+        val jobId = inputData.keyValueMap[KEY_JOB] as? String
+        val shown = AndroidPdfNotifier(applicationContext, appLanguage)
+        // The final notification stays: after a sign-out or a newer export it must not come up any more.
+        val notifier = object : PdfNotifier by shown {
+            override fun ready() {
+                manager.ifCurrent(jobId.orEmpty(), shown::ready)
+            }
+            override fun failed(reason: PdfFailure) {
+                manager.ifCurrent(jobId.orEmpty()) { shown.failed(reason) }
+            }
+        }
+        return PdfFollowUp(manager::follow, manager.state, notifier).run(jobId)
+    }
 
     companion object {
         private const val NAME = "pdf-export"
@@ -55,6 +66,11 @@ internal class PdfExportWorker @AssistedInject constructor(
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, job)
+        }
+
+        /** Returns once WorkManager has noted it; a new process then does not take the job up again. */
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NAME).result.get()
         }
     }
 }

@@ -1,0 +1,16 @@
+Counter-check G of Android-App/core-offline/src/test/java/ch/brickinventoryapp/offline/ListObservationTest.kt
+Breaks: the store searches only the words as typed
+Red: a part is found by the German name
+
+diff --git a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+--- a/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
++++ b/Android-App/core-offline/src/main/java/ch/brickinventoryapp/offline/OfflineStore.kt
+@@ -62,7 +62,7 @@
+     private val searchAlso: (String) -> String? = { null },
+     public val columns: (T) -> FilterColumns = { FilterColumns() },
+ ) {
+-    internal fun asked(filter: FilterColumns): FilterColumns = filter.copy(searchAlso = filter.searchText?.let(searchAlso))
++    internal fun asked(filter: FilterColumns): FilterColumns = filter
+ }
+ 
+ public object Slots {

@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
+import ch.brickinventoryapp.collection.ui.screens.EntryDefaults
+import ch.brickinventoryapp.collection.ui.screens.EntryFields
+import ch.brickinventoryapp.collection.ui.screens.EntryOwner
+import ch.brickinventoryapp.collection.ui.screens.rememberEntryForm
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.model.address.AddressRules
@@ -34,20 +37,14 @@ import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ProductImage
-import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
-import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.uiinventory.setdetail.PriceComparisonButton
 import ch.brickinventoryapp.uiinventory.setdetail.setComparisonUrl
-import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.InfoBadge
-import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
-import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
-import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import coil3.ImageLoader
@@ -87,22 +84,22 @@ public fun BarcodeResultDialog(
     val barcodeState = uiState.barcodeState
     if (barcodeState.result == null) return
 
-    // Fresh per scanned barcode, and across a rotation (rememberSaveable): price
-    // and storage location got lost on rotating.
-    var barcodeQuantity by rememberSaveable(barcodeState.result) { mutableIntStateOf(1) }
-    var barcodePriceText by rememberSaveable(barcodeState.result) { mutableStateOf("") }
-    var barcodeCondition by rememberSaveable(barcodeState.result) { mutableStateOf(state.userDefaultCondition ?: Condition.NEW) }
-    // Pre-fill the owner as in the gallery dialog: one's own account. The repository, API
-    // and server all accept it, so this path has to ask for it too.
-    var barcodeOwner by rememberSaveable(barcodeState.result, glance.householdMembers) {
-        mutableStateOf(glance.householdMembers.firstOrNull { it.isSelf }?.id)
-    }
-    // Storage location reset to the default, not to empty, so it's
-    // preselected on a new entry; the default can arrive after the scan.
-    val storageUiState = uiState.storageUiState
-    val storageDefault = storageUiState.default?.name ?: ""
-    var barcodeLocation by rememberSaveable(barcodeState.result, storageDefault) { mutableStateOf(storageDefault) }
+    val storage = uiState.storageUiState
+    val defaults = EntryDefaults(
+        glance.householdMembers,
+        state.userDefaultCondition ?: Condition.NEW,
+        storage.default?.name.orEmpty(),
+        storage.own.map { it.name },
+        state.currency
+    )
+    // Fresh per scanned barcode.
+    val form = rememberEntryForm(defaults, barcodeState.result)
     val forPartList = barcodeState.source == ScannerOrigin.PART_LIST
+    // Only the number for a parts list: no inventory item comes from that entry.
+    val submit = {
+        (if (forPartList) EntryRequest(barcodeState.result) else form.request(barcodeState.result))
+            ?.let(actions::confirmAddBarcode) ?: Unit
+    }
     // The same frame as "Add set": title, fields stacked, the full-width button on the right.
     AddDialog(
         title = if (forPartList) {
@@ -114,25 +111,8 @@ public fun BarcodeResultDialog(
         // The lock against double entry sits in confirmAddBarcode(); here you just see
         // that the tap registered.
         confirmEnabled = !barcodeState.add.running,
-        onConfirm = {
-            if (forPartList) {
-                // Only the number: no inventory item comes from a parts list entry.
-                actions.confirmAddBarcode(EntryRequest(barcodeState.result))
-            } else {
-                actions.confirmAddBarcode(
-                    EntryRequest(
-                        setNumber = barcodeState.result,
-                        quantity = barcodeQuantity,
-                        purchasePrice = NumericInput.readMoney(barcodePriceText),
-                        condition = barcodeCondition,
-                        // Without a household, send nothing at all — the server then stays on
-                        // one's own account (same rule as in the gallery dialog).
-                        owner = if (glance.householdMembers.size > 1) barcodeOwner else null,
-                        storageLocation = barcodeLocation.trim().takeIf { it.isNotEmpty() },
-                    )
-                )
-            }
-        },
+        onConfirm = submit,
+        changed = !forPartList && form.changed,
         // Can't be closed while adding — the call is still running.
         onCancel = { if (!barcodeState.add.running) actions.cancelBarcode() },
     ) {
@@ -143,38 +123,9 @@ public fun BarcodeResultDialog(
         // effect there, looking like input that counts. Image, name, number and
         // figures stay: they help check that the right set was scanned.
         if (barcodeState.source != ScannerOrigin.PART_LIST) {
-            // Purchase price right at entry (optional) — leaving it empty takes over
-            // the current market price server-side (same logic as the web app).
-            // OwnerPicker hides itself without a household
-            // (members.size < 2 → return), hence no condition here.
-            OwnerPicker(
-                glance.householdMembers,
-                barcodeOwner,
-                { barcodeOwner = it }
-            )
-            // The same fields as "Add set" and the same stepper as on the set page.
-            QuantityStepper(
-                barcodeQuantity,
-                onFewer = { if (barcodeQuantity > 1) barcodeQuantity-- },
-                onMore = { barcodeQuantity++ }
-            )
-            PurchasePriceField(
-                barcodePriceText,
-                { barcodePriceText = it },
-                stringResource(R.string.barcode_purchase_price),
-                currency = state.currency
-            )
-            ConditionRow(
-                condition = barcodeCondition,
-                onConditionChange = { barcodeCondition = it }
-            )
-            StorageLocationEntry(
-                barcodeLocation,
-                // The STOCK, not the occupied locations: entering should
-                // also offer an empty shelf as an option.
-                storageUiState.own.map { it.name },
-                { barcodeLocation = it }
-            )
+            // The same group as "Add set": an empty price takes over the market price server-side.
+            EntryOwner(form, defaults)
+            EntryFields(form, defaults, onDone = submit)
             // After the fields, as in the web dialog: the comparison is a side trip, not the first thing to fill in.
             ScanComparison(barcodeState, addresses)
         }

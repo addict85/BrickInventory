@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/BarcodeDialogOriginTest.kt
+Breaks: a parts list entry sends the whole form
+Red: from the parts list only the image and the number
+
+diff --git a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/dialogs/BarcodeResultDialog.kt b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/dialogs/BarcodeResultDialog.kt
+--- a/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/dialogs/BarcodeResultDialog.kt
++++ b/Android-App/feature-collection/src/main/java/ch/brickinventoryapp/collection/ui/dialogs/BarcodeResultDialog.kt
+@@ -98,7 +98,7 @@
+     val forPartList = barcodeState.source == ScannerOrigin.PART_LIST
+     // Only the number for a parts list: no inventory item comes from that entry.
+     val submit = {
+-        (if (forPartList) EntryRequest(barcodeState.result) else form.request(barcodeState.result))
++        form.request(barcodeState.result)
+             ?.let(actions::confirmAddBarcode) ?: Unit
+     }
+     // The same frame as "Add set": title, fields stacked, the full-width button on the right.

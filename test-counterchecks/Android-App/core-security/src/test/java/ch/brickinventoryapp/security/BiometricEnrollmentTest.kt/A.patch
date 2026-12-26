@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/BiometricEnrollmentTest.kt
+Breaks: a device without biometrics counts as a first run at every check
+Red: the first fingerprint counts as new
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+@@ -35,7 +35,7 @@
+     @Synchronized
+     override fun changed(): Boolean = when (state.takeIf { it.isFile }?.readText()) {
+         WATCHED -> key.invalidated()
+-        NONE -> key.enrolled()
++        NONE -> false.also { confirmed() }
+         // First run, or the key could not be made last time: today's enrolment is the baseline.
+         else -> false.also { confirmed() }
+     }

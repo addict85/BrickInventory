@@ -72,6 +72,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      still held); ShareRepositoryImpl without its registration → red there too (picture-1 from memory, 3 requests)
  *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
  *      still held the share right after remove(); the mapping ran later on the IO scope)
+ *   J  imageUrl() resolving a path without comparing the origin → red „a picture address that resolves to …“
  *   I  (14.12.2026) instructionPdf() calling downloadShareInstruction() with "" as auth → red „a set's
  *      instructions and their PDF …“ (no Share header)
  *   J  instructionPdf() reading the body without the isSuccessful check → red „a set's instructions and their
@@ -187,6 +188,19 @@ class ShareRepositoryTest {
         assertEquals("the decrypted records are gone", null, store.all.value)
         assertEquals("fetched anew, with the token read again", "picture-2", repo.image(id, "/img/a.jpg")?.decodeToString())
         assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun `a picture address that resolves to another host sends nothing, the guest token least of all`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to "picture-1")
+        val repo = repository()
+        val id = confirmed(repo)
+        val port = server.port
+        for (address in listOf("/\\127.0.0.1:$port/x", "//127.0.0.1:$port/x", "\\\\127.0.0.1:$port/x", "/\\/127.0.0.1:$port/x")) {
+            assertEquals(address, null, repo.image(id, address))
+        }
+        assertEquals("no request but the two of the code step", 2, server.requestCount)
+        assertEquals("its own pictures still come", "picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
     }
 
     @Test

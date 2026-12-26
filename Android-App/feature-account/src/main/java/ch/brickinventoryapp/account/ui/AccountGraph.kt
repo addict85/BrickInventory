@@ -8,7 +8,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import ch.brickinventoryapp.account.ui.screens.AccountDeletionRoute
+import ch.brickinventoryapp.account.ui.screens.AccountDevicesRoute
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.account.ui.screens.AccountSecurityRoute
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
@@ -123,8 +126,18 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     }
 
     composable<AccountTarget.Account> {
-        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }, guard = navigation.stepGuard) {
-            navController.popBackStack()
-        }
+        AccountRoute(snackbarHostState, onTarget = { navController.navigate(it) }) { navController.popBackStack() }
+    }
+
+    composable<AccountTarget.AccountSecurity> {
+        AccountSecurityRoute(snackbarHostState, guard = navigation.stepGuard) { navController.popBackStack() }
+    }
+
+    composable<AccountTarget.AccountDevices> {
+        AccountDevicesRoute(snackbarHostState) { navController.popBackStack() }
+    }
+
+    composable<AccountTarget.AccountDeletion> {
+        AccountDeletionRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }) { navController.popBackStack() }
     }
 }

@@ -11,12 +11,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -147,46 +153,85 @@ public fun CameraPermissionHint(
 }
 
 /**
- * The overlay over the camera image: a frame in the middle, below it a dark banner with the hint text — one
- * design for barcode scanner and QR setup (weight 0.2 / 0.8, so the frame sits slightly above center; black
- * at 72% opacity, Shapes.tile, white text at 13 sp). In tabletop posture frame and hint sit above the fold, where
- * one looks, and the buttons below it, where the hand is.
+ * The overlay over the camera image: a frame, below it a dark banner with the hint and the buttons, one design for
+ * barcode scanner and QR setup. In a wide window hint and buttons stand beside the frame, in tabletop posture below
+ * the fold, where the hand is. [frame] gets the height it may take, so that nothing else is pushed off the screen.
  */
 @Composable
 public fun CameraOverlay(
     hint: String,
     bottom: @Composable ColumnScope.() -> Unit = {},
-    frame: @Composable ColumnScope.() -> Unit,
+    frame: @Composable ColumnScope.(maxHeight: Dp) -> Unit,
 ) {
     TabletopSplit(
         Modifier.fillMaxSize(),
         top = {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                frame()
-                Spacer(Modifier.height(Spacing.large))
-                HintBadge(hint)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                    frame(this@BoxWithConstraints.maxHeight * TABLETOP_FRAME)
+                    Spacer(Modifier.height(Spacing.large))
+                    HintBadge(hint)
+                }
             }
         },
         bottom = {
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                bottom()
-            }
+            Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) { bottom() }
         },
     ) {
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Spacer(Modifier.weight(0.2f))
-            frame()
-            Spacer(Modifier.height(Spacing.large))
-            HintBadge(hint)
-            bottom()
-            Spacer(Modifier.weight(0.8f))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth > maxHeight) {
+                WideOverlay(hint, maxHeight * WIDE_FRAME, bottom, frame)
+            } else {
+                TallOverlay(hint, maxHeight * TALL_FRAME, bottom, frame)
+            }
         }
     }
 }
+
+@Composable
+private fun TallOverlay(
+    hint: String,
+    frameHeight: Dp,
+    bottom: @Composable ColumnScope.() -> Unit,
+    frame: @Composable ColumnScope.(maxHeight: Dp) -> Unit,
+) {
+    // The frame sits slightly above the center, where one holds the box.
+    Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(0.2f))
+        frame(frameHeight)
+        Spacer(Modifier.height(Spacing.large))
+        HintBadge(hint)
+        bottom()
+        Spacer(Modifier.weight(0.8f))
+    }
+}
+
+/** The sides stay free for the close button, which each scanner puts into its own upper corner. */
+@Composable
+private fun WideOverlay(
+    hint: String,
+    frameHeight: Dp,
+    bottom: @Composable ColumnScope.() -> Unit,
+    frame: @Composable ColumnScope.(maxHeight: Dp) -> Unit,
+) {
+    Row(Modifier.fillMaxSize().padding(horizontal = CLOSE_BUTTON_ROOM), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(WIDE_FRAME_SHARE), horizontalAlignment = Alignment.CenterHorizontally) { frame(frameHeight) }
+        Column(
+            Modifier.weight(1 - WIDE_FRAME_SHARE).fillMaxHeight().verticalScroll(rememberScrollState()),
+            Arrangement.Center,
+            Alignment.CenterHorizontally,
+        ) {
+            HintBadge(hint)
+            bottom()
+        }
+    }
+}
+
+private const val TABLETOP_FRAME = 0.6f
+private const val WIDE_FRAME = 0.8f
+private const val WIDE_FRAME_SHARE = 0.62f
+private const val TALL_FRAME = 0.45f
+private val CLOSE_BUTTON_ROOM = 72.dp
 
 /** The dark banner with the scanner's hint; read out when it changes. */
 @Composable

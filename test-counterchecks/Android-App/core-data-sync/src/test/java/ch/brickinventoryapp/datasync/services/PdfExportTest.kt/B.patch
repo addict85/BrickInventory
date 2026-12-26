@@ -1,0 +1,15 @@
+Counter-check B of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/services/PdfExportTest.kt
+Breaks: a sign-out leaves the running export its job
+Red: a sign-out during the download
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/services/service/PdfExportManager.kt
+@@ -154,7 +154,6 @@
+     suspend fun stop() {
+         job?.cancelAndJoin()
+         synchronized(this) {
+-            current = ""
+             _state.value = PdfExportState.Idle
+         }
+         withContext(areas.io) { PdfExportWorker.cancel(context) }

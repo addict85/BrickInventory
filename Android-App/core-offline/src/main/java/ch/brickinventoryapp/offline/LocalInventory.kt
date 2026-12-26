@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The columns the server filters by — on a row their values, in a query the pattern: what is set must be
  * equal, [searchText] contained (case-insensitive). On the row [searchText] carries the searched fields,
- * separated by line breaks, so that no hit reaches across a field boundary.
+ * separated by line breaks, so that no hit reaches across a field boundary. [searchAlso] is only for a query: the
+ * same search in other words, one of the two is enough.
  */
 public data class FilterColumns(
     val searchText: String? = null,
@@ -17,10 +18,11 @@ public data class FilterColumns(
     val category: String? = null,
     val sparePart: Boolean? = null,
     val condition: String? = null,
+    val searchAlso: String? = null,
 ) {
     /** Like the query in Room, for the in-memory store. */
     public fun hits(row: FilterColumns): Boolean =
-        (searchText == null || row.searchText.orEmpty().contains(searchText.lowercase())) &&
+        (searchText == null || listOfNotNull(searchText, searchAlso).any { row.searchText.orEmpty().contains(it.lowercase()) }) &&
             (theme == null || row.theme == theme) && (storageLocation == null || row.storageLocation == storageLocation) &&
             (color == null || row.color == color) && (category == null || row.category == category) &&
             (sparePart == null || row.sparePart == sparePart) && (condition == null || row.condition == condition)

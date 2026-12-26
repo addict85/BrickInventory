@@ -1,0 +1,19 @@
+Counter-check A of Android-App/feature-finances/src/test/java/ch/brickinventoryapp/finances/VoucherSheetDiscardTest.kt
+Breaks: the form saves its fields instead of whether they changed
+Red: the saved state holds neither number nor PIN
+
+diff --git a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+--- a/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
++++ b/Android-App/feature-finances/src/main/java/ch/brickinventoryapp/finances/ui/screens/VoucherForm.kt
+@@ -113,9 +113,8 @@
+     val now by rememberUpdatedState(fields)
+     val opened = rememberSaveable(
+         saver = Saver(
+-            save = { opened: List<String> -> opened != now },
+-            // An empty list equals no fields: what was changed before stays changed.
+-            restore = { changed -> if (changed) emptyList() else now },
++            save = { opened: List<String> -> ArrayList(opened) },
++            restore = { saved: ArrayList<String> -> saved },
+         ),
+     ) { fields }
+     return fields != opened

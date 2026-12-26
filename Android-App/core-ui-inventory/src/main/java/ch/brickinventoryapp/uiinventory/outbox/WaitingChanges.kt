@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
@@ -82,6 +83,8 @@ public class WaitingList(
     public val held: List<HeldChange> = emptyList(),
     public val resend: (Long) -> Unit = {},
     public val dropHeld: (Long) -> Unit = {},
+    /** The account's, for the prices a conflict compares; the server converts every entry to it. */
+    public val currency: CurrencyCode = CurrencyCode.DEFAULT,
     public val discard: (Long) -> Unit,
 )
 
@@ -131,6 +134,7 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
     list.held.firstOrNull { it.id == compared }?.let { h ->
         CompareDialog(
             h,
+            list.currency,
             onApply = {
                 compared = null
                 list.resend(h.id)

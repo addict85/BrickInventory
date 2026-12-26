@@ -51,7 +51,7 @@ class ListFilterInStateTest {
                     t.scrollMemory,
                     testPartsRepository(t.api),
                     t.accountView,
-                    SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))
+                    SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Brick")))
                 )
             ).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
@@ -60,7 +60,7 @@ class ListFilterInStateTest {
             assertTrue("second page", paths.requestsTo("page=2").isNotEmpty())
             val fetches = paths.requestsTo("GET /api/v2/parts?") + paths.requestsTo("GET /api/v2/parts/manual")
             assertTrue("Not two pages: $fetches", fetches.count { it.startsWith("GET /api/v2/parts?") } >= 2)
-            for (a in fetches) for (part in listOf("accounts=own", "search=Stein")) assertTrue("$a without $part", part in a)
+            for (a in fetches) for (part in listOf("accounts=own", "search=Brick")) assertTrue("$a without $part", part in a)
         } finally {
             t.cleanUp()
             Dispatchers.resetMain()

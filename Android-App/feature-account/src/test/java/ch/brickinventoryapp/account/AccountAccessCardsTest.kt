@@ -3,7 +3,10 @@ package ch.brickinventoryapp.account
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
@@ -20,7 +23,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.ui.AccountTarget
+import ch.brickinventoryapp.account.ui.screens.AccountDeletionRoute
+import ch.brickinventoryapp.account.ui.screens.AccountDevicesRoute
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.account.ui.screens.AccountSecurityRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.PASSKEY_ADD
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
@@ -114,17 +121,14 @@ class AccountAccessCardsTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 CompositionLocalProvider(LocalPasskeysOnDevice provides passkeysOnDevice) {
-                    AccountRoute(
-                        snackbarHostState = remember {
-                            SnackbarHostState()
-                        },
-                        profile = account.profile,
-                        devices = account.devices,
-                        secondFactor = account.secondFactor,
-                        passkeys = account.passkeys,
-                        dataDeletion = { DeleteAllDataRoute(trash) },
-                        onBack = {}
-                    )
+                    val bar = remember { SnackbarHostState() }
+                    when (page) {
+                        AccountTarget.AccountDevices -> AccountDevicesRoute(bar, account.devices) {}
+                        AccountTarget.AccountSecurity -> AccountSecurityRoute(bar, account.secondFactor, account.passkeys) {}
+                        AccountTarget.AccountDeletion ->
+                            AccountDeletionRoute(bar, account.profile, { DeleteAllDataRoute(trash) }) { page = AccountTarget.Account }
+                        else -> AccountRoute(bar, account.profile, account.passkeys, onTarget = { page = it }) {}
+                    }
                 }
             }
         }
@@ -132,6 +136,15 @@ class AccountAccessCardsTest {
     }
 
     private lateinit var account: AccountPage
+
+    /** Which of the account's pages is open; the rows on the account page switch it as the graph does. */
+    private var page by mutableStateOf<AccountTarget>(AccountTarget.Account)
+
+    private fun open(title: Int) {
+        compose.onNode(hasText(ctx.getString(title)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
     private val logins = SessionFake()
 
     private fun sent(request: String) = world.paths.requestsTo(request).size
@@ -175,9 +188,12 @@ class AccountAccessCardsTest {
     @Test
     fun `rows say never used and no expiry in whole phrases`() {
         show()
-        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
+        open(R.string.account_security_title)
         compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
             .performScrollTo()
+        page = AccountTarget.AccountDevices
+        compose.waitForIdle()
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNodeWithText(
             ctx.getString(
                 R.string.tokens_row_hint,
@@ -191,12 +207,14 @@ class AccountAccessCardsTest {
     @Test
     fun `the card says where new passkeys are set up`() {
         show()
+        open(R.string.account_security_title)
         compose.onNodeWithText(ctx.getString(R.string.passkeys_add_in_web)).performScrollTo()
     }
 
     @Test
     fun `without a passkey provider on the device the card says why and offers no adding`() {
         show(passkeysOnDevice = false)
+        open(R.string.account_security_title)
         compose.onNodeWithText(ctx.getString(R.string.passkeys_device_needs_android14)).performScrollTo()
         compose.onAllNodes(hasTestTag(PASSKEY_ADD)).assertCountEquals(0)
         // Removing stays: a passkey made elsewhere can still be dropped from here.
@@ -206,6 +224,7 @@ class AccountAccessCardsTest {
     @Test
     fun `a passkey is removed only after the question and the proof`() {
         show()
+        open(R.string.account_security_title)
         compose.onNodeWithContentDescription(ctx.getString(R.string.passkeys_remove_for, "Pixel 8"))
             .performScrollTo().performClick()
         compose.waitForIdle()
@@ -223,6 +242,7 @@ class AccountAccessCardsTest {
     @Test
     fun `emptying the collection asks once and then sends one request`() {
         show()
+        open(R.string.account_deletion_title)
         compose.onNode(hasText(ctx.getString(R.string.data_delete_button)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals("sent before the yes", 0, sent("DELETE /api/v2/inventory"))
@@ -242,6 +262,7 @@ class AccountAccessCardsTest {
             }
         }
         show()
+        open(R.string.account_deletion_title)
         compose.onNode(hasText(ctx.getString(R.string.data_delete_button)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         tapInDialog(R.string.data_delete_confirm)
@@ -258,6 +279,7 @@ class AccountAccessCardsTest {
     @Test
     fun `another device is signed out with its own button after one question`() {
         show()
+        open(R.string.tokens_title)
         world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNode(hasContentDescription(ctx.getString(R.string.tokens_revoke)) and hasClickAction())
             .performScrollTo().performClick()
@@ -270,6 +292,7 @@ class AccountAccessCardsTest {
     @Test
     fun `a binding that ran out says so and signs in again from the devices card`() {
         show(binding = BindingState.FAILED)
+        open(R.string.tokens_title)
         world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNodeWithText(ctx.getString(R.string.tokens_binding_failed)).performScrollTo()
         compose.onNode(hasText(ctx.getString(R.string.tokens_binding_relogin)) and hasClickAction()).performScrollTo().performClick()
@@ -280,6 +303,7 @@ class AccountAccessCardsTest {
     @Test
     fun `a bound device shows no binding notice`() {
         show()
+        open(R.string.tokens_title)
         world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onAllNodes(hasText(ctx.getString(R.string.tokens_binding_relogin))).assertCountEquals(0)
     }

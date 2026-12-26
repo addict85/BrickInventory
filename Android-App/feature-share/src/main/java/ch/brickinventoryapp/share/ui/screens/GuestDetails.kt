@@ -57,6 +57,7 @@ import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.colorTranslator
+import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.AppCard
@@ -121,7 +122,8 @@ public fun GuestManualScreen(part: ManualPartView?, fig: ManualMinifigView?, num
     // The owner's purchase prices: no screenshot or recording, as in the owner's own app.
     PrivacyShield()
     val isFig = fig != null
-    val title = fig?.figName ?: part?.partName ?: number
+    val name = fig?.figName ?: part?.partName ?: number
+    val title = if (isFig) name else partNameTranslator()(name)
     val imageUrl = resolveFullUrlViaProxy(env.serverUrl, fig?.imageLocal ?: part?.imageLocal, fig?.imageUrl ?: part?.imageUrl)
     var zoom by rememberSaveable { mutableStateOf(false) }
     val accent = LocalAccentSurfaces.current
@@ -145,7 +147,7 @@ public fun GuestManualScreen(part: ManualPartView?, fig: ManualMinifigView?, num
             contentPadding = PaddingValues(bottom = Spacing.veryLarge),
         ) {
             item {
-                ManualItemHeader(ManualItemFacts(isFig, number, title, part?.colorName, fig?.blFigNumber), imageUrl, env.imageLoader) {
+                ManualItemHeader(ManualItemFacts(isFig, number, name, part?.colorName, fig?.blFigNumber), imageUrl, env.imageLoader) {
                     zoom = true
                 }
             }

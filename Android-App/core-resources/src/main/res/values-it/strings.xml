@@ -10,6 +10,7 @@
     <string name="settings_price_condition">Valore di mercato con i prezzi per</string>
     <string name="common_condition">Stato</string>
     <string name="detail_edit_prices">Modifica prezzi</string>
+    <string name="acq_autosave">Ogni modifica viene salvata subito.</string>
     <string name="detail_purchase_price">Prezzo d’acquisto</string>
     <string name="detail_price_placeholder">Prezzo di mercato</string>
     <string name="common_back">Indietro</string>
@@ -104,7 +105,6 @@
 
     <!-- ══════════════ Barcode result dialog ══════════════ -->
     <string name="barcode_add">Aggiungi</string>
-    <string name="barcode_purchase_price">Prezzo d’acquisto (facoltativo)</string>
 
     <!-- ══════════════ Barcode scanner screen ══════════════ -->
     <string name="scanner_hint_default">Inquadra il codice a barre sulla scatola</string>
@@ -167,7 +167,6 @@
     <string name="gallery_card_market">Prezzo di mercato</string>
     <string name="gallery_card_no_market">Nessun prezzo di mercato</string>
     <string name="common_undo">Annulla</string>
-    <string name="gallery_pieces_suffix"> pezzi</string>
     <string name="gallery_scan_barcode">Scansiona codice a barre</string>
     <string name="offline_state">Offline – dati del %1$s</string>
     <string name="offline_discarded">Non applicato: %1$s – %2$s</string>
@@ -244,7 +243,7 @@
     <string name="common_hours_short">h</string>
     <string name="common_times">×</string>
     <string name="partslist_reset">Reimposta</string>
-    <string name="partslist_fill_owned">I miei pezzi</string>
+    <string name="partslist_fill_owned">Confronta con i miei pezzi</string>
     <string name="storage_manage">Ubicazioni</string>
     <string name="storage_manage_hint">Queste ubicazioni vengono proposte all’aggiunta. La stella indica quella preselezionata.</string>
     <string name="storage_new">Nuova ubicazione</string>
@@ -278,7 +277,7 @@
     <string name="alert_channel_desc">Ti avvisa quando un set raggiunge uno dei tuoi prezzi limite.</string>
     <string name="alert_locked">Un set ha raggiunto uno dei tuoi prezzi limite.</string>
     <string name="alert_notify">Avvisami su questo dispositivo</string>
-    <string name="alert_notify_hint">Controlla ogni ora in background. Senza, ricevi solo l’e-mail.</string>
+    <string name="alert_notify_hint">Controlla ogni ora in background. Se disattivato, solo l’e-mail ti segnala un prezzo raggiunto.</string>
     <string name="alert_notify_blocked">Al momento Android non mostra avvisi di prezzo su questo dispositivo: le notifiche sono disattivate nelle impostazioni di sistema.</string>
     <string name="alert_open_system_settings">Apri impostazioni di sistema</string>
     <string name="alert_schedule_failed">Non è stato possibile pianificare l’avviso di prezzo: %1$s</string>
@@ -642,6 +641,7 @@
     <string name="catalog_buy_bricklink">Compra su BrickLink</string>
     <string name="catalog_search_bricklink">Cerca su BrickLink</string>
     <string name="catalog_name_english">Nome in inglese, come su Rebrickable e BrickLink</string>
+    <string name="catalog_name_original">In inglese: %1$s</string>
     <string name="finance_purchase_short">Prezzo d’acquisto %1$s</string>
     <string name="finance_price_failed">Recupero non riuscito</string>
     <string name="finance_purchase_total">Prezzo d’acquisto %1$s\n(%2$s cad.)</string>
@@ -822,13 +822,16 @@
     <string name="register_not_sent">Account creato, ma non è stato possibile inviare l’e-mail di conferma. L’amministratore può approvare il tuo account.</string>
     <string name="register_console_hint">SMTP non è configurato — il link di conferma si trova nella console del server.</string>
     <string name="forgot_title">Reimposta password</string>
-    <string name="forgot_hint">Ti invieremo un link per impostare una nuova password. Aprilo su questo dispositivo — porta all’interfaccia web del tuo server.</string>
+    <string name="forgot_hint">Ti invieremo un link per impostare una nuova password. Aprilo su questo dispositivo — porta alla web app del tuo server.</string>
     <string name="forgot_button">Invia link</string>
     <string name="forgot_email_required">Inserisci il tuo indirizzo e-mail.</string>
     <string name="forgot_done">Se l’indirizzo esiste, è stato inviato un link.</string>
 
     <!-- ══════════════ Account card (profile / password) ══════════════ -->
     <string name="account_title">Account</string>
+    <string name="account_security_title">Secondo fattore e passkey</string>
+    <string name="account_deletion_title">Elimina dati e account</string>
+    <string name="settings_more_pages">Accesso e dati</string>
     <string name="account_email_unverified">Indirizzo e-mail non confermato</string>
     <string name="account_save">Salva profilo</string>
     <string name="account_saved">Profilo salvato</string>
@@ -983,7 +986,7 @@
     <string name="app_lock_from">Disattivato</string>
     <string name="app_lock_minutes">%1$d min</string>
     <string name="app_lock_locked">BrickInventory è bloccata</string>
-    <string name="app_lock_new_key">Il blocco dell’app ha una nuova chiave, per esempio perché è stata aggiunta un’impronta. Sblocca una volta con PIN, sequenza o password; dopo l’impronta funziona di nuovo.</string>
+    <string name="app_lock_new_key">Dall’ultima volta è stata aggiunta un’impronta o un volto, oppure il blocco è nuovo. Conferma una volta con PIN, sequenza o password; dopo l’impronta funziona di nuovo.</string>
     <string name="app_lock_unlock">Sblocca</string>
     <string name="app_lock_strict">Blocca anche i dati</string>
     <string name="app_lock_strict_hint">Rigoroso: i dati su questo telefono si aprono solo dopo l’impronta o il blocco schermo, non solo la schermata. L’invio delle modifiche e il widget attendono il prossimo sblocco.</string>
@@ -1112,7 +1115,7 @@
     <string name="cert_trust">Considera attendibile questo certificato</string>
     <string name="cert_trust_new">Accetta il nuovo certificato</string>
     <string name="cert_title_key_new">Il server ha un nuovo certificato</string>
-    <string name="cert_text_key_new">%1$s mostra una nuova chiave del server non annunciata; non è stato inviato nulla. Confermala con un nuovo codice QR dall’interfaccia web.</string>
+    <string name="cert_text_key_new">%1$s mostra una nuova chiave del server non annunciata; non è stato inviato nulla. Confermala con un nuovo codice QR dalla web app.</string>
     <string name="cert_user_ca">Usa invece un’autorità installata su questo dispositivo</string>
     <string name="cert_changed_input">Nella web app, menu sotto il tuo nome → App Android → Certificato del server mostra il «Codice di controllo per l’app» (32 caratteri in blocchi di quattro, ad es. 3FA2 81C0 …). Digitalo qui; gli spazi non contano.</string>
     <string name="cert_key_new_input">Senza fotocamera: nei dettagli del certificato di questa pagina, il browser del tuo computer mostra la «Chiave pubblica (SHA-256)» del certificato più in basso (quello del server). Digita qui gli ultimi 32 caratteri; due punti e spazi non contano.</string>
@@ -1135,9 +1138,11 @@
     <string name="cert_text_user_ca">Il certificato di %1$s proviene da un’autorità installata su questo dispositivo. Confermalo con il codice QR dalla web app.</string>
     <string name="cert_title_user_ca">Certificato di un’autorità installata</string>
     <string name="cert_title_code_mismatch">Il server non corrisponde al codice QR</string>
-    <string name="cert_text_code_mismatch">%1$s mostra una chiave diversa dal codice QR che hai appena scansionato. L’accesso è stato annullato; non è stato inviato nulla. Succede quando qualcuno devia la connessione – o quando il codice è vecchio. Crea un nuovo codice QR nella web app (menu sotto il tuo nome → Android app) e scansionalo di nuovo.</string>
+    <string name="cert_text_code_mismatch">L’accesso è stato annullato e non è stato inviato nulla, perché %1$s mostra una chiave diversa dal codice QR che hai appena scansionato.</string>
+    <string name="cert_text_code_mismatch_more">Succede quando qualcuno devia la connessione, o quando il codice è vecchio. Crea un nuovo codice QR nella web app (menu sotto il tuo nome → Android app) e scansionalo di nuovo.</string>
     <string name="cert_title_proof_mismatch">Qui risponde un altro server</string>
-    <string name="cert_text_proof_mismatch">%1$s ha confermato con il tuo accesso di usare una chiave diversa da quella mostrata qui. La connessione è stata annullata; il tuo accesso e i tuoi dati non sono stati inviati. Succede quando qualcuno devia la connessione – o quando il certificato del server è cambiato proprio in questo momento. Riprova da un’altra rete. Se il messaggio resta nella tua rete, controlla sul server l’impostazione TLS_PROOF_ADDRESS.</string>
+    <string name="cert_text_proof_mismatch">La connessione è stata annullata e non è stato inviato nulla, perché %1$s usa una chiave diversa da quella mostrata qui.</string>
+    <string name="cert_text_proof_mismatch_more">Succede quando qualcuno devia la connessione, o quando il certificato del server è cambiato proprio in questo momento. Riprova da un’altra rete. Se il messaggio resta nella tua rete, il gestore controlla sul server l’impostazione TLS_PROOF_ADDRESS.</string>
     <string name="cert_proven_key">Confermata dal server</string>
     <string name="cert_aloud_code">Secondo il codice QR</string>
     <string name="cert_from_server">Mostrato dal server</string>
@@ -1297,7 +1302,7 @@
     <string name="outbox_held_expired">troppo vecchia, controlla</string>
     <string name="outbox_send_as_new">Invia come nuova modifica</string>
     <string name="outbox_held_refused">non accettato dal server: %1$s</string>
-    <string name="outbox_held_forbidden">Nessuna autorizzazione, per esempio perché la condivisione è di sola lettura. Inviare di nuovo non cambia nulla – scarta la modifica.</string>
+    <string name="outbox_held_forbidden">Per esempio la condivisione è di sola lettura. Inviare di nuovo non cambia nulla – scarta la modifica.</string>
     <string name="outbox_server_state">Vedi lo stato del server</string>
     <string name="outbox_apply_anyway">Applica comunque la mia modifica</string>
     <string name="outbox_retry">Riprova</string>
@@ -1681,7 +1686,8 @@
     <string name="share_code_label">Codice dall’e-mail</string>
     <string name="share_confirm">Apri collezione</string>
     <string name="share_resend">Invia un nuovo codice</string>
-    <string name="share_pin_type">L’invito indica il certificato dell’autorità propria di %1$s. Un link di qualcun altro potrebbe indicare allo stesso modo la propria; perciò l’app gli dà fiducia solo con il codice di controllo ottenuto da una seconda fonte: chiedilo alla persona che condivide con te (app web, menu sotto il suo nome → App Android → Certificato del server), oppure nel browser del computer: lucchetto accanto all’indirizzo → dettagli del certificato → certificato più in alto → «Chiave pubblica, SHA-256». Inserisci gli ultimi 32 caratteri; i due punti e gli spazi non contano.</string>
+    <string name="share_pin_type">Chiedi alla persona che condivide con te il codice di controllo del suo server %1$s e inserisci gli ultimi 32 caratteri.</string>
+    <string name="share_pin_type_more">L’invito indica il certificato di un’autorità privata. Un link di qualcun altro potrebbe indicare allo stesso modo la propria; perciò conta solo con il codice di controllo.\n\nLa persona lo trova nella web app, nel menu sotto il suo nome → App Android → Certificato del server. Oppure guarda nel browser del computer: lucchetto accanto all’indirizzo → dettagli del certificato → certificato più in alto → «Chiave pubblica, SHA-256». I due punti e gli spazi non contano.</string>
     <string name="share_pin_check">Verifica</string>
     <string name="share_banner">Condivisa da %1$s – solo lettura</string>
     <string name="share_until">Disponibile fino al %1$s</string>

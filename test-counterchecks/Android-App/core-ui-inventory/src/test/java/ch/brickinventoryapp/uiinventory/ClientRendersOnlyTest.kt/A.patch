@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui-inventory/src/test/java/ch/brickinventoryapp/uiinventory/ClientRendersOnlyTest.kt
+Breaks: the head cards stay side by side at a large font
+Red: at 200 percent the two head cards
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/finances/FinanceHeader.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/finances/FinanceHeader.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/finances/FinanceHeader.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/finances/FinanceHeader.kt
+@@ -60,7 +60,7 @@
+ /** Two cards of one height side by side; at a large font below each other, where half the width broke the amounts. */
+ @Composable
+ private fun CardPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+-    if (largeFont()) {
++    if (false) {
+         Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+             first(Modifier.fillMaxWidth())
+             second(Modifier.fillMaxWidth())

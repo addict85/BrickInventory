@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-ui-inventory/src/test/java/ch/brickinventoryapp/uiinventory/OutboxCompareTest.kt
+Breaks: the compared prices have no currency
+Red: a comparison row names its columns
+
+diff --git a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/outbox/CompareDialog.kt b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/outbox/CompareDialog.kt
+--- a/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/outbox/CompareDialog.kt
++++ b/Android-App/core-ui-inventory/src/main/java/ch/brickinventoryapp/uiinventory/outbox/CompareDialog.kt
+@@ -98,7 +98,7 @@
+         add(
+             Triple(
+                 stringResource(R.string.outbox_compare_price),
+-                fmtMoneyOrDash(server?.unitPrice, currency),
++                fmtMoneyOrDash(server?.unitPrice, currency).removePrefix("CHF").trim(),
+                 fmtMoneyOrDash(mine.unitPrice, currency)
+             )
+         )

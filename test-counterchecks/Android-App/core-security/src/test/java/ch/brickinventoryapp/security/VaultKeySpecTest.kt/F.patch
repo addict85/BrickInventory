@@ -1,0 +1,15 @@
+Counter-check F of Android-App/core-security/src/test/java/ch/brickinventoryapp/security/VaultKeySpecTest.kt
+Breaks: the enrolment watch also accepts the screen lock
+Red: the enrolment watch accepts only biometrics
+
+diff --git a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+--- a/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
++++ b/Android-App/core-security/src/main/java/ch/brickinventoryapp/security/EnrollmentKey.kt
+@@ -102,6 +102,6 @@
+         .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+         .setUserAuthenticationRequired(true)
+-        .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
++        .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
+         .setInvalidatedByBiometricEnrollment(true)
+         .build()

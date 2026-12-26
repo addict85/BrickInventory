@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.unit.Constraints
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.SegmentChoice
@@ -227,8 +228,10 @@ private fun DrawScope.drawReference(y: Float, label: String?, measurer: TextMeas
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
     )
     label ?: return
-    val m = measurer.measure(label, styles.reference)
     val pad = Offset(LABEL_PAD_X.toPx(), LABEL_PAD_Y.toPx())
+    // At a large display or font the label is wider than the plot: it wraps instead of running off the left edge.
+    val room = Constraints(maxWidth = (a.width - 2 * pad.x).toInt().coerceAtLeast(1))
+    val m = measurer.measure(label, styles.reference, constraints = room)
     val box = Size(m.size.width + 2 * pad.x, m.size.height + 2 * pad.y)
     val place = labelPlace(y, box, LABEL_GAP.toPx() + dash, PlotEdges(a.left, a.right, a.bottom), curve)
     // Over the curve the ground lets it show through: the label stays at its line, the curve stays visible.

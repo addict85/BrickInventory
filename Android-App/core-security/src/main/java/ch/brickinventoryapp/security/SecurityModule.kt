@@ -3,6 +3,7 @@ package ch.brickinventoryapp.security
 import android.app.KeyguardManager
 import android.content.Context
 import ch.brickinventoryapp.model.util.DeviceLock
+import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.log.AppLog
@@ -64,17 +65,17 @@ internal object SecurityModule {
         return DeviceLock { guard?.isDeviceLocked == true || strict.locked() || pin.locked() }
     }
 
-    /** The PIN key leaves memory with the other secrets: the stores wait for the PIN again. */
+    /** One per process: app lock, step guard and strict lock must agree on when the screen lock has confirmed. */
     @Provides
     @Singleton
-    fun provideAppPin(@ApplicationContext context: Context, lockWipe: LockWipe): AppPin =
-        AppPin(File(context.noBackupFilesDir, "app_pin")).also { lockWipe.register(it::dropKey) }
+    fun provideEnrollmentWatch(@ApplicationContext context: Context): EnrollmentWatch =
+        BiometricEnrollment(File(context.noBackupFilesDir, "enrollment_watch"), KeystoreEnrollmentKey(context))
 
     /** Settled here, before the store key's provider can create a key under the wrong mode. */
     @Provides
     @Singleton
-    fun provideStrictLock(@ApplicationContext context: Context): StrictLock =
-        StrictLock(File(context.noBackupFilesDir, "strict_lock")).also { strict ->
+    fun provideStrictLock(@ApplicationContext context: Context, enrollment: EnrollmentWatch): StrictLock =
+        StrictLock(File(context.noBackupFilesDir, "strict_lock"), WatchedKey(AndroidAuthBoundKey, enrollment)).also { strict ->
             catchUnlessCancelled {
                 strict.settleDefault(freshInstall(context), secure(context)(), File(context.noBackupFilesDir, STORE_KEY_FILE).isFile)
             }.onFailure { AppLog.warning("StrictLock", "Default not settled", it) }

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemUiState
+import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.OverlayGuard
 
 /**
@@ -31,7 +32,12 @@ import ch.brickinventoryapp.ui.components.OverlayGuard
 internal fun PinStep(state: RedeemUiState, onTypePin: (String) -> Unit) {
     OverlayGuard()
     var input by rememberSaveable { mutableStateOf("") }
-    Text(stringResource(R.string.share_pin_type, state.host), style = MaterialTheme.typography.bodyMedium)
+    ExplainText(
+        stringResource(R.string.share_pin_type, state.host),
+        stringResource(R.string.share_pin_type_more),
+        color = MaterialTheme.colorScheme.onSurface,
+        theme = stringResource(R.string.cert_input_label),
+    )
     Text(
         stringResource(R.string.cert_starts_with) + " " + state.pinStart.orEmpty(),
         style = MaterialTheme.typography.bodySmall,

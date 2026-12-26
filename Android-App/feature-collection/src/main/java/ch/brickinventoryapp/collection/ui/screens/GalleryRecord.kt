@@ -20,7 +20,6 @@ import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.FormChecks
-import ch.brickinventoryapp.ui.components.QuantityStepper
 import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.checked
@@ -30,10 +29,6 @@ import ch.brickinventoryapp.ui.components.required
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
-import ch.brickinventoryapp.uiinventory.ui.ConditionRow
-import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
-import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
-import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import coil3.ImageLoader
 
 /**
@@ -68,10 +63,6 @@ internal fun GalleryRecord(
 
 /** Where the dialog loads the chosen set's image from; without it, the dialog shows none. */
 public class SetPreviewSource(public val serverUrl: String, public val imageLoader: ImageLoader)
-
-/** Without a household, send nothing at all — the server then stays on one's own account. */
-private fun ownerForEntry(members: List<MemberView>, chosen: Int?): Int? =
-    if (members.size > 1) chosen else null
 
 /** If the dialog is already closed, requestFocus throws; then there's nothing left to focus. */
 private fun FocusRequester.openFocusIf() {
@@ -122,11 +113,8 @@ public fun AddSetDialog(
     // Only a set the field names in full shows its image: no image request per keystroke.
     var found by remember { mutableStateOf<CatalogSetView?>(null) }
     val byName = suggest != null
-    var quantity  by rememberSaveable { mutableIntStateOf(1) }
-    // Key is the default: if it only arrives after the dialog opens, the field
-    // takes it over; whatever someone has typed in the meantime stays, because the default
-    // only changes once.
-    var storageLocation  by rememberSaveable(default) { mutableStateOf(default) }
+    val defaults = EntryDefaults(householdMembers, defaultCondition, default, storageLocations, currency)
+    val form = rememberEntryForm(defaults)
 
     // ── The cursor lands in the set field right away ──
     //
@@ -135,18 +123,6 @@ public fun AddSetDialog(
     // would otherwise hit nothing.
     val setFieldFocus = remember { FocusRequester() }
     if (immediatelyFocus) FocusAfterPause(setFieldFocus)
-    var purchasePrice by rememberSaveable { mutableStateOf("") }
-    // As in the web app: a price paid in euros abroad goes in as euros and the server converts it.
-    val accountCurrency = currency.takeIf { it.known } ?: CurrencyCode.DEFAULT
-    var paidIn by rememberSaveable(accountCurrency.code) { mutableStateOf(accountCurrency.code) }
-    // null: today, decided by the server; the field shows today's date for it.
-    var purchaseDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var condition by rememberSaveable { mutableStateOf(defaultCondition) }
-    // Pre-filled with one's own account: whoever chooses nothing enters for themself —
-    // the same behavior as before the household view.
-    var owner by remember(householdMembers) {
-        mutableStateOf(householdMembers.firstOrNull { it.isSelf }?.id)
-    }
     val keyboard  = LocalSoftwareKeyboardController.current
     // Add stays tappable and then marks the empty field: gray with no reason left
     // you guessing why nothing happened.
@@ -155,22 +131,7 @@ public fun AddSetDialog(
 
     fun submit() {
         if (!checks.submit() || numberError(setNumber, byName) != null) return
-        if (!NumericInput.priceInvalid(purchasePrice)) {
-            // On an unreadable price the dialog stays open; the fields show the error.
-            val price = NumericInput.readMoney(purchasePrice)
-            onAdd(
-                EntryRequest(
-                    setNumber = setNumber,
-                    quantity = quantity,
-                    purchasePrice = price,
-                    condition = condition,
-                    owner = ownerForEntry(householdMembers, owner),
-                    storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-                    currency = purchaseCurrency(price != null, paidIn, accountCurrency),
-                    purchaseDate = dayOrNull(purchaseDay),
-                )
-            )
-        }
+        form.request(setNumber)?.let(onAdd)
     }
 
     // The same frame as every entry (AddDialog): title on the left, without an icon.
@@ -179,13 +140,11 @@ public fun AddSetDialog(
         confirm = stringResource(R.string.gallery_add),
         onConfirm = { submit() },
         onCancel = onDismiss,
-        changed = setNumber.isNotBlank() || quantity != 1 ||
-            condition != defaultCondition || storageLocation != default ||
-            purchaseChanged(purchasePrice, paidIn, accountCurrency, purchaseDay),
+        changed = setNumber.isNotBlank() || form.changed,
         // Without its own "please enter set number" line: the same hint three times
         // at 200% pushed the buttons out of frame; what's missing is said by the field once typing starts.
     ) {
-        OwnerPicker(householdMembers, owner, { owner = it })
+        EntryOwner(form, defaults)
         // The example as help text as in the watchlist-item dialog: a placeholder would disappear
         // with focus, and the dialog focuses the field right away.
         SetNumberField(setNumber, { setNumber = it }, numberField, byName, onScan, setFieldFocus)
@@ -193,21 +152,10 @@ public fun AddSetDialog(
             SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked -> setNumber = picked }
         }
         ChosenSetImage(found, setNumber, preview)
-        QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
-        PurchasePriceField(
-            purchasePrice,
-            { purchasePrice = it },
-            stringResource(R.string.gallery_purchase_price),
-            CurrencyCode(paidIn),
-            onDone = {
-                keyboard?.hide()
-                submit()
-            },
-            onCurrency = { paidIn = it.code }
-        )
-        PurchaseDay(purchaseDay) { purchaseDay = it }
-        ConditionRow(condition = condition, onConditionChange = { condition = it })
-        StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
+        EntryFields(form, defaults) {
+            keyboard?.hide()
+            submit()
+        }
     }
 }
 

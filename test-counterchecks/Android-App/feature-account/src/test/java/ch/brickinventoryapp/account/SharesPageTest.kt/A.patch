@@ -1,0 +1,16 @@
+Counter-check A of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/SharesPageTest.kt
+Breaks: the price switch counts without the finances
+Red: an invitation without finances shows no purchase prices
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/SharesStates.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/SharesStates.kt
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/SharesStates.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/SharesStates.kt
+@@ -33,7 +33,7 @@
+     val refused: Map<InviteField, Message> = emptyMap(),
+ ) {
+     /** Purchase prices belong to the finances: without that area the choice says nothing, whatever it stands at. */
+-    val pricesShown: Boolean get() = showPurchasePrices && SharedView.FINANCES in views
++    val pricesShown: Boolean get() = showPurchasePrices
+ }
+ 
+ /** What is missing before sending, in the order of the fields; the screen puts the cursor into the first. */

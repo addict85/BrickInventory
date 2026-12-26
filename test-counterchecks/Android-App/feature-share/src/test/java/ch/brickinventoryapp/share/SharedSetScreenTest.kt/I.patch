@@ -1,0 +1,16 @@
+Counter-check I of Android-App/feature-share/src/test/java/ch/brickinventoryapp/share/SharedSetScreenTest.kt
+Breaks: the owner's own instruction names the guest's internal route
+Red: the owner's own PDF opens through its own route
+
+diff --git a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/screens/SharedSetScreen.kt b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/screens/SharedSetScreen.kt
+--- a/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/screens/SharedSetScreen.kt
++++ b/Android-App/feature-share/src/main/java/ch/brickinventoryapp/share/ui/screens/SharedSetScreen.kt
+@@ -212,7 +212,7 @@
+                 InstructionLine(
+                     i.description ?: stringResource(R.string.detail_instruction_default),
+                     // The owner's own upload is a file on his server: its address, not the guest's internal route.
+-                    if (i.manual && i.hasFile) env.serverUrl else i.url,
++                    i.url,
+                     onOpen = { open(i) },
+                     modifier = Modifier.testTag("shared-instruction-${if (i.manual) "own-" else ""}${i.id}"),
+                 )

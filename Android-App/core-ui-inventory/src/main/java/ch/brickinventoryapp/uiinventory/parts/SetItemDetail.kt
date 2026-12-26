@@ -42,6 +42,7 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
 import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
+import ch.brickinventoryapp.ui.components.partNameTranslator
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.rememberTileImageWithFallback
 import ch.brickinventoryapp.uiinventory.ui.TableRow
@@ -80,6 +81,9 @@ public fun SetItemDetail(
     val header = item.header
     // Full resolution via the server's proxy, so that no device talks to the CDN past the server.
     val image = header?.let { resolveFullUrlViaProxy(serverUrl, it.imageLocal, it.imageUrl) }
+    val partNames = partNameTranslator()
+    // Only a part has a colour (ComponentHeaderView); a figure's name stays as in the catalog.
+    val title = header?.let { h -> h.name?.let { if (h.colorId != null) partNames(it) else it } } ?: item.number
     val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth()) {
             when {
@@ -93,12 +97,12 @@ public fun SetItemDetail(
     }
     SetItemFrame(
         asDialog,
-        header?.name ?: item.number,
+        title,
         item.number + (header?.colorName?.let { " · " + color(it) } ?: ""),
         onClose,
         content
     )
-    if (showZoom && image != null) ZoomableImageDialog(image, header.name, imageLoader) { showZoom = false }
+    if (showZoom && image != null) ZoomableImageDialog(image, title, imageLoader) { showZoom = false }
 }
 
 /** A sheet over the list, or the pane next to it; close on the left as in every detail header. */
@@ -162,7 +166,7 @@ private fun SetItemBody(
         header?.categoryName?.let { add(stringResource(R.string.setitem_category) to category(it)) }
         if (header?.isSpare == true) add(stringResource(R.string.parts_spare_tag) to "✓")
     }
-    PartDetailHeader(image, imageLoader, header?.name, chips, onZoom = onZoom)
+    PartDetailHeader(image, imageLoader, header?.name, isPart = header?.colorId != null, chips, onZoom = onZoom)
     Spacer(Modifier.height(Spacing.small))
     if (header != null && storage != null) storage(header)
     Spacer(Modifier.height(Spacing.medium))

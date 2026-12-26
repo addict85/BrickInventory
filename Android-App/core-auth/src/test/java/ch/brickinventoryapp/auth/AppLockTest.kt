@@ -23,6 +23,9 @@ import org.junit.Test
  *
  *   F  setMinutes() applies every value without asking (`apply(minutes)` alone)
  *      → red „turning off or extending waits for the confirmation“
+ *
+ *   G  inForeground() returning without a background time, whatever the process start says
+ *      → red „a process that ended in front locks at the next start …“
  */
 class AppLockTest {
 
@@ -43,9 +46,15 @@ class AppLockTest {
 
     private var now = 1_000_000L
     private var starts: Int? = 7
+    private var processStart = true
     private val store = Memory()
     private var asked: (() -> Unit)? = null
-    private fun lock() = AppLock({ now }, store, confirmWeaker = { next -> asked = next }) { starts }
+    private fun lock() = AppLock(
+        { now },
+        store,
+        { processStart.also { processStart = false } },
+        confirmWeaker = { next -> asked = next }
+    ) { starts }
 
     private fun AppLock.gone(ms: Long) {
         inBackground()
@@ -107,6 +116,27 @@ class AppLockTest {
         val newValue = lock()
         newValue.inForeground()
         assertTrue(newValue.locked.value)
+    }
+
+    @Test
+    fun `a process that ended in front locks at the next start, a second activity in it does not`() {
+        val s = lock().apply { setMinutes(5) }
+        s.inForeground()
+        assertFalse("the first start ever has nothing to lock for", s.locked.value)
+        lock().inForeground()
+        assertFalse("another activity of the same process", lock().locked.value)
+
+        processStart = true
+        val next = lock()
+        next.inForeground()
+        assertTrue("no onStop: the last process ended in front", next.locked.value)
+        next.unlocked()
+        next.setMinutes(0)
+        asked!!.invoke()
+        processStart = true
+        val off = lock()
+        off.inForeground()
+        assertFalse("off stays off", off.locked.value)
     }
 
     @Test

@@ -37,7 +37,8 @@ import javax.inject.Inject
  * with them (offline store, preview names), and after the renewal whatever is left stays unreadable.
  */
 internal enum class CleanupOrder {
-    SESSION, GUEST_SHARES, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY, REQUEST_KEY
+    SESSION, BACKGROUND_WORK, GUEST_SHARES, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY,
+    REQUEST_KEY
 }
 
 /** One part of what belongs to the account; Hilt collects them into [DevicesCleanup] (LocalModule, @IntoSet). */
@@ -78,6 +79,15 @@ internal class SessionEndStep @Inject constructor(
         prefs.clearSession()
         passwordRequired.done()
         secondFactorRequired.done()
+    }
+}
+
+/** Before anything is cleared: an export still running would put the old account's parts list back afterwards. */
+internal class BackgroundWorkStep @Inject constructor(private val work: SessionWork) : CleanupStep {
+    override val order = CleanupOrder.BACKGROUND_WORK
+
+    override suspend fun run(guestShares: GuestShares) {
+        catchUnlessCancelled { work.stop() }
     }
 }
 

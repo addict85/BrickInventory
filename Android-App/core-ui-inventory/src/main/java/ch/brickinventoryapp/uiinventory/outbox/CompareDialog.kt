@@ -21,16 +21,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
-import ch.brickinventoryapp.ui.util.fmtAmount
+import ch.brickinventoryapp.ui.util.fmtMoneyOrDash
 
 /** Server and own values side by side, only for the fields the edit sets. */
 @Composable
-internal fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Unit, onClose: () -> Unit) {
+internal fun CompareDialog(h: HeldChange, currency: CurrencyCode, onApply: () -> Unit, onDrop: () -> Unit, onClose: () -> Unit) {
     val title = stringResource(R.string.outbox_compare_title, h.target)
     AlertDialog(
         onDismissRequest = onClose,
@@ -41,7 +43,7 @@ internal fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Uni
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 CompareLine("", stringResource(R.string.outbox_compare_server), stringResource(R.string.outbox_compare_mine), head = true)
-                for ((label, server, mine) in comparison(h.mine, h.server)) CompareLine(label, server, mine)
+                for ((label, server, mine) in comparison(h.mine, h.server, currency)) CompareLine(label, server, mine)
                 Text(
                     stringResource(R.string.outbox_compare_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -72,16 +74,26 @@ private fun CompareLine(label: String, server: String, mine: String, head: Boole
     } else {
         Modifier.clearAndSetSemantics { contentDescription = spoken }
     }
-    Row(Modifier.fillMaxWidth().then(reading), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-        Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
-        Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+    // At large font a third of the width breaks amounts and words; the label then takes a line of its own.
+    val stacked = largeFont()
+    Column(Modifier.fillMaxWidth().then(reading)) {
+        if (stacked && !head) CompareLabel(label)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            if (!stacked) CompareLabel(label, Modifier.weight(1f))
+            Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+            Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+        }
     }
+}
+
+@Composable
+private fun CompareLabel(label: String, modifier: Modifier = Modifier) {
+    Text(label, modifier, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
 }
 
 /** (field, server, this device) for every field the own edit sets; a delete compares the entry itself. */
 @Composable
-private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<String, String, String>> {
+private fun comparison(mine: EntryValues, server: EntryValues?, currency: CurrencyCode): List<Triple<String, String, String>> {
     val dash = "—"
     if (mine.deleted) {
         return listOf(
@@ -97,8 +109,8 @@ private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<Str
         add(
             Triple(
                 stringResource(R.string.outbox_compare_price),
-                server?.unitPrice?.let { fmtAmount(it) } ?: dash,
-                mine.unitPrice?.let { fmtAmount(it) } ?: dash
+                fmtMoneyOrDash(server?.unitPrice, currency),
+                fmtMoneyOrDash(mine.unitPrice, currency)
             )
         )
         mine.condition?.let { add(Triple(stringResource(R.string.common_condition), conditionText(server?.condition), conditionText(it))) }
