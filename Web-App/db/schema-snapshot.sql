@@ -1937,6 +1937,20 @@ BEGIN
   END IF;
 END $function$;
 
+CREATE OR REPLACE FUNCTION app_logs_cleanup()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  gone integer;
+BEGIN
+  DELETE FROM app_logs WHERE logged_at < now() - interval '48 hours';
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
+END $function$;
+
 CREATE OR REPLACE FUNCTION assert_account(uid integer)
  RETURNS integer
  LANGUAGE plpgsql
@@ -2882,6 +2896,13 @@ CREATE OR REPLACE FUNCTION session_remove(session_hash text)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ DELETE FROM user_sessions WHERE sid = session_hash $function$;
 
+CREATE OR REPLACE FUNCTION session_update(session_hash text, content json, until timestamp with time zone)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ UPDATE user_sessions SET sess = content, expire = until WHERE sid = session_hash $function$;
+
 CREATE OR REPLACE FUNCTION session_write(session_hash text, content json, until timestamp with time zone)
  RETURNS void
  LANGUAGE sql
@@ -3063,6 +3084,22 @@ CREATE OR REPLACE FUNCTION share_session_open(digest text, share integer, via te
 AS $function$
   INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES (digest, share, via, app_key)
 $function$;
+
+CREATE OR REPLACE FUNCTION share_session_open(digest text, share integer, via text, app_key text, token text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM 1 FROM shares s
+    WHERE s.id = share AND s.token_hash = token AND s.revoked_at IS NULL AND s.expires_at > now() FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  INSERT INTO share_sessions (session_hash, share_id, client, request_key) VALUES (digest, share, via, app_key);
+  RETURN true;
+END $function$;
 
 CREATE OR REPLACE FUNCTION share_session_touch(digest text)
  RETURNS void
@@ -4839,6 +4876,17 @@ CREATE OR REPLACE FUNCTION token_family_alive(p_uid integer, p_since timestamp w
 AS $function$
   SELECT EXISTS (SELECT 1 FROM api_tokens t
                   WHERE t.user_id = p_uid AND date_trunc('milliseconds', t.created_at) = p_since)
+$function$;
+
+CREATE OR REPLACE FUNCTION upload_bytes_own(p_uid integer)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  SELECT ((SELECT COALESCE(sum(i.file_bytes), 0) FROM instructions i
+            WHERE i.user_id = p_uid AND i.local_path LIKE '/data/uploads/' || p_uid || '/%')
+        + (SELECT COALESCE(sum(v.pdf_bytes), 0) FROM vouchers v WHERE v.user_id = p_uid))::bigint
 $function$;
 
 CREATE OR REPLACE FUNCTION upload_bytes_total()
