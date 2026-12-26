@@ -150,7 +150,7 @@ public class DirectAttempts internal constructor(
             queue.queued(areaId, p.editing) {
                 outbox.waits(p.id)
                 // It may have arrived after all and lie in the list already: that one is fetched whole next time.
-                lists.stock.rememberTags(areaId, p.editing.kind, null)
+                if (p.editing.inList) lists.stock.rememberTags(areaId, p.editing.kind, null)
             }
         }
         recovered = areaId

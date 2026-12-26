@@ -124,11 +124,21 @@ class OutboxStorage : Outbox {
     override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String): Long {
         val id = nextId.getAndIncrement()
         item.update { it + (area to OutboxItem(id, editing, now, 0, key)) }
+        replaced(area, editing, id)
         return id
+    }
+
+    private fun replaced(area: String, editing: Editing, id: Long) {
+        val what = editing.replaces ?: return
+        item.update { l -> l.filterNot { it.first == area && it.second.id < id && it.second.editing.replaces == what } }
+        held.update { l -> l.filterNot { it.first == area && it.second.editing.replaces == what } }
     }
 
     override suspend fun begin(area: String, editing: Editing, now: Long, key: String): Long {
         val id = nextId.getAndIncrement()
+        editing.replaces?.let { what ->
+            held.update { l -> l.filterNot { it.first == area && it.second.editing.replaces == what } }
+        }
         running.update { it + (area to OutboxItem(id, editing, now, 0, key)) }
         return id
     }
@@ -139,6 +149,7 @@ class OutboxStorage : Outbox {
         val one = running.value.firstOrNull { it.second.id == id } ?: return
         running.update { it - one }
         item.update { l -> (l + one).sortedBy { it.second.id } }
+        replaced(one.first, one.second.editing, id)
     }
 
     override suspend fun all(area: String) = item.value.filter { it.first == area }.map { it.second }
@@ -187,6 +198,7 @@ class OutboxStorage : Outbox {
         created.update { l -> l.filterNot { it.first == area && it.second.id == id } }
 
     override suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?) {
+        if (all(area).none { it.id == id }) return
         discarded?.let { rememberDiscarded(area, it) }
         held?.let { hold(area, it) }
         remove(id)

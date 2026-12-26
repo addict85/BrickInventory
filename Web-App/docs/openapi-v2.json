@@ -8153,10 +8153,7 @@
             }
           }
         },
-        "x-small": true,
-        "x-clients": [
-          "web"
-        ]
+        "x-small": true
       }
     },
     "/api/v2/minifigs/{figNumber}/price-history": {
@@ -10179,10 +10176,7 @@
             }
           }
         },
-        "x-small": true,
-        "x-clients": [
-          "web"
-        ]
+        "x-small": true
       }
     },
     "/api/v2/parts/brick-colors": {
@@ -12234,10 +12228,7 @@
             }
           }
         },
-        "x-small": true,
-        "x-clients": [
-          "web"
-        ]
+        "x-small": true
       },
       "put": {
         "tags": [
@@ -12353,10 +12344,7 @@
               }
             }
           }
-        },
-        "x-clients": [
-          "web"
-        ]
+        }
       }
     },
     "/api/v2/sets/{setNumber}/move": {
@@ -12538,10 +12526,7 @@
               }
             }
           }
-        },
-        "x-clients": [
-          "web"
-        ]
+        }
       }
     },
     "/api/v2/sets/{setNumber}/parts-list": {

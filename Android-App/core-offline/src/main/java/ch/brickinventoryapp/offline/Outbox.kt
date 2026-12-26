@@ -42,6 +42,7 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, 
         val unreadable: Boolean = false,
     )
 
+    /** Edits of the same [Editing.replaces] still waiting or held go: the new one carries everything they said. */
     public suspend fun enqueue(area: String, editing: Editing, now: Long, key: String): Long
 
     /** Only readable items; reading changes nothing, unreadable ones are cleared only by [cleanUnreadable]. */
@@ -71,7 +72,8 @@ public interface Outbox : OutboxCounts, DiscardedItems, HeldItems, CreatedSets, 
 
     /**
      * Takes [id] out of the outbox, records [discarded] and keeps [held], as one step on the device: dying between
-     * hold and remove would leave the edit held and still queued, so it went out twice.
+     * hold and remove would leave the edit held and still queued, so it went out twice. Nothing is kept of an item
+     * that is gone: a newer edit took its place while it was on its way.
      */
     public suspend fun settle(area: String, id: Long, held: HeldItem?, discarded: DiscardedItem?)
 }

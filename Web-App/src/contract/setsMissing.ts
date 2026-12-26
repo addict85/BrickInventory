@@ -1,6 +1,6 @@
 // The schemas of what an owned set lacks: the build list stores it, the set detail counts it.
 import { z } from 'zod';
-import { CALLERS, type Route, whole } from './base';
+import { type Route, whole } from './base';
 
 /** Above the largest set in distinct parts; a list of this size stays below the JSON body limit. */
 const MISSING_PARTS_MAX = 2000;
@@ -36,13 +36,11 @@ export const missingRoutes = {
   // `small`: one set's list, capped by MissingPartsInput.
   'GET /api/v2/sets/:setNumber/missing-parts': {
     access: 'login',
-    clients: CALLERS.webFeature,
     small: true,
     response: MissingPartsResponse,
   },
   'PUT /api/v2/sets/:setNumber/missing-parts': {
     access: 'login',
-    clients: CALLERS.webFeature,
     input: MissingPartsInput,
     response: MissingPartsResponse,
   },

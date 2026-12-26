@@ -857,6 +857,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/minifigs/{figNumber}/parts",
+      "type": "MinifigParts",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/minifigs/{figNumber}/price-history",
       "type": "PriceHistoryResponse",
       "query": [],
@@ -1148,6 +1156,14 @@
     },
     {
       "method": "GET",
+      "path": "/api/v2/parts/bl-color-map",
+      "type": "BlColorTable",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "GET",
       "path": "/api/v2/parts/brick-colors",
       "type": "BrickColorsResponse",
       "query": [],
@@ -1432,6 +1448,25 @@
       "body_fields": []
     },
     {
+      "method": "GET",
+      "path": "/api/v2/sets/{setNumber}/missing-parts",
+      "type": "MissingPartsResponse",
+      "query": [],
+      "body": null,
+      "body_fields": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/sets/{setNumber}/missing-parts",
+      "type": "MissingPartsResponse",
+      "query": [],
+      "body": "MissingPartsRequest",
+      "body_fields": [
+        "minifigs",
+        "parts"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/v2/sets/{setNumber}/move",
       "type": "MoveSetResponse",
@@ -1442,6 +1477,14 @@
         "from_user_id",
         "to_user_id"
       ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/sets/{setNumber}/parts",
+      "type": "PartsLoaded",
+      "query": [],
+      "body": null,
+      "body_fields": []
     },
     {
       "method": "GET",

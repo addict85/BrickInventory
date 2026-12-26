@@ -343,6 +343,47 @@
         <item quantity="other">×%1$d  ·  %2$d tipi</item>
     </plurals>
     <string name="partslist_rb_prefix">RB: %1$s</string>
+    <string name="detail_contents">Contenuto</string>
+    <string name="detail_show_contents">Mostra pezzi e minifigure</string>
+    <string name="partslist_all_present">C’è tutto</string>
+    <string name="partslist_set_hint">Riduci «Posseduti» dove manca qualcosa. Viene salvato con il set.</string>
+    <string name="partslist_set_hint_foreign">Questo set non è nella tua collezione. «Posseduti» mostra le tue scorte; qui non viene salvato nulla.</string>
+    <string name="partslist_set_hint_unsaved">Riduci «Posseduti» dove manca qualcosa. Il tuo server non può ancora salvarlo con il set; vale solo finché la lista è aperta.</string>
+    <string name="partslist_incomplete">Non è stato possibile caricare le minifigure, la lista è incompleta.</string>
+    <string name="partslist_set_hint_incomplete">Non è stato possibile caricare le minifigure, la lista è incompleta. Per questo qui non viene salvato nulla.</string>
+    <string name="partslist_have">Posseduti</string>
+    <string name="partslist_have_state">%1$s di %2$s posseduti</string>
+    <string name="partslist_have_fewer">Meno pezzi: %1$s</string>
+    <string name="partslist_have_more">Più pezzi: %1$s</string>
+    <string name="partslist_bl_xml">XML BrickLink</string>
+    <string name="partslist_bl_condition">Stato per BrickLink</string>
+    <string name="partslist_bl_any">Qualsiasi</string>
+    <string name="partslist_bl_none_missing">Nessun pezzo mancante – tutti i pezzi sono disponibili!</string>
+    <string name="partslist_bl_split">Diviso in %1$d file: BrickLink accetta al massimo 200 KB per file. Salvali uno per uno.</string>
+    <string name="partslist_bl_no_color_title">Non nel file</string>
+    <string name="partslist_no_parts_title">Per questo set non è ancora disponibile alcuna lista dei pezzi</string>
+    <string name="partslist_no_parts_text">Le liste dei pezzi provengono dal catalogo Rebrickable, che il server carica regolarmente. Se non è raggiungibile, la lista resta vuota.</string>
+    <string name="partslist_reimport">Reimporta pezzi</string>
+    <plurals name="parts_missing">
+        <item quantity="one">Manca %1$s pezzo</item>
+        <item quantity="many">Mancano %1$s pezzi</item>
+        <item quantity="other">Mancano %1$s pezzi</item>
+    </plurals>
+    <plurals name="partslist_bl_exported">
+        <item quantity="one">%1$d tipo di pezzo mancante esportato</item>
+        <item quantity="many">%1$d tipi di pezzi mancanti esportati</item>
+        <item quantity="other">%1$d tipi di pezzi mancanti esportati</item>
+    </plurals>
+    <plurals name="partslist_bl_no_color">
+        <item quantity="one">%1$d articolo senza colore BrickLink noto:</item>
+        <item quantity="many">%1$d articoli senza colore BrickLink noto:</item>
+        <item quantity="other">%1$d articoli senza colore BrickLink noto:</item>
+    </plurals>
+    <plurals name="outbox_set_missing">
+        <item quantity="one">Set %1$s: %2$d pezzo mancante</item>
+        <item quantity="many">Set %1$s: %2$d pezzi mancanti</item>
+        <item quantity="other">Set %1$s: %2$d pezzi mancanti</item>
+    </plurals>
     <string name="partslist_legend">Verde: abbastanza nella tua collezione. Rosso: mancano ancora dei pezzi.</string>
     <string name="partslist_needed">Necessari: %1$s</string>
     <string name="partslist_present">Posseduti: %1$s</string>

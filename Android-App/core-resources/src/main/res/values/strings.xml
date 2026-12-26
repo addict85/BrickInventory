@@ -336,6 +336,43 @@
         <item quantity="other">×%1$d  ·  %2$d types</item>
     </plurals>
     <string name="partslist_rb_prefix">RB: %1$s</string>
+    <string name="detail_contents">Contents</string>
+    <string name="detail_show_contents">Show parts &amp; minifigures</string>
+    <string name="partslist_all_present">All there</string>
+    <string name="partslist_set_hint">Reduce “Have” where something is missing. It is saved with the set.</string>
+    <string name="partslist_set_hint_foreign">This set is not in your collection. “Have” shows your own stock; nothing is saved here.</string>
+    <string name="partslist_set_hint_unsaved">Reduce “Have” where something is missing. Your server cannot save it with the set yet; it only lasts while the list is open.</string>
+    <string name="partslist_incomplete">The minifigures could not be loaded, so the list is incomplete.</string>
+    <string name="partslist_set_hint_incomplete">The minifigures could not be loaded, so the list is incomplete. That is why nothing is saved here.</string>
+    <string name="partslist_have">Have</string>
+    <string name="partslist_have_state">%1$s of %2$s there</string>
+    <string name="partslist_have_fewer">Fewer there: %1$s</string>
+    <string name="partslist_have_more">More there: %1$s</string>
+    <string name="partslist_bl_xml">BrickLink XML</string>
+    <string name="partslist_bl_condition">Condition for BrickLink</string>
+    <string name="partslist_bl_any">Any</string>
+    <string name="partslist_bl_none_missing">No missing parts – all parts are in stock!</string>
+    <string name="partslist_bl_split">Split into %1$d files: BrickLink accepts at most 200 KB per file. Save each one.</string>
+    <string name="partslist_bl_no_color_title">Not in the file</string>
+    <string name="partslist_no_parts_title">No parts list is available for this set yet</string>
+    <string name="partslist_no_parts_text">Parts lists come from the Rebrickable catalogue, which the server loads regularly. If it is not reachable, the list stays empty.</string>
+    <string name="partslist_reimport">Re-import parts</string>
+    <plurals name="parts_missing">
+        <item quantity="one">%1$s part missing</item>
+        <item quantity="other">%1$s parts missing</item>
+    </plurals>
+    <plurals name="partslist_bl_exported">
+        <item quantity="one">%1$d missing part type exported</item>
+        <item quantity="other">%1$d missing part types exported</item>
+    </plurals>
+    <plurals name="partslist_bl_no_color">
+        <item quantity="one">%1$d item without a known BrickLink colour:</item>
+        <item quantity="other">%1$d items without a known BrickLink colour:</item>
+    </plurals>
+    <plurals name="outbox_set_missing">
+        <item quantity="one">Set %1$s: %2$d missing part</item>
+        <item quantity="other">Set %1$s: %2$d missing parts</item>
+    </plurals>
     <string name="partslist_legend">Green: enough in your collection. Red: parts are still missing.</string>
     <string name="partslist_needed">Needed: %1$s</string>
     <string name="partslist_present">Owned: %1$s</string>

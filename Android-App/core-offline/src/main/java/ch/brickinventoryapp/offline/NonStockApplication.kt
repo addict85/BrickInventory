@@ -33,7 +33,7 @@ internal object NonStockApplication {
                 } else if (present) null else it.copy(userId = b.too)
             }
         }
-        is Editing.SetQuantity, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
+        is Editing.SetQuantity, is Editing.SetMissing, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
         is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure, is Editing.DeleteFigure,
         is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved, is FollowUp.SetMoved,
         is FollowUp.SetSummary, is FollowUp.PartLocation, is FollowUp.PartColor, is FollowUp.MinifigLocation,

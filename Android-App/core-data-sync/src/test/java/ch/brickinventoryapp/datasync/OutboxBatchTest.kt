@@ -2,6 +2,8 @@ package ch.brickinventoryapp.datasync
 
 import ch.brickinventoryapp.data.repository.SendOutcome
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
+import ch.brickinventoryapp.model.domain.MissingParts
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.model.domain.QuantityChange
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
@@ -24,6 +26,7 @@ import org.junit.Test
  *   A  heads() not deduplicating by entry → red “the first edit of every entry goes out together” (both 3001 edits in
  *      the first batch)
  *   B  round() without take(MAX_BATCH) → red “a batch holds at most the server's limit” (51 items in one request)
+ *   C  (26.12.2026) inOneBatch() without the row limit → red “long lists of missing parts …” (one request of all four)
  *
  * Counter-checks (not measured):
  *   jobRun ignoring sendBatch (always single) → red there (no batch recorded)
@@ -99,5 +102,18 @@ class OutboxBatchTest {
         assertEquals(ReconcileOutcome.DONE, bench.reconcile.send())
         assertEquals(listOf(Reconcile.MAX_BATCH), bench.sender.batches.map { it.size })
         assertEquals(Reconcile.MAX_BATCH + 1, bench.sender.sent.size)
+    }
+
+    @Test
+    fun `long lists of missing parts are spread over requests, one alone always goes`() = runBlocking {
+        bench.sender.batching = true
+        fun missing(set: String, rows: Int) = Editing.SetMissing(set, MissingParts((1..rows).associate { PartialKey("p$it", 1) to 1 }))
+        bench.enqueue(missing("a-1", 2400))
+        bench.enqueue(missing("b-1", 1500))
+        bench.enqueue(Editing.SetQuantity("c-1", 1))
+        bench.enqueue(missing("d-1", 600))
+        assertEquals(ReconcileOutcome.DONE, bench.reconcile.send())
+        assertEquals(listOf(listOf("b-1", "c-1")), bench.sender.batches)
+        assertEquals(listOf("a-1", "b-1", "c-1", "d-1"), bench.sender.sent.map { it.first })
     }
 }

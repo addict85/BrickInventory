@@ -32,7 +32,7 @@ public interface Baseline : OutboxRuns, UnsentStore {
      * to [target], [amount] where it carries one (copies, a step), saved at [created] (ms).
      */
     public data class WaitingChange(val id: Long, val what: Kind, val target: String, val created: Long, val amount: Int? = null) {
-        public enum class Kind { SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED,
+        public enum class Kind { SET_ADDED, SET_QUANTITY, SET_MISSING, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED,
             PART_DELETED, FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED }
     }
 

@@ -33,7 +33,11 @@ internal class AreaLists(
     }
 
     /** Call only under the lock of ([b], [kind]). */
-    suspend fun applyLocked(kind: StockKind, w: OfflineStore.Effect, b: String) = when (kind) {
+    suspend fun applyLocked(kind: StockKind, w: OfflineStore.Effect, b: String) {
+        if (w !is Editing || w.inList) applyTo(kind, w, b)
+    }
+
+    private suspend fun applyTo(kind: StockKind, w: OfflineStore.Effect, b: String) = when (kind) {
         StockKind.SETS -> applyChangeTo(Slots.SETS, b, w)
         StockKind.WANTED_LIST -> applyChangeTo(Slots.WANTED_LIST, b, w)
         StockKind.MANUAL_PARTS -> applyChangeTo(Slots.MANUAL_PARTS, b, w)

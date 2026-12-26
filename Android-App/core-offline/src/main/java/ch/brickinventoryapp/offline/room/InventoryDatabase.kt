@@ -347,6 +347,9 @@ internal interface OutboxDao {
     @Query("SELECT * FROM outbox WHERE area = :area AND direct = 1 ORDER BY id")
     suspend fun begun(area: String): List<OutboxRow>
 
+    @Query("SELECT * FROM outbox WHERE id = :id")
+    suspend fun one(id: Long): OutboxRow?
+
     @Query("UPDATE outbox SET direct = 0 WHERE id = :id")
     suspend fun waits(id: Long)
 
@@ -373,6 +376,9 @@ internal interface HeldDao {
 
     @Query("SELECT * FROM outbox_held WHERE area = :area ORDER BY id")
     fun observe(area: String): Flow<List<HeldRow>>
+
+    @Query("SELECT * FROM outbox_held WHERE area = :area ORDER BY id")
+    suspend fun all(area: String): List<HeldRow>
 
     @Query("SELECT * FROM outbox_held WHERE area = :area AND id = :id")
     suspend fun one(area: String, id: Long): HeldRow?

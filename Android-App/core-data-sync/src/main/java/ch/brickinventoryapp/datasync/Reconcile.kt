@@ -211,7 +211,7 @@ internal class Reconcile @Inject constructor(
             reportFinished(area, p.editing.kind, affected)
         }
         if (fresh.isEmpty()) return true
-        val group = fresh.take(MAX_BATCH)
+        val group = fresh.inOneBatch()
         val batched = if (run.batch && group.size > 1) sender.sendBatch(group.map { it.editing to it.key }) else null
         val sent = if (batched != null) group else group.take(1)
         if (batched == null) {
@@ -357,6 +357,7 @@ private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
     return when (val e = this) {
         is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
         is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
+        is Editing.SetMissing -> WaitingChange.Kind.SET_MISSING to e.missing.total
         is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null
         is Editing.DeleteWantedItem -> WaitingChange.Kind.WANTED_REMOVED to null
         is Editing.RecordPart -> WaitingChange.Kind.PART_ADDED to e.entry.quantity
@@ -427,6 +428,8 @@ internal class ServerSender @Inject constructor(
                 row.copy(version = v).takeIf { row.version == b.base }
             }
         } ?: false
+        // In no list; the set detail asks for its count.
+        is Editing.SetMissing -> true
         // Gone locally as on the server.
         is Editing.DeletePart, is Editing.DeleteFigure, is Editing.DeleteWantedItem -> true
         // A new entry: name, image and prices only the server knows.
@@ -439,6 +442,7 @@ internal class ServerSender @Inject constructor(
                 sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
             }
         )
+        is Editing.SetMissing -> deleteClassify(safeCall { sets.putMissingParts(b.setNumber, b.missing.asRequest(), key) })
         is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
             val sent = classify(r)
             val number = (r as? Outcome.Success)?.data?.takeIf { it.success }?.setNumber?.ifBlank { null }

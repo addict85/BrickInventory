@@ -22,6 +22,7 @@ private const val HTTP_FORBIDDEN = 403
 private fun Baseline.WaitingChange.Kind.shown(): ChangeKind = when (this) {
     Baseline.WaitingChange.Kind.SET_ADDED -> ChangeKind.SET_ADDED
     Baseline.WaitingChange.Kind.SET_QUANTITY -> ChangeKind.SET_QUANTITY
+    Baseline.WaitingChange.Kind.SET_MISSING -> ChangeKind.SET_MISSING
     Baseline.WaitingChange.Kind.WANTED_ADDED -> ChangeKind.WANTED_ADDED
     Baseline.WaitingChange.Kind.WANTED_REMOVED -> ChangeKind.WANTED_REMOVED
     Baseline.WaitingChange.Kind.PART_ADDED -> ChangeKind.PART_ADDED
