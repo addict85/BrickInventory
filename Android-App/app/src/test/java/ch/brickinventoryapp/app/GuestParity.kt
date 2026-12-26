@@ -277,13 +277,14 @@ internal class GuestParity(private val compose: ComposeContentTestRule) : AutoCl
 
     /**
      * The owner's area without what records or changes (add, scan, quantity buttons, edit prices, upload, delete),
-     * his storage row and his price alert, which belong to his account.
+     * his storage row, his price alert and the way to his build list, which belong to his account.
      */
     fun ownerArea(area: List<String>): List<String> {
         val writes = setOf(
             R.string.gallery_scan_barcode, R.string.gallery_add_set, R.string.parts_add, R.string.minifigs_add,
             R.string.wanted_add_title, R.string.cd_qty_increase, R.string.cd_qty_decrease, R.string.detail_edit_prices,
             R.string.instr_upload, R.string.detail_storage, R.string.detail_storage_none,
+            R.string.detail_contents, R.string.detail_show_contents,
         ).map { text(it) }.toSet() + text(R.string.cd_set_delete, "Millennium Falcon") +
             text(R.string.set_detail_menu_cd, "Millennium Falcon")
         val alertFrom = area.indexOf(text(R.string.detail_alert))
