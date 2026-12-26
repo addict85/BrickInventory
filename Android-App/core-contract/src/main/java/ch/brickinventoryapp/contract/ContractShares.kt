@@ -118,58 +118,35 @@ public data class GuestFinanceOverviewResponsePieces(
 
 @Serializable
 public data class GuestFinanceOverviewResponsePiecesFigsEntry(
-    @SerialName("id") val id: Int?,
     @SerialName("quantity") val quantity: Int,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("image_url") val imageUrl: String?,
     @SerialName("image_local") val imageLocal: String?,
-    @SerialName("purchase_price") val purchasePrice: Double?,
-    @SerialName("avg_price") val avgPrice: Double?,
-    @SerialName("condition") val condition: String?,
-    @SerialName("conditions") val conditions: List<String>,
-    @SerialName("user_id") val userId: Int?,
     @SerialName("owners") val owners: List<GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry> = emptyList(),
-    @SerialName("fig_number") val figNumber: String,
-    @SerialName("bl_fig_number") val blFigNumber: String?,
-    @SerialName("fig_name") val figName: String?,
-    @SerialName("set_number") val setNumber: String?,
-    @SerialName("source") val source: String?,
-    @SerialName("storage_id") val storageId: Int?,
-    @SerialName("pending") val pending: Boolean = false,
-    @SerialName("from_cache") val fromCache: Boolean = false,
-    @SerialName("max_price") val maxPrice: Double? = null,
-    @SerialName("min_price") val minPrice: Double? = null,
-    @SerialName("purchase_total") val purchaseTotal: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use avg_price instead", level = DeprecationLevel.ERROR)
-    @SerialName("qty_avg_price") val qtyAvgPrice: Double? = null,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
-    @SerialName("pnl_pct") val pnlPct: String? = null,
-    @SerialName("pnl_percent") val pnlPercent: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
-    @SerialName("display_value") val displayValue: String? = null,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
-    @SerialName("total_value") val totalValue: String? = null,
-    @SerialName("value_total") val valueTotal: Double?,
     @SerialName("acquisitions") val acquisitions: List<GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry>,
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("fig_name") val figName: String?,
+    @SerialName("estimated_from_parts") val estimatedFromParts: Boolean = false,
+    @SerialName("coverage") val coverage: Double = 0.0,
 )
 
 @Serializable
 public data class GuestFinanceOverviewResponsePiecesFigsEntryAcquisitionsEntry(
-    @SerialName("id") val id: Int,
-    @SerialName("condition") val condition: String,
     @SerialName("quantity") val quantity: Int,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("purchase_total") val purchaseTotal: Double?,
     @SerialName("avg_price") val avgPrice: Double?,
-    @SerialName("total_avg") val totalAvg: String?,
     @SerialName("value_total") val valueTotal: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
-    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double?,
+    @SerialName("condition") val condition: String,
     @SerialName("created_at") val createdAt: String?,
-    @SerialName("original_purchase_price") val originalPurchasePrice: Double = 0.0,
+    @SerialName("price_estimated") val priceEstimated: Boolean = false,
     @SerialName("original_purchase_total") val originalPurchaseTotal: Double = 0.0,
     @SerialName("purchase_currency") val purchaseCurrency: String = "",
-    @SerialName("price_estimated") val priceEstimated: Boolean = false,
 )
 
 @Serializable
@@ -180,59 +157,35 @@ public data class GuestFinanceOverviewResponsePiecesFigsEntryOwnersEntry(
 
 @Serializable
 public data class GuestFinanceOverviewResponsePiecesPartsEntry(
-    @SerialName("id") val id: Int?,
     @SerialName("quantity") val quantity: Int,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
+    @SerialName("avg_price") val avgPrice: Double?,
+    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
     @SerialName("image_url") val imageUrl: String?,
     @SerialName("image_local") val imageLocal: String?,
-    @SerialName("purchase_price") val purchasePrice: Double?,
-    @SerialName("avg_price") val avgPrice: Double?,
-    @SerialName("condition") val condition: String?,
-    @SerialName("conditions") val conditions: List<String>,
-    @SerialName("user_id") val userId: Int?,
     @SerialName("owners") val owners: List<GuestFinanceOverviewResponsePiecesPartsEntryOwnersEntry> = emptyList(),
+    @SerialName("acquisitions") val acquisitions: List<GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry>,
     @SerialName("part_number") val partNumber: String,
-    @SerialName("bl_part_number") val blPartNumber: String?,
     @SerialName("part_name") val partName: String?,
     @SerialName("color_id") val colorId: Int,
     @SerialName("color_name") val colorName: String?,
-    @SerialName("color_hex") val colorHex: String?,
-    @SerialName("unit_price") val unitPrice: Double?,
-    @SerialName("pending") val pending: Boolean = false,
-    @SerialName("from_cache") val fromCache: Boolean = false,
-    @SerialName("max_price") val maxPrice: Double? = null,
-    @SerialName("min_price") val minPrice: Double? = null,
-    @SerialName("purchase_total") val purchaseTotal: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use avg_price instead", level = DeprecationLevel.ERROR)
-    @SerialName("qty_avg_price") val qtyAvgPrice: Double? = null,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
-    @SerialName("pnl_pct") val pnlPct: String? = null,
-    @SerialName("pnl_percent") val pnlPercent: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
-    @SerialName("display_value") val displayValue: String? = null,
-    @Deprecated("deprecated, dropped with API version 3; use value_total instead", level = DeprecationLevel.ERROR)
-    @SerialName("total_value") val totalValue: String? = null,
-    @SerialName("value_total") val valueTotal: Double?,
-    @SerialName("acquisitions") val acquisitions: List<GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry>,
 )
 
 @Serializable
 public data class GuestFinanceOverviewResponsePiecesPartsEntryAcquisitionsEntry(
-    @SerialName("id") val id: Int,
-    @SerialName("condition") val condition: String,
     @SerialName("quantity") val quantity: Int,
     @SerialName("purchase_price") val purchasePrice: Double?,
     @SerialName("purchase_total") val purchaseTotal: Double?,
     @SerialName("avg_price") val avgPrice: Double?,
-    @SerialName("total_avg") val totalAvg: String?,
     @SerialName("value_total") val valueTotal: Double?,
-    @Deprecated("deprecated, dropped with API version 3; use pnl_percent instead", level = DeprecationLevel.ERROR)
-    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_percent") val pnlPercent: Double?,
+    @SerialName("condition") val condition: String,
     @SerialName("created_at") val createdAt: String?,
-    @SerialName("original_purchase_price") val originalPurchasePrice: Double = 0.0,
+    @SerialName("price_estimated") val priceEstimated: Boolean = false,
     @SerialName("original_purchase_total") val originalPurchaseTotal: Double = 0.0,
     @SerialName("purchase_currency") val purchaseCurrency: String = "",
-    @SerialName("price_estimated") val priceEstimated: Boolean = false,
 )
 
 @Serializable

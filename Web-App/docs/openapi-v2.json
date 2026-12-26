@@ -23422,36 +23422,18 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
                     "quantity": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "image_url": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "image_local": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "purchase_price": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "purchase_total": {
                       "type": [
                         "number",
                         "null"
@@ -23463,28 +23445,28 @@
                         "null"
                       ]
                     },
-                    "condition": {
+                    "value_total": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "pnl_percent": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "image_url": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
-                    "conditions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "user_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "image_local": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "owners": {
@@ -23508,14 +23490,80 @@
                         "additionalProperties": {}
                       }
                     },
+                    "acquisitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "purchase_price": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "purchase_total": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "avg_price": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "value_total": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "pnl_percent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "condition": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "price_estimated": {
+                            "type": "boolean"
+                          },
+                          "original_purchase_total": {
+                            "type": "number"
+                          },
+                          "purchase_currency": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "quantity",
+                          "purchase_price",
+                          "purchase_total",
+                          "avg_price",
+                          "value_total",
+                          "pnl_percent",
+                          "condition",
+                          "created_at"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
                     "part_number": {
                       "type": "string"
-                    },
-                    "bl_part_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
                     },
                     "part_name": {
                       "type": [
@@ -23533,32 +23581,37 @@
                         "string",
                         "null"
                       ]
+                    }
+                  },
+                  "required": [
+                    "quantity",
+                    "purchase_price",
+                    "purchase_total",
+                    "avg_price",
+                    "value_total",
+                    "pnl_percent",
+                    "image_url",
+                    "image_local",
+                    "acquisitions",
+                    "part_number",
+                    "part_name",
+                    "color_id",
+                    "color_name"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "figs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
-                    "color_hex": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "unit_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "pending": {
-                      "type": "boolean"
-                    },
-                    "from_cache": {
-                      "type": "boolean"
-                    },
-                    "max_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "min_price": {
+                    "purchase_price": {
                       "type": [
                         "number",
                         "null"
@@ -23570,19 +23623,15 @@
                         "null"
                       ]
                     },
-                    "qty_avg_price": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use avg_price instead",
+                    "avg_price": {
                       "type": [
                         "number",
                         "null"
                       ]
                     },
-                    "pnl_pct": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use pnl_percent instead",
+                    "value_total": {
                       "type": [
-                        "string",
+                        "number",
                         "null"
                       ]
                     },
@@ -23591,172 +23640,6 @@
                         "number",
                         "null"
                       ]
-                    },
-                    "display_value": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "total_value": {
-                      "type": "string",
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead"
-                    },
-                    "value_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "acquisitions": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "condition": {
-                            "type": "string"
-                          },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "purchase_price": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "purchase_total": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "avg_price": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "total_avg": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "value_total": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "pnl_pct": {
-                            "deprecated": true,
-                            "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "pnl_percent": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "created_at": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "original_purchase_price": {
-                            "type": "number"
-                          },
-                          "original_purchase_total": {
-                            "type": "number"
-                          },
-                          "purchase_currency": {
-                            "type": "string"
-                          },
-                          "price_estimated": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "condition",
-                          "quantity",
-                          "purchase_price",
-                          "purchase_total",
-                          "avg_price",
-                          "total_avg",
-                          "value_total",
-                          "pnl_percent",
-                          "created_at"
-                        ],
-                        "additionalProperties": {}
-                      }
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "quantity",
-                    "image_url",
-                    "image_local",
-                    "purchase_price",
-                    "avg_price",
-                    "condition",
-                    "conditions",
-                    "user_id",
-                    "part_number",
-                    "bl_part_number",
-                    "part_name",
-                    "color_id",
-                    "color_name",
-                    "color_hex",
-                    "unit_price",
-                    "purchase_total",
-                    "qty_avg_price",
-                    "pnl_percent",
-                    "display_value",
-                    "total_value",
-                    "value_total",
-                    "acquisitions"
-                  ],
-                  "additionalProperties": {}
-                }
-              },
-              "figs": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quantity": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
                     },
                     "image_url": {
                       "type": [
@@ -23768,42 +23651,6 @@
                       "type": [
                         "string",
                         "null"
-                      ]
-                    },
-                    "purchase_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "avg_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "condition": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "conditions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "user_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
                       ]
                     },
                     "owners": {
@@ -23827,123 +23674,11 @@
                         "additionalProperties": {}
                       }
                     },
-                    "fig_number": {
-                      "type": "string"
-                    },
-                    "bl_fig_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "fig_name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "set_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "storage_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pending": {
-                      "type": "boolean"
-                    },
-                    "from_cache": {
-                      "type": "boolean"
-                    },
-                    "max_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "min_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "purchase_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "qty_avg_price": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use avg_price instead",
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "pnl_pct": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "pnl_percent": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "display_value": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "total_value": {
-                      "type": "string",
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead"
-                    },
-                    "value_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
                     "acquisitions": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "id": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "condition": {
-                            "type": "string"
-                          },
                           "quantity": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -23967,23 +23702,9 @@
                               "null"
                             ]
                           },
-                          "total_avg": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
                           "value_total": {
                             "type": [
                               "number",
-                              "null"
-                            ]
-                          },
-                          "pnl_pct": {
-                            "deprecated": true,
-                            "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                            "type": [
-                              "string",
                               "null"
                             ]
                           },
@@ -23993,64 +23714,66 @@
                               "null"
                             ]
                           },
+                          "condition": {
+                            "type": "string"
+                          },
                           "created_at": {
                             "type": [
                               "string",
                               "null"
                             ]
                           },
-                          "original_purchase_price": {
-                            "type": "number"
+                          "price_estimated": {
+                            "type": "boolean"
                           },
                           "original_purchase_total": {
                             "type": "number"
                           },
                           "purchase_currency": {
                             "type": "string"
-                          },
-                          "price_estimated": {
-                            "type": "boolean"
                           }
                         },
                         "required": [
-                          "id",
-                          "condition",
                           "quantity",
                           "purchase_price",
                           "purchase_total",
                           "avg_price",
-                          "total_avg",
                           "value_total",
                           "pnl_percent",
+                          "condition",
                           "created_at"
                         ],
                         "additionalProperties": {}
                       }
+                    },
+                    "fig_number": {
+                      "type": "string"
+                    },
+                    "fig_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "estimated_from_parts": {
+                      "type": "boolean"
+                    },
+                    "coverage": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "id",
                     "quantity",
+                    "purchase_price",
+                    "purchase_total",
+                    "avg_price",
+                    "value_total",
+                    "pnl_percent",
                     "image_url",
                     "image_local",
-                    "purchase_price",
-                    "avg_price",
-                    "condition",
-                    "conditions",
-                    "user_id",
+                    "acquisitions",
                     "fig_number",
-                    "bl_fig_number",
-                    "fig_name",
-                    "set_number",
-                    "source",
-                    "storage_id",
-                    "purchase_total",
-                    "qty_avg_price",
-                    "pnl_percent",
-                    "display_value",
-                    "total_value",
-                    "value_total",
-                    "acquisitions"
+                    "fig_name"
                   ],
                   "additionalProperties": {}
                 }
@@ -24988,36 +24711,18 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
                     "quantity": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "image_url": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "image_local": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
                     "purchase_price": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "purchase_total": {
                       "type": [
                         "number",
                         "null"
@@ -25029,28 +24734,28 @@
                         "null"
                       ]
                     },
-                    "condition": {
+                    "value_total": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "pnl_percent": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "image_url": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
-                    "conditions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "user_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "image_local": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "owners": {
@@ -25074,14 +24779,80 @@
                         "additionalProperties": {}
                       }
                     },
+                    "acquisitions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "purchase_price": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "purchase_total": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "avg_price": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "value_total": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "pnl_percent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "condition": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "price_estimated": {
+                            "type": "boolean"
+                          },
+                          "original_purchase_total": {
+                            "type": "number"
+                          },
+                          "purchase_currency": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "quantity",
+                          "purchase_price",
+                          "purchase_total",
+                          "avg_price",
+                          "value_total",
+                          "pnl_percent",
+                          "condition",
+                          "created_at"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
                     "part_number": {
                       "type": "string"
-                    },
-                    "bl_part_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
                     },
                     "part_name": {
                       "type": [
@@ -25099,32 +24870,37 @@
                         "string",
                         "null"
                       ]
+                    }
+                  },
+                  "required": [
+                    "quantity",
+                    "purchase_price",
+                    "purchase_total",
+                    "avg_price",
+                    "value_total",
+                    "pnl_percent",
+                    "image_url",
+                    "image_local",
+                    "acquisitions",
+                    "part_number",
+                    "part_name",
+                    "color_id",
+                    "color_name"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "figs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
-                    "color_hex": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "unit_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "pending": {
-                      "type": "boolean"
-                    },
-                    "from_cache": {
-                      "type": "boolean"
-                    },
-                    "max_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "min_price": {
+                    "purchase_price": {
                       "type": [
                         "number",
                         "null"
@@ -25136,19 +24912,15 @@
                         "null"
                       ]
                     },
-                    "qty_avg_price": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use avg_price instead",
+                    "avg_price": {
                       "type": [
                         "number",
                         "null"
                       ]
                     },
-                    "pnl_pct": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use pnl_percent instead",
+                    "value_total": {
                       "type": [
-                        "string",
+                        "number",
                         "null"
                       ]
                     },
@@ -25157,172 +24929,6 @@
                         "number",
                         "null"
                       ]
-                    },
-                    "display_value": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "total_value": {
-                      "type": "string",
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead"
-                    },
-                    "value_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "acquisitions": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "condition": {
-                            "type": "string"
-                          },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "purchase_price": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "purchase_total": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "avg_price": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "total_avg": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "value_total": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "pnl_pct": {
-                            "deprecated": true,
-                            "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "pnl_percent": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          },
-                          "created_at": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "original_purchase_price": {
-                            "type": "number"
-                          },
-                          "original_purchase_total": {
-                            "type": "number"
-                          },
-                          "purchase_currency": {
-                            "type": "string"
-                          },
-                          "price_estimated": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "condition",
-                          "quantity",
-                          "purchase_price",
-                          "purchase_total",
-                          "avg_price",
-                          "total_avg",
-                          "value_total",
-                          "pnl_percent",
-                          "created_at"
-                        ],
-                        "additionalProperties": {}
-                      }
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "quantity",
-                    "image_url",
-                    "image_local",
-                    "purchase_price",
-                    "avg_price",
-                    "condition",
-                    "conditions",
-                    "user_id",
-                    "part_number",
-                    "bl_part_number",
-                    "part_name",
-                    "color_id",
-                    "color_name",
-                    "color_hex",
-                    "unit_price",
-                    "purchase_total",
-                    "qty_avg_price",
-                    "pnl_percent",
-                    "display_value",
-                    "total_value",
-                    "value_total",
-                    "acquisitions"
-                  ],
-                  "additionalProperties": {}
-                }
-              },
-              "figs": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "quantity": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
                     },
                     "image_url": {
                       "type": [
@@ -25334,42 +24940,6 @@
                       "type": [
                         "string",
                         "null"
-                      ]
-                    },
-                    "purchase_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "avg_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "condition": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "conditions": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "user_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
                       ]
                     },
                     "owners": {
@@ -25393,123 +24963,11 @@
                         "additionalProperties": {}
                       }
                     },
-                    "fig_number": {
-                      "type": "string"
-                    },
-                    "bl_fig_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "fig_name": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "set_number": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "storage_id": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "pending": {
-                      "type": "boolean"
-                    },
-                    "from_cache": {
-                      "type": "boolean"
-                    },
-                    "max_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "min_price": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "purchase_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "qty_avg_price": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use avg_price instead",
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "pnl_pct": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "pnl_percent": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
-                    "display_value": {
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "total_value": {
-                      "type": "string",
-                      "deprecated": true,
-                      "description": "deprecated, dropped with API version 3; use value_total instead"
-                    },
-                    "value_total": {
-                      "type": [
-                        "number",
-                        "null"
-                      ]
-                    },
                     "acquisitions": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "id": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "condition": {
-                            "type": "string"
-                          },
                           "quantity": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -25533,23 +24991,9 @@
                               "null"
                             ]
                           },
-                          "total_avg": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
                           "value_total": {
                             "type": [
                               "number",
-                              "null"
-                            ]
-                          },
-                          "pnl_pct": {
-                            "deprecated": true,
-                            "description": "deprecated, dropped with API version 3; use pnl_percent instead",
-                            "type": [
-                              "string",
                               "null"
                             ]
                           },
@@ -25559,64 +25003,66 @@
                               "null"
                             ]
                           },
+                          "condition": {
+                            "type": "string"
+                          },
                           "created_at": {
                             "type": [
                               "string",
                               "null"
                             ]
                           },
-                          "original_purchase_price": {
-                            "type": "number"
+                          "price_estimated": {
+                            "type": "boolean"
                           },
                           "original_purchase_total": {
                             "type": "number"
                           },
                           "purchase_currency": {
                             "type": "string"
-                          },
-                          "price_estimated": {
-                            "type": "boolean"
                           }
                         },
                         "required": [
-                          "id",
-                          "condition",
                           "quantity",
                           "purchase_price",
                           "purchase_total",
                           "avg_price",
-                          "total_avg",
                           "value_total",
                           "pnl_percent",
+                          "condition",
                           "created_at"
                         ],
                         "additionalProperties": {}
                       }
+                    },
+                    "fig_number": {
+                      "type": "string"
+                    },
+                    "fig_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "estimated_from_parts": {
+                      "type": "boolean"
+                    },
+                    "coverage": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "id",
                     "quantity",
+                    "purchase_price",
+                    "purchase_total",
+                    "avg_price",
+                    "value_total",
+                    "pnl_percent",
                     "image_url",
                     "image_local",
-                    "purchase_price",
-                    "avg_price",
-                    "condition",
-                    "conditions",
-                    "user_id",
+                    "acquisitions",
                     "fig_number",
-                    "bl_fig_number",
-                    "fig_name",
-                    "set_number",
-                    "source",
-                    "storage_id",
-                    "purchase_total",
-                    "qty_avg_price",
-                    "pnl_percent",
-                    "display_value",
-                    "total_value",
-                    "value_total",
-                    "acquisitions"
+                    "fig_name"
                   ],
                   "additionalProperties": {}
                 }

@@ -839,118 +839,71 @@ export type FinanceOverviewResponse = {
   chart: OverviewChart;
   pieces?: {
     parts: Array<{
-      id: number | null;
       quantity: number;
+      purchase_price: number | null;
+      purchase_total: number | null;
+      avg_price: number | null;
+      value_total: number | null;
+      pnl_percent: number | null;
       image_url: string | null;
       image_local: string | null;
-      purchase_price: number | null;
-      avg_price: number | null;
-      condition: string | null;
-      conditions: string[];
-      user_id: number | null;
       owners?: {
         id: number;
         username: string;
         [field: string]: unknown;
       }[];
+      acquisitions: Array<{
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        value_total: number | null;
+        pnl_percent: number | null;
+        condition: string;
+        created_at: string | null;
+        price_estimated?: boolean;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        [field: string]: unknown;
+      }>;
       part_number: string;
-      bl_part_number: string | null;
       part_name: string | null;
       color_id: number;
       color_name: string | null;
-      color_hex: string | null;
-      unit_price: number | null;
-      pending?: boolean;
-      from_cache?: boolean;
-      max_price?: number | null;
-      min_price?: number | null;
-      purchase_total: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
-      qty_avg_price: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-      pnl_pct?: string | null;
-      pnl_percent: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      display_value: string | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      total_value: string;
-      value_total: number | null;
-      acquisitions: Array<{
-        id: number;
-        condition: string;
-        quantity: number;
-        purchase_price: number | null;
-        purchase_total: number | null;
-        avg_price: number | null;
-        total_avg: string | null;
-        value_total: number | null;
-        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-        pnl_pct?: string | null;
-        pnl_percent: number | null;
-        created_at: string | null;
-        original_purchase_price?: number;
-        original_purchase_total?: number;
-        purchase_currency?: string;
-        price_estimated?: boolean;
-        [field: string]: unknown;
-      }>;
       [field: string]: unknown;
     }>;
     figs: Array<{
-      id: number | null;
       quantity: number;
+      purchase_price: number | null;
+      purchase_total: number | null;
+      avg_price: number | null;
+      value_total: number | null;
+      pnl_percent: number | null;
       image_url: string | null;
       image_local: string | null;
-      purchase_price: number | null;
-      avg_price: number | null;
-      condition: string | null;
-      conditions: string[];
-      user_id: number | null;
       owners?: {
         id: number;
         username: string;
         [field: string]: unknown;
       }[];
-      fig_number: string;
-      bl_fig_number: string | null;
-      fig_name: string | null;
-      set_number: string | null;
-      source: string | null;
-      storage_id: number | null;
-      pending?: boolean;
-      from_cache?: boolean;
-      max_price?: number | null;
-      min_price?: number | null;
-      purchase_total: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
-      qty_avg_price: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-      pnl_pct?: string | null;
-      pnl_percent: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      display_value: string | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      total_value: string;
-      value_total: number | null;
       acquisitions: Array<{
-        id: number;
-        condition: string;
         quantity: number;
         purchase_price: number | null;
         purchase_total: number | null;
         avg_price: number | null;
-        total_avg: string | null;
         value_total: number | null;
-        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-        pnl_pct?: string | null;
         pnl_percent: number | null;
+        condition: string;
         created_at: string | null;
-        original_purchase_price?: number;
+        price_estimated?: boolean;
         original_purchase_total?: number;
         purchase_currency?: string;
-        price_estimated?: boolean;
         [field: string]: unknown;
       }>;
+      fig_number: string;
+      fig_name: string | null;
+      estimated_from_parts?: boolean;
+      coverage?: number;
       [field: string]: unknown;
     }>;
     [field: string]: unknown;
@@ -1137,118 +1090,71 @@ export type GuestFinanceOverviewResponse = {
   chart: OverviewChart;
   pieces?: {
     parts: Array<{
-      id: number | null;
       quantity: number;
+      purchase_price: number | null;
+      purchase_total: number | null;
+      avg_price: number | null;
+      value_total: number | null;
+      pnl_percent: number | null;
       image_url: string | null;
       image_local: string | null;
-      purchase_price: number | null;
-      avg_price: number | null;
-      condition: string | null;
-      conditions: string[];
-      user_id: number | null;
       owners?: {
         id: number;
         username: string;
         [field: string]: unknown;
       }[];
+      acquisitions: Array<{
+        quantity: number;
+        purchase_price: number | null;
+        purchase_total: number | null;
+        avg_price: number | null;
+        value_total: number | null;
+        pnl_percent: number | null;
+        condition: string;
+        created_at: string | null;
+        price_estimated?: boolean;
+        original_purchase_total?: number;
+        purchase_currency?: string;
+        [field: string]: unknown;
+      }>;
       part_number: string;
-      bl_part_number: string | null;
       part_name: string | null;
       color_id: number;
       color_name: string | null;
-      color_hex: string | null;
-      unit_price: number | null;
-      pending?: boolean;
-      from_cache?: boolean;
-      max_price?: number | null;
-      min_price?: number | null;
-      purchase_total: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
-      qty_avg_price: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-      pnl_pct?: string | null;
-      pnl_percent: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      display_value: string | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      total_value: string;
-      value_total: number | null;
-      acquisitions: Array<{
-        id: number;
-        condition: string;
-        quantity: number;
-        purchase_price: number | null;
-        purchase_total: number | null;
-        avg_price: number | null;
-        total_avg: string | null;
-        value_total: number | null;
-        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-        pnl_pct?: string | null;
-        pnl_percent: number | null;
-        created_at: string | null;
-        original_purchase_price?: number;
-        original_purchase_total?: number;
-        purchase_currency?: string;
-        price_estimated?: boolean;
-        [field: string]: unknown;
-      }>;
       [field: string]: unknown;
     }>;
     figs: Array<{
-      id: number | null;
       quantity: number;
+      purchase_price: number | null;
+      purchase_total: number | null;
+      avg_price: number | null;
+      value_total: number | null;
+      pnl_percent: number | null;
       image_url: string | null;
       image_local: string | null;
-      purchase_price: number | null;
-      avg_price: number | null;
-      condition: string | null;
-      conditions: string[];
-      user_id: number | null;
       owners?: {
         id: number;
         username: string;
         [field: string]: unknown;
       }[];
-      fig_number: string;
-      bl_fig_number: string | null;
-      fig_name: string | null;
-      set_number: string | null;
-      source: string | null;
-      storage_id: number | null;
-      pending?: boolean;
-      from_cache?: boolean;
-      max_price?: number | null;
-      min_price?: number | null;
-      purchase_total: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
-      qty_avg_price: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-      pnl_pct?: string | null;
-      pnl_percent: number | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      display_value: string | null;
-      /** @deprecated deprecated, dropped with API version 3; use value_total instead */
-      total_value: string;
-      value_total: number | null;
       acquisitions: Array<{
-        id: number;
-        condition: string;
         quantity: number;
         purchase_price: number | null;
         purchase_total: number | null;
         avg_price: number | null;
-        total_avg: string | null;
         value_total: number | null;
-        /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
-        pnl_pct?: string | null;
         pnl_percent: number | null;
+        condition: string;
         created_at: string | null;
-        original_purchase_price?: number;
+        price_estimated?: boolean;
         original_purchase_total?: number;
         purchase_currency?: string;
-        price_estimated?: boolean;
         [field: string]: unknown;
       }>;
+      fig_number: string;
+      fig_name: string | null;
+      estimated_from_parts?: boolean;
+      coverage?: number;
       [field: string]: unknown;
     }>;
     [field: string]: unknown;
