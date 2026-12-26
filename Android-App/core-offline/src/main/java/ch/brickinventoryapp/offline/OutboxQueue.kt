@@ -104,7 +104,7 @@ public class OutboxQueue internal constructor(
     public suspend fun scheduleSend(): Result<Unit> = catchUnlessCancelled { planner.scheduleWork(userChange = false) }
 
     /** The clock that dates every queued edit; the outbox measures an item's age on it. */
-    public fun now(): Long = lists.clock()
+    public val now: Long get() = lists.clock()
 }
 
 /**
@@ -189,7 +189,7 @@ public class HeldEdits internal constructor(
      */
     public suspend fun holdConflict(editing: Editing, server: EntryValues?): Boolean {
         val areaId = area() ?: return false
-        outbox.hold(areaId, HeldItem(0, editing, queue.now(), conflict = true, server = server))
+        outbox.hold(areaId, HeldItem(0, editing, queue.now, conflict = true, server = server))
         return true
     }
 

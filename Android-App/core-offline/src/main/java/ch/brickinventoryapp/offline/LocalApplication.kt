@@ -14,39 +14,6 @@ import ch.brickinventoryapp.offline.OfflineStore.FollowUp
  * the next sync; until then what counts is that quantity and entry are visible.
  */
 internal object LocalApplication {
-    /** The set whose row [b] changes: its number is the key. */
-    fun setReach(b: Effect): String? = when (b) {
-        is Editing.SetQuantity -> b.setNumber
-        is Editing.RecordSet -> b.wish.setNumber
-        is FollowUp.WantedItemAdopted -> b.wish.setNumber
-        is FollowUp.SetQuantitySet -> b.setNumber
-        is FollowUp.SetLocation -> b.setNumber
-        is FollowUp.SetRemoved -> b.setNumber
-        is FollowUp.SetMoved -> b.setNumber
-        is FollowUp.SetSummary -> b.agg.setNumber
-        else -> null
-    }.ifNamed()
-
-    /** The rows of the part [b] changes; a new color moves between two of them. */
-    fun partReach(b: Effect): String? = when (b) {
-        is Editing.RecordPart -> Slots.manualPartPrefix(b.entry.number, b.entry.colorId)
-        is Editing.EditPart -> Slots.manualPartPrefix(b.partNumber, b.colorId)
-        is Editing.DeletePart -> Slots.manualPartPrefix(b.partNumber, b.colorId)
-        is FollowUp.PartLocation -> Slots.manualPartPrefix(b.partNumber, b.colorId)
-        is FollowUp.PartColor -> "${b.partNumber}|"
-        else -> null
-    }
-
-    fun figureReach(b: Effect): String? = when (b) {
-        is Editing.RecordFigure -> Slots.manualFigurePrefix(b.entry.number)
-        is Editing.EditFigure -> Slots.manualFigurePrefix(b.figNumber)
-        is Editing.DeleteFigure -> Slots.manualFigurePrefix(b.figNumber)
-        is FollowUp.MinifigLocation -> Slots.manualFigurePrefix(b.figNumber)
-        else -> null
-    }
-
-    /** An empty number has no key range of its own. */
-    private fun String?.ifNamed() = this?.ifEmpty { null }
 
     fun sets(list: List<SetView>, b: Effect): List<SetView> = when (b) {
         is Editing.SetQuantity -> list.mapNotNull {

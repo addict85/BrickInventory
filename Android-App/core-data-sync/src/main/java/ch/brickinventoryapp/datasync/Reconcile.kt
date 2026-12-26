@@ -205,7 +205,7 @@ internal class Reconcile @Inject constructor(
      * forgets the key after keyExpiryHours all the same, so an item too old is held instead of sent.
      */
     private suspend fun round(area: String, heads: List<OutboxItem>, run: RunState, affected: MutableSet<StockKind>): Boolean {
-        val (old, fresh) = heads.partition { store.queue.now() - it.created >= SEND_WINDOW_MS }
+        val (old, fresh) = heads.partition { store.queue.now - it.created >= SEND_WINDOW_MS }
         for (p in old) {
             lock.withLock { holdTooOld(area, p, affected) }
             reportFinished(area, p.editing.kind, affected)

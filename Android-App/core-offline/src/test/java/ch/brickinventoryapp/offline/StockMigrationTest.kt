@@ -347,7 +347,10 @@ class StockMigrationTest {
                 arrayOf(PART, "3001pr0001\nbrick 2 x 4")
             )
             // The index as version 8 wrote it: its docids counted up and say nothing about the row.
-            old.execSQL("INSERT INTO stock_grams (area, kind, `key`, grams) VALUES ('a', 'PARTS', 'p', ?)", arrayOf(searchGrams("3001pr0001")))
+            old.execSQL(
+                "INSERT INTO stock_grams (area, kind, `key`, grams) VALUES ('a', 'PARTS', 'p', ?)",
+                arrayOf(searchGrams("3001pr0001"))
+            )
             old.execSQL(
                 "INSERT INTO outbox (id, area, editing, created, attempts, `key`, kind) VALUES (7, 'a', ?, 42, 2, 'k-7', 'SETS')",
                 arrayOf(EDIT)
@@ -363,7 +366,8 @@ class StockMigrationTest {
                 runBlocking { stock.filter("a", StockKind.PARTS, FilterColumns(searchText = text)) }.list.map { it.key }
             assertEquals(listOf("p"), found("001"))
             // A new text for the row takes its old index entry with it.
-            runBlocking { stock.applyRows("a", StockKind.PARTS, listOf(LocalRow("p", PART, FilterColumns(searchText = "3020"))), emptyList(), null) }
+            val renamed = LocalRow("p", PART, FilterColumns(searchText = "3020"))
+            runBlocking { stock.applyRows("a", StockKind.PARTS, listOf(renamed), emptyList(), null) }
             assertEquals(listOf("p"), found("3020"))
             assertEquals(1, room.query("SELECT * FROM stock_grams", null).use { it.count })
         } finally {

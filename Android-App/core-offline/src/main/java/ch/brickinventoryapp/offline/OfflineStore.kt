@@ -82,7 +82,7 @@ public object Slots {
         StoreShape(SetRow.serializer(), StoreRows::set, StoreRows::set),
         { it.setNumber },
         LocalApplication::sets,
-        LocalApplication::setReach,
+        EditReach::set,
     ) {
         // Like the server: number, name, theme and year (without year „0“).
         FilterColumns(
@@ -97,7 +97,7 @@ public object Slots {
             StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
             { NonStockApplication.rememberKey(it) },
             NonStockApplication::wantedList,
-            NonStockApplication::wantedReach,
+            EditReach::wanted,
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }
@@ -132,7 +132,7 @@ public object Slots {
         StoreShape(ManualPartRow.serializer(), ManualRows::manualPart, ManualRows::manualPart),
         { "${manualPartPrefix(it.partNumber, it.colorId)}${it.userId}" },
         LocalApplication::manualParts,
-        LocalApplication::partReach,
+        EditReach::part,
         { p, w -> w is Editing.EditPart && w.change.step != null && w.base != null && w.matches(p) && p.version != w.base },
     ) {
         FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), storageLocation = it.storage)
@@ -142,7 +142,7 @@ public object Slots {
         StoreShape(ManualMinifigRow.serializer(), ManualRows::manualMinifig, ManualRows::manualMinifig),
         { "${manualFigurePrefix(it.figNumber)}${it.userId}" },
         LocalApplication::manualMinifigs,
-        LocalApplication::figureReach,
+        EditReach::figure,
         { m, w -> w is Editing.EditFigure && w.change.step != null && w.base != null && w.matches(m) && m.version != w.base },
     ) {
         FilterColumns(searchText(it.figNumber, it.figName))
@@ -161,7 +161,7 @@ public object Slots {
             StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
             { "${it.setNumber}|${it.condition.identifier}" },
             NonStockApplication::priceAlarms,
-            NonStockApplication::alarmReach,
+            EditReach::alarm,
         ) {
             FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
         }

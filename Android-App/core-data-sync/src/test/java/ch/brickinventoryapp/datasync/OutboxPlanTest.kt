@@ -33,6 +33,7 @@ class OutboxPlanTest {
     }
 
     private fun works() = WorkManager.getInstance(harness.ctx).getWorkInfosForUniqueWork(OutboxWorker.STORED_WORK_NAME).get()
+    private fun states() = works().map { it.state to it.runAttemptCount }
     private fun networkBack() = works().forEach { WorkManagerTestInitHelper.getTestDriver(harness.ctx)!!.setAllConstraintsMet(it.id) }
 
     @Test
@@ -40,10 +41,10 @@ class OutboxPlanTest {
         val planner = WorkManagerPlanner(harness.ctx)
         planner.scheduleWork(userChange = true)
         networkBack()
-        assertEquals("failed once, now in backoff", listOf(WorkInfo.State.ENQUEUED to 1), works().map { it.state to it.runAttemptCount })
+        assertEquals("failed once, now in backoff", listOf(WorkInfo.State.ENQUEUED to 1), states())
 
         planner.scheduleWork(userChange = true)
-        assertEquals("one fresh run, not one behind the other", listOf(WorkInfo.State.ENQUEUED to 0), works().map { it.state to it.runAttemptCount })
+        assertEquals("one fresh run, not one behind the other", listOf(WorkInfo.State.ENQUEUED to 0), states())
         networkBack()
 
         assertEquals(listOf(WorkInfo.State.SUCCEEDED), works().map { it.state })

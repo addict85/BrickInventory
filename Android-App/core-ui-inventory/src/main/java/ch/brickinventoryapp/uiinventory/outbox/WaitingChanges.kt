@@ -172,7 +172,7 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
         dismissButton = {
-            if (list.changes.isNotEmpty()) list.sendNow?.let { send ->
+            list.sendNow?.takeIf { list.changes.isNotEmpty() }?.let { send ->
                 TextButton(onClick = send) { Text(stringResource(R.string.outbox_send_now)) }
             }
         },
