@@ -19,6 +19,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -51,7 +53,8 @@ private class SortedListing(
  * The parts tab's state from its inputs, without a ViewModel: the filter as set, the source with
  * how its refresh went, and the side fetches. A source never loaded shows nothing; a failed side
  * fetch leaves the list and offers the retry ([PartsUiState.extrasFetch]). Sorting 20,000 parts
- * runs on [compute] and only when the list or the order changes, not when a side fetch arrives.
+ * runs on [compute] and only when the list or the order changes ([LastArranged]), not when a side fetch
+ * arrives or a refresh starts and ends.
  */
 internal fun partsState(
     filter: Flow<PartsFilter>,
@@ -59,9 +62,16 @@ internal fun partsState(
     extras: Flow<PartsExtras>,
     compute: CoroutineDispatcher,
 ): Flow<PartsUiState> {
-    val sortedListing = combine(listing, filter.map { it.order }.distinctUntilChanged()) { l, order ->
-        val lists = l.local.single.takeIf { l.local.state != null }
-        SortedListing(l, lists, sorted(unique(lists?.fromSets.orEmpty()), order))
+    val sortedListing = flow {
+        val sorter = PartsSorter()
+        val arranged = LastArranged<PartView, PartsFilter.Order> { l, order -> sorter.sorted(unique(l), order) }
+        val orders = filter.map { it.order }.distinctUntilChanged()
+        emitAll(
+            combine(listing, orders) { l, order ->
+                val lists = l.local.single.takeIf { l.local.state != null }
+                SortedListing(l, lists, arranged(lists?.fromSets.orEmpty(), order))
+            }
+        )
     }.flowOn(compute)
     return combine(filter, sortedListing, extras) { f, s, x ->
         val l = s.revalidated
@@ -100,9 +110,14 @@ internal fun figuresState(
     metrics: Flow<Fetched<MinifigsMetricsView>>,
     compute: CoroutineDispatcher,
 ): Flow<MinifigsUiState> {
-    val sortedListing = combine(listing, order.distinctUntilChanged()) { l, o ->
-        val lists = l.local.single.takeIf { l.local.state != null }
-        SortedFigures(l, lists, o.sort(lists?.fromSets.orEmpty()), o)
+    val sortedListing = flow {
+        val arranged = LastArranged<FigureView, FigureOrder> { l, o -> o.sort(l) }
+        emitAll(
+            combine(listing, order.distinctUntilChanged()) { l, o ->
+                val lists = l.local.single.takeIf { l.local.state != null }
+                SortedFigures(l, lists, arranged(lists?.fromSets.orEmpty(), o), o)
+            }
+        )
     }.flowOn(compute)
     return combine(search, view, sortedListing, metrics) { q, v, s, m ->
         val l = s.revalidated
