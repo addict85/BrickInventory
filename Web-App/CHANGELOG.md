@@ -23,7 +23,7 @@ git grep -n "search term" 83d65e5d -- Web-App/CHANGELOG
 
 ## [Unreleased]
 
-Migrations 0290–0310, all quick.
+Migrations 0290–0311, all quick.
 
 ### Security
 

@@ -20,16 +20,28 @@ export interface SearchTexts {
   searchAlso?: string | null | undefined;
 }
 
-/** The condition for the texts of `f`, their patterns pushed to `params`; null without a text. */
-export function partsSearch(f: SearchTexts, params: unknown[], number: string, name: string, blNumber: string) {
+/** One condition per different text of `f`, its pattern pushed to `params`; null without a text. */
+function eitherText(f: SearchTexts, params: unknown[], condition: (placeholder: string) => string) {
   const texts = new Set([f.search, f.searchAlso].filter(v => !!v));
   const either = [...texts].map(text => {
     params.push(containsPattern(String(text)));
-    const pattern = `$${params.length}${E}`;
-    return `${number} ILIKE ${pattern} OR ${name} ILIKE ${pattern} OR ${blNumber} ILIKE ${pattern}`;
+    return condition(`$${params.length}`);
   });
   return either.length ? `(${either.join(' OR ')})` : null;
 }
+
+/** The search over columns or expressions of a query. */
+export function partsSearch(f: SearchTexts, params: unknown[], number: string, name: string, blNumber: string) {
+  return eitherText(
+    f,
+    params,
+    p => `${number} ILIKE ${p}${E} OR ${name} ILIKE ${p}${E} OR ${blNumber} ILIKE ${p}${E}`,
+  );
+}
+
+/** The same search in parts_summary, whose `search_text` holds the three in lower case (0311). */
+export const summarySearch = (f: SearchTexts, params: unknown[]) =>
+  eitherText(f, params, p => `search_text LIKE lower(${p})${E}`);
 
 export interface ManualPart {
   id: number;

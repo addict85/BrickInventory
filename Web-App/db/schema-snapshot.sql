@@ -806,6 +806,9 @@ CREATE TABLE parts_summary (
   in_sets text,
   storage text,
   changed_xid bigint NOT NULL DEFAULT 0,
+  search_text text GENERATED ALWAYS AS (lower(((((COALESCE(part_number, ''::text) || '
+'::text) || COALESCE(part_name, ''::text)) || '
+'::text) || COALESCE(bl_part_number, ''::text)))) STORED,
   CONSTRAINT parts_summary_pkey PRIMARY KEY (user_id, part_key, color_id),
   CONSTRAINT parts_summary_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

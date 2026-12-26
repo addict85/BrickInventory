@@ -9,7 +9,7 @@ import {
 import type { DbInterface } from '../../../db/database';
 import { blJoin, blNumberSql, partViewJoin, PART, rbPartsTable } from '../../catalog/readPort';
 import { afterKey } from '../../infra/keyset';
-import { partsSearch } from './partsHoldings';
+import { partsSearch, summarySearch } from './partsHoldings';
 import { categoryJoin, categoryLabel, orderColumns, orderSql } from './partsShape';
 import type { Page, PartRow, PartsFilter, SortParts } from './partsShape';
 export { PARTS_KEY_LENGTH, partsOrder, partsSortKey } from './partsShape';
@@ -40,7 +40,7 @@ function summaryWhere(uids: number[], f: PartsFilter) {
     cond.push(`is_spare = $${params.length + 1}`);
     params.push(f.spare === '1');
   }
-  const search = partsSearch(f, params, 'part_number', 'part_name', 'bl_part_number');
+  const search = summarySearch(f, params);
   if (search) cond.push(search);
   if (f.groups) {
     const gi = params.length + 1;
@@ -97,6 +97,27 @@ function summaryOrder(multi: boolean, category: string): SortParts {
       };
 }
 
+/** A search reads the account's whole stock, no index helps it: the total comes from the page's own read
+ * instead of a second one. Null where that does not apply, also for a page without rows: it names no total. */
+async function searchPageWithTotal(
+  db: DbInterface,
+  f: PartsFilter,
+  { where, params, cols, order }: { where: string; params: unknown[]; cols: string; order: string },
+  s: Page,
+) {
+  if (!f.search || s.count === false || s.after || s.order === 'category') return null;
+  const rows = await db.all<PartRow & { sort_key: string; found: number }>(
+    `SELECT ${cols}, part_key AS sort_key, found
+       FROM (SELECT user_id, part_key, color_id, COUNT(*) OVER ()::int AS found FROM parts_summary
+              WHERE ${where} ORDER BY ${order} LIMIT ${Number(s.size)} OFFSET ${Number(s.offset)}) hit
+       JOIN parts_summary USING (user_id, part_key, color_id)
+      ORDER BY ${order}`,
+    params,
+  );
+  const total = rows[0]?.found;
+  return total === undefined ? null : { total, rows: rows.map(({ found: _found, ...row }) => row) };
+}
+
 export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsFilter, s: Page) {
   const { where, params } = summaryWhere(uids, f);
   const multi = uids.length > 1;
@@ -109,6 +130,8 @@ export async function pageFromSummary(db: DbInterface, uids: number[], f: PartsF
   const pageParams = [...params];
   const after = s.after ? afterKey(columns, s.after, pageParams) : null;
   const afterSql = after ? (multi ? ` HAVING ${after}` : ` AND ${after}`) : '';
+  const found = multi ? null : await searchPageWithTotal(db, f, { where, params, cols, order: orderSql(columns) }, s);
+  if (found) return found;
   const [count, rows] = await Promise.all([
     s.count === false ? null : summaryCount(db, where, params, multi),
     db.all<PartRow & { sort_key: string }>(

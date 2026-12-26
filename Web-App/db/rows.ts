@@ -396,6 +396,7 @@ export interface Tables {
     in_sets: string | null;
     storage: string | null;
     changed_xid: string;
+    search_text: string | null;
   };
   parts_summary_removed: {
     user_id: number;
