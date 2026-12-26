@@ -22,7 +22,7 @@ import org.junit.Test
  * with a total count from another query. `search`, `theme` and `sort` restrict a list next to a total;
  * every paging loader under ui/ (also CatalogViewModel) holds them in its state.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  PartsViewModel loads the next page without the search text of its state → red
  *      “first page, loading more and manual parts carry view and search text”
  */

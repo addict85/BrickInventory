@@ -64,7 +64,7 @@ import org.robolectric.annotation.Config
  *     with its own button …"; the prompt's onConfirm left out → red there too (no DELETE)
  *   DevicesViewModel.loadDevices() not reading binding.state() → red "a binding that ran out says so …" (no notice);
  *     relogin() not calling logout() → red there on the count
- *   (planned, verify in test phase) PasskeysCard ignoring LocalPasskeysOnDevice → red "without a passkey
+ *   (not measured) PasskeysCard ignoring LocalPasskeysOnDevice → red "without a passkey
  *     provider on the device the card says why and offers no adding" (the add button is there)
  */
 @RunWith(RobolectricTestRunner::class)

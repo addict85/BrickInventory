@@ -54,7 +54,7 @@ import kotlin.math.abs
  *   I  contentType() without lowercase() → red "the content type is signed as the server reads it"
  *   J  buffered() copies every body again (the isOneShot() check removed) → red "a body that can be written again
  *      is hashed while written, never copied" (another body instance reaches the network)
- *   K  (18.12.2026, not yet run) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
+ *   K  (not measured) proceedSigned() sending the request unsigned on SigningFailed → red "a key that
  *      cannot sign never sends unsigned" (a request reaches the server); keyLost() with 200 → red there too
  *      (no session end)
  *   L  (20.12.2026) reportRejection() without the `imageProof` exception → red "a refused proof on an image does not

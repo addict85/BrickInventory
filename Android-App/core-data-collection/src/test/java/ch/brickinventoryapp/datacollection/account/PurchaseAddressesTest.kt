@@ -22,7 +22,7 @@ import java.time.LocalDate
  * the set totals the server returns after a change reach the result. HouseholdStoreTest checks the household's
  * place in the store; this test checks what crosses the wire.
  *
- * Counter-checks (by hand, not run in this change):
+ * Counter-checks (not measured):
  *   A  updatePartAcquisition with changeForSet instead of changeForPiece → red „a set's purchase carries the purchase
  *      price, a piece's the unit price“;
  *   B  unlinkHousehold always sending both ids → red „unlinking names only the side it knows“;

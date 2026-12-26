@@ -70,9 +70,9 @@ import java.util.Locale
  *   codes-copyable-again         a button copies the codes to the clipboard → red "kein Knopf der Codes …"
  *   key-copy-before-33     key copyable from API 30 → red "der Schluessel ist erst ab API 33 …"
  *   key-after-link          KeyForTheApp with the link button first again → red "the key stands above the link"
- *   codes-save-as-share       "Save as file" shares again (ACTION_SEND) → red "die Notfallcodes lassen sich als Datei speichern …" (not measured locally)
+ *   codes-save-as-share       "Save as file" shares again (ACTION_SEND) → red "die Notfallcodes lassen sich als Datei speichern …" (not measured)
  *
- * Counter-check (planned, verify in test phase):
+ * Counter-check (not measured):
  *   rememberCodesExport without saved() after writing → red "the emergency codes can be saved as a file, that ends the step"
  */
 @RunWith(RobolectricTestRunner::class)

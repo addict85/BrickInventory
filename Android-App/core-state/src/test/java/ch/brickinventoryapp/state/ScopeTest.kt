@@ -27,9 +27,9 @@ import java.io.File
  * against an in-memory store and a test server.
  *
  * Counter-checks (measured 28.10.2026, kotlinc against Scope.kt):
- *   A  in loadMembers() the fallback to ALL removed → red „ein Filter auf ein Konto, das nicht mehr dazugehört, fällt auf alle zurück“
- *   B  in loadFilter() taking over the storage filters removed → red „die gemerkten Filter kommen aus der Ablage“
- *   C  in loginBegins() `store.forgetAll()` removed → red „eine Anmeldung beginnt mit allen Konten“
+ *   A  in loadMembers() the fallback to ALL removed → red “a filter on an account that no longer belongs falls back to all”
+ *   B  in loadFilter() taking over the storage filters removed → red “the remembered filters come from the store”
+ *   C  in loginBegins() `store.forgetAll()` removed → red “a sign-in starts with all accounts”
  *   D  `choosing.withLock` struck in ScopeService.setAccount → red “two quick choices end on the later one, shown and
  *      stored” (shown "7", stored "8")
  */

@@ -29,7 +29,7 @@ import javax.crypto.spec.GCMParameterSpec
  *   C  turnOn() keeps the flag after a failed rewrap → red „without an authentication turning on fails …“
  *   D  StrictVault.stale() always false → red „a strict wrapping left by a crash …“ (turnOff rewraps itself)
  *   E  StrictLock.renew() removed (usable/seal only rethrow) → red „a new fingerprint renews the strict key …“
- *   F  (20.12.2026, not yet run) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
+ *   F  (not measured) settleDefault() ignoring freshInstall (always OFFER) → red „a fresh install with a
  *      screen lock starts strict …“
  *   G  settleDefault() turning strict on despite an existing store key → red „an existing install keeps its choice
  *      and is offered once“ (enabled, and the store key would need a re-wrap nobody authenticated for)

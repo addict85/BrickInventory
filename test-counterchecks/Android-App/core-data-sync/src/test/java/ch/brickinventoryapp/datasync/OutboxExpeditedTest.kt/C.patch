@@ -1,0 +1,14 @@
+Counter-check C of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxExpeditedTest.kt
+Breaks: a run at the start is expedited too
+Red: a run at start stays normal work
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxWorker.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxWorker.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxWorker.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/OutboxWorker.kt
+@@ -84,5 +84,5 @@
+     OneTimeWorkRequestBuilder<OutboxWorker>()
+         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, OutboxWorker.BACKOFF_SECONDS, TimeUnit.SECONDS)
+-        .apply { if (userChange && sdk >= Build.VERSION_CODES.S) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
++        .apply { if (sdk >= Build.VERSION_CODES.S) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+         .build()

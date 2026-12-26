@@ -15,7 +15,7 @@ import java.util.Base64
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  the SPKI form check (isSpki) removed → red “a malformed announcement is ignored as a whole”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  the leaf-pin comparison in adoptAnnouncement() removed → red “an announcement over another leaf is ignored”
  *   C  MAX_ANNOUNCED raised past five → red “a malformed announcement …” (five values)
  *   D  announcedLeavesOf() without the split → red “an announcement over the pinned leaf is remembered”

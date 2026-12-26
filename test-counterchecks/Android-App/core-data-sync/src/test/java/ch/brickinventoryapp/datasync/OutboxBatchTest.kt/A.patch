@@ -1,0 +1,16 @@
+Counter-check A of Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt
+Breaks: two edits of one entry go out in the same batch
+Red: the first edit of every entry goes out together
+
+diff --git a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+--- a/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
++++ b/Android-App/core-data-sync/src/main/java/ch/brickinventoryapp/datasync/Reconcile.kt
+@@ -184,7 +184,7 @@
+     /** The first waiting item of every entry not [blocked] in this run, in the outbox's order. */
+     private suspend fun heads(area: String, blocked: Set<String>): List<OutboxItem> = lock.withLock {
+         val seen = mutableSetOf<String>()
+-        outbox.all(area).filter { seen.add(it.orderKey()) && it.orderKey() !in blocked }
++        outbox.all(area).filter { (seen.add(it.orderKey()) || true) && it.orderKey() !in blocked }
+             .also { l -> inFlight = l.mapTo(mutableSetOf()) { it.id } }
+     }
+ 

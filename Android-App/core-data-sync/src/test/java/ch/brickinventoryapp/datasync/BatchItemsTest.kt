@@ -18,7 +18,7 @@ import org.junit.Test
  * An edit as an item of the outbox batch and its per-item answer as the verdict, on the JVM: the item names the
  * single request (method, path, query, If-Match, body), and the answer is judged as the single response would be.
  *
- * Counter-checks (20.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   path() without encoding (segments joined raw) → red “an item names the request it stands for” (the space)
  *   answerOf() classifying a delete's 404 like any 4xx → red “the answer is judged as the single response would be”
  *      (Rejected instead of Accepted)

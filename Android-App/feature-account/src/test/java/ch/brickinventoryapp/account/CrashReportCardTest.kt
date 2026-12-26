@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  latest without the removal filter → red “a kept report shows …” (card stays while marked)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  delete() deletes the file right away → red “undo brings the report back …” (file gone)
  */
 @RunWith(RobolectricTestRunner::class)

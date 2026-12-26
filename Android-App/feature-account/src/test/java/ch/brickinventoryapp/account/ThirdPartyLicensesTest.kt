@@ -28,7 +28,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured 22.12.2026, each alone):
  *   B  the https filter on `url` removed → red there (the http page survives)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  parseShippedLibraries() keeping LicenseRef ids → red "the report reads as libraries with their licenses"
  *   C  the `libraries.isEmpty()` item removed → red "without a report the dialog says so"
  */

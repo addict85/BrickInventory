@@ -38,11 +38,11 @@ import org.junit.Test
  *   `reportFinished(…)` struck in jobRun → red “a list reloads as soon as its last waiting item went out” (one event at the end)
  *   `send()` back under `lock` (the outbox lock held over the network call) → red “discarding another item
  *      answers while a send hangs” (timeout)
- *   (20.12.2026, not yet run) heads() taking every item instead of the first per entry → red “later keeps the item
+ *   (not measured) heads() taking every item instead of the first per entry → red “later keeps the item
  *      and holds back only its own entry” (k-3001-b is sent); jobRun returning on the first „later“ as before → red
  *      there too (10305-1 not sent); STOP_AFTER_LATER check removed → red “two later answers in a row end the run”
  *
- * Counter-checks named, not yet measured:
+ * Counter-checks (not measured):
  *   `adoptCreated(area)` struck before the run in `send()` → red “a created set is adopted once …” (only "new")
  *   `created(…)` → `null` in `settle` → red “a created set is adopted once …” (only "old")
  */

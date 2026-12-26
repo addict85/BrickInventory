@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-data/src/test/java/ch/brickinventoryapp/data/RepositoryRulesTest.kt
+Breaks: deleting what is gone counts as refused
+Red: deleting what is gone has arrived
+
+diff --git a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
+--- a/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
++++ b/Android-App/core-data/src/main/java/ch/brickinventoryapp/data/repository/SendOutcome.kt
+@@ -31,7 +31,7 @@
+ 
+ /** When deleting, „does not exist (any more)“ is the goal: a 404 has arrived, not been refused. */
+ public fun deleteClassify(r: Outcome<*>): SendOutcome =
+-    if (r is Outcome.Failure.Server && r.status == 404) SendOutcome.Accepted() else classify(r)
++    classify(r)
+ 
+ // Without an HTTP status the server has not judged (network, break, exception): once more later.
+ private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {

@@ -20,7 +20,7 @@ import java.util.Base64
  * Counter-checks (measured 22.12.2026, each alone):
  *   D  failed() without the attempts file → red “from the third wrong try on, the next one waits”
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  PinVault.layer() ignoring enabled() → red “turning on wraps the store key under the PIN”
  *   B  PinVault.openBytes() returning null while locked → red “locked, the store key is not right now, not gone”
  *   C  unlock() without check() (any PIN opens) → red “a wrong PIN opens nothing and counts”

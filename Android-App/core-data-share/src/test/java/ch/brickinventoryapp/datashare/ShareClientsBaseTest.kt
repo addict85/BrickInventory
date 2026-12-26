@@ -15,7 +15,7 @@ import org.junit.Test
  * The share clients derive from one share base: every host shares one pool and one dispatcher, none carries the
  * account base's interceptors, each keeps its own trust, and only the last MAX_SERVERS clients stay held.
  *
- * Counter-checks (not yet run):
+ * Counter-checks (not measured):
  *   A  server() with `OkHttpClient.Builder()` per host again → red „every share host shares …“ (own pool)
  *   B  shareBase without `interceptors().clear()` → red „… nothing of the account path“ (the marker interceptor)
  *   C  build() taking the share base's socket factory instead of its own per host → red „each host keeps …“

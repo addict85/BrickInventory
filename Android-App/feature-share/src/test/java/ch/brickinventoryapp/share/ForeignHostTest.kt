@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
  * account's nor known from an earlier share is named as a foreign server first, and nothing goes there before the
  * guest's yes, which is remembered for that host.
  *
- * Counter-checks (17.12.2026, not yet run):
+ * Counter-checks (not measured):
  *   A  RedeemScreen without the `false ->` branch → red "a foreign server is named first …" (the send button at once)
  *   B  requestCode() without the hostTrusted check → red "… and nothing goes there before the yes" (open sent)
  *   C  trustHost() not calling shares.trustHost → red "the yes is remembered for the host"

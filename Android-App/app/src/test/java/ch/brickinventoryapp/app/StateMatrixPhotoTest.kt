@@ -50,7 +50,7 @@ import java.util.Locale
  * connection, so the stored list stands with its time, or, without a store (catalog, details), the error says
  * offline. Destinations without an empty state are named in [WITHOUT_EMPTY] with the reason.
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   A  LoadState's ERROR branch showing the empty block → photo diff “state-*-error”
  *   B  OfflineHint left out of GalleryScreen → photo diff “state-gallery-offline” (and the wait for offline times out)
  *   C  the gallery's empty hint replaced by the error hint → photo diff “state-gallery-empty”

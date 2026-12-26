@@ -9,10 +9,10 @@ import org.robolectric.RobolectricTestRunner
 /**
  * A change the person just made goes out ahead of other background work, but never as a foreground service.
  *
- * Counter-checks (as patches, not yet run):
- *   outboxRequest without setExpedited → red „a user's change goes out expedited on Android 12“
- *   outboxRequest without the SDK check → red „… not on Android 11, which would need a foreground service“
- *   outboxRequest expediting every run → red „a run at start stays normal work“
+ * Counter-checks (each seen red):
+ *   A  outboxRequest without setExpedited → red „a user's change goes out expedited on Android 12“
+ *   B  outboxRequest without the SDK check → red „… not on Android 11, which would need a foreground service“
+ *   C  outboxRequest expediting every run → red „a run at start stays normal work“
  */
 @RunWith(RobolectricTestRunner::class)
 class OutboxExpeditedTest {

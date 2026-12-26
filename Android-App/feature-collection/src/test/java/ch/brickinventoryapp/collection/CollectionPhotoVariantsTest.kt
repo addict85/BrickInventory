@@ -503,7 +503,7 @@ class CollectionPhotoVariantsTest {
 
     /**
      * On the table the frame stays above the fold, where one looks, and typing the number sits below it.
-     * Counter-checks (planned, verify in test phase): CameraOverlay without TabletopSplit → red “a tabletop
+     * Counter-checks (not measured): CameraOverlay without TabletopSplit → red “a tabletop
      * layout”; top and bottom swapped → red “typing below the fold”.
      */
     @Test

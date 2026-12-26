@@ -45,7 +45,7 @@ import org.junit.runner.RunWith
  * wishlist item, catalog, purchases, subpages) with the app's transitions, and a sheet (filters, voucher form,
  * catalog year and theme, a set's item). Mid-swipe the page below already shows (the preview), a cancelled
  * swipe keeps the page, a finished one leaves it.
- * Counter-checks (planned, verify in test phase on a device):
+ * Counter-checks (not measured, needs a device):
  *   A  AppTransitions.popExit without its seek (NavHost with popExitTransition = { ExitTransition.None })
  *      → red “mid-swipe the page below shows”
  *   B  the sheet's onDismissRequest called on onBackStarted → red “a cancelled swipe keeps the sheet”

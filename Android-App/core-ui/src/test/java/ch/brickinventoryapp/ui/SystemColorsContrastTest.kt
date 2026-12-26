@@ -23,7 +23,7 @@ import kotlin.math.sin
  * Counter-checks (measured 22.12.2026, each alone):
  *   A  systemStatusColors() without readableOn() → red “status colors …” (e.g. classic profit on the tone-90 container)
  *
- * Counter-checks (planned, verify in test phase):
+ * Counter-checks (not measured):
  *   B  readableOn() moving toward white on light surfaces → red “status colors …”
  *   C  readableOn() checking only surface → red “status colors …” on surfaceContainerHighest
  *   D  a seed palette built with tone = 100 - step (no L* mapping) → red “Material's own pairs …” (proves the model)
