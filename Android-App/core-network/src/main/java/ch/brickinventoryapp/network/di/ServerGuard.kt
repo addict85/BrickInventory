@@ -8,6 +8,7 @@ import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.PlaintextRejected
+import ch.brickinventoryapp.network.util.ProofOrigin
 import ch.brickinventoryapp.network.util.RequestProof
 import ch.brickinventoryapp.network.util.ServerClock
 import ch.brickinventoryapp.network.util.VersionsHint
@@ -98,6 +99,8 @@ public class ServerGuard(
     /** Signs every request that carries the token (RequestProof); null: the client never signs. */
     private val signer: RequestSigner? = null,
     private val clock: ServerClock = ServerClock(),
+    /** The origin version 3 of the proof signs; one that nobody fills keeps version 2. */
+    private val proofOrigin: ProofOrigin = ProofOrigin(),
 ) : Interceptor {
 
     private val versionReported = AtomicBoolean(false)
@@ -268,12 +271,12 @@ public class ServerGuard(
      */
     private fun send(chain: Interceptor.Chain, request: Request, basePath: String): Response {
         var out = if (signer != null && request.header("Authorization") != null) RequestProof.buffered(request) else request
-        var response = proceedSigned(chain, out, basePath, signer, clock)
+        var response = proceedSigned(chain, out, basePath, signer, clock, proofOrigin)
         repeat(MAX_REDIRECTS) {
             val target = nextRedirect(out, response, basePath) ?: return response
             response.close()
             out = target
-            response = proceedSigned(chain, out, basePath, signer, clock)
+            response = proceedSigned(chain, out, basePath, signer, clock, proofOrigin)
         }
         return response
     }
@@ -317,7 +320,7 @@ internal fun keyLost(request: Request): Response = Response.Builder()
 /**
  * Each hop signed for itself, so the proof names the request that really goes out (path after a redirect, fresh
  * nonce). A refused proof gets one more try: the request may have left before the key existed, or with a clock the
- * server's Date header has corrected since.
+ * server's Date header has corrected since. A refused origin goes back to version 2 with it.
  */
 internal fun proceedSigned(
     chain: Interceptor.Chain,
@@ -325,10 +328,12 @@ internal fun proceedSigned(
     basePath: String,
     signer: RequestSigner?,
     clock: ServerClock,
+    proofOrigin: ProofOrigin? = null,
 ): Response {
     val key = signer ?: return chain.proceed(request)
+    val origin = proofOrigin?.matching(request.url)
     val first = try {
-        RequestProof.signed(request, basePath, key, clock)
+        RequestProof.signed(request, basePath, key, clock, origin)
     } catch (e: SigningFailed) {
         // Never unsigned: a key that is gone for good ends the access like the server's own refusal would.
         if (e.permanent) return keyLost(request) else throw e
@@ -340,6 +345,7 @@ internal fun proceedSigned(
     if (response.code != 401) return response
     val code = try { ErrorBody.read(response.peekBody(16_384).string()).errorCode } catch (_: IOException) { null }
     if (code !in PROOF_REFUSED) return response
+    if (origin != null) proofOrigin.refused(origin)
     val again = RequestProof.signed(request, basePath, key, clock)
     if (again.header(RequestProof.HEADER) == null) return response
     response.close()
