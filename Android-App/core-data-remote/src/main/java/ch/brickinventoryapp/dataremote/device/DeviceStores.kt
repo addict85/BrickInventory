@@ -41,14 +41,14 @@ public fun interface TokenAdoption {
     public suspend fun adoptOldToken(): Boolean
 
     /** After unlocking: only the rekeying, without the other cleanup tasks of the start. */
-    public suspend fun levelTokenHigh(): Unit = Unit
+    public suspend fun upgradeToken(): Unit = Unit
 }
 
 /** What the price alert worker reads and writes: switch and mark of the last fetch. */
 public interface AlarmStore {
     public val alarmMessagesEnabled: Flow<Boolean>
-    public val alarmBrand: Flow<String?>
-    public suspend fun setAlarmBrand(brand: String)
+    public val alarmMark: Flow<String?>
+    public suspend fun setAlarmMark(brand: String)
 }
 
 /** For the invalidation worker: a server at which the deferred sign-out finally failed. */

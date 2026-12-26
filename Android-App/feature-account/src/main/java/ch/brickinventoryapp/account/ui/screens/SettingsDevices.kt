@@ -181,7 +181,7 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                 }
             }
             // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
-            val lastUsed = fmtTag(g.lastlyUsed)
+            val lastUsed = fmtTag(g.lastUsed)
             Text(
                 stringResource(
                     R.string.tokens_row_hint,

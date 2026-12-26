@@ -176,7 +176,7 @@ internal class UnlockReceiver(
 ) : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         lockWipe.get().restore()
-        areas.application.launch { catchUnlessCancelled { tokenAdoption.get().levelTokenHigh() } }
+        areas.application.launch { catchUnlessCancelled { tokenAdoption.get().upgradeToken() } }
         areas.application.launch { catchUnlessCancelled { CollectionWidget().updateAll(context) } }
     }
 }

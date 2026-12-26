@@ -66,15 +66,15 @@ internal object LocalApplication {
             conditions = agg.states,
             usedCount = agg.used,
             maxPurchasePrice = agg.highestPurchasePrice,
-            avgPurchasePrice = agg.purchasePriceCut
+            avgPurchasePrice = agg.averagePurchasePrice
         )
     }
 
     /** The name of the new owner is known only to the next sync; until then the number without a name. */
     private fun moved(s: SetView, b: FollowUp.SetMoved): SetView {
         if (s.owners.isEmpty()) return s
-        val without = if (b.all) s.owners.filterNot { it.id == b.of } else s.owners
-        return s.copy(owners = if (without.any { it.id == b.too }) without else without + AccountView(id = b.too))
+        val without = if (b.all) s.owners.filterNot { it.id == b.from } else s.owners
+        return s.copy(owners = if (without.any { it.id == b.to }) without else without + AccountView(id = b.to))
     }
 
     fun manualParts(list: List<ManualPartView>, b: Effect): List<ManualPartView> = when (b) {

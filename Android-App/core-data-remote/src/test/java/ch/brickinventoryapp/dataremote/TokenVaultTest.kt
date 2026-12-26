@@ -56,9 +56,9 @@ import java.io.IOException
  *                                   unlock key”
  *   details-locked-deleted      adoptDetails() removes the earlier form even without a new one →
  *                                   red “locked the earlier form stays …”
- *   upgrade-only-at-start      levelTokenHigh() without effect → red “after unlocking
+ *   upgrade-only-at-start      upgradeToken() without effect → red “after unlocking
  *                                   a token …”
- *   token-old-alias-stays        levelTokenHigh() without forgetLegacyStock → red, the same test
+ *   token-old-alias-stays        upgradeToken() without forgetLegacyStock → red, the same test
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -269,12 +269,12 @@ class TokenVaultTest {
         val old = Fake()
         val vault = UnlockVault(Strict { locked }, old)
         val prefs = start(vault)
-        runBlocking { prefs.levelTokenHigh() }
+        runBlocking { prefs.upgradeToken() }
         assertEquals("Locked, it stays as it is", "ENC(tla)", plate()[TokenStore.AUTH_TOKEN_ENC])
         assertEquals("Locked, the old key stays", 0, old.forget)
 
         locked = false
-        runBlocking { prefs.levelTokenHigh() }
+        runBlocking { prefs.upgradeToken() }
         val secret = plate()[TokenStore.AUTH_TOKEN_ENC]!!
         assertFalse("Upgraded without restart: $secret", vault.stale(secret))
         assertEquals("alt", runBlocking { prefs.tokenNow() })

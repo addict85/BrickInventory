@@ -46,7 +46,7 @@ internal class CsvUploadViewModel @Inject constructor(
     private val _csvUploadState = MutableStateFlow(CsvUploadUiState())
     val csvUploadState: StateFlow<CsvUploadUiState> = _csvUploadState.asStateFlow()
 
-    fun loadCsvHigh(kind: CsvImportKind, file: FileRef) {
+    fun uploadCsv(kind: CsvImportKind, file: FileRef) {
         viewModelScope.launch {
             _csvUploadState.value = CsvUploadUiState(upload = Operation.Running, kind = kind)
             val bytes = when (val g = reader.readAtMost(file, CSV_MAX_BYTES)) {

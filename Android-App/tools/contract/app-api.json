@@ -3159,7 +3159,7 @@
           ]
         },
         {
-          "name": "loadVoucherPdfHigh",
+          "name": "uploadVoucherPdf",
           "route": "POST /api/v2/vouchers/pdf",
           "multipart": true,
           "params": [

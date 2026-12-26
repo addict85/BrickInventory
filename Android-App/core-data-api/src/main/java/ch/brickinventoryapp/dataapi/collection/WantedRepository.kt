@@ -36,7 +36,7 @@ public interface WantedRepository {
     public suspend fun moveWantedItem(
         setNumber: String,
         condition: Condition,
-        ofId: Int,
+        fromId: Int,
         toId: Int
     ): Outcome<Boolean>
 

@@ -99,8 +99,8 @@ public object Slots {
     public val WANTED_LIST: Domain<WantedItemView> =
         Domain(
             StockKind.WANTED_LIST,
-            StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
-            { NonStockApplication.rememberKey(it) },
+            StoreShape(WantedRow.serializer(), StoreRows::wanted, StoreRows::wanted),
+            { NonStockApplication.wantedKey(it) },
             NonStockApplication::wantedList,
             EditReach::wanted,
         ) {
@@ -320,7 +320,7 @@ public class OfflineStore(
         }
 
         /** [all]: all purchases move, the old owner disappears from the tile. */
-        public data class SetMoved(val setNumber: String, val of: Int?, val too: Int, val all: Boolean) : FollowUp {
+        public data class SetMoved(val setNumber: String, val from: Int?, val to: Int, val all: Boolean) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
@@ -329,7 +329,7 @@ public class OfflineStore(
             override val kinds: Set<StockKind> get() = setOf(StockKind.SETS)
         }
 
-        public data class WantedItemMoved(val setNumber: String, val condition: Condition, val of: Int, val too: Int) : FollowUp {
+        public data class WantedItemMoved(val setNumber: String, val condition: Condition, val from: Int, val to: Int) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST)
         }
 

@@ -104,7 +104,7 @@ internal class StoreAccountView @Inject constructor(
     }
 
     override val wantedList =
-        ServerList<AccountView.RememberQuery, WantedItemView>(store, arrayOf(Slots.WANTED_LIST)) { a: AccountView.RememberQuery ->
+        ServerList<AccountView.WantedQuery, WantedItemView>(store, arrayOf(Slots.WANTED_LIST)) { a: AccountView.WantedQuery ->
             retry.retry {
                 safeCall { sets.getWantedList(a.search, a.condition?.identifier, a.sort?.identifier, a.accounts.request) }
             }.mapData { r -> r.item.map { it.asView() } }

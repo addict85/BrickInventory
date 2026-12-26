@@ -1,7 +1,7 @@
 package ch.brickinventoryapp.datasync.di
 
 import ch.brickinventoryapp.data.session.SessionWork
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.datasync.EditingSender
 import ch.brickinventoryapp.datasync.Reconcile
@@ -23,7 +23,7 @@ internal abstract class SyncModule {
 
     @Binds abstract fun sender(s: ServerSender): EditingSender
 
-    @Binds abstract fun baseline(a: Reconcile): Baseline
+    @Binds abstract fun outboxState(a: Reconcile): OutboxState
 
     @Binds abstract fun sessionWork(s: SessionWorkers): SessionWork
 

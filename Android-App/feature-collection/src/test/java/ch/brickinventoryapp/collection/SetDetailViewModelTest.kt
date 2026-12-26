@@ -60,7 +60,7 @@ import org.junit.Test
  *      → red “a new fetch cancels the running one of the same section” (2 instead of 1)
  *   H  in loadPrice() and loadHistory() the error discarded again
  *      → red “if price and history fail, the error stands in the state …”
- *   I  (16.12.2026) in loadInstructionHigh() the type check dropped → red “an instruction that is too large …”
+ *   I  (16.12.2026) in uploadInstruction() the type check dropped → red “an instruction that is too large …”
  *      (the Word file goes to the server, its refusal stands instead of the app's own message)
  *
  * Counter-checks (not measured):
@@ -205,7 +205,7 @@ class SetDetailViewModelTest {
                         states = listOf(Condition.USED),
                         used = 1,
                         highestPurchasePrice = null,
-                        purchasePriceCut = null
+                        averagePurchasePrice = null
                     )
                 )
             )
@@ -221,7 +221,7 @@ class SetDetailViewModelTest {
                         states = listOf(Condition.USED),
                         used = 1,
                         highestPurchasePrice = null,
-                        purchasePriceCut = null
+                        averagePurchasePrice = null
                     )
                 )
             )
@@ -288,7 +288,7 @@ class SetDetailViewModelTest {
                 override suspend fun readAtMost(file: FileRef, limit: Long): Read = read
             }
             val vm = vm(reader = reader)
-            vm.loadInstructionHigh("75192-1", FileRef("content://anleitung"))
+            vm.uploadInstruction("75192-1", FileRef("content://anleitung"))
             assertEquals(message, t.messages.text)
             t.messages.acknowledge()
         }

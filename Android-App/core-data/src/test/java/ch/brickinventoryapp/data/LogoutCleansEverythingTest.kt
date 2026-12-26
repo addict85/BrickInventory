@@ -233,7 +233,7 @@ class LogoutCleansEverythingTest {
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
-        device.alarm.setAlarmBrand("2026-11-05T10:00:00Z")
+        device.alarm.setAlarmMark("2026-11-05T10:00:00Z")
 
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault())
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
@@ -295,7 +295,7 @@ class LogoutCleansEverythingTest {
             "Username",
             usernameKeys.any { it in plate.asMap() }
         )
-        assertFalse("Price alert brand", AlarmPrefs.ALARM_BRAND in plate.asMap())
+        assertFalse("Price alert brand", AlarmPrefs.ALARM_MARK in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
         assertFalse("Outbox", offline.queue.waiting())

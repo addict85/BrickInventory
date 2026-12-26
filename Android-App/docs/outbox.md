@@ -59,7 +59,7 @@ How the app accepts changes without a network and later brings them to the serve
   the same version again (otherwise the app would hold a conflict against its own
   change). Checked: `DirectWriteOrderTest`.
 - **When:** a change and the app start schedule a run. One that waits in backoff (up to five hours) is replaced by it, a
-  running one is followed by it. “Send now” in the bar sends at once (`Baseline.sendNow`); that and the first run of
+  running one is followed by it. “Send now” in the bar sends at once (`OutboxState.sendNow`); that and the first run of
   a job do not count as an attempt. Checked: `OutboxPlanTest`.
 - Before every send the run checks whether the scope is still the same: after an
   account change the item would otherwise go out under the foreign token.

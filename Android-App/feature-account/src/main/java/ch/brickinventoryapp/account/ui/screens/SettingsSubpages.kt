@@ -127,7 +127,7 @@ internal fun CsvImportRoute(
     Subpage(stringResource(R.string.csv_upload_title), snackbarHostState, onBack) {
         CsvImportCard(
             csvState = csvState,
-            onFile = { kind, uri -> vm.loadCsvHigh(kind, FileRef(uri.toString())) },
+            onFile = { kind, uri -> vm.uploadCsv(kind, FileRef(uri.toString())) },
             onClose = { vm.csvUploadRoute() },
             onExport = vm::exportZip,
         )

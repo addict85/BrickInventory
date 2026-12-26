@@ -2,6 +2,7 @@ package ch.brickinventoryapp.app
 
 import ch.brickinventoryapp.app.di.AppPinSwitch
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.dataremote.device.SessionEnd
 import ch.brickinventoryapp.dataremote.redemption.QueuedLogout
 import ch.brickinventoryapp.dataremote.redemption.RedemptionJob
@@ -35,6 +36,7 @@ import java.util.Base64
  *   B  unlock() not calling lockWipe.restore() → red „locking wipes the secrets, the right PIN restores them“
  *   D  erase() with pin.forget() before the sign-out → red „while the server hangs the token is gone and the lock stays …“
  *   E  erase() without signOut.run() → red „while the server hangs …“ (the token waits for the server)
+ *   F  erase() signing out without UnsentEdits.DROP → red „the last wrong PIN …“ (edits kept that nothing can read)
  *   C  erase() without store.renew() → red „the last wrong PIN shreds the store key and signs out“
  */
 class AppPinSwitchTest {
@@ -122,6 +124,7 @@ class AppPinSwitchTest {
         assertEquals("the store key is renewed", renewals + 1, store.state)
         assertEquals(listOf("queued", "token gone"), signOut)
         assertEquals(1, session.logouts)
+        assertEquals("edits not sent yet are erased too, not announced as kept", UnsentEdits.DROP, session.unsent)
         assertEquals("nothing is left to guard", false to false, switch.enabled.value to switch.locked.value)
     }
 
@@ -137,7 +140,7 @@ class AppPinSwitchTest {
             lockWipe,
             queued,
             object : SessionRepository by session {
-                override fun logout(guestShares: GuestShares): Job = logoutAnswers
+                override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = logoutAnswers
             },
             Dispatchers.Unconfined,
         )

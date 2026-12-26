@@ -9,7 +9,7 @@ import java.time.Instant
  * chart would be invisible to screen readers.
  */
 public data class ChartSummary(
-    val of: Instant,
+    val from: Instant,
     val until: Instant,
     val begin: Double,
     val end: Double,
@@ -22,7 +22,7 @@ public fun chartSummary(chart: OverviewChartView): ChartSummary? {
     val first = chart.points.first()
     val last = chart.points.last()
     return ChartSummary(
-        of = first.date,
+        from = first.date,
         until = last.date,
         begin = first.value.asDouble(),
         end = last.value.asDouble(),

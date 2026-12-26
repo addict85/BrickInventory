@@ -6,7 +6,7 @@ import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.dataapi.session.UnsentEdits
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
@@ -26,7 +26,7 @@ public class Logout @Inject constructor(
     private val session: Session,
     private val viewport: Scope,
     private val logoutState: ServerLogout,
-    private val edits: Baseline,
+    private val edits: OutboxState,
     private val messages: MessageChannel,
 ) : LogoutProcess {
     /** Reports whether the server revokes the token only later (from the queue). */

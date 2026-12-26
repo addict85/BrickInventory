@@ -12,4 +12,4 @@ diff --git a/Android-App/app/src/main/java/ch/brickinventoryapp/app/di/AppPinSwi
 +                pin.forget()
                  store.renew()
                  signOut.run()
-                 session.logout().join()
+                 session.logout(unsent = UnsentEdits.DROP).join()

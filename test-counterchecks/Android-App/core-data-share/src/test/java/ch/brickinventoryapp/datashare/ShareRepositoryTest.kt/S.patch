@@ -1,0 +1,17 @@
+Counter-check S of Android-App/core-data-share/src/test/java/ch/brickinventoryapp/datashare/ShareRepositoryTest.kt
+Breaks: a guest's search asks only for the German words
+Red: the owner's filters go on the wire
+
+diff --git a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareCalls.kt b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareCalls.kt
+index 73d01bad..8f66ddfb 100644
+--- a/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareCalls.kt
++++ b/Android-App/core-data-share/src/main/java/ch/brickinventoryapp/datashare/ShareCalls.kt
+@@ -93,7 +93,7 @@ internal fun <T> ShareResult<*>.failure(): ShareResult<T> = when (this) {
+ internal fun String.orNull(): String? = ifBlank { null }
+ 
+ /** The guest sees German part names, the server searches the English ones it stores; null if no word differs. */
+-internal fun String.inEnglish(): String? = GermanPartNames.searchedInEnglish(this)
++internal fun String.inEnglish(): String? = null
+ 
+ /** A guest's single parts carry no entry id; their place in the whole list keeps the owner's row keys apart. */
+ internal fun rowId(page: Int, index: Int): Int = (page - 1) * PAGE_ROWS + index + 1

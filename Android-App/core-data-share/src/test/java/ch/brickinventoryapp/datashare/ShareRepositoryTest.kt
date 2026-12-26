@@ -86,6 +86,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      in …“ (the request reaches the server); pinPending() without the system-root branch → red there too
  *   Q  pinPending() taking clients.systemRoots for every host → red „a link's own root counts only once typed in …“
  *      (localhost:… and 192.168.1.20:3000 count at once)
+ *   S  inEnglish() always null → red „the owner's filters …“ (no search_also: the guest finds no „Stein“)
  *   P  (15.12.2026) remove() without clients.drop() → red „a revoked share ends …“ (one open connection, the same
  *      client)
  *   N  partsFacts() asking the colours before looking at the first answer → red „hidden purchase prices …“
@@ -245,7 +246,7 @@ class ShareRepositoryTest {
         assertEquals("/images/sets/75001-1.jpg" to null, set.imageLocal to set.imageUrl)
         assertEquals(TilePrice(Money.from(99.5), 12.5, "market"), sets.prices["75001-1"])
         assertEquals(listOf("Probe"), sets.themes)
-        val query = SharedPartsQuery(spare = SparePartChoice.ONLY, order = "name", withSets = true)
+        val query = SharedPartsQuery(search = "Stein 2", spare = SparePartChoice.ONLY, order = "name", withSets = true)
         val parts = repo.content.parts(id, query, 1) as ShareResult.Ok
         assertEquals(PartView("3001", partName = "Stein 2x4", colorId = 5, colorName = "Rot", totalQuantity = 7), parts.value.rows.single())
         val wanted = (repo.content.wanted(id, "", Condition.USED, WantedSort.NAME, 1) as ShareResult.Ok).value
@@ -257,7 +258,7 @@ class ShareRepositoryTest {
             server.takeRequest(1, TimeUnit.SECONDS)!!.path,
         )
         assertEquals(
-            "/api/v2/share/parts?spare=1&order=name&with_sets=1&page=1&page_size=60",
+            "/api/v2/share/parts?search=Stein%202&search_also=brick%202&spare=1&order=name&with_sets=1&page=1&page_size=60",
             server.takeRequest(1, TimeUnit.SECONDS)!!.path
         )
         assertEquals("/api/v2/share/wanted?condition=U&sort=name_asc&page=1&page_size=60", server.takeRequest(1, TimeUnit.SECONDS)!!.path)

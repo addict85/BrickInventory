@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.datasync
 
-import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange.Kind
+import ch.brickinventoryapp.dataapi.stock.OutboxState.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange.Kind
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest

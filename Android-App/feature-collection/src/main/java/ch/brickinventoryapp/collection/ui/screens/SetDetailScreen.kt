@@ -171,7 +171,7 @@ internal fun SetDetailScreen(
         // SetDetailFeature — the same one the server accepts.
         val instructionSelection = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-        ) { uri -> if (uri != null) actions.loadInstructionHigh(setNumber, FileRef(uri.toString())) }
+        ) { uri -> if (uri != null) actions.uploadInstruction(setNumber, FileRef(uri.toString())) }
 
         SetDetailColumns(Modifier.padding(padding), left = {
             setDetailHeroImage(set, imageUrl, imageLoader) { showImageZoom = true }

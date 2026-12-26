@@ -63,5 +63,5 @@ public fun SetAggregate.asSummary(): SetTotals = SetTotals(
     states = conditions,
     used = usedCount,
     highestPurchasePrice = maxPurchasePrice.asMoney(),
-    purchasePriceCut = avgPurchasePrice.asMoney()
+    averagePurchasePrice = avgPurchasePrice.asMoney()
 )

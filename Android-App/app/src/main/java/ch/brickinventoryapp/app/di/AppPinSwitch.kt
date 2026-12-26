@@ -5,6 +5,7 @@ import android.content.Context
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.Uptime
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.dataremote.di.Scopes
 import ch.brickinventoryapp.dataremote.redemption.QueuedLogout
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
@@ -101,7 +102,7 @@ internal class AppPinSwitch @Inject constructor(
                 pin.dropKey()
                 store.renew()
                 signOut.run()
-                session.logout().join()
+                session.logout(unsent = UnsentEdits.DROP).join()
                 pin.forget()
             }.onFailure { AppLog.warning("AppPin", "Not everything erased, still locked", it) }
             refresh()

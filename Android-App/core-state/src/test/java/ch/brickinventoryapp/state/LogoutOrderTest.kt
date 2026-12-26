@@ -12,7 +12,7 @@ import ch.brickinventoryapp.dataremote.testing.FakeApi
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.testing.BaselineFake
+import ch.brickinventoryapp.state.testing.OutboxStateFake
 import ch.brickinventoryapp.state.testing.StorageStore
 import ch.brickinventoryapp.state.testing.testSession
 import ch.brickinventoryapp.state.ui.Logout
@@ -39,7 +39,7 @@ class LogoutOrderTest {
 
     private val fake = FakeApi()
     private val steps = mutableListOf<String>()
-    private val edits = BaselineFake()
+    private val edits = OutboxStateFake()
     private val messages = MessageQueue()
     private val session = testSession().apply { loggedIn(admin = false) }
     private val scope = ScopeService(StorageStore(), testHouseholdRepository(fake.api), testPartsRepository(fake.api))

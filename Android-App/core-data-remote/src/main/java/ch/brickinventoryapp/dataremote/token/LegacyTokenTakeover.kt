@@ -36,7 +36,7 @@ internal class LegacyTokenTakeover(
      * A token of earlier versions under the weaker key would stay readable until the next start
      * for anyone who reads out the locked device; hence right after unlocking. Without legacy stock no writing.
      */
-    suspend fun levelTokenHigh() {
+    suspend fun upgradeToken() {
         if (dataStore.data.first()[TokenStore.AUTH_TOKEN_ENC]?.let(vault::stale) != true) return
         var rekeyed = false
         dataStore.edit { rekeyed = rekey(it) }

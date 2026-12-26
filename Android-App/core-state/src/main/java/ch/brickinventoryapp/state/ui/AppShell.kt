@@ -3,8 +3,8 @@ package ch.brickinventoryapp.state.ui
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.SessionRepository

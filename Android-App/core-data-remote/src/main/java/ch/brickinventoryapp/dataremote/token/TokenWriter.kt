@@ -72,7 +72,7 @@ internal class TokenWriter(
         disk.edit {
             it.removeAccount()
             // The price alert's mark belongs to the account; the next one would otherwise get its state.
-            it.remove(AlarmPrefs.ALARM_BRAND)
+            it.remove(AlarmPrefs.ALARM_MARK)
         }
     }
 }

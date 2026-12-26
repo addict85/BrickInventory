@@ -166,12 +166,12 @@ public class PurchasesViewModel @Inject constructor(
     /** A purchase that is only deleted once the snackbar ends without „undo“. */
     public data class ReservedPurchase(val type: ItemKind, val id: String, val colorId: Int, val purchaseId: Int)
 
-    public val purchaseRoute: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
+    public val markedPurchase: DeletionMark<PurchasesViewModel.ReservedPurchase> = DeletionMark<ReservedPurchase>(viewModelScope) { v ->
         if (v.type == ItemKind.SET) deleteSetPurchase(v.id, v.purchaseId) else deleteManualPurchase(v.type, v.id, v.colorId, v.purchaseId)
     }
 
     override fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
-        purchaseRoute.reserve(ReservedPurchase(type, id, colorId, acqId))
+        markedPurchase.reserve(ReservedPurchase(type, id, colorId, acqId))
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */
     private suspend fun setChanged(adopted: Boolean) {

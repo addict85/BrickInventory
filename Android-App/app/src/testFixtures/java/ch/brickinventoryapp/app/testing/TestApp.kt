@@ -25,7 +25,7 @@ import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.GuestShares
 import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.UnsentEdits
-import ch.brickinventoryapp.dataapi.stock.Baseline
+import ch.brickinventoryapp.dataapi.stock.OutboxState
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.testing.testTrashRepository
 import ch.brickinventoryapp.dataremote.testing.TestAppLanguage
@@ -194,10 +194,10 @@ private object NoSession : SessionRepository {
 private object NoOutbox : OutboxNotifier {
     override val pending: StateFlow<Int> = MutableStateFlow(0)
     override fun launch(scope: CoroutineScope) = Unit
-    override val waiting: Flow<List<Baseline.WaitingChange>> = flowOf(emptyList())
+    override val waiting: Flow<List<OutboxState.WaitingChange>> = flowOf(emptyList())
     override suspend fun sendNow() = true
     override suspend fun discard(id: Long) = false
-    override val held: Flow<List<Baseline.HeldChange>> = flowOf(emptyList())
+    override val held: Flow<List<OutboxState.HeldChange>> = flowOf(emptyList())
     override suspend fun resend(id: Long) = false
     override suspend fun dropHeld(id: Long) = false
 }

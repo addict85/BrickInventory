@@ -171,10 +171,10 @@ class PriceChartMathTest {
         )
         val z = PriceChartMath.summary(PriceChartMath.buildLines(chart), Locale.forLanguageTag("de-CH")).associateBy { it.condition }
         val newValue = z.getValue(Condition.NEW)
-        assertEquals(listOf("01.01.2026", "01.03.2026"), listOf(newValue.of, newValue.until))
-        assertEquals(listOf(100.0, 120.0, 90.0, 120.0), listOf(newValue.begin, newValue.end, newValue.deep, newValue.high))
+        assertEquals(listOf("01.01.2026", "01.03.2026"), listOf(newValue.from, newValue.until))
+        assertEquals(listOf(100.0, 120.0, 90.0, 120.0), listOf(newValue.begin, newValue.end, newValue.low, newValue.high))
         val used = z.getValue(Condition.USED)
-        assertEquals("the padded zero does not count", "01.02.2026", used.of)
-        assertEquals(70.0, used.deep, 0.0)
+        assertEquals("the padded zero does not count", "01.02.2026", used.from)
+        assertEquals(70.0, used.low, 0.0)
     }
 }

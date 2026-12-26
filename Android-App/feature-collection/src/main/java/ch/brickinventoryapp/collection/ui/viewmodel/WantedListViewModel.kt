@@ -91,11 +91,11 @@ public class WantedListViewModel @Inject constructor(
     /** Whoever shows the list gets it fresh; the source after that follows the store itself. */
     private val listing = queries.revalidated(
         source = { q ->
-            q.accounts?.let { accountView.wantedList.observe(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            q.accounts?.let { accountView.wantedList.observe(AccountView.WantedQuery(it, q.search, q.condition, q.sort)) }
                 ?: wantedList.observeWanted(q.search, q.condition, q.sort)
         },
         refresh = { q ->
-            q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            q.accounts?.let { accountView.wantedList.refresh(AccountView.WantedQuery(it, q.search, q.condition, q.sort)) }
                 ?: wantedList.refreshWanted()
         },
         on = again.onStart { emit(Unit) },
@@ -178,10 +178,10 @@ public class WantedListViewModel @Inject constructor(
 
     override suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
 
-    override fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int) {
-        if (ofId == toId) return
+    override fun moveWantedItem(setNumber: String, condition: Condition, fromId: Int, toId: Int) {
+        if (fromId == toId) return
         writes.launch {
-            when (val r = wantedList.moveWantedItem(setNumber, condition, ofId, toId)) {
+            when (val r = wantedList.moveWantedItem(setNumber, condition, fromId, toId)) {
                 is Outcome.Success -> {
                     messages.show(
                         messages.text(

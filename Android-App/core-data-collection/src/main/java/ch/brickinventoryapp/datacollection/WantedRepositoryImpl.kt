@@ -11,7 +11,7 @@ import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.mapData
 import ch.brickinventoryapp.data.repository.promised
 import ch.brickinventoryapp.data.repository.refreshTagged
-import ch.brickinventoryapp.data.repository.rememberOrder
+import ch.brickinventoryapp.data.repository.wantedOrder
 import ch.brickinventoryapp.data.repository.withoutContent
 import ch.brickinventoryapp.data.repository.write
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
@@ -47,7 +47,7 @@ internal class WantedRepositoryImpl @Inject constructor(
 
     override fun observeWanted(search: String?, condition: Condition?, sort: WantedSort?): Flow<Local<WantedItemView>> {
         val filter = FilterColumns(searchText = search?.ifBlank { null }, condition = condition?.identifier)
-        return store.observe(Slots.WANTED_LIST, filter, rememberOrder(sort))
+        return store.observe(Slots.WANTED_LIST, filter, wantedOrder(sort))
     }
 
     /** The wishlist comes whole, without pages: the total is the length of the response. */
@@ -79,11 +79,11 @@ internal class WantedRepositoryImpl @Inject constructor(
     override suspend fun moveWantedItem(
         setNumber: String,
         condition: Condition,
-        ofId: Int,
+        fromId: Int,
         toId: Int
     ): Outcome<Boolean> =
-        store.caughtUp({ r -> FollowUp.WantedItemMoved(setNumber, condition, ofId, toId).takeIf { r.success } }) {
-            safeCall { api.moveWantedItem(setNumber, condition.identifier, WantedItemOwnerRequest(ownerUserId = ofId, newOwner = toId)) }
+        store.caughtUp({ r -> FollowUp.WantedItemMoved(setNumber, condition, fromId, toId).takeIf { r.success } }) {
+            safeCall { api.moveWantedItem(setNumber, condition.identifier, WantedItemOwnerRequest(ownerUserId = fromId, newOwner = toId)) }
         }.promised({ it.success }) { it.merged }
 
     override suspend fun deleteWantedItem(

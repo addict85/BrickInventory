@@ -183,7 +183,7 @@ public class SetDetailViewModel @Inject constructor(
         }
     }
 
-    override fun loadInstructionHigh(setNumber: String, file: FileRef) {
+    override fun uploadInstruction(setNumber: String, file: FileRef) {
         writes.launch {
             val read = reader.readAtMost(file, INSTRUCTION_MAX_BYTES)
             if (read == Read.ToLarge) {

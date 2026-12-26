@@ -13,7 +13,7 @@ public sealed class ReconcileEvent {
  * What the UI sees of the outbox: the number of open changes and what happened
  * during sending. core-state thus knows neither store nor edits.
  */
-public interface Baseline : OutboxRuns, UnsentStore {
+public interface OutboxState : OutboxRuns, UnsentStore {
     /**
      * An edit the server refused. Not a transient event: it lies in the
      * store until its hint has been shown. [target] names it for the hint („10001-1“);

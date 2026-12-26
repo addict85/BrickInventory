@@ -7,11 +7,11 @@ index 53111f34..45bb9de5 100644
 --- a/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt
 +++ b/Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges/ModuleEdges.kt
 @@ -159,7 +159,7 @@ object ModuleEdges {
-             k.after == "core-contract" && k.of !in wireMarker ->
-                 "${k.of} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
-             k.of.startsWith("feature-") && !k.after.startsWith("core-") -> "${k.of} depends on ${k.after}"
--            k.of.startsWith("feature-") && k.after in depthCores ->
-+            false && k.after in depthCores ->
-                 "${k.of} depends on ${k.after}, which lies below the state"
-             k.of.startsWith("core-") && k.after !in cores[k.of].orEmpty() ->
-                 "layering of the core modules: ${k.of} depends on ${k.after}" +
+             k.on == "core-contract" && k.from !in wireMarker ->
+                 "${k.from} knows the wire format: only ${wireMarker.sorted().joinToString(", ")} map it"
+             k.from.startsWith("feature-") && !k.on.startsWith("core-") -> "${k.from} depends on ${k.on}"
+-            k.from.startsWith("feature-") && k.on in depthCores ->
++            false && k.on in depthCores ->
+                 "${k.from} depends on ${k.on}, which lies below the state"
+             k.from.startsWith("core-") && k.on !in cores[k.from].orEmpty() ->
+                 "layering of the core modules: ${k.from} depends on ${k.on}" +

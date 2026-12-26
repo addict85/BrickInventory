@@ -60,7 +60,7 @@ Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code
   dieselbe Fassung noch einmal (sonst hielte die App einen Konflikt gegen die eigene
   Änderung). Geprüft: `DirectWriteOrderTest`.
 - **Wann:** Eine Änderung und der Start der App planen einen Lauf. Einen, der im Backoff wartet (bis fünf Stunden),
-  ersetzt er, einem laufenden folgt er. „Jetzt senden“ in der Leiste sendet sofort (`Baseline.sendNow`); das und der
+  ersetzt er, einem laufenden folgt er. „Jetzt senden“ in der Leiste sendet sofort (`OutboxState.sendNow`); das und der
   erste Lauf eines Auftrags zählen nicht als Versuch. Geprüft: `OutboxPlanTest`.
 - Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
   Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.

@@ -12,10 +12,10 @@ import ch.brickinventoryapp.data.repository.figureConflict
 import ch.brickinventoryapp.data.repository.ifMatch
 import ch.brickinventoryapp.data.repository.partConflict
 import ch.brickinventoryapp.data.repository.withPrecondition
-import ch.brickinventoryapp.dataapi.stock.Baseline
-import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState
+import ch.brickinventoryapp.dataapi.stock.OutboxState.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataremote.api.MinifigsApi
 import ch.brickinventoryapp.dataremote.api.PartsApi
@@ -97,7 +97,7 @@ internal class Reconcile @Inject constructor(
     private val store: OfflineStore,
     private val outbox: Outbox,
     private val sender: EditingSender,
-) : Baseline {
+) : OutboxState {
     private val running = Mutex()
     private val lock = Mutex()
 

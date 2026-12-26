@@ -1,10 +1,10 @@
 package ch.brickinventoryapp.state.ui
 
 import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.dataapi.stock.Baseline
-import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
-import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState
+import ch.brickinventoryapp.dataapi.stock.OutboxState.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.HeldChange
+import ch.brickinventoryapp.dataapi.stock.OutboxState.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.local.StockKind
@@ -53,8 +53,8 @@ public interface OutboxNotifier {
 }
 
 @Singleton
-public class InitialObserver @Inject constructor(
-    private val situation: Baseline,
+public class DefaultOutboxNotifier @Inject constructor(
+    private val situation: OutboxState,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,
 ) : OutboxNotifier {

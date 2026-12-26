@@ -28,7 +28,7 @@ internal data class LockedColors(
 internal fun lockedColors(s: ColorScheme): LockedColors {
     val reasons = listOf(s.surface, s.background)
     val surface = elevated(lerp(s.surface, s.onSurface, LOCKED_SURFACE), reasons, GRAPHIC_CONTRAST_LOCKED)
-    val onSurface = there(surface, s.onSurface, surface, TEXT_CONTRAST_LOCKED)
+    val onSurface = blend(surface, s.onSurface, surface, TEXT_CONTRAST_LOCKED)
     val font = elevated(lerp(s.surface, s.onSurface, LOCKED_FONT), reasons, TEXT_CONTRAST_LOCKED)
     val edge = elevated(lerp(s.surface, s.onSurface, LOCKED_SURFACE), reasons, GRAPHIC_CONTRAST_LOCKED)
     return LockedColors(surface, onSurface, font, edge)
@@ -55,16 +55,16 @@ public fun toneButtonColors(): ButtonColors {
 }
 
 /**
- * Blends step by step from [of] to [too] and, if that's not enough, further toward black resp.
+ * Blends step by step from [from] to [to] and, if that's not enough, further toward black resp.
  * white, until [against] reaches [target]:1.
  */
-private fun there(of: Color, too: Color, against: Color, target: Float): Color {
-    val end = if (too.luminance() < against.luminance()) Color.Black else Color.White
+private fun blend(from: Color, to: Color, against: Color, target: Float): Color {
+    val end = if (to.luminance() < against.luminance()) Color.Black else Color.White
     var share = LOCKED_FONT
-    var c = lerp(of, too, share)
+    var c = lerp(from, to, share)
     while (contrast(c, against) < target && share < 2f) {
         share += 0.05f
-        c = if (share <= 1f) lerp(of, too, share) else lerp(too, end, (share - 1f).coerceAtMost(1f))
+        c = if (share <= 1f) lerp(from, to, share) else lerp(to, end, (share - 1f).coerceAtMost(1f))
     }
     return c
 }
