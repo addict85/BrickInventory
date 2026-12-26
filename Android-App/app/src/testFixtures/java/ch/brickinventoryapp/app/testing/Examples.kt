@@ -34,9 +34,12 @@ import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.parts.ui.PartListsSource
 import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.parts.ui.ResolvedSet
+import ch.brickinventoryapp.parts.ui.WantedExport
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
+import ch.brickinventoryapp.parts.ui.viewmodel.SetBuildListViewModel
 import ch.brickinventoryapp.state.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
@@ -97,38 +100,46 @@ object Examples {
             SetDetailViewModel(
                 t.area(),
                 t.sets(),
-                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts(), t.missingParts),
                 t.setFiles(),
                 noFiles,
                 handle
             )
         ).shown { it.setDetailState }
 
-        /** The build list without network: [resolve] delivers name and parts per set number. */
+        /** The build list without network: [resolve] delivers name and parts per set number, all of them in the own stock. */
+        private fun partLists(resolve: (String) -> ResolvedSet) = object : PartListsSource {
+            override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
+            override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
+            override fun sorted(parts: Collection<PlPart>) = parts.toList()
+        }
+
         fun buildList(
             handle: SavedStateHandle = SavedStateHandle(),
-            resolve: (String) -> Pair<String, List<PlPart>> = { error("nothing to resolve") }
+            resolve: (String) -> ResolvedSet = { error("nothing to resolve") }
         ) =
             t.track(
                 PartListViewModel(
                     t.session,
                     t.hints,
-                    object : PartListsSource {
-                        override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
-                        override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
-                        override fun sorted(parts: Collection<PlPart>) = parts.toList()
-                    },
+                    partLists(resolve),
                     object : PartListsExport {
                         override val progress = flowOf<PdfProgress?>(null)
                         override suspend fun generate(job: PartListJob): ExportResult =
                             ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
                         override fun open(chooserTitle: String) = Unit
                     },
+                    WantedExport(t.setCatalog()),
                     handle,
                     // The examples run on the main looper; grouping there keeps them deterministic.
                     kotlinx.coroutines.Dispatchers.Main,
                 )
             )
+
+        /** The build list opened from a set's detail; what is missing goes to the sample server. */
+        fun setBuildList(handle: SavedStateHandle, resolve: (String) -> ResolvedSet) = t.track(
+            SetBuildListViewModel(t.area(), partLists(resolve), t.missingParts, WantedExport(t.setCatalog()), handle)
+        )
 
         fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(
             EntryViewModel(

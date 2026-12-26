@@ -155,7 +155,7 @@ class ErrorStateTest {
             SetDetailViewModel(
                 t.area(),
                 t.sets(),
-                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts(), t.missingParts),
                 t.setFiles(),
                 reader,
                 SavedStateHandle(mapOf("setNumber" to "75192-1"))

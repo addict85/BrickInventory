@@ -70,8 +70,9 @@ Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 (redirect, rotation, resend), over the bytes that really go out (`RequestProof.buffered`), and the
 path below the base path. The request key is a separate one (`KeystoreRequestKey`: TEE, without
 user authentication, so that outbox and widget sign while locked), is created after every sign-in with the server's nonce
-and goes out as a chain with `purpose: "request"`; signing out deletes it. A rejected proof
-(`request_proof_*`) is retried exactly once, newly signed, with the clock from the header `Date`.
+and goes out as a chain with `purpose: "request"`; signing out deletes it. While the server names the address the app
+uses as its origin (/auth/me), the proof signs it too (version 3, `ProofOrigin`). A rejected proof
+(`request_proof_*`) is retried exactly once, newly signed and without the origin, with the clock from the header `Date`.
 Files: `network/di/ServerGuard.kt`, `network/util/RequestProof.kt`, `security/RequestKey.kt`,
 `dataremote/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
 `LogoutCleansEverythingTest`
@@ -161,6 +162,12 @@ is sent at once when the page goes (`PendingInput`), and the repositories do not
 (`serialized`, `caughtUp`). Before an online attempt the edit lies in the outbox (`direct`), so a process that dies
 during it does not lose it (`recoverAttempts`). Files: `state/ui/viewmodel/Writes.kt`, `data/repository/Fetch.kt`,
 `offline/OutboxQueue.kt` · Tests: `WriteOutlivesScreenTest`, `PurchasesViewModelTest`, `OutboxStepsTest`
+
+**Missing parts are saved only from a whole reading.** The build list of a set stores a list that says of every other
+part that it is there. So nothing is saved when the stored list, the parts or the figures could not be read, or came
+with `error`; the newest list of a set replaces the ones waiting (`Editing.replaces`). Files:
+`parts/ui/viewmodel/SetBuildListViewModel.kt`, `datacollection/MissingPartsRepositoryImpl.kt`,
+`offline/room/RoomStores.kt` · Tests: `SetBuildListViewModelTest`, `MissingPartsRepositoryTest`, `OutboxStepsTest`
 
 **No step counts twice.** A refresh can already hold a waiting step. It is laid only over a row still on the edit's
 version (`Domain.overlay`); once accepted the row takes the server's version only if it is that row, otherwise

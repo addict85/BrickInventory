@@ -2,6 +2,7 @@ package ch.brickinventoryapp.app
 
 import ch.brickinventoryapp.app.di.AppPinSwitch
 import ch.brickinventoryapp.dataapi.session.GuestShares
+import ch.brickinventoryapp.dataapi.session.UnsentEdits
 import ch.brickinventoryapp.dataremote.device.SessionEnd
 import ch.brickinventoryapp.dataremote.redemption.QueuedLogout
 import ch.brickinventoryapp.dataremote.redemption.RedemptionJob
@@ -137,7 +138,7 @@ class AppPinSwitchTest {
             lockWipe,
             queued,
             object : SessionRepository by session {
-                override fun logout(guestShares: GuestShares): Job = logoutAnswers
+                override fun logout(guestShares: GuestShares, unsent: UnsentEdits): Job = logoutAnswers
             },
             Dispatchers.Unconfined,
         )

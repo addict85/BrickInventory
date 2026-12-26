@@ -97,6 +97,8 @@ class TargetEnvironment(
         navController.navigate(CollectionTarget.WantedItemDetail(setNumber, condition))
     }
 
+    override fun openBuildList(setNumber: String) = navController.navigate(PartsTarget.PartsList(setNumber))
+
     override fun openPurchases(kind: ItemKind, id: String, colorId: Int, title: String) =
         navController.navigate(CollectionTarget.AcquisitionManagement(kind, id, colorId, title))
 

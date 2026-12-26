@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -23,11 +24,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.model.domain.PartialKey
 import ch.brickinventoryapp.parts.ui.ColorGroup
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
+import ch.brickinventoryapp.ui.components.NumberStepper
+import ch.brickinventoryapp.ui.components.StepperTexts
 import ch.brickinventoryapp.ui.components.colorTranslator
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.partName
 import ch.brickinventoryapp.ui.components.rememberImageRequest
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -122,7 +127,11 @@ internal fun PartListRow(
     part: PlPart,
     serverUrl: String,
     imageLoader: ImageLoader,
+    /** Corrects what is there; null while nothing is known about it yet. */
+    onPresent: ((PartialKey, Int) -> Unit)? = null,
 ) {
+    val edit: (@Composable () -> Unit)? = onPresent?.takeIf { part.present != null }?.let { { PresentStepper(part, it) } }
+    val below = largeFont()
     // part.imageUrl is already resolved (ui/PartList.kt); a second
     // resolveThumbUrl() would wrap the proxy address a second time. Only a relative path
     // gets the server prepended.
@@ -169,8 +178,38 @@ internal fun PartListRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            QuantitiesPills(part)
+            QuantitiesPills(part, edited = edit != null)
+            // Beside the text there is no room for both at large font.
+            if (below) edit?.invoke()
         }
+        if (!below) edit?.invoke()
+    }
+}
+
+@Composable
+private fun PresentStepper(part: PlPart, onPresent: (PartialKey, Int) -> Unit) {
+    val present = part.present ?: 0
+    val name = "${part.blPartNumber ?: part.partNumber} ${partName(part.partName)}"
+    val label = stringResource(R.string.partslist_have)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // The field says the same with the part's number; read aloud alone, the word would hang in the air.
+        Text(
+            label,
+            Modifier.clearAndSetSemantics {},
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        NumberStepper(
+            present,
+            max = part.quantity,
+            StepperTexts(
+                name = "$label: $name",
+                state = stringResource(R.string.partslist_have_state, fmtInt(present), fmtInt(part.quantity)),
+                fewer = stringResource(R.string.partslist_have_fewer, name),
+                more = stringResource(R.string.partslist_have_more, name),
+            ),
+            onValue = { onPresent(part.key, it) },
+        )
     }
 }
 
@@ -181,7 +220,7 @@ internal fun PartListRow(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuantitiesPills(part: PlPart) {
+private fun QuantitiesPills(part: PlPart, edited: Boolean) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
@@ -192,6 +231,18 @@ private fun QuantitiesPills(part: PlPart) {
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // The number beside says how many are there; the pill what that means.
+        if (edited) {
+            if (part.missing > 0) {
+                Pill(
+                    missingText(part.missing),
+                    MaterialTheme.colorScheme.errorContainer,
+                    MaterialTheme.colorScheme.onErrorContainer,
+                    Icons.Default.Warning
+                )
+            }
+            return@FlowRow
+        }
         // Green if it is enough, otherwise red with the shortfall: "can I build this?" at a glance.
         part.present?.let { have ->
             val suffices = have >= part.quantity

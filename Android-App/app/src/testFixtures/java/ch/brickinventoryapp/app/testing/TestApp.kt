@@ -37,7 +37,7 @@ import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.network.util.NetworkAddressRules
-import ch.brickinventoryapp.parts.ui.PlPart
+import ch.brickinventoryapp.parts.ui.ResolvedSet
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.share.ui.ShareLinks
@@ -76,7 +76,7 @@ class TestApp(
     texts: Texts = NumbersTexts,
     val images: ImageLoader = noImages(),
     /** Name and parts per set number for the parts list. */
-    partLists: (String) -> Pair<String, List<PlPart>> = { error("no parts list in this test") },
+    partLists: (String) -> ResolvedSet = { error("no parts list in this test") },
     /** False: the session has not read the store yet, as in the first frames after a cold start. */
     signedIn: Boolean = true,
 ) : AutoCloseable {
@@ -115,6 +115,7 @@ class TestApp(
             put { world.parts(it) }
             put { world.figures(it) }
             put<PartListViewModel> { world.buildList(it, partLists) }
+            put { world.setBuildList(it, partLists) }
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }

@@ -54,6 +54,7 @@ class RoutesRoundTripTest {
                 composable<CatalogTarget.CatalogDetail> { read[it.id] = it.toRoute<CatalogTarget.CatalogDetail>() }
                 composable<CollectionTarget.WantedItemDetail> { read[it.id] = it.toRoute<CollectionTarget.WantedItemDetail>() }
                 composable<PartsTarget.ManualItemDetail> { read[it.id] = it.toRoute<PartsTarget.ManualItemDetail>() }
+                composable<PartsTarget.PartsList> { read[it.id] = it.toRoute<PartsTarget.PartsList>() }
                 composable<CollectionTarget.AcquisitionManagement> { read[it.id] = it.toRoute<CollectionTarget.AcquisitionManagement>() }
                 composable<FinanceTarget.PdfViewer> { read[it.id] = it.toRoute<FinanceTarget.PdfViewer>() }
                 composable<CollectionTarget.BarcodeScanner> { read[it.id] = it.toRoute<CollectionTarget.BarcodeScanner>() }
@@ -91,6 +92,12 @@ class RoutesRoundTripTest {
             val purchase = CollectionTarget.AcquisitionManagement(ItemKind.FIG, "sw0001+", 0, t)
             assertEquals("purchase “$t”", purchase, there(purchase))
         }
+    }
+
+    @Test
+    fun `the build list knows its set, or that it has none`() {
+        build()
+        for (target in listOf(PartsTarget.PartsList("91126-1"), PartsTarget.PartsList())) assertEquals(target, there(target))
     }
 
     @Test
