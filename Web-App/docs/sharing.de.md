@@ -12,7 +12,9 @@ Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sq
 ## Ablauf
 
 1. Das Konto legt eine Freigabe an: E-Mail, Name der Person, angezeigter eigener Name, Bereiche
-   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), „Kaufpreise zeigen“ (Vorgabe an),
+   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), „Kaufpreise zeigen“ (Vorgabe an; nur mit
+   `finances`, sonst aus, was auch immer der Client schickt — `pricesShown()` in `src/shares/rules.ts` und
+   `row_security_share_prices()` in der Datenbank),
    Gültigkeit (Vorgabe 90 Tage, höchstens 365). Gutscheine gibt es nicht als Bereich.
    Ohne Mailserver und `APP_BASE_URL` (`mailReady`) ist das Anlegen gesperrt (503
    `share_mail_not_ready`): Der Code erreicht den Gast nur per Mail. Eine Freigabe ist ein

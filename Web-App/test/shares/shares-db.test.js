@@ -64,6 +64,12 @@
  *   AD migration 0159 passing created_at and day unmasked → red: “the database masks purchase prices …”
  *      (the day shows without prices)
  *
+ * Counter-checks (measured 26.12.2026, each alone):
+ *   AG in src/shares/rules.ts pricesShown() returning `wanted` alone → red: “without the finances no share shows
+ *      purchase prices …” (stored as sent)
+ *   AH in migration 0301 row_security_share_prices() without the finances → red: the same test (the database
+ *      shows the price)
+ *
  * Counter-checks (planned, verify in test phase):
  *   AE insertShare() stores s.email instead of the sealed value → red: “the share row holds the guest's
  *      address and both names only sealed”
@@ -74,6 +80,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -390,7 +397,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   });
 
   await t.test('the detail reads: one set, its prices, a part and a figure, per view and without storage', async () => {
-    const g = await shareAndConfirm(`gast11_${P}@example.org`, ['sets', 'parts', 'minifigs']);
+    const g = await shareAndConfirm(`gast11_${P}@example.org`, ['sets', 'parts', 'minifigs', 'finances']);
     const hidden = await shareAndConfirm(`gast12_${P}@example.org`, ['sets'], { show_purchase_prices: false });
     const set = await asGuest('GET', '/api/v2/share/sets/10001-1', undefined, g.auth);
     assert.equal(set.status, 200, JSON.stringify(set.body));
@@ -511,7 +518,7 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
       await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
       await db.run(`INSERT INTO wanted (user_id, set_number, condition) VALUES ($1, '10001-1', 'U')`, [ownerId]);
       // With sets as well: a wanted-only share does not read the owner's purchases at all (migration 0157).
-      const shown = await shareAndConfirm(`gast15_${P}@example.org`, ['wanted', 'sets']);
+      const shown = await shareAndConfirm(`gast15_${P}@example.org`, ['wanted', 'sets', 'finances']);
       const hidden = await shareAndConfirm(`gast16_${P}@example.org`, ['wanted', 'sets'], {
         show_purchase_prices: false,
       });
@@ -694,11 +701,55 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     }
   });
 
+  await t.test('without the finances no share shows purchase prices, whatever the app sent', async tt => {
+    await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
+    // Released apps send the switch as on for every share; its owner sees it only beside the finances.
+    const g = await shareAndConfirm(`gast20_${P}@example.org`, ['sets', 'parts'], { show_purchase_prices: true });
+    const flag = async () => (await db.get('SELECT show_purchase_prices AS p FROM shares WHERE id = $1', [g.id])).p;
+    assert.equal(await flag(), false, 'stored as sent');
+    // A share from before the rule: the row still says yes.
+    await db.run('UPDATE shares SET show_purchase_prices = true WHERE id = $1', [g.id]);
+    const listed = (await asOwner('GET', '/api/v2/shares')).body.shares.find(
+      (/** @type {{ id: unknown }} */ s) => s.id === g.id,
+    );
+    assert.equal(listed.show_purchase_prices, false, 'the owner is told otherwise');
+    const info = await asGuest('GET', '/api/v2/share/info', undefined, g.auth);
+    assert.equal(info.body.share.show_purchase_prices, false);
+    for (const url of [
+      'sets',
+      'sets/10001-1',
+      'sets/10001-1/acquisitions',
+      'sets/10001-1/price-history',
+      'parts/manual',
+    ]) {
+      const r = await asGuest('GET', `/api/v2/share/${url}`, undefined, g.auth);
+      assert.equal(r.status, 200, `${url}: ${JSON.stringify(r.body)}`);
+      assert.ok(!JSON.stringify(r.body).includes('49.5'), `${url}: a purchase price leaked`);
+    }
+    const WEB_URL = process.env.TEST_DB_WEB_URL;
+    if (!WEB_URL || WEB_URL === process.env.TEST_DB_SU_URL)
+      return missingPrecondition(tt, 'die Rollen sind nur unter npm test getrennt');
+    const c = new Client({ connectionString: WEB_URL });
+    await c.connect();
+    try {
+      await c.query('BEGIN');
+      await c.query(GUEST_PROOF, [g.auth.authorization.slice(6)]);
+      const rows = (await c.query('SELECT purchase_price FROM set_acquisitions WHERE user_id = $1', [ownerId])).rows;
+      assert.deepEqual(rows, [{ purchase_price: null }], 'the database shows the price');
+    } finally {
+      await c.end();
+    }
+    // The migration clears such rows.
+    const file = path.join(__dirname, '..', '..', 'db', 'migrations', '0301-share-prices-with-finances.sql');
+    await db.exec(fs.readFileSync(file, 'utf8'));
+    assert.equal(await flag(), false, 'the migration leaves the row');
+  });
+
   await t.test('the database masks purchase prices and storage for a guest', async tt => {
     const WEB_URL = process.env.TEST_DB_WEB_URL;
     if (!WEB_URL || WEB_URL === process.env.TEST_DB_SU_URL)
       return missingPrecondition(tt, 'die Rollen sind nur unter npm test getrennt');
-    const views = ['sets', 'parts', 'minifigs'];
+    const views = ['sets', 'parts', 'minifigs', 'finances'];
     await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
     const g = await shareAndConfirm(`gast13_${P}@example.org`, views);
     const c = new Client({ connectionString: WEB_URL });

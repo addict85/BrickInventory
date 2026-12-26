@@ -1,0 +1,15 @@
+Counter-check AH of Web-App/test/shares/shares-db.test.js
+Breaks: the database's switch does not ask for the finances
+Red: without the finances no share shows purchase prices
+
+diff --git a/Web-App/db/migrations/0301-share-prices-with-finances.sql b/Web-App/db/migrations/0301-share-prices-with-finances.sql
+index 9dd219d9..e6a283b8 100644
+--- a/Web-App/db/migrations/0301-share-prices-with-finances.sql
++++ b/Web-App/db/migrations/0301-share-prices-with-finances.sql
+@@ -16,5 +16,5 @@ BEGIN
+   IF share IS NULL THEN
+     RETURN false;
+   END IF;
+-  RETURN COALESCE((SELECT s.show_purchase_prices AND 'finances' = ANY (s.views) FROM public.shares s WHERE s.id = share), false);
++  RETURN COALESCE((SELECT s.show_purchase_prices FROM public.shares s WHERE s.id = share), false);
+ END $$;

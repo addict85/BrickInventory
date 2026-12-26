@@ -1455,7 +1455,7 @@ CREATE TABLE shares (
   invitee_name text NOT NULL,
   owner_name text NOT NULL,
   views text[] NOT NULL,
-  show_purchase_prices boolean NOT NULL DEFAULT true,
+  show_purchase_prices boolean NOT NULL DEFAULT false,
   language text NOT NULL DEFAULT 'de'::text,
   token_hash text NOT NULL,
   created_at timestamp with time zone NOT NULL DEFAULT now(),
@@ -2840,7 +2840,7 @@ BEGIN
   IF share IS NULL THEN
     RETURN false;
   END IF;
-  RETURN COALESCE((SELECT s.show_purchase_prices FROM shares s WHERE s.id = share), false);
+  RETURN COALESCE((SELECT s.show_purchase_prices AND 'finances' = ANY (s.views) FROM shares s WHERE s.id = share), false);
 END $function$;
 
 CREATE OR REPLACE FUNCTION session_extend(session_hash text, until timestamp with time zone)
