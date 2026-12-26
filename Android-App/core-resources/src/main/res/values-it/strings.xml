@@ -498,6 +498,18 @@
     <string name="main_menu_logout">Esci</string>
     <string name="logout_confirm_title">Uscire?</string>
     <string name="logout_confirm_text">Verrai disconnesso su questo dispositivo. Per continuare, accedi di nuovo con la tua password.</string>
+    <string name="logout_unsent_sending">Alcune modifiche non sono ancora sul server. L’app prova a inviarle adesso …</string>
+    <string name="logout_unsent_confirm">Esci comunque</string>
+    <plurals name="logout_unsent_text">
+        <item quantity="one">%d modifica non è ancora sul server. Se esci ora, va persa.</item>
+        <item quantity="many">%d modifiche non sono ancora sul server. Se esci ora, vanno perse.</item>
+        <item quantity="other">%d modifiche non sono ancora sul server. Se esci ora, vanno perse.</item>
+    </plurals>
+    <plurals name="logout_unsent_kept">
+        <item quantity="one">%d modifica non è ancora stata inviata. Resta su questo dispositivo e parte appena accedi di nuovo con lo stesso account.</item>
+        <item quantity="many">%d modifiche non sono ancora state inviate. Restano su questo dispositivo e partono appena accedi di nuovo con lo stesso account.</item>
+        <item quantity="other">%d modifiche non sono ancora state inviate. Restano su questo dispositivo e partono appena accedi di nuovo con lo stesso account.</item>
+    </plurals>
     <string name="logout_remove_shares">Rimuovi anche le collezioni condivise con me</string>
     <string name="main_menu_change_server">Cambia server</string>
     <string name="vm_settings_saved">Impostazioni salvate</string>
@@ -1767,6 +1779,8 @@
     <string name="share_removed">Collezione di %1$s rimossa</string>
     <string name="crash_report_deleted">Rapporto di arresto eliminato</string>
     <string name="outbox_sent">Tutte le modifiche inviate</string>
+    <string name="outbox_send_now">Invia ora</string>
+    <string name="outbox_send_failed">Al momento il server non è raggiungibile. Le modifiche restano salvate su questo dispositivo e partiranno più tardi da sole.</string>
     <string name="register_username_missing">Inserisci un nome utente</string>
     <string name="register_email_missing">Inserisci un indirizzo e-mail</string>
     <string name="register_password_missing">Inserisci una password</string>

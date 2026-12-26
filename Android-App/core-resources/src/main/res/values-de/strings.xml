@@ -469,6 +469,16 @@
     <string name="main_menu_logout">Abmelden</string>
     <string name="logout_confirm_title">Abmelden?</string>
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
+    <string name="logout_unsent_sending">Es gibt Änderungen, die noch nicht auf dem Server sind. Die App versucht, sie jetzt zu senden …</string>
+    <string name="logout_unsent_confirm">Trotzdem abmelden</string>
+    <plurals name="logout_unsent_text">
+        <item quantity="one">%d Änderung ist noch nicht auf dem Server. Wenn du dich jetzt abmeldest, geht sie verloren.</item>
+        <item quantity="other">%d Änderungen sind noch nicht auf dem Server. Wenn du dich jetzt abmeldest, gehen sie verloren.</item>
+    </plurals>
+    <plurals name="logout_unsent_kept">
+        <item quantity="one">%d Änderung ist noch nicht gesendet. Sie bleibt auf diesem Gerät und geht raus, sobald du dich mit demselben Konto wieder anmeldest.</item>
+        <item quantity="other">%d Änderungen sind noch nicht gesendet. Sie bleiben auf diesem Gerät und gehen raus, sobald du dich mit demselben Konto wieder anmeldest.</item>
+    </plurals>
     <string name="logout_remove_shares">Auch «Mit mir geteilt» entfernen</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
@@ -1705,6 +1715,8 @@
     <string name="share_removed">Sammlung von %1$s entfernt</string>
     <string name="crash_report_deleted">Absturzbericht gelöscht</string>
     <string name="outbox_sent">Alle Änderungen gesendet</string>
+    <string name="outbox_send_now">Jetzt senden</string>
+    <string name="outbox_send_failed">Der Server ist gerade nicht erreichbar. Die Änderungen bleiben auf diesem Gerät gespeichert und gehen später von selbst raus.</string>
     <string name="register_username_missing">Benutzername eingeben</string>
     <string name="register_email_missing">E-Mail-Adresse eingeben</string>
     <string name="register_password_missing">Passwort eingeben</string>

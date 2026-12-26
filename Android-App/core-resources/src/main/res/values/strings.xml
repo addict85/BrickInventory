@@ -490,6 +490,16 @@
     <string name="main_menu_logout">Sign out</string>
     <string name="logout_confirm_title">Sign out?</string>
     <string name="logout_confirm_text">You will be signed out on this device. To continue, sign in again with your password.</string>
+    <string name="logout_unsent_sending">Some changes are not on the server yet. The app is trying to send them now …</string>
+    <string name="logout_unsent_confirm">Sign out anyway</string>
+    <plurals name="logout_unsent_text">
+        <item quantity="one">%d change is not on the server yet. If you sign out now, it is lost.</item>
+        <item quantity="other">%d changes are not on the server yet. If you sign out now, they are lost.</item>
+    </plurals>
+    <plurals name="logout_unsent_kept">
+        <item quantity="one">%d change has not been sent yet. It stays on this device and goes out once you sign in again with the same account.</item>
+        <item quantity="other">%d changes have not been sent yet. They stay on this device and go out once you sign in again with the same account.</item>
+    </plurals>
     <string name="logout_remove_shares">Also remove collections shared with me</string>
     <string name="main_menu_change_server">Change server</string>
     <string name="vm_settings_saved">Settings saved</string>
@@ -1726,6 +1736,8 @@
     <string name="share_removed">Collection of %1$s removed</string>
     <string name="crash_report_deleted">Crash report deleted</string>
     <string name="outbox_sent">All changes sent</string>
+    <string name="outbox_send_now">Send now</string>
+    <string name="outbox_send_failed">The server cannot be reached right now. The changes stay saved on this device and go out later by themselves.</string>
     <string name="register_username_missing">Enter a username</string>
     <string name="register_email_missing">Enter an email address</string>
     <string name="register_password_missing">Enter a password</string>

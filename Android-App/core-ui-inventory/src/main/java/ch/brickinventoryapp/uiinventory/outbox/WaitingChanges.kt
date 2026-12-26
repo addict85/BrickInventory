@@ -82,6 +82,8 @@ public class WaitingList(
     public val held: List<HeldChange> = emptyList(),
     public val resend: (Long) -> Unit = {},
     public val dropHeld: (Long) -> Unit = {},
+    /** „Jetzt senden“, without waiting for the next scheduled attempt; null while a send already runs. */
+    public val sendNow: (() -> Unit)? = null,
     public val discard: (Long) -> Unit,
 )
 
@@ -169,6 +171,11 @@ public fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
+        dismissButton = {
+            if (list.changes.isNotEmpty()) list.sendNow?.let { send ->
+                TextButton(onClick = send) { Text(stringResource(R.string.outbox_send_now)) }
+            }
+        },
     )
 }
 
