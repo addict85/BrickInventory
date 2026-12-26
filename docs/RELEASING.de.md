@@ -13,7 +13,8 @@ setzt nur der Maintainer.
 | Android-App | `android-v…` | Bundle in Google Play; GitHub-Release, mit `BrickInventory-foss-<fassung>.apk`, falls die freie Fassung eingerichtet ist |
 
 Ein Bau von `main` veröffentlicht weiterhin `edge` und `sha-<commit>`; `latest` heisst ab jetzt
-«neuestes Release» (`Web-App/docs/ops/UPGRADE.md`, „`latest` ist das neueste Release“).
+«neuestes Release» (`Web-App/docs/ops/UPGRADE.md`, „`latest` ist das neueste Release“). GitHubs
+Marke „Latest“ folgt dem: Nur das neueste Release der Web-App trägt sie, nie ein Android-Release.
 
 ## Einmalig einrichten
 

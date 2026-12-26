@@ -1,0 +1,16 @@
+Counter-check D of Web-App/test/ops/android-free-build.test.js
+Breaks: publish.sh marks the Android release Latest
+Red: an Android release never becomes Latest
+
+diff --git a/.github/scripts/release/publish.sh b/.github/scripts/release/publish.sh
+--- a/.github/scripts/release/publish.sh
++++ b/.github/scripts/release/publish.sh
+@@ -46,7 +46,7 @@
+ Eingeliefertes Bundle (Upload-Schlüssel) SHA-256: \`$AAB_SUM\`
+ Herkunft des Bundles (Artefakt \`bundle-signiert\` des Laufs $GITHUB_RUN_ID): gh attestation verify app-release.aab --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/android-attestation.yml"
+ if ! gh release view "$SOURCE" >/dev/null 2>&1; then
+-  gh release create "$SOURCE" --verify-tag --latest=false --title "BrickInventory $V_NAME" --notes "$TEXT" "$@"
++  gh release create "$SOURCE" --verify-tag --latest --title "BrickInventory $V_NAME" --notes "$TEXT" "$@"
+ fi
+ # Also on a rerun: an immutable release keeps what it got, and it offers nothing to install but the free build.
+ ASSETS=$(gh release view "$SOURCE" --json assets --jq '[.assets[].name] | join(", ")')

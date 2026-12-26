@@ -65,9 +65,9 @@ What changes and what has to be done once for it. Everything else is in the step
 - In the tag ruleset (step 2) the pattern `signiert-*`; existing pre-releases `signiert-…`
   can be deleted (they were only an input for the run).
 
-**Existing GitHub releases with an APK** stay unchanged (immutable). The first release
-after the switch-over becomes “Latest” and carries no APK; the former fixed link
-`…/releases/latest/download/BrickInventory.apk` then ends with 404 instead of an
+**Existing GitHub releases with an APK** stay unchanged (immutable). “Latest” is always the
+newest web app release, which carries no APK; the former fixed link
+`…/releases/latest/download/BrickInventory.apk` therefore ends with 404 instead of an
 outdated version. Whoever wants to remove older APK releases completely deletes them by hand
 (*Releases → … → Delete*); the tag stays protected by the ruleset.
 
