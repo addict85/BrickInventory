@@ -812,6 +812,15 @@
 }
 @container main (max-width: 15em) {
   .voucher-row .voucher-actions { grid-template-columns: minmax(0, 1fr); }
+  /* Build list: needed and available below the name, which otherwise had no width left. */
+  .pl-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .pl-row > :is(.pl-col-number, .grow) { grid-column: 2 / -1; }
+  .pl-row > :is(.pl-col-total, .pl-col-amount) { grid-column: 1 / 3; grid-row: 3; text-align: left; }
+  .pl-row > .pl-col { grid-column: 3; grid-row: 3; min-width: 84px; }
+  .pl-head > :is(.pl-col-image, .grow) { display: none; }
+  /* Its bar would cover a third of the screen: at the end of the list, the button on a line of its own. */
+  .pl-set-bar { position: static; flex-wrap: wrap; }
+  .pl-set-bar > .btn { flex: 1 1 100%; }
 }
 
 /* Narrow content (large text): values below the names instead of next to them — otherwise the amount takes

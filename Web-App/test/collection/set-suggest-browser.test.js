@@ -115,7 +115,7 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
 
   await t.test('the wanted list finds a set by name and Enter adds it', async () => {
     await b.evaluate(`document.querySelector('#add-set-modal [data-dialog-close]').click(); true`);
-    // Red now and then on CI, never here: what took the focus and what the search answered tells the cause.
+    // Should it stay red: what took the focus and what the search answered tells the cause.
     await b.evaluate(`window.trace = []; {
       const note = (...x) => window.trace.push([Math.round(performance.now()), ...x]);
       for (const e of ['focusin', 'focusout', 'input'])
@@ -130,7 +130,8 @@ test('add dialog and wanted list: catalog suggestions and one currency list', { 
       };
     } true`);
     await b.evaluate(`document.querySelector('.ntab[data-tab="wanted"]').click(); true`);
-    await until(`!!document.getElementById('mk-num')?.offsetParent`, 'wanted list');
+    // Laid out is not enough: until its stylesheet applies the page is hidden, and focus() does nothing.
+    await until(`document.getElementById('mk-num')?.checkVisibility({ visibilityProperty: true })`, 'wanted list');
     await b.evaluate(`document.getElementById('mk-num').focus(); true`);
     await b.tab('Input.insertText', { text: 'Galaxy' });
     await until(`!document.getElementById('mk-num-list').hidden`, 'the wanted list finds a set by name …', 100).catch(
