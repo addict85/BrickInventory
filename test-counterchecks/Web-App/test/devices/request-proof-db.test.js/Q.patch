@@ -1,0 +1,17 @@
+Counter-check Q of Web-App/test/devices/request-proof-db.test.js
+Breaks: version 3 signs no origin
+Red: version 3 signs the server's origin
+
+diff --git a/Web-App/src/devices/requestProof.ts b/Web-App/src/devices/requestProof.ts
+index 4baf9f14..1463a68b 100644
+--- a/Web-App/src/devices/requestProof.ts
++++ b/Web-App/src/devices/requestProof.ts
+@@ -64,7 +64,7 @@ export function proofOrigin(k: { config: { appBaseUrl: string | null } }): strin
+  * one address does not hold at another. */
+ function proofMessage(r: Omit<SignedRequest, 'proof'>, p: Proof): string {
+   const lines = [r.method, r.target, p.ts, p.nonce, p.body, r.tokenDigest];
+-  if (p.v === 3) return ['BrickInventory-Request/3', ...lines, r.contentType, r.origin].join('\n');
++  if (p.v === 3) return ['BrickInventory-Request/3', ...lines, r.contentType, ''].join('\n');
+   return p.v === 2
+     ? ['BrickInventory-Request/2', ...lines, r.contentType].join('\n')
+     : ['BrickInventory-Request/1', ...lines].join('\n');

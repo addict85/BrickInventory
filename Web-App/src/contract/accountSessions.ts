@@ -32,7 +32,11 @@ export const TokenDetails = z.looseObject({
 });
 
 /** /auth/me additionally knows whether the token used should be swapped. */
-export const TokenInfo = TokenDetails.extend({ rotation_due: z.boolean() });
+export const TokenInfo = TokenDetails.extend({
+  rotation_due: z.boolean(),
+  /** Announces version 3 of the request proof (REQUEST_PROOF): the origin the server checks. Missing: version 2. */
+  request_proof_origin: z.string().optional(),
+});
 
 export const TokenRotation = z.looseObject({
   success: z.boolean(),

@@ -569,7 +569,12 @@ betreibt, setzt beides ebenso.
     leer ohne): Sonst liessen sich dieselben Bytes unter anderem Typ ausliefern. Ohne `v` gilt
     Version 1 ohne die letzte Zeile, wie sie Apps unter `X-App-Api: 3` senden; von einer App mit
     API-Stufe 3 (sie signierte immer Version 2) und sobald `API_MIN_APP` 3 erreicht, von niemandem
-    mehr (`compat: request-proof-v1`). Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    mehr (`compat: request-proof-v1`). Version 3 fügt als letzte Zeile die Herkunft des Servers an (`proofOrigin()`:
+    Schema, Name und Port aus `APP_BASE_URL`, nie der `Host` der Anfrage, den ein Proxy ändern darf): Ein für eine
+    Adresse erstellter Beweis gilt an keiner anderen. Der Server nennt diese Herkunft in
+    `token_info.request_proof_origin` von `GET /auth/me`; eine App signiert Version 3 nur, solange sie der eigenen
+    Adresse gleicht, sonst (LAN-Adresse, kein `APP_BASE_URL`, älterer Server) Version 2. Beide bleiben gültig, siehe das
+    Restrisiko in ADR 0011. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server

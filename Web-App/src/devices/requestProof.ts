@@ -17,8 +17,8 @@ const PROOF_V2_FROM_API = 3;
 const PROOF_WINDOW_S = 120;
 
 export interface Proof {
-  /** 2 signs the Content-Type too; absent is version 1, which released apps still send. */
-  v?: 2;
+  /** 2 signs the Content-Type too, 3 also the server's origin; absent is version 1, which released apps still send. */
+  v?: 2 | 3;
   /** Unix seconds of the device (corrected by the server's Date header). */
   ts: number;
   nonce: string;
@@ -36,6 +36,8 @@ export interface SignedRequest {
   tokenDigest: string;
   /** The Content-Type header, trimmed and lower-cased, '' without one; only version 2 signs it. */
   contentType: string;
+  /** proofOrigin() of this server; without one no version 3 holds. */
+  origin?: string | null;
   /** X-App-Api of the request; null without the header. */
   appApi?: number | null;
   proof: Proof | 'malformed' | null;
@@ -45,15 +47,24 @@ export interface SignedRequest {
  * reaches that level nobody may. */
 // compat: request-proof-v1
 function versionAccepted(p: Proof, appApi: number | null | undefined): boolean {
-  if (p.v === 2) return true;
+  if (p.v === 2 || p.v === 3) return true;
   return API_MIN_APP < PROOF_V2_FROM_API && (appApi ?? 0) < PROOF_V2_FROM_API;
+}
+
+/** The address this server names itself by, as the app signs it under version 3 (scheme, host in lower case, port
+ * unless it is the scheme's own). From APP_BASE_URL alone, never from the request: a proxy may change Host, and a
+ * machine that passes a proof on would bring its own. Null without the setting. */
+export function proofOrigin(k: { config: { appBaseUrl: string | null } }): string | null {
+  return k.config.appBaseUrl ? new URL(k.config.appBaseUrl).origin : null;
 }
 
 /** What the app signs; every field on its own line. Version 2 adds the Content-Type: under version 1 a proxy or a
  * copied proof could re-label the same body bytes (JSON as form data) without breaking the signature. A header value
- * with a line break never reaches here (Node refuses it). */
+ * with a line break never reaches here (Node refuses it). Version 3 adds the server's origin, so a proof made for
+ * one address does not hold at another. */
 function proofMessage(r: Omit<SignedRequest, 'proof'>, p: Proof): string {
   const lines = [r.method, r.target, p.ts, p.nonce, p.body, r.tokenDigest];
+  if (p.v === 3) return ['BrickInventory-Request/3', ...lines, r.contentType, r.origin].join('\n');
   return p.v === 2
     ? ['BrickInventory-Request/2', ...lines, r.contentType].join('\n')
     : ['BrickInventory-Request/1', ...lines].join('\n');
@@ -61,7 +72,7 @@ function proofMessage(r: Omit<SignedRequest, 'proof'>, p: Proof): string {
 
 /** `unbound`: the family has no request key (older apps), the request goes on unsigned. `key_missing`: it has
  * none, but REQUEST_PROOF_REQUIRED_FROM demands one and the window to deposit it has passed. */
-export type ProofCheck = 'unbound' | 'key_missing' | 'valid' | 'missing' | 'invalid';
+type ProofCheck = 'unbound' | 'key_missing' | 'valid' | 'missing' | 'invalid';
 
 /** A family still inside its deposit window may go unsigned: the app needs its token to deposit the key. Past it,
  * a family that could have bound and did not is treated like a copied token once the operator's date applies. */
@@ -81,6 +92,7 @@ export function proofSignatureHolds(
   nowS: number,
 ): boolean {
   if (Math.abs(nowS - p.ts) > PROOF_WINDOW_S) return false;
+  if (p.v === 3 && !r.origin) return false;
   const key = readKey(publicKey);
   if (!key) return false;
   return equivalentTargets(r.target).some(target => {
@@ -129,7 +141,7 @@ export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedR
   if (r.proof === null) return 'missing';
   const p = r.proof;
   if (p === 'malformed' || !versionAccepted(p, r.appApi)) return 'invalid';
-  if (!proofSignatureHolds(stored, r, p, k.clock.now() / 1000)) return 'invalid';
+  if (!proofSignatureHolds(stored, { ...r, origin: proofOrigin(k) }, p, k.clock.now() / 1000)) return 'invalid';
   // The nonce only after the signature: a forged proof must not burn the device's nonces.
   if (!(await k.requestKeys.takeProofNonce(f, p.nonce, 2 * PROOF_WINDOW_S))) return 'invalid';
   return 'valid';

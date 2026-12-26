@@ -29,6 +29,8 @@ export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesC
         'bindingOverview',
         'cleanupProofNonces',
       ]),
+      // What GET /auth/me announces; without it an app keeps to version 2.
+      proofOrigin: () => requestProof.proofOrigin(k),
     }),
     inspect,
   );

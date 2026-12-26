@@ -3378,6 +3378,7 @@ export type TokenInfo = {
   never_expires: boolean;
   rotated_at?: string | null;
   rotation_due: boolean;
+  request_proof_origin?: string;
   [field: string]: unknown;
 };
 export type TokenRevocation = {

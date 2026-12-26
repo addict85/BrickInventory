@@ -36,6 +36,8 @@ Migrations 0290–0310, all quick.
 - The database roles of app and jobs only read the list of applied migrations and only append to the log table; old log
   lines are removed by the hourly cleanup.
 - A change of the mail server is reported to all administrators, through the previous mail server.
+- The request proof has a version 3 that also signs the address of the server, so a proof does not hold at another one.
+  The server accepts it next to versions 1 and 2 and announces it in `GET /api/v2/auth/me` when `APP_BASE_URL` is set.
 
 ### Added
 

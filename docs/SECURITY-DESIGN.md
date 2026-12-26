@@ -568,7 +568,11 @@ sets both the same way.
     empty without): otherwise the same bytes could be delivered under another type. Without `v`
     version 1 applies, without the last line, as apps send it under `X-App-Api: 3`; from an app with
     API level 3 (it always signed version 2), and once `API_MIN_APP` reaches 3 from nobody any
-    more (`compat: request-proof-v1`). The time may deviate ±120 s from the server's clock (the
+    more (`compat: request-proof-v1`). Version 3 adds the origin of the server as the last line (`proofOrigin()`: scheme,
+    host and port of `APP_BASE_URL`, never the `Host` of the request, which a proxy may change): a proof made for
+    one address does not hold at another. The server names this origin in `token_info.request_proof_origin` of
+    `GET /auth/me`; an app signs version 3 only while that equals the address it uses, otherwise (LAN address, no
+    `APP_BASE_URL`, older server) version 2. Both stay accepted, see the residual risk in ADR 0011. The time may deviate ±120 s from the server's clock (the
     app adjusts via the header `Date`); the nonce is valid once per family
     (`request_proof_nonces`; expired ones are dropped at the family's next proof and hourly,
     so the stock stays limited to one time window per family). The server hashes the body

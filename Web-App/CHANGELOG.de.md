@@ -38,6 +38,9 @@ Migrationen 0290–0310, alle schnell.
 - Die Datenbankrollen von App und Jobs lesen die Liste der eingespielten Migrationen nur noch und hängen an die
   Log-Tabelle nur an; alte Log-Zeilen entfernt die stündliche Bereinigung.
 - Ein Wechsel des Mailservers wird allen Administratoren gemeldet, und zwar über den bisherigen Mailserver.
+- Der Anfragebeweis hat eine Version 3, die auch die Adresse des Servers signiert: Ein Beweis gilt damit an keiner
+  anderen. Der Server nimmt sie neben den Versionen 1 und 2 an und kündigt sie in `GET /api/v2/auth/me` an, wenn
+  `APP_BASE_URL` gesetzt ist.
 
 ### Hinzugefügt
 

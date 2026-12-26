@@ -5332,6 +5332,7 @@ fun testTokenInfo(
     neverExpires: Boolean = false,
     rotatedAt: String? = null,
     rotationDue: Boolean = false,
+    requestProofOrigin: String = "",
 ): TokenInfo = TokenInfo(
     scope = scope,
     expiresAt = expiresAt,
@@ -5339,6 +5340,7 @@ fun testTokenInfo(
     neverExpires = neverExpires,
     rotatedAt = rotatedAt,
     rotationDue = rotationDue,
+    requestProofOrigin = requestProofOrigin,
 )
 
 fun testTokenRevocation(

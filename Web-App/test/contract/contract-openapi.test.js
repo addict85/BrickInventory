@@ -210,7 +210,8 @@ test('response fields are required where the server always delivers them: option
     // +2 free: PasskeyList.passkey_only(_active), missing from servers before „Nur Passkey“.
     // +2 free: request_key_bound of the password and passkey sign-in, missing from servers before the binding
     // at sign-in; the app reads them from older servers too.
-    account: { free: 56, nullable: 55 },
+    // +1 free: TokenInfo.request_proof_origin, sent only by a server that knows its own address.
+    account: { free: 57, nullable: 55 },
     // +5 free, +4 nullable: the rejected corrections echo the optional fields of WantedCorrection.
     // +1 each: WantedListResponse.next_cursor, sent only for a keyset page.
     wanted: { free: 38, nullable: 38 },
