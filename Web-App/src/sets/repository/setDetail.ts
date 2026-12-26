@@ -71,7 +71,8 @@ export function catalogCacheAfterNumber(db: DbInterface, setNumber: string) {
 export function catalogPartsForSet(db: DbInterface, setNumber: string) {
   return db.all<CatalogPart>(
     `SELECT c.part_number, c.color_id, ${blNumberSql('c.part_number')} AS bl_part_number,
-            c.part_name, c.color_name, c.color_hex, c.image_url, c.image_local
+            c.part_name, c.color_name, c.color_hex, c.image_url, c.image_local,
+            c.quantity AS total_quantity, c.is_spare
        FROM set_parts_catalog c
        ${blJoin('c.part_number', 'part', null)}
       WHERE c.set_number = $1`,
