@@ -5,7 +5,7 @@
 The path of a typical change through the server, using the example “a new route in the area
 `wanted`”. Where things belong is in [architecture.md](architecture.md); this page says in
 which order to touch them and what to check with. Working rules (language, comments,
-tests): [`CLAUDE.md`](../../CLAUDE.md) (in German; summarised in [`CONTRIBUTING.md`](../../CONTRIBUTING.md)).
+tests): [`docs/CONTRIBUTING-RULES.md`](../../docs/CONTRIBUTING-RULES.md).
 
 ## Preparing
 

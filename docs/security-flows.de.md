@@ -4,7 +4,7 @@
 
 Vier Abläufe, an denen ein Zugang entsteht, als Diagramm. Jeder Schritt nennt die Datei, in der er
 steht (Pfade unter `Web-App/` bzw. `Android-App/`). Bedrohungsmodell, Grenzen und Restrisiken:
-[`SICHERHEIT.md`](SICHERHEIT.md). Stand: 16.12.2026.
+[`SECURITY-DESIGN.md`](SECURITY-DESIGN.md). Stand: 16.12.2026.
 
 ## 1. Anmeldung im Browser (Passwort, TOTP, Passkey)
 
@@ -67,7 +67,7 @@ sequenceDiagram
   `core-security/…/security/PinTrust.kt` (`checkCodeLeaf`, `fitsToPin`, `carriesPin`),
   `core-security/…/security/CertificateCode.kt`.
 - Ein Pin auf einer privaten Wurzel prüft keine Sperrlisten (`isRevocationEnabled = false` in
-  `fitsToPin`); siehe SICHERHEIT.md, „Android: Resilienz“.
+  `fitsToPin`); siehe SECURITY-DESIGN.md, „Android: resilience“.
 
 ## 3. Geräte-Token und signierte Anfragen
 

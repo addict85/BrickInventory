@@ -11,7 +11,7 @@ BrickInventory is licensed under the **GNU Affero General Public License 3.0 or 
 (`AGPL-3.0-or-later`, see [`LICENSE`](LICENSE)). Every contribution is licensed under the same
 license.
 
-Every commit carries a certificate of origin according to the
+Every commit from outside carries a certificate of origin according to the
 [Developer Certificate of Origin 1.1](https://developercertificate.org/): with the line
 
 ```
@@ -56,8 +56,17 @@ adds the line with `git commit -s`. The full text:
 >     maintained indefinitely and may be redistributed consistent with
 >     this project or the open source license(s) involved.
 
-Code generated with AI tools is allowed; with the sign-off you confirm that you have
-reviewed it and may submit it.
+The check `Sign-off (DCO)` looks for this line on every commit of a pull request **from a fork**. It
+checks only that the line is there and carries the author's address; it cannot check whether the
+statement is true. Branches of this repository itself are not checked: they come from the maintainer,
+who answers for their content by merging them.
+
+Code generated with AI tools is allowed. With the sign-off you confirm that you have read it and may
+submit it. How this project itself uses AI: [`GOVERNANCE.md`](GOVERNANCE.md#ai-generated-code).
+
+The Play version of the app links proprietary Google libraries. An additional permission for this
+under section 7 of the AGPL is **proposed, not in force**:
+[`docs/PROPOSAL-AGPL-SECTION-7.md`](docs/PROPOSAL-AGPL-SECTION-7.md).
 
 ## Security vulnerabilities
 
@@ -71,79 +80,16 @@ See the section “Development” in the [`README.md`](README.md), in detail in
 To try it out with sample data, in `Web-App/`
 `DEMO_DATABASE_URL=postgres://… npm run demo` is enough (accounts and passwords are printed on the
 console afterwards; section “Demo with sample data” in [`Web-App/README.md`](Web-App/README.md#demo-mit-beispieldaten)).
-An overview for reviewers is in [`docs/REVIEW-GUIDE.md`](docs/REVIEW-GUIDE.md).
 
-Before a pull request, run the same checks as the CI:
+## Rules
 
-- **Web app** (in `Web-App/`): `npm run lint`, `npm run format:check`, `npm run deps`,
-  `npm run typecheck`, `npm run typecheck:frontend`, `npm run typecheck:tests` and `npm test`
-  with a test database (`TEST_DATABASE_URL`, `REQUIRE_DB=1`).
-- **Android app** (in `Android-App/`): `./gradlew testDebugUnitTest detekt :app:lintRelease
-  moduleEdgesCheck koverVerifyApp`.
-
-## Rules for code
-
-The binding working rules are in [`CLAUDE.md`](CLAUDE.md) (in German), in English in
-[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md); in short:
-
-- **Language:** identifiers, comments, test names, file and schema names in English;
-  commit messages in English (since 23.12.2026; older ones are German);
-  user-facing texts in German (Swiss spelling, «»). User-facing texts
-  exist in German, English, French and Italian.
-- **Comments** say in two to five lines *why* the code is the way it is; the history
-  of a change belongs in the commit message.
-- **Tests** check behaviour, not source text, and name their **counter-check** in the header: what
-  was broken on purpose and which test then turned red (see below).
-- **Structure** is checked by tools (Biome with `Web-App/biome/*.grit`, dependency-cruiser,
-  detekt, Lint, `moduleEdgesCheck`); a new rule belongs there.
-- Security-relevant decisions and residual risks are in
-  [`docs/SECURITY-DESIGN.md`](docs/SECURITY-DESIGN.md); a change to them belongs in the same
-  pull request.
-
-## Counter-checks as patches
-
-A counter-check is only proven once it exists as a patch and a machine sees it turn red.
-The same location applies to both apps:
-
-```
-test-counterchecks/<path of the test file from the repo root>/<letter>.patch
-```
-
-for example `test-counterchecks/Web-App/test/security/hsts.test.js/A.patch` or
-`test-counterchecks/Android-App/core-security/src/test/java/…/StrictLockTest.kt/C.patch`. The
-letter is the one at the same counter-check in the header of the test file. Two fields precede the diff:
-
-```
-Breaks: what the patch breaks (one line)
-Red: name of the test that must turn red (or a part of it, or the text of its message)
-```
-
-`Red:` may appear several times. The patch changes only code, never the test file. To create one: break the place in the
-code, write `git diff -- <code files>` below the two fields, revert the code.
-
-- `node tools/counterchecks/run.js [path …]` applies every chosen patch, runs the test
-  (web: `scripts/test-run.js`, Android: `./gradlew :<module>:testDebugUnitTest --tests …`), expects
-  the tests named under `Red:` to be red and restores the state. Before that the test runs once
-  without the patch and must be green. A patch that no longer applies, a test that stays green and a
-  compile error (no test ran) count as not proven. `--app web|android` and `--changed <ref>`
-  narrow the selection.
-- `node tools/counterchecks/check.js --base <ref>` is the rule for pull requests: every test file
-  new or changed since `<ref>` has at least one patch (a change only to comment lines
-  does not count, nor does a file that only comes from a test file split or renamed in the same
-  diff; its patch folder moves along), every patch has `Breaks:` and `Red:`, still applies to the tree, and its letter
-  is in the test header; no patch outlives its test file.
-- `node tools/counterchecks/stale-heads.js` finds test headers that name code that no longer exists,
-  or a “change” from `X` to `X`. Names from libraries are listed in
-  `tools/counterchecks/foreign-names.txt`.
-
-The CI (`.github/workflows/counterchecks.yml`) checks the rule on every pull request and runs the
-patches of the touched tests; at night all patches run. The existing stock is not yet
-fully covered: proven first are `core-security`, parts of `core-data-sync` and
-`Web-App/test/security`. Whoever touches a test creates at least one patch for it.
+All rules stand in one file: [`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md). For a first
+pull request you need the change, a test that runs it, the checks for the app you touched
+([commands](docs/CONTRIBUTING-RULES.md#before-you-push)) and `git commit -s`. Counter-check patches and
+missing translations are added by a maintainer if you leave them out.
 
 ## More
 
-[`docs/CONTRIBUTING-RULES.md`](docs/CONTRIBUTING-RULES.md) (rules),
 [`docs/CONTRIBUTOR-QUICKSTART.md`](docs/CONTRIBUTOR-QUICKSTART.md) (first green test),
 [`docs/CODEBASE-MAP.md`](docs/CODEBASE-MAP.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
 [`GOVERNANCE.md`](GOVERNANCE.md), [`SUPPORT.md`](SUPPORT.md).

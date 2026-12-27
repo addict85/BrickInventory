@@ -16,7 +16,7 @@ Datei** an die GitHub-Release des Etiketts. Ohne ihren Schlüssel entfällt dies
 Nachbau: `docs/REPRODUCIBLE-BUILDS.md`. Der App-Signaturschlüssel liegt nie bei GitHub: Der Server vertraut
 dieser Signatur über die Key Attestation des Schrittschutzes; wer ihn in GitHub erbeutete,
 signierte Updates, die Server und Geräte annehmen. Die App installiert keine Updates selbst.
-Begründung der Sicherheitsentscheide: `docs/SICHERHEIT.md`, „Android: Resilienz“.
+Begründung der Sicherheitsentscheide: `docs/SECURITY-DESIGN.md`, „Android: resilience“.
 
 **Zertifikat auf den Geräten:** Play signiert die App mit dem eigenen, von Google erzeugten
 App-Signaturschlüssel (SHA-256 `A9:AE:57:70:…:DD:0F`, seit 23.11.2026). Der frühere eigene
@@ -299,7 +299,7 @@ git push origin android-v2026.12.17
 4. Freigabe in `release`: `play` liefert in den Track `PLAY_TRACK` ein.
 5. Freigabe in `release`: `release` legt den Release-Eintrag ohne Anhang an.
 6. In die Produktion hebt der Inhaber die Fassung in der Play Console
-   (`docs/SICHERHEIT.md`, „Haltefenster in Play“).
+   (`docs/SECURITY-DESIGN.md`, „Holding window in Play“).
 
 Startet `Android release` nicht von selbst (etwa weil der Baulauf neu gestartet wurde), ihn von
 Hand mit dem Etikett anstossen. Das Artefakt `apk-unsigniert` des Baulaufs hält einen Tag; ist es
@@ -493,5 +493,5 @@ Daten des gebauten Commits, ohne Schlüssel:
 GitHub. Wer die Environment-Regeln ändern kann (Administrator) oder eine Freigabe erschleicht,
 kann damit ein Bundle signieren und in einen Test-Track einliefern; Play signiert es mit dem
 App-Schlüssel, in die Produktion kommt es erst über den Inhaber in der Play Console
-(Haltefenster, `docs/SICHERHEIT.md`). Den Upload-Schlüssel setzt Google auf Antrag zurück; den
+(Haltefenster, `docs/SECURITY-DESIGN.md`). Den Upload-Schlüssel setzt Google auf Antrag zurück; den
 App-Schlüssel erreicht über GitHub niemand.

@@ -21,7 +21,7 @@ when you need to find something.
 ### Five commands
 
 ```bash
-git clone https://github.com/addict85/BrickInventory.git
+git clone --depth 1 https://github.com/addict85/BrickInventory.git   # the full history is over 500 MB
 cd BrickInventory/Web-App
 npm ci --ignore-scripts && npm rebuild esbuild
 
@@ -84,6 +84,9 @@ the full line from [CONTRIBUTING-RULES.md](CONTRIBUTING-RULES.md#before-you-push
 
 ## Your first pull request
 
-1. Branch, change, add a test that runs the code and name its counter-check in the header.
-2. Commit with `git commit -s` (sign-off, checked by the `DCO` workflow); message in German, see the rules.
-3. Open the pull request; the template lists the checks.
+1. Fork, branch, change, and add a test that runs the code. Break the code once, see the test red, and
+   say so in the test's header (the counter-check).
+2. Run the checks for the app you touched, not everything; CI does the rest.
+3. Commit with `git commit -s` (sign-off, checked by the `DCO` workflow), message in English.
+4. Open the pull request. A maintainer adds what is missing: counter-check patches, translations, the
+   German copy of a doc page.

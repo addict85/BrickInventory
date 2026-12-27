@@ -7,7 +7,7 @@ Die eigenen Regeln stehen als Daten in `scripts/checks/rules.json`; `scripts/che
 verlangt, dass jede dort genannte Datei auch hier vorkommt. `npm run lint` und `npm run deps` rufen
 die Skripte ihrer Gruppe über `scripts/checks/run.js` nebeneinander auf.
 
-Die Sprache des Codes (Englisch, CLAUDE.md) ist eine Review-Regel: Die früheren Detektoren für
+Die Sprache des Codes (Englisch, `docs/CONTRIBUTING-RULES.md`) ist eine Review-Regel: Die früheren Detektoren für
 deutsche Namen, Genitive und die Zeile `z` sind entfallen, ebenso die Prüfung von Namen in
 Kommentaren und die von doppelten Importen. Gespeicherte deutsche Werte tragen den Kommentar
 `German on purpose: <Grund>`. Nur der Vertrag (`scripts/generate/contract-naming.js`) prüft
@@ -54,7 +54,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-system-frames.js` | `npm run lint` | jeder Aufruf von `asSystem`, `inSystemContext` und `inSystemFrame` (Zeilenschutz aufgehoben) steht mit Begründung in `scripts/checks/system-frames.json` | ein neues `asSystem(db, '…', accounts.foo)` ohne Eintrag → lint rot |
 | `scripts/checks/check-counter-checks.js` | `npm run lint` | jede Gegenprobe im Testkopf nennt einen existierenden Test | `→ red: “ein Test, den es nicht gibt”` |
 | `scripts/checks/check-test-names.js` | `npm run lint` | Testdateien heissen nach dem, was sie prüfen: kein Name und kein Kopf nennt eine Review-Runde, Welle, einen Block oder eine Befundnummer; fachliche Wörter wie bcrypt-„rounds“ bleiben erlaubt | `test/ui/ux-wave2-browser.test.js` oder „UX review 30 (N4)“ im Testkopf |
-| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | Gegenproben als Patches unter `test-counterchecks/`: neue und geänderte Tests haben einen, jeder Patch passt und macht seinen Test rot (Ablauf in `CONTRIBUTING.md`) | ein geänderter Test ohne `test-counterchecks/<Pfad>/A.patch` |
+| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | Gegenproben als Patches unter `test-counterchecks/`: neue und geänderte Tests nennen eine im Kopf; Tests zu Sicherheit, Geld, Datenverlust und Abgleich haben sie als Patch, jeder Patch passt und macht seinen Test rot (Ablauf in `docs/CONTRIBUTING-RULES.md`) | ein geänderter Test unter `test/security` ohne `test-counterchecks/<Pfad>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | die Oberfläche liest kein veraltetes Vertragsfeld | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | eine Fassade (`area.ts`) hat höchstens 30 Dienste, ohne Ausnahmeliste; ein breiterer Bereich teilt sich in Teilbereiche | fünf Dienste mehr in `src/account/login/area.ts` |
 | `scripts/checks/check-comment-history.js` | `npm run lint` | Kommentare sagen das Warum, nicht die Geschichte: keine Daten, Runden, «used to», «previously» und keine Messwerte; ein fachliches Datum steht mit Grund in der Ausnahmeliste | `// fixed before round 30` in `src/infra/clock.ts` |
@@ -63,7 +63,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `scripts/checks/check-file-length.js` | `npm run lint` | keine Quelldatei über 400 Zeilen, in Server, Skripten und Oberfläche; ausgenommen nur Erzeugtes und Fremdcode, je mit dem Befehl, der es schreibt | eine 401. Zeile in `src/infra/config.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | Oberflächentexte: Menüpfade, alte Namen, keine toten Schlüssel | ein Schlüssel, den kein Code liest |
 | `scripts/checks/check-contrast.js` | `npm run lint` | Farb-Tokens aller Designs, hell und dunkel: Text ≥ 4,5:1, Diagrammlinien und Feldränder ≥ 3:1 | `--mut` im Design «brick» wieder `#52606f` (4,32:1 auf dem Seitengrund) |
-| `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
+| `scripts/checks/check-security-doc.js` | `npm run lint` | Zahlen in `docs/SECURITY-DESIGN.md` gleich dem Code | eine markierte Zahl nur im Dokument geändert |
 | `scripts/checks/check-table-owners.js` | `npm run deps` | Tabellen schreibt und liest nur ihr Besitzer | `INSERT` in eine fremde Tabelle |
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | keine unbenutzten Dateien und Exporte | ein Export, den niemand importiert |
 | `scripts/generate/contract-naming.js` | `npm run contract` | Leitungsnamen snake_case, Aufzählungswerte nicht deutsch | ein Feld `setNummer` |
@@ -78,7 +78,7 @@ deutsche Aufzählungswerte weiter, weil sie Leitungswerte veröffentlichter Clie
 | `test/collection/csv-import-budget-db.test.js` | `npm test` | Katalog-Import: Dauer anteilig unter 60 s, Spitzen-RSS unter 300 MB | `INSERT` zu 50 Zeilen statt Blöcken |
 | `lighthouserc.json`, `lighthouserc.mobile.json`, `../.github/scripts/lighthouse.sh`, `lighthouse-collect.js` | CI (`web-ci.yml`, Job `lighthouse`, Pflicht über `test`) | angemeldet gegen die Demo (21 000 Teile), alle Hauptansichten: fünf Läufe je Seite, jede Kennzahl nach ihrem eigenen Median: Desktop LCP < 1,2 s, CLS < 0,02, TBT < 100 ms; Handy mit Drosselung LCP < 2,5 s, CLS < 0,1, TBT < 200 ms; Barrierefreiheit 100. Das Handy hat eine feste Geschwindigkeit (`benchmarkIndex` 650, also Multiplikator 4 auf einem Runner mit Index 2600): `lighthouse-collect.js` zeichnet jeden Lauf auf, misst den Runner vor, bei und nach dessen Start, bewertet die Aufzeichnung mit dem Multiplikator des Mittelwerts, wiederholt einen Lauf, währenddem sich die Geschwindigkeit mehr als verdoppelte oder halbierte, und endet ausserhalb von Index 1040 bis 5200 rot; Geschwindigkeit und Multiplikator stehen neben den Medianen | ein Galeriebild ohne feste Grösse (CLS) |
 | `stryker.config.json` (`npm run mutation`) | CI (`web-mutation.yml`, nächtlich) | Mutationsscore ≥ 80 % in `src/finances`, `src/parts`, `src/sets` | ein Vergleich `<`, dessen `<=` kein Test bemerkt |
-| `web-ci.yml`, Schritt „Laufzeit der Suite“ | CI (Job `test`) | die volle Suite (langsamster Teil) unter 15 Minuten | eine Testdatei, die einen Teil über die Grenze schiebt |
+| `web-ci.yml`, Schritt „Duration of the suite“ | CI (Job `test`) | die volle Suite (langsamster Teil) unter 15 Minuten | eine Testdatei, die einen Teil über die Grenze schiebt |
 | **Typen** | | | |
 | `tsconfig.json` | `npm run typecheck` | Server streng | ein unbenutzter Parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | Oberfläche über JSDoc (`checkJs`), streng | ein falscher Feldname aus `contract.d.ts` |
@@ -113,7 +113,7 @@ dependency-cruiser gehalten. Keines liess sich ohne Verlust ersetzen:
 | `check-licenses.js` | liest die Lizenzfelder aller ausgelieferten Pakete; Biome und knip kennen keine Lizenzen |
 | `check-locale-texts.js` | prüft Oberflächentexte und tote Schlüssel gegen den Code |
 | `check-rules.js` | hält `rules.json`, diese Seite und die Dateien im Gleichschritt |
-| `check-security-doc.js` | vergleicht Zahlen in `docs/SECURITY-DESIGN.md` und `docs/SICHERHEIT.md` mit dem Code |
+| `check-security-doc.js` | vergleicht Zahlen in `docs/SECURITY-DESIGN.md` mit dem Code |
 | `check-renamed-variables.js` | Grit sieht weder YAML noch Shell, und die Liste muss mit `compat.json` übereinstimmen |
 | `check-system-frames.js` | Grit fände `asSystem(…)`, aber nicht die Liste mit Begründung je Aufruf |
 | `check-table-owners.js` | liest Tabellennamen aus SQL-Texten; dependency-cruiser sieht nur Importe |

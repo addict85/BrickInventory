@@ -6,7 +6,7 @@
 
 ## Decision
 
-The code is English (CLAUDE.md, “Sprache”). Only values that are stored
+The code is English (docs/CONTRIBUTING-RULES.md, “Language”). Only values that are stored
 or read by an older counterpart stay German; renaming them would break something there. Every such place
 in the code carries the comment `German on purpose: <reason>`; this is a review rule, not a
 detector ([checks.md](../checks.md)). Fallback names for

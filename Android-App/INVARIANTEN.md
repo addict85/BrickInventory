@@ -446,7 +446,7 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
   prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
   Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am
   Server, Geheimnisse liegen im Keystore oder gar nicht auf dem Gerät
-  (`../docs/SICHERHEIT.md`, „Android: Resilienz“).
+  (`../docs/SECURITY-DESIGN.md`, „Android: resilience“).
 - **Widget mit Sammlungswert:** vom Nutzer angelegt, nur eine Summe, beim Abmelden geleert.
 - **Schritt-Schutz ohne Displaysperre:** Warnung, erst „Ungeschützt fortfahren“ öffnet;
   eine Bestätigung gilt 60 s und verfällt im Hintergrund.

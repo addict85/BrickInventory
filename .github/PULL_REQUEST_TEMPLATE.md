@@ -8,14 +8,14 @@ Closes #
 
 ## Checklist
 
-- [ ] Every commit is signed off (`git commit -s`, Developer Certificate of Origin; checked by the DCO workflow).
-- [ ] Web app (in `Web-App/`): `npm run lint`, `npm run format:check`, `npm run deps`, `npm run typecheck`,
-      `npm run typecheck:frontend`, `npm run typecheck:tests` and `REQUIRE_DB=1 npm test` are green.
-- [ ] Android app (in `Android-App/`): `./gradlew testDebugUnitTest detekt :app:lintRelease moduleEdgesCheck koverVerifyApp` is green.
-- [ ] New or changed behaviour has a test that runs the code, and its header names the **counter-check**:
-      what I broke on purpose and which test turned red.
-- [ ] A changed API contract was regenerated with `npm run contract` (no hand edits to generated files).
-- [ ] A new or renamed setting is in `.env.example`, `scripts/ops/env-setting.sh` and the docs.
-- [ ] User-facing texts exist in de, en, fr and it.
-- [ ] Code, identifiers and comments are English; comments say *why* in two to five lines.
-- [ ] AI-assisted commits carry a `Co-Authored-By:` trailer naming the tool (GOVERNANCE.md).
+Run only what your change touches; CI runs the rest. Delete lines that do not apply.
+
+- [ ] From a fork: every commit is signed off (`git commit -s`, checked by the DCO workflow).
+- [ ] Web app touched (in `Web-App/`): `npm run lint`, `npm run format:check`, `npm run typecheck` and the tests
+      of the area are green.
+- [ ] Android app touched (in `Android-App/`): `./gradlew testDebugUnitTest detekt` is green.
+- [ ] New or changed behaviour has a test whose header names the **counter-check**: what I broke on purpose
+      and which test turned red. (The patch file is the maintainers' job.)
+- [ ] New texts exist in de, en, fr and it, or I ask for help with a language here.
+- [ ] A new setting or a changed API contract follows [the rules](../docs/CONTRIBUTING-RULES.md).
+- [ ] AI-assisted commits carry a `Co-Authored-By:` trailer naming the tool.

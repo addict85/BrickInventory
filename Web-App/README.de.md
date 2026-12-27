@@ -682,6 +682,6 @@ Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 mit der Android-App liest `shared/app-interface.json` (aus dem Quelltext der App erzeugt;
 `test/contract/app-interface.test.js`).
 
-Regeln für neue Tests stehen in `CLAUDE.md` im Wurzelordner: Ein Test prüft
+Regeln für neue Tests stehen in `docs/CONTRIBUTING-RULES.md` (englisch): Ein Test prüft
 Verhalten, nicht Quelltext; er nennt im Kopf seine Gegenprobe (was kaputt
 gemacht wurde und welcher Teil dann rot war); leere Listen prüfen nichts.

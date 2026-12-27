@@ -1,6 +1,6 @@
 # Security of the web app
 
-*[Deutsch](SICHERHEIT.md) · English*
+*English · [deutsche Zusammenfassung](SICHERHEIT.md)*
 
 A short threat model for `Web-App/`. Paths are relative to `Web-App/`,
 tests are under `Web-App/test/`. The reasoning is in the code and in

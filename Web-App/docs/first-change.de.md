@@ -5,7 +5,7 @@
 Der Weg einer typischen Änderung durch den Server, am Beispiel „eine neue Route im Bereich
 `wanted`“. Wo was hingehört, steht in [architecture.md](architecture.de.md); diese Seite sagt, in
 welcher Reihenfolge man es anfasst und womit man prüft. Arbeitsregeln (Sprache, Kommentare,
-Tests): [`CLAUDE.md`](../../CLAUDE.md).
+Tests): [`docs/CONTRIBUTING-RULES.md`](../../docs/CONTRIBUTING-RULES.md) (englisch).
 
 ## Vorbereiten
 

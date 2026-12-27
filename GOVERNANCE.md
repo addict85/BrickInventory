@@ -6,7 +6,7 @@ project grows, and how AI-generated code is handled.
 ## Roles
 
 - **Users** run the server or the app and report problems or ideas (issues, see [SUPPORT.md](SUPPORT.md)).
-- **Contributors** send pull requests. Every commit carries a sign-off under the
+- **Contributors** send pull requests from a fork. Every commit carries a sign-off under the
   [Developer Certificate of Origin](CONTRIBUTING.md) (checked by the `DCO` workflow).
 - **Maintainers** ([MAINTAINERS.md](MAINTAINERS.md)) review and merge, cut releases, hold the
   release keys and enforce the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -42,16 +42,29 @@ rights and is granted only when a second person is needed for releases.
 
 ## AI-generated code
 
-AI tools are allowed and used in this project; the rules in [`CLAUDE.md`](CLAUDE.md) are also the
-working rules for AI agents. The following applies to every AI-assisted change:
+This is what happens today, not what would be ideal:
 
-- **Every AI commit goes through a pull request with a human review.** No AI agent pushes to `main`
-  or merges; merging is a maintainer's explicit act.
-- **Marking:** an AI-assisted commit carries a `Co-Authored-By:` trailer that names the tool
-  (for example `Co-Authored-By: Claude <noreply@anthropic.com>`).
-- **Responsibility:** the human who signs off (`Signed-off-by:`) confirms under the DCO that they
-  reviewed the change and may submit it. An AI tool cannot sign off.
-- The same checks apply as for any other change: tests with a counter-check, the CI, the review.
+- **Most of the code and the docs are written by an AI agent** (Claude Code) on the maintainer's
+  instructions. Such commits carry a `Co-Authored-By:` trailer that names the tool; many have `Claude`
+  as author.
+- **The maintainer decides what is built and what is merged.** An agent works on a branch, never pushes
+  to `main`, and merges only when the maintainer explicitly says so for that pull request. One
+  exception: signed Dependabot updates of the base images merge by themselves once every check is
+  green (`image-updates.yml`).
+- **Do not assume that a person has read every line.** Pull requests of the project itself are often
+  large, and no line-by-line review is recorded. `main` requires green checks, but no approval, because
+  there is no second maintainer who could give one.
+- **What is checked instead:** tests that run the code and were seen to fail (counter-checks), static
+  analysis, secret-free builds, vulnerability scans and a baseline scan of the running server; and from
+  time to time a full review by AI agents, graded by [`docs/REVIEW-STANDARD.md`](docs/REVIEW-STANDARD.md).
+  Required on `main` are the web suite with its load and browser budgets, CodeQL, Trivy, the image pins
+  and ZAP. The Android build and tests run on pull requests that touch the app but are not a required check.
+- **No sign-off by an AI.** A commit of an agent carries no `Signed-off-by:`; the DCO check therefore
+  covers pull requests from forks only. The maintainer answers for the project's own branches.
+- **Contributors may use AI too**, under one condition: you have read the result and can explain it. The
+  same checks apply.
+
+A human review of the security-relevant parts is the most useful help this project could get.
 
 ## Code of Conduct
 

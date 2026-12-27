@@ -182,4 +182,4 @@ with hyphens, fields `snake_case`; exceptions for published clients:
 | [0013](adr/0013-conditional-sync-and-outbox.md) | Conditional lists and batched outbox |
 
 A new decision gets the next number, states status, decision and reasons and is entered
-here. The history of a place in the code belongs in the commit message (CLAUDE.md).
+here. The history of a place in the code belongs in the commit message (docs/CONTRIBUTING-RULES.md).

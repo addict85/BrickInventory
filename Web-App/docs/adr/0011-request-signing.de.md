@@ -23,7 +23,7 @@ ab Version 2 auch Content-Type, signiert mit ECDSA. Der Server prüft Schlüssel
 ## Folgen
 
 Version 1 (ohne Content-Type) bleibt bis `request-proof-v1` in `compat.json` (Sunset 2027-12-31);
-sobald `API_MIN_APP` 3 erreicht, lehnt der Server sie selbst ab. Mehr: `docs/SICHERHEIT.md`.
+sobald `API_MIN_APP` 3 erreicht, lehnt der Server sie selbst ab. Mehr: `docs/SECURITY-DESIGN.md`.
 
 ## Version 3: die Herkunft des Servers
 

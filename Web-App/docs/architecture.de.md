@@ -150,7 +150,7 @@ mit dem Klartext ihrer Sitzung oder ihres Tokens (`prove_account`), ein Auftrag 
   maskierenden Views in `guest_read` öffnen dann Zeilen des Besitzers ([`sharing.md`](sharing.de.md)).
 - Ohne Zeilenschutz (`users`, `global_settings`, Kataloge, Zwischenspeicher) schützen der Filter im
   Repository und die Rechte der Rolle (`postgres/app-role.sh`). Die Systemrollen prüfen die
-  Berechtigung selbst. Mehr: [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
+  Berechtigung selbst. Mehr: [`docs/SECURITY-DESIGN.md`](../../docs/SECURITY-DESIGN.md).
 
 ## API-Vertrag
 
@@ -181,4 +181,4 @@ mit Bindestrich, Felder `snake_case`; Ausnahmen für veröffentlichte Clients:
 | [0013](adr/0013-conditional-sync-and-outbox.de.md) | Bedingte Listen und gebündelte Outbox |
 
 Ein neuer Entscheid bekommt die nächste Nummer, sagt Stand, Entscheid und Gründe und wird hier
-eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (CLAUDE.md).
+eingetragen. Die Geschichte einer Stelle gehört in die Commit-Nachricht (docs/CONTRIBUTING-RULES.md).

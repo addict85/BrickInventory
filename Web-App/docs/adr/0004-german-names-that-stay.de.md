@@ -6,7 +6,7 @@
 
 ## Entscheid
 
-Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die gespeichert sind
+Der Code ist englisch (docs/CONTRIBUTING-RULES.md, „Language“). Deutsch bleiben nur Werte, die gespeichert sind
 oder von einem älteren Gegenüber gelesen werden; eine Umbenennung bräche dort etwas. Jede Stelle
 im Code trägt dafür den Kommentar `German on purpose: <Grund>`; das ist eine Review-Regel, kein
 Detektor ([checks.md](../checks.de.md)). Ausweichnamen für

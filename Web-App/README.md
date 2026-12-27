@@ -679,6 +679,6 @@ The API exists only under `/api/v2/`. Its contract (zod schemas in
 with the Android app reads `shared/app-interface.json` (generated from the app's source code;
 `test/contract/app-interface.test.js`).
 
-Rules for new tests are in `CLAUDE.md` in the root folder (in German): a test checks
+Rules for new tests are in `docs/CONTRIBUTING-RULES.md`: a test checks
 behaviour, not source text; it names its counter-check in its header (what was broken
 and which part then turned red); empty lists check nothing.

@@ -2,9 +2,9 @@
 
 *[Deutsch](PRUEFUNG.md) · English*
 
-The shortest path through the repository for a review of architecture, security, usability
-and performance. Every statement names its evidence: file and line, test or measurement. Line numbers
-refer to the state of 20 Dec 2026; if a line moves, the name given still leads there.
+Where to look: the shortest path through the repository for a review, with the evidence (file and
+name, test or measurement) for each statement. **How a review is done and graded** is in
+[REVIEW-STANDARD.md](REVIEW-STANDARD.md); it is binding, this page only helps to find things.
 
 | Topic | In depth |
 |---|---|
@@ -48,7 +48,7 @@ The demo requires the second factor only from the administrator (`REQUIRE_SECOND
   [`openapi-v2.json`](../Web-App/docs/openapi-v2.json), and from it the Kotlin types of the app
   (`npm run contract`; the CI fails on a deviation). Shared values:
   [`shared/README.md`](../shared/README.md).
-- **Android app:** Kotlin, Compose, Hilt; 24 Gradle modules (`app`, `core-*`, `feature-*`, `baselineprofile`) with
+- **Android app:** Kotlin, Compose, Hilt; Gradle modules (`app`, `core-*`, `feature-*`, `baselineprofile`) with
   allowed edges that `moduleEdgesCheck` checks
   ([`Android-App/docs/MODULES.md`](../Android-App/docs/MODULES.md)). Offline storage in Room with
   SQLCipher, changes via an outbox ([`Android-App/docs/outbox.md`](../Android-App/docs/outbox.md)).
@@ -73,19 +73,19 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 
 | # | Decision | Code | Evidence |
 |---|---|---|---|
-| 1 | **Row security in PostgreSQL:** every request proves its account with the plain text of the session or token (`prove_account`); RLS filters. A process whose role bypasses RLS does not start in production. | [`asWebRequest`](../Web-App/src/infra/accountContext.ts#L66), [`warnAtRowSecurityBypass`](../Web-App/startup/database.ts#L40), [`checkAccountProof`](../Web-App/startup/database.ts#L56) | `rls-coverage-db`, `idor-matrix-db`, `foreign-account-all-routes-db`, `account-proof-db` |
-| 2 | **Roles without superuser:** the migration role owns the schema; `brickinventory_app` and `brickinventory_jobs` are `NOBYPASSRLS`; work across accounts runs as `brickinventory_system_web` (only `sys_*` functions, migrations 0220–0225) or `brickinventory_system_jobs` (policy `system_jobs` per table). The start checks both. | [`app-role.sql`](../Web-App/postgres/app-role.sql#L258), [`web_tables`](../Web-App/postgres/app-role.sql#L115), [`jobs_tables`](../Web-App/postgres/app-role.sql#L169), [`checkJobsSystemRole`](../Web-App/startup/database.ts#L81), [`checkWebSignInTables`](../Web-App/startup/database.ts#L98) | `roles-separation-db`, `db-role-db`, `system-role-web-db`, `system-role-jobs-db` |
-| 3 | **Passwords with argon2id** (64 MiB, t=3, p=1); bcrypt hashes are replaced at sign-in. | [`ARGON2_COST`](../Web-App/src/account/credentials/passwordHash.ts#L9) | `admin-hash-rounds-db`, `login-time-equal-db` |
-| 4 | **Second factor for all accounts** (default `REQUIRE_SECOND_FACTOR=all`); TOTP secret encrypted with the data key, recovery codes as an HMAC per account. | [`factorDefault`](../Web-App/src/infra/config.ts#L258), [`hashCode`](../Web-App/src/factors/secondFactor.ts#L96), [`encrypt`](../Web-App/src/factors/secondFactor.ts#L131) | `second-factor-db`, `admin-second-factor-db`, `secrets-encrypted-db` |
-| 5 | **Step-up for everything lasting:** email, password, factor, deletion and every new access (token, QR, passkey, household, share). | [`requireStepUp`](../Web-App/src/account/http/stepUp.ts#L15) | `step-up-db` |
-| 6 | **Host and origin check** against CSRF and DNS rebinding, plus `SameSite=Strict` and a `__Host-` cookie. | [`onlyOwnOrigin`](../Web-App/src/http/origin.ts#L29), [`onlyOwnHost`](../Web-App/src/http/origin.ts#L64) | `origin` |
-| 7 | **CSP without `unsafe-inline`, with Trusted Types;** foreign images only via the own proxy. Caddy sets `default-src 'none'` on its own responses. | [`startup/app.ts`](../Web-App/startup/app.ts#L168), [`Caddyfile`](../Web-App/Caddyfile) | `trusted-types-browser`, `xss-views-browser`, `csp-report`, `hsts` |
-| 8 | **One way out (SSRF):** https only, fixed host list for the start and every redirect, byte and time limits. | [`hostAllowed`](../Web-App/src/infra/foreignAddresses.ts#L32), [`fetchHttps`](../Web-App/src/infra/fetch.ts#L229) | `redirects`, `fetch-helper` |
-| 9 | **Start bans in production:** placeholder or short session secret, example DB password, missing `APP_BASE_URL`; `HSTS_PRELOAD` only with subdomains and one year. | [`startBans`](../Web-App/src/infra/configChecks.ts#L60), [`sessionSecretRule`](../Web-App/src/infra/configChecks.ts#L112), [`checkHstsPreload`](../Web-App/src/infra/config.ts#L261) | `start-bans`, `hsts` |
-| 10 | **Brake at the edge:** Caddy allows 120 requests per minute per client address on the open sign-in paths, body at most 16 KB; finer limits stay in the server. | [`Caddyfile`](../Web-App/Caddyfile#L49) | `caddy-login-brake` |
-| 11 | **App access bound to the device:** a keystore key with key attestation signs every request; from `REQUEST_PROOF_REQUIRED_FROM` (default 2027-02-01) this applies to every app access. Tokens created in the browser end after `WEB_TOKEN_MAX_DAYS` (30 days). | [`REQUEST_PROOF_DEFAULT_DAY`](../Web-App/src/infra/configEnvironment.ts#L43), [`webTokenMaxDays`](../Web-App/src/infra/config.ts#L311), [`RequestKey.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt) | `request-proof-db`, [`RequestKeyBindingTest`](../Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RequestKeyBindingTest.kt) |
+| 1 | **Row security in PostgreSQL:** every request proves its account with the plain text of the session or token (`prove_account`); RLS filters. A process whose role bypasses RLS does not start in production. | [`asWebRequest`](../Web-App/src/infra/accountContext.ts), [`warnAtRowSecurityBypass`](../Web-App/startup/database.ts), [`checkAccountProof`](../Web-App/startup/database.ts) | `rls-coverage-db`, `idor-matrix-db`, `foreign-account-all-routes-db`, `account-proof-db` |
+| 2 | **Roles without superuser:** the migration role owns the schema; `brickinventory_app` and `brickinventory_jobs` are `NOBYPASSRLS`; work across accounts runs as `brickinventory_system_web` (only `sys_*` functions, migrations 0220–0225) or `brickinventory_system_jobs` (policy `system_jobs` per table). The start checks both. | [`app-role.sql`](../Web-App/postgres/app-role.sql), [`web_tables`](../Web-App/postgres/app-role.sql), [`jobs_tables`](../Web-App/postgres/app-role.sql), [`checkJobsSystemRole`](../Web-App/startup/database.ts), [`checkWebSignInTables`](../Web-App/startup/database.ts) | `roles-separation-db`, `db-role-db`, `system-role-web-db`, `system-role-jobs-db` |
+| 3 | **Passwords with argon2id** (64 MiB, t=3, p=1); bcrypt hashes are replaced at sign-in. | [`ARGON2_COST`](../Web-App/src/account/credentials/passwordHash.ts) | `admin-hash-rounds-db`, `login-time-equal-db` |
+| 4 | **Second factor for all accounts** (default `REQUIRE_SECOND_FACTOR=all`); TOTP secret encrypted with the data key, recovery codes as an HMAC per account. | [`factorDefault`](../Web-App/src/infra/config.ts), [`hashCode`](../Web-App/src/factors/secondFactor.ts), [`encrypt`](../Web-App/src/factors/secondFactor.ts) | `second-factor-db`, `admin-second-factor-db`, `secrets-encrypted-db` |
+| 5 | **Step-up for everything lasting:** email, password, factor, deletion and every new access (token, QR, passkey, household, share). | [`requireStepUp`](../Web-App/src/account/http/stepUp.ts) | `step-up-db` |
+| 6 | **Host and origin check** against CSRF and DNS rebinding, plus `SameSite=Strict` and a `__Host-` cookie. | [`onlyOwnOrigin`](../Web-App/src/http/origin.ts), [`onlyOwnHost`](../Web-App/src/http/origin.ts) | `origin` |
+| 7 | **CSP without `unsafe-inline`, with Trusted Types;** foreign images only via the own proxy. Caddy sets `default-src 'none'` on its own responses. | [`startup/app.ts`](../Web-App/startup/app.ts), [`Caddyfile`](../Web-App/Caddyfile) | `trusted-types-browser`, `xss-views-browser`, `csp-report`, `hsts` |
+| 8 | **One way out (SSRF):** https only, fixed host list for the start and every redirect, byte and time limits. | [`hostAllowed`](../Web-App/src/infra/foreignAddresses.ts), [`fetchHttps`](../Web-App/src/infra/fetch.ts) | `redirects`, `fetch-helper` |
+| 9 | **Start bans in production:** placeholder or short session secret, example DB password, missing `APP_BASE_URL`; `HSTS_PRELOAD` only with subdomains and one year. | [`startBans`](../Web-App/src/infra/configChecks.ts), [`sessionSecretRule`](../Web-App/src/infra/configChecks.ts), [`checkHstsPreload`](../Web-App/src/infra/config.ts) | `start-bans`, `hsts` |
+| 10 | **Brake at the edge:** Caddy allows 120 requests per minute per client address on the open sign-in paths, body at most 16 KB; finer limits stay in the server. | [`Caddyfile`](../Web-App/Caddyfile) | `caddy-login-brake` |
+| 11 | **App access bound to the device:** a keystore key with key attestation signs every request; from `REQUEST_PROOF_REQUIRED_FROM` (default 2027-02-01) this applies to every app access. Tokens created in the browser end after `WEB_TOKEN_MAX_DAYS` (30 days). | [`REQUEST_PROOF_DEFAULT_DAY`](../Web-App/src/infra/configEnvironment.ts), [`webTokenMaxDays`](../Web-App/src/infra/config.ts), [`RequestKey.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/RequestKey.kt) | `request-proof-db`, [`RequestKeyBindingTest`](../Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RequestKeyBindingTest.kt) |
 | 12 | **Android only via HTTPS;** own CA only for the own server, root via the fingerprint in the QR code. | [`network_security_config.xml`](../Android-App/app/src/main/res/xml/network_security_config.xml), [`PinTrust.kt`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/PinTrust.kt) | [`NetworkSecurityTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/NetworkSecurityTest.kt), [`CertificatePinTest`](../Android-App/core-security/src/test/java/ch/brickinventoryapp/security/CertificatePinTest.kt) |
-| 13 | **Data on the device:** strict lock (keys only after authentication) on for a fresh install with a screen lock; pins and switches under a seal that only arises while unlocked. | [`settleDefault`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt#L96), [`TrustCipher.seal`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt#L62) | [`StrictLockTest`](../Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt), [`TrustSealTest`](../Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt), [`LogoutCleansEverythingTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/LogoutCleansEverythingTest.kt) |
+| 13 | **Data on the device:** strict lock (keys only after authentication) on for a fresh install with a screen lock; pins and switches under a seal that only arises while unlocked. | [`settleDefault`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/StrictLock.kt), [`TrustCipher.seal`](../Android-App/core-security/src/main/java/ch/brickinventoryapp/security/TrustCipher.kt) | [`StrictLockTest`](../Android-App/core-security/src/test/java/ch/brickinventoryapp/security/StrictLockTest.kt), [`TrustSealTest`](../Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/TrustSealTest.kt), [`LogoutCleansEverythingTest`](../Android-App/core-data/src/test/java/ch/brickinventoryapp/data/LogoutCleansEverythingTest.kt) |
 | 14 | **Supply chain:** actions pinned by SHA, zizmor, signed images (cosign, SLSA provenance, SBOM), releases only from `main`. | [`.github/zizmor.yml`](../.github/zizmor.yml), [`release-guard.js`](../.github/scripts/release-guard.js), [`check-image.sh`](../Web-App/scripts/ops/check-image.sh) | [`release-paths.test.js`](../Android-App/tools/release-paths.test.js) |
 
 ## Performance: budgets and measurements
@@ -108,49 +108,24 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
 - **Load:** 50 concurrent users, also with the production roles, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
   during the catalogue import (CI job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
 - **Server:** conditional lists with a strong ETag and `304`
-  ([`listTag`](../Web-App/src/http/conditionalList.ts#L6), `list-conditional-db`); stored
+  ([`listTag`](../Web-App/src/http/conditionalList.ts), `list-conditional-db`); stored
   set valuation (migration 0212); at most 15 connections per process
-  ([`DEFAULT_POOL`](../Web-App/db/database.ts#L52)).
+  ([`DEFAULT_POOL`](../Web-App/db/database.ts)).
 - **App:** outbox batched, at most 50 items per request, order per entry
-  ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts#L10), `outbox-batch-db`,
+  ([`OUTBOX_ROUTES`](../Web-App/routes/api/outbox.ts), `outbox-batch-db`,
   [`OutboxBatchTest`](../Android-App/core-data-sync/src/test/java/ch/brickinventoryapp/datasync/OutboxBatchTest.kt));
   macrobenchmarks with 20,000 parts against the last runs, at most 15 % worse
   ([`benchmark-gate.json`](../Android-App/baselineprofile/benchmark-gate.json));
   why without Paging 3: [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).
 
-## Residual risks carried on purpose
+## Residual risks and checks
 
-Complete, with the compensating control:
-[`docs/SECURITY-DESIGN.md` → Known residual risks](SECURITY-DESIGN.md#bekannte-restrisiken); app side
-[`INVARIANTS.md` → Carried on purpose](../Android-App/INVARIANTS.md#bewusst-getragen).
-
-- **A stolen session** reads and changes the collection as long as it lives; anything lasting requires the step-up.
-- **Step-up without a second factor is the password** if an operator sets `REQUIRE_SECOND_FACTOR=admins`.
-- **Administrators can reset any account:** detectable (announcement, emails, log), not preventable.
-- **Data key on the same machine:** protects backups, not a taken-over host.
-- **Code in the web process** can act account by account through the `sys_*` functions, but cannot pull a list of all hashes.
-- **First pairing of the own CA in the browser:** fingerprint by hand; the app receives it via QR code.
-- **Older app versions:** guest links with a plain-text token (`t=`) open until 2027-03-01, unsigned access until 2027-02-01.
-
-## Running all checks
-
-```bash
-# Web app (in Web-App/)
-npm run lint && npm run format:check && npm run deps
-npm run typecheck && npm run typecheck:frontend && npm run typecheck:tests
-TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest REQUIRE_DB=1 \
-  CHROME_BIN=/usr/bin/chromium npm test        # without Chrome only with SKIP_BROWSER=1
-node scripts/test-run.js test/security          # one area on its own
-
-# Android app (in Android-App/)
-./gradlew testDebugUnitTest detekt :app:lintRelease moduleEdgesCheck koverVerifyApp
-./gradlew :core-security:pitest :core-network:pitest :core-offline:pitest \
-  :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest
-```
-
-`REQUIRE_DB=1` is mandatory: without the variable the database tests skip themselves. The user
-of `TEST_DATABASE_URL` needs `CREATEDB`. What tools check instead of tests (Biome with
-`biome/*.grit`, dependency-cruiser, `scripts/checks/*`, detekt, Lint with warnings as errors,
-`moduleEdgesCheck`, zizmor): [`Web-App/docs/checks.md`](../Web-App/docs/checks.md),
-[`Android-App/docs/CI.md`](../Android-App/docs/CI.md). Every test names its
-**counter-check** in the header: what was broken on purpose and which part then turned red.
+- Accepted risks with their compensating controls:
+  [`SECURITY-DESIGN.md` → Known residual risks](SECURITY-DESIGN.md#bekannte-restrisiken) and, for the app,
+  [`INVARIANTS.md` → Carried on purpose](../Android-App/INVARIANTS.md#bewusst-getragen). How a reviewer
+  treats them: [REVIEW-STANDARD.md](REVIEW-STANDARD.md#accepted-trade-offs).
+- Commands for all checks: [CONTRIBUTING-RULES.md](CONTRIBUTING-RULES.md#before-you-push). `REQUIRE_DB=1` is
+  mandatory: without it the database tests skip themselves. Android mutation tests:
+  `./gradlew :core-security:pitest` and the same for the other modules with a `mutation` block.
+- What tools check instead of tests: [`Web-App/docs/checks.md`](../Web-App/docs/checks.md),
+  [`Android-App/docs/CI.md`](../Android-App/docs/CI.md).

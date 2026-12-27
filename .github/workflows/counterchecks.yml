@@ -16,7 +16,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  # Cheap: new or changed tests have a patch, every patch is complete and applies, no stale header.
+  # Cheap: new or changed tests name their counter-check (security, money, data loss, sync: as a patch), every patch is complete and applies, no stale header.
   rule:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

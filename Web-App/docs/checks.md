@@ -7,7 +7,7 @@ The own rules are stored as data in `scripts/checks/rules.json`; `scripts/checks
 requires that every file named there also appears here. `npm run lint` and `npm run deps` run
 the scripts of their group side by side via `scripts/checks/run.js`.
 
-The language of the code (English, CLAUDE.md) is a review rule: the former detectors for
+The language of the code (English, `docs/CONTRIBUTING-RULES.md`) is a review rule: the former detectors for
 German names, genitives and the line `z` have been dropped, as has the check of names in
 comments and that of duplicate imports. Stored German values carry the comment
 `German on purpose: <reason>`. Only the contract (`scripts/generate/contract-naming.js`) still checks
@@ -58,12 +58,12 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-names.js` | `npm run lint` | no exported name under three characters (except `t` and the language codes), no German declared name; object keys and properties do not count, they hold stored values and wire names | `export const xy` or `const anzahlTeile` in `src/infra/clock.ts` |
 | `scripts/checks/check-frontend-types.js` | `npm run typecheck:frontend` | no `any` in a JSDoc type of the frontend; JSDoc casts `/** @type {X} */ (…)` only up to a ceiling that only goes down (guards such as `instanceof`, `elementById`, `queryOne` instead of a cast) | a `/** @type {any} */ (x)` in `public/js` |
 | `scripts/checks/check-file-length.js` | `npm run lint` | no source file over 400 lines, in server, scripts and frontend; only generated and third-party code is exempt, each with the command that writes it | a 401st line in `src/infra/config.ts` |
-| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | counter-checks as patches under `test-counterchecks/`: new and changed tests have one, every patch applies and turns its test red (procedure in `CONTRIBUTING.md`) | a changed test without `test-counterchecks/<path>/A.patch` |
+| `../tools/counterchecks/check.js`, `run.js`, `stale-heads.js` | CI (`counterchecks.yml`) | counter-checks as patches under `test-counterchecks/`: new and changed tests name one in the header; tests about security, money, data loss and sync have it as a patch, every patch applies and turns its test red (procedure in `docs/CONTRIBUTING-RULES.md`) | a changed test under `test/security` without `test-counterchecks/<path>/A.patch` |
 | `scripts/checks/check-deprecated.js` | `npm run typecheck:frontend` | the interface reads no deprecated contract field | `settings.price_cache_ttl` in `public/js` |
 | `scripts/checks/check-facade-width.js` | `npm run lint` | a facade (`area.ts`) has at most 30 services, without an exception list; a wider area splits into sub-areas | five more services in `src/account/login/area.ts` |
 | `scripts/checks/check-locale-texts.js` | `npm run lint` | user-facing texts: menu paths, old names, no dead keys | a key that no code reads |
 | `scripts/checks/check-contrast.js` | `npm run lint` | colour tokens of all designs, light and dark: text ≥ 4.5:1, chart lines and field borders ≥ 3:1 | `--mut` in the design «brick» back at `#52606f` (4.32:1 on the page background) |
-| `scripts/checks/check-security-doc.js` | `npm run lint` | numbers in `docs/SECURITY-DESIGN.md` and `docs/SICHERHEIT.md` equal the code | a marked number changed only in the document |
+| `scripts/checks/check-security-doc.js` | `npm run lint` | numbers in `docs/SECURITY-DESIGN.md` equal the code | a marked number changed only in the document |
 | `scripts/checks/check-table-owners.js` | `npm run deps` | tables are written and read only by their owner | `INSERT` into a foreign table |
 | `scripts/checks/check-unused.js` | `npm run deps` (knip) | no unused files and exports | an export that nobody imports |
 | `scripts/generate/contract-naming.js` | `npm run contract` | wire names snake_case, enum values not German | a field `setNummer` |
@@ -78,7 +78,7 @@ German enum values, because they are wire values of published clients.
 | `test/collection/csv-import-budget-db.test.js` | `npm test` | catalogue import: duration proportionally under 60 s, peak RSS under 300 MB | `INSERT` of 50 rows instead of blocks |
 | `lighthouserc.json`, `lighthouserc.mobile.json`, `../.github/scripts/lighthouse.sh`, `lighthouse-collect.js` | CI (`web-ci.yml`, job `lighthouse`, mandatory via `test`) | signed in against the demo (21,000 parts), all main views: five runs per page, each metric judged by its own median: desktop LCP < 1.2 s, CLS < 0.02, TBT < 100 ms; phone with throttling LCP < 2.5 s, CLS < 0.1, TBT < 200 ms; accessibility 100. The phone has a constant speed (`benchmarkIndex` 650, i.e. multiplier 4 on a runner of index 2600): `lighthouse-collect.js` records each run, measures the runner before, at and after its start, judges the recording with the multiplier of the mean, repeats a run during which the speed more than doubled or halved, and ends red outside index 1040 to 5200; speed and multiplier stand beside the medians | a gallery image without a fixed size (CLS) |
 | `stryker.config.json` (`npm run mutation`) | CI (`web-mutation.yml`, nightly) | mutation score ≥ 80 % in `src/finances`, `src/parts`, `src/sets` | a comparison `<` whose `<=` no test notices |
-| `web-ci.yml`, step “Laufzeit der Suite” (suite run time) | CI (job `test`) | the full suite (slowest part) under 15 minutes | a test file that pushes a part over the limit |
+| `web-ci.yml`, step “Duration of the suite” | CI (job `test`) | the full suite (slowest part) under 15 minutes | a test file that pushes a part over the limit |
 | **Types** | | | |
 | `tsconfig.json` | `npm run typecheck` | server strict | an unused parameter |
 | `tsconfig.frontend.json`, `tsconfig.frontend-scripts.json` | `npm run typecheck:frontend` | interface via JSDoc (`checkJs`), strict | a wrong field name from `contract.d.ts` |
@@ -113,7 +113,7 @@ dependency-cruiser. None could be replaced without loss:
 | `check-licenses.js` | reads the licence fields of all delivered packages; Biome and knip know no licences |
 | `check-locale-texts.js` | checks user-facing texts and dead keys against the code |
 | `check-rules.js` | keeps `rules.json`, this page and the files in step |
-| `check-security-doc.js` | compares numbers in `docs/SECURITY-DESIGN.md` and `docs/SICHERHEIT.md` with the code |
+| `check-security-doc.js` | compares numbers in `docs/SECURITY-DESIGN.md` with the code |
 | `check-renamed-variables.js` | Grit sees neither YAML nor shell, and the list must match `compat.json` |
 | `check-system-frames.js` | Grit would find `asSystem(…)`, but not the list with a reason per call |
 | `check-table-owners.js` | reads table names from SQL texts; dependency-cruiser only sees imports |

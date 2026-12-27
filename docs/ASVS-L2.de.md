@@ -17,7 +17,7 @@ Stand 22.12.2026, eine **Selbstbewertung**, keine externe Prüfung.
 
 Status: **erfüllt** · **teilweise** (Lücke benannt) · **offen** (Massnahme da, aber ohne Test oder Regel,
 die sie hält) · **n. a.** (nicht anwendbar, Grund genannt). Die Massnahmen im Einzelnen:
-[`docs/SICHERHEIT.md`](SICHERHEIT.md).
+[`docs/SECURITY-DESIGN.md`](SECURITY-DESIGN.md).
 
 ## Zusammenfassung
 
@@ -44,13 +44,13 @@ Pfade ab der Wurzel des Repositorys; `t/` steht für `Web-App/test/`, `b/` für 
 
 | Anf. | Status | Art | Beleg |
 |---|---|---|---|
-| 1.1.2 Bedrohungsmodell | erfüllt | D | `docs/SICHERHEIT.md`, `docs/security-flows.md` |
+| 1.1.2 Bedrohungsmodell | erfüllt | D | `docs/SECURITY-DESIGN.md`, `docs/security-flows.md` |
 | 1.1.4 Entscheide dokumentiert | erfüllt | D | `Web-App/docs/adr/` |
 | 1.2.1–1.2.3 Dienste mit geringsten Rechten | erfüllt | T | `t/db/roles-separation-db.test.js`, `t/db/db-role-db.test.js`, `t/db/system-role-web-db.test.js`, `t/db/system-role-jobs-db.test.js` |
 | 1.4.1 Zugriff serverseitig an einer Stelle | erfüllt | T | `t/db/rls-coverage-db.test.js`, `t/security/foreign-account-all-routes-db.test.js` |
 | 1.5.1 Ein- und Ausgabe zentral | erfüllt | T, W | `t/contract/input-contract-db.test.js`; `b/ui-markup.grit`, `b/ui-raw-html.grit`, `b/thin-routes.grit` |
 | 1.6.1 Schlüsselverwaltung beschrieben | erfüllt | D, T | `Web-App/docs/ops/UPGRADE.md#datenschluessel-secret`; `t/ops/compose-secrets.test.js`, `t/ops/secrets-set-up.test.js` |
-| 1.8.1 Daten klassifiziert | erfüllt | D | `docs/SICHERHEIT.md` „Werte“, `Android-App/INVARIANTEN.md` |
+| 1.8.1 Daten klassifiziert | erfüllt | D | `docs/SECURITY-DESIGN.md` „Assets“, `Android-App/INVARIANTEN.md` |
 | 1.14.1 Trennung der Komponenten | erfüllt | T, W | `t/ops/compose-hardening.test.js`; `Web-App/.dependency-cruiser.cjs` (`npm run deps`) |
 
 ## V2 Authentisierung

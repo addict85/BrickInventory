@@ -15,6 +15,23 @@ const WEB_TEST = /^Web-App\/test\/.+\.test\.(js|ts)$/;
 const ANDROID_TEST = /^Android-App\/(?:build-logic\/)?[^/]+\/src\/test\/.+Test\.kt$/;
 const isTestFile = (/** @type {string} */ f) => WEB_TEST.test(f) || ANDROID_TEST.test(f);
 
+/**
+ * Tests that need their counter-check as a patch: security, money, data loss and sync. There a test that
+ * proves nothing costs an account, a price or an entry; elsewhere the line in the test's header is enough,
+ * and a patch per detail of the interface would only deter contributors.
+ */
+const PATCH_AREAS = [
+  // Web: the areas around sign-in, access and rights, whatever the test looks at.
+  /^Web-App\/test\/(security|session|login|devices|shares)\//,
+  // Web: money, stored data and sync by subject; screens (`-ui`, `-browser`) of these subjects are exempt.
+  /^Web-App\/test\/(account|db|household|vouchers)\/(?!.*-(ui|browser)\.test)/,
+  /^Web-App\/test\/(?!.*-(ui|browser)\.test).*\/[^/]*(money|price|purchase|currency|exchange|valuation|curve|csv-import|delete|trash|undo|backup|restore|outbox|offline|idempotency|secret|data-key)[^/]*$/,
+  // Android: the modules that hold keys, sessions, offline data and the outbox, and the money type.
+  /^Android-App\/core-(security|network|auth|offline|data|data-sync|data-share|data-remote)\//,
+  /^Android-App\/.*\/Money\w*Test\.kt$/,
+];
+const needsPatch = (/** @type {string} */ f) => isTestFile(f) && PATCH_AREAS.some(p => p.test(f));
+
 /** @param {string[]} args */
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
 
@@ -61,4 +78,4 @@ function parsePatch(text) {
   return { breaks: field('Breaks')[0] ?? '', red: field('Red'), touched };
 }
 
-module.exports = { ROOT, PATCH_DIR, WEB_TEST, ANDROID_TEST, isTestFile, git, patchDirOf, allPatches, header, parsePatch };
+module.exports = { ROOT, PATCH_DIR, WEB_TEST, ANDROID_TEST, isTestFile, needsPatch, git, patchDirOf, allPatches, header, parsePatch };

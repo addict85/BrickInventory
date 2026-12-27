@@ -395,7 +395,7 @@ handeln ohne dieses Geheimnis; das darf nur `brickinventory_jobs`
 `DB_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit `PGUSER=brickinventory_jobs`
 starten. Mit `ROLE=beides` verbindet der eine Prozess als Jobs-Rolle; damit
 dürfte auch eingeschleuster Code in seinen Anfragen jedes Konto nennen. Wer
-die Trennung will, betreibt `app` und `jobs` getrennt (`docs/SICHERHEIT.md`,
+die Trennung will, betreibt `app` und `jobs` getrennt (`docs/SECURITY-DESIGN.md`,
 „Codeausführung im Prozess“). Prüfen:
 
 ```bash
