@@ -19,7 +19,6 @@ export { firstBlNumber } from '../../clients/rebrickable';
 export { RebrickableLocked, RebrickableThrottled } from '../../clients/rebrickableErrors';
 export { RbSet, RbSetMinifig, rbPage } from '../../clients/responses';
 export { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../clients/imageCdn';
-export { legoFetch };
 export { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../../clients/legoBalance';
 export type { Fetch, Rate } from '../../clients/ecb';
 export type { RbSetPart } from '../../clients/rebrickable';

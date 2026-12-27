@@ -244,7 +244,7 @@ test('job table', { concurrency: 1 }, async t => {
 
     await t.test('postponing only counts when it should', async () => {
       await clear();
-      const { JobMove } = _req('jobs/jobWorker.js');
+      const { JobMove } = _req('src/jobQueue/index.js');
       let counted = false;
       const w = createWorker(require('../helpers/sources').testServices().jobQueue, {
         [KIND]: {

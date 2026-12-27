@@ -196,7 +196,7 @@ export class SchemaNewerThanCode extends Error {
 /** An older image on a schema that newer migrations already changed would work on columns, checks and
  * policies it does not know. Unknown names below the last file are allowed: those are files cut off
  * before MINIMUM_VERSION, not newer ones. Only `.sql` names count, as for the files. */
-export function refuseNewerSchema(applied: string[], files: string[]): void {
+function refuseNewerSchema(applied: string[], files: string[]): void {
   const last = files.at(-1);
   if (last === undefined) return;
   const known = new Set(files);
@@ -303,18 +303,12 @@ export async function openMigrations(client: ClientBase): Promise<string[]> {
   return files.filter(f => !finished.has(f));
 }
 
-/** A deleted account also from the copies, in the deleting transaction, so no copy
- * outlives the account. Through the owner's function (migration 0119): the web system role
- * may not read the copies itself. */
-export async function removeAccountFromBackups(c: Querier, uid: number): Promise<number> {
-  return (await c.all<{ n: number }>('SELECT delete_account_from_backups($1) AS n', [uid]))[0]?.n ?? 0;
-}
-
 /** Before open migrations, copy the user data (users, tables with user_id or
  * a foreign key to users) into a schema of its own: the container has
  * no pg_dump, and a transforming migration cannot be undone without a copy.
- * Three backups are kept; restoring is described in the README. */
-async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PERIOD): Promise<string> {
+ * Three backups are kept; restoring is described in the README.
+ * @internal only tests read it */
+export async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PERIOD): Promise<string> {
   const schema = `${BACKUP_PREFIX}${new Date().toISOString().replace(/\D/g, '').slice(0, 17)}`;
   const { rows } = await client.query<{ name: string }>(`
     SELECT DISTINCT c.table_name AS name
@@ -372,4 +366,4 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
   return schema;
 }
 
-export { runMigrations, secureUserData };
+export { runMigrations };

@@ -192,7 +192,7 @@ const foreignAccess = (db: Database, endShares: AccountDependencies['endShares']
   foreignAccesses: { endShares: asSystem(db, FOREIGN_ACCESS, endShares) },
 });
 
-export const access = (db: Database, endShares: AccountDependencies['endShares']) => ({
+const access = (db: Database, endShares: AccountDependencies['endShares']) => ({
   ...setupAccess(db),
   ...accountAccess(db),
   ...sessionAccess(db),

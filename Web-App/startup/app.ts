@@ -206,6 +206,7 @@ const securityHeaders =
     next();
   };
 
+/** @internal only tests read it */
 export function sessionInPostgres(pool: Pool, secret: string, config: AppConfig, clock: Clock): RequestHandler {
   // The row's expiry is the idle limit: pruning an untouched row ends the session.
   const sessionStorage = new FunctionSessionStore(pool, sessionIdleSec(config), err => {
@@ -256,7 +257,7 @@ function pageFiles(app: express.Express): void {
 }
 
 /** Test benches mount the same entries. */
-export const ROUTERS = {
+const ROUTERS = {
   health: { mount: '/api/v2', build: buildHealthRouter },
   api: { mount: '/api/v2', build: buildApiRouter },
   auth: { mount: '/api/v2/auth', build: buildAuthRouter },

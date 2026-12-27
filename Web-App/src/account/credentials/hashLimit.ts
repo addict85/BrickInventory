@@ -21,6 +21,7 @@ export interface Gate {
   state(): { running: number; waiting: number };
 }
 
+/** @internal only tests read it */
 export function newLimit(concurrent: number, waitingAtMost: number, waitTimeMs: number): Gate {
   let running = 0;
   const queue: (() => void)[] = [];
@@ -62,7 +63,8 @@ export function newLimit(concurrent: number, waitingAtMost: number, waitTimeMs: 
   };
 }
 
-/** Cores according to the cgroup quota (v2 cpu.max, v1 cfs_quota), null without a quota. */
+/** Cores according to the cgroup quota (v2 cpu.max, v1 cfs_quota), null without a quota.
+ * @internal only tests read it */
 export function quotaCores(root = '/sys/fs/cgroup'): number | null {
   const read = (f: string) => {
     try {
@@ -79,7 +81,8 @@ export function quotaCores(root = '/sys/fs/cgroup'): number | null {
 }
 
 /** Every worker holds memory of its own; the host's cores say nothing about the
- * container's memory limit. BCRYPT_WORKERS raises the default of 4. */
+ * container's memory limit. BCRYPT_WORKERS raises the default of 4.
+ * @internal only tests read it */
 export function bcryptWorkers(
   assigned: number | null,
   cores = os.availableParallelism(),

@@ -162,4 +162,3 @@ export { enrichSetParts, enrichSetMinifigs };
 // Re-exported: the area and the image follow-up reach the image download through the module
 // they already use for enrichment.
 export { downloadImage, downloadSetImages } from './loadSetImages';
-export { redownloadMissingImages } from './reloadImages';

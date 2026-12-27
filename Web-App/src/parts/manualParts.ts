@@ -18,6 +18,7 @@ import type { PartsContext } from './context';
 import { manualPartRow } from './queries';
 
 // One calculation for adding, editing and CSV import; without a value, price/unit stays empty.
+/** @internal only tests read it */
 export async function manualPartPurchase(
   k: PartsContext,
   uid: number,

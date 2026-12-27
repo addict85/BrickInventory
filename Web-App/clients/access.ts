@@ -11,7 +11,7 @@ export type KeyName =
   | 'bricklink_token'
   | 'bricklink_token_secret';
 
-export interface Throttle {
+interface Throttle {
   waitForSlot(): Promise<void>;
   throttle(waitMs: number): void;
 }

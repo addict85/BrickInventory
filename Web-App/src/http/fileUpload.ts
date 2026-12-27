@@ -43,7 +43,7 @@ const IDENTIFIER: Record<string, Buffer> = {
 
 /** The sender sets the MIME type; without this look, arbitrary content could sit
  * under `.pdf`, which the server would deliver as application/pdf. */
-export async function contentFitsToType(file: string, mime: string): Promise<boolean> {
+async function contentFitsToType(file: string, mime: string): Promise<boolean> {
   const key = Object.hasOwn(IDENTIFIER, mime) ? IDENTIFIER[mime] : undefined;
   if (!key) return false;
   const header = Buffer.alloc(key.length);
@@ -149,7 +149,8 @@ export async function reserveUpload(
   };
 }
 
-/** The path comes from the request (multer); the service does not touch what would lie outside the storage. */
+/** The path comes from the request (multer); the service does not touch what would lie outside the storage.
+ * @internal only tests read it */
 export function insideRoot(root: string, file: string): string {
   const w = path.resolve(root);
   const d = path.resolve(file);

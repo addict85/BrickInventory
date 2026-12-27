@@ -42,7 +42,8 @@ function report(k: Pick<FinancesContext, 'clock'>, msg: string) {
   if (_log.length > 50) _log.length = 50;
 }
 
-async function fetchAndCachePrice(
+/** @internal only tests read it */
+export async function fetchAndCachePrice(
   k: FinancesContext,
   setNumber: string,
   condition: string,
@@ -295,8 +296,9 @@ async function statesPerSet(
 
 /** On capture the acquisition does not exist yet; without the hint the
  * rule would fall back to 'N'.
- * @returns e.g. ['N'], ['U'] or ['N','U'] */
-async function conditionsNeededFor(
+ * @returns e.g. ['N'], ['U'] or ['N','U']
+ * @internal only tests read it */
+export async function conditionsNeededFor(
   k: FinancesContext,
   setNumber: string,
   userId: number,
@@ -354,4 +356,4 @@ async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>
     .catch(logAndContinue('price-job:progress'));
 }
 
-export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, conditionsNeededFor };
+export { runPriceRefresh, fetchPriceForSet };

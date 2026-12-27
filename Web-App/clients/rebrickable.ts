@@ -18,7 +18,6 @@ import {
   rbPage,
   checkResponse,
   firstBlNumber,
-  parseThrottleWait,
 } from './responses';
 import { ALLOWED_REBRICKABLE_HOSTS, hostAllowed, pathSegment } from '../src/infra/externalAddresses';
 import { log } from '../src/infra/log';
@@ -331,6 +330,4 @@ export function createRebrickable(method: ClientsAccess) {
   };
 }
 
-export type Rebrickable = ReturnType<typeof createRebrickable>;
-
-export { downloadFile, sleep, firstBlNumber, parseThrottleWait };
+export { downloadFile, firstBlNumber };

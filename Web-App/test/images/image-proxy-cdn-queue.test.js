@@ -48,7 +48,7 @@ app.use((req, _res, next) => {
   /** @type {any} */ (req).session = { userId: account };
   next();
 });
-app.get('/p', (req, res) => _req('routes/imgProxy.js').passThroughImage(testServices(), req, res));
+app.get('/p', (req, res) => _req('src/images/http/imageProxy.js').passThroughImage(testServices(), req, res));
 const srv = app.listen(0);
 /** @param {string} name */
 const address = name =>

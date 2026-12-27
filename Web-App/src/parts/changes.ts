@@ -6,7 +6,8 @@ import { partAsResponse } from './queries';
 import { changesCursor, parsedCursor } from './changeCursor';
 import type { PartsContext } from './context';
 
-/** More changed groups than this cost the client more as single rows than as the paged list. */
+/** More changed groups than this cost the client more as single rows than as the paged list.
+ * @internal only tests read it */
 export const MAX_CHANGES = 2000;
 
 const RESET = { reset: true, cursor: null, parts: [], removed: [] };

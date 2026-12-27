@@ -1,7 +1,7 @@
 /** The image proxy (src/images/http/imageProxy.ts): registered on the app ahead of the
  * /api/v2 entrance, with its own guard: it streams image bytes with its own cache headers, not a contract response. */
 import type { Express, Request, Response } from 'express';
-import { passThroughImage, setNumberFromImageAddress } from '../src/images/http';
+import { passThroughImage } from '../src/images/http';
 import { guardFor } from '../src/account/http';
 import { IMG_PROXY_PATH } from '../src/images';
 import { loginOrGuest } from '../src/shares/http';
@@ -25,4 +25,4 @@ function registerImgProxy(
   );
 }
 
-export { registerImgProxy, passThroughImage, setNumberFromImageAddress };
+export { registerImgProxy };

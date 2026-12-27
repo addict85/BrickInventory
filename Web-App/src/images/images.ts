@@ -106,7 +106,8 @@ export async function imageIfPresent(publicRelPath: string) {
  * www.bricklink.com needs it (getPic.asp?…), there it is only sorted. */
 const WITHOUT_REQUEST_PART = ['cdn.rebrickable.com', 'images.brickset.com', 'img.bricklink.com'];
 
-/** The address the proxy fetches and stores by; null if unreadable. */
+/** The address the proxy fetches and stores by; null if unreadable.
+ * @internal only tests read it */
 export function proxyAddress(url: string): string | null {
   let u: URL;
   try {

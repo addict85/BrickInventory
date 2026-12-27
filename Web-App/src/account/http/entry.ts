@@ -26,14 +26,16 @@ export function bearerToken(req: { headers: { authorization?: string | undefined
 }
 
 /** Open at the entrance is only what the contract opens (`public`, `guest`), so a route is closed unless
- * its entry says otherwise. `path` is relative to /api/v2; HEAD counts as GET, as Express answers it. */
+ * its entry says otherwise. `path` is relative to /api/v2; HEAD counts as GET, as Express answers it.
+ * @internal only tests read it */
 export function isPublicRoute(method: string, path: string): boolean {
   const access = routeForRequest(method === 'HEAD' ? 'GET' : method, `/api/v2${path}`)?.access;
   return access === 'public' || access === 'guest';
 }
 
 /** The open routes relative to /api/v2, for the Caddyfile (`@anmeldung`) and the app's sign-in screens
- * (test/security/public-entrance-db.test.js). */
+ * (test/security/public-entrance-db.test.js).
+ * @internal only tests read it */
 export const OPEN_ROUTES: ReadonlyArray<string> = Object.entries(CONTRACT as Record<string, Route>)
   .filter(([, r]) => r.access === 'public' || r.access === 'guest')
   .map(([key]) => key.replace(' /api/v2/', ' /'));

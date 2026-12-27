@@ -84,7 +84,7 @@ export async function setManualCondition<R extends Key>(
 }
 
 // One function for parts and figures: only table and key change.
-export interface UsingSet {
+interface UsingSet {
   set_number: string;
   set_name: string | null;
   quantity: number;
@@ -93,7 +93,7 @@ export interface UsingSet {
   owner_user_id: number;
 }
 
-export interface ComponentHeader {
+interface ComponentHeader {
   number: string;
   name: string | null;
   color_id: number | null;

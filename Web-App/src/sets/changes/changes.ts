@@ -6,7 +6,8 @@ import * as repo from '../repository/sets';
 import { setResponses, viewerOf } from '../read';
 import type { SetsContext } from '../context';
 
-/** More changed sets than this cost the client more as single rows than as the paged list. */
+/** More changed sets than this cost the client more as single rows than as the paged list.
+ * @internal only tests read it */
 export const MAX_SET_CHANGES = 1000;
 
 const RESET = { reset: true, cursor: null, sets: [], removed: [] };

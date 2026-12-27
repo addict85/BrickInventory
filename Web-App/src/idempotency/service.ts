@@ -6,12 +6,14 @@ import { encrypt, decrypt, isEncrypted, context, rekey, searchValue } from '../i
 import { withEffectNote as markEffect } from './repository/idempotency';
 import type { IdempotencyContext } from './context';
 
-/** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides. */
+/** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides.
+ * @internal only tests read it */
 export const EXPIRY_HOURS = 72;
 /** After this, the first request counts as abandoned (crash, restart): longer than the longest allowed request. */
 const ORPHANED_AFTER_S = HTTP_DEADLINES.requestTimeout / 1000 + 60;
 
-/** User and key in the context: a stored response is only valid for its own entry. */
+/** User and key in the context: a stored response is only valid for its own entry.
+ * @internal only tests read it */
 export const responseContext = (uid: number, key: string) => context('idempotency.response', uid, key);
 
 export const KEY_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
@@ -35,7 +37,7 @@ export function deleteOldFingerprints(k: IdempotencyContext): Promise<number> {
   return k.repository.deleteOtherFingerprints(FINGERPRINT_PREFIX);
 }
 
-export type Outcome =
+type Outcome =
   | { kind: 'new' }
   | { kind: 'replay'; status: number; response: string }
   | { kind: 'not_replayable' }

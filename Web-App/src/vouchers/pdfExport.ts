@@ -132,6 +132,7 @@ function replaceInRawStream(
   return r;
 }
 
+/** @internal only tests read it */
 export async function replaceAmount(data: Buffer, newAmount: number): Promise<ReplaceResult> {
   const before = await valuesFromPdf(data);
   if (before.amount === null) {

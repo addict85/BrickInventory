@@ -48,7 +48,8 @@ type ListedRow = Awaited<ReturnType<typeof repo.setList>>['sets'][number];
 type ValuedRow = ListedRow & TileValue & { sort_value: number | null; value_missing: number };
 
 /** Without page_size (older apps) a list stops here: a response must not hold an unbounded inventory.
- * Far above any real collection, so those apps still get everything. */
+ * Far above any real collection, so those apps still get everything.
+ * @internal only tests read it */
 export const SET_UNPAGED_LIMIT = 5000;
 
 /** A value sort over the stored valuation: ORDER BY and keyset in SQL, the page's tiles come along. */
@@ -266,6 +267,7 @@ async function readSetsIn(k: SetsContext, userIdChoice: Viewer | Scope, query: Q
 }
 
 // One used acquisition makes the set used; the rule lives only here.
+/** @internal only tests read it */
 export async function conditionAggregate(k: SetsContext, userId: Scope, setNumber: string) {
   const uids = asIds(userId);
   const acq = await repo.setEntryMetrics(k.db, uids, setNumber);

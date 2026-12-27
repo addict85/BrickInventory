@@ -59,7 +59,8 @@ function confidence(t: Tlv | undefined): Confidence {
   return s;
 }
 
-/** The KeyDescription from the extension's content (without the enclosing OCTET STRING). */
+/** The KeyDescription from the extension's content (without the enclosing OCTET STRING).
+ * @internal only tests read it */
 export function readDescription(encoded: Buffer): Description {
   const f = children(expect(readWhole(encoded), UNIVERSAL.SEQUENCE));
   if (f.length < 8) throw new DerError('KeyDescription: too few fields');
@@ -74,7 +75,7 @@ export function readDescription(encoded: Buffer): Description {
 }
 
 /** The content of the attestation extension, null without it. */
-export function attestationExtension(certDer: Buffer): Buffer | null {
+function attestationExtension(certDer: Buffer): Buffer | null {
   const [tbs] = children(expect(readWhole(certDer), UNIVERSAL.SEQUENCE));
   const ext = children(expect(tbs, UNIVERSAL.SEQUENCE)).find(k => k.tagClass === 2 && k.number === 3);
   if (!ext) return null;
@@ -88,7 +89,8 @@ export function attestationExtension(certDer: Buffer): Buffer | null {
   return hits;
 }
 
-/** Package names and SHA-256 of the signing certificates (hex, upper case) from attestationApplicationId. */
+/** Package names and SHA-256 of the signing certificates (hex, upper case) from attestationApplicationId.
+ * @internal only tests read it */
 export function readAppId(t: Tlv): { packages: string[]; digests: string[] } {
   const [packages, digests] = children(
     expect(readWhole(expect(t, UNIVERSAL.OCTET_STRING).content), UNIVERSAL.SEQUENCE),
@@ -116,7 +118,8 @@ export interface Expectation {
   now: Date;
 }
 
-/** That is how Google's list writes them: hex lower case, without leading zeros. */
+/** That is how Google's list writes them: hex lower case, without leading zeros.
+ * @internal only tests read it */
 export function serialNumber(c: X509Certificate): string {
   return c.serialNumber.toLowerCase().replace(/^0+(?=.)/, '');
 }

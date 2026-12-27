@@ -14,6 +14,7 @@ export const pdfKey = (id: string) => `pdf:${id}`;
 /** The identifier becomes the file name, so everything else is rejected. The old
  * form stays valid so that jobs remain retrievable across an update. */
 const JOB_ID_RE = /^\d{10,16}-[a-z0-9]{4,12}$/;
+/** @internal only tests read it */
 export function validJobId(id: string): boolean {
   return JOB_ID_RE.test(id);
 }
@@ -69,7 +70,8 @@ const PDF_JOB_TTL = 10 * 60 * 1000;
 /** Per user: one job loads hundreds of images. */
 const MAX_JOBS_PER_USER = 2;
 
-/** Not guessable, but sortable. */
+/** Not guessable, but sortable.
+ * @internal only tests read it */
 export function newJobId(now: number): string {
   return `${now}-${crypto.randomBytes(6).toString('hex')}`;
 }

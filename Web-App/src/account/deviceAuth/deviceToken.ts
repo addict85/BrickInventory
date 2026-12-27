@@ -44,7 +44,7 @@ const ROTATION_REQUIRED_DAYS = 60;
 /** In case the response of the swap gets lost. */
 export const OVERLAP_MS = 5 * 60 * 1000;
 /** This long after the end of the overlap an old token counts as a straggler, not as a copy. */
-export const REUSE_GRACE_PERIOD_S = 60;
+const REUSE_GRACE_PERIOD_S = 60;
 
 /** `null` means "unlimited", not "expired immediately". */
 function deadlineReached(moment: string | Date | null | undefined, now: number): boolean {
@@ -58,6 +58,7 @@ export function rotationDue(u: TokenUser, now: number): boolean {
   return daysSince(u.rotated_at, now) >= ROTATION_DUE_DAYS;
 }
 
+/** @internal only tests read it */
 export function rotationRequired(u: TokenUser, now: number): boolean {
   return u.never_expires === true && daysSince(u.rotated_at, now) >= ROTATION_REQUIRED_DAYS;
 }
@@ -180,11 +181,6 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
     });
 }
 
-/** Without this a "%" as tokenId deletes all tokens of the user at once. */
-export function escapeLike(s: unknown): string {
-  return String(s ?? '').replace(/([%_\\])/g, '\\$1');
-}
-
 /** Choices of the QR dialog; above TOKEN_MAX_DAYS they are cut to it (tokenDays). There is no
  * "unbegrenzt" any more, it removed the only automatic rip cord for a lost device: the old
  * choice is still accepted from older pages and means the bound. */
@@ -259,7 +255,7 @@ export interface Swap {
 }
 
 /** A second swap so shortly after is concurrent (409), not a lost response. */
-export const SWAP_LOCK_S = 30;
+const SWAP_LOCK_S = 30;
 
 /** The old one then applies at most OVERLAP_MS. A second swap replaces the unused
  * successor only from the same network (otherwise a copy: the family ends) and only after SWAP_LOCK_S. */

@@ -6,6 +6,7 @@ import { parseGlobal } from '../settings';
 
 export type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
 
+/** @internal only tests read it */
 export const REBRICKABLE_DEFAULT_DAILY = parseGlobal('api_limit_rebrickable', null);
 
 /** Per account (except admins): otherwise a sub-account would use up

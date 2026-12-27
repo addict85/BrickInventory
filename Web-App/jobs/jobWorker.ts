@@ -1,6 +1,6 @@
 /** The job worker: claims rows, starts runs (jobClaim.ts, jobDispatch.ts) and keeps the pump going; lease and
  * failure handling live in jobLease.ts and jobFailure.ts. */
-import { JobMove, type JobsServices } from '../src/jobQueue';
+import type { JobsServices } from '../src/jobQueue';
 import { reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';
 import { log } from '../src/infra/log';
@@ -94,4 +94,4 @@ function createWorker(d: JobsServices, handlers: HandlerTable, o: WorkerOptions 
   return { processOne, launch, stop, running: () => running.size, lastRound: () => lastRound };
 }
 
-export { JobMove, createWorker };
+export { createWorker };

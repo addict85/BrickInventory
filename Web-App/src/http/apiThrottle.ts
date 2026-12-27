@@ -8,14 +8,18 @@ import { sendError } from './httpResponse';
 import { keyForRequest, type Key } from '../contract';
 import type { Clock } from '../infra/clock';
 
+/** @internal only tests read it */
 export const WINDOW_MS = 5 * 60 * 1000;
 /** Units per account and window; a read call counts 1. The heaviest real browsing (admin with household,
  * 400 sets, catalog jumps, open monitor) uses about 215 units in 4.5 minutes; 1200 keeps that at a
- * fifth, while a loop of 20 requests/s still hits 429 after one minute. */
+ * fifth, while a loop of 20 requests/s still hits 429 after one minute.
+ * @internal only tests read it */
 export const BUDGET = 1200;
-/** Job starts per account and window — in addition to the consumption above. */
+/** Job starts per account and window — in addition to the consumption above.
+ * @internal only tests read it */
 export const JOB_BUDGET = 20;
 
+/** @internal only tests read it */
 export const COST = { normal: 1, fetch: 5, job: 25 } as const;
 
 /** Enumerated, not "everything under /admin", so a new heavy route stands out; contract keys classify the
@@ -45,7 +49,7 @@ const FOREIGN_FETCH: ReadonlySet<Key> = new Set<Key>([
 ]);
 
 /** @param path relative to /api/v2, as apiThrottle sees it there */
-export function classification(method: string, path: string): { cost: number; job: boolean } {
+function classification(method: string, path: string): { cost: number; job: boolean } {
   const k = keyForRequest(method === 'HEAD' ? 'GET' : method, `/api/v2${path}`);
   if (!k) return { cost: COST.normal, job: false };
   if (JOBS.has(k)) return { cost: COST.job, job: true };
@@ -61,7 +65,8 @@ export interface BudgetStore {
   ): Promise<{ units: number; jobs: number; allowed: boolean; rest_s: string | number }>;
 }
 
-/** Rejected requests do not count, otherwise an attack would extend its own lock endlessly. */
+/** Rejected requests do not count, otherwise an attack would extend its own lock endlessly.
+ * @internal only tests read it */
 export function checkBudget(store: BudgetStore, uid: number, method: string, path: string, now: number) {
   return claim(store, uid, classification(method, path), now);
 }

@@ -207,7 +207,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
   await t.test('the mail test in the settings takes the same path', async () => {
     await put({ smtp_port: without.port });
     const beforeRows = without.recording.length;
-    assert.equal((await mailer.testSmtp()).code, 'smtp_no_starttls');
+    assert.equal((await _req('src/mail/transport.js').testSmtp()).code, 'smtp_no_starttls');
     await adminWithFactor(_req, uid);
     const { base } = testServer(_req, { session: { userId: uid, isAdmin: true }, t });
     const r = await fetch(`${base}/api/v2/settings/smtp-test`, {
@@ -301,7 +301,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     /** @type {{ code: string, vars: { reason: string } } | undefined} */
     let r;
     const asked = await withDns('169.254.169.254', async () => {
-      r = await mailer.testSmtp();
+      r = await _req('src/mail/transport.js').testSmtp();
     });
     assert.deepEqual(asked, ['mail.fake.test']);
     assert.ok(r);
@@ -328,7 +328,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     };
     let r;
     try {
-      r = await mailer.testSmtp();
+      r = await _req('src/mail/transport.js').testSmtp();
     } finally {
       dns.lookup = original;
     }

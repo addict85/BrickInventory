@@ -7,7 +7,7 @@ import { context, decrypt, encrypt, isEncrypted, searchValue, searchValueOld, ty
 const ADDRESS_PURPOSE = 'account-address';
 
 /** Trim and lower case before the HMAC, as the earlier lower(email) index compared them. */
-export const normalizeAddress = (address: string): string => address.trim().toLowerCase();
+const normalizeAddress = (address: string): string => address.trim().toLowerCase();
 
 export const addressSearch = (address: string): string => searchValue(ADDRESS_PURPOSE, normalizeAddress(address));
 

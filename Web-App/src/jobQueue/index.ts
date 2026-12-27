@@ -4,7 +4,7 @@ export type { JobContext, JobRun, JobRow } from './jobs';
 export { type ImportResult, buildJobStatus } from './tracking';
 export { nextTimeOfDay, newLockHolderId, publicStartState } from './state';
 export { JobLost } from './jobs';
-export type { JobKind, JobPayloads, Progress, Payload, PayloadInput, TextPart } from './jobs';
+export type { JobKind, Progress, Payload, PayloadInput, TextPart } from './jobs';
 export { PayloadInvalid, jobKind } from './kinds';
 export type { JobKindRegistration, Handler } from './kinds';
 export { createJobs } from './area';

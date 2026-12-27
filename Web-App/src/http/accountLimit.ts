@@ -6,6 +6,7 @@ import { processWide } from '../infra/processWide';
 import { LOCKS } from '../infra/lockNamespaces';
 import { reportError } from '../infra/error';
 
+/** @internal only tests read it */
 export const CONCURRENT = { upload: 2, voucherPdf: 1, stream: 6, dataExport: 1, voucherExport: 1 } as const;
 export type Gate = keyof typeof CONCURRENT;
 const GATES = Object.keys(CONCURRENT) as Gate[];
@@ -135,7 +136,8 @@ function releaseOnce(
 
 /** Heavy reads per account: a catalog page holds up to two pool connections, a finance answer one for up to
  * seconds, and a burst of them from one account left every other request waiting for the pool until it timed
- * out. Extra ones wait here without a connection; beyond the waiting room they get 429 like the budget. */
+ * out. Extra ones wait here without a connection; beyond the waiting room they get 429 like the budget.
+ * @internal only tests read it */
 export const PAGE_QUEUE = { running: 2, waiting: 8 } as const;
 
 /** Each kind has its own places: a wall of catalog pages must not hold up the same account's finances, and
@@ -169,7 +171,7 @@ export async function queueForPage(account: number, kind: HeavyRead = 'catalog')
 /** CDN fetches of the image proxy per account. A tile wall asks for dozens at once; a minute budget alone
  * left tiles empty for a whole minute, so the extra fetches wait here instead. Newest first: while
  * scrolling the latest request is the tile in view, and beyond the waiting room the oldest one gives way. */
-export const CDN_QUEUE = { running: 6, waiting: 60 } as const;
+const CDN_QUEUE = { running: 6, waiting: 60 } as const;
 
 type CdnQueue = { running: number; waiting: ((granted: boolean) => void)[] };
 const cdnQueues = () => processWide('cdnQueue', () => new Map<number, CdnQueue>());

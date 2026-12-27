@@ -109,7 +109,8 @@ async function batchCreate(k: VoucherContext, uid: number, found: ParsedVoucher[
 
 /** Row and file together or not at all: the file is created inside the transaction
  * before the COMMIT, and falls away again if anything fails after that. Otherwise
- * a row would be left without a PDF, or an encrypted PDF without a row. */
+ * a row would be left without a PDF, or an encrypted PDF without a row.
+ * @internal only tests read it */
 export async function createVoucherWithPdf(
   k: VoucherContext,
   uid: number,

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
 
 /** A strong tag of the exact body: two equal bodies give the same tag on every server instance. */
-export function listTag(body: string): string {
+function listTag(body: string): string {
   return `"${createHash('sha256').update(body).digest('base64url').slice(0, 32)}"`;
 }
 
@@ -11,7 +11,7 @@ export function listTag(body: string): string {
 const ENCODING_SUFFIX = /-(?:gzip|br|zstd|deflate)$/;
 
 /** Whether `If-None-Match` names [tag]: weak comparison, as RFC 9110 asks for GET. */
-export function namesTag(header: string | undefined, tag: string): boolean {
+function namesTag(header: string | undefined, tag: string): boolean {
   if (!header) return false;
   const own = tag.replace(/^"|"$/g, '');
   return header.split(',').some(part => {

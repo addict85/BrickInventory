@@ -252,7 +252,7 @@ const MASK_CHAR = '•';
 
 /** Not a single character of the value travels along: even the last four would narrow
  * guessing and reveal whether two installations share one. */
-export function secretMask(value: string | null | undefined) {
+function secretMask(value: string | null | undefined) {
   return String(value ?? '') ? MASK_CHAR.repeat(12) : '';
 }
 

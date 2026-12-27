@@ -66,8 +66,6 @@ test('runtimes: QR choices, bounded by the configured maximum', () => {
   assert.equal(D.tokenDays(k, -5), 90);
   assert.equal(D.tokenDays(k, 30), 30);
   assert.equal(D.tokenDays(k, 400), 90);
-  assert.equal(D.escapeLike(null), '');
-  assert.equal(D.escapeLike('a\\b'), 'a\\\\b');
 });
 
 test('an access id belongs to the token whose digest it starts', () => {

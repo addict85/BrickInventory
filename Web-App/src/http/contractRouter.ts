@@ -14,7 +14,7 @@ import { appApiLevel } from './apiVersion';
 import { signedInByCookie } from './userId';
 import { log } from '../infra/log';
 import { reportDeviation } from './contractResponses';
-export { checkContract, sampleContract } from './contractResponses';
+export { checkContract } from './contractResponses';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -179,7 +179,7 @@ type KeyBelow<P extends string> = Key extends infer K
 /** What a route returns is put by the router into the envelope `{ success: true, … }`. Only
  * routes whose contract names `success` have one; the others answer themselves. `object`, not
  * `Record<string, unknown>`, for a contract without fields: an interface has no index signature. */
-export type Result<K extends Key> =
+type Result<K extends Key> =
   ResponseBody<K> extends infer R
     ? [keyof R] extends [never]
       ? [R] extends [never]

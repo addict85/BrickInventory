@@ -74,7 +74,8 @@ export function reportHouseholdChange(k: HouseholdContext): void {
  * the main account is not a shared pot but a view. */
 const children = (k: HouseholdContext, id: number) => repo.subAccounts(k.db, id);
 
-/** Whoever asks is the row security's account (checkRequester); others via the system frame. */
+/** Whoever asks is the row security's account (checkRequester); others via the system frame.
+ * @internal only tests read it */
 export async function householdOf(k: HouseholdContext, uid: number): Promise<Household> {
   const id = parseInt(String(uid), 10);
   checkRequester(id);
@@ -91,7 +92,8 @@ export async function householdOf(k: HouseholdContext, uid: number): Promise<Hou
 }
 
 /** Freshly queried, not from memory: after unlinking, no former parent account
- * may keep writing for minutes. */
+ * may keep writing for minutes.
+ * @internal only tests read it */
 export async function mayWriteFor(k: HouseholdContext, actorId: number, ownerId: number): Promise<boolean> {
   const actor = parseInt(String(actorId), 10);
   const owner = parseInt(String(ownerId), 10);

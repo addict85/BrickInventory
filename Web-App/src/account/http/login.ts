@@ -28,7 +28,8 @@ export function markRotationDue(res: Response): void {
   res.setHeader('X-Token-Rotation', 'faellig');
 }
 
-/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy. */
+/** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy.
+ * @internal only tests read it */
 export function address(req: Request): string {
   return req.ip || req.socket?.remoteAddress || '?';
 }

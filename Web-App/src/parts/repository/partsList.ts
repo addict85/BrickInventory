@@ -13,7 +13,7 @@ import { partsSearch, summarySearch } from './partsHoldings';
 import { categoryJoin, categoryLabel, orderColumns, orderSql } from './partsShape';
 import type { Page, PartRow, PartsFilter, SortParts } from './partsShape';
 export { PARTS_KEY_LENGTH, partsOrder, partsSortKey } from './partsShape';
-export type { Page, PartRow, PartsFilter, PartsOrder } from './partsShape';
+export type { PartRow, PartsFilter, PartsOrder } from './partsShape';
 export { categories, hasUnseenBlNumber, inventoryAsParts, stats, stockColors, usedManualParts } from './partsFacets';
 export * from './partsHoldings';
 

@@ -287,5 +287,3 @@ export function createBrickset(client: ClientsAccess) {
     fromRetryQueue: (setNumber: string) => fromRetryQueue(client, setNumber),
   };
 }
-
-export type Brickset = ReturnType<typeof createBrickset>;

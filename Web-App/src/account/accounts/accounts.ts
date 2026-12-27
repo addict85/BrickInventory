@@ -143,7 +143,8 @@ export function resetPasswordByLink(k: AccountContext, token: string, password: 
 
 /** Here one wants to get rid of an intruder: passkeys, main accounts above this account, open
  * invitations and an address change fall too (not on a normal change: that is triggered by the
- * signed-in owner). @returns the account, or null if the link is already used or expired */
+ * signed-in owner). @returns the account, or null if the link is already used or expired
+ * @internal only tests read it */
 export async function resetPassword(k: AccountContext, tokenHash: string, password: string): Promise<number | null> {
   const hash = await hashOf(password);
   const r = await withAccessEnd(

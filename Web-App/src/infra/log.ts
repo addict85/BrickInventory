@@ -79,6 +79,7 @@ function oneLine(s: string): string {
 
 const PLACEHOLDER = /%[sdifjoOc%]/;
 
+/** @internal only tests read it */
 export function split(args: unknown[]): { message: string; context?: Record<string, unknown> } {
   const parts = [...args];
   let context: Record<string, unknown> | undefined;

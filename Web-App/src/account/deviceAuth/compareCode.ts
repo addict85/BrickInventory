@@ -3,6 +3,7 @@
  * match: whoever planted it committed to their key before the nonce existed (docs/SECURITY-DESIGN.md). */
 import crypto from 'node:crypto';
 
+/** @internal only tests read it */
 export const COMPARE_NONCE = /^\d{6}$/;
 
 /** Six digits from SHA-256 over the code's `fp` (Base64, as in the QR code) and the app's nonce. */

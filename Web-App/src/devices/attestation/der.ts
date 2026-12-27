@@ -13,7 +13,8 @@ export class DerError extends Error {}
 
 const HIGHEST_NUMBER = 2 ** 21;
 
-/** An element starting at [pos]; `end` points behind it. */
+/** An element starting at [pos]; `end` points behind it.
+ * @internal only tests read it */
 export function readTlv(b: Buffer, pos = 0): { tlv: Tlv; end: number } {
   let p = pos;
   const byte = () => {

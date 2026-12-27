@@ -39,7 +39,7 @@ export function partsSearch(f: SearchTexts, params: unknown[], number: string, n
 export const summarySearch = (f: SearchTexts, params: unknown[]) =>
   eitherText(f, params, p => `search_text LIKE lower(${p})${E}`);
 
-export interface ManualPart {
+interface ManualPart {
   id: number;
   user_id: number;
   part_number: string;

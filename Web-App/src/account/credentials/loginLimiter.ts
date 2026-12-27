@@ -11,12 +11,14 @@ export const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
 /** Per account across all addresses, doubling: an attacker guesses about 15 times per quarter hour,
- * the owner waits seconds after a typo instead of a fixed lock. */
+ * the owner waits seconds after a typo instead of a fixed lock.
+ * @internal only tests read it */
 export function waitTimeSeconds(failedAttempts: number): number {
   if (failedAttempts < MAX_ATTEMPTS) return 0;
   return Math.min(2 ** (failedAttempts - MAX_ATTEMPTS), WINDOW_MS / 1000);
 }
-/** Across ALL names: the limit per account would otherwise allow password spraying. */
+/** Across ALL names: the limit per account would otherwise allow password spraying.
+ * @internal only tests read it */
 export const MAX_PER_ADDRESS = 30;
 const KNOWN_MIN = 30 * 24 * 60;
 const WINDOW_MIN = WINDOW_MS / 60000;
@@ -244,7 +246,8 @@ export async function loginSucceeded(
 }
 
 /** Soft limit: whoever logs in more often only loses the priority. A hard one would hit
- * the owner, and against the load the locks and the limit already work. */
+ * the owner, and against the load the locks and the limit already work.
+ * @internal only tests read it */
 export const SUCCESSES_WITH_PRIORITY = 30;
 
 /** This device last logged in with this name, and not too often. */
@@ -326,7 +329,8 @@ export async function confirmationSucceeded(
 }
 
 /** Whoever knows the password would otherwise slowly guess the code under every waiting time;
- * above the limit (24 h per account) only recovery code and passkey apply. */
+ * above the limit (24 h per account) only recovery code and passkey apply.
+ * @internal only tests read it */
 export const MAX_FACTOR_LOGIN_PER_ACCOUNT = 20;
 // German on purpose: stored counter; a new key would reset a running lock
 const _factorLoginKey = (uid: number) => `faktor-anmeldung-konto|${uid}`;

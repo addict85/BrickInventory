@@ -297,4 +297,4 @@ if (!isMainThread && parentPort && (threadKind === 'draw-pdf' || threadKind === 
   );
 }
 
-export { buildPdf, drawPdfInThread, imagePdfInThread };
+export { drawPdfInThread, imagePdfInThread };

@@ -19,6 +19,7 @@ export interface PdfAnswers {
 }
 export type PdfAnswer = { ok: true; result: PdfAnswers[PdfTask['kind']] } | { ok: false; error: string };
 
+/** @internal only tests read it */
 export const LIMITS = {
   /** Resident memory; an idle child has about 100 MB. */
   memoryKb: 512 * 1024,

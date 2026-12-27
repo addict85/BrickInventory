@@ -7,17 +7,8 @@ import { failDomain } from '../infra/errorTexts';
 import { mailTexts, type MailTexts } from './texts';
 const setting = (k: MailContext, key: string) => k.settings.globalValue(key, '');
 
-// Re-exported so callers and tests keep a single address.
-export { MAIL_THEMES, mailTheme, emailTemplate } from './template';
-export {
-  reportSmtpLegacySetting,
-  reportUnusableSender,
-  linkForConsole,
-  maskAddress,
-  isSingleRecipient,
-  sendMail,
-  testSmtp,
-} from './transport';
+// Re-exported so the callers keep a single address.
+export { reportSmtpLegacySetting, reportUnusableSender, sendMail } from './transport';
 export * from './accountMails';
 export * from './alertMail';
 export * from './signInMail';

@@ -181,7 +181,7 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     assert.equal(r.delivered, false);
     assert.equal(r.error, 'smtp_certificate');
     assert.equal(await mailer.reportSmtpLegacySetting(), true);
-    assert.equal((await mailer.testSmtp()).code, 'smtp_certificate');
+    assert.equal((await _req('src/mail/transport.js').testSmtp()).code, 'smtp_certificate');
   });
 
   await t.test('with PEM it is delivered, with the right fingerprint too', async () => {

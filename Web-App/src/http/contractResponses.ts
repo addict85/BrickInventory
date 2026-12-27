@@ -115,7 +115,8 @@ function checkSample(
 }
 
 /** In operation: a share of the responses is checked after it went out. A deviation is logged and counted,
- * never turned into an error: the client already has its answer, and the check must not cost a request. */
+ * never turned into an error: the client already has its answer, and the check must not cost a request.
+ * @internal only tests read it */
 export function sampleContract(
   rate: number,
   random: () => number = Math.random,

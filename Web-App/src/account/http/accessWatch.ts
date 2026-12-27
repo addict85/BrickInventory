@@ -20,7 +20,8 @@ function sessionAlive(req: Request): Promise<boolean> {
   );
 }
 
-/** Does the access the request came with still apply now? */
+/** Does the access the request came with still apply now?
+ * @internal only tests read it */
 export async function accessStillApplies(d: AccountEdge, req: Request): Promise<boolean> {
   const s = req.session;
   if (s?.userId) {

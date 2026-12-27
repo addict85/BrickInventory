@@ -130,7 +130,8 @@ export async function renderMetrics(): Promise<string> {
   return `${lines.join('\n')}\n`;
 }
 
-/** Only for tests: every family empty again. */
+/** Only for tests: every family empty again.
+ * @internal only tests read it */
 export function resetMetrics(): void {
   for (const f of R.families.values()) f.series.clear();
 }

@@ -20,7 +20,6 @@ const _req = require('../helpers/sources').buildAndRequire();
 const { assertLoginAllowed } = _req('src/account/login/loginCheck.js');
 const { ARGON2_COST } = _req('src/account/credentials/passwordHash.js');
 const { USERNAME_RE } = _req('src/account/nameRules.js');
-const { escapeLike } = _req('src/account/deviceAuth/deviceToken.js');
 
 test('an active, confirmed account may log in', () => {
   assert.equal(assertLoginAllowed({ is_active: 1, email_verified: 1, email: 'a@b.c' }), null);
@@ -64,12 +63,6 @@ test('the username rule', () => {
   assert.ok(!USERNAME_RE.test('a@b.c'), 'An e-mail address must not be a user name');
 
   // That PUT /profile applies it (also upper/lower case) is checked by login-rules-db.test.js.
-});
-
-test('escapeLike defuses wildcards when deleting tokens', () => {
-  assert.equal(escapeLike('%'), '\\%');
-  assert.equal(escapeLike('a_b'), 'a\\_b');
-  assert.equal(escapeLike('abc123'), 'abc123');
 });
 
 test('the sliding deadline cannot be switched off', () => {

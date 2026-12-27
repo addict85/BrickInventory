@@ -158,7 +158,7 @@ export async function runAsJobAccount<T>(
 
 /** A job without an account: in the system frame only if its kind is registered as
  * cross-account (its registration's crossAccount), otherwise without account and without system frame. */
-export function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => Promise<T>): Promise<T> {
+function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => Promise<T>): Promise<T> {
   const reason = k.kinds.fromValue(a.type)?.crossAccount;
   return reason ? inSystemContext(`job ${a.type}: ${reason}`, f) : asRequest({}, f);
 }

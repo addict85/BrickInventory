@@ -2,6 +2,7 @@
 import { type AppConfig, DEFAULT } from '../../infra/config';
 import type { Clock } from '../../infra/clock';
 
+/** @internal only tests read it */
 export const IDLE_DEFAULT_MIN = DEFAULT.sessionIdleMin;
 
 export const sessionIdleMs = (config: Pick<AppConfig, 'sessionIdleMin'>) => config.sessionIdleMin * 60_000;

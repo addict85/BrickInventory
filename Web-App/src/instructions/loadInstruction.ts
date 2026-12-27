@@ -19,8 +19,9 @@ const TICK_AFTER_FETCH_MS = 15_000;
 /** Pauses after the first to fourth Cloudflare block; after that until tomorrow. */
 const CF_PAUSES_MS = [5, 10, 15, 20].map(min => min * 60 * 1000);
 
-/** 00:05: by then the daily quota is free again. */
-function nextDayStart(now: Date): Date {
+/** 00:05: by then the daily quota is free again.
+ * @internal only tests read it */
+export function nextDayStart(now: Date): Date {
   const row = new Date(now);
   row.setHours(0, 5, 0, 0);
   if (row <= now) row.setDate(row.getDate() + 1);
@@ -102,4 +103,4 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
   }
 }
 
-export { nextDayStart, loadInstruction };
+export { loadInstruction };

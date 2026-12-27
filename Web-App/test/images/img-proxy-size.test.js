@@ -35,7 +35,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('../helpers/db');
 const { until } = require('../helpers/time');
 const passThroughImage = (/** @type {unknown[]} */ ...a) =>
-  _req('routes/imgProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
+  _req('src/images/http/imageProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
 const { SET_IMG_MAX_BYTES, downloadSetImage } = _req('src/images/setImages.js');
 const { imgProxyFailures } = _req('src/images/imgProxyStats.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');

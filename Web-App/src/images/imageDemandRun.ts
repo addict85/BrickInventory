@@ -9,11 +9,9 @@ import {
   BATCH,
   TICK_MS,
   NOTE_VALID_MS,
-  rememberUsed,
   reportSetImageLoaded,
   writeBuffer,
   noteImageDemand,
-  deleteExpired,
   setUpImageDemand,
   stopImageDemand,
   takeImageRequests,
@@ -29,8 +27,9 @@ const DELAY_MIN_MS = 500;
 const DELAY_MAX_MS = 1000;
 
 /** Cap per tick; the tick counts real work, otherwise it would run infinitely slowly over hundreds
- * of already existing images. */
-const PASS_MAX_NOTES = 500;
+ * of already existing images.
+ * @internal only tests read it */
+export const PASS_MAX_NOTES = 500;
 
 const RUN_KEY = 'imgqueue_last_run';
 
@@ -115,7 +114,8 @@ const EXTRAS = [
   ['withoutEntry', 'image_without_entry', 'without catalog entry'],
 ] as const;
 
-/** For the log. */
+/** For the log.
+ * @internal only tests read it */
 export function message(e: StackResult): string {
   const parts = [`${e.fetched} loaded`, `${e.preview} previews made`, `${e.skipped} already present`];
   for (const [field, , words] of EXTRAS) if (e[field]) parts.push(`${e[field]} ${words}`);
@@ -130,7 +130,8 @@ function messageParts(e: StackResult) {
   ];
 }
 
-/** In the database too, because the tile reads in another process. */
+/** In the database too, because the tile reads in another process.
+ * @internal only tests read it */
 export const lastRun: { time: number | null; result: StackResult | null } = { time: null, result: null };
 
 function rememberRun(k: ImagesContext, result: StackResult): void {
@@ -248,7 +249,8 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
   return 'next';
 }
 
-async function workStack(k: ImagesContext): Promise<StackResult> {
+/** @internal only tests read it */
+export async function workStack(k: ImagesContext): Promise<StackResult> {
   const result = emptyResult();
   const pause = await k.jobQueue.readPause('image_demand');
   if (pause && new Date(pause.until_at).getTime() > k.clock.now()) return result; // CDN has throttled, see below
@@ -287,8 +289,9 @@ async function workStack(k: ImagesContext): Promise<StackResult> {
   return result;
 }
 
-/** The abort depends on real work, not on touched notes. */
-async function tickPass(k: ImagesContext): Promise<StackResult> {
+/** The abort depends on real work, not on touched notes.
+ * @internal only tests read it */
+export async function tickPass(k: ImagesContext): Promise<StackResult> {
   const sum = emptyResult();
   while (sum.total < PASS_MAX_NOTES && sum.work < BATCH) {
     const e = await workStack(k);
@@ -326,6 +329,4 @@ export async function processImageDemand(k: ImagesContext, job: JobContext): Pro
   }
 }
 
-export { rememberUsed, setUpImageDemand, stopImageDemand, BATCH, PASS_MAX_NOTES };
-
-export { workStack as _workStack, tickPass as _tickPass, deleteExpired as _deleteExpired, writeBuffer as _writeBuffer };
+export { setUpImageDemand, stopImageDemand };

@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { buildAndRequire, testServices } = require('../helpers/sources');
 
 const _req = buildAndRequire();
-const { DECLARED_KINDS } = _req('startup/wiring.js');
+const { DECLARED_KINDS } = _req('startup/jobKinds.js');
 
 test('exactly what is declared is registered', () => {
   const registered = testServices()

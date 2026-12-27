@@ -133,13 +133,13 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
   await purchase(1, 900, 'XAU', '2026-01-06T11:00:00Z');
 
   await t.test('Set', async () => {
-    const { gainAndLoss } = _req('src/finances/financeCalc.js');
+    const { gainAndLoss } = _req('src/finances/calculation/profitLoss.js');
     const pnl = await gainAndLoss(uid, [uid]);
     const row = pnl.sets.find((/** @type {{ set_number: unknown }} */ s) => s.set_number === SET);
     assert.equal(row.purchase_price, (92.5 + 38) / 2, 'quantity-weighted over the converted prices');
     assert.equal(pnl.totals.converted_purchase_prices, 2);
     assert.equal(pnl.totals.foreign_currency_purchases, 1, 'XAU without a rate stays out');
-    const { valueSets } = _req('src/finances/financeCalc.js');
+    const { valueSets } = _req('src/finances/calculation/valuation.js');
     const b = await valueSets(uid, [uid]);
     assert.equal(b.converted_purchase_prices, 2);
     assert.equal(b.foreign_currency_purchases, 1);

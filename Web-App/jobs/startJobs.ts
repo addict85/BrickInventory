@@ -2,8 +2,9 @@ import { createWorker, type HandlerTable, type WorkerOptions } from './jobWorker
 import type { JobKind } from '../src/jobQueue';
 import type { Services } from '../src/services';
 
-/** What the areas registered in the wiring (startup/wiring.ts), per kind. */
-const handlers = (d: Pick<Services, 'jobQueue'>): HandlerTable =>
+/** What the areas registered in the wiring (startup/wiring.ts), per kind.
+ * @internal only tests read it */
+export const handlers = (d: Pick<Services, 'jobQueue'>): HandlerTable =>
   Object.fromEntries(d.jobQueue.registeredKinds().map(a => [a.kind, a]));
 
 /** The worker belongs to whoever starts it (startup/jobsProcess.ts, test helpers): it holds it
@@ -16,4 +17,4 @@ function startJobWorker(d: Pick<Services, 'jobQueue'>, o: WorkerOptions & { kind
   return worker;
 }
 
-export { handlers, startJobWorker };
+export { startJobWorker };

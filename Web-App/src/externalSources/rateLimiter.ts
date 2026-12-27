@@ -1,11 +1,12 @@
 import { systemClock, type Clock } from '../infra/clock';
 import { reportError } from '../infra/error';
-import { checkAndCountQuota, REBRICKABLE_DEFAULT_DAILY } from './apiQuota';
+import { checkAndCountQuota } from './apiQuota';
 import { attempt } from '../infra/result';
 import type { ExternalSourcesContext } from './context';
 
 /** Rebrickable allows one call per second on average; a 429 names the
- * waiting time, and exactly that long is held back. */
+ * waiting time, and exactly that long is held back.
+ * @internal only tests read it */
 export class RateLimiter {
   maxRequests: number;
   windowMs: number;
@@ -65,7 +66,7 @@ export class RateLimiter {
 
 /** A single UPDATE moves the point in time forward — two processes never get
  * the same slot, without one holding a lock while it waits. */
-export async function waitForTick(tick: Tick): Promise<void> {
+async function waitForTick(tick: Tick): Promise<void> {
   const { api, gapMs, apiTick, clock = systemClock } = tick;
   if (clock.now() < tick.disruptedUntil) return;
   try {
@@ -173,5 +174,3 @@ export class ConcurrentRateLimiter {
     }
   }
 }
-
-export { REBRICKABLE_DEFAULT_DAILY };

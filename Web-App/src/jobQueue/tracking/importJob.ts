@@ -67,6 +67,7 @@ export async function emitJobStatus(k: JobsContext, userId: number) {
   await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-job:notify'));
 }
 
+/** @internal only tests read it */
 export const ORPHANED_MIN = 10;
 
 export async function jobGet(k: JobsContext, userId: number) {

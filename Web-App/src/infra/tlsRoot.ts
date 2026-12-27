@@ -18,6 +18,7 @@ export interface TlsState {
 
 const Z = processWide('tlsState', () => ({ v: null as { path: string; mtimeMs: number; state: TlsState } | null }));
 
+/** @internal only tests read it */
 export function tlsStatusFrom(pem: string): TlsState {
   const cert = new crypto.X509Certificate(pem);
   const spki = cert.publicKey.export({ type: 'spki', format: 'der' });

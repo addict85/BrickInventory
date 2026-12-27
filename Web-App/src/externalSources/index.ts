@@ -19,7 +19,7 @@ export {
   readDailyRates,
 } from './sources';
 export type { Fetch, Rate, LegoFetch, Sources, RbSetPart } from './sources';
-export { ConcurrentRateLimiter, REBRICKABLE_DEFAULT_DAILY } from './rateLimiter';
+export { ConcurrentRateLimiter } from './rateLimiter';
 
 export { createExternalSources } from './area';
 export type { ExternalSourcesServices } from './area';

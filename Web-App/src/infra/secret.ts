@@ -385,6 +385,7 @@ export function readOldBuffer(data: Buffer, k: Context): Buffer | null {
   return plain;
 }
 
+/** @internal only tests read it */
 export function _forgetKey() {
   S.loaded = null;
   S.v2 = null;

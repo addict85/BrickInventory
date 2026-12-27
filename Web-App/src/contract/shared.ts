@@ -11,7 +11,7 @@ export const TILE_VALUES = {
   tile_value_total: z.number().nullable(),
 };
 
-export const ComponentHeader = z.looseObject({
+const ComponentHeader = z.looseObject({
   number: z.string(),
   name: z.string().nullable().optional(),
   color_id: z.number().int().nullable().optional(),
@@ -157,7 +157,7 @@ export const ManualMinifig = z.looseObject({
 
 export const GenericAdminResponse = z.looseObject({ success: z.boolean() });
 
-export const SetAggregate = z.looseObject({
+const SetAggregate = z.looseObject({
   set_number: z.string(),
   condition: z.string(),
   acq_count: z.number().int(),
@@ -313,7 +313,7 @@ export const SetPartsResponse = z.looseObject({
   error: z.string().optional(),
 });
 
-export const UsingSet = z.looseObject({
+const UsingSet = z.looseObject({
   set_number: z.string(),
   set_name: z.string().nullable().optional(),
   quantity: z.number().int(),

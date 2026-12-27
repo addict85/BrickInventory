@@ -75,7 +75,7 @@ function bindEach(m: Record<string, unknown>, names: readonly string[] | undefin
 
 /** Within a transaction the connection already belongs to a role: silently without a system frame the
  * call would run under row security where it expects all accounts. Enter the frame beforehand. */
-export class SystemFrameInTransaction extends Error {
+class SystemFrameInTransaction extends Error {
   constructor(reason: string) {
     super(`system frame “${reason}” inside a transaction without one: enter it before the transaction`);
   }

@@ -30,8 +30,6 @@ import {
   spkiList,
   zoneFrom,
 } from './configFields';
-
-export { secretsFromFiles } from './configEnvironment';
 export {
   appBindingHint,
   confirmedExceptions,
@@ -61,7 +59,7 @@ export interface RuntimeConfig {
 }
 
 /** The connection pools and the exceptions from the database start checks. */
-export interface DatabaseConfig {
+interface DatabaseConfig {
   /** Three separate ways out of the database start checks in production (UPGRADE.md#superuser-ausnahme):
    * connecting as superuser, a runtime role that escapes row security, a web process that may assert_account. */
   dbAllowSuperuser: boolean;
@@ -76,7 +74,7 @@ export interface DatabaseConfig {
 }
 
 /** The data key that encrypts secrets, and its predecessor during a rotation. */
-export interface KeyConfig {
+interface KeyConfig {
   dataKey: string;
   /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
   dataKeyFile: string | null;
@@ -132,7 +130,7 @@ export interface TlsConfig {
 }
 
 /** What decides whether a cookie is marked secure. */
-export interface CookieConfig {
+interface CookieConfig {
   /** null: according to NODE_ENV (secure only in production). */
   cookieSecure: boolean | null;
 }
@@ -202,7 +200,7 @@ export interface ImagesConfig {
 }
 
 /** How much the uploads may occupy. */
-export interface UploadLimits {
+interface UploadLimits {
   uploadQuotaMb: number;
   uploadTotalMb: number;
 }
@@ -222,7 +220,7 @@ export interface MailConfig {
 }
 
 /** The worker of the jobs process. */
-export interface JobsConfig {
+interface JobsConfig {
   jobParallel: number;
   jobDeadlineSec: number;
 }
@@ -249,7 +247,7 @@ export interface AppConfig
     MailConfig,
     JobsConfig {}
 
-export type Role = 'web' | 'jobs' | 'both';
+type Role = 'web' | 'jobs' | 'both';
 
 /** The published code of this project; SOURCE_URL replaces it for a modified fork. */
 const DEFAULT_SOURCE_URL = 'https://github.com/addict85/BrickInventory';
@@ -264,7 +262,8 @@ export const DEFAULT = {
   jobDeadlineSec: 300,
 } as const;
 
-/** The message names every invalid variable. */
+/** The message names every invalid variable.
+ * @internal only tests read it */
 export class ConfigError extends Error {
   constructor(readonly error: string[]) {
     super(`Invalid configuration:\n  - ${error.join('\n  - ')}`);
@@ -286,6 +285,7 @@ const STALE = [
   'APP_DELETION_STEP_UP_FROM',
 ] as const;
 
+/** @internal only tests read it */
 export function loadConfig(raw: Environment = process.env): AppConfig {
   // Files first and on `raw` itself: X_FILE leaves the caller's environment, so a second
   // call (or a later reader of process.env) does not see both X and X_FILE.
@@ -411,13 +411,15 @@ export function bareEnvironment(): NodeJS.ProcessEnv {
   return { NODE_ENV, PATH, LANG, TZ, ...(NODE_V8_COVERAGE ? { NODE_V8_COVERAGE } : {}) };
 }
 
-/** For tests: lay individual values over the read configuration; null lifts that. */
+/** For tests: lay individual values over the read configuration; null lifts that.
+ * @internal only tests read it */
 export function setConfig(part: Partial<AppConfig> | null): Readonly<AppConfig> {
   K.v = part ? Object.freeze({ ...loadConfig(process.env), ...part }) : null;
   return config();
 }
 
-/** For tests and scripts that change process.env after startup. */
+/** For tests and scripts that change process.env after startup.
+ * @internal only tests read it */
 export function readConfigNew(): Readonly<AppConfig> {
   return setConfig(null);
 }

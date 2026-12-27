@@ -65,7 +65,7 @@ German enum values, because they are wire values of published clients.
 | `scripts/checks/check-contrast.js` | `npm run lint` | colour tokens of all designs, light and dark: text ≥ 4.5:1, chart lines and field borders ≥ 3:1 | `--mut` in the design «brick» back at `#52606f` (4.32:1 on the page background) |
 | `scripts/checks/check-security-doc.js` | `npm run lint` | numbers in `docs/SECURITY-DESIGN.md` equal the code | a marked number changed only in the document |
 | `scripts/checks/check-table-owners.js` | `npm run deps` | tables are written and read only by their owner | `INSERT` into a foreign table |
-| `scripts/checks/check-unused.js` | `npm run deps` (knip) | no unused files and exports | an export that nobody imports |
+| `scripts/checks/check-unused.js` | `npm run deps` (knip) | no unused files and exports; an export only a test or a script reads carries `@internal`, and that mark is red once neither reads the name | an export that only its own file or a test uses |
 | `scripts/generate/contract-naming.js` | `npm run contract` | wire names snake_case, enum values not German | a field `setNummer` |
 | `scripts/generate/contract-opaque.js` | `npm run contract` | no contract field without a schema | `z.unknown()` in a response |
 | `scripts/frontend-checks.js` | `npm run build` | every handler in the markup is registered | `data-action="x"` without an entry |

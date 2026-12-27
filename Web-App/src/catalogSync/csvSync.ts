@@ -214,7 +214,8 @@ async function loadBlColors(k: CatalogSyncContext): Promise<void> {
   report(`[colors] BrickLink color mapping: ${pairs.length} colors cached`);
 }
 
-async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
+/** @internal only tests read it */
+export async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
   await fs.promises.mkdir(DATA_DIR, { recursive: true });
   const today = k.clock.date().toISOString().slice(0, 10);
   if ((await k.jobState.readState(SYNC_KEY)) === today) {
@@ -252,4 +253,4 @@ async function csvReconcile(
   await run(k, csvRun, process);
 }
 
-export { run, csvReconcile };
+export { csvReconcile };

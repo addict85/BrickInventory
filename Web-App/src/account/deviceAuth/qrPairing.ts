@@ -10,7 +10,8 @@ import type { AccountContext } from '../context';
 export const QR_TTL_MS = 5 * 60 * 1000;
 const QR_FAILED_ATTEMPTS = 3;
 
-/** Across all accounts: every open pairing is a target for the public /qr-login. */
+/** Across all accounts: every open pairing is a target for the public /qr-login.
+ * @internal only tests read it */
 export const OPEN_PAIRINGS_AT_MOST = 500;
 
 export async function create(

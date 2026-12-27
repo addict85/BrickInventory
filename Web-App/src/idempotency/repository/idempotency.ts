@@ -1,6 +1,6 @@
 import type { DbInterface, Database } from '../../../db/database';
 
-export type Entry = {
+type Entry = {
   request: string;
   status: number | null;
   response: string | null;

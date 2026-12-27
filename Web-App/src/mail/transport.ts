@@ -122,7 +122,8 @@ async function getFrom(k: MailContext) {
 }
 
 /** No token without MAIL_CONSOLE_WITH_TOKEN=1: the console reaches app_logs, and NODE_ENV is set to
- * development too easily. The link comes from the sender, so input cannot slip in a foreign URL. */
+ * development too easily. The link comes from the sender, so input cannot slip in a foreign URL.
+ * @internal only tests read it */
 export function linkForConsole(link: string | undefined, flag: string | undefined): string | null {
   const url = link && /^https?:\/\/\S+$/.test(link) ? link : null;
   if (!url) return null;
@@ -130,7 +131,7 @@ export function linkForConsole(link: string | undefined, flag: string | undefine
 }
 
 /** The console ends up in app_logs, which every administrator reads; in full only with the developer flag, like the links. */
-export function maskAddress(address: string, full: boolean): string {
+function maskAddress(address: string, full: boolean): string {
   if (full) return address;
   const at = address.lastIndexOf('@');
   return at < 1 ? '…' : `${address[0]}…${address.slice(at)}`;
@@ -138,7 +139,7 @@ export function maskAddress(address: string, full: boolean): string {
 
 /** For nodemailer the string must be exactly this one address, otherwise the
  * mail would go to a different one than the checked one (display name, list). */
-export function isSingleRecipient(to: string): boolean {
+function isSingleRecipient(to: string): boolean {
   const list = emailValid(to) ? addressparser(to, { flatten: true }) : [];
   return list.length === 1 && list[0]!.address === to && !list[0]!.name;
 }

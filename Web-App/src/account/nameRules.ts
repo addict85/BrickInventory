@@ -28,8 +28,7 @@ export function deviceNameContentValid(v: unknown): boolean {
   );
 }
 
-export const EMAIL_RE = V.EMAIL_RE,
-  emailValid: typeof V.emailValid = V.emailValid;
+export const emailValid: typeof V.emailValid = V.emailValid;
 
 /** Name OR email, because the login searches both columns. */
 export function loginNameValid(value: unknown): boolean {

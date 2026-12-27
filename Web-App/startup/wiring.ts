@@ -33,7 +33,6 @@ import * as setsRead from '../src/sets/readPort';
 import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
 import { registerJobKinds } from './jobKinds';
-export { DECLARED_KINDS, JobKindNotRegistered } from './jobKinds';
 
 export type { Services } from '../src/services';
 
@@ -55,7 +54,8 @@ interface Basis {
 
 /** Bottom to top; upward only through events (e.g. onSetImageLoaded), so there is no late binding.
  * An area is handed every service built before it; which of them it may use, and which settings, is
- * what its own Dependencies type names (src/<area>/context.ts), so the list stands there alone. */
+ * what its own Dependencies type names (src/<area>/context.ts), so the list stands there alone.
+ * @internal only tests read it */
 export function buildServices(db: Database, components: Components = {}): Services {
   const basis = { db, clock: components.clock ?? systemClock, config: components.config ?? config() };
   const show = inspectIn(components.contexts);

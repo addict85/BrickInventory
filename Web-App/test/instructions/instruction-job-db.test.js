@@ -54,7 +54,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
     ..._req('src/jobQueue/service.js'),
     ...require('../helpers/sources').testArea('jobQueue').jobs,
   });
-  const { JobMove } = _req('jobs/jobWorker.js');
+  const { JobMove } = _req('src/jobQueue/index.js');
   const pause = () => A.readPause('instructions');
   const inSec = async () => {
     const p = await pause();

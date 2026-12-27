@@ -69,6 +69,7 @@ async function lockForBotProtection(k: VoucherContext): Promise<number> {
   return BOT_PROTECTION_PAUSE_MIN * 60;
 }
 
+/** @internal only tests read it */
 export async function forgetThrottle(k: VoucherContext): Promise<void> {
   await k.balanceThrottle.openThrottle();
 }

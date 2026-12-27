@@ -16,6 +16,7 @@ export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources
 // Fetch set images from the CDN; here instead of in the router so that callers import properly.
 
 // As in the image proxy; with 5 MB large set images would stay without a local file.
+/** @internal only tests read it */
 export const SET_IMG_MAX_BYTES = 20 * 1024 * 1024;
 
 /** Only Rebrickable images are stored by the proxy including preview under images/sets. */

@@ -32,7 +32,7 @@ async function storeAsSetImage(d: ImageServices, cacheFile: string, setNumber: s
   d.images.rememberCacheGrowth((await fs.promises.stat(target)).size);
 }
 
-export const readable = (file: string) =>
+const readable = (file: string) =>
   fs.promises.access(file).then(
     () => true,
     () => false,
@@ -105,7 +105,8 @@ export async function setImagePlan(d: ImageServices, uid: number, url: string, c
 
 /** The image is stored under this number for all accounts; that is why only
  * the whole path without the query part counts, otherwise `…/parts/x.png?/media/sets/10294-1.jpg`
- * would store a foreign image as a set. */
+ * would store a foreign image as a set.
+ * @internal only tests read it */
 export function setNumberFromImageAddress(address: string): string | null {
   const u = urlOrNull(address);
   if (u?.protocol !== 'https:' || u.hostname !== 'cdn.rebrickable.com' || u.search || u.hash) return null;

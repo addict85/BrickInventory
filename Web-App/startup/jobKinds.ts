@@ -6,7 +6,8 @@ import type { Services } from '../src/services';
 // The catalog import runs in a process of its own; its entry point lives in the build under jobs/.
 const IMPORT_PROCESS = path.join(__dirname, '..', 'jobs', 'csvImportWorker.js');
 
-/** Every declared kind (JobPayloads): the compiler requires each here, startup checks their registration. */
+/** Every declared kind (JobPayloads): the compiler requires each here, startup checks their registration.
+ * @internal only tests read it */
 export const DECLARED_KINDS: Record<JobKind, true> = {
   account_files: true,
   brickset: true,
@@ -33,7 +34,7 @@ export const DECLARED_KINDS: Record<JobKind, true> = {
   voucher_balances: true,
 };
 
-export class JobKindNotRegistered extends Error {}
+class JobKindNotRegistered extends Error {}
 
 /** The queue knows no kinds; every area registers its own. */
 export function registerJobKinds(d: Services): void {

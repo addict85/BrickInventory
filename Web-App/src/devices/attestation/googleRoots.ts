@@ -51,6 +51,7 @@ uR2zh/80lQyu9vAFCj6E4AXc+osmRg==
 -----END CERTIFICATE-----`,
 ];
 
+/** @internal only tests read it */
 export const FINGERPRINTS: readonly string[] = [
   // serialNumber=f92009e853b6b045, valid until 2042-03-15
   'CE:DB:1C:B6:DC:89:6A:E5:EC:79:73:48:BC:E9:28:67:53:C2:B3:8E:E7:1C:E0:FB:E3:4A:9A:12:48:80:0D:FC',

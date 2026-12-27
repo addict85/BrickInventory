@@ -122,7 +122,8 @@ function secretOf(q: AccountSource | null, account: number): string | null {
   return typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
-/** A service for an account other than that of the row security would silently see less; others via asRequest. */
+/** A service for an account other than that of the row security would silently see less; others via asRequest.
+ * @internal only tests read it */
 export class ForeignAccount extends Error {
   constructor(uid: number, account: number) {
     super(`service for account ${uid} under the row security of account ${account}`);

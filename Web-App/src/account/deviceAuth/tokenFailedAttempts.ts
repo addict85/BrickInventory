@@ -7,7 +7,9 @@ import { reportError } from '../../infra/error';
 import type { AccountContext } from '../context';
 import { processWide } from '../../infra/processWide';
 
+/** @internal only tests read it */
 export const FAILED_ATTEMPT_WINDOW_MS = 60_000;
+/** @internal only tests read it */
 export const FAILED_ATTEMPT_MAX = 60;
 const BUCKET = 'token-fehlversuch';
 
@@ -41,11 +43,13 @@ export async function tooManyFailedAttempts(
   return true;
 }
 
-/** Only this process's shortcut; another process has its own. */
+/** Only this process's shortcut; another process has its own.
+ * @internal only tests read it */
 export function forgetLockInProcess(): void {
   locked().clear();
 }
 
+/** @internal only tests read it */
 export async function forgetFailedAttempts(k: AccountContext): Promise<void> {
   locked().clear();
   await k.throttle

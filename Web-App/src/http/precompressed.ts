@@ -47,7 +47,7 @@ function staticFile(base: string, urlPath: string): string | null {
 /** Sends the `.br`/`.gz` that scripts/precompress.js wrote beside a static file, so the compression
  * middleware does not compress the same bundle on every request. Everything else falls through to
  * express.static. `maxAge` as there; the ETag is the compressed file's own, as it is another body. */
-export function precompressed(root: string, maxAge: string) {
+function precompressed(root: string, maxAge: string) {
   const base = path.resolve(root);
   return async (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();

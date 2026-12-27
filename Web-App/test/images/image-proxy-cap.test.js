@@ -61,7 +61,7 @@ const { portOf } = require('../helpers/server');
 // Without a database: no set is in the view, nothing is stored.
 require('../helpers/sources').replaceServices('images', { setNumberInScope: async () => false });
 const passThroughImage = (/** @type {unknown[]} */ ...a) =>
-  _req('routes/imgProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
+  _req('src/images/http/imageProxy.js').passThroughImage(require('../helpers/sources').testServices(), ...a);
 const { cleanUpImageCache } = _req('src/images/imgCacheServe.js');
 const cacheDir = path.join(root, 'data', 'img_proxy_cache');
 

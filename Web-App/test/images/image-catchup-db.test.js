@@ -54,7 +54,7 @@ test('the follow-up run creates missing previews — also for set images', { con
   await catalogSet(db, name, { name: 'Test', image_local: `/images/sets/${name}.jpg` });
 
   try {
-    const { redownloadMissingImages } = _req('src/catalogSync/partsEnrichment.js');
+    const { redownloadMissingImages } = _req('src/catalogSync/reloadImages.js');
     const r = await redownloadMissingImages();
 
     assert.ok(r && typeof r.thumbs === 'number', 'the run must report how many previews it created');
@@ -114,7 +114,7 @@ test('the path resolver knows all three image kinds, and no path tricks', { conc
     cdn,
     files.fig[1],
   ]);
-  const { redownloadMissingImages } = _req('src/catalogSync/partsEnrichment.js');
+  const { redownloadMissingImages } = _req('src/catalogSync/reloadImages.js');
   await redownloadMissingImages();
   assert.ok(fs.existsSync(thumb(files.part[0])), 'no preview for the part image');
   assert.ok(fs.existsSync(thumb(files.fig[0])), 'no preview for the minifigure image');

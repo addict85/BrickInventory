@@ -50,7 +50,7 @@ app.use((req, _res, next) => {
   /** @type {any} */ (req).session = { userId: 810000 + (process.pid % 100000) };
   next();
 });
-app.get('/p', (req, res) => _req('routes/imgProxy.js').passThroughImage(testServices(), req, res));
+app.get('/p', (req, res) => _req('src/images/http/imageProxy.js').passThroughImage(testServices(), req, res));
 const srv = app.listen(0);
 /** @param {string} u */
 const proxied = u => `http://127.0.0.1:${portOf(srv)}/p?thumb=1&url=${encodeURIComponent(u)}`;

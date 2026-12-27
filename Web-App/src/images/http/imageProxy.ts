@@ -21,7 +21,6 @@ import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../../externalSour
 import zlib from 'node:zlib';
 import { fromSetImages, setImageFromCache, setImagePlan } from './setImageSource';
 import type { ImageServices } from './setImageSource';
-export { setNumberFromImageAddress } from './setImageSource';
 export type { ImageServices } from './setImageSource';
 
 /** 20 MB, because large set images would otherwise never land in memory completely. */

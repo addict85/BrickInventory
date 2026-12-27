@@ -127,7 +127,7 @@ async function checkFactor(
  * Each proof is consumed (TOTP step, recovery code, challenge), so no window stays open.
  * @param passkeyAlone a passkey proves the step even without a second factor. Only for revealing
  *   vouchers: there it confirms presence on an enrolled device, it creates no access. */
-export async function checkStepUp(
+async function checkStepUp(
   k: AccountContext,
   uid: number,
   method: string,

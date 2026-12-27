@@ -67,7 +67,8 @@ const IQ = _req('src/images/imageDemandRun.js');
 const { SET_IMAGES_DIR } = _req('src/infra/appPaths.js');
 
 /** Batch size and cap from the module — the test repeats no number. */
-const { BATCH, PASS_MAX_NOTES: DECKEL } = IQ;
+const { PASS_MAX_NOTES: DECKEL } = IQ;
+const { BATCH, deleteExpired } = _req('src/images/imageDemand.js');
 
 /** @type {string[]} */
 const created = [];
@@ -126,7 +127,7 @@ test('a tick clears finished notes instead of ten every twenty seconds', { concu
   try {
     loadTimes.length = 0;
     const t0 = Date.now();
-    const e = await IQ._tickPass();
+    const e = await IQ.tickPass();
     const duration = Date.now() - t0;
 
     assert.equal(
@@ -182,7 +183,7 @@ test('the quota applies to real work, not to notes', { concurrency: 1 }, async t
 
   try {
     loadTimes.length = 0;
-    const e = await IQ._tickPass();
+    const e = await IQ.tickPass();
 
     await t.test('at most STAPEL requests per tick', async () => {
       assert.equal(
@@ -242,7 +243,7 @@ test("skips use no quota — the owner's mixed queue", { concurrency: 1 }, async
 
   try {
     loadTimes.length = 0;
-    const e = await IQ._tickPass();
+    const e = await IQ.tickPass();
     assert.equal(
       await open(P),
       0,
@@ -280,7 +281,7 @@ test('a tick looks through at most DURCHGANG_MAX_NOTIZEN notes', { concurrency: 
   await enqueue(P, 1, COUNT);
 
   try {
-    const e = await IQ._tickPass();
+    const e = await IQ.tickPass();
     assert.equal(e.total, DECKEL, `${e.total} notes in one tick — the cap is ${DECKEL}`);
     assert.equal(await open(P), COUNT - DECKEL, 'The rest must wait for the next tick');
   } finally {
@@ -317,11 +318,11 @@ test('expired notes are really deleted', { concurrency: 1 }, async t => {
   try {
     // Precondition: the batch does not even touch the old note — exactly
     // that is why it stayed.
-    const e = await IQ._tickPass();
+    const e = await IQ.tickPass();
     assert.equal(e.total, 1, 'The old note must not be processed');
     assert.equal(await open(P), 1, 'Only the old note should still be there');
 
-    const route = await IQ._deleteExpired();
+    const route = await deleteExpired();
     assert.ok(route >= 1, 'No expired note was deleted');
     assert.equal(
       await open(P),
@@ -370,7 +371,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
     const IQ = require(${JSON.stringify(path.join(ROOT, 'dist', 'src/images/imageDemandRun.js'))});
     (async () => {
       await db.initSchemaOnce();
-      await IQ._tickPass(contexts.images);
+      await IQ.tickPass(contexts.images);
       await db.pool.end();
     })().catch(e => { console.error(e); process.exit(1); });
   `,
@@ -390,7 +391,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
 
   // And now up to the TILE
   const IQhere = _req('src/images/imageDemandRun.js');
-  IQhere.lastRun.zeit = null;
+  IQhere.lastRun.time = null;
   IQhere.lastRun.ergebnis = null;
 
   const USER = `pace-${process.pid}`;
@@ -442,7 +443,7 @@ test('every exit of the loop has a counter', { concurrency: 1 }, async t => {
     const P = `ON${process.pid}`;
     await db.run(`DELETE FROM image_wanted WHERE url LIKE $1`, [`%${P}%`]);
     await db.run(`INSERT INTO image_wanted (url, set_number) VALUES ($1, NULL)`, [`https://cdn/${P}.jpg`]);
-    const e = await IQ._workStack();
+    const e = await IQ.workStack();
     assert.equal(
       e.withoutNumber,
       1,
@@ -462,7 +463,7 @@ test('every exit of the loop has a counter', { concurrency: 1 }, async t => {
       await db.run(`DELETE FROM image_wanted WHERE set_number LIKE $1`, [P + '%']);
       await db.run(`DELETE FROM image_misses WHERE cache_key LIKE $1`, ['set:' + P + '%']);
       await enqueue(P, 1, 2);
-      const e = await IQ._workStack();
+      const e = await IQ.workStack();
       assert.equal(e.notLoaded, 2, 'The owner’s case: two notes, no image, and no counter named the reason');
       assert.equal(e.total, 2);
       assert.match(
@@ -492,7 +493,7 @@ test('every exit of the loop has a counter', { concurrency: 1 }, async t => {
     try {
       loadTimes.length = 0;
       const t0 = Date.now();
-      const e = await IQ._tickPass();
+      const e = await IQ.tickPass();
       const duration = Date.now() - t0;
       assert.equal(e.knownMissing, COUNT, 'The marker is not read in the job');
       assert.equal(loadTimes.length, 0, `${loadTimes.length} CDN requests for images that are known ` + 'not to exist');

@@ -8,8 +8,8 @@ interface Failure {
 
 export type Result<T, F = Failure> = { ok: true; value: T } | { ok: false; error: F };
 
-export const succeeded = <T>(value: T): Result<T, never> => ({ ok: true, value });
-export const failed = <F>(error: F): Result<never, F> => ({ ok: false, error });
+const succeeded = <T>(value: T): Result<T, never> => ({ ok: true, value });
+const failed = <F>(error: F): Result<never, F> => ({ ok: false, error });
 
 /** Reports the error to the log and passes it on as a result; the caller has to decide. */
 export async function attempt<T>(context: string, work: Promise<T> | (() => Promise<T>)): Promise<Result<T>> {
