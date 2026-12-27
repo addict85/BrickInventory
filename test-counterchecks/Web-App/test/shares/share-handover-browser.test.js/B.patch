@@ -1,0 +1,16 @@
+Counter-check B of Web-App/test/shares/share-handover-browser.test.js
+Breaks: a reload hands over to the app again
+Red: a reload does not try again
+
+diff --git a/Web-App/public/js/share-main.js b/Web-App/public/js/share-main.js
+--- a/Web-App/public/js/share-main.js
++++ b/Web-App/public/js/share-main.js
+@@ -243,7 +243,7 @@
+   readFragment();
+   // First thing: Chrome lets a page from another app hand over to an app without a tap only briefly, and the
+   // handoff is one short request. `tried=1` never tries again; the button stays for a slow answer.
+-  if (android() && state.fresh && !state.tried) {
++  if (android() && !state.tried) {
+     const link = await appIntent('tried=1');
+     if (link) location.replace(link);
+   }

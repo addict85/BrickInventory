@@ -3,8 +3,10 @@
  * path that sets a password checks it is shown by password-rule-db.test.js
  * (“passwords that are too short are rejected on all five paths”).
  *
- * Counter-check (measured 11.11.2026): `password_too_short` in src/infra/errorTexts.ts
- * set to „mindestens 8 Zeichen“ → red “the error message names the same number …”.
+ * Counter-checks (each alone):
+ *   A  passwordTooShort() measures the value without String() → red: “the rule itself also holds …”
+ *   B  (measured 11.11.2026) `password_too_short` in src/infra/errorTexts.ts set to „mindestens 8
+ *      Zeichen“ → red: “the error message names the same number …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

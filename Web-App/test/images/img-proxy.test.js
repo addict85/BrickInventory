@@ -4,6 +4,8 @@
  * Type check, placeholder, failure counters and the probe: image-proxy-cap.test.js. The streamed path (temp files, completeness, unpacking,
  * abort, Cache-Control): img-proxy-stream.test.js; the probes over the server: admin-probes-db.test.js;
  * minifigure images of the holding: image-follow-up-preview-db.test.js.
+ *
+ * Counter-check (05.11.2026): maxSockets 8 in clients/imageCdn.ts → red: “the connection pool is wide enough”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +17,6 @@ test('the connection pool is wide enough', async () => {
   // With 8 a single opened image waited behind 60 tile requests
   // 1195 ms; with 32 it is 282 ms, without limit 153 ms.
   // The pool stands in the client (clients/imageCdn.ts); that the proxy takes it: img-proxy-stream.test.js.
-  // Counter-check (05.11.2026): maxSockets 8 in clients/imageCdn.ts → red.
   const { openImage } = require('../helpers/sources').buildAndRequire()('clients/imageCdn.js');
   const { recording } = require('../helpers/https-recording');
   const url = 'https://cdn.rebrickable.com/media/sets/1-1.jpg';
