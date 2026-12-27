@@ -130,7 +130,7 @@ class BuildListFromSetTest {
         back()
         assertEquals("leaving saves without waiting for the pause", before + 1, paths.requestsTo("PUT $missing").size)
         assertTrue(paths.bodyBytes.last { "3020" in it }.contains("\"quantity\":2"))
-        assertTrue("back on the detail", shows(text(R.string.detail_section_details)))
+        assertTrue("back on the detail", shows(text(R.string.detail_show_contents)))
         assertTrue("the detail shows the count", shows(missingText(3)))
     }
 
@@ -138,7 +138,7 @@ class BuildListFromSetTest {
     fun `back leads to the same detail, which shows the new count`() {
         roundTrip()
         back()
-        assertTrue("one detail, not a second one on top", !shows(text(R.string.detail_section_details)))
+        assertTrue("one detail, not a second one on top", !shows(text(R.string.detail_show_contents)))
     }
 
     @Test

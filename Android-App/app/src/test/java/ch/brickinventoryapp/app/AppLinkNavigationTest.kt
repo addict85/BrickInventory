@@ -17,7 +17,9 @@ import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.NoShares
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
+import ch.brickinventoryapp.app.widget.widgetTap
 import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
@@ -109,7 +111,7 @@ class AppLinkNavigationTest {
         arrive(app, view("brickinventory://set/75192-1"))
         assertTrue(at(CollectionTarget.SetDetail::class))
         assertEquals("75192-1", nav.currentBackStackEntry!!.toRoute<CollectionTarget.SetDetail>().setNumber)
-        assertTrue("the set page is drawn", shows(R.string.detail_section_details))
+        assertTrue("the set page is drawn", shows(R.string.detail_show_contents))
         assertTrue(
             "back leads to the gallery",
             nav.previousBackStackEntry?.destination?.hasRoute(CollectionTarget.Gallery::class) == true,
@@ -142,6 +144,15 @@ class AppLinkNavigationTest {
         val app = start()
         arrive(app, view("brickinventory://wanted"))
         assertTrue(at(CollectionTarget.Wanted::class))
+    }
+
+    /** Counter-check: widgetTap() always appStart(ctx) → red here (the gallery stays). */
+    @Test
+    fun `a tap on the widget opens the finances, signed out just the app`() {
+        val app = start()
+        arrive(app, widgetTap(ctx, loggedIn = true))
+        assertTrue(at(FinanceTarget.Finance::class))
+        assertNull("signed out it carries no target", widgetTap(ctx, loggedIn = false).data)
     }
 
     @Test
@@ -194,6 +205,7 @@ class AppLinkNavigationTest {
             "brickinventory://scan",
             "brickinventory://add",
             "brickinventory://wanted",
+            "brickinventory://finance",
             "brickinventory://share/nas.example?h=$SHARE_HANDOFF",
         )
         for (link in links) {

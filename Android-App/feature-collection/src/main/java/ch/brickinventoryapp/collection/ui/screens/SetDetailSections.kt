@@ -57,7 +57,6 @@ internal fun LazyListScope.setDetailDetailsSection(
     actions: SetDetailActions,
     purchases: PurchaseSummary,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit,
-    onOpenBuildList: () -> Unit,
 ) {
     val fmtDate = purchases.fmtDate
     // ── Set details section ────────────────────────────────────────────
@@ -66,7 +65,6 @@ internal fun LazyListScope.setDetailDetailsSection(
             DetailRow2(stringResource(R.string.detail_set_number), setNumber)
             // Without a date, no row: "Added —" says nothing.
             if (set.addedAt != null) DetailRow2(stringResource(R.string.detail_added), fmtDate(set.addedAt))
-            SetContentsRow(set.missingParts, onOpenBuildList)
             SetStorageRow(set, setNumber, storageUiState, actions)
             HorizontalDivider(
                 Modifier.padding(vertical = Spacing.tiny),
@@ -88,7 +86,19 @@ internal fun LazyListScope.setDetailDetailsSection(
     }
 }
 
-/** The way to the set's parts, with how many of them are marked missing there. */
+/**
+ * The way to the set's parts, right below its figures: building from it is what most open a set for, and further down,
+ * under tiles and price chart, a phone showed it only after scrolling.
+ */
+internal fun LazyListScope.setDetailContentsLink(set: SetView, onOpen: () -> Unit) {
+    item(key = "contents") {
+        Column(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.small)) {
+            SetContentsRow(set.missingParts, onOpen)
+        }
+    }
+}
+
+/** The link with how many of the parts are marked missing there. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SetContentsRow(missing: Int, onOpen: () -> Unit) {
@@ -199,6 +209,7 @@ private fun SetQuantityRow(set: SetView, actions: SetDetailActions) {
 internal fun LazyListScope.setDetailAlarmSection(
     setNumber: String,
     alerts: List<PriceAlertView>,
+    /** The account's currency: the server saves a threshold in it; a saved alert keeps the one it was set in. */
     currency: CurrencyCode,
     onSet: (setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) -> Unit,
     /** Off, where the list itself already has a margin (watchlist-item detail). */
@@ -231,12 +242,14 @@ internal fun LazyListScope.setDetailAlarmSection(
             Spacer(Modifier.height(Spacing.small))
             // Key is the alert itself: if one comes from the server (loaded
             // or just saved), the field should show it instead of keeping
-            // the old text.
+            // the old text. An amount in another currency (set before the account's changed) only stands in the
+            // row below: in the field it would be read, and with a new direction saved, as the account's currency.
             var direction by rememberSaveable(alarm?.direction) {
                 mutableStateOf(alarm?.direction ?: AlarmDirection.BELOW)
             }
-            var threshold by rememberSaveable(alarm?.threshold) {
-                mutableStateOf(alarm?.let { if (it.threshold.positive) fmtInput(it.threshold) else "" } ?: "")
+            var threshold by rememberSaveable(alarm?.threshold, alarm?.currencyCode, currency) {
+                val editable = alarm?.takeIf { it.threshold.positive && it.currencyCode == currency }
+                mutableStateOf(editable?.let { fmtInput(it.threshold) }.orEmpty())
             }
 
             // Segments instead of a picker field: exactly two options, both readable
@@ -272,7 +285,7 @@ internal fun LazyListScope.setDetailAlarmSection(
                                 stringResource(
                                     if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
                                 ),
-                                fmtMoney(alarm.threshold, currency),
+                                fmtMoney(alarm.threshold, alarm.currencyCode),
                                 stringResource(if (alarm.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
                             )
                         }

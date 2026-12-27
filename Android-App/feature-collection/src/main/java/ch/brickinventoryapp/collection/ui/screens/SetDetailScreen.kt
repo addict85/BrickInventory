@@ -180,6 +180,7 @@ internal fun SetDetailScreen(
         SetDetailColumns(Modifier.padding(padding), left = {
             setDetailHeroImage(set, imageUrl, imageLoader) { showImageZoom = true }
             setDetailStatChips(set)
+            setDetailContentsLink(set, onOpenBuildList)
             setDetailValueTiles(set, price, pnlPct, ::fmtPrice)
             setDetailPriceSection(PriceFetch(detailState.priceFetch, detailState.historyFetch), price, history, currency, actions::refresh)
             setDetailComparison(set, addresses) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
@@ -191,9 +192,8 @@ internal fun SetDetailScreen(
                 actions,
                 PurchaseSummary(acquisitions, currency, ::fmtDate),
                 onNavigateToAcqMgmt,
-                onOpenBuildList,
             )
-            setDetailAlarmSection(setNumber, detailState.priceAlarms, currency, actions::setPriceAlert)
+            setDetailAlarmSection(setNumber, detailState.priceAlarms, state.currency, actions::setPriceAlert)
             setDetailInstructionsSection(
                 set,
                 detailState,

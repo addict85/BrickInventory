@@ -46,7 +46,7 @@ class FoundSetOpensTest {
         driveUntil("idle", { app.world.paths.requests.size }) { true }
         compose.waitForIdle()
     }
-    private fun onDetail() = compose.onAllNodesWithText(ctx.getString(R.string.detail_section_details)).fetchSemanticsNodes().isNotEmpty()
+    private fun onDetail() = compose.onAllNodesWithText(ctx.getString(R.string.detail_show_contents)).fetchSemanticsNodes().isNotEmpty()
 
     private fun scan(entry: EntryViewModel) {
         compose.runOnUiThread { entry.useScannedSetNumber("75192") }

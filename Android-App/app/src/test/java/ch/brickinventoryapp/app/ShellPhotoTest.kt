@@ -315,8 +315,11 @@ class ShellPhotoTest {
             condition = { gallery.galleryState.value }
         ) {
             Scaffold(gallery, snackbar = message)
+            // The app's own sentence, or the photo shows quotation marks and words no user sees.
+            val deleted = stringResource(R.string.vm_set_deleted, "Millennium Falcon")
+            val undo = stringResource(R.string.common_undo)
             LaunchedEffect(Unit) {
-                message.showSnackbar("„Millennium Falcon“ gelöscht", actionLabel = "Rückgängig", duration = SnackbarDuration.Indefinite)
+                message.showSnackbar(deleted, actionLabel = undo, duration = SnackbarDuration.Indefinite)
             }
         }
         studio.pause()

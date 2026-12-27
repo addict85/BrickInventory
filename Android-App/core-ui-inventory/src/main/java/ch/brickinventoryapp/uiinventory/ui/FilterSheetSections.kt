@@ -122,7 +122,8 @@ public fun AccountFilterSection(members: List<MemberView>, current: String, onSe
 }
 
 /**
- * Storage-location filter as a section — only when a location is captured anywhere. The number counts
+ * Storage-location filter as a section — only when a location is captured anywhere, or one is still chosen: a chosen
+ * location that has since been emptied keeps filtering, so it stays visible here and can be taken back. The number counts
  * what the filter filters ([afterShare]), with a unit: „Keller (42)“ for three sets read
  * like an error.
  */
@@ -133,10 +134,10 @@ public fun LocationFilterSection(
     onSelect: (String) -> Unit,
     afterShare: Boolean = false
 ) {
-    if (locations.isEmpty()) return
-    val value = if (locations.any { it.location == current }) current else ""
+    if (locations.isEmpty() && current.isBlank()) return
     FilterSection(stringResource(R.string.detail_storage)) {
-        FilterChoice(stringResource(R.string.filter_storage_all), value.isBlank()) { if (value.isNotBlank()) onSelect("") }
+        FilterChoice(stringResource(R.string.filter_storage_all), current.isBlank()) { if (current.isNotBlank()) onSelect("") }
+        if (current.isNotBlank() && locations.none { it.location == current }) FilterChoice(current, true) {}
         locations.forEach { o ->
             val number = if (afterShare) o.parts else o.sets
             val text = pluralStringResource(
@@ -145,7 +146,7 @@ public fun LocationFilterSection(
                 o.location,
                 number
             )
-            FilterChoice(text, o.location == value) { if (o.location != value) onSelect(o.location) }
+            FilterChoice(text, o.location == current) { if (o.location != current) onSelect(o.location) }
         }
     }
 }

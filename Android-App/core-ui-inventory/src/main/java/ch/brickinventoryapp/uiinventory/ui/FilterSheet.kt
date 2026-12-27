@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.data.ScopeFilter
-import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.model.domain.accountOptions
 import ch.brickinventoryapp.resources.R
@@ -194,8 +193,8 @@ public fun accountFilter(members: List<MemberView>, value: String, removeOn: () 
 }
 
 /** The storage-location filter as a chip, when active. */
-public fun storageFilter(locations: List<LocationView>, value: String, removeOn: () -> Unit): ActiveFilter? =
-    value.takeIf { w -> w.isNotBlank() && locations.any { it.location == w } }?.let { ActiveFilter(it, removeOn) }
+public fun storageFilter(value: String, removeOn: () -> Unit): ActiveFilter? =
+    value.takeIf { it.isNotBlank() }?.let { ActiveFilter(it, removeOn) }
 
 @Composable
 private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {

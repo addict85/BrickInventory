@@ -86,7 +86,10 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
     constructor(server: MockWebServer, texts: Texts = NumbersTexts) : this(TestApi.forTarget(server), texts)
 
     val session = testSession()
-    val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), testPartsRepository(api))
+
+    /** What the device remembers: write to it and call [ScopeService.loadFilter] for an app start with filters set. */
+    val filterStore = StorageStore()
+    val viewport = ScopeService(filterStore, testHouseholdRepository(api), testPartsRepository(api))
     val messages = MessageQueue()
 
     /** One store for all of this test's repositories: what one writes, the others' lists see. */

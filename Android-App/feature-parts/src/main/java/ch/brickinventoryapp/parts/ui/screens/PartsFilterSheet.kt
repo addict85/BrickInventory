@@ -43,7 +43,7 @@ internal fun PartsFilterSheet(filter: PartsFilterContext, onClose: () -> Unit) {
     val onStorageChange: (String) -> Unit = filter::onStorage
     // Only reset what deviates: every change reloads the list.
     val reset: () -> Unit = filter::reset
-    val active = FilterCount.parts(householdMembers, scopeMode, storageLocations, storageMode, spare, color, category)
+    val active = FilterCount.parts(householdMembers, scopeMode, storageMode, spare, color, category)
     FilterSheetFrame(onClose = onClose, resetOn = reset.takeIf { active > 0 }) {
         AccountFilterSection(householdMembers, scopeMode, onScopeChange)
         LocationFilterSection(storageLocations, storageMode, onStorageChange, afterShare = true)
@@ -103,7 +103,7 @@ internal fun partsFilterChips(filter: PartsFilterContext): List<ActiveFilter> {
     }?.let { ActiveFilter(stringResource(it)) { actions.setPartsSpare(SparePartChoice.ALL) } }
     return listOfNotNull(
         accountFilter(filter.members, filter.account) { filter.onAccount(ScopeFilter.ALL) },
-        storageFilter(filter.locations, filter.storage) { filter.onStorage("") },
+        storageFilter(filter.storage) { filter.onStorage("") },
         spare,
         f.color.value?.let { w ->
             ActiveFilter(filter.colors.firstOrNull { it.value == w }?.text ?: w) {

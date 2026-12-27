@@ -36,17 +36,16 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.TilePrice
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.session.AppUiState
-import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BarcodeSymbol
 import ch.brickinventoryapp.ui.components.ButtonStack
-import ch.brickinventoryapp.ui.components.EmptySymbol
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.FabSpace
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
+import ch.brickinventoryapp.ui.components.NoHitsForSearch
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.RowColumns
@@ -55,6 +54,7 @@ import ch.brickinventoryapp.ui.components.SortMenu
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.rememberTabletopFold
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -202,15 +202,16 @@ internal fun GalleryScreen(
     // The input field holds its own text (typing stays smooth); the
     // debouncing and the fetch live in the ViewModel, because the
     // filter generation also lives there. If the value changes from outside (sign-in,
-    // reset), the field follows.
-    var searchInput by remember(gallery.galleryQuery) { mutableStateOf(gallery.galleryQuery) }
+    // reset), the field follows (TypedText).
+    var searchInput by rememberTypedText(gallery.galleryQuery)
     var showFilter by rememberSaveable { mutableStateOf(false) }
 
     // No local filtering and no theme list from `sets`: the screen shows what the
     // server delivered — a second search here would know neither year nor sorting,
     // and the themes would come from the loaded page instead of the whole inventory.
 
-    val display = galleryDisplay(gallery, filtered = searchInput.isNotBlank() || gallery.galleryTheme.isNotEmpty())
+    val filtered = searchInput.isNotBlank() || uiState.activeFilters() > 0
+    val display = galleryDisplay(gallery, filtered)
     // From large font size on, Add sits in the button row below the search (SearchWithFilter).
     val large = largeFont()
     val addText = stringResource(R.string.gallery_add_set)
@@ -219,8 +220,9 @@ internal fun GalleryScreen(
             // Search and one button for everything else: account, storage location, theme and
             // sorting live in the sheet; the figures scroll with the grid. The FAB below asks
             // manual or scan, so only ONE button floats at the bottom. Not in the error state:
-            // without a collection there's nothing to search.
-            if (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) {
+            // without a collection there's nothing to search. Unless a filter is on: another account's sets may
+            // be what cannot be loaded (offline), and taking the filter back leads to the own ones.
+            if (filtered || (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY)) {
                 GallerySearch(
                     uiState,
                     events,
@@ -245,6 +247,11 @@ internal fun GalleryScreen(
                     uiState,
                     searchInput,
                     onRefresh = events.refresh,
+                    onReset = {
+                        searchInput = ""
+                        events.search("")
+                        uiState.resetFilters(events)
+                    },
                     empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode, admin = uiState.app.isAdmin) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
@@ -316,20 +323,14 @@ private fun GallerySearch(
             events.search(it)
         },
         placeholder = stringResource(R.string.gallery_search_placeholder),
-        activeFilter = FilterCount.gallery(
-            uiState.glance.householdMembers,
-            uiState.accountChoice(),
-            uiState.storage.locations,
-            uiState.storageChoice(),
-            gallery.galleryTheme
-        ),
+        activeFilter = uiState.activeFilters(),
         onFilter = onFilter,
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
         scanOn = onSearchBarcode,
         record = record,
         active = listOfNotNull(
             accountFilter(uiState.glance.householdMembers, uiState.accountChoice()) { events.account(ScopeFilter.ALL) },
-            storageFilter(uiState.storage.locations, uiState.storageChoice()) { events.storageLocation("") },
+            storageFilter(uiState.storageChoice()) { events.storageLocation("") },
             gallery.galleryTheme.takeIf { it.isNotBlank() }?.let { ActiveFilter(it) { events.theme("") } },
         ),
         sorting = {
@@ -350,6 +351,7 @@ private fun GalleryContent(
     uiState: GalleryState,
     searchText: String,
     onRefresh: () -> Unit,
+    onReset: () -> Unit,
     empty: @Composable () -> Unit,
     list: @Composable () -> Unit,
 ) {
@@ -376,8 +378,10 @@ private fun GalleryContent(
         GalleryDisplay.NO_HITS -> GalleryHint {
             // The figures refer to the whole collection — even with no hits.
             if (stats != null) GalleryMetrics(stats)
-            EmptySymbol(Icons.Default.SearchOff)
-            Text(stringResource(R.string.gallery_no_results, searchText), fontWeight = FontWeight.SemiBold)
+            NoHitsForSearch(searchText)
+            OutlinedButton(onClick = onReset, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+                Text(stringResource(R.string.search_clear_all))
+            }
         }
         GalleryDisplay.LIST -> list()
     }

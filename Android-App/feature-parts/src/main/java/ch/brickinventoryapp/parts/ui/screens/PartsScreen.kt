@@ -51,6 +51,7 @@ import ch.brickinventoryapp.ui.components.categoryTranslator
 import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.components.detailKey
 import ch.brickinventoryapp.ui.components.largeFont
+import ch.brickinventoryapp.ui.components.rememberTypedText
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.loadingIndicator
@@ -131,11 +132,10 @@ internal fun PartsScreen(
     // loadSets()).
     val onRefresh: () -> Unit = { actions.loadParts() }
 
-    // The field shows what is in the state. `remember(...)` keyed on that instead of
-    // `rememberSaveable`: the text lives in the ViewModel, and after navigating back
+    // The field shows what is in the state (TypedText), no `rememberSaveable`: the text lives in the ViewModel, and after navigating back
     // the field should match the list's actual filter, not its own
     // memory.
-    var searchQuery by remember(partsState.filter.search) { mutableStateOf(partsState.filter.search) }
+    var searchQuery by rememberTypedText(partsState.filter.search)
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
     // From large font on, "Erfassen" stands in the button row below the search (SearchWithFilter).
@@ -304,10 +304,10 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
         if (stats != null) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "parts-stats") { PartsMetrics(stats) }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "parts-stats", contentType = "stats") { PartsMetrics(stats) }
         }
         if (partsState.extrasFetch is Load.Failure) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "parts-extras-failed") {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "parts-extras-failed", contentType = "hint") {
                 PartialLoadFailed(partsState.extrasFetch, tiles.actions::retryExtras)
             }
         }
@@ -343,7 +343,7 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         if (partsState.partsFetch.loading) {
             // A fixed key as for the headers above — reasoning in
             // GalleryScreen.kt.
-            item(key = "parts-loading-more", span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "parts-loading-more", span = { GridItemSpan(maxLineSpan) }, contentType = "loading") {
                 Box(Modifier.fillMaxWidth().padding(Spacing.large), Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(24.dp))
                 }
@@ -399,7 +399,6 @@ internal class PartsFilterContext(
     fun activeCount(): Int = FilterCount.parts(
         members,
         account,
-        locations,
         storage,
         partsState.filter.spare,
         partsState.filter.color,
@@ -409,7 +408,7 @@ internal class PartsFilterContext(
     /** Resets only what deviates: every change reloads the list. */
     fun reset() {
         if (FilterCount.account(members, account) > 0) onAccount(ScopeFilter.ALL)
-        if (FilterCount.storage(locations, storage) > 0) onStorage("")
+        if (FilterCount.storage(storage) > 0) onStorage("")
         if (partsState.filter.spare != SparePartChoice.ALL) actions.setPartsSpare(SparePartChoice.ALL)
         if (partsState.filter.color != ColorPicker.All) actions.setPartsColorFilter(ColorPicker.All)
         if (partsState.filter.category != CategoryChoice.All) actions.setPartsCategoryFilter(CategoryChoice.All)

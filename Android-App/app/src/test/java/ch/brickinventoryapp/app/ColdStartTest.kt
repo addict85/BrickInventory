@@ -58,7 +58,7 @@ class ColdStartTest {
     }
     private fun shows(text: Int) = compose.onAllNodesWithText(ctx.getString(text)).fetchSemanticsNodes().isNotEmpty()
     private fun onSetup() = shows(R.string.setup_subtitle)
-    private fun onSet() = shows(R.string.detail_section_details)
+    private fun onSet() = shows(R.string.detail_show_contents)
 
     @Test
     fun `nothing before the sign-in is read, then the collection`() {

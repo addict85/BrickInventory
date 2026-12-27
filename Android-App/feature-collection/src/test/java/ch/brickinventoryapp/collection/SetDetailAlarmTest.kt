@@ -36,6 +36,8 @@ import org.robolectric.annotation.Config
  *   C  the saved text ignores `triggered` (always “aktiv”) → red “a saved alert …”
  *   D  the saved text always says “steigt über” → red “a saved alert …”
  *   E  the direction chip saves the alert's old direction (alarm.direction) → red: the same test
+ *   F  the saved text formats with the account's currency → red “an alert in another currency …”; its amount taken
+ *      into the field → red there too (the new direction would save 900 CHF)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w420dp-h900dp")
@@ -80,22 +82,7 @@ class SetDetailAlarmTest {
 
     @Test
     fun `a saved alert is described and a new direction keeps its threshold`() {
-        val alert = PriceAlertView(
-            setNumber = "75192-1",
-            condition = Condition.NEW,
-            direction = AlarmDirection.BELOW,
-            threshold = Money.from(900.0)!!,
-            currencyCode = CurrencyCode.CHF,
-            triggered = true,
-            lastAt = null,
-            lastPrice = null,
-            name = null,
-            imageLocal = null,
-            imageUrl = null,
-            setImgUrl = null,
-            owns = true,
-        )
-        show(listOf(alert))
+        show(listOf(alert(CurrencyCode.CHF)))
         val fired = ctx.getString(R.string.detail_alert_fired)
         val below = ctx.getString(R.string.detail_alert_below)
         val saved = compose.onAllNodesWithText(fired, substring = true, useUnmergedTree = true).fetchSemanticsNodes()
@@ -109,4 +96,29 @@ class SetDetailAlarmTest {
         assertEquals(Condition.NEW, call.condition)
         assertTrue("threshold kept: ${call.raw}", call.raw.startsWith("900"))
     }
+
+    @Test
+    fun `an alert in another currency keeps it and its amount is not saved as the account's`() {
+        show(listOf(alert(CurrencyCode.EUR)))
+        compose.onNodeWithText("EUR", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(ctx.getString(R.string.detail_alert_chip_above)).performClick()
+        compose.waitForIdle()
+        assertEquals("no amount in the account's currency yet", emptyList<Call>(), calls)
+    }
+
+    private fun alert(currency: CurrencyCode) = PriceAlertView(
+        setNumber = "75192-1",
+        condition = Condition.NEW,
+        direction = AlarmDirection.BELOW,
+        threshold = Money.from(900.0)!!,
+        currencyCode = currency,
+        triggered = true,
+        lastAt = null,
+        lastPrice = null,
+        name = null,
+        imageLocal = null,
+        imageUrl = null,
+        setImgUrl = null,
+        owns = true,
+    )
 }

@@ -69,6 +69,9 @@ internal class ScanResolving(
             }
         }
         val setNum = found.setNumber
+        // The barcode named its set: a stock check that fails costs only „already there“, not the scan. Its message
+        // stays, and the dialog goes on with the number.
+        var checkFailed = false
         when {
             setNum.isBlank() -> {
                 messages.show(messages.text(R.string.vm_barcode_not_found, value))
@@ -78,9 +81,10 @@ internal class ScanResolving(
                 messages.acknowledge()
                 state.update { it.copy(searchFor = setNum) }
             }
-            state.value.source == ScannerOrigin.GALLERY_SEARCH && showExisting(setNum) -> Unit
+            state.value.source == ScannerOrigin.GALLERY_SEARCH &&
+                showExisting(setNum).also { checkFailed = it == null } == true -> Unit
             else -> {
-                messages.acknowledge()
+                if (!checkFailed) messages.acknowledge()
                 state.update {
                     it.copy(
                         result = setNum, setName = found.name ?: setNum, imageUrl = found.imageUrl, imageLocal = found.imageLocal,
@@ -106,7 +110,14 @@ internal class ScanResolving(
         val setNum = raw.trim().let { if (it.contains("-")) it else "$it-1" }
         check.show(setNum, CheckPhase.STOCK)
         val fromList = state.value.source in setOf(ScannerOrigin.PART_LIST, ScannerOrigin.WANTED_LIST)
-        if (!fromList && showExisting(setNum)) return
+        if (!fromList) {
+            when (showExisting(setNum)) {
+                true -> return
+                false -> Unit
+                // A recognized text may be misread, so it is not carried on unchecked: the user enters the number.
+                null -> return state.update { it.copy(requestManualEntry = true) }
+            }
+        }
         when (val r = lookup.catalogDetail(setNum)) {
             is Outcome.Success -> {
                 val d = r.data
@@ -132,8 +143,8 @@ internal class ScanResolving(
         }
     }
 
-    /** Is the set already in view? Then the gallery opens it instead of entering it. True means: done (found or error reported). */
-    private suspend fun showExisting(setNum: String): Boolean {
+    /** Is the set already in view? Then the gallery opens it instead of entering it. Null: it could not be asked, which is reported. */
+    private suspend fun showExisting(setNum: String): Boolean? {
         check.show(setNum, CheckPhase.STOCK)
         return when (val present = lookup.inView(setNum)) {
             is Outcome.Success -> {
@@ -146,7 +157,7 @@ internal class ScanResolving(
             }
             is Outcome.Failure -> {
                 messages.show(messages.messageForSnackbar(present))
-                true
+                null
             }
         }
     }

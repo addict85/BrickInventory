@@ -59,8 +59,10 @@ import org.junit.Test
  *      from the parts list …”
  *   H  in useScannedSetNumber() the pre-check skipped → red “text
  *      recognition asks the server …” and “an error of the pre-check …”
- *   I  in showExisting() carried on after an error → red “an error
- *      of the pre-check aborts …”
+ *   I  in resolveNumber() carried on after a failed pre-check → red “an error
+ *      of the pre-query leads to manual adding …”; without the request for it → red there too
+ *   P  a failed stock check ends the barcode scan → red “a resolved barcode survives a failed stock check”;
+ *      its message acknowledged → red there too
  *   J  no manual entry on a failed catalog lookup → red “every
  *      unsuccessful path …”
  *   K  in ScanResolving.cancel() the job not cancelled → red “the abort …”
@@ -373,7 +375,7 @@ class EntryViewModelTest {
     }
 
     @Test
-    fun `an error of the pre-query aborts instead of guessing`() {
+    fun `an error of the pre-query leads to manual adding instead of guessing`() {
         paths.codes["/api/v2/sets/exists/10294-1"] = 500
         val vm = vm()
         vm.useScannedSetNumber("10294")
@@ -381,6 +383,17 @@ class EntryViewModelTest {
         until("check display gone") { vm.entryState.value.check == null }
         assertNull(vm.barcodeState.value.result)
         assertTrue("after an error it does not keep asking at random", paths.requestsTo("/catalog/").isEmpty())
+        assertTrue("the number can be entered by hand", vm.barcodeState.value.requestManualEntry)
+    }
+
+    @Test
+    fun `a resolved barcode survives a failed stock check`() {
+        paths.codes["/api/v2/sets/exists/75192-1"] = 500
+        val vm = vm()
+        vm.resolveBarcode("5702016616316", ScannerOrigin.GALLERY_SEARCH)
+        until("dialog with the number") { vm.barcodeState.value.result == "75192-1" }
+        assertEquals("the failed check is named", "fehler", t.messages.text)
+        until("check display gone") { vm.entryState.value.check == null }
     }
 
     @Test
