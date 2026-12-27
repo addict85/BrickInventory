@@ -58,7 +58,7 @@ class AppLockDialogsTest {
 
     @Test
     fun `locked, no dialog stands above the lock screen`() {
-        val lock = compose.activity.appLock
+        val lock = compose.activity.locks.lock
         val trust = ViewModelProvider(compose.activity)[TrustViewModel::class.java]
         // A fresh install with a secure device may start locked; the test starts from an unlocked app.
         compose.runOnUiThread {
