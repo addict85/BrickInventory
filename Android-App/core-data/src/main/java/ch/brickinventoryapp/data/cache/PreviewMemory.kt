@@ -56,13 +56,13 @@ public class PreviewMemory(
         /**
          * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
          * first, and a warmed image should go before one that was really viewed. It is never fresh: viewed
-         * later, the tap in NetworkModule fetches it again and so gives it a real stamp.
+         * later, it is renewed behind the screen (PreviewRefresh) and so gets a real stamp.
          */
         private const val SPECULATIVE_TIME = 1000L
 
         /**
-         * How long a stored thumbnail answers without asking the server (PreviewCacheInterceptor). A day: an
-         * image changed on the server shows by the next day at the latest, and a wall of tiles needs no requests.
+         * How long a stored thumbnail is shown without asking the server (PreviewCacheInterceptor). A day: older
+         * ones are shown too, but renewed behind it, so an image changed on the server shows on the view after.
          */
         public const val FRESH_MS: Long = 24L * 60 * 60 * 1000
 
@@ -85,9 +85,6 @@ public class PreviewMemory(
      * per stored image cost more than the image. Cleanup recounts when it runs, so drift cannot last.
      */
     private val size: AtomicLong by lazy { AtomicLong(runCatching { folder.listFiles()?.sumOf { it.length() } ?: 0L }.getOrDefault(0L)) }
-
-    /** Purpose and file name as AAD: a file under a foreign name does not count as this image. */
-    private fun binding(file: File) = "vorschau/${file.name}"
 
     /**
      * Thumbnails only (proxy with `&thumb=1`, or a stored `_thumb` file): the full resolution is viewed one at a
@@ -120,30 +117,41 @@ public class PreviewMemory(
      * The stored bytes — or null if they do not exist. An unreadable file
      * (different key, changed) is deleted, otherwise it would count as present when warming.
      */
-    public fun read(address: String): ByteArray? {
+    internal fun read(address: String): StoredPreview? {
         val f = file(address)
         if (!f.isFile || f.length() == 0L) return null
         val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
-        return cipher.decrypt(raw, binding(f)) ?: run {
-            // Counted before the delete: a first count afterwards would subtract the file twice.
-            val counter = size
-            val gone = f.length()
-            if (f.delete()) counter.addAndGet(-gone)
+        return cipher.decrypt(raw, binding(f))?.let(StoredPreview::from) ?: run {
+            remove(address)
             null
         }
+    }
+
+    /** The server says the stored bytes still apply: they count as written now. */
+    internal fun confirmed(address: String, now: Long) {
+        file(address).takeIf { it.isFile }?.setLastModified(now)
+    }
+
+    /** The server no longer has this image, or its file cannot be read. */
+    internal fun remove(address: String) {
+        val f = file(address)
+        // Counted before the delete: a first count afterwards would subtract the file twice.
+        val counter = size
+        val gone = f.length()
+        if (f.delete()) counter.addAndGet(-gone)
     }
 
     /**
      * Store bytes: first into a side file, then rename — otherwise after an
      * abort a half file would lie there that looks like an image.
      */
-    public fun write(address: String, bytes: ByteArray, speculative: Boolean = false) {
+    public fun write(address: String, bytes: ByteArray, speculative: Boolean = false, tag: String? = null) {
         if (bytes.isEmpty()) return
         runCatching {
             val counter = size
             val target = file(address)
             val temp = File(folder, "${target.name}.tmp")
-            temp.writeBytes(cipher.encrypt(bytes, binding(target)))
+            temp.writeBytes(cipher.encrypt(StoredPreview(bytes, tag).toFile(), binding(target)))
             val before = target.length()
             if (!temp.renameTo(target)) {
                 temp.delete()
@@ -186,3 +194,6 @@ public class PreviewMemory(
         }
     }
 }
+
+/** Purpose and file name as AAD: a file under a foreign name does not count as this image. */
+private fun binding(file: File) = "vorschau/${file.name}"

@@ -71,7 +71,7 @@ class PreviewStorageTest {
 
         assertFalse("The oldest image stays above the upper limit", old.exists())
         assertTrue("Cleanup only goes down to four fifths, not everything", medium.exists() && newValue.exists())
-        assertArrayEquals(image, memory.read("$basis/set/10179-1?thumb=1"))
+        assertArrayEquals(image, memory.read("$basis/set/10179-1?thumb=1")?.bytes)
         assertTrue("Occupied ${memory.occupied()}", memory.occupied() <= PreviewMemory.MAX_BYTES)
     }
 
