@@ -282,7 +282,7 @@ async function importWantedItem(
 /** The counterpart to wantedListCsvChunks(); runs as a job (src/collection/importJobs.ts). */
 export async function importWantedListCsv(k: WantedContext, owner: number, text: string, journal?: ImportJournal) {
   const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.userValue(owner, 'language', 'de'));
+  const reader = speaking(await k.settings.accountLanguage(owner));
 
   let added = 0,
     updated = 0,

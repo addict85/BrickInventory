@@ -5,6 +5,7 @@ import { sendStartPage, tokenToFragment } from '../src/profile/http';
 import { deliverImage } from '../src/images/http';
 import { guardFor } from '../src/account/http';
 import { loginOrGuest, sendSharePage } from '../src/shares/http';
+import { responseLanguage } from '../src/infra/errorTexts';
 import type { Services } from '../src/services';
 
 export function buildPagesRouter(
@@ -31,9 +32,10 @@ export function buildPagesRouter(
 
   // The offline start of the installed app: never cached by HTTP, so a deploy or the kill switch
   // (SERVICE_WORKER=0) reaches every browser at its next visit.
-  router.get('/sw.js', async (_req, res) => {
+  router.get('/sw.js', async (req, res) => {
+    res.vary('Accept-Language');
     res.set('Cache-Control', 'no-cache');
-    res.type('application/javascript').send(await d.profile.serviceWorkerText());
+    res.type('application/javascript').send(await d.profile.serviceWorkerText(responseLanguage(req)));
   });
 
   // Only a button on the page takes effect (POST), otherwise the mail provider's
@@ -52,7 +54,7 @@ export function buildPagesRouter(
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (tokenToFragment(req, res)) return;
-      await sendStartPage(d.profile, res);
+      await sendStartPage(d.profile, req, res);
     },
   );
   return router;

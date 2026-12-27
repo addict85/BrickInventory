@@ -75,6 +75,7 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
   // Before the first app.use: an /API/… would otherwise hit the same route, but no contract entry.
   app.set('case sensitive routing', true);
   baselineProtection(app, config, services.clock);
+  pageFiles(app);
   sessionRow(app, sessionStorage ?? sessionInPostgres(pool, sessionSecret, config, services.clock), services, config);
   filesAndImages(app, services, config);
   apiRoutes(app, services, config);
@@ -245,8 +246,13 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
   registerImgProxy(app, d);
 
   app.use(buildPagesRouter(d));
-  app.use(staticRateLimit());
-  app.use(staticAssets(WEB_DIR, '7d'));
+}
+
+/** Styles, scripts and icons need no session: before its row is read, a page load asked the database for every one. */
+function pageFiles(app: express.Express): void {
+  const files = express.Router().use(staticRateLimit(), staticAssets(WEB_DIR, '7d'));
+  // Images, uploads and the API are no files of the page: they keep their own limits and need the session.
+  app.use((req, res, next) => (/^\/(api|data|images)(\/|$)/.test(req.path) ? next() : files(req, res, next)));
 }
 
 /** Test benches mount the same entries. */
@@ -295,7 +301,7 @@ function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig)
   // Express 5 needs a name, and '/*splat' would not match `/`.
   app.get('/{*splat}', async (req, res) => {
     res.set('Cache-Control', 'no-cache');
-    await sendStartPage(profile, res, req.session?.userId);
+    await sendStartPage(profile, req, res, req.session?.userId);
   });
 
   // The one error path of all routers; they attach none of their own.

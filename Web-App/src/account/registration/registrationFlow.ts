@@ -21,14 +21,9 @@ const RESET_VALID_MIN = 60,
   // Above one password hash plus the account's insert, so the padding, not the branch, sets the duration.
   REGISTRATION_MIN_MS = 1000;
 
-/** Exception: the mail goes out even without a readable setting, then in German.
- * The owner's account is not the request's (row-level security). */
-async function mailLanguage(k: AccountContext, uid: number): Promise<string> {
-  const value = await k.settings
-    .foreignUserValue(uid, 'language')
-    .catch(reportAndDeliver('registration:language', null));
-  return value ?? 'de';
-}
+/** Exception: the mail goes out even without a readable setting, then in English. */
+const mailLanguage = (k: AccountContext, uid: number): Promise<Language | undefined> =>
+  k.settings.foreignAccountLanguage(uid).catch(reportAndDeliver('registration:language', undefined));
 
 type Mail = (basis: string) => Promise<{ success: boolean }>;
 

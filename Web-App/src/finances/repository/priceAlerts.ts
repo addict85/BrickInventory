@@ -149,14 +149,15 @@ export async function allActiveAlerts(db: DbInterface, setNumbers: string[]) {
       'user_id' | 'set_number' | 'condition' | 'direction' | 'threshold' | 'currency_code' | 'triggered'
     > &
       Columns<'users', 'email' | 'username'> & {
-        language: NonNullable<Tables['user_settings']['value']>;
+        /** Null: the account chose none. */
+        language: Tables['user_settings']['value'] | null;
         market_price: number | null;
         set_name: string | null;
       }
   >(
     `SELECT a.user_id, a.set_number, a.condition, a.direction, a.threshold,
             a.currency_code, a.triggered, u.email, u.username,
-            COALESCE(us.value, 'de') AS language,
+            us.value AS language,
             ${marketPriceSql('pc')} AS market_price, rb.name AS set_name
        FROM price_alerts a
        JOIN ${usersTable()} u ON u.id = a.user_id

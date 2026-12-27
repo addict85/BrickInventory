@@ -16,7 +16,7 @@ import { toCents, inTenThousandths, rowValue } from '../../contract/money';
 import type { Payload } from '../../jobQueue';
 import { PRICE_ITEM_AT_MOST, rememberPricesBefore } from '../priceItems';
 import { guestReading } from '../../infra/accountContext';
-import { errorText } from '../../infra/errorTexts';
+import { asLanguage, errorText } from '../../infra/errorTexts';
 import type { FinancesContext } from '../context';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
@@ -195,7 +195,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   const uids = await kx.household.scopeFrom(idsChoice);
   const read = await kx.settings.userValues(
     viewerId,
-    { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: 'de' },
+    { currency: DEFAULT_CURRENCY, price_guide_type: 'sold', language: '' },
     ['price_cache_ttl'],
   );
   const { currency, price_guide_type: guideType, language } = read.user;
@@ -230,7 +230,7 @@ export async function valueSets(kx: FinancesContext, viewerId: number, idsChoice
   // Without BrickLink access the job can fetch nothing: that is then shown on the row.
   const withoutAccess = (await kx.settings.globalValue('bricklink_consumer_key'))
     ? null
-    : errorText('no_bricklink_access', language === 'en' ? 'en' : 'de');
+    : errorText('no_bricklink_access', asLanguage(language || (await kx.settings.accountLanguage(viewerId))));
   const situation: ValuationState = {
     ttl,
     now: kx.clock.now(),

@@ -13,7 +13,7 @@ export async function sendVerificationMail(
   to: string,
   token: string,
   baseUrl: string,
-  lang = 'de',
+  lang = 'en',
   kind: 'registration' | 'address' = 'registration',
   multiple = false,
 ) {
@@ -47,7 +47,7 @@ export async function sendEmailChangedMail(
   to: string,
   username: string,
   newAddress: string,
-  lang = 'de',
+  lang = 'en',
   notMeUrl: string | null = null,
 ) {
   const theme = await mailTheme(k);
@@ -69,7 +69,7 @@ export async function sendEmailChangedMail(
 export async function sendRegistrationAttemptMail(
   k: MailContext,
   to: string,
-  lang = 'de',
+  lang = 'en',
   reason: 'registration' | 'address' = 'registration',
 ) {
   const theme = await mailTheme(k);
@@ -92,7 +92,7 @@ export async function sendRegistrationAttemptMail(
 /** Registration answers a taken name like a success; only the given address learns
  * that it already exists. Without the name itself: whoever registers chooses it,
  * and the address is unconfirmed. */
-export async function sendUsernameTakenMail(k: MailContext, to: string, lang = 'de', base = '') {
+export async function sendUsernameTakenMail(k: MailContext, to: string, lang = 'en', base = '') {
   const theme = await mailTheme(k);
   const T = mailTexts(lang);
   const U = T.usernameTaken;
@@ -117,7 +117,7 @@ export async function sendHouseholdLinkedMail(
   to: string,
   username: string,
   mainAccount: string,
-  lang = 'de',
+  lang = 'en',
   lockToken?: string,
 ) {
   const theme = await mailTheme(k);

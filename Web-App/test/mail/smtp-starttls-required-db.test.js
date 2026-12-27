@@ -212,7 +212,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     const { base } = testServer(_req, { session: { userId: uid, isAdmin: true }, t });
     const r = await fetch(`${base}/api/v2/settings/smtp-test`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: '{}',
     });
     assert.equal(r.status, 400);

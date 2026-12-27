@@ -138,7 +138,7 @@ export async function sendAccountNoticeMail(
 }
 
 // In the account's language, like all mails.
-export async function sendPasswordResetMail(k: MailContext, to: string, token: string, baseUrl: string, lang = 'de') {
+export async function sendPasswordResetMail(k: MailContext, to: string, token: string, baseUrl: string, lang = 'en') {
   const theme = await mailTheme(k);
   const url = `${baseUrl}/reset-password#token=${token}`;
   const L = mailTexts(lang).reset(url);
@@ -162,7 +162,7 @@ export async function sendPasswordResetMail(k: MailContext, to: string, token: s
 }
 
 /** A rejection while checking the server throws; sending itself reports how it went. */
-export async function sendSmtpTest(k: MailContext, to: string, lang = 'de') {
+export async function sendSmtpTest(k: MailContext, to: string, lang = 'en') {
   const verify = await testSmtp(k);
   if ('code' in verify) failDomain('invalid', verify.code, 'vars' in verify ? verify.vars : undefined);
   const L = mailTexts(lang).smtpTest;

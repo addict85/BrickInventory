@@ -333,7 +333,7 @@ async function importMinifigRow(
 /** Same pricing rule as adding by hand, estimate from parts included. */
 export async function importMinifigsCsv(k: MinifigsContext, uid: number, text: string, journal?: ImportJournal) {
   const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
-  const reader = speaking(await k.settings.userValue(uid, 'language', 'de'));
+  const reader = speaking(await k.settings.accountLanguage(uid));
   const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   const price = amountReader(cleaned.map(unitPriceOf), { currency });
   const results: FigImportResult[] = [];

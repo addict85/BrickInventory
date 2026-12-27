@@ -163,7 +163,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
   const signIn = async name => {
     const r = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ username: name, password: PASS, without_token: true }),
     });
     assert.equal(r.status, 200, `${await r.clone().text()}\n${log}`);
@@ -178,7 +178,13 @@ test('server limits: slow requests, error texts, foreign hosts', {
       fetch(basis + path, {
         redirect: 'manual',
         ...o,
-        headers: { cookie: keks, origin: basis, 'content-type': 'application/json', ...(o.headers || {}) },
+        headers: {
+          cookie: keks,
+          origin: basis,
+          'content-type': 'application/json',
+          'accept-language': 'de',
+          ...(o.headers || {}),
+        },
       });
 
   await t.test('slow headers and bodies do not hold the server', async () => {
@@ -222,7 +228,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
     assert.equal(p.code, 'request_invalid', `GET /% → ${JSON.stringify(p)}`);
     const gzip = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', 'accept-language': 'de' },
       body: 'kein gzip',
     });
     const g = await gzip.json();
@@ -310,7 +316,7 @@ test('server limits: slow requests, error texts, foreign hosts', {
     const confirm = token =>
       fetch(`${basis}/api/v2/auth/confirm-email`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify({ token }),
       }).then(async r => [r.status, await r.json()]);
     assert.deepEqual((await confirm('falsch'))[1].code, 'confirmation_link_invalid');

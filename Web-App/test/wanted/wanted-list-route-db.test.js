@@ -74,7 +74,11 @@ const XML = list(
 async function uploadIt(base, xml, query = '') {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
-  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, { method: 'POST', body: fd });
+  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, {
+    method: 'POST',
+    headers: { 'accept-language': 'de' },
+    body: fd,
+  });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
@@ -86,7 +90,11 @@ async function uploadIt(base, xml, query = '') {
 async function uploadStream(base, xml, query) {
   const fd = new FormData();
   fd.append('file', new Blob([xml], { type: 'text/xml' }), 'wanted.xml');
-  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, { method: 'POST', body: fd });
+  const r = await fetch(`${base}/api/v2/wanted-list/import/xml${query}`, {
+    method: 'POST',
+    headers: { 'accept-language': 'de' },
+    body: fd,
+  });
   const raw = await r.text();
   const lines = raw
     .split('\n')
@@ -386,7 +394,11 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     const r = await (async () => {
       const fd = new FormData();
       fd.append('file', new Blob([XML], { type: 'text/xml' }), 'wanted.xml');
-      return fetch(`${srv.base}/api/v2/wanted-list/import/xml`, { method: 'POST', body: fd });
+      return fetch(`${srv.base}/api/v2/wanted-list/import/xml`, {
+        method: 'POST',
+        headers: { 'accept-language': 'de' },
+        body: fd,
+      });
     })();
     assert.match(r.headers.get('content-type') || '', /application\/json/);
     const raw = await r.text();

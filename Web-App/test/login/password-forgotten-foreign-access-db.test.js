@@ -89,7 +89,7 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
   const { base } = testServer(_req, { t });
   const r = await fetch(`${base}${AUTH}/reset-password`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'accept-language': 'de' },
     body: JSON.stringify({ token: link, password: 'neues-Passwort-nach-Link-17' }),
   });
   assert.equal(r.status, 200, await r.clone().text());

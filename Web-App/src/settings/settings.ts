@@ -1,5 +1,5 @@
 import { encrypt, decrypt, rekey, context } from '../infra/secret';
-import { failDomain, fileError } from '../infra/errorTexts';
+import { asLanguage, failDomain, fileError, type Language } from '../infra/errorTexts';
 import { GLOBAL_RULES, DESIGNS, type GlobalKey } from '../contract/globalRules';
 import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
@@ -109,6 +109,20 @@ export async function setForeignLanguage(k: SettingsContext, userId: number, val
   if (!isValidUserValue('language', v)) failDomain('invalid', 'value_invalid');
   await k.repository.writeForeignLanguage(userId, v);
 }
+
+/** The language of what an account reads without a request of its own (mails, job reports). One that chose none reads
+ * the installation's fallback (migration 0321: German on installations from before it), else English. */
+export async function accountLanguage(k: SettingsContext, uid: number): Promise<Language> {
+  return orFallback(k, await k.repository.userValue(uid, 'language'));
+}
+
+/** The same for an account that is not the request's, in the system frame (row-level security). */
+export async function foreignAccountLanguage(k: SettingsContext, uid: number): Promise<Language> {
+  return orFallback(k, await k.repository.foreignUserValue(uid, 'language'));
+}
+
+const orFallback = async (k: SettingsContext, own: string | null): Promise<Language> =>
+  asLanguage(own ?? (await k.repository.globalValue('fallback_language')));
 
 /** A global value as its type, with the registry's default for a missing or unreadable row. */
 export async function globalSetting<K extends TypedGlobalKey>(k: SettingsContext, key: K): Promise<GlobalValue<K>> {

@@ -7,7 +7,7 @@
  */
 const path = require('node:path');
 
-const KEY = ['smtp_host', 'smtp_user'];
+const KEY = ['smtp_host', 'smtp_user', 'fallback_language'];
 
 /** A mail as the mailer hands it to the transport. @typedef {{ to: string, subject: string, text: string, html: string, from?: string }} SentMail */
 
@@ -37,6 +37,8 @@ async function enterMailServer(db) {
   for (const [k, v] of [
     ['smtp_host', '192.0.2.25' /* one address: a name would have to resolve */],
     ['smtp_user', 'versand'],
+    // As on an installation from before migration 0321: an account without a language reads German mails.
+    ['fallback_language', 'de'],
   ])
     await db.run(
       'INSERT INTO global_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2',

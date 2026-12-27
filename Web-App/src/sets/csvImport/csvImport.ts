@@ -139,7 +139,7 @@ export async function startSetCsvImport(
   userId: number,
   text: string,
   checkOnly = false,
-  language: Language = 'de',
+  language: Language = 'en',
 ) {
   const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const { rows, skipped } = await setCsvRows(text, currency);

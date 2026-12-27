@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { startPageHtml } from './indexHtml';
+import type { Language } from '../infra/errorTexts';
 import type { ProfileContext } from './context';
 import { WEB_DIR } from '../infra/appPaths';
 import { withoutMissingFile } from '../infra/error';
@@ -125,7 +126,8 @@ self.addEventListener('fetch', e => {
 `;
 }
 
-/** For GET /sw.js: built from the signed-out start page as the server renders it now. */
-export async function serviceWorkerText(k: ProfileContext): Promise<string> {
-  return serviceWorkerScript(await startPageHtml(k), await appChunks(), k.config.serviceWorker);
+/** For GET /sw.js: built from the signed-out start page as the server renders it now for a browser of this
+ * language, because the worker fetches and keeps that page with the same Accept-Language. */
+export async function serviceWorkerText(k: ProfileContext, requested: Language): Promise<string> {
+  return serviceWorkerScript(await startPageHtml(k, undefined, requested), await appChunks(), k.config.serviceWorker);
 }

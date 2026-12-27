@@ -1,7 +1,7 @@
 /** The price run fetches the market prices anyway; the only missing step here was
  * to compare a threshold against them. An alert belongs to ONE account. */
 import { reportError, publicError, speaking } from '../infra/error';
-import { asLanguage, errorText, failDomain } from '../infra/errorTexts';
+import { errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
 import { csvChunks, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { amountForCsv, amountReader, csvCondition, type AmountReader } from '../contract/csvValues';
@@ -200,7 +200,7 @@ export function checkSet(k: FinancesContext, setNumber: string, post: AlarmPost)
 
 /** @returns whether a mail went out. */
 async function reportCrossing(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number): Promise<boolean> {
-  const mailed = a.email ? await mailAlert(post, a, price) : null;
+  const mailed = a.email ? await mailAlert(k, post, a, price) : null;
   // Not sent: do NOT set the flag — try again on the next run.
   if (mailed === false) return false;
   await repo
@@ -210,9 +210,9 @@ async function reportCrossing(k: FinancesContext, post: AlarmPost, a: ActiveAlar
   return mailed === true;
 }
 
-async function mailAlert(post: AlarmPost, a: ActiveAlarm, price: number): Promise<boolean> {
+async function mailAlert(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number): Promise<boolean> {
   try {
-    await send(post, a, price, a.threshold);
+    await send(k, post, a, price, a.threshold);
     return true;
   } catch (e) {
     reportError('price-alert:send', e);
@@ -248,11 +248,11 @@ export async function checkSets(k: FinancesContext, setNumbers: string[], post: 
 
 /** Separate, so that checkSet() decides on the WHEN, not on the HOW. */
 type ActiveAlarm = Awaited<ReturnType<typeof repo.allActiveAlerts>>[number];
-async function send(post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
+async function send(k: FinancesContext, post: AlarmPost, a: ActiveAlarm, price: number, threshold: number) {
   // The alert goes out even without a name; the mail then only names the set number.
   const mail = await post.buildAlertMail({
     username: a.username,
-    lang: a.language,
+    lang: a.language ?? (await k.settings.accountLanguage(a.user_id)),
     setNumber: a.set_number,
     setName: a.set_name ?? null,
     condition: a.condition,
@@ -340,7 +340,7 @@ export async function alertsFromCsv(
 ) {
   const { records, cleaned, skipped, checkLength } = await csvRowsFromRequest(text);
   // The import runs as a job without a request: its texts speak the account's language.
-  const language = asLanguage(await k.settings.userValue(uid, 'language', 'de'));
+  const language = await k.settings.accountLanguage(uid);
   const into = {
     uid,
     currency,

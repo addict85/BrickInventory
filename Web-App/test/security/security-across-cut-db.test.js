@@ -199,7 +199,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
   await t.test('the session cookie is httpOnly and SameSite=Strict', async () => {
     const r = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ username: NAME, password: PASS, without_token: true }),
     });
     assert.equal(r.status, 200, await r.text());
@@ -214,7 +214,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
       }).then(async r => ({ status: r.status, body: await r.json() }));
     const taken = await register(NEW, MAIL.toUpperCase());
@@ -232,7 +232,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
       }).then(async r => ({ status: r.status, body: await r.json() }));
     const others = `name_${MAIL}`;
@@ -267,7 +267,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const register = (username, email) =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
       }).then(async r => ({ status: r.status, body: await r.json() }));
     const target = `budget_${MAIL}`;
@@ -298,7 +298,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
         const started = Date.now();
         const r = await fetch(`${base}/api/v2/auth/register`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'accept-language': 'de' },
           body: JSON.stringify({ username, email, password: 'Neues-Passwort-1' }),
         });
         return { status: r.status, ms: Date.now() - started };
@@ -322,7 +322,7 @@ test('security across the board', { concurrency: 1, timeout: 180_000 }, async t 
     const register = email =>
       fetch(`${base}/api/v2/auth/register`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify({ username: NAME, email, password: 'Neues-Passwort-1' }),
       }).then(r => r.status);
     const statuses = [];
@@ -335,7 +335,7 @@ test('a server error in production names no internals', () => {
   const script = `const { handleRouteError } = require(${JSON.stringify(path.join(ROOT, 'dist/src/http/httpResponse.js'))});
     console.error = () => {};
     const res = { headersSent: false, status(s) { this.s = s; return this; }, json(b) { process.stdout.write(JSON.stringify([this.s, b])); } };
-    handleRouteError(res, new Error('relation "geheim" at /app/dist/x.js:1'), undefined, { method: 'GET', originalUrl: '/x' });`;
+    handleRouteError(res, new Error('relation "geheim" at /app/dist/x.js:1'), undefined, { method: 'GET', originalUrl: '/x', headers: { 'accept-language': 'de' } });`;
   const out = execFileSync(process.execPath, ['-e', script], {
     env: { ...process.env, NODE_ENV: 'production' },
   }).toString();

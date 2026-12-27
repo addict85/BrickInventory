@@ -154,7 +154,7 @@ export async function createShare(k: SharesContext, uid: number, input: ShareInp
   if ((await k.repository.activeShares(uid)) >= ACTIVE_SHARES_MAX)
     failDomain('conflict', 'too_many_shares', { n: ACTIVE_SHARES_MAX });
   await inviteBudget(k, uid);
-  const language = input.language ?? String(await k.settings.userValue(uid, 'language', 'de'));
+  const language = input.language ?? (await k.settings.accountLanguage(uid));
   const token = newSecret();
   const row = await k.repository.insertShare({
     uid,

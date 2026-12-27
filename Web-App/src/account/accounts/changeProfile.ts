@@ -108,7 +108,7 @@ async function addressMails(
 ): Promise<boolean> {
   // Also that of the owner of an address, another account: through the owner's function (0224).
   const language = async (uid: number) =>
-    valueOr(await attempts('login:language', k.settings.foreignUserValue(uid, 'language')), null) ?? 'de';
+    valueOr(await attempts('login:language', k.settings.foreignAccountLanguage(uid)), undefined);
   const lang = await language(user.id);
   const basis = mailBasisUrl(k.config.appBaseUrl);
   let sent = false;

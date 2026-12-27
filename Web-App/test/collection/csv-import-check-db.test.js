@@ -76,7 +76,11 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
   const send = async check => {
     const fd = new FormData();
     fd.append('file', new Blob([FILE]), 'import-fehler.csv');
-    const r = await fetch(`${base}/api/v2/sets/import/csv${check ? '?check=1' : ''}`, { method: 'POST', body: fd });
+    const r = await fetch(`${base}/api/v2/sets/import/csv${check ? '?check=1' : ''}`, {
+      method: 'POST',
+      headers: { 'accept-language': 'de' },
+      body: fd,
+    });
     assert.equal(r.status, 200);
     return r.json();
   };
@@ -107,7 +111,7 @@ test('CSV import: check, rows and sums', { concurrency: 1 }, async t => {
   /** @type {Record<string, any>} */
   let s = {};
   await until(async () => {
-    s = await (await fetch(`${base}/api/v2/sets/import/csv/status`)).json();
+    s = await (await fetch(`${base}/api/v2/sets/import/csv/status`, { headers: { 'accept-language': 'de' } })).json();
     return s.status !== 'running';
   });
 

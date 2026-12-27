@@ -112,7 +112,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'register|%' OR key LIKE 'reset-password|%'");
     const r = await fetch(`${base}/api/v2/auth${path}`, {
       method: method,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify(body),
     });
     const b = await r.json();
@@ -130,7 +130,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
       await (
         await fetch(`${base}/api/v2/auth/reset-password`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', 'accept-language': 'de' },
           body: JSON.stringify({ token: 'x', password: 'ICHLIEBEDICH' }),
         })
       ).json()
@@ -183,7 +183,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     const put = (method, path, body) =>
       fetch(`${app.base}/api/v2/auth${path}`, {
         method: method,
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: JSON.stringify(body),
       }).then(async r => `${r.status} ${(await r.json()).code ?? ''}`);
     assert.equal(

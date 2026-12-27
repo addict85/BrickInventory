@@ -48,7 +48,11 @@ async function pdfWith(pages) {
 async function uploadIt(base, data) {
   const fd = new FormData();
   fd.append('file', new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (data)], { type: 'application/pdf' }), 'g.pdf');
-  const r = await fetch(`${base}/api/v2/vouchers/pdf`, { method: 'POST', body: fd });
+  const r = await fetch(`${base}/api/v2/vouchers/pdf`, {
+    method: 'POST',
+    headers: { 'accept-language': 'de' },
+    body: fd,
+  });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 

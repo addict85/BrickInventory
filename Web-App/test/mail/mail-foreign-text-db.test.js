@@ -79,7 +79,7 @@ test('mails without foreign text', { concurrency: 1 }, async t => {
   const callIt = (method, path, body) =>
     fetch(`${base}/api/v2/auth${path}`, {
       method: method,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify(body),
     }).then(async r => ({ status: r.status, body: await r.json() }));
   /** @param {string} u @param {string} email */

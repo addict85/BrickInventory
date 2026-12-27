@@ -56,7 +56,7 @@ async function reportAccountChangeFor(
   if (!(await mail.mailConfigured())) return false;
   const k = await kx.accounts.profileRow(uid);
   if (!k?.email) return false;
-  const lang = (await kx.settings.foreignUserValue(uid, 'language')) ?? 'de';
+  const lang = await kx.settings.foreignAccountLanguage(uid);
   const household = await kx.household.parentNamesOf(uid);
   const r = await mail.mailAccountNotice(k.email, k.username, kind, {
     lang,
@@ -109,11 +109,9 @@ export async function joinHousehold(k: AccountContext, uid: number, code: string
   const r = await k.household.redeemInvitation(uid, code);
   const me = await k.accounts.profileRow(uid);
   if (me?.email) {
-    const language = await k.settings
-      .userValue(uid, 'language', 'de')
-      .catch(reportAndDeliver('settings:language', 'de'));
+    const language = await k.settings.accountLanguage(uid).catch(reportAndDeliver('settings:language', undefined));
     void k.mail
-      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'), lockToken(k, uid))
+      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, language, lockToken(k, uid))
       .catch(logAndContinue('household:notice-mail'));
   }
   return r;

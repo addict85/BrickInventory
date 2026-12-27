@@ -69,7 +69,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
 
   const login = await fetch(`${basis}/api/v2/auth/login`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'accept-language': 'de' },
     body: JSON.stringify({ username: NAME, password: PASS, without_token: true }),
   });
   assert.equal(login.status, 200, `${await login.clone().text()}\n${log()}`);
@@ -83,7 +83,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
   await t.test('API and login paths carry no-store, static files do not', async () => {
     const fresh = await fetchIt('/api/v2/vouchers', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ number: '6006491234567890', pin: '1234', amount: 25, currency: 'CHF' }),
     });
     assert.equal(fresh.status, 200, await fresh.clone().text());
@@ -116,7 +116,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
         ? fetchIt
         : (/** @type {string} */ p, /** @type {RequestInit} */ o) => fetch(basis + p, o))(path, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         body: '{"username": "x", ',
       });
       const text = await r.text();
@@ -132,7 +132,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
     }
     const large = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ username: 'x'.repeat(300 * 1024) }),
     });
     assert.deepEqual([large.status, (await large.json()).code], [413, 'request_too_large']);
@@ -154,7 +154,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
     for (const [method, path, reqBody] of cases) {
       const r = await fetchIt(path, {
         method: method,
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'accept-language': 'de' },
         ...(reqBody ? { body: JSON.stringify(reqBody) } : {}),
       });
       outcome.push(`${method} ${path} ${r.status} ${(await r.json().catch(() => ({}))).code}`);
@@ -165,7 +165,7 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
     );
     const limit = await fetchIt('/api/v2/storage/locations/2147483647', {
       method: 'PUT',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'accept-language': 'de' },
       body: JSON.stringify({ name: 'Estrich' }),
     });
     assert.notEqual((await limit.json()).code, 'id_invalid', '2³¹−1 is still a valid ID');

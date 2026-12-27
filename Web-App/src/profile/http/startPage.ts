@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { responseLanguage } from '../../infra/errorTexts';
 import { reportError } from '../../infra/error';
 import { WEB_DIR } from '../../infra/appPaths';
 import type { ProfileServices } from '../area';
@@ -7,12 +8,14 @@ import type { ProfileServices } from '../area';
  * rendering fails, the file goes out unchanged; js/theme-boot.js takes over. */
 export async function sendStartPage(
   profile: ProfileServices,
-  res: Pick<Response, 'type' | 'sendFile' | 'getHeader' | 'set'>,
+  req: Pick<Request, 'headers'>,
+  res: Pick<Response, 'type' | 'sendFile' | 'getHeader' | 'set' | 'vary'>,
   userId?: number,
 ): Promise<void> {
   // The page names the assets by their content hash: it must be asked again, or a deploy stays unseen.
   if (!res.getHeader('Cache-Control')) res.set('Cache-Control', 'no-cache');
-  await profile.startPageHtml(userId).then(
+  res.vary('Accept-Language');
+  await profile.startPageHtml(userId, responseLanguage(req)).then(
     html => {
       res.type('html').send(html);
     },

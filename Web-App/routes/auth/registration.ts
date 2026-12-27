@@ -93,7 +93,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
     first_name,
     last_name,
     password: password,
-    lang: asLanguage(language),
+    lang: language ? asLanguage(language) : responseLanguage(req),
   });
   // No sentence: both clients word the outcome from email_sent in the reader's language.
   return {
