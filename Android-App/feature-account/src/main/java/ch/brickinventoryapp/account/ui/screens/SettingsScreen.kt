@@ -45,6 +45,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.ErrorMessage
+import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -64,7 +65,7 @@ import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uishell.auth.AppLockChoice
-import ch.brickinventoryapp.uishell.auth.LocalAppLock
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
@@ -100,14 +101,15 @@ public interface SettingsExits {
 /** Settings at the navigation destination; display and trust live on the Activity. */
 @Composable
 internal fun SettingsRoute(
-    vm: SettingsViewModel,
-    account: AccountDesignViewModel,
     onServerSwitch: () -> Unit,
     onAccount: () -> Unit,
     scrollState: ScrollState,
     appearance: AppearanceViewModel,
     trust: TrustViewModel,
+    locks: AppLocks,
 ) {
+    val vm: SettingsViewModel = hiltViewModel()
+    val account: AccountDesignViewModel = hiltViewModel()
     val crashes: CrashReportViewModel = hiltViewModel()
     val appState by vm.state.collectAsStateWithLifecycle()
     val crashReport by crashes.latest.collectAsStateWithLifecycle()
@@ -143,6 +145,7 @@ internal fun SettingsRoute(
         scrollState = scrollState,
         crashReport = crashReport,
         onDeleteCrashReport = crashes::delete,
+        locks = locks,
     )
 }
 
@@ -166,6 +169,8 @@ public fun SettingsScreen(
     /** The newest crash report of this device; without one the card is missing. */
     crashReport: String? = null,
     onDeleteCrashReport: () -> Unit = {},
+    /** The app locks of this device; without them (tests, previews) the choice is missing. */
+    locks: AppLocks? = null,
 ) {
     Column(
         Modifier
@@ -184,7 +189,7 @@ public fun SettingsScreen(
             title = stringResource(R.string.settings_group_device),
             icon = Icons.Default.Smartphone
         ) {
-            DisplaySettings(uiState, appearance)
+            DisplaySettings(uiState, appearance, locks)
         }
         SettingsCard(
             title = stringResource(R.string.settings_group_account),
@@ -265,7 +270,7 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
 
 /** Language, brightness and the per-device switches. */
 @Composable
-private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceActions) {
+private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceActions, locks: AppLocks?) {
     SelectionField(
         stringResource(R.string.settings_language),
         appLanguageOptions(),
@@ -314,7 +319,7 @@ private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceAction
     ) { appearance.setPreviewHidden(it) }
 
     // Per device, default off: whoever shares the phone locks the app after a while in the background.
-    LocalAppLock.current?.let { AppLockChoice(it) }
+    locks?.let { AppLockChoice(it) }
 
     // Per device, default off: the widget sits on the home screen without unlocking.
     SettingSwitch(
@@ -473,9 +478,14 @@ private fun ServerCard(
 private fun PrivacyCard() {
     val ctx = LocalContext.current
     val source = stringResource(R.string.source_url)
+    val version = LocalAppVersion.current
     var licenses by rememberSaveable { mutableStateOf(false) }
     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
+        // Nobody else tells the user of the freely distributed build about a security update.
+        if (!version.storeUpdates) {
+            Text(stringResource(R.string.about_updates_yourself, version.name), style = MaterialTheme.typography.bodyMedium)
+        }
         OutlinedButton(
             onClick = { openExtern(ctx, source) },
             colors = secondaryButtonColors(),

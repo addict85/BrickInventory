@@ -24,6 +24,7 @@ import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
+import ch.brickinventoryapp.uishell.auth.AppLocks
 
 /** What sign-in needs from the app: only the app knows where it goes after signing in. */
 public interface LoginNavigation {
@@ -37,6 +38,9 @@ public interface LoginNavigation {
 
     /** The activity's device lock: a token with full access is asked for only behind it. */
     public val stepGuard: StepGuard
+
+    /** The activity's app locks: setup offers them, because hardly anyone searches the settings afterwards. */
+    public val locks: AppLocks
 
     /** Which server address setup accepts (core-network's rules). */
     public val addressRules: AddressRules
@@ -109,6 +113,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
             language = state.language,
             onLanguage = navigation.appearance::setLanguage,
             onOpenShares = navigation.sharesEntry(),
+            locks = navigation.locks,
         )
     }
 }

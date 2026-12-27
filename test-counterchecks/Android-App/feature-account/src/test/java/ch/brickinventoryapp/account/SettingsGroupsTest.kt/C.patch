@@ -1,0 +1,16 @@
+Counter-check C of Android-App/feature-account/src/test/java/ch/brickinventoryapp/account/SettingsGroupsTest.kt
+Breaks: every build tells its user to look for updates
+Red: only a build without a store
+
+diff --git a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsScreen.kt b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsScreen.kt
+--- a/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsScreen.kt
++++ b/Android-App/feature-account/src/main/java/ch/brickinventoryapp/account/ui/screens/SettingsScreen.kt
+@@ -483,7 +483,7 @@ private fun PrivacyCard() {
+     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
+         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
+         // Nobody else tells the user of the freely distributed build about a security update.
+-        if (!version.storeUpdates) {
++        run {
+             Text(stringResource(R.string.about_updates_yourself, version.name), style = MaterialTheme.typography.bodyMedium)
+         }
+         OutlinedButton(

@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.uishell.auth
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.auth.StrictMode
@@ -44,9 +43,7 @@ class StrictModeOfferTest {
         }
     }
 
-    private fun show(mode: OfferingMode) = compose.setContent {
-        CompositionLocalProvider(LocalStrictMode provides mode) { StrictModeOffer() }
-    }
+    private fun show(mode: OfferingMode) = compose.setContent { StrictModeOffer(mode) }
 
     @Test
     fun `no offer, no dialog`() {

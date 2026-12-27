@@ -101,7 +101,7 @@ interface WidgetAccess {
 }
 
 /**
- * Fetches the numbers hourly via the repositories — with their disk storage
+ * Fetches the numbers every few hours via the repositories — with their disk storage
  * as fallback when the server is silent.
  */
 @HiltWorker

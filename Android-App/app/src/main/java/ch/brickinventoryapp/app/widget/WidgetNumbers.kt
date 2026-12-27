@@ -94,7 +94,7 @@ fun gvText(amount: Double?, percent: Double?, currency: CurrencyCode): String {
 }
 
 /**
- * The worker fetches hourly; numbers older than a day mean it has been stuck (offline, battery
+ * The worker fetches every few hours (WidgetWorker); numbers older than a day mean it has been stuck (offline, battery
  * saver), and a value on the home screen should not look current then.
  */
 const val WIDGET_STALE_AFTER_MS = 24L * 60 * 60 * 1000

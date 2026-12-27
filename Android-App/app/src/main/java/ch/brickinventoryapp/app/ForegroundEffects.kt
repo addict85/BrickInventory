@@ -42,7 +42,7 @@ internal class ForegroundEffects @Inject constructor(
             if (strict.locked()) appLock.lockNow() else if (!appLock.locked.value) lockWipe.restore()
         }
         redrawWidget(owner)
-        // Asked on coming to the front, not only in the hourly job; the server's mark prevents duplicate notifications.
+        // Asked on coming to the front, not only in the periodic job; the server's mark prevents duplicate notifications.
         owner.lifecycleScope.launch {
             catchUnlessCancelled { priceAlarms.pass() }
                 .onFailure { AppLog.warning("PriceAlert", "Fetch on open failed", it) }

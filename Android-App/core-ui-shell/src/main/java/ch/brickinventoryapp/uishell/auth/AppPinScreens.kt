@@ -19,13 +19,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -47,9 +45,6 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
 import kotlinx.coroutines.launch
 import java.io.IOException
-
-/** The app PIN; without a provider (tests, previews) settings leaves it out. */
-public val LocalAppPin: ProvidableCompositionLocal<AppPinMode?> = staticCompositionLocalOf<AppPinMode?> { null }
 
 private const val PIN_MAX = 12
 

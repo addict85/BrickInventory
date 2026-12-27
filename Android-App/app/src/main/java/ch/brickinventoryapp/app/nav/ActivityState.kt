@@ -8,6 +8,7 @@ import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
+import ch.brickinventoryapp.uishell.auth.AppLocks
 
 /**
  * The ViewModels that live as long as the activity — only what lies above every
@@ -28,6 +29,8 @@ class ActivityState(
      * hold it; the destinations get it from here as a parameter.
      */
     val stepGuard: StepGuard,
+    /** The app locks, switched in setup and settings. */
+    val locks: AppLocks,
     /** Address rules (core-network's), for the screens that check an address or open a link. */
     val addressRules: AddressRules,
     /** Share links on their way to the code step, kept out of the saved back stack. */

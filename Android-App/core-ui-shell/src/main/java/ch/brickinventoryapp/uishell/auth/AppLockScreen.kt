@@ -11,11 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
@@ -30,11 +30,13 @@ import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.ToggleRow
 import ch.brickinventoryapp.ui.theme.Spacing
 
-/** The activity's app lock; without a provider, settings shows no choice. */
-public val LocalAppLock: ProvidableCompositionLocal<AppLock?> = staticCompositionLocalOf<AppLock?> { null }
-
-/** The strict mode switch; without a provider (tests, previews) settings leaves it out. */
-public val LocalStrictMode: ProvidableCompositionLocal<StrictMode?> = staticCompositionLocalOf<StrictMode?> { null }
+/**
+ * What guards the app on this device: the lock after a while in the background, the strict lock and the PIN for
+ * devices without a screen lock. One parameter, because setup, settings and the activity need them together; the
+ * parts keep their own state, so the holder itself never changes.
+ */
+@Immutable
+public class AppLocks(public val lock: AppLock, public val strict: StrictMode? = null, public val pin: AppPinMode? = null)
 
 /** Covers the app until unlocked; asks on its own when it appears. */
 @Composable
@@ -53,7 +55,8 @@ public fun AppLockScreen(unlockOn: () -> Unit) {
 
 /** The choice in settings; without a screen lock only turning it off. */
 @Composable
-public fun AppLockChoice(lock: AppLock) {
+public fun AppLockChoice(locks: AppLocks) {
+    val lock = locks.lock
     val minutes by lock.minutes.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val possible = remember(context) { context.getSystemService<KeyguardManager>()?.isDeviceSecure == true }
@@ -73,7 +76,7 @@ public fun AppLockChoice(lock: AppLock) {
             onChoice = lock::setMinutes,
             enabled = possible,
         )
-        LocalStrictMode.current?.let { strict ->
+        locks.strict?.let { strict ->
             val on by strict.enabled.collectAsStateWithLifecycle()
             // Turning it off stays possible without a lock; turning it on needs one to authenticate with.
             ToggleRow(
@@ -85,7 +88,7 @@ public fun AppLockChoice(lock: AppLock) {
             )
         }
         // The PIN stands in for the missing screen lock; with one, the strict lock above protects better.
-        LocalAppPin.current?.let { pin ->
+        locks.pin?.let { pin ->
             val pinOn by pin.enabled.collectAsStateWithLifecycle()
             if (!possible || pinOn) AppPinChoice(pin)
         }

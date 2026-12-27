@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.dataapi.alarm
 
-/** One fetch of triggered price alerts; the worker hourly, the app on opening. */
+/** One fetch of triggered price alerts; the worker every few hours, the app on opening. */
 public interface PriceAlertRepository {
     /** @return false only when the server was not reachable. */
     public suspend fun pass(): Boolean

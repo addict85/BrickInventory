@@ -20,7 +20,6 @@ import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.SharesRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
@@ -31,6 +30,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import ch.brickinventoryapp.uishell.navigation.AreaEnvironment
 
 /**
@@ -44,6 +44,9 @@ public interface AccountNavigation : AreaEnvironment {
 
     /** The activity's device lock: new recovery codes and a new key open only behind it. */
     public val stepGuard: StepGuard
+
+    /** The activity's app locks, switched in the settings. */
+    public val locks: AppLocks
 
     /** Entering a different server; that belongs to sign-in. */
     public fun openSetup()
@@ -70,14 +73,13 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
                 navigation.scrollMemory
             )
             SettingsRoute(
-                vm = hiltViewModel<SettingsViewModel>(),
-                account = hiltViewModel<AccountDesignViewModel>(),
                 onServerSwitch = navigation::openSetup,
                 // The one way to the account page; the other categories sit on "More" (MoreScreen.kt).
                 onAccount = { navigation.navController.navigate(AccountTarget.Account) },
                 scrollState = settingsScrollState,
                 appearance = navigation.appearance,
                 trust = navigation.trust,
+                locks = navigation.locks,
             )
         }
     }

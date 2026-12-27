@@ -2,7 +2,6 @@ package ch.brickinventoryapp.uishell.auth
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -79,9 +78,7 @@ class AppPinScreensTest {
     @Test
     fun `without a screen lock settings offer the PIN, turning on sends both entries`() {
         val pin = FakePin(PinOutcome.Ok)
-        compose.setContent {
-            CompositionLocalProvider(LocalAppPin provides pin) { AppLockChoice(AppLock({ 0L }, Minutes())) }
-        }
+        compose.setContent { AppLockChoice(AppLocks(AppLock({ 0L }, Minutes()), pin = pin)) }
         compose.onNode(hasText(text(R.string.app_pin_title)) and hasClickAction()).performClick()
         compose.waitForIdle()
         val fields = compose.onAllNodes(hasSetTextAction())
@@ -95,9 +92,7 @@ class AppPinScreensTest {
     @Test
     fun `turning off asks for the current PIN and sends it`() {
         val pin = FakePin(PinOutcome.Ok).apply { enabled.value = true }
-        compose.setContent {
-            CompositionLocalProvider(LocalAppPin provides pin) { AppLockChoice(AppLock({ 0L }, Minutes())) }
-        }
+        compose.setContent { AppLockChoice(AppLocks(AppLock({ 0L }, Minutes()), pin = pin)) }
         compose.onNode(hasText(text(R.string.app_pin_title)) and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNode(hasSetTextAction()).performTextInput("482913")

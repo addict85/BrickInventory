@@ -17,7 +17,7 @@ public interface DevicesSettings {
     public suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean)
 }
 
-/** Schedules the hourly price alert on or off; reports a failure back instead of throwing. */
+/** Schedules the periodic price alert on or off; reports a failure back instead of throwing. */
 public interface AlarmPlanner {
     public suspend fun schedule(on: Boolean): Throwable?
 }

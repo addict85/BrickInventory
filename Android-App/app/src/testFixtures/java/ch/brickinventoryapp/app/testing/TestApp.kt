@@ -16,6 +16,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
 import ch.brickinventoryapp.app.nav.ActivityState
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.session.PasswordRequiredState
 import ch.brickinventoryapp.data.session.SecondFactorState
@@ -53,6 +54,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import ch.brickinventoryapp.uishell.auth.NoConfirmation
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
@@ -104,6 +106,7 @@ class TestApp(
             appLanguage = TestAppLanguage,
             // As on a device whose lock is never confirmed: protected steps do not run.
             stepGuard = NoConfirmation,
+            locks = AppLocks(AppLock({ 0L }, NeverLocked)),
             addressRules = NetworkAddressRules,
             shareLinks = shareLinks,
         )
@@ -230,4 +233,16 @@ private class InMemoryTrust : TrustStore {
     override fun rememberPin(key: String, fingerprint: String) { pins[key] = fingerprint }
     override fun userCaAllowed() = userCa
     override fun setUserCa(on: Boolean) { userCa = on }
+}
+
+/** An app lock that is off: nothing stored, never locked. */
+private object NeverLocked : AppLock.Store {
+    override fun minutes() = 0
+    override fun setMinutes(minutes: Int) = Unit
+    override fun backgroundSince(): Long? = null
+    override fun rememberBackground(since: Long?) = Unit
+    override fun backgroundStart(): Int? = null
+    override fun rememberBackgroundStart(start: Int?) = Unit
+    override fun locked() = false
+    override fun setLocked(on: Boolean) = Unit
 }

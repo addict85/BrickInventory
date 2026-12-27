@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.theme.windowSurface
@@ -20,8 +21,7 @@ import ch.brickinventoryapp.ui.theme.windowSurface
  * comes only once, so only the two buttons settle it.
  */
 @Composable
-public fun StrictModeOffer() {
-    val strict = LocalStrictMode.current ?: return
+public fun StrictModeOffer(strict: StrictMode) {
     val offered by strict.offered.collectAsStateWithLifecycle()
     if (!offered) return
     val title = stringResource(R.string.app_lock_strict_offer_title)

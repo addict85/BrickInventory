@@ -265,13 +265,6 @@ brickinventory:
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
-      # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
-      # switch the lock that also guards the activity's window, and both sit outside a common route.
-      - 'LocalAppLock'
-      # Activity-scoped like the app lock: its switch asks the activity's biometric prompt before rewrapping.
-      - 'LocalStrictMode'
-      # Activity-scoped like the strict mode, beside it in the same settings group; the lock screen covers the window.
-      - 'LocalAppPin'
       # Platform: what the build's distribution offers, fixed for the process (build-logic, Distribution.kt):
       # the scanners' engine behind the camera screens of three areas, and whether passkeys have a provider.
       - 'LocalFrameReaders'

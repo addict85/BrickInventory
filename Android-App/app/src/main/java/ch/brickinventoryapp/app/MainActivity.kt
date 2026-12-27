@@ -24,16 +24,12 @@ import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
-import ch.brickinventoryapp.auth.AppLock
-import ch.brickinventoryapp.auth.AppPinMode
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
-import ch.brickinventoryapp.auth.StrictMode
 import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
 import ch.brickinventoryapp.model.address.AddressRules
-import ch.brickinventoryapp.model.util.AppVersion
 import ch.brickinventoryapp.model.util.EnrollmentWatch
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
@@ -51,11 +47,9 @@ import ch.brickinventoryapp.ui.screens.LocalFrameReaders
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.appearance
 import ch.brickinventoryapp.uishell.auth.AppLockScreen
+import ch.brickinventoryapp.uishell.auth.AppLocks
 import ch.brickinventoryapp.uishell.auth.AppOverviewProtection
 import ch.brickinventoryapp.uishell.auth.AppPinLockScreen
-import ch.brickinventoryapp.uishell.auth.LocalAppLock
-import ch.brickinventoryapp.uishell.auth.LocalAppPin
-import ch.brickinventoryapp.uishell.auth.LocalStrictMode
 import ch.brickinventoryapp.uishell.auth.StrictModeOffer
 import ch.brickinventoryapp.uishell.auth.WithoutLockWarning
 import coil3.ImageLoader
@@ -80,6 +74,7 @@ class MainActivity : OnlyLauncherStart() {
         trust = trust,
         appLanguage = appLanguage,
         stepGuard = stepGuard,
+        locks = locks,
         addressRules = addressRules,
         shareLinks = shareLinks,
     )
@@ -92,14 +87,8 @@ class MainActivity : OnlyLauncherStart() {
     /** Confirmation via device lock before sensitive steps; valid until the app goes to the background (di/ActivityModule). */
     @Inject lateinit var stepGuard: DevicesStepProtection
 
-    /** Optional, default off: after N minutes in the background continue only after the device lock. */
-    @Inject lateinit var appLock: AppLock
-
-    /** Settings' switch for the strict lock (StrictLock): data key behind the fingerprint too. */
-    @Inject lateinit var strictMode: StrictMode
-
-    /** The app PIN for devices without a screen lock (AppPin): data key behind a PIN too. */
-    @Inject lateinit var appPin: AppPinMode
+    /** The app lock after a while in the background, the strict lock and the app PIN (di/ActivityModule). */
+    @Inject lateinit var locks: AppLocks
 
     /** The target of a notification, app link or shortcut; stored only by the entry activities. */
     @Inject lateinit var enrollment: EnrollmentWatch
@@ -175,23 +164,21 @@ class MainActivity : OnlyLauncherStart() {
             // does not cancel the user's wish when leaving.
             val hidePreview by appearance.hidePreview.collectAsStateWithLifecycle()
             if (hidePreview) PrivacyShield(coverage = false)
-            AppOverviewProtection(appLock)
+            AppOverviewProtection(locks.lock)
             val view = appearance(theme, brightness, isSystemInDarkTheme(), systemColors, android.os.Build.VERSION.SDK_INT)
             BrickInventoryManagerTheme(theme = view.design, dark = view.dark, systemColors = view.systemColors) {
                 // BuildConfig exists only in :app; the feature modules read the version from here.
                 CompositionLocalProvider(
-                    LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                    LocalAppLock provides appLock,
-                    LocalStrictMode provides strictMode,
-                    LocalAppPin provides appPin,
+                    LocalAppVersion provides appVersion,
                     LocalFrameReaders provides frameReaders,
                     LocalPasskeysOnDevice provides passkeysOnDevice(BuildConfig.DISTRIBUTION, android.os.Build.VERSION.SDK_INT),
                 ) {
                     KeyboardWithoutLearn {
                         // App-wide: voucher number and PIN, passwords, codes and
                         // invitations; the keyboard therefore does not learn set names either.
-                        val appLocked by appLock.locked.collectAsStateWithLifecycle()
-                        val pinLocked by appPin.locked.collectAsStateWithLifecycle()
+                        val appLocked by locks.lock.locked.collectAsStateWithLifecycle()
+                        val appPin = locks.pin
+                        val pinLocked = appPin != null && appPin.locked.collectAsStateWithLifecycle().value
                         val locked = appLocked || pinLocked
                         // Once: a new object on every recomposition of the gate would recompose the whole route.
                         val state = remember { activityState() }
@@ -201,7 +188,7 @@ class MainActivity : OnlyLauncherStart() {
                             // Without a screen lock the step guard asks here instead of silently letting through.
                             WithoutLockWarning(stepGuard.withoutLock)
                             // An install that had the strict lock off is asked once (StrictLock.settleDefault).
-                            StrictModeOffer()
+                            locks.strict?.let { StrictModeOffer(it) }
                             AccountForms()
                             TrustDialogs()
                         }
@@ -219,7 +206,7 @@ class MainActivity : OnlyLauncherStart() {
                                         texts.getString(R.string.app_lock_new_key),
                                     )
                                 ) {
-                                    appLock.unlocked()
+                                    locks.lock.unlocked()
                                     foreground.afterUnlock(this@MainActivity)
                                 }
                             }
