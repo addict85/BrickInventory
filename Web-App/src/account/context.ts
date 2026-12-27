@@ -120,7 +120,7 @@ const sessionAccess = (db: Database) => ({
     qrPairingOfAccount: bound(db)(qrPairing.qrPairingOfAccount),
     markPickedUp: asSystem(db, WITHOUT_ACCOUNT, qrPairing.markPickedUp),
     markConfirmed: asSystem(db, 'The row carries the account only once confirmed', qrPairing.markConfirmed),
-    countQrFailedAttempt: asSystem(db, 'as markConfirmed', qrPairing.countQrFailedAttempt),
+    countQrAttempt: asSystem(db, 'as markConfirmed', qrPairing.countQrAttempt),
     markRejected: asSystem(db, 'The device without an account may reject too', qrPairing.markRejected),
   },
   takeovers: {

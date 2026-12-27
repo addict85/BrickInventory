@@ -1,7 +1,7 @@
 /** The guest's side: request a code, confirm it, and find the share again by the guest session.
  * Every lookup goes by the hash of a secret; nothing here trusts an id from the request. */
 import { failDomain } from '../infra/errorTexts';
-import { proofSignatureHolds, readRequestKey, type Proof } from '../devices';
+import { proofOrigin, proofSignatureHolds, readRequestKey, type Proof } from '../devices';
 import { throttleAddress } from '../infra/throttleAddress';
 import { inSystemFrame } from '../infra/area';
 import { GUEST_FRAME, type SharesContext } from './context';
@@ -167,7 +167,8 @@ function proofRequired(k: SharesContext): boolean {
 async function requireProof(k: SharesContext, key: string, hash: string, r: GuestRequestFacts | undefined) {
   const p = r?.proof ?? null;
   if (!r || p === null) failDomain('not_signed_in', 'request_proof_required');
-  const signed = { method: r.method, target: r.target, tokenDigest: hash, contentType: r.contentType };
+  const { method, target, contentType } = r;
+  const signed = { method, target, tokenDigest: hash, contentType, origin: proofOrigin(k) };
   if (p === 'malformed' || !proofSignatureHolds(key, signed, p, k.clock.now() / 1000))
     failDomain('not_signed_in', 'request_proof_invalid');
   const n = await k.throttle.countInWindow(`share-proof|${hash}|${p.nonce}`, PROOF_NONCE_MIN);

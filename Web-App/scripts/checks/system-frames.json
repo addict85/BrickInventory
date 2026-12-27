@@ -120,7 +120,7 @@
         "asSystem: qrPairing.afterPickup",
         "asSystem: qrPairing.markPickedUp",
         "asSystem: qrPairing.markConfirmed",
-        "asSystem: qrPairing.countQrFailedAttempt",
+        "asSystem: qrPairing.countQrAttempt",
         "asSystem: qrPairing.markRejected",
         "asSystem: takeovers.scheduleTermination",
         "asSystem: takeovers.adminOrJustBeen",

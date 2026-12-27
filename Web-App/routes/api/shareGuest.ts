@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Response } from 'express';
 import { contractRouter } from '../../src/http/contractRouter';
 import { deliverFile, FOREIGN_FILE_CSP } from '../../src/http/serveFile';
+import { proofOrigin } from '../../src/devices';
 import { guestInfo, handoffShare, redeemHandoff } from '../../src/shares';
 import {
   guestCookieName,
@@ -24,7 +25,14 @@ export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'guestViews' 
 
   router.endpoint('GET /api/v2/share/info', guest(), async req => {
     await d.shares.noteOpened(req.guest);
-    return { share: { ...guestInfo(req.guest), currency: await views.guestCurrency(req.guest) } };
+    const origin = req.guest.client === 'app' ? proofOrigin(d) : null;
+    return {
+      share: {
+        ...guestInfo(req.guest),
+        currency: await views.guestCurrency(req.guest),
+        ...(origin ? { request_proof_origin: origin } : {}),
+      },
+    };
   });
   router.endpoint('GET /api/v2/share/sets', guest('sets'), req => views.guestSets(req.guest, req.queryArgs));
   router.endpoint('GET /api/v2/share/stats', guest('sets'), req => views.guestStats(req.guest));

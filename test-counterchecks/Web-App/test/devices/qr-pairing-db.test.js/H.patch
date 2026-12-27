@@ -1,0 +1,17 @@
+Counter-check H of Web-App/test/devices/qr-pairing-db.test.js
+Breaks: a pairing try past the limit still confirms with the right code
+Red: a try past the limit is refused even with the right code
+
+diff --git a/Web-App/src/account/deviceAuth/qrPairing.ts b/Web-App/src/account/deviceAuth/qrPairing.ts
+index e8dd72ff..4194399a 100644
+--- a/Web-App/src/account/deviceAuth/qrPairing.ts
++++ b/Web-App/src/account/deviceAuth/qrPairing.ts
+@@ -107,7 +107,7 @@ export async function confirmPairing(
+   if (!row) failDomain('not_found', 'not_found');
+   if (row.state !== 'waiting') failDomain('conflict', 'qr_not_pending');
+   const attempt = await k.qrPairing.countQrAttempt(row.id);
+-  if (attempt > QR_FAILED_ATTEMPTS || !codeFits(row.code_hash, code)) {
++  if (!codeFits(row.code_hash, code)) {
+     if (attempt < QR_FAILED_ATTEMPTS) failDomain('invalid', 'qr_code_wrong');
+     await k.qrPairing.markRejected(row.id);
+     failDomain('forbidden', 'qr_rejected');

@@ -95,7 +95,8 @@ function codeFits(saved: string | null, input: string | number | null | undefine
   return crypto.timingSafeEqual(Buffer.from(tokenDigest(digits)), Buffer.from(saved));
 }
 
-/** After QR_FAILED_ATTEMPTS wrong codes the pairing is rejected: six digits hold up long enough for that. */
+/** After QR_FAILED_ATTEMPTS wrong codes the pairing is rejected: six digits hold up long enough for that. Every try
+ * takes its number before the code is compared, so guesses sent side by side do not get past the limit. */
 export async function confirmPairing(
   k: AccountContext,
   pairing: number,
@@ -105,8 +106,9 @@ export async function confirmPairing(
   const row = await k.qrPairing.qrPairingOfAccount(pairing, uid);
   if (!row) failDomain('not_found', 'not_found');
   if (row.state !== 'waiting') failDomain('conflict', 'qr_not_pending');
-  if (!codeFits(row.code_hash, code)) {
-    if ((await k.qrPairing.countQrFailedAttempt(row.id)) < QR_FAILED_ATTEMPTS) failDomain('invalid', 'qr_code_wrong');
+  const attempt = await k.qrPairing.countQrAttempt(row.id);
+  if (attempt > QR_FAILED_ATTEMPTS || !codeFits(row.code_hash, code)) {
+    if (attempt < QR_FAILED_ATTEMPTS) failDomain('invalid', 'qr_code_wrong');
     await k.qrPairing.markRejected(row.id);
     failDomain('forbidden', 'qr_rejected');
   }

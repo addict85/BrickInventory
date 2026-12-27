@@ -126,6 +126,9 @@ export const GuestShare = z.looseObject({
   expires_at: time,
   /** The owner's currency, which the views' amounts are in; only from GET /share/info. */
   currency: z.string().optional(),
+  /** Announces version 3 of the request proof as TokenInfo does; only from GET /share/info, to a bound app session.
+   * Missing (older server, no address of its own): version 2. */
+  request_proof_origin: z.string().optional(),
 });
 
 const TOKEN = z.string().max(64);

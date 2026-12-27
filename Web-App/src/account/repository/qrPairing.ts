@@ -75,8 +75,8 @@ export async function markConfirmed(db: DbInterface, id: number): Promise<boolea
   return (await db.get<{ ok: boolean }>('SELECT sys_qr_confirmed($1) AS ok', [id]))?.ok === true;
 }
 
-/** @returns the number of failed attempts afterwards */
-export async function countQrFailedAttempt(db: DbInterface, id: number): Promise<number> {
+/** Counts one confirmation, right or wrong. @returns its number, so concurrent tries each get their own */
+export async function countQrAttempt(db: DbInterface, id: number): Promise<number> {
   return (await db.get<{ n: number | null }>('SELECT sys_qr_failed_attempt($1) AS n', [id]))?.n ?? 0;
 }
 

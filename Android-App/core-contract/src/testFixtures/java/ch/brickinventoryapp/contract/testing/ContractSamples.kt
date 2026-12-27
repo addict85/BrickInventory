@@ -2325,12 +2325,14 @@ fun testGuestShare(
     showPurchasePrices: Boolean = false,
     expiresAt: String = "",
     currency: String = "",
+    requestProofOrigin: String = "",
 ): GuestShare = GuestShare(
     ownerName = ownerName,
     views = views,
     showPurchasePrices = showPurchasePrices,
     expiresAt = expiresAt,
     currency = currency,
+    requestProofOrigin = requestProofOrigin,
 )
 
 fun testGuestShareResponse(

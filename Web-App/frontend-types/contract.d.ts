@@ -1438,6 +1438,7 @@ export type GuestShare = {
   show_purchase_prices: boolean;
   expires_at: string;
   currency?: string;
+  request_proof_origin?: string;
   [field: string]: unknown;
 };
 export type GuestShareResponse = {
