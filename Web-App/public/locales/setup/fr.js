@@ -17,6 +17,7 @@ export default {
   'es.step.https': 'Joignable en HTTPS',
   'es.step.ca': 'Certificat racine présent',
   'es.step.account': 'Compte créé, mot de passe initial remplacé',
+  'es.step.account_exists': 'Compte créé',
   'es.step.source': 'Clé Rebrickable enregistrée',
   'es.hint.database': 'PostgreSQL ne tourne pas, ou les identifiants ne correspondent pas.',
   'es.hint.basis_url':

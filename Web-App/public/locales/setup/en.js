@@ -17,6 +17,7 @@ export default {
   'es.step.https': 'Reachable over HTTPS',
   'es.step.ca': 'Root certificate present',
   'es.step.account': 'Account created, initial password replaced',
+  'es.step.account_exists': 'Account created',
   'es.step.source': 'Rebrickable key stored',
   'es.hint.database': 'PostgreSQL is not running, or the credentials do not match.',
   'es.hint.basis_url': 'Without APP_BASE_URL, emails contain no links; passkeys and the app QR code are off.',
