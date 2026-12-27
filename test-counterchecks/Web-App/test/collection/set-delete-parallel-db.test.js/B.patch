@@ -1,0 +1,27 @@
+Counter-check B of Web-App/test/collection/set-delete-parallel-db.test.js
+Breaks: deleteSet() takes neither the inventory lock nor the set's row
+Red: deletes at once leave one trash entry
+
+diff --git a/Web-App/src/sets/delete.ts b/Web-App/src/sets/delete.ts
+--- a/Web-App/src/sets/delete.ts
++++ b/Web-App/src/sets/delete.ts
+@@ -37,6 +37,6 @@
+       await deleteSetRows(t, uids, setNumber);
+       return trash;
+     },
+-    { locks: uids.map(account => ({ account, key: setNumber })) },
++
+   );
+ }
+diff --git a/Web-App/src/sets/repository/sets.ts b/Web-App/src/sets/repository/sets.ts
+--- a/Web-App/src/sets/repository/sets.ts
++++ b/Web-App/src/sets/repository/sets.ts
+@@ -211,7 +211,7 @@
+  * of landing between the copy for the trash and the delete. */
+ export function lockedOwnersOfSet(tx: DbInterface, uids: number[], setNumber: string) {
+   return tx.all<{ user_id: number }>(
+-    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2 ORDER BY user_id FOR UPDATE`,
++    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2 ORDER BY user_id`,
+     [uids, setNumber],
+   );
+ }

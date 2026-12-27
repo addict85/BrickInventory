@@ -5,7 +5,7 @@ Red: an exported price reads back
 diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.ts
 --- a/Web-App/src/contract/csvValues.ts
 +++ b/Web-App/src/contract/csvValues.ts
-@@ -94,7 +94,7 @@
+@@ -112,7 +112,7 @@
  export function amountForCsv(amount: unknown): string {
    if (amount === null || amount === undefined || amount === '') return '';
    const n = Number(amount);
@@ -13,4 +13,4 @@ diff --git a/Web-App/src/contract/csvValues.ts b/Web-App/src/contract/csvValues.
 +  return String(n);
  }
  
- /** How the languages of the UI write the two conditions; X is BrickLink's "any". */
+ /** How the languages of the UI write the two conditions. */

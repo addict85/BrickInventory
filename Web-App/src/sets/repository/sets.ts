@@ -207,9 +207,11 @@ export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber
   );
 }
 
-export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) {
+/** Holds the rows until the end: a purchase moved in from another account waits at its foreign key, instead
+ * of landing between the copy for the trash and the delete. */
+export function lockedOwnersOfSet(tx: DbInterface, uids: number[], setNumber: string) {
   return tx.all<{ user_id: number }>(
-    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2`,
+    `SELECT user_id FROM ${setsTable()} sets WHERE user_id = ANY($1) AND set_number = $2 ORDER BY user_id FOR UPDATE`,
     [uids, setNumber],
   );
 }

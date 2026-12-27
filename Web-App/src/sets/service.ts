@@ -49,14 +49,17 @@ async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: stri
   return { price: pp, condition: cond, estimated: pp != null, currency };
 }
 
-/** @param pricePlan determined beforehand; without it, it is fetched here — then
- *        sk must NOT be a transaction, because a network call is involved. */
+type PricePlan = { price: number | null; condition: string; estimated?: boolean; currency?: string };
+
+const NO_PRICE: PricePlan = { price: null, condition: 'N' };
+
+/** @param plan the price of an added purchase, fetched before the transaction: that is a network call */
 async function alignEntriesToQuantity(
   sk: SetsContext,
   userId: number,
   setNumber: string,
   newTotalQty: number,
-  pricePlan: { price: number | null; condition: string; estimated?: boolean; currency?: string } | null = null,
+  plan: PricePlan,
 ) {
   // No catch: with an empty list after a read error the adjustment would book the whole quantity anew.
   const rows: { id: number; quantity: number; created_at: Date }[] = await repo.setEntriesNewestFirst(
@@ -66,22 +69,19 @@ async function alignEntriesToQuantity(
   );
   const current = rows.reduce((sum: number, r: { quantity?: number | null }) => sum + (r.quantity || 0), 0);
   const delta = newTotalQty - current;
-  if (delta === 0) return [];
-  if (delta > 0) {
-    // Topping up or a new daily row is decided by addPurchaseAtTag(), so that the rule exists only once.
-    const plan = pricePlan ?? (await priceForNewEntry(sk, userId, setNumber));
+  if (delta < 0) return dropNewest(sk, userId, rows, -delta);
+  // Topping up or a new daily row is decided by addPurchaseAtTag(), so that the rule exists only once.
+  if (delta > 0)
     await bookEntry(sk, {
       account: userId,
       setNumber,
-      quantity: rows.length ? delta : newTotalQty,
+      quantity: delta,
       purchasePrice: plan.price,
-      condition: rows.length ? plan.condition : plan.condition || 'N',
+      condition: plan.condition,
       estimated: !!plan.estimated,
       currency: plan.currency ?? null,
     });
-    return [];
-  }
-  return dropNewest(sk, userId, rows, -delta);
+  return [];
 }
 
 /** Takes the surplus off the newest entries first; @returns what was taken, for the undo. */
@@ -111,18 +111,6 @@ function droppedResponse(rows: Record<string, unknown>[]) {
     condition: String(row.condition ?? 'N'),
     date: row.day == null ? null : String(row.day),
   }));
-}
-
-/** The LAST acquisition, because the detail dialog edits exactly that one.
- * @param field  fixed column name, NOT an input from outside */
-async function writeInLastEntry(
-  sk: SetsContext,
-  field: 'purchase_price' | 'condition',
-  value: number | string | null,
-  ownerId: number,
-  sn: string,
-) {
-  await sk.inventory.setNewest('set', field === 'purchase_price' ? 'price' : 'condition', value, ownerId, [sn]);
 }
 
 type SetChange = Input<'PUT /api/v2/sets/:setNumber'>;
@@ -156,10 +144,10 @@ async function changeSetQuantity(
   };
   // The market price is fetched BEFORE the lock (network call); what counts is the calculation within the lock.
   const upfront = await ownTargetOf(sk);
-  const plan =
+  const plan: PricePlan =
     upfront.ownTarget > upfront.ownBefore
-      ? await ab.orElse('purchase-price', priceForNewEntry(sk, target, sn), { price: null, condition: 'N' })
-      : { price: null, condition: 'N' };
+      ? await ab.orElse('purchase-price', priceForNewEntry(sk, target, sn), NO_PRICE)
+      : NO_PRICE;
   await sk.transact(
     async t => {
       const { ownBefore, ownTarget } = await ownTargetOf(t);
@@ -183,16 +171,30 @@ async function changeSetQuantity(
   return { trash, dropped };
 }
 
-/** Without a price the market price in the condition of the LAST acquisition, otherwise the price for
- * "new" would come. No catch: after a read error the new price would otherwise go into a used set. */
-async function changeSetPurchasePrice(sk: SetsContext, ownerId: number, sn: string, price: number | null) {
-  let pp = price;
-  if (pp === null || Number.isNaN(pp)) {
-    const lastCond = await repo.stateNewestSetEntry(sk.db, ownerId, sn);
-    pp = await sk.finances.currentMarketPrice(sn, ownerId, lastCond?.condition || null);
+/** Price and condition of the LAST acquisition, because the detail dialog edits exactly that one. A cleared
+ * price becomes the market price in the condition the acquisition has afterwards; no catch, or a used set
+ * would get the price of a new one after a read error. Both in one step: half an edit must not remain. */
+async function changeNewestPurchase(sk: SetsContext, ownerId: number, sn: string, body: SetChange) {
+  // null means "not set", not 'N'.
+  const condition = body.condition == null ? null : conditionOf(body.condition);
+  let price = body.purchase_price;
+  if (price === null) {
+    const priced = condition ?? (await repo.stateNewestSetEntry(sk.db, ownerId, sn))?.condition ?? null;
+    // Before the transaction: a network call.
+    price = await sk.finances.currentMarketPrice(sn, ownerId, priced);
   }
-  await writeInLastEntry(sk, 'purchase_price', pp !== null && !Number.isNaN(pp) ? pp : null, ownerId, sn);
+  await sk.transact(
+    async t => {
+      if (price !== undefined) await t.inventory.setNewest('set', 'price', price, ownerId, [sn]);
+      if (condition !== null) await t.inventory.setNewest('set', 'condition', condition, ownerId, [sn]);
+    },
+    { locks: [{ account: ownerId, key: sn }] },
+  );
 }
+
+/** With a quantity the apps send the price and condition they show along. Applied, they would overwrite the
+ * market price of the acquisition just added, so they are not; the response names them. */
+const NOT_WITH_QUANTITY = ['purchase_price', 'condition'] as const;
 
 export async function changeSet(sk: SetsContext, uid: number, sn: string, body: SetChange) {
   // WRITE scope instead of the own ID, otherwise a set of the sub-account would find no row.
@@ -211,15 +213,8 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   const { trash, dropped } = hasQuantity
     ? await changeSetQuantity(sk, uid, sn, body, _wids, ab)
     : { trash: null, dropped: [] };
-  // With a quantity change the app sends the old price and condition as an echo; applied, they would overwrite
-  // the market price of the new acquisition.
-  if (body.purchase_price !== undefined && !hasQuantity)
-    await changeSetPurchasePrice(sk, ownerId, sn, body.purchase_price);
-  // null means "not set", not 'N'.
-  if (body.condition !== undefined && body.condition !== null && !hasQuantity) {
-    // ownerId: with the caller the UPDATE would hit no row for the sub-account.
-    await writeInLastEntry(sk, 'condition', conditionOf(body.condition), ownerId, sn);
-  }
+  if (!hasQuantity) await changeNewestPurchase(sk, ownerId, sn, body);
+  const ignored = hasQuantity ? NOT_WITH_QUANTITY.filter(field => body[field] != null) : [];
   // Writing is already done; if only reading back fails, the response says "unknown" instead of 0.
   const after = await ab.orElse(
     'quantity',
@@ -230,6 +225,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
     quantity: after,
     ...(trash ? { trash } : {}),
     ...(dropped.length ? { dropped } : {}),
+    ...(ignored.length ? { ignored } : {}),
     ...ab.detail(),
   };
 }

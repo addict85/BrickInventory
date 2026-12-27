@@ -11,6 +11,7 @@
  *   D  writeMissingParts() writing for the requester instead of the set's holder → red: “a stranger neither reads
  *      nor writes …” (the sub-account's list stays empty)
  *   E  the list left out of createSet() in addSet.ts → red: “an export brings the list back …”
+ *   G  boundedMissing() returning the rows as sent → red: “nobody lacks more than the set has …”
  *   F  the update of set_missing_parts left out of renumberHoldings() → red: “a renumbered set keeps its list”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -109,6 +110,36 @@ test('missing parts of an owned set', { concurrency: 1 }, async t => {
     const twice = { ...NONE, parts: [part, { ...part, quantity: 3 }] };
     assert.deepEqual((await owner.write(twice)).body.parts, [{ ...part, quantity: 3 }], 'one row named twice');
     await owner.write(LIST);
+  });
+
+  await t.test('nobody lacks more than the set has; a part no catalog knows stays as sent', async () => {
+    const sn = '91127-1';
+    await holdsSet(db, main, sn);
+    await db.run(
+      `INSERT INTO set_parts (set_number, part_number, color_id, quantity) VALUES ($1,'3001',4,3), ($1,'3003',1,2)`,
+      [sn],
+    );
+    await db.run(
+      `INSERT INTO minifigs_catalog (fig_number, fig_name) VALUES ('fig-000777','F') ON CONFLICT DO NOTHING`,
+    );
+    await db.run(`INSERT INTO set_minifigs (set_number, fig_number, quantity) VALUES ($1,'fig-000777',1)`, [sn]);
+    const r = await owner.write(
+      {
+        parts: [
+          { part_number: '3001', color_id: 4, quantity: 5 },
+          { part_number: '3003', color_id: 1, quantity: 1 },
+          { part_number: '9999x', color_id: 0, quantity: 7 },
+        ],
+        minifigs: [{ fig_number: 'fig-000777', quantity: 4 }],
+      },
+      sn,
+    );
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual(
+      [...r.body.parts, ...r.body.minifigs].map((/** @type {{ quantity: number }} */ p) => p.quantity),
+      [3, 1, 7, 1],
+    );
+    await owner.write(NONE, sn);
   });
 
   await t.test(

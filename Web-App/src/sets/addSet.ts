@@ -7,7 +7,7 @@ import * as repo from './repository/sets';
 import { journalBooking } from './repository/importJournal';
 import { attempts, valueOr } from '../infra/result';
 import { aliasTarget } from './setNumbers';
-import { missingFromText } from './missing';
+import { boundedMissing, missingFromText } from './missing';
 import type { SetsContext } from './context';
 
 /** An acquisition: one row in set_acquisitions, the only place for purchase price and condition. */
@@ -190,7 +190,8 @@ async function createSet(c: Capture): Promise<SetRecorded> {
   const { t, e, sn, owner, acquisition, location } = c;
   const catalog = await t.catalog.rememberCatalogPlaceholder(sn, rebrickableSetImage(sn));
   await t.inventory.createSet(owner, sn);
-  if (e.missing) await t.inventory.missingParts.replaceMissing(owner, sn, missingFromText(e.missing));
+  if (e.missing)
+    await t.inventory.missingParts.replaceMissing(owner, sn, await boundedMissing(t, sn, missingFromText(e.missing)));
   await bookEntry(t, acquisition, journal(c, true));
   if (location) await t.storageLocations.setLocation('set', [owner], [sn], location);
   await followUp(c, 'ergaenzen');

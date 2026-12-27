@@ -237,6 +237,7 @@ public data class QuantityChanged(
     @SerialName("quantity") val quantity: Int?,
     @SerialName("trash") val trash: Int = 0,
     @SerialName("degraded") val degraded: List<String> = emptyList(),
+    @SerialName("ignored") val ignored: List<String> = emptyList(),
     @SerialName("dropped") val dropped: List<QuantityChangedDroppedEntry> = emptyList(),
 )
 

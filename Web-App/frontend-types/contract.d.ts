@@ -2897,6 +2897,7 @@ export type QuantityChanged = {
   quantity: number | null;
   trash?: number;
   degraded?: string[];
+  ignored?: Array<'purchase_price' | 'condition'>;
   dropped?: Array<{
     id: number;
     quantity: number;

@@ -217,6 +217,7 @@ export const QuantityChanged = GenericResponse.extend({
   quantity: whole.nullable(),
   trash: z.number().int().optional(),
   degraded: DEGRADED,
+  ignored: z.array(z.enum(['purchase_price', 'condition'])).optional(), // sent with a quantity, not written
   dropped: z
     .array(
       z.looseObject({

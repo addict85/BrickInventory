@@ -33746,6 +33746,16 @@
               "type": "string"
             }
           },
+          "ignored": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "purchase_price",
+                "condition"
+              ]
+            }
+          },
           "dropped": {
             "type": "array",
             "items": {

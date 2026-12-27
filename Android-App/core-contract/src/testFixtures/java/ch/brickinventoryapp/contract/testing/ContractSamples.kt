@@ -4588,12 +4588,14 @@ fun testQuantityChanged(
     quantity: Int? = null,
     trash: Int = 0,
     degraded: List<String> = emptyList(),
+    ignored: List<String> = emptyList(),
     dropped: List<QuantityChangedDroppedEntry> = emptyList(),
 ): QuantityChanged = QuantityChanged(
     success = success,
     quantity = quantity,
     trash = trash,
     degraded = degraded,
+    ignored = ignored,
     dropped = dropped,
 )
 

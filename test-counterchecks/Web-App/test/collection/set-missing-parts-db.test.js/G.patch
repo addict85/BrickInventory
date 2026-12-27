@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/collection/set-missing-parts-db.test.js
+Breaks: a missing amount above what the set has is stored as sent
+Red: nobody lacks more than the set has
+
+diff --git a/Web-App/src/sets/missing/missingParts.ts b/Web-App/src/sets/missing/missingParts.ts
+--- a/Web-App/src/sets/missing/missingParts.ts
++++ b/Web-App/src/sets/missing/missingParts.ts
+@@ -71,7 +71,7 @@
+ /** Nobody lacks more than the set has: a client that counts wrongly would otherwise make an order list too
+  * long. Cut and not refused, since a list waiting offline would be lost; a row no catalog knows stays. */
+ export async function boundedMissing(sk: SetsContext, sn: string, rows: Rows): Promise<Rows> {
+-  if (!rows.length) return rows;
++  if (rows.length >= 0) return rows;
+   const most = await quantitiesInSet(sk, sn);
+   return rows.map(r => ({ ...r, quantity: Math.min(r.quantity, most.get(rowKey(r)) || r.quantity) }));
+ }

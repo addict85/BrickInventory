@@ -13,6 +13,7 @@ import { forgetJournal, journalOfRun, type JournalRow } from '../repository/impo
 import { deleteSetRows } from '../delete';
 import { attempts } from '../../infra/result';
 import type { SetsContext } from '../context';
+import { lockInventories } from '../../../db/txLock';
 
 export interface ImportRow {
   sn: string;
@@ -204,6 +205,10 @@ export async function undoSetCsvImport(sk: SetsContext, userId: number) {
     if (!rows.length) failDomain('conflict', 'import_undo_unavailable');
     const perSet = new Map<string, JournalRow[]>();
     for (const r of rows) perSet.set(r.set_number, [...(perSet.get(r.set_number) ?? []), r]);
+    await lockInventories(
+      t.db,
+      [...perSet.keys()].map(key => ({ account: userId, key })),
+    );
     let removed = 0,
       reduced = 0;
     for (const [setNumber, booked] of perSet)
