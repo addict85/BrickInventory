@@ -70,7 +70,7 @@ async function alignEntriesToQuantity(
   const current = rows.reduce((sum: number, r: { quantity?: number | null }) => sum + (r.quantity || 0), 0);
   const delta = newTotalQty - current;
   if (delta < 0) return dropNewest(sk, userId, rows, -delta);
-  // Topping up or a new daily row is decided by addPurchaseAtTag(), so that the rule exists only once.
+  // Topping up or a new daily row is decided by addPurchaseOnDay(), so that the rule exists only once.
   if (delta > 0)
     await bookEntry(sk, {
       account: userId,

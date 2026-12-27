@@ -138,15 +138,15 @@ export async function loginFailed(
   await k.throttle.countAttempt(_key(ip, username), WINDOW_MIN);
   const n = await k.throttle.countAttempt(_nameKey(key), WINDOW_MIN);
   await k.throttle.countAttempt(_addressKey(ip), WINDOW_MIN);
-  const tag = await k.throttle.countAttempt(await _tagKey(k, ip, key, device), ACCOUNT_WINDOW_MIN);
-  return { n, dailyLimit: tag === MAX_PER_ACCOUNT_DAY };
+  const dayCount = await k.throttle.countAttempt(await _dayKey(k, ip, key, device), ACCOUNT_WINDOW_MIN);
+  return { n, dailyLimit: dayCount === MAX_PER_ACCOUNT_DAY };
 }
 
 /** A known device bypasses the account throttle, but at most 480 guesses a day; above that the password
  * needs a second factor (passkey and reset stay open). Known devices and approved addresses count
  * apart, so a stranger cannot lock the owner out of their own devices. */
 const MAX_PER_ACCOUNT_DAY = 50;
-async function _tagKey(k: AccountContext, ip: string, key: string, device?: string | null): Promise<string> {
+async function _dayKey(k: AccountContext, ip: string, key: string, device?: string | null): Promise<string> {
   if (device && (await knownDevice(k, device, key))) return `login-tag|${key}|d:${deviceDigest(device)}`;
   const approved = !!(await k.throttle.counterState(_approvalKey(key, addressDigest(ip)), ACCOUNT_WINDOW_MIN));
   return approved ? `login-tag|${key}|${addressDigest(ip)}` : `login-tag|${key}`;
@@ -180,7 +180,7 @@ export async function dailyLimitReached(
   username: string,
   device?: string | null,
 ): Promise<boolean> {
-  const key = await _tagKey(k, ip, await accountKey(k, username), device);
+  const key = await _dayKey(k, ip, await accountKey(k, username), device);
   return ((await k.throttle.counterState(key, ACCOUNT_WINDOW_MIN))?.count ?? 0) >= MAX_PER_ACCOUNT_DAY;
 }
 export async function deleteDailyLimit(k: AccountContext, uid: number): Promise<void> {

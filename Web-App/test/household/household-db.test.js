@@ -165,7 +165,7 @@ async function seed() {
  */
 async function giveSet(uid, sn, qty, price, cond = 'N', day = null) {
   // Only the stock row. The quantity is carried by the entry further below
-  // (addPurchaseAtTag) — since migration 0036 the only place. The
+  // (addPurchaseOnDay) — since migration 0036 the only place. The
   // formerly needed `DO UPDATE SET quantity = sets.quantity + $3` is thus
   // dropped: two calls for the same set now add up because
   // TWO entries are created.
@@ -176,7 +176,7 @@ async function giveSet(uid, sn, qty, price, cond = 'N', day = null) {
   await catalogSet(db, sn, { name: 'Set ' + sn, year: 2020 });
   // `cond` only goes into the entry — the sets row has had no condition column
   // since migration 0032.
-  await _req('src/inventory/acquisitions.js').addPurchaseAtTag('set', uid, [sn], {
+  await _req('src/inventory/acquisitions.js').addPurchaseOnDay('set', uid, [sn], {
     quantity: qty,
     price,
     condition: cond,

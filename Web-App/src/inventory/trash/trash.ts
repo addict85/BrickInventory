@@ -96,7 +96,7 @@ async function restorePurchases(
   for (const k of purchases) {
     const quantity = Number(k.quantity) || 0;
     if (await purchase.stallEntryOn(tx, 'set', Number(k.id), e.user_id, quantity)) continue;
-    const same = await purchase.sameEntryAtTag(tx, 'set', e.user_id, [e.number], String(k.day), -1, {
+    const same = await purchase.entryOnSameDay(tx, 'set', e.user_id, [e.number], String(k.day), -1, {
       condition: String(k.condition ?? 'N'),
       price: k.purchase_price == null ? null : Number(k.purchase_price),
       estimated: !!k.price_estimated,

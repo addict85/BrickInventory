@@ -1,5 +1,5 @@
 import { failDomain } from '../infra/errorTexts';
-import { addPurchaseAtTag } from './acquisitions';
+import { addPurchaseOnDay } from './acquisitions';
 import { createRow } from './content';
 import * as quantities from './repository/manualQuantities';
 import * as repo from './repository/reassign';
@@ -27,7 +27,7 @@ export async function manualEntryReassign(
   const dst = await repo.manualRow(t.db, kind, toId, keyValues);
   if (!dst) await createRow(t, kind, toId, keyValues);
 
-  await addPurchaseAtTag(t, kind, toId, keyValues, {
+  await addPurchaseOnDay(t, kind, toId, keyValues, {
     quantity: movingQty,
     price: acq.unit_price,
     condition: acq.condition,

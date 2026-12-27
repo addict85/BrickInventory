@@ -36,7 +36,7 @@ import { loginNameValid } from '../nameRules';
 import type { AccountContext } from '../context';
 import { relyingParty } from '../../factors';
 
-const TAG_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 
 export interface AccountState {
   is_active: boolean;
@@ -359,7 +359,7 @@ async function lockedRefusal(
 async function offerLoginApproval(k: AccountContext, ip: string, account: number): Promise<void> {
   if (await k.factors.isActive(account)) return;
   if ((await countRequest(k, `freigabe-mail|konto:${account}`, ip, 3_600_000)).count > 1) return;
-  if (await accountThrottled(k, 'freigabe-mail', account, 10, TAG_MS)) return;
+  if (await accountThrottled(k, 'freigabe-mail', account, 10, DAY_MS)) return;
   hintInBackground(k, account, 'login_release', undefined, {
     loginApprovalToken: loginApprovalToken(k, ip, account),
     address: ip,
@@ -384,6 +384,6 @@ async function failedAttempt(
 }
 
 async function throttledHint(k: AccountContext, account: number): Promise<void> {
-  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
+  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, DAY_MS)))
     hintInBackground(k, account, 'login_throttled');
 }

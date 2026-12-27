@@ -20,7 +20,7 @@ const TICK_AFTER_FETCH_MS = 15_000;
 const CF_PAUSES_MS = [5, 10, 15, 20].map(min => min * 60 * 1000);
 
 /** 00:05: by then the daily quota is free again. */
-function nextTag(now: Date): Date {
+function nextDayStart(now: Date): Date {
   const row = new Date(now);
   row.setHours(0, 5, 0, 0);
   if (row <= now) row.setDate(row.getDate() + 1);
@@ -81,7 +81,7 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
   if (asFetchError(e).isCloudflare || msg.includes('1015')) {
     const level = (await k.jobQueue.readPause('instructions'))?.level ?? 0;
     const stepped = level < CF_PAUSES_MS.length;
-    const pausedUntil = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
+    const pausedUntil = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextDayStart(k.clock.date());
     const minutes = Math.round((CF_PAUSES_MS[level] ?? 0) / 60000);
     const reason = stepped
       ? `Cloudflare block: waiting ${minutes} min (attempt ${level + 1})`
@@ -96,10 +96,10 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
     throw new JobMove(pausedUntil, reason);
   }
   if (msg.includes('daily limit') || msg.includes('rate limit') || msg.includes('429')) {
-    const pausedUntil = nextTag(k.clock.date());
+    const pausedUntil = nextDayStart(k.clock.date());
     await k.jobQueue.pauseKind('instructions', pausedUntil, 'daily quota used up');
     throw new JobMove(pausedUntil, 'daily quota used up');
   }
 }
 
-export { nextTag, loadInstruction };
+export { nextDayStart, loadInstruction };

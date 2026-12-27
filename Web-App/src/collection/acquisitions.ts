@@ -53,7 +53,7 @@ interface Row {
   price: number | null;
   price_estimated: boolean;
   currency: string;
-  tag: string;
+  purchase_day: string;
 }
 
 /** Only for the lock key and price fallback; the query inside the transaction checks the rights. */
@@ -199,11 +199,11 @@ async function refuseDateClash(
   },
 ): Promise<void> {
   const { ownerId, keys, id, acq } = at;
-  const clash = await t.inventory.entryAtSameTag(
+  const clash = await t.inventory.purchaseOnSameDay(
     kind,
     ownerId,
     keys,
-    target.newDate || acq.tag,
+    target.newDate || acq.purchase_day,
     id,
     target.targetCondition,
     { price: target.price ? target.price.value : acq.price, estimated: target.targetEstimated, currency: acq.currency },

@@ -95,8 +95,8 @@ test('exchange rates: fetch, conversion, fallback', { concurrency: 1 }, async t 
   const { reloadRates } = _req('src/finances/exchangeRates.js');
 
   await t.test('first the history, then the daily rates', async () => {
-    assert.deepEqual(await reloadRates(local), { source: 'historie', rates: 5 }, 'N/A and empty columns do not count');
-    assert.deepEqual(await reloadRates(local), { source: 'tag', rates: 2 });
+    assert.deepEqual(await reloadRates(local), { source: 'history', rates: 5 }, 'N/A and empty columns do not count');
+    assert.deepEqual(await reloadRates(local), { source: 'day', rates: 2 });
     assert.deepEqual(fetched, ['/stats/eurofxref/eurofxref-hist.zip', '/stats/eurofxref/eurofxref-daily.xml']);
     const r = await db.get(`SELECT per_eur FROM exchange_rates WHERE currency = 'CHF' AND day = '2026-01-07'`);
     assert.equal(r.per_eur, 0.96);

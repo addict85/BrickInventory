@@ -5,7 +5,7 @@ import { inventoryKey } from '../../db/txLock';
 import { inventoryQuantity } from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
 import { Degradations } from '../infra/result';
-import { addPurchaseAtTag } from './acquisitions';
+import { addPurchaseOnDay } from './acquisitions';
 import * as repo from './repository/manualQuantities';
 import type { ManualKind } from './repository/manualQuantities';
 import type { InventoryContext } from './context';
@@ -64,7 +64,7 @@ export async function adjustManualQuantity(
       const previous = acquisitions.reduce((s, r) => s + r.quantity, 0);
       const expected = target(wish, previous);
       if (expected > previous) {
-        await addPurchaseAtTag(t, kind, uid, key, {
+        await addPurchaseOnDay(t, kind, uid, key, {
           quantity: expected - previous,
           price,
           condition: condition,

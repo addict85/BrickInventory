@@ -120,9 +120,9 @@ async function getVouchersExportPdf(
   if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, uid, 'export')))
     failDomain('forbidden', 'pdf_grant_required');
   const { pdf, results } = await d.vouchers.exportVouchers(uid);
-  const tag = d.clock.date().toISOString().slice(0, 10);
+  const day = d.clock.date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${tag}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${day}.pdf"`);
   // base64: an umlaut in the reason would otherwise break the header line.
   res.setHeader('X-Gutschein-Befunde', Buffer.from(JSON.stringify(results), 'utf-8').toString('base64'));
   res.setHeader('Access-Control-Expose-Headers', 'X-Gutschein-Befunde');

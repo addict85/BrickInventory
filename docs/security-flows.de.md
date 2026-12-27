@@ -33,7 +33,7 @@ sequenceDiagram
 
 - Route und Antwort: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
 - Prüfung: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Drosseln und Tagesgrenze: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_dayKey`).
 - Sitzung: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - Ein reines Passwort ergibt für die App nur ein Token mit Scope `app` (`postAuthLogin`).
 

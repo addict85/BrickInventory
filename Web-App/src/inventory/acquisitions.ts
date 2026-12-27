@@ -29,7 +29,7 @@ const num = (v: unknown): number | null => {
 
 /** @param keyValues key values in the order of SHAPES[kind].keys
  * @returns { merged } — true if an existing row was topped up; { id } the row booked into */
-export async function addPurchaseAtTag(
+export async function addPurchaseOnDay(
   k: InventoryContext,
   kind: AcquisitionKind,
   userId: number,
@@ -56,7 +56,7 @@ export async function addPurchaseAtTag(
 /** So that an edit does not fail on the unique daily index.
  * @param condition the condition the row has AFTER the edit
  * @returns the colliding id, or null */
-export async function purchaseAtSameTag(
+export async function purchaseOnSameDay(
   k: InventoryContext,
   kind: AcquisitionKind,
   userId: number,
@@ -67,7 +67,7 @@ export async function purchaseAtSameTag(
   features: { price?: unknown; estimated?: boolean; currency?: string | null } = {},
 ): Promise<number | null> {
   const cond = conditionOf(condition);
-  return repo.sameEntryAtTag(k.db, kind, userId, keyValues, day, excludeId ?? -1, {
+  return repo.entryOnSameDay(k.db, kind, userId, keyValues, day, excludeId ?? -1, {
     condition: cond,
     price: num(features.price),
     estimated: !!features.estimated,
@@ -161,7 +161,7 @@ export async function setEstimatedPrice(
       const row = await repo.lockEntry(t.db, kind, id);
       if (!row || row[priceColumn(kind)] != null) return false;
       const keys = keyColumns(kind).map(s => row[s]);
-      const target = await purchaseAtSameTag(t, kind, row.user_id, keys, row.tag, id, row.condition, {
+      const target = await purchaseOnSameDay(t, kind, row.user_id, keys, row.purchase_day, id, row.condition, {
         price,
         estimated: true,
         currency: row.currency,

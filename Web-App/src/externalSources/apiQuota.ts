@@ -30,10 +30,10 @@ const limitAllAccounts = (limit: number) => Math.max(1, Math.ceil(limit * SHARE_
  * fails, the total count falls back as well. */
 export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiName, _default?: number) {
   const limit = await sourceLimit(k, apiName);
-  const tag = today(k);
+  const day = today(k);
   const account = currentAccount();
   const count = async (tx: DbInterface, id: number, limit: number): Promise<number | null> => {
-    const row = await repo.countApiCall(tx, tag, apiName, id, limit);
+    const row = await repo.countApiCall(tx, day, apiName, id, limit);
     return row ? Number(row.count) : null;
   };
   if (limit <= 0) return { allowed: false, count: 0, limit, remaining: 0 };
@@ -55,10 +55,10 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
 }
 
 export async function quotaOverview(k: ForeignSourcesContext, apiName: ApiName) {
-  const tag = today(k);
-  const [row, limit] = await Promise.all([k.apiQuota.callsToday(tag, apiName), sourceLimit(k, apiName)]);
+  const day = today(k);
+  const [row, limit] = await Promise.all([k.apiQuota.callsToday(day, apiName), sourceLimit(k, apiName)]);
   const count = Number(row?.count || 0);
-  return { count, limit, remaining: Math.max(0, limit - count), date: tag };
+  return { count, limit, remaining: Math.max(0, limit - count), date: day };
 }
 
 /** Does NOT count: the callers ask beforehand so that an exhausted quota

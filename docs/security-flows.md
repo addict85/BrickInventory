@@ -33,7 +33,7 @@ sequenceDiagram
 
 - Route and response: `routes/auth.ts` (`postAuthLogin`, `postAuthPasskeyLogin`, `signedInResponses`).
 - Check: `src/account/login/loginCheck.ts` (`checkCredentials`, `askForCode`, `checkSecondFactor`).
-- Throttles and daily limit: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_tagKey`).
+- Throttles and daily limit: `src/account/credentials/loginLimiter.ts` (`loginAllowed`, `loginFailed`, `_dayKey`).
 - Session: `src/account/http/login.ts` (`establishSession`, `saveNewSession`).
 - A plain password yields for the app only a token with scope `app` (`postAuthLogin`).
 

@@ -37,7 +37,7 @@ test('capturing under load', { concurrency: 1 }, async t => {
   }
 
   // Loaded unbound: in the transaction the service gets its context `t`.
-  const { addPurchaseAtTag } = require(path.join(__dirname, '..', '..', 'dist', 'src', 'inventory', 'acquisitions.js'));
+  const { addPurchaseOnDay } = require(path.join(__dirname, '..', '..', 'dist', 'src', 'inventory', 'acquisitions.js'));
   const holding = testContext('inventory');
 
   await db.run("INSERT INTO users (username,password_hash) VALUES ('last','x')");
@@ -57,7 +57,7 @@ test('capturing under load', { concurrency: 1 }, async t => {
       Array.from({ length: 10 }, () =>
         holding.transact(
           (/** @type {import('node:test').TestContext} */ tt) =>
-            addPurchaseAtTag(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
+            addPurchaseOnDay(tt, 'set', uid, ['70001-1'], { quantity: 1, price: 10, condition: 'N' }),
           { locks: [{ account: uid, key: '70001-1' }] },
         ),
       ),

@@ -33,7 +33,7 @@ export function tokenDigest(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-const TAG_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 
 /** Device accesses have no fixed end; this deadline limits how long a forgotten device stays valid. */
 
@@ -52,7 +52,7 @@ function deadlineReached(moment: string | Date | null | undefined, now: number):
 }
 
 const daysSince = (moment: string | Date | null | undefined, now: number): number =>
-  moment ? (now - new Date(moment).getTime()) / TAG_MS : 0;
+  moment ? (now - new Date(moment).getTime()) / DAY_MS : 0;
 
 export function rotationDue(u: TokenUser, now: number): boolean {
   return daysSince(u.rotated_at, now) >= ROTATION_DUE_DAYS;
@@ -162,9 +162,9 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
   const now = k.clock.now();
   const u = entry.user;
   const lastUsed = u.last_used ? new Date(u.last_used).getTime() : 0;
-  const target = now + k.config.tokenIdleDays * TAG_MS;
-  const deadlineLags = u.sliding === true && !!u.expires_at && new Date(u.expires_at).getTime() < target - TAG_MS;
-  if ((now - lastUsed < TAG_MS && !deadlineLags) || entry.writing) return;
+  const target = now + k.config.tokenIdleDays * DAY_MS;
+  const deadlineLags = u.sliding === true && !!u.expires_at && new Date(u.expires_at).getTime() < target - DAY_MS;
+  if ((now - lastUsed < DAY_MS && !deadlineLags) || entry.writing) return;
   entry.writing = true;
   void k.accesses
     .touchToken(entry.dbKey, k.config.tokenIdleDays, ipArea(ip))
