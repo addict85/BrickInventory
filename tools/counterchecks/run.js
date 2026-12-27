@@ -121,6 +121,8 @@ function main() {
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'counterchecks-'));
   /** @type {Map<string, boolean>} */
   const green = new Map();
+  /** Why a test was not green without a patch. @type {Map<string, string>} */
+  const why = new Map();
   const problems = [];
   let proven = 0;
   for (const p of patches) {
@@ -138,10 +140,11 @@ function main() {
     if (baseline && !green.has(p.test)) {
       const b = runTest(p.test);
       green.set(p.test, b.ran && b.failed.length === 0);
+      why.set(p.test, b.ran ? b.failed.map(f => f.slice(0, 600)).join('\n  ') : `no test ran:\n${b.log.trim().slice(-1500)}`);
       if (!green.get(p.test)) fs.writeFileSync(path.join(logDir, `${p.test.replace(/\//g, '_')}.baseline.log`), b.log);
     }
     if (baseline && !green.get(p.test)) {
-      problems.push(`${label}: the test is red without the patch; nothing to prove`);
+      problems.push(`${label}: the test is red without the patch; nothing to prove — ${why.get(p.test)}`);
       continue;
     }
     const check = spawnSync('git', ['apply', '--check', p.file], { cwd: ROOT, encoding: 'utf8' });

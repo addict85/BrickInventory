@@ -122,15 +122,16 @@ class VoucherSheetDiscardTest {
 
     @Test
     fun `the saved state holds neither number nor PIN, and a rotation still knows that something was typed`() {
-        state = VoucherUiState(number = "6061 9999", pin = "8842")
+        // PINs no random id beside them can contain: a UUID and an object's hash stand in the saved state too.
+        state = VoucherUiState(number = "6061 9999", pin = "PIN-8842")
         show()
-        compose.runOnUiThread { state = state.copy(number = "6061 2345", pin = "4711") }
+        compose.runOnUiThread { state = state.copy(number = "6061 2345", pin = "PIN-4711") }
         compose.waitForIdle()
         val saved = compose.runOnUiThread { registry.performSave() }
         // Its values: the map's own toString() names only its class.
         val text = saved.values.flatten().toString()
         assertFalse("nothing is saved at all", saved.isEmpty())
-        for (secret in listOf("6061 9999", "8842", "6061 2345", "4711")) assertFalse("$secret is in $text", secret in text)
+        for (secret in listOf("6061 9999", "PIN-8842", "6061 2345", "PIN-4711")) assertFalse("$secret is in $text", secret in text)
 
         compose.runOnUiThread { open = false }
         compose.waitForIdle()
