@@ -105,10 +105,10 @@ internal class EntryForm(start: EntryDefaults) {
     }
 }
 
-/** Survives a rotation; new for each [key] (the scanned set). */
+/** Survives a rotation; new for each [scanned] set. */
 @Composable
-internal fun rememberEntryForm(defaults: EntryDefaults, key: Any? = null): EntryForm {
-    val form = rememberSaveable(key, saver = EntryForm.saver(defaults)) { EntryForm(defaults) }
+internal fun rememberEntryForm(defaults: EntryDefaults, scanned: String? = null): EntryForm {
+    val form = rememberSaveable(scanned, saver = EntryForm.saver(defaults)) { EntryForm(defaults) }
     LaunchedEffect(form, defaults.members, defaults.currency, defaults.condition, defaults.storageLocation) { form.take(defaults) }
     return form
 }
