@@ -47,17 +47,17 @@ async function sendPlaceholder(res: Response) {
   return res.status(200).end(placeholder);
 }
 
-async function cdnUnreachable(e: unknown, res: Response, spare: () => Promise<boolean>): Promise<void> {
+async function cdnUnreachable(e: unknown, res: Response, fallback: () => Promise<boolean>): Promise<void> {
   const time = e instanceof FetchError && e.reason === 'time_limit';
   if (time) imgProxyFailures.timeout++;
   else imgProxyFailures.error++;
   imgProxyFailures.lastError = errorMessage(e);
   log.error(`[img-proxy] ${time ? 'timeout after 25 s' : 'connection error'}: ${errorMessage(e)}`);
-  if (await spare()) return;
+  if (await fallback()) return;
   if (!res.headersSent) res.status(time ? 504 : 502).end();
 }
 
-/** First with referer, then without; a 404 is remembered. `spare` answers instead of
+/** First with referer, then without; a 404 is remembered. `fallback` answers instead of
  * the error if it can (e.g. with the preview from the cache).
  * @returns null if already answered */
 async function fromCdn(
@@ -65,7 +65,7 @@ async function fromCdn(
   url: string,
   cacheKey: string,
   res: Response,
-  spare: () => Promise<boolean> = async () => false,
+  fallback: () => Promise<boolean> = async () => false,
 ): Promise<FetchStream | null> {
   // Uncompressed: a compressed body would silently yield a white area.
   const HEADER_SETS = [
@@ -85,13 +85,13 @@ async function fromCdn(
       r = await openCdn(HEADER_SETS[1]);
     }
   } catch (e) {
-    await cdnUnreachable(e, res, spare);
+    await cdnUnreachable(e, res, fallback);
     return null;
   }
   if (r.status === 200) return r;
   r.discard();
   noteCdnRefusal(d, r.status, url, cacheKey);
-  if (await spare()) return null;
+  if (await fallback()) return null;
   void (r.status === 404 ? sendPlaceholder(res) : res.status(r.status || 502).end());
   return null;
 }
@@ -224,10 +224,10 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
 }
 
 /** A slot in the CDN queue and the account's fetch budget; false once the response is settled. */
-async function cdnTurn(d: ImageServices, res: Response, proxyUserId: number, spare: () => Promise<boolean>) {
+async function cdnTurn(d: ImageServices, res: Response, proxyUserId: number, fallback: () => Promise<boolean>) {
   const release = await queueForCdnFetch(proxyUserId);
   if (!release) {
-    if (!res.closed && !(await spare())) retryLater(res, 503, CDN_RETRY_SEC);
+    if (!res.closed && !(await fallback())) retryLater(res, 503, CDN_RETRY_SEC);
     return false;
   }
   whenClosed(res, release);
@@ -236,7 +236,7 @@ async function cdnTurn(d: ImageServices, res: Response, proxyUserId: number, spa
   // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
   const tick = await d.account.countRequest('bild-abruf', imageBudgetKey(res, proxyUserId), 60_000);
   if (tick.count <= d.images.imageLimits().fetchesPerMinute) return true;
-  if (!(await spare())) retryLater(res, 429, tick.waitSec);
+  if (!(await fallback())) retryLater(res, 429, tick.waitSec);
   return false;
 }
 
@@ -278,14 +278,14 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
       streamFileToResponse,
     });
   // If the new fetch fails, the preview from the cache stays.
-  const spare = async () => originalMissing && (await fromCache());
+  const fallback = async () => originalMissing && (await fromCache());
   if (!originalMissing && (await fromCache())) return;
 
   // The flag (one hour) spares the CDN the question on every page view.
-  if (d.imageMisses.isKnownMissing(cacheKey)) return (await spare()) ? undefined : sendPlaceholder(res);
-  if (!(await cdnTurn(d, res, proxyUserId, spare))) return;
+  if (d.imageMisses.isKnownMissing(cacheKey)) return (await fallback()) ? undefined : sendPlaceholder(res);
+  if (!(await cdnTurn(d, res, proxyUserId, fallback))) return;
 
-  const r = await fromCdn(d, url, cacheKey, res, spare);
+  const r = await fromCdn(d, url, cacheKey, res, fallback);
   if (!r) return;
   const setTarget = store ? setNumber : null;
   return forward(d, r, res, { url, cacheDir, cacheFile, thumbFile, wantThumb, createMay, note, setTarget });

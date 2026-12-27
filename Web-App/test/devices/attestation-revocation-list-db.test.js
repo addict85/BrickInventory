@@ -76,7 +76,7 @@ test('revocation list as a job', { concurrency: 1 }, async t => {
   await t.test('an unreadable response or a network error leaves the last good list in place', async () => {
     const prior = await saved();
     const run = () =>
-      _req('jobs/startJobs.js').editor(d).revocation_list.run({}, { signal: new AbortController().signal });
+      _req('jobs/startJobs.js').handlers(d).revocation_list.run({}, { signal: new AbortController().signal });
     for (const broken of ['<html>Wartung</html>', '{"entries": {"zz": {"status": "REVOKED"}}}', '{}']) {
       response = async () => Buffer.from(broken);
       await assert.rejects(run(), broken);

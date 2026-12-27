@@ -56,11 +56,11 @@ export function watchViaAccess(d: AccountEdge, req: Request, end: () => void, ti
   };
   const clock = setInterval(check, tickMs);
   clock.unref?.();
-  const route = onAccessChange(() => void check());
+  const stopListening = onAccessChange(() => void check());
   function deregister() {
     from = true;
     clearInterval(clock);
-    route();
+    stopListening();
   }
   return deregister;
 }

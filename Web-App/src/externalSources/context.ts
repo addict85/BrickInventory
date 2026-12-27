@@ -19,7 +19,7 @@ export interface ExternalSourcesDependencies {
   /** Read per call, so a test can switch LEGO off on a running set of services. */
   config: Readonly<ExternalSourcesConfig>;
   /** What a test provides instead of the real clients; read at call time (area.ts). */
-  spare?: Partial<Sources> | undefined;
+  overrides?: Partial<Sources> | undefined;
 }
 
 export const access = (db: Database) => ({

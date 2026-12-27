@@ -22,10 +22,10 @@ function logWarning(context: string, e: unknown) {
 }
 
 /** With a substitute value, where the caller keeps computing. */
-export function reportAndDeliver<T>(context: string, spare: T) {
+export function reportAndDeliver<T>(context: string, fallback: T) {
   return (e: unknown): T => {
     continueDespiteError(context, e);
-    return spare;
+    return fallback;
   };
 }
 
@@ -47,11 +47,11 @@ function isDatabaseError(e: unknown): boolean {
 
 /** An already missing file is the goal, not an error. */
 export function withoutMissingFile(context: string): (e: unknown) => void;
-export function withoutMissingFile<T>(context: string, spare: T): (e: unknown) => T;
-export function withoutMissingFile<T>(context: string, spare?: T) {
+export function withoutMissingFile<T>(context: string, fallback: T): (e: unknown) => T;
+export function withoutMissingFile<T>(context: string, fallback?: T) {
   return (e: unknown): T | undefined => {
     if (errorCode(e) !== 'ENOENT') continueDespiteError(context, e);
-    return spare;
+    return fallback;
   };
 }
 

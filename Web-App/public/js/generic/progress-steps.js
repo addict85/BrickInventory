@@ -33,17 +33,17 @@ function bookedAs(r) {
 export function logRow(r, warnExtra = '') {
   if (!r?.set_number && !r?.row) return null;
   // With the line number one finds the spot in the file; a line without a set number otherwise has no name.
-  const wo = (r.row ? tText('csv.row', { n: r.row }) + (r.set_number ? ' · ' : '') : '') + (r.set_number || '');
+  const place = (r.row ? tText('csv.row', { n: r.row }) + (r.set_number ? ' · ' : '') : '') + (r.set_number || '');
   if (r.success) {
-    const was = bookedAs(r);
+    const booked = bookedAs(r);
     // Booked, but unknown to the catalog: yellow instead of green, otherwise a typo would look like a success.
     if (r.catalog_pending)
       return {
         ok: false,
         kind: /** @type {const} */ ('warn'),
-        text: wo + ' – ' + was + ' — ' + tText('csv.log_unknown'),
+        text: place + ' – ' + booked + ' — ' + tText('csv.log_unknown'),
       };
-    return { ok: true, kind: /** @type {const} */ ('ok'), text: wo + ' – ' + was };
+    return { ok: true, kind: /** @type {const} */ ('ok'), text: place + ' – ' + booked };
   }
   // `warnExtra` comes from the caller: a note means "timeout" in the CSV import but "no Rebrickable number"
   // in the wanted list import.
@@ -51,10 +51,10 @@ export function logRow(r, warnExtra = '') {
     return {
       ok: false,
       kind: /** @type {const} */ ('warn'),
-      text: wo + ': ' + (r.error || '') + (warnExtra ? ' (' + warnExtra + ')' : ''),
+      text: place + ': ' + (r.error || '') + (warnExtra ? ' (' + warnExtra + ')' : ''),
     };
   }
-  return { ok: false, kind: /** @type {const} */ ('er'), text: wo + ': ' + (r.error || tText('settings.error')) };
+  return { ok: false, kind: /** @type {const} */ ('er'), text: place + ': ' + (r.error || tText('settings.error')) };
 }
 
 // `extra` is gone with the parts/part image steps that had a `.step-count` field.

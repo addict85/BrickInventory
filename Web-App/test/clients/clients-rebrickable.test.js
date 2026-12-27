@@ -26,7 +26,11 @@ const { mock } = require('node:test');
 
 const _req = require('../helpers/sources').buildAndRequire();
 const { httpsStub, reply, fixture, clientsAccess } = require('../helpers/https-stub');
-const rb = { ..._req('clients/rebrickable.js'), ..._req('clients/rebrickableErrors.js') };
+const rb = {
+  ..._req('clients/rebrickable.js'),
+  ..._req('clients/rebrickableErrors.js'),
+  ..._req('clients/responses.js'),
+};
 const { RbSet } = _req('clients/responses.js');
 
 const API = '/api/v3/lego';

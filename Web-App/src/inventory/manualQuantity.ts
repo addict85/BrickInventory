@@ -74,10 +74,10 @@ export async function adjustManualQuantity(
       let rest = previous - expected;
       for (const a of acquisitions) {
         if (rest <= 0) break;
-        const route = Math.min(a.quantity, rest);
-        if (route >= a.quantity) await repo.removeEntry(t.db, kind, a.id, [uid]);
-        else await repo.shortenEntry(t.db, kind, a.id, route, [uid]);
-        rest -= route;
+        const taken = Math.min(a.quantity, rest);
+        if (taken >= a.quantity) await repo.removeEntry(t.db, kind, a.id, [uid]);
+        else await repo.shortenEntry(t.db, kind, a.id, taken, [uid]);
+        rest -= taken;
       }
       return expected;
     },

@@ -125,10 +125,10 @@ export function handleRouteError(
   }
   // A library's text names parsers, paths or bytes; it stays in the log.
   if (!isServerError) {
-    const spare: ErrorCode = code === 404 ? 'not_found' : code === 413 ? 'request_too_large' : 'request_invalid';
+    const fallback: ErrorCode = code === 404 ? 'not_found' : code === 413 ? 'request_too_large' : 'request_invalid';
     res
       .status(code)
-      .json(withRequestId({ success: false, code: spare, error: errorText(spare, responseLanguage(req)) }));
+      .json(withRequestId({ success: false, code: fallback, error: errorText(fallback, responseLanguage(req)) }));
     return;
   }
   // Every error response carries a code so that the apps do not guess from the sentence.

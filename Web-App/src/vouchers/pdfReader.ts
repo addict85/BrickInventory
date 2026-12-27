@@ -41,8 +41,8 @@ async function readPdf(data: Buffer): Promise<PdfReadResult> {
   return { kind: 'read', pages, batch, single };
 }
 
-function passTooLarge<T>(spare: T) {
-  const report = reportAndDeliver('voucher:read', spare);
+function passTooLarge<T>(fallback: T) {
+  const report = reportAndDeliver('voucher:read', fallback);
   return (e: unknown): T => {
     if (e instanceof PdfTooLarge) throw e;
     return report(e);

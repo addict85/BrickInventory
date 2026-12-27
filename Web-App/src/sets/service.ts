@@ -161,9 +161,9 @@ async function changeSetQuantity(
         await deleteSetRows(t, [target], sn);
       } else {
         // Individual purchases go through the trash too: otherwise a purchase price would vanish without a way back.
-        const route = await alignEntriesToQuantity(t, target, sn, ownTarget, plan);
-        dropped = droppedResponse(route);
-        trash = await t.inventoryTrash.putPurchasesInTrash(target, sn, route);
+        const removed = await alignEntriesToQuantity(t, target, sn, ownTarget, plan);
+        dropped = droppedResponse(removed);
+        trash = await t.inventoryTrash.putPurchasesInTrash(target, sn, removed);
       }
     },
     { locks: [{ account: target, key: sn }] },

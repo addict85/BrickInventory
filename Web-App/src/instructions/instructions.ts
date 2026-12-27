@@ -92,11 +92,11 @@ export async function scrapeInstructionsFromFallback(k: InstructionsContext, set
   const biAlreadyTried = await k.instructions.hasBrickinstructions(n);
   if (biAlreadyTried) return 0;
   try {
-    const fund = await findBrickinstructions(k, n);
-    if (fund) {
+    const found = await findBrickinstructions(k, n);
+    if (found) {
       const desc = `Anleitung ${n} (BrickInstructions)`;
-      await k.instructions.rememberInstruction(n, fund.pageUrl, desc, null);
-      await enqueueImagePdf(k, n, fund.baseUrl, fund.pageUrl);
+      await k.instructions.rememberInstruction(n, found.pageUrl, desc, null);
+      await enqueueImagePdf(k, n, found.baseUrl, found.pageUrl);
       log.info(`[brickinstructions] Fallback triggered for ${n}`);
       return 1;
     }
@@ -213,12 +213,12 @@ async function bdpFallback(k: InstructionsContext, n: string, ownTick: boolean):
 
 async function brickinstructionsSource(k: InstructionsContext, n: string): Promise<InstructionSource | null> {
   try {
-    const fund = await findBrickinstructions(k, n);
-    if (!fund) return null;
+    const found = await findBrickinstructions(k, n);
+    if (!found) return null;
     return {
-      url: fund.pageUrl,
+      url: found.pageUrl,
       description: `Anleitung ${n} (BrickInstructions)`,
-      brickinstructions_base: fund.baseUrl,
+      brickinstructions_base: found.baseUrl,
     };
   } catch (e) {
     // Exception: the search then shows the remaining sources; null here means "no preview".

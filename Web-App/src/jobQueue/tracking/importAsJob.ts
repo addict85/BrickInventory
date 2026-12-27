@@ -11,7 +11,7 @@ const IMPORT_WAIT_MS = 10 * 60_000;
  * and in case a signal got lost: short imports answer at once, a long one is read once a second at most. */
 const FIRST_LOOK_MS = 150;
 const PROGRESS_LOOK_MS = 1000;
-const SPARE_LOOK_MS = 5000;
+const FALLBACK_LOOK_MS = 5000;
 
 /** What the job stores: the result, or the domain error the route reports. */
 type Stored = {
@@ -92,7 +92,7 @@ export async function waitForJob<T, A extends JobKind>(
   const start = k.clock.now();
   const deadline = start + (o.waitMs ?? IMPORT_WAIT_MS);
   const report = onChange(o.progress);
-  const atMost = o.progress ? PROGRESS_LOOK_MS : SPARE_LOOK_MS;
+  const atMost = o.progress ? PROGRESS_LOOK_MS : FALLBACK_LOOK_MS;
   const signal = statusSignal(k, id);
   try {
     for (;;) {

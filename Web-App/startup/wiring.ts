@@ -98,7 +98,7 @@ function buildCore(basis: Basis, show: Show) {
 /** Third parties, images, the catalog and the instructions: the same for every account. */
 function buildCatalog(basis: Basis, core: ReturnType<typeof buildCore>, components: Components, show: Show) {
   const externalSources = createExternalSources(
-    { ...basis, ...core, spare: components.sources },
+    { ...basis, ...core, overrides: components.sources },
     show('externalSources'),
   );
   const images = createImages(

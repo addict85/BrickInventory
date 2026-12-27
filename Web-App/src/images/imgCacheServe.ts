@@ -41,18 +41,18 @@ export async function cacheHit(
   if (wantThumb) {
     try {
       await fs.promises.access(thumbFile);
-      const tst = await fs.promises.stat(thumbFile).catch(withoutMissingFile('image-cache:stat', null));
+      const thumb = await fs.promises.stat(thumbFile).catch(withoutMissingFile('image-cache:stat', null));
       // An empty or too small preview is not an image (legacy data, aborted
       // run): fall back to the original and resize again.
-      if (!tst || tst.size < 200) {
+      if (!thumb || thumb.size < 200) {
         await fs.promises.unlink(thumbFile).catch(withoutMissingFile('image-cache:unlink'));
         throw new Error('unusable preview discarded');
       }
       return {
         file: thumbFile,
         contentType: await previewType(thumbFile),
-        size: tst.size,
-        etag: `"t-${tst.size}-${Math.floor(tst.mtimeMs)}"`,
+        size: thumb.size,
+        etag: `"t-${thumb.size}-${Math.floor(thumb.mtimeMs)}"`,
       };
     } catch (_) {
       /* not created yet */
@@ -101,7 +101,7 @@ export async function cleanUpImageCache(maxBytes: number, now: number): Promise<
   const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('image-cache:read', [] as string[]));
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
   const groups = new Map<string, CacheGroup>();
-  let route = 0,
+  let removedFiles = 0,
     sum = 0;
   for (const f of files) {
     const p = path.join(cacheDir, f);
@@ -109,7 +109,7 @@ export async function cleanUpImageCache(maxBytes: number, now: number): Promise<
     if (!st?.isFile()) continue;
     // atime AND mtime: under noatime atime stays at the creation time.
     if (st.atimeMs < cutoff && st.mtimeMs < cutoff && (await removed(p))) {
-      route++;
+      removedFiles++;
       continue;
     }
     const g = groups.get(f.slice(0, 40)) ?? { files: [], bytes: 0, lastUsed: 0 };
@@ -120,8 +120,8 @@ export async function cleanUpImageCache(maxBytes: number, now: number): Promise<
     sum += st.size;
   }
   sum += await setImagesBytes();
-  if (sum <= maxBytes) return route;
-  return route + (await dropOldest(groups, sum, maxBytes));
+  if (sum <= maxBytes) return removedFiles;
+  return removedFiles + (await dropOldest(groups, sum, maxBytes));
 }
 
 type CacheGroup = { files: string[]; bytes: number; lastUsed: number };

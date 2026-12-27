@@ -32,7 +32,7 @@ export async function adminOrJustBeen(db: DbInterface, target: number, hours: nu
  * for it, so it cannot consume announcements early. Due and still backed by the admin who announced it. Not password and factor if the
  * target has been deactivated since or is being deactivated now: it could no longer log in to cancel. */
 export async function takeDue(db: DbInterface): Promise<{ valid: Takeover[]; discarded: number }> {
-  const route = await db.all<Takeover & { valid: boolean }>(
+  const due = await db.all<Takeover & { valid: boolean }>(
     `WITH weg AS (DELETE FROM admin_takeovers WHERE effective_at <= NOW() RETURNING *)
      SELECT w.target_id, w.type, w.initiated_by, w.password_hash,
        EXISTS (SELECT 1 FROM users d WHERE d.id = w.initiated_by AND d.is_admin AND d.is_active)
@@ -42,7 +42,7 @@ export async function takeDue(db: DbInterface): Promise<{ valid: Takeover[]; dis
          OR EXISTS (SELECT 1 FROM weg x WHERE x.target_id = w.target_id AND x.type = 'deactivate'))) AS valid
        FROM weg w`,
   );
-  return { valid: route.filter(row => row.valid), discarded: route.filter(row => !row.valid).length };
+  return { valid: due.filter(row => row.valid), discarded: due.filter(row => !row.valid).length };
 }
 
 export async function abortTakeovers(db: DbInterface, target: number): Promise<TakeoverKind[]> {

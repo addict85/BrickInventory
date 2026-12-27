@@ -26,10 +26,10 @@ export async function attempt<T>(context: string, work: Promise<T> | (() => Prom
  * them in `degraded`, otherwise a 0 after an error would look like a real 0. */
 export class Degradations {
   readonly parts: string[] = [];
-  async orElse<T, E>(part: string, work: Promise<T> | (() => Promise<T>), spare: E): Promise<T | E> {
+  async orElse<T, E>(part: string, work: Promise<T> | (() => Promise<T>), fallback: E): Promise<T | E> {
     const r = await attempt(part, work);
     if (!r.ok && !this.parts.includes(part)) this.parts.push(part);
-    return r.ok ? r.value : spare;
+    return r.ok ? r.value : fallback;
   }
   detail(): { degraded?: string[] } {
     return this.parts.length ? { degraded: [...this.parts] } : {};
@@ -37,6 +37,6 @@ export class Degradations {
 }
 
 /** The value or, after a failure, the explicitly named substitute. */
-export function valueOr<T, E>(e: Result<T, unknown>, spare: E): T | E {
-  return e.ok ? e.value : spare;
+export function valueOr<T, E>(e: Result<T, unknown>, fallback: E): T | E {
+  return e.ok ? e.value : fallback;
 }

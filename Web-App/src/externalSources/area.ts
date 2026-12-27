@@ -12,11 +12,11 @@ export type { ExternalSourcesDependencies, ExternalSourcesContext } from './cont
 
 /** Read at call time, not at construction: a test replaces a client even after
  * the services already exist (test/helpers/sources.js testSources). */
-function withFallback(real: Sources, spare: Partial<Sources> | undefined): Sources {
-  if (!spare) return real;
+function withFallback(real: Sources, overrides: Partial<Sources> | undefined): Sources {
+  if (!overrides) return real;
   const from = {} as Sources;
   for (const n of Object.keys(real) as (keyof Sources)[])
-    Object.defineProperty(from, n, { enumerable: true, get: () => (n in spare ? spare[n] : real[n]) });
+    Object.defineProperty(from, n, { enumerable: true, get: () => (n in overrides ? overrides[n] : real[n]) });
   return from;
 }
 
@@ -38,10 +38,10 @@ export function createExternalSources(a: ExternalSourcesDependencies, inspect?: 
     ...bindAll(k, brickset, ['bricksetReserve', 'bricksetForgotten']),
   };
   const services = {
-    /** The clients of this access; a test replaces individual ones via `spare`. */
+    /** The clients of this access; a test replaces individual ones via `overrides`. */
     sources: withFallback(
       buildSources(clients, legoOn, () => a.config.imageUserAgent),
-      a.spare,
+      a.overrides,
     ),
     /** The operator's switch (.env) and the administrator's: callers refuse before they queue or throttle anything. */
     balanceLookupOn: async () => legoOn() && (await k.settings.globalSetting('gift_card_balance_lookup')),
