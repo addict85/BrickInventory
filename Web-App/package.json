@@ -19,6 +19,7 @@
     "coverage": "node scripts/test-run.js --coverage",
     "check-contract": "node scripts/checks/check-api-contract.js",
     "loadtest": "node scripts/ops/loadtest.js",
+    "seed": "node scripts/ops/seed.js",
     "diagnose-image": "node scripts/ops/diagnose-image.js",
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",

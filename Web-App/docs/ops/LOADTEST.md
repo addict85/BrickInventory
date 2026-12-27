@@ -2,8 +2,9 @@
 
 *[Deutsch](LOADTEST.de.md) · English*
 
-`scripts/ops/loadtest.js` fills an **empty** test database with a collection of
-realistic size (800 sets, 60,000 parts, 3200 figures, 36,000 price history rows)
+`scripts/ops/loadtest.js` fills an **empty** test database with a household of
+realistic size (`scripts/ops/household-seed.js`: 800 sets, 60,000 parts, 400 loose parts, 300 loose figures, two
+linked accounts and one apart, market prices in the accounts' currency with 900 days of history)
 and measures the endpoints that a session really touches:
 
 ```sh
@@ -32,6 +33,31 @@ If the measured role escapes row security, the script stops. **Before 26 Dec 202
 superuser**, past every policy: the tables further down are from that time and too low by what
 the policies cost.
 
+If the household has no market prices, the script stops: the finance endpoints would compute on nothing.
+
+## The same household to look at (`npm run seed`)
+
+```sh
+npm run build
+TEST_DATABASE_URL=postgres://…/seed npm run seed -- --sets 3000 --out /tmp/seed
+PORT=3000 node --env-file=/tmp/seed/web.env dist/server.js
+```
+
+`scripts/ops/seed.js` **empties** the database, fills it with the household of the load test and writes `web.env` and
+`jobs.env` for a server as the application's own roles. The address belongs to a superuser. It prints the accounts
+and their password. Every value follows from its row's number, so each run holds the same collection; only the dates
+move with the day.
+
+| Parameter | Default | Meaning |
+|---|---:|---|
+| `--sets` | 800 | sets of the main account; partner a fifth, child a tenth, the account apart a quarter of it |
+| `--parts-per-set` | 75 | kinds of parts per set |
+| `--manual-parts` | 400 | loose parts with a purchase each |
+| `--manual-figs` | 300 | loose minifigures with a purchase each |
+| `--history-days` | 900 | age of the price history |
+| `--daily-history` | off | a price for every day instead of a weekly one after 90 days |
+| `--out` | `brickinventory-seed` in the temp folder | folder for `web.env` and `jobs.env` |
+
 ## Latency budget (`--latency`)
 
 ```sh
@@ -40,7 +66,7 @@ TEST_DATABASE_URL=postgres://…/lasttest npm run loadtest -- --sets 5000 --part
 ```
 
 fills a large collection (5000 sets, 100,000 set parts, 18,000 manual parts with purchases,
-price history), then collects the statistics (`ANALYZE`) and measures per endpoint the p95 of `runs`
+market prices and 900 days of history), then collects the statistics (`ANALYZE`) and measures per endpoint the p95 of `runs`
 consecutive calls after a warm-up call: gallery, gallery by value (first and
 deep page) and by purchase price, set detail and its parts, own parts, profit and loss, finance overview and data export. Above a value from
 `scripts/ops/latency-budget.json` the script ends with code 1; the run under concurrent
@@ -53,8 +79,40 @@ headroom for a shared runner; they are lowered as soon as the runs show it.
   a job start, and an account may start 20 jobs in five minutes (`JOB_BUDGET`,
   `src/http/apiThrottle.ts`); it therefore measures ten calls instead of twenty. The brake stays.
 
-Outside the latency run the script creates 200 manual parts: enough for a query per part
-to stand out in the performance budget, without changing the concurrent run compared to earlier ones.
+Outside the latency run the script creates 400 manual parts: enough for a query per part
+to stand out in the performance budget.
+
+### Measurement of 27 Dec 2026 (first one with market prices)
+
+Until this day the seed wrote its prices in EUR while accounts count in CHF: every finance number before it is that
+of a collection **without** market prices and history. The seed now writes the accounts' currency, 900 days of
+history and a household of three, and the script checks it. PostgreSQL 16, four shared cores with a load average
+around 20 (other runs beside it), p95 of 20 calls, both columns with the new seed:
+
+| Endpoint | Budget | before | after |
+|---|---:|---:|---:|
+| Profit and loss | 1500 | 934 | 1183 |
+| Finance overview | 3000 (2000) | 6792 | 3702 |
+| Finance overview with parts and figures | 3000 (2000) | 8577 | 3967 |
+| Value curve | 1500 (500) | 56,804 | 2167 |
+
+In brackets the budget from the time without prices. The value curve ran into the statement timeout and its repeat.
+The statements alone, on 1.7 million set prices, 400,000 part prices and 120,000 figure prices:
+
+| Statement | before | after |
+|---|---:|---:|
+| Curve by month, one year | 4.8–6.5 s | 1.1–1.6 s |
+| Curve by month, everything | 7.7–9.0 s | 2.0–2.8 s |
+| First recorded price of 5000 sets | 1.6–2.7 s | 0.2–0.4 s |
+| Parts list of a household (145,000 summary rows), page and count | 450 ms | 130 ms |
+
+With `--concurrent` the limit for the lists' p95 is 250 ms instead of 150 since this day: the calls beside them now compute
+on prices, and a household's list sums up three accounts. It is an estimate, not a measurement; the runs in the CI show
+whether it can go down.
+
+The time no longer depends on the length of the history: each month is one step into the unique index. Old and new
+statement gave the same rows on this data, by day and by month, in two time zones, and for the parts list in every
+order, with every filter and with cursors.
 
 ### Measurement of 26 Dec 2026 (as the app's role)
 
@@ -106,8 +164,10 @@ one second). The test turns red if an endpoint needs more statements or connecti
 request than `loadtest-budget.json` allows, or if an endpoint is missing there. The numbers
 do not depend on the size of the collection (the queries are batched), so 20 sets are enough.
 
-Since 20 Dec 2026 the run creates manual parts; profit and loss and finance overview thus count 30
-statements (budget 32). Without the manual parts it went unnoticed that they issued one query
+Since 27 Dec 2026 the measured account is the main account of a household of three, which costs up to two statements
+more (the freshness of the parts summary is asked per account), and the overview reads a second curve for the change
+since yesterday, because there is a history now. Since 20 Dec 2026 the run creates manual parts; profit and loss and
+finance overview thus count 30 statements (budget 32). Without the manual parts it went unnoticed that they issued one query
 per part.
 
 The budgets include the entrance: session, password change, second factor and throttle take

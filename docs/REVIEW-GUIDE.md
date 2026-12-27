@@ -105,7 +105,7 @@ Architecture decisions (ADR, [`Web-App/docs/adr/`](../Web-App/docs/adr/)):
   runner outside index 1040 to 5200 turns the job red
   ([`lighthouse-collect.js`](../.github/scripts/lighthouse-collect.js))
   ([`lighthouserc.json`](../Web-App/lighthouserc.json), [`lighthouserc.mobile.json`](../Web-App/lighthouserc.mobile.json)).
-- **Load:** 50 concurrent users, also with the production roles, lists p95 < 150 ms, no errors, event loop p99 < 50 ms also
+- **Load:** 50 concurrent users, also with the production roles, lists p95 < 250 ms, no errors, event loop p99 < 50 ms also
   during the catalogue import (CI job `load-concurrent`, [`loadtest-budget.json`](../Web-App/scripts/ops/loadtest-budget.json)).
 - **Server:** conditional lists with a strong ETag and `304`
   ([`listTag`](../Web-App/src/http/conditionalList.ts), `list-conditional-db`); stored

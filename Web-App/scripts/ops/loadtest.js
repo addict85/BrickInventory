@@ -4,6 +4,7 @@
  */
 
 const path = require('node:path');
+const { DEFAULTS, seedHousehold } = require('./household-seed');
 const { monitorEventLoopDelay } = require('node:perf_hooks');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -36,8 +37,6 @@ const CONCURRENT_ARG = process.argv.includes('--concurrent');
 const USERS = arg('users', CONCURRENT_ARG ? 50 : 20); // concurrent virtual users
 const DURATION_S = arg('duration', arg('dauer', 10)); // measurement duration per pass; --dauer is the former name
 const THINK_MS = arg('think-ms', 0); // mean pause of a virtual user between two calls
-const N_SETS = arg('sets', 800); // collection size (as in pass 119)
-const PARTS_PER_SET = arg('parts-per-set', 75); // 75 × 800 = 60,000 parts; the CI budget run takes 20 × 5,000
 // With --latency the p95 of the budgeted endpoints is checked against scripts/ops/latency-budget.json
 // (sequential calls, no side load); over it, exit code 1. The concurrent pass is left out then.
 const LATENCY = process.argv.includes('--latency')
@@ -45,6 +44,16 @@ const LATENCY = process.argv.includes('--latency')
       require(path.join(__dirname, 'latency-budget.json'))
     )
   : null;
+// The household to measure (household-seed.js); the latency run holds many more manual parts than a home, because
+// finances and export value every one of them.
+const SIZE = {
+  ...DEFAULTS,
+  sets: arg('sets', DEFAULTS.sets),
+  partsPerSet: arg('parts-per-set', DEFAULTS.partsPerSet),
+  manualParts: arg('manual-parts', LATENCY ? 18_000 : DEFAULTS.manualParts),
+  historyDays: arg('history-days', DEFAULTS.historyDays),
+  dailyHistory: process.argv.includes('--daily-history'),
+};
 // With --budget the cost per request is checked against scripts/ops/loadtest-budget.json; over it, exit code 1.
 const BUDGET = process.argv.includes('--budget')
   ? /** @type {Record<string, { statements: number; connections: number }>} */ (
@@ -82,12 +91,13 @@ const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
 const { config } = require(path.join(ROOT, 'dist/src/infra/config.js'));
 // The routes call the areas via their wiring, as in the server.
 const wiring = require(path.join(ROOT, 'dist/startup/wiring.js'));
-const { seed, catalogImport } = require('./loadtest-seed');
-const { rolesFor, asRole, applyRoles, dropRoles, environmentOf } = require('./loadtest-db');
+const { catalogImport } = require('./loadtest-import');
+const { rolesFor, freshDatabase, dropRoles, environmentOf } = require('./loadtest-db');
 const { PATHS, LATENCY_PATHS, percentile, errorText, printPass, checkPass } = require('./loadtest-report');
 const ROLES = rolesFor(DB_URL);
 
-const USER = { id: null, username: 'loadtest-user', sid: require('node:crypto').randomBytes(24).toString('hex') };
+/** The measured account, set once it is seeded. */
+const USER = { id: 0, username: '', sid: '' };
 
 // The throttle allows one account 1,200 units per five minutes; 50 real users are 50 accounts, here they
 // share one. The concurrent check measures the server, not that budget, so the throttle lets everything pass.
@@ -212,19 +222,26 @@ async function measureLatency(base, budget) {
 
 /** Empties the database, builds schema and roles as in production and fills it as superuser. */
 async function prepare() {
-  const { Client } = pg;
-  const admin = new Client({ connectionString: DB_URL });
-  await admin.connect();
-  await admin.query('DROP SCHEMA IF EXISTS guest_read, public CASCADE; CREATE SCHEMA public');
-  await admin.end();
-  applyRoles(DB_URL, ROLES);
-  const owner = accessWith({ DATABASE_URL: asRole(DB_URL, ROLES.own) });
-  await owner.initSchemaOnce();
-  await owner.pool.end();
-  applyRoles(DB_URL, ROLES);
+  await freshDatabase(DB_URL, ROLES, accessWith);
   const db = accessWith({ DATABASE_URL: DB_URL });
-  await seed({ db, services: wiring.buildServices(db), USER, N_SETS, PARTS_PER_SET, LATENCY });
+  console.log(`Seed: ${SIZE.sets} sets, parts and ${SIZE.historyDays} days of price history …`);
+  const [main] = await seedHousehold({ db, services: wiring.buildServices(db), size: SIZE });
+  Object.assign(USER, main);
   await db.pool.end();
+}
+
+/** Without market prices the finance endpoints compute on nothing and every number below is too good: the
+ * seed's currency once differed from the accounts', and the budget stayed green.
+ * @param {string} base */
+async function assertMarketPrices(base) {
+  const r = await fetch(`${base}/api/v2/finance/overview?period=max`);
+  const { positions, chart, currency } = await r.json();
+  if (positions.valued < positions.total * 0.9 || chart.points.length < Math.min(12, SIZE.historyDays / 31))
+    throw new Error(
+      `the seeded household has no market prices in ${currency}: ${positions.valued} of ${positions.total} positions ` +
+        `valued, ${chart.points.length} points in the curve`,
+    );
+  console.log(`Market prices: ${positions.valued} of ${positions.total} positions, ${chart.points.length} months.\n`);
 }
 
 async function main() {
@@ -248,6 +265,7 @@ async function measure(db) {
   const app = buildApp(db, services);
   const srv = app.listen(0);
   const base = `http://localhost:${srv.address().port}`;
+  await assertMarketPrices(base);
   if (LATENCY) {
     await measureLatency(base, LATENCY);
     srv.close();

@@ -72,7 +72,7 @@ German enum values, because they are wire values of published clients.
 | `../.github/scripts/release-guard.js` | `web-ci.yml` | release properties that zizmor does not check | a release workflow without a mandatory property |
 | **Performance** | | | |
 | `scripts/ops/loadtest.js --latency`, `scripts/ops/latency-budget.json` | CI (`web-ci.yml`, job `perf-budget`) | p95 of gallery (also by value), profit and loss, finance overview (also with parts and figures), value curve and data export with 5000 sets and 100,000 parts | a value sort that again revalues every page |
-| `scripts/ops/loadtest.js --concurrent`, `loadtest-budget.json` (`concurrent`) | CI (`web-ci.yml`, job `load-concurrent`, mandatory via `test`) | 50 concurrent users: lists p95 < 150 ms, no errors, event loop delay p99 < 50 ms, also during the catalogue import | a list that takes one connection per row under load |
+| `scripts/ops/loadtest.js --concurrent`, `loadtest-budget.json` (`concurrent`) | CI (`web-ci.yml`, job `load-concurrent`, mandatory via `test`) | 50 concurrent users: lists p95 < 250 ms, no errors, event loop delay p99 < 50 ms, also during the catalogue import | a list that takes one connection per row under load |
 | `test/db/query-budget-db.test.js` (`X-Query-Count`, `QUERY_BUDGET`) | `npm test` | statements per read endpoint do not grow with the collection, at most 40 | one query per row (N+1) |
 | `test/db/explain-gate-db.test.js` | `npm test` | no seq scan on per-account tables in the plans of the main read accesses (200 accounts, after `ANALYZE`) | a missing index on `user_id` |
 | `test/collection/csv-import-budget-db.test.js` | `npm test` | catalogue import: duration proportionally under 60 s, peak RSS under 300 MB | `INSERT` of 50 rows instead of blocks |

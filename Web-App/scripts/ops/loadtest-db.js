@@ -64,6 +64,21 @@ function applyRoles(url, roles) {
   if (r.status !== 0) throw new Error(`postgres/app-role.sh: ${r.stderr || r.error}`);
 }
 
+/** Empties the database and builds schema and roles as in production; the rows are the caller's.
+ * @param {string} url @param {Roles} roles @param {(access: Record<string, string>) => any} accessWith */
+async function freshDatabase(url, roles, accessWith) {
+  const { Client } = require('pg');
+  const admin = new Client({ connectionString: url });
+  await admin.connect();
+  await admin.query('DROP SCHEMA IF EXISTS guest_read, public CASCADE; CREATE SCHEMA public');
+  await admin.end();
+  applyRoles(url, roles);
+  const owner = accessWith({ DATABASE_URL: asRole(url, roles.own) });
+  await owner.initSchemaOnce();
+  await owner.pool.end();
+  applyRoles(url, roles);
+}
+
 /** The roles go with the run; the database and its rows stay, owned by the superuser again. A closed pool's
  * backends still drop their temporary tables for a moment: only then nothing depends on the roles any more.
  * @param {string} url @param {Roles} roles */
@@ -94,4 +109,4 @@ function environmentOf(url, roles, process) {
   return { DATABASE_URL: asRole(url, role), PGSYSTEM_USER: system.name, PGSYSTEM_PASSWORD: system.password };
 }
 
-module.exports = { rolesFor, asRole, applyRoles, dropRoles, environmentOf };
+module.exports = { rolesFor, freshDatabase, dropRoles, environmentOf };

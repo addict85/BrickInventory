@@ -20,6 +20,8 @@
  *   G  (26.12.2026) environmentOf() in scripts/ops/loadtest-db.js hands out the superuser's address →
  *      red (“the measured role escapes row security”): the budget would leave out what the policies cost
  *   H  (26.12.2026) readSet() without readTogether() → red: “within budget” (Set-Detail 52 statements, 13 connections)
+ *   I  the seed's prices in EUR while the accounts count in CHF (seedPrices() with 'EUR') → red: “the seeded
+ *      household has no market prices in CHF”; every finance number would be that of an empty calculation
  *
  * @superuser: the script empties the database and creates the roles it measures with.
  */
@@ -46,7 +48,8 @@ test('the load script runs through without errors and within the database budget
   assert.equal(r.status, 0, out);
   // As superuser every policy is skipped, and the numbers are those of no installation.
   assert.match(r.stdout, /^Measured as loadtest_\w+_app: row security applies\.$/m, out);
-  assert.match(r.stdout, /sets 20, parts 1700, minifigs 80, price_history 900/, out);
+  assert.match(r.stdout, /accounts 4, sets 31, parts 2725, minifigs 424, price_history \d{4}/, out);
+  assert.match(r.stdout, /^Market prices: \d+ of \d+ positions, 30 months\.$/m, out);
   for (const name of [
     'Galerie (Seite 1)',
     'Set-Detail',
