@@ -3,6 +3,7 @@ package ch.brickinventoryapp.security
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.log.AppLog
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.concurrent.CopyOnWriteArrayList
@@ -63,9 +64,7 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
 
     private fun write(wrapped: String) {
         file.parentFile?.mkdirs()
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(wrapped)
-        if (!tmp.renameTo(file)) throw IOException("Store key not written")
+        file.replaceText(wrapped)
     }
 
     /**
@@ -153,6 +152,19 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
             DIGITS[if (it % 2 == 0) b shr 4 and 0xf else b and 0xf].code.toByte()
         }
     }
+}
+
+/**
+ * Replaces the content in one step: a process or device that ends in between leaves the old content or the new one,
+ * never half of it. Synced before the rename, or the file system may keep the new name over empty blocks.
+ */
+internal fun File.replaceText(text: String) {
+    val tmp = File(parentFile, "$name.tmp")
+    FileOutputStream(tmp).use {
+        it.write(text.toByteArray(Charsets.UTF_8))
+        it.fd.sync()
+    }
+    if (!tmp.renameTo(this)) throw IOException("$name not written")
 }
 
 /** HMAC of [purpose] under [key]; [key] is a copy from [StoreKey.fetch] and is zeroed here. */

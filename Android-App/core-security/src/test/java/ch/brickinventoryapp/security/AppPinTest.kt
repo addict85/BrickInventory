@@ -11,6 +11,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.util.Base64
 
 /**
@@ -24,6 +25,7 @@ import java.util.Base64
  *   E  unlock() without the exhausted() check → red “after the tenth wrong try no PIN opens …”
  *   I  waitSeconds() not comparing the device start → red “a restart of the device starts the wait anew …”
  *   J  turnOff() deleting the PIN file before the re-wrap → red “a process end while turning off …”
+ *   K  record() writing in place (measured 27.12.2026) → red “the count of wrong tries is replaced whole …”
  *
  * Counter-checks (not measured):
  *   A  PinVault.layer() ignoring enabled() → red “turning on wraps the store key under the PIN”
@@ -178,6 +180,24 @@ class AppPinTest {
         next.forget()
         assertFalse(next.exhausted())
         assertFalse(next.enabled())
+    }
+
+    @Test
+    fun `the count of wrong tries is replaced whole, never written in place`() {
+        pin.turnOn(PIN, PIN, store)
+        pin.dropKey()
+        unlock("000000")
+        val attempts = File(folder, "app_pin_attempts")
+        // A second name for the same bytes: whatever is written in place, and could be cut off half way, shows up here.
+        val before = File(folder, "before")
+        Files.createLink(before.toPath(), attempts.toPath())
+        val count = before.readText()
+        unlock("000001")
+        assertEquals("the old bytes were never touched", count, before.readText())
+        assertTrue(attempts.readText().startsWith("2;"))
+        // What a kill between writing and renaming leaves behind counts for nothing.
+        File(folder, "app_pin_attempts.tmp").writeText("")
+        assertEquals(PinOutcome.Wait(30), process().unlock("000002"))
     }
 
     @Test

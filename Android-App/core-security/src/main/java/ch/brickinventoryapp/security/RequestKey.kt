@@ -37,9 +37,20 @@ public interface RequestKeyStore : RequestSigner {
  * request is signed, and StrongBox takes a multiple per signature and serves only a few at a time.
  */
 internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKeyStore {
-    @Volatile private var cached: PrivateKey? = null
+    /**
+     * Read and written only under the lock, together with the Keystore entry it stands for: a signature that read the
+     * key while a sign-out deleted it would otherwise put the dead key back and end the next session.
+     */
+    private var cached: PrivateKey? = null
 
     private fun keystore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+
+    @Synchronized
+    private fun current(): PrivateKey? = cached ?: (keystore().getKey(alias, null) as? PrivateKey)?.also { cached = it }
+
+    /** Whether [key] was still the current one when it failed; one that a sign-out removed says nothing about the access. */
+    @Synchronized
+    private fun drop(key: PrivateKey): Boolean = (cached === key).also { if (it) cached = null }
 
     /**
      * Null only without a key (an access that never bound one). A key that fails throws: sent unsigned, the request
@@ -47,7 +58,7 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
      */
     override fun sign(message: ByteArray): ByteArray? {
         val key = try {
-            cached ?: (keystore().getKey(alias, null) as? PrivateKey)?.also { cached = it }
+            current()
         } catch (e: UnrecoverableKeyException) {
             throw SigningFailed(permanent = true, e)
         } catch (e: GeneralSecurityException) {
@@ -62,8 +73,7 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
                 sign()
             }
         } catch (e: InvalidKeyException) {
-            cached = null
-            throw SigningFailed(permanent = true, e)
+            throw SigningFailed(permanent = drop(key), e)
         } catch (e: GeneralSecurityException) {
             throw SigningFailed(permanent = false, e)
         } catch (e: ProviderException) {
@@ -71,6 +81,8 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
         }
     }
 
+    // Signers wait for the new key: between the two they would find none and send without proof.
+    @Synchronized
     override fun createWithAttestation(challenge: ByteArray): List<ByteArray> {
         discard()
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE).apply {
@@ -85,6 +97,7 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
         return keystore().getCertificateChain(alias)?.map { it.encoded }.orEmpty()
     }
 
+    @Synchronized
     override fun discard() {
         cached = null
         keystore().deleteEntry(alias)
