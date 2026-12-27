@@ -1,0 +1,16 @@
+Counter-check B of Android-App/core-state/src/test/java/ch/brickinventoryapp/state/session/SessionServiceStepsTest.kt
+Breaks: the expiry advises a new sign-in although the server refused for good
+Red: a device refused for good hears what the operator can do
+
+diff --git a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
+--- a/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
++++ b/Android-App/core-state/src/main/java/ch/brickinventoryapp/state/session/SessionSignals.kt
+@@ -57,7 +57,7 @@ public class SessionSignals @Inject constructor(
+                 val text = when (sessionExpired.reason) {
+                     ExpiryReason.TOKEN -> R.string.vm_session_expired
+                     // Read before the sign-out clears it: where the server refused for good, signing in again changes nothing.
+-                    ExpiryReason.DEVICE_UNBOUND -> binding.state().refusedText() ?: R.string.vm_session_device_unbound
++                    ExpiryReason.DEVICE_UNBOUND -> R.string.vm_session_device_unbound
+                 }
+                 messages.show(Message.Resource(text))
+                 logout()

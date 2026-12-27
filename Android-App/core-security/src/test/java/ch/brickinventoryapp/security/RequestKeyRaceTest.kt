@@ -1,9 +1,13 @@
 package ch.brickinventoryapp.security
 
+import android.security.KeyStoreException
+import android.security.keystore.KeyGenParameterSpec
 import ch.brickinventoryapp.model.trust.SigningFailed
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -21,6 +25,7 @@ import java.security.KeyPairGeneratorSpi
 import java.security.KeyStoreSpi
 import java.security.PrivateKey
 import java.security.Provider
+import java.security.ProviderException
 import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Security
@@ -35,12 +40,14 @@ import java.util.concurrent.TimeUnit
 
 /**
  * A signature that runs while the key is discarded or replaced, against a provider in memory under the Keystore's
- * name that stops exactly between reading the entry and handing it over.
+ * name that stops exactly between reading the entry and handing it over; and what a device without attestation gets.
  *
  * Counter-checks (patches under test-counterchecks/, measured 27.12.2026):
  *   A  current() without @Synchronized → red „a signature during sign-out …“ (the deleted key signs again) and
  *      „a signature during a new sign-in …“ (the old key signs for the new access)
  *   B  drop() always true → red „a key that a sign-out removed …“
+ *   C  no second attempt without the challenge → red „a device that cannot attest …“; a busy Keystore taken for
+ *      one that cannot attest → red there too
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -100,6 +107,23 @@ class RequestKeyRaceTest {
         assertTrue(failure().permanent)
     }
 
+    @Test
+    fun `a device that cannot attest gets a key without attestation, a busy one none`() {
+        Memory.attest = { throw ProviderException("Failed to generate attestation certificate chain") }
+        key.createWithAttestation(MESSAGE)
+        assertNotNull("signs all the same", key.sign(MESSAGE))
+
+        Memory.attest = { throw ProviderException("busy", busy()) }
+        assertThrows(ProviderException::class.java) { key.createWithAttestation(MESSAGE) }
+        assertNull("no unproven key instead", key.sign(MESSAGE))
+    }
+
+    /** A failure the framework itself marks as passing; the class has no public constructor. */
+    private fun busy(): Throwable {
+        val make = Class.forName("android.security.KeyStoreException").getConstructor(Int::class.java, String::class.java)
+        return (-100..100).map { make.newInstance(it, "busy") as KeyStoreException }.first { it.isTransientFailure }
+    }
+
     /** A key no provider can sign with; [asked] runs when one tries. */
     private class Unusable(private val asked: () -> Unit) : PrivateKey {
         override fun getAlgorithm(): String = "EC".also { asked() }
@@ -131,7 +155,11 @@ class RequestKeyRaceTest {
 
         @Volatile var public: PublicKey? = null
 
+        /** Runs when a key with an attestation is made. */
+        @Volatile var attest: () -> Unit = {}
+
         fun reset() {
+            attest = {}
             gate = null
             entry = null
             public = null
@@ -148,8 +176,12 @@ class RequestKeyRaceTest {
 
     class MemoryGenerator : KeyPairGeneratorSpi() {
         override fun initialize(keysize: Int, random: SecureRandom?) = Unit
-        override fun initialize(params: AlgorithmParameterSpec?, random: SecureRandom?) = Unit
+        private var attested = false
+        override fun initialize(params: AlgorithmParameterSpec?, random: SecureRandom?) {
+            attested = (params as? KeyGenParameterSpec)?.attestationChallenge != null
+        }
         override fun generateKeyPair(): KeyPair {
+            if (attested) Memory.attest()
             val other = Security.getProviders("KeyPairGenerator.EC").first { it.name != NAME }
             return KeyPairGenerator.getInstance("EC", other).apply { initialize(256) }.generateKeyPair().also {
                 Memory.entry = it.private

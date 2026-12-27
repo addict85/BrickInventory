@@ -16,6 +16,7 @@ import ch.brickinventoryapp.account.ui.DevicesUiState
 import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.session.refusedText
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
@@ -115,11 +116,23 @@ internal fun DevicesCard(
     }
 }
 
-/** Only a new sign-in binds this device once the server's window passed, so the notice offers it right here. */
+/**
+ * Only a new sign-in binds this device once the server's window passed, so the notice offers it right here. Where the
+ * server refused for good, it names what the operator can do instead: signing in again would only end the same way.
+ */
 @Composable
 private fun BindingNotice(binding: BindingState, onRelogin: () -> Unit) {
+    binding.refusedText()?.let { cause ->
+        Text(
+            stringResource(cause),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(bottom = Spacing.medium)
+        )
+        return
+    }
     when (binding) {
-        BindingState.NONE -> Unit
+        BindingState.NONE, BindingState.REFUSED_DEVICE, BindingState.REFUSED_APP, BindingState.REFUSED_PATCH -> Unit
         BindingState.PENDING -> Text(
             stringResource(R.string.tokens_binding_pending),
             style = MaterialTheme.typography.bodySmall,
@@ -179,6 +192,13 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                         )
                     }
                 }
+            }
+            if (g.unproven) {
+                Text(
+                    stringResource(R.string.tokens_unproven),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
             val lastUsed = fmtTag(g.lastUsed)

@@ -810,6 +810,10 @@
     <string name="tokens_binding_pending">Questo dispositivo viene associato al tuo accesso…</string>
     <string name="tokens_binding_failed">Non è stato possibile associare questo dispositivo al tuo accesso entro il tempo previsto. Un accesso copiato funzionerebbe senza questo dispositivo e il server potrebbe presto rifiutarlo. Accedi di nuovo per associarlo.</string>
     <string name="tokens_binding_relogin">Accedi di nuovo</string>
+    <string name="binding_refused_device">Questo dispositivo non può dimostrare la sua chiave, perciò il server non lo associa al tuo accesso. Quando il server richiederà richieste firmate, ti disconnetterà qui dieci minuti dopo ogni accesso. Chiedi al gestore del server di ammettere questi dispositivi (impostazione REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">Il server non conosce questa versione dell’app, perciò non associa questo dispositivo al tuo accesso. Quando richiederà richieste firmate, ti disconnetterà qui dieci minuti dopo ogni accesso. Chiedi al gestore del server di aggiungere il certificato dell’app (impostazione PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">Il server richiede un aggiornamento di sicurezza Android più recente di quello di questo dispositivo, perciò non lo associa al tuo accesso. Installa l’ultimo aggiornamento di sistema e poi accedi di nuovo. Se non ce n’è uno, chiedi al gestore del server di abbassare il requisito (impostazione ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Senza prova del dispositivo</string>
     <string name="tokens_reload">Aggiorna</string>
     <string name="tokens_current">Questo dispositivo</string>
     <string name="login_full_access">Accedi con diritti di amministratore</string>
@@ -1493,6 +1497,7 @@
         <item quantity="other">Nella collezione, %1$s esemplari</item>
     </plurals>
     <string name="source_code">Codice sorgente (AGPL-3.0)</string>
+    <string name="about_updates_yourself">Questa versione (%1$s) è distribuita senza store e non segnala gli aggiornamenti, nemmeno quelli di sicurezza. Controlla ogni tanto sotto «Releases» del codice sorgente se ce n’è una più recente, oppure affidati a uno strumento come Obtainium.</string>
     <string name="about_data_sources">Dati di set, pezzi e prezzi: Rebrickable, Brickset e BrickLink, tramite il tuo server. BrickInventory usa le loro interfacce, ma non è sostenuto né certificato da questi fornitori.</string>
     <string name="about_trademark">LEGO® è un marchio del Gruppo LEGO, che non sponsorizza, autorizza né approva questa app.</string>
     <string name="privacy_title">Privacy</string>

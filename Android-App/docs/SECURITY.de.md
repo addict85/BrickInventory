@@ -110,6 +110,11 @@ App-Tokens“). Ohne Signatur geht nur eine Anfrage hinaus, wenn es keinen Schl�
 Schlüssel (`SigningFailed`), bleibt die Anfrage auf dem Gerät. Ein unlesbarer oder ungültiger Schlüssel beendet
 den Zugang mit derselben Antwort, die der Server gäbe (401 `request_proof_required`, `keyLost`), und die App bittet
 um eine neue Anmeldung; ein beschäftigter Keystore zählt wie ein Netzfehler, der Ausgang versucht es später.
+Ein Gerät ohne Key Attestation schickt seinen Schlüssel nur mit dessen eigenem Zertifikat; ob das genügt, entscheidet der
+Betreiber (`REQUEST_KEY_WITHOUT_ATTESTATION`). Lehnt der Server endgültig ab (`attestation.permanent`), versucht es die App
+nicht weiter, behält den Grund (`BindingState.REFUSED_*`) und nennt bei der Anmeldung, auf der Geräteseite und wenn der
+Server den Zugang beendet die Einstellung, die hilft, statt zu einer neuen Anmeldung zu raten. Geprüft:
+`RequestKeyBindingTest`, `SessionServiceStepsTest`.
 
 **Schlüssel ohne Nutzerauthentisierung (bewusst).** Weder der Token-Schlüssel (`KeystoreTokenVault`) noch der
 Anfrageschlüssel (`KeystoreRequestKey`) verlangt Fingerabdruck oder PIN je Benutzung: Ausgang, Widget, Preisalarm
@@ -236,7 +241,7 @@ der eigenen Pakete (`ch.brickinventoryapp.`); Gerätekennung, Speicherangaben un
 
 **Kein Selbst-Update:** Die App kommt über Google Play, das sie aktualisiert, oder als freie Fassung ohne
 Google-Dienste aus dem GitHub-Release (`BrickInventory-foss-<Fassung>.apk`, mit eigenem Schlüssel signiert). Die
-freie Fassung meldet keine neue Version: Wer sie von Hand installiert, muss dort selbst nach Updates schauen, auch
+freie Fassung meldet keine neue Version und sagt das in ihren Einstellungen: Wer sie von Hand installiert, muss dort selbst nach Updates schauen, auch
 nach Sicherheitskorrekturen, oder das einem Werkzeug wie Obtainium überlassen (F-Droid, sobald sie dort steht).
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`
 nicht (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).

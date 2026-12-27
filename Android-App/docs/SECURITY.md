@@ -109,6 +109,11 @@ app tokens”). A request goes out without a signature only if there is no key: 
 key throws (`SigningFailed`), the request stays on the device. An unreadable or invalid key ends
 the access with the same answer the server would give (401 `request_proof_required`, `keyLost`), and the app asks
 for a new sign-in; a busy keystore counts like a network error, and the outbox tries again later.
+A device without key attestation sends its key with only its own certificate; whether that is enough is the operator's
+choice (`REQUEST_KEY_WITHOUT_ATTESTATION`). If the server refuses for good (`attestation.permanent`), the app stops trying,
+keeps the cause (`BindingState.REFUSED_*`) and names the setting that helps at the sign-in, on the device page and when
+the server ends the access, instead of asking for a new sign-in. Checked: `RequestKeyBindingTest`,
+`SessionServiceStepsTest`.
 
 **Keys without user authentication (deliberate).** Neither the token key (`KeystoreTokenVault`) nor the
 request key (`KeystoreRequestKey`) requires a fingerprint or PIN per use: outbox, widget, price alert
@@ -234,7 +239,7 @@ of the own packages (`ch.brickinventoryapp.`); device identifier, memory details
 
 **No self-update:** the app comes via Google Play, which updates it, or as the free version without Google
 services from the GitHub release (`BrickInventory-foss-<version>.apk`, signed with a key of its own). The free
-version tells nobody about a new release: whoever installs it by hand has to look there for updates, security
+version tells nobody about a new release and says so in its settings: whoever installs it by hand has to look there for updates, security
 fixes included, or let a tool like Obtainium do it (F-Droid once it is listed there).
 It does not download or install an APK itself and does not request `REQUEST_INSTALL_PACKAGES`
 (`LibraryComponentsTest`, `tools/manifest-permissions.txt`).

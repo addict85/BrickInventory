@@ -1,5 +1,7 @@
 package ch.brickinventoryapp.security
 
+import android.os.Build
+import android.security.KeyStoreException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import ch.brickinventoryapp.model.trust.RequestSigner
@@ -16,7 +18,10 @@ import java.security.spec.ECGenParameterSpec
 
 /** The key that signs every request of a bound access (server: X-Request-Proof), and its binding at sign-in. */
 public interface RequestKeyStore : RequestSigner {
-    /** Always a new key, with [challenge] in its attestation; the chain as DER, leaf first. */
+    /**
+     * Always a new key, with [challenge] in its attestation; the chain as DER, leaf first. A device that cannot
+     * attest gives a key all the same, with only its own certificate.
+     */
     public fun createWithAttestation(challenge: ByteArray): List<ByteArray>
 
     public fun discard()
@@ -85,6 +90,20 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
     @Synchronized
     override fun createWithAttestation(challenge: ByteArray): List<ByteArray> {
         discard()
+        try {
+            generate(challenge)
+        } catch (e: ProviderException) {
+            // Only a device that can never attest goes on without: a busy Keystore would otherwise bind an unproven key.
+            if (e.passes()) throw e
+            generate(null)
+        }
+        return keystore().getCertificateChain(alias)?.map { it.encoded }.orEmpty()
+    }
+
+    private fun ProviderException.passes(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (cause as? KeyStoreException)?.isTransientFailure == true
+
+    private fun generate(challenge: ByteArray?) {
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE).apply {
             initialize(
                 KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
@@ -94,7 +113,6 @@ internal class KeystoreRequestKey(private val alias: String = ALIAS) : RequestKe
                     .build()
             )
         }.generateKeyPair()
-        return keystore().getCertificateChain(alias)?.map { it.encoded }.orEmpty()
     }
 
     @Synchronized

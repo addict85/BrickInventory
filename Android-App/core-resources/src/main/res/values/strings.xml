@@ -798,6 +798,10 @@
     <string name="tokens_binding_pending">This device is being bound to your sign-in…</string>
     <string name="tokens_binding_failed">This device could not be bound to your sign-in within the time allowed. A copied access would work without this device, and the server may soon refuse it. Sign in again to bind it.</string>
     <string name="tokens_binding_relogin">Sign in again</string>
+    <string name="binding_refused_device">This device cannot prove its key, so the server does not bind it to your sign-in. Once the server requires signed requests, you are signed out here ten minutes after each sign-in. Ask the operator of the server to allow such devices (setting REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">The server does not know this version of the app, so it does not bind this device to your sign-in. Once the server requires signed requests, you are signed out here ten minutes after each sign-in. Ask the operator of the server to add the app’s certificate (setting PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">The server asks for a newer Android security update than this device has, so it does not bind it to your sign-in. Install the latest system update and sign in again afterwards. If there is none, ask the operator of the server to lower the requirement (setting ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Without device proof</string>
     <string name="tokens_reload">Refresh</string>
     <string name="tokens_current">This device</string>
     <string name="login_full_access">Sign in with administrator rights</string>
@@ -1460,6 +1464,7 @@
         <item quantity="other">In the collection, %1$s copies</item>
     </plurals>
     <string name="source_code">Source code (AGPL-3.0)</string>
+    <string name="about_updates_yourself">This version (%1$s) comes without a store and does not announce updates, security updates included. Look for a newer one now and then under “Releases” at the source code, or let a tool such as Obtainium do it.</string>
     <string name="about_data_sources">Set, part and price data: Rebrickable, Brickset and BrickLink, through your server. BrickInventory uses their APIs but is not endorsed or certified by these providers.</string>
     <string name="about_trademark">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.</string>
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->

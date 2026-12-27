@@ -1,0 +1,16 @@
+Counter-check N of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RequestKeyBindingTest.kt
+Breaks: the deposit runs again after a refusal at the sign-in
+Red: a key refused for good at sign-in is not deposited again
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+@@ -88,7 +88,7 @@ internal class RequestBindingImpl @Inject constructor(
+         }
+         journal.begin()
+         val cause = refusedAtSignIn.also { refusedAtSignIn = null }
+-        if (cause != null) refuse(cause) else schedule.start()
++        schedule.start()
+     }
+ 
+     /**

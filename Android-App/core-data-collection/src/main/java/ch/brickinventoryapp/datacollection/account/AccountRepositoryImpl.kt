@@ -122,7 +122,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         }
         return when (r) {
             is Outcome.Success -> {
-                if (r.data.token != null) binding.signedInWith(r.data.requestKeyBound)
+                if (r.data.token != null) binding.signedInWith(r.data.requestKeyBound, r.data.requestKeyRefusal)
                 Outcome.Success(LoginReply(r.data.asLogin(), routes.passkey), state = r.state, buffered = r.buffered)
             }
             is Outcome.Failure -> r
@@ -146,7 +146,7 @@ internal class AccountRepositoryImpl @Inject constructor(
                 )
             )
         }.mapData {
-            if (it.token != null) binding.signedInWith(it.requestKeyBound)
+            if (it.token != null) binding.signedInWith(it.requestKeyBound, it.requestKeyRefusal)
             it.asLogin()
         }
     }

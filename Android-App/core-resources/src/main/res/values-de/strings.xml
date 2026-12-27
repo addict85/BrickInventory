@@ -782,6 +782,10 @@
     <string name="tokens_binding_pending">Dieses Gerät wird an deine Anmeldung gebunden …</string>
     <string name="tokens_binding_failed">Dieses Gerät liess sich nicht rechtzeitig an deine Anmeldung binden. Ein kopierter Zugang würde dann auch ohne dieses Gerät funktionieren, und der Server kann ihn bald ablehnen. Melde dich neu an, um es zu binden.</string>
     <string name="tokens_binding_relogin">Neu anmelden</string>
+    <string name="binding_refused_device">Dieses Gerät kann seinen Schlüssel nicht nachweisen, darum bindet der Server es nicht an deine Anmeldung. Sobald er signierte Anfragen verlangt, meldet er dich hier zehn Minuten nach jeder Anmeldung ab. Bitte den Betreiber des Servers, solche Geräte zuzulassen (Einstellung REQUEST_KEY_WITHOUT_ATTESTATION).</string>
+    <string name="binding_refused_app">Der Server kennt diese Fassung der App nicht, darum bindet er dieses Gerät nicht an deine Anmeldung. Sobald er signierte Anfragen verlangt, meldet er dich hier zehn Minuten nach jeder Anmeldung ab. Bitte den Betreiber des Servers, das Zertifikat der App einzutragen (Einstellung PASSKEY_ANDROID_CERTIFICATES).</string>
+    <string name="binding_refused_patch">Der Server verlangt ein neueres Sicherheitsupdate von Android, als dieses Gerät hat, darum bindet er es nicht an deine Anmeldung. Installiere das neuste Systemupdate und melde dich danach neu an. Gibt es keines, bitte den Betreiber des Servers, die Vorgabe zu senken (Einstellung ATTESTATION_PATCH_MINIMUM).</string>
+    <string name="tokens_unproven">Ohne Gerätenachweis</string>
     <string name="tokens_reload">Aktualisieren</string>
     <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>
@@ -1436,6 +1440,7 @@
         <item quantity="other">In der Sammlung, %1$s Exemplare</item>
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
+    <string name="about_updates_yourself">Diese Fassung (%1$s) kommt ohne Store und meldet keine Aktualisierungen, auch keine Sicherheitsupdates. Schau ab und zu beim Quellcode unter «Releases» nach einer neueren, oder überlass das einem Werkzeug wie Obtainium.</string>
     <string name="about_data_sources">Set-, Teile- und Preisdaten: Rebrickable, Brickset und BrickLink, über deinen Server. BrickInventory nutzt deren Schnittstellen, wird von diesen Anbietern aber weder unterstützt noch zertifiziert.</string>
     <string name="about_trademark">LEGO® ist eine Marke der LEGO Gruppe, die diese App weder unterstützt noch autorisiert oder empfiehlt.</string>
     <string name="privacy_title">Datenschutz</string>

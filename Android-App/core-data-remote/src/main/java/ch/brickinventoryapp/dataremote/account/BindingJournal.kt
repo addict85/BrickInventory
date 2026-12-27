@@ -34,8 +34,10 @@ internal class BindingJournal(private val prefs: Lazy<SharedPreferences>, privat
 
     fun state(): BindingState {
         val since = store.getLong(SINCE, -1)
+        val refused = store.getString(REFUSED, null)
         return when {
             since < 0 -> BindingState.NONE
+            refused != null -> BindingState.entries.firstOrNull { it.name == refused } ?: BindingState.REFUSED_DEVICE
             store.getBoolean(GIVEN_UP, false) || now() - since > WINDOW_MS -> BindingState.FAILED
             else -> BindingState.PENDING
         }
@@ -51,6 +53,9 @@ internal class BindingJournal(private val prefs: Lazy<SharedPreferences>, privat
 
     fun giveUp() = store.edit(commit = true) { putBoolean(GIVEN_UP, true) }
 
+    /** The server refused for good: kept until the next sign-in, so the device page still says why. */
+    fun refuse(state: BindingState) = store.edit(commit = true) { putString(REFUSED, state.name) }
+
     fun clear() = store.edit(commit = true) { clear() }
 
     companion object {
@@ -58,6 +63,7 @@ internal class BindingJournal(private val prefs: Lazy<SharedPreferences>, privat
         private const val SINCE = "since"
         private const val CHAIN = "chain"
         private const val GIVEN_UP = "given_up"
+        private const val REFUSED = "refused"
 
         /** KEY_DEADLINE_S in Web-App/src/devices/deviceChallenge.ts, counted from the sign-in. */
         val WINDOW_MS = TimeUnit.MINUTES.toMillis(10)

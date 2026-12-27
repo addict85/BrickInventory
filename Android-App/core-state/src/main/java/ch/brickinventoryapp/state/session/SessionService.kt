@@ -79,6 +79,7 @@ public class SessionService @Inject constructor(
         area.launch { accountSync.followLanguage() }
         area.launch { signals.signOutOnExpiry { logout() } }
         area.launch { signals.followRights() }
+        area.launch { signals.reportRefusedBinding() }
     }
 
     /**

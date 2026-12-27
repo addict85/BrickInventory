@@ -1,0 +1,16 @@
+Counter-check C of Android-App/core-data-collection/src/test/java/ch/brickinventoryapp/datacollection/account/SignInRequestKeyTest.kt
+Breaks: the cause of the refusal is dropped
+Red: the cause of a refused key reaches the binding
+
+diff --git a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/AccountRepositoryImpl.kt b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/AccountRepositoryImpl.kt
+--- a/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/AccountRepositoryImpl.kt
++++ b/Android-App/core-data-collection/src/main/java/ch/brickinventoryapp/datacollection/account/AccountRepositoryImpl.kt
+@@ -122,7 +122,7 @@ internal class AccountRepositoryImpl @Inject constructor(
+         }
+         return when (r) {
+             is Outcome.Success -> {
+-                if (r.data.token != null) binding.signedInWith(r.data.requestKeyBound, r.data.requestKeyRefusal)
++                if (r.data.token != null) binding.signedInWith(r.data.requestKeyBound)
+                 Outcome.Success(LoginReply(r.data.asLogin(), routes.passkey), state = r.state, buffered = r.buffered)
+             }
+             is Outcome.Failure -> r

@@ -18,4 +18,6 @@ public data class DeviceView(
     val expiresAt: Instant?,
     val fullAccess: Boolean,
     val ipArea: String?,
+    /** Bound to a key the device could not prove; the operator allows such devices. */
+    val unproven: Boolean = false,
 )

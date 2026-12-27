@@ -10,6 +10,7 @@ import ch.brickinventoryapp.data.session.ExpiredState
 import ch.brickinventoryapp.data.session.RightsState
 import ch.brickinventoryapp.data.session.SecondFactorState
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.datacollection.account.testing.testAccountRepository
 import ch.brickinventoryapp.datacollection.account.testing.testManagementRepository
@@ -141,7 +142,8 @@ class SessionServiceTest {
                 messages = t.messages,
                 session = session,
                 account = account,
-                addresses = NetworkAddressRules
+                addresses = NetworkAddressRules,
+                binding = RequestBinding.NONE,
             ),
             accountSync = AccountSync(
                 account = account,

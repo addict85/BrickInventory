@@ -1,0 +1,16 @@
+Counter-check K of Android-App/core-data-remote/src/test/java/ch/brickinventoryapp/dataremote/RequestKeyBindingTest.kt
+Breaks: a refusal for good is taken for a passing one
+Red: a refusal for good ends the attempts and names its cause
+
+diff --git a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+--- a/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
++++ b/Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/account/RequestBindingImpl.kt
+@@ -193,7 +193,7 @@ internal class RequestBindingImpl @Inject constructor(
+ 
+     /** What to tell the person; null while a new attempt can still succeed. */
+     private fun AttestationRefusal.forGood(): BindingState? = when {
+-        !permanent -> null
++        true -> null
+         reason == "foreign_app" -> BindingState.REFUSED_APP
+         reason == "patch_level" -> BindingState.REFUSED_PATCH
+         else -> BindingState.REFUSED_DEVICE
