@@ -1,0 +1,16 @@
+Counter-check C of Web-App/test/finances/price-history-thin-db.test.js
+Breaks: a row without a price counts as a replacement
+Red: the figures stay
+
+diff --git a/Web-App/src/finances/repository/priceThinning.ts b/Web-App/src/finances/repository/priceThinning.ts
+--- a/Web-App/src/finances/repository/priceThinning.ts
++++ b/Web-App/src/finances/repository/priceThinning.ts
+@@ -33,7 +33,7 @@
+ export async function thinPrices(db: DbInterface, kind: HistoryKind, from: Date, to: Date): Promise<number> {
+   const { table, item } = HISTORIES[kind];
+   const other = `SELECT 1 FROM ${table} o WHERE ${item.map(c => `o.${c} = h.${c}`).join(' AND ')}
+-                    AND ${marketPriceSql('o')} IS NOT NULL`;
++                    AND ${marketPriceSql('o')} IS NOT DISTINCT FROM ${marketPriceSql('o')}`;
+   const laterWithin = (unit: 'week' | 'month') => {
+     const end = `date_trunc('${unit}', h.recorded_at) + interval '1 ${unit}'`;
+     return `EXISTS (${other} AND o.recorded_at > h.recorded_at AND o.recorded_at < ${end}

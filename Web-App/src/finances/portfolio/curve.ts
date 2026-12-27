@@ -1,6 +1,6 @@
 import type { FinancesContext } from '../context';
 import type { Position } from '../calculation/profitLoss';
-import type { CurveKeys, HistoryBucket } from '../repository/portfolioCurve';
+import type { CurveKeys, HistorySeries } from '../repository/portfolioCurve';
 
 /** A point of the value curve: its calendar day and the value of the positions then. */
 export interface CurvePoint {
@@ -35,18 +35,20 @@ function keysOf(positions: Position[]): CurveKeys {
   return keys;
 }
 
-/** An item's prices per bucket: the last one, and the first one for where the curve begins. */
-type Series = Map<string, { last: number; first: number }>;
+/** An item's last price per bucket, and the first price of its history: there the curve begins. */
+interface Series {
+  first: number;
+  last: Map<string, number>;
+}
 
 /** Carried over gaps and held at the first price before its record: the curve shows today's holdings, so
  * a late history is no growth. */
 function priceAt(series: Series | undefined, buckets: string[]): number[] | null {
-  if (!series?.size) return null;
-  const first = buckets.find(b => series.has(b));
-  let carry = first === undefined ? 0 : series.get(first)!.first;
+  if (!series) return null;
+  let carry = series.first;
   return buckets.map((b, i) => {
-    const p = series.get(b);
-    if (p) carry = i === 0 ? p.first : p.last;
+    // In the curve's first bucket the first price stands for the item, not the last of that bucket.
+    if (i > 0) carry = series.last.get(b) ?? carry;
     return carry;
   });
 }
@@ -67,22 +69,21 @@ export async function valueCurve(
   const keys = keysOf(positions);
   const days = WINDOW_DAYS[period];
   let resolution: 'day' | 'month' = period === 'year' || period === 'max' ? 'month' : 'day';
-  let rows = await k.portfolioCurve.historyBuckets(currency, keys, resolution, days);
+  let rows = await k.portfolioCurve.historySeries(currency, keys, resolution, days);
   // One month only says nothing about a trend: then by day, as in the shorter periods.
-  if (resolution === 'month' && new Set(rows.map(r => r.bucket)).size < 2) {
+  if (resolution === 'month' && bucketsOf(rows).length < 2) {
     resolution = 'day';
-    rows = await k.portfolioCurve.historyBuckets(currency, keys, resolution, days);
+    rows = await k.portfolioCurve.historySeries(currency, keys, resolution, days);
   }
   const todayBucket = resolution === 'month' ? today.slice(0, 7) : today;
-  const buckets = [...new Set(rows.map(r => r.bucket))].filter(b => b < todayBucket).sort();
+  const buckets = bucketsOf(rows).filter(b => b < todayBucket);
   const dates = bucketDates(rows, buckets);
   const series = new Map<string, Series>();
-  for (const r of rows) {
-    const key = `${itemKey(r)}|${r.condition}`;
-    const s: Series = series.get(key) ?? new Map();
-    series.set(key, s);
-    s.set(r.bucket, { last: r.price, first: r.first_price });
-  }
+  for (const r of rows)
+    series.set(`${itemKey(r)}|${r.condition}`, {
+      first: r.first_price,
+      last: new Map(r.points.map(([bucket, , price]) => [bucket, price])),
+    });
   const totals = buckets.map(() => 0);
   for (const p of positions) addPosition(totals, p, series, buckets);
   const points = buckets.map((_, i) => ({ date: dates[i]!, value: Math.round(totals[i]! * 100) / 100 }));
@@ -96,7 +97,7 @@ function addPosition(totals: number[], p: Position, series: Map<string, Series>,
     ? p.trace.split.map(part => {
         const own = series.get(`${itemKey(h)}|${part.condition}`);
         const other = series.get(`${itemKey(h)}|${part.condition === 'N' ? 'U' : 'N'}`);
-        return { quantity: part.quantity, prices: priceAt(own?.size ? own : other, buckets) };
+        return { quantity: part.quantity, prices: priceAt(own ?? other, buckets) };
       })
     : [];
   if (!curves.length || curves.some(c => !c.prices)) {
@@ -106,14 +107,16 @@ function addPosition(totals: number[], p: Position, series: Map<string, Series>,
   for (const c of curves) for (let i = 0; i < totals.length; i++) totals[i]! += c.prices![i]! * c.quantity;
 }
 
+const bucketsOf = (rows: HistorySeries[]) => [...new Set(rows.flatMap(r => r.points.map(p => p[0])))].sort();
+
 /** A bucket stands at its last recorded day; the first one at its first, so every period
  * begins where its data begins. */
-function bucketDates(rows: HistoryBucket[], buckets: string[]): string[] {
-  const first = new Map<string, string>(),
-    last = new Map<string, string>();
+function bucketDates(rows: HistorySeries[], buckets: string[]): string[] {
+  const last = new Map<string, string>();
+  let first = '';
   for (const r of rows) {
-    if (!first.has(r.bucket) || r.first_day < first.get(r.bucket)!) first.set(r.bucket, r.first_day);
-    if (!last.has(r.bucket) || r.last_day > last.get(r.bucket)!) last.set(r.bucket, r.last_day);
+    if (!first || r.first_day < first) first = r.first_day;
+    for (const [bucket, day] of r.points) if (day > (last.get(bucket) ?? '')) last.set(bucket, day);
   }
-  return buckets.map((b, i) => (i === 0 ? first.get(b)! : last.get(b)!));
+  return buckets.map((b, i) => (i === 0 ? first : last.get(b)!));
 }

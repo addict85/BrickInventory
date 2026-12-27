@@ -795,10 +795,6 @@ export interface Tables {
     new_email_search: string | null;
     email_revert_to_search: string | null;
   };
-  valuation_price_state: {
-    shard: number;
-    v: string;
-  };
   valuation_version_user: {
     user_id: number;
     v: string;

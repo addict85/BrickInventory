@@ -93,7 +93,6 @@ const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),
   admin_log: 'SELECT, INSERT',
   app_logs: 'SELECT, INSERT',
-  valuation_price_state: 'SELECT, UPDATE',
   set_minifigs_catalog: 'SELECT',
   set_parts_catalog: 'SELECT',
   // A price or catalog row the web process writes notes its key for the app's offline lists (0263).

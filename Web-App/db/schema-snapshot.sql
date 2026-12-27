@@ -254,7 +254,6 @@ CREATE TABLE exchange_rates (
   CONSTRAINT exchange_rates_per_eur_check CHECK ((per_eur > (0)::numeric)),
   CONSTRAINT exchange_rates_pkey PRIMARY KEY (currency, day)
 );
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON exchange_rates REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON exchange_rates REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON exchange_rates FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', '''*''');
@@ -552,7 +551,6 @@ CREATE TABLE minifig_price_cache (
   CONSTRAINT minifig_price_cache_pkey PRIMARY KEY (id),
   CONSTRAINT minifig_price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
-CREATE INDEX idx_minifig_price_cache_lookup ON minifig_price_cache USING btree (fig_number, condition, currency_code, fetched_at DESC);
 
 CREATE TABLE minifig_price_history (
   id integer NOT NULL DEFAULT nextval('minifig_price_history_id_seq'::regclass),
@@ -571,7 +569,6 @@ CREATE TABLE minifig_price_history (
   CONSTRAINT minifig_price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_minifig_price_history_day ON minifig_price_history USING btree (fig_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_minifig_price_history_lookup ON minifig_price_history USING btree (fig_number, currency_code, recorded_at);
 
 CREATE TABLE minifigs (
   id integer NOT NULL DEFAULT nextval('minifigs_id_seq'::regclass),
@@ -730,7 +727,6 @@ CREATE TABLE part_price_cache (
   CONSTRAINT part_price_cache_pkey PRIMARY KEY (id),
   CONSTRAINT part_price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
-CREATE INDEX idx_part_price_cache_lookup ON part_price_cache USING btree (part_number, color_id, condition, currency_code, fetched_at DESC);
 
 CREATE TABLE part_price_history (
   id integer NOT NULL DEFAULT nextval('part_price_history_id_seq'::regclass),
@@ -748,7 +744,6 @@ CREATE TABLE part_price_history (
   CONSTRAINT part_price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_part_price_history_day ON part_price_history USING btree (part_number, color_id, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_part_price_history_lookup ON part_price_history USING btree (part_number, color_id, currency_code, recorded_at);
 
 CREATE TABLE parts (
   id integer NOT NULL DEFAULT nextval('parts_id_seq'::regclass),
@@ -946,8 +941,6 @@ CREATE TABLE price_cache (
   CONSTRAINT price_cache_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric)),
   CONSTRAINT price_cache_set_number_condition_currency_code_key UNIQUE (set_number, condition, currency_code)
 );
-CREATE INDEX idx_price_cache_lookup ON price_cache USING btree (set_number, condition, currency_code, fetched_at DESC);
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_cache REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_cache REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_cache FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
@@ -972,8 +965,6 @@ CREATE TABLE price_history (
   CONSTRAINT price_history_qty_avg_price_not_negative CHECK ((qty_avg_price >= (0)::numeric))
 );
 CREATE UNIQUE INDEX idx_price_history_day ON price_history USING btree (set_number, condition, currency_code, (((recorded_at AT TIME ZONE 'UTC'::text))::date));
-CREATE INDEX idx_price_history_set ON price_history USING btree (set_number, recorded_at);
-CREATE TRIGGER trg_bump_valuation_price AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION bump_valuation_price_state();
 CREATE TRIGGER trg_list_changes_del_sets AFTER DELETE ON price_history REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_ins_sets AFTER INSERT ON price_history REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
 CREATE TRIGGER trg_list_changes_trunc_sets AFTER TRUNCATE ON price_history FOR EACH STATEMENT EXECUTE FUNCTION list_changes_catalog('sets', 'r.set_number');
@@ -1674,13 +1665,6 @@ CREATE POLICY row_security ON users FOR SELECT USING (((id = ( SELECT row_securi
    FROM household_former_links f
   WHERE ((f.main_user_id = ( SELECT row_security_account() AS row_security_account)) AND ((users.id = f.sub_user_id) OR (users.id = f.via_user_id)))))));
 
-CREATE TABLE valuation_price_state (
-  shard integer NOT NULL,
-  v bigint NOT NULL DEFAULT 0,
-  CONSTRAINT valuation_price_state_pkey PRIMARY KEY (shard),
-  CONSTRAINT valuation_price_state_shard_check CHECK (((shard >= 0) AND (shard <= 15)))
-);
-
 CREATE TABLE valuation_version_user (
   user_id integer NOT NULL,
   v bigint NOT NULL DEFAULT 0,
@@ -2060,15 +2044,6 @@ BEGIN
     SELECT user_id FROM old_rows UNION SELECT user_id FROM new_rows
   ) x WHERE user_id IS NOT NULL AND user_id IN (SELECT id FROM users)
   ON CONFLICT (user_id) DO UPDATE SET v = parts_version_user.v + 1;
-  RETURN NULL;
-END $function$;
-
-CREATE OR REPLACE FUNCTION bump_valuation_price_state()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-BEGIN
-  UPDATE valuation_price_state SET v = v + 1 WHERE shard = pg_backend_pid() % 16;
   RETURN NULL;
 END $function$;
 

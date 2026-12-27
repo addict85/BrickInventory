@@ -49,7 +49,8 @@ export interface AlarmInput {
   condition?: string | undefined;
 }
 
-/** Exports before API v2 wrote the direction in German. */
+/** Exports before API v2 wrote the direction in German.
+ * compat: import-old-export-names */
 const csvDirection = (raw: string | undefined) => {
   const r = (raw ?? '').trim().toLowerCase();
   return r === 'unter' ? 'below' : r === 'ueber' ? 'above' : r;

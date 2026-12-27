@@ -114,11 +114,13 @@ ein abgebildeter Typ verlöre.
   jeder Änderung erhöhen (`parts_version_user`, `valuation_version_user`), und für Preise und Kurse die
   vermerkten Änderungen der eigenen Sets (`list_changes_global`, `heldSetsChanges()`) sagen, ob der Stand noch
   gilt; ein veralteter wird neu berechnet, nie ausgeliefert. Der Preis eines Sets, das die Sicht nicht besitzt,
-  ändert für sie nichts. Der frühere Preiszähler (`valuation_price_state`, 16 Zeilen, Migration 0250) wird nur
-  noch geschrieben, für einen Webprozess der vorigen Fassung während eines Updates; Tabelle und Trigger gehen mit
-  der nächsten Fassung. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
+  ändert für sie nichts. Das Speichern der Bewertung ist Nebensache: in einer lesenden Transaktion
   ein Savepoint, sonst eine eigene kurze Transaktion; misslingt es, antwortet die Anfrage aus der
   eigenen Rechnung.
+- **Preisverlauf:** eine Zeile je Artikel, Zustand, Währung und UTC-Tag (der eindeutige Index
+  `idx_*_price_history_day` bedient jede Abfrage). Die tägliche Bereinigung (`src/finances/priceHistory.ts`) dünnt
+  alles, was älter als 90 Tage ist, auf einen Preis pro Woche aus. Der letzte Preis eines Monats und der erste eines
+  Artikels bleiben immer: Den einen liest die Wertkurve, am anderen misst sich ein Artikel ohne Kaufpreis.
 - **Einstellungen:** `src/settings/registry.ts` hält je Schlüssel Bereich, Vorgabe und Regel; Leser
   nehmen `settings.globalSetting(key)` statt eigener Vorgaben.
 

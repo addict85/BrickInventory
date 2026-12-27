@@ -1,0 +1,16 @@
+Counter-check A of Web-App/test/finances/price-history-thin-db.test.js
+Breaks: the first price of an item is thinned like any other
+Red: the figures stay
+
+diff --git a/Web-App/src/finances/repository/priceThinning.ts b/Web-App/src/finances/repository/priceThinning.ts
+--- a/Web-App/src/finances/repository/priceThinning.ts
++++ b/Web-App/src/finances/repository/priceThinning.ts
+@@ -44,7 +44,7 @@
+       WHERE h.recorded_at >= $1 AND h.recorded_at < $2
+         AND ${laterWithin('week')}
+         AND ${laterWithin('month')}
+-        AND EXISTS (${other} AND ${utcDay('o.recorded_at')} < ${utcDay('h.recorded_at')} OFFSET 0)`,
++        AND h.recorded_at IS NOT NULL`,
+     [from, to],
+   );
+   return r.changes ?? 0;

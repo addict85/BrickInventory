@@ -2,7 +2,7 @@
  * The finance tab values once: the overview with `pieces=1` carries the valued parts and figures of its
  * own snapshot, and a period change (/finance/curve) draws only the chart from the basis of the last
  * overview — the same chart the overview of that period gives. The curve takes a bucket's first and last
- * price from the history (DISTINCT ON and one window instead of two array_agg(… ORDER BY)).
+ * price from the history, one index lookup per item and month.
  *
  * Counter-checks (intended, each alone):
  *   K  (26.12.2026) tableRows() returns the valuation's rows as they are → red: “the overview carries the valued pieces”
@@ -10,9 +10,12 @@
  *   B  financeOverview() ignoring `reuseBasis` (always a fresh snapshot) → red: “a period change reads
  *      the last snapshot” (part_acquisitions is read again)
  *   C  the version left out of basisKey() → red: “a moved price values again”
- *   D  `last_value` → `first_value` in historyBuckets() → red: “a bucket's first and last price” (the
- *      first month shows 110 instead of 100); DISTINCT ON ordered ASC → red: same place (the second
- *      month shows 115 instead of 120)
+ *   D  the month's lookup in monthsSql() ordered ascending → red: “a bucket's first and last price” (the
+ *      last month shows 115 instead of 120)
+ *   E  `IS NOT NULL` taken out of perHistory() → red: same place (rows without a price begin and end the curve)
+ *   F  the upper end of the month left out of monthsSql() → red: same place (a month shows the newest price)
+ *   G  priceAt() starting at 0 for an item without a price in any bucket drawn → red: “a history that begins
+ *      today …” (the curve jumps by 40 at its end)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -69,12 +72,16 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
     [SET],
   );
   // Two records per month (price_history keeps one per day): the first month starts at its first price,
-  // the second ends at its last.
+  // the others end at their last. A record without a price (0, 0) counts for neither.
   for (const [month, day, price] of [
-    [2, 1, 100],
+    [3, 0, 0],
+    [3, 1, 100],
+    [3, 10, 105],
+    [2, 2, 108],
     [2, 10, 110],
     [1, 2, 115],
     [1, 12, 120],
+    [1, 14, 0],
   ])
     await db.run(
       `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
@@ -124,7 +131,7 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
     const o = await get('/api/v2/finance/overview?period=year');
     assert.deepEqual(
       o.chart.points.map((/** @type {{ value: number }} */ p) => p.value),
-      [100, 120, 130],
+      [100, 110, 120, 130],
       "a bucket's first and last price",
     );
   });
@@ -137,6 +144,28 @@ test('one valuation for the finance tab, the curve from its snapshot', { concurr
       assert.equal(curve.currency, 'CHF');
       assert.deepEqual(curve.chart, overview.chart, `the curve equals the overview's chart (${period})`);
     }
+  });
+
+  await t.test('a history that begins today is no growth', async () => {
+    const LATE = `fcp${P}late-1`;
+    await inv.holdsSet(db, uid, LATE, 1, { price: 40 });
+    await db.run(
+      `INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES ($1, 'N', 'CHF', 40)`,
+      [LATE],
+    );
+    await db.run(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price) VALUES ($1, 'N', 'CHF', 40)`,
+      [LATE],
+    );
+    const o = await get('/api/v2/finance/overview?period=year');
+    await db.run('DELETE FROM set_acquisitions WHERE user_id = $1 AND set_number = $2', [uid, LATE]);
+    await db.run('DELETE FROM sets WHERE user_id = $1 AND set_number = $2', [uid, LATE]);
+    await db.run('DELETE FROM price_history WHERE set_number = $1', [LATE]);
+    await db.run('DELETE FROM price_cache WHERE set_number = $1', [LATE]);
+    assert.deepEqual(
+      o.chart.points.map((/** @type {{ value: number }} */ p) => p.value),
+      [140, 150, 160, 170],
+    );
   });
 
   await t.test('a period change reads the last snapshot', async () => {

@@ -1,0 +1,16 @@
+Counter-check G of Web-App/test/finances/finance-curve-pieces-db.test.js
+Breaks: an item without a price in any drawn bucket starts at 0
+Red: a history that begins today
+
+diff --git a/Web-App/src/finances/portfolio/curve.ts b/Web-App/src/finances/portfolio/curve.ts
+--- a/Web-App/src/finances/portfolio/curve.ts
++++ b/Web-App/src/finances/portfolio/curve.ts
+@@ -45,7 +45,7 @@
+  * a late history is no growth. */
+ function priceAt(series: Series | undefined, buckets: string[]): number[] | null {
+   if (!series) return null;
+-  let carry = series.first;
++  let carry = buckets.some(b => series.last.has(b)) ? series.first : 0;
+   return buckets.map((b, i) => {
+     // In the curve's first bucket the first price stands for the item, not the last of that bucket.
+     if (i > 0) carry = series.last.get(b) ?? carry;

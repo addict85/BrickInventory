@@ -54,7 +54,7 @@ of parallel hashes follows the CPU quota (`BCRYPT_WORKERS`).
 | What | Where (default) | Bound |
 | --- | --- | --- |
 | Images of app, PostgreSQL and Caddy, per version kept (`docker image ls` shows the size) | Docker | `docker image prune` after updates |
-| Database (collection, catalog, price history) | `PG_DATA_DIR` (`./pgdata18`) | catalog of all sets and parts plus price history; `PRICE_HISTORY_KEEP_DAYS` (1095) trims |
+| Database (collection, catalog, price history) | `PG_DATA_DIR` (`./pgdata18`) | catalog of all sets and parts plus price history; `PRICE_HISTORY_KEEP_DAYS` (1095) trims, and prices older than 90 days thin out to one a week |
 | Image cache | `APP_DATA_DIR` (`./data`) | `IMAGE_CACHE_MAX_MB` (2048) |
 | Uploaded files (own instructions, voucher PDFs) | `APP_DATA_DIR` | `UPLOAD_TOTAL_MB` (20480), per account `UPLOAD_QUOTA_MB` (2048) |
 | Downloaded instruction PDFs | `APP_DATA_DIR` | no fixed bound; grows with the number of distinct sets in all collections |

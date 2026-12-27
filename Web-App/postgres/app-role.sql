@@ -163,7 +163,6 @@ INSERT INTO pg_temp.web_tables (table_name, privileges) VALUES
   ('set_parts', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('shared_instructions', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
   ('subsets_cache', ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
-  ('valuation_price_state', ARRAY['SELECT', 'UPDATE']),
   ('set_minifigs_catalog', ARRAY['SELECT']),
   ('set_parts_catalog', ARRAY['SELECT']);
 

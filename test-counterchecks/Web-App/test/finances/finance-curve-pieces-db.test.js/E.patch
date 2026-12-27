@@ -1,0 +1,16 @@
+Counter-check E of Web-App/test/finances/finance-curve-pieces-db.test.js
+Breaks: rows without a price count as prices
+Red: a bucket's first and last price
+
+diff --git a/Web-App/src/finances/repository/portfolioCurve.ts b/Web-App/src/finances/repository/portfolioCurve.ts
+--- a/Web-App/src/finances/repository/portfolioCurve.ts
++++ b/Web-App/src/finances/repository/portfolioCurve.ts
+@@ -57,7 +57,7 @@
+   HISTORIES.map(({ keys, table, match }) =>
+     select(`FROM (${keys}) k CROSS JOIN (VALUES ('N'), ('U')) AS c(condition)`).replaceAll(
+       '%rows%',
+-      `FROM ${table} h WHERE ${match} AND h.condition = c.condition AND h.currency_code = $1 AND ${PRICE} IS NOT NULL`,
++      `FROM ${table} h WHERE ${match} AND h.condition = c.condition AND h.currency_code = $1`,
+     ),
+   ).join('\n UNION ALL ');
+ 

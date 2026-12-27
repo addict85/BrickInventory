@@ -116,10 +116,13 @@ a mapped type would lose.
   every change (`parts_version_user`, `valuation_version_user`) and, for prices and rates, the noted changes
   of the scope's own sets (`list_changes_global`, `heldSetsChanges()`) say whether the state is still valid; an
   outdated one is recalculated, never delivered. A price of a set the scope does not hold changes nothing for it.
-  The former price counter (`valuation_price_state`, 16 rows, migration 0250) is only written any more, for a web
-  process of the previous version during an update; table and triggers go with the next version. Storing the valuation is secondary: in a reading transaction
+  Storing the valuation is secondary: in a reading transaction
   a savepoint, otherwise a separate short transaction; if it fails, the request answers from its
   own calculation.
+- **Price history:** one row per item, condition, currency and UTC day (the unique index `idx_*_price_history_day`
+  serves every read). The daily cleanup (`src/finances/priceHistory.ts`) thins everything older than 90 days to one
+  price a week. The last price of a month and the first one of an item always stay: the value curve reads the former,
+  an item without a purchase price is measured against the latter.
 - **Settings:** `src/settings/registry.ts` holds per key the area, default and rule; readers
   use `settings.globalSetting(key)` instead of their own defaults.
 

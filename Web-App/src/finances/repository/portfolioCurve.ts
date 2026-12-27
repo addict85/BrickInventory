@@ -11,72 +11,109 @@ export interface CurveKeys {
   figEstimated: boolean[];
 }
 
-export interface HistoryBucket {
+/** One item in one condition: its price per day or month, oldest first. A day can stand in it twice, because
+ * rows are kept per UTC day; the later one counts. */
+export interface HistorySeries {
   kind: 'set' | 'part' | 'fig';
   number: string;
   color: number;
   estimated: boolean;
   condition: 'N' | 'U';
-  bucket: string;
+  /** Where the item's history begins. */
   first_day: string;
-  last_day: string;
-  price: number;
   first_price: number;
+  points: [bucket: string, lastDay: string, price: number][];
 }
 
-/** The last (and first) market price per item, condition and day or month, across the three
- * history tables. `days` null: the whole history. Postgres condenses, so the curve reads
- * one row per bucket instead of every recorded price. DISTINCT ON picks the bucket's latest row and one
- * window in the same order yields its earliest, so the rows are sorted once instead of twice per group. */
-export function historyBuckets(
+/** The three histories: what an item's row must match, and the keys asked for. Each has a unique index of
+ * exactly these columns, condition, currency and the UTC day (idx_*_price_history_day), so an item's first,
+ * last or n-th day is one step into it. */
+const HISTORIES = [
+  {
+    keys: `SELECT DISTINCT 'set'::text AS kind, nr AS number, 0 AS color, FALSE AS estimated FROM unnest($2::text[]) AS n(nr)`,
+    table: 'price_history',
+    match: 'h.set_number = k.number',
+  },
+  {
+    keys: `SELECT DISTINCT 'part'::text AS kind, nr AS number, color, FALSE AS estimated
+             FROM unnest($3::text[], $4::int[]) AS n(nr, color)`,
+    table: 'part_price_history',
+    match: 'h.part_number = k.number AND h.color_id = k.color',
+  },
+  {
+    keys: `SELECT DISTINCT 'fig'::text AS kind, nr AS number, 0 AS color, est AS estimated
+             FROM unnest($5::text[], $6::bool[]) AS n(nr, est)`,
+    table: 'minifig_price_history',
+    match: 'h.fig_number = k.number AND h.estimated = k.estimated',
+  },
+] as const;
+
+const UTC_DAY = `(h.recorded_at AT TIME ZONE 'UTC')::date`;
+const PRICE = marketPriceSql('h');
+const utcDay = (at: string) => `((${at}) AT TIME ZONE 'UTC')::date`;
+
+/** One branch per history: `select` FROM the keys in both conditions, `h` its rows with a price. */
+const perHistory = (select: (rows: string) => string) =>
+  HISTORIES.map(({ keys, table, match }) =>
+    select(`FROM (${keys}) k CROSS JOIN (VALUES ('N'), ('U')) AS c(condition)`).replaceAll(
+      '%rows%',
+      `FROM ${table} h WHERE ${match} AND h.condition = c.condition AND h.currency_code = $1 AND ${PRICE} IS NOT NULL`,
+    ),
+  ).join('\n UNION ALL ');
+
+const ITEM = 'k.kind, k.number, k.color, k.estimated, c.condition';
+/** The window's start for the index as well as to the minute: days are stored in UTC. */
+const since = (days: number | null) =>
+  days === null
+    ? ''
+    : `AND h.recorded_at >= NOW() - make_interval(days => $7) AND ${UTC_DAY} >= ${utcDay('NOW() - make_interval(days => $7)')}`;
+
+/** Per item its first price, then one lookup per month from there to now: the rows in between, one a day over
+ * years, are never read. */
+const monthsSql = (days: number | null) =>
+  perHistory(
+    from => `SELECT ${ITEM}, to_char(f.recorded_at, 'YYYY-MM-DD') AS first_day, f.price::float8 AS first_price, p.points
+  ${from}
+ CROSS JOIN LATERAL (SELECT h.recorded_at, ${PRICE} AS price %rows% ${since(days)} ORDER BY ${UTC_DAY} LIMIT 1) f
+ CROSS JOIN LATERAL (
+   SELECT json_agg(json_build_array(to_char(m.month, 'YYYY-MM'), to_char(l.recorded_at, 'YYYY-MM-DD'), l.price::float8)
+                   ORDER BY m.month) AS points
+     FROM generate_series(date_trunc('month', f.recorded_at), NOW(), interval '1 month') AS m(month)
+    CROSS JOIN LATERAL (
+      SELECT h.recorded_at, ${PRICE} AS price %rows% ${since(days)}
+         AND ${UTC_DAY} BETWEEN ${utcDay('m.month')} AND ${utcDay("m.month + interval '1 month'")}
+         AND h.recorded_at >= m.month AND h.recorded_at < m.month + interval '1 month'
+       ORDER BY ${UTC_DAY} DESC LIMIT 1) l) p`,
+  );
+
+/** Every row of the window, gathered per item: the planner expects next to nothing in the window, and as a
+ * plain join it compares each of its rows with every key, which takes longer than a statement may. */
+const daysSql = (days: number | null) =>
+  perHistory(
+    from => `SELECT ${ITEM}, p.points->0->>0 AS first_day, (p.points->0->>2)::float8 AS first_price, p.points
+  ${from}
+ CROSS JOIN LATERAL (
+   SELECT json_agg(json_build_array(to_char(h.recorded_at, 'YYYY-MM-DD'), to_char(h.recorded_at, 'YYYY-MM-DD'), (${PRICE})::float8)
+                   ORDER BY h.recorded_at) AS points %rows% ${since(days)} AND h.recorded_at IS NOT NULL) p
+ WHERE p.points IS NOT NULL`,
+  );
+
+/** The market prices per item and condition by day or month, across the three history tables. `days` null: the
+ * whole history. */
+export function historySeries(
   db: DbInterface,
   currency: string,
   keys: CurveKeys,
   resolution: 'day' | 'month',
   days: number | null,
 ) {
-  return db.all<HistoryBucket>(
-    `WITH raw_prices AS (
-       SELECT 'set'::text AS kind, h.set_number AS number, 0 AS color, FALSE AS estimated,
-              h.condition, h.recorded_at, ${marketPriceSql('h')} AS price
-         FROM price_history h
-        WHERE h.set_number = ANY($2::text[]) AND h.currency_code = $1
-       UNION ALL
-       SELECT 'part', h.part_number, h.color_id, FALSE, h.condition, h.recorded_at, ${marketPriceSql('h')}
-         FROM part_price_history h
-         JOIN unnest($3::text[], $4::int[]) AS k(nr, color) ON h.part_number = k.nr AND h.color_id = k.color
-        WHERE h.currency_code = $1
-       UNION ALL
-       SELECT 'fig', h.fig_number, 0, h.estimated, h.condition, h.recorded_at, ${marketPriceSql('h')}
-         FROM minifig_price_history h
-         JOIN unnest($5::text[], $6::bool[]) AS k(nr, est) ON h.fig_number = k.nr AND h.estimated = k.est
-        WHERE h.currency_code = $1
-     ),
-     bucketed AS (
-       SELECT kind, number, color, estimated, condition, to_char(recorded_at, $7) AS bucket, recorded_at, price
-         FROM raw_prices
-        WHERE price IS NOT NULL AND recorded_at IS NOT NULL AND condition IN ('N','U')
-          AND ($8::int IS NULL OR recorded_at >= NOW() - make_interval(days => $8::int))
-     )
-     SELECT DISTINCT ON (kind, number, color, estimated, condition, bucket)
-            kind, number, color, estimated, condition, bucket,
-            to_char(min(recorded_at) OVER w, 'YYYY-MM-DD') AS first_day,
-            to_char(recorded_at, 'YYYY-MM-DD') AS last_day,
-            price::float8 AS price,
-            (last_value(price) OVER w)::float8 AS first_price
-       FROM bucketed
-     WINDOW w AS (PARTITION BY kind, number, color, estimated, condition, bucket ORDER BY recorded_at DESC
-                  ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
-      ORDER BY kind, number, color, estimated, condition, bucket, recorded_at DESC`,
-    [
-      currency,
-      keys.sets,
-      keys.partNumbers,
-      keys.partColors,
-      keys.figNumbers,
-      keys.figEstimated,
-      resolution === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD',
-      days,
-    ],
-  );
+  return db.all<HistorySeries>(resolution === 'month' ? monthsSql(days) : daysSql(days), [
+    currency,
+    keys.sets,
+    keys.partNumbers,
+    keys.partColors,
+    keys.figNumbers,
+    keys.figEstimated,
+    ...(days === null ? [] : [days]),
+  ]);
 }

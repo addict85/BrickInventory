@@ -17,11 +17,13 @@
  *      development”
  *   G  valuationFor() stores with readTogether() again (no savepoint, no catch) → red: “a failed store
  *      leaves the read intact” (the GET answers 500: the read's transaction is aborted)
- *   H  bump_valuation_price_state() back to one row for every backend (`WHERE shard = 0`) → red: “price
- *      writers on two connections do not wait for each other”
+ *   H  list_changes_note_global() noting one shared key with every change → red: “price writers on two
+ *      connections do not wait for each other”
  *   I  (26.12.2026) heldSetsChanges() over every key instead of the scope's sets → red: “a price of a set nobody
  *      here owns …”
  *   J  (26.12.2026) heldSetsChanges() without the key '*' → red: the same test (“a change of the rates …”)
+ *   K  the first price in marketPricesNowAndFirst() ordered descending → red: “the stored valuation gives the
+ *      calculated /pnl” (baseline 25, the newest price)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -94,7 +96,7 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
     if (first !== null)
       await db.run(
         `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
-         VALUES ($1, 'N', 'CHF', $2, $2, '2025-01-01')`,
+         VALUES ($1, 'N', 'CHF', $2, $2, '2025-01-01'), ($1, 'N', 'CHF', $2 + 5, $2 + 5, '2025-06-01')`,
         [sn, first],
       );
   }
@@ -172,8 +174,11 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
     );
     assert.ok(!stored.sent.some(s => /FROM price_history/.test(s)), 'a second /pnl reads the stored valuation');
     assert.deepEqual(stored.result, fresh.result, 'the stored valuation gives the calculated /pnl');
-    assert.ok(
-      fresh.result.sets.some((/** @type {any} */ s) => s.baseline_pnl_pct !== null && s.purchase_price === null),
+    const unpaid = fresh.result.sets.find((/** @type {any} */ s) => s.set_number === `vst${P}e-1`);
+    assert.deepEqual(
+      [unpaid.purchase_price, unpaid.baseline_price, unpaid.baseline_pnl_percent],
+      [null, 20, 50],
+      'without a purchase price the first recorded price is the basis',
     );
     const overviewFresh = await (async () => {
       await makeStale();
@@ -257,14 +262,18 @@ test('the stored set valuation sorts the gallery and answers /pnl', { concurrenc
     const b = new pg.Client({ connectionString: process.env.DATABASE_URL });
     await Promise.all([a.connect(), b.connect()]);
     try {
-      const pids = await Promise.all([a, b].map(async c => (await c.query('SELECT pg_backend_pid() AS p')).rows[0].p));
-      if (pids[0] % 16 === pids[1] % 16) return t.skip('both backends share a row');
+      const write = (/** @type {any} */ c, /** @type {string} */ nr) =>
+        c.query(
+          `INSERT INTO price_cache (set_number, condition, currency_code, avg_price) VALUES ($1, 'U', 'CHF', 5)
+             ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = 5`,
+          [nr],
+        );
       await a.query('BEGIN');
       await b.query('BEGIN');
-      await a.query('UPDATE exchange_rates SET per_eur = per_eur WHERE false');
+      await write(a, `vst${P}a-1`);
       await b.query("SET LOCAL lock_timeout = '2s'");
-      // With one shared row this statement waits for a's COMMIT and runs into the lock timeout.
-      await b.query('UPDATE exchange_rates SET per_eur = per_eur WHERE false');
+      // With a row every price writer updates, this statement waits for a's COMMIT and runs into the timeout.
+      await write(b, `vst${P}c-1`);
       await b.query('COMMIT');
       await a.query('COMMIT');
     } finally {

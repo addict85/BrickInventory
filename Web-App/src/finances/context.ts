@@ -13,6 +13,7 @@ import * as priceAlerts from './repository/priceAlerts';
 import * as priceCache from './repository/priceCache';
 import * as priceRun from './repository/priceRun';
 import * as priceHistory from './repository/priceHistory';
+import * as priceThinning from './repository/priceThinning';
 import * as setValueOf from './repository/setValue';
 import * as exchangeRates from './repository/exchangeRates';
 import * as valuationState from './repository/valuationState';
@@ -79,6 +80,11 @@ const priceAccess = (db: Database) => ({
   },
   priceHistory: {
     ...bindAll(db, priceHistory),
+  },
+  priceThinning: {
+    weekBefore: bound(db)(priceThinning.weekBefore),
+    oldestPrice: bound(db)(priceThinning.oldestPrice),
+    thinPrices: bound(db)(priceThinning.thinPrices),
   },
   setValueOf: {
     ...bindAll(db, setValueOf),
