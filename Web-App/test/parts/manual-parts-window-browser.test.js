@@ -5,7 +5,7 @@
  *
  * Counter-checks (each alone):
  *   A  `grid-column` taken off `.win-spacer` in styles.css → the tile cases red (“an entry is … px high”)
- *   B  drawManualList() without windowRows() (all entries at once) → “the list draws a window” red
+ *   B  active() in window-rows-parts.js always false (all entries at once) → “the list draws a window” red
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.

@@ -112,7 +112,8 @@ owner only with `guest-app.js`, which no other module loads (`ui-app-no-guest-ap
   `data-page-head data-title=… data-sub=…`; `generic/page-head.js` draws it when mounting, and
   `pageTitle()` gives the title for header, window title and phone bar. Every view shows loading, empty and error
   via `components/view-frame.js` (`frameLoading`, `frameEmpty`, `frameFailed`).
-- **Lists:** pages by the server's cursor (`cursor`, `next_cursor`; the guest by number),
+- **Lists:** pages by the server's cursor (`cursor`, `next_cursor`; the guest by number), fetched by the one
+  pager in `components/list-pager.js`: after a failed page what is there stays and a retry is offered;
   drawn via `components/windowed-rows.js` with at most 300 entries; `list-position.js`
   shows «120–180 of 20'000».
 - **Size budget:** `scripts/checks/check-bundle-size.js` (in `npm run lint`) builds into a
