@@ -366,7 +366,7 @@ function forward(
   });
 
   // Abort while scrolling: the CDN connection must go back to the pool immediately.
-  res.on('close', () => {
+  whenClosed(res, () => {
     if (res.writableFinished || !res.destroyed) return;
     log.info(`[img-proxy] client aborted, connection released: ${url}`);
     raw.destroy();

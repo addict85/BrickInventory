@@ -1,0 +1,17 @@
+Counter-check A of Web-App/test/security/aborted-request-db.test.js
+Breaks: an early abort keeps what the request held
+Red: the booked bytes are free again after an abort during the booking
+
+diff --git a/Web-App/src/http/releaseOnClose.ts b/Web-App/src/http/releaseOnClose.ts
+index a51c8c04..3796eea9 100644
+--- a/Web-App/src/http/releaseOnClose.ts
++++ b/Web-App/src/http/releaseOnClose.ts
+@@ -5,7 +5,7 @@ import type { Response } from 'express';
+  * keep the slot taken until the restart. [free] must bear being called twice.
+  * @returns false if the client is gone; the caller stops there, nobody reads an answer */
+ export function releaseOnClose(res: Pick<Response, 'destroyed' | 'once'>, free: () => void): boolean {
+-  if (res.destroyed) {
++  if (!res) {
+     free();
+     return false;
+   }

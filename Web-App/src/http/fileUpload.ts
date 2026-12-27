@@ -7,11 +7,14 @@ import { failDomain, fileError } from '../infra/errorTexts';
 import fs from 'node:fs';
 import path from 'node:path';
 
-type UploadLimits = Pick<AppConfig, 'uploadQuotaMb' | 'uploadTotalMb'>;
+export type UploadLimits = Pick<AppConfig, 'uploadQuotaMb' | 'uploadTotalMb'>;
 
 /** For every form with a file: without limits multer would take arbitrarily many
  * fields of 1 MB each and arbitrarily many files into memory. */
 export const FORM_LIMITS = { files: 1, fields: 20, fieldSize: 64 * 1024, parts: 21, headerPairs: 200 };
+
+/** What a form may carry beside its file: every field at its largest plus room for the part headers. */
+export const FORM_ENVELOPE_BYTES = FORM_LIMITS.fields * FORM_LIMITS.fieldSize + 64 * 1024;
 
 /** Large enough for a BrickLink inventory export, small enough for
  * `memoryStorage`, which keeps the whole file in memory. */

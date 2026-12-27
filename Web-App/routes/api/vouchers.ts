@@ -1,11 +1,10 @@
 // For both apps: cookie and token. The work lives in src/vouchers/service.ts.
-import type express from 'express';
 import multer from 'multer';
-import { FORM_LIMITS, reserveUpload } from '../../src/http/fileUpload';
+import { FORM_LIMITS } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accessGuards, accountGate, requireRevealRelease, signedInUserId } from '../../src/account/http';
+import { accessGuards, accountGate, bookedUpload, requireRevealRelease } from '../../src/account/http';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -59,12 +58,8 @@ export function buildVouchersRouter(d: Deps) {
   router.endpoint(
     'POST /api/v2/vouchers/pdf',
     accountGate('voucherPdf'),
-    // The PDF lands under vouchers/ after reading: booked until the response is done (reserveUpload).
-    async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-      const length = Number(req.headers['content-length']) || PDF_MAX_BYTES;
-      res.on('close', await reserveUpload(length, d.config, d.sets.uploads, signedInUserId(req)));
-      next();
-    },
+    // The PDF lands under vouchers/ after reading: booked until the response is done.
+    bookedUpload(PDF_MAX_BYTES, d.config, d.sets.uploads),
     upload.single('file'),
     req => postVouchersPdf(d, req),
   );

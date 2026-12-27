@@ -764,7 +764,9 @@ sets both the same way.
   the same transaction as the row; the overall limit reads `upload_bytes_total()`. `reserveUpload()`
   reads these sums, checks them together with open bookings and books the size without further waiting before
   writing; no folder is read, and uploads of different accounts do not wait for each other.
-  The booking ends with the response. Rows from before 0252 are measured afterwards by the hourly clean-up. Without `Content-Length` the route books its
+  A slot, a booking and an event stream end with the response, also when the client left while the server
+  still asked the database (`src/http/releaseOnClose.ts`); a `Content-Length` larger than the route's largest
+  form is refused before it is booked — `aborted-request-db`. Rows from before 0252 are measured afterwards by the hourly clean-up. Without `Content-Length` the route books its
   maximum size. Instructions check again after writing and delete on overrun, which
   also covers a second web instance; for voucher PDFs (at most 2 MB) a remainder of one file
   stays possible between two instances — `upload-reservation`, `instruction-upload-db`.
@@ -1178,8 +1180,9 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
   their fixed subnet (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Several web processes per database: the budget per account and PDF tickets count in
   PostgreSQL (`api_budget`, `pdf_tickets`, migration 0135), as do the sign-in and
-  voucher brakes; the account gate deliberately protects the memory
-  of the individual process (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`.
+  voucher brakes; the account gates count uploads, streams and exports across the processes with
+  advisory locks, only the queues for catalog pages and CDN images guard the individual process
+  (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`, `account-slots-shared-db`.
 - Without `NODE_ENV` all production rules apply (start bans, superuser
   ban, hidden 5xx texts, secure cookie); only `development` and
   `test` relax them — `operation-without-node-env-db`.

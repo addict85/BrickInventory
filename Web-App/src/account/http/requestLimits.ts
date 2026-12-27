@@ -7,6 +7,8 @@ import { failDomain, type ErrorCode } from '../../infra/errorTexts';
 import { sendError } from '../../http/httpResponse';
 import { bodyProofHolds } from '../../http/bodyDigest';
 import { ALL_ACCOUNTS, INSTANCE_WIDE, queueForPage, receiptsAccountSpace, type Gate } from '../../http/accountLimit';
+import { FORM_ENVELOPE_BYTES, reserveUpload, type UploadLimits, type UploadSpace } from '../../http/fileUpload';
+import { releaseOnClose } from '../../http/releaseOnClose';
 import { userId } from './login';
 
 const onlyIf =
@@ -83,9 +85,18 @@ export function accountGate(kind: Gate) {
       own();
       all();
     };
-    res.once('finish', free); // an immediately following upload would otherwise arrive before 'close'
-    res.once('close', free);
-    next();
+    if (releaseOnClose(res, free)) next();
+  };
+}
+
+/** Behind accountGate: books the announced bytes against the quotas until the response is done, before a byte is
+ * received. An announcement no file of this route can have is refused before it is booked: it would fill the account's
+ * quota without sending anything. Without a length the largest file counts. */
+export function bookedUpload(maxFileBytes: number, config: UploadLimits, space: UploadSpace) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const length = Number(req.headers['content-length']) || maxFileBytes;
+    if (length > maxFileBytes + FORM_ENVELOPE_BYTES) failDomain('too_large', 'file_too_large');
+    if (releaseOnClose(res, await reserveUpload(length, config, space, userId(req) ?? undefined))) next();
   };
 }
 
@@ -95,9 +106,5 @@ export async function pageQueue(req: Request, res: Response, next: NextFunction)
   if (uid === null) return next();
   const free = await queueForPage(uid);
   if (!free) failDomain('too_many', 'too_many_requests', { minutes: 1 });
-  // Whoever left while waiting no longer needs the page, and 'close' would not come again to free the slot.
-  if (res.destroyed) return free();
-  res.once('finish', free);
-  res.once('close', free);
-  next();
+  if (releaseOnClose(res, free)) next();
 }

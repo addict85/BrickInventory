@@ -17,7 +17,7 @@ export {
 } from './login';
 export { whoAmI } from './me';
 export { grantOnboardingProof } from './onboardingProof';
-export { accountGate, pageQueue, readBody } from './requestLimits';
+export { accountGate, bookedUpload, pageQueue, readBody } from './requestLimits';
 export { proofRefusal } from './requestProof';
 export { requireRevealRelease } from './revealRelease';
 export { checkSessionVersion } from './sessionCheck';
