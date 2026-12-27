@@ -2,8 +2,7 @@
 import { newLockHolderId } from '../src/jobQueue';
 import type { JobsServices, JobKind } from '../src/jobQueue';
 import { logAndContinue } from '../src/infra/error';
-import { backToTable } from './jobLease';
-import { runJob, type HandlerTable, type Run } from './jobDispatch';
+import { backToTable, runJob, type HandlerTable, type Run } from './jobDispatch';
 
 /** What a worker hands in to claim: its kinds, the running runs and whether it is ending. */
 export interface Claimer {

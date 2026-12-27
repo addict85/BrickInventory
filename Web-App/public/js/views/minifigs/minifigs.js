@@ -10,8 +10,13 @@ import { fmtN } from '../../generic/format.js';
 import { addScopeParam, scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
 import { registerView } from '../../core/view-hooks.js';
-import { deleteManualFig, manualMinifigs, setManualMinifigs, tablesView } from '../../components/manual-items.js';
-import { manualQuery } from '../../components/manual-lists.js';
+import {
+  deleteManualFig,
+  manualMinifigs,
+  manualQuery,
+  setManualMinifigs,
+  tablesView,
+} from '../../components/manual-items.js';
 import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
 import { showListPosition } from '../../components/list-position.js';

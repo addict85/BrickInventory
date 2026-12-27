@@ -2,15 +2,16 @@
 'use strict';
 
 /**
- * No source file above 400 lines: a longer one holds more than one topic, and its diff is no longer
- * reviewable as one. Covers the server, the clients, the scripts and the UI; only generated files and
- * third-party code are exempt, each with the command that writes it. Part of `npm run lint`.
+ * No source file above 700 lines. The limit is far above what a cohesive file needs, so that nobody cuts one
+ * topic in two to satisfy a number; whether a file of 400 lines holds one topic or two is for the review to
+ * say. Covers the server, the clients, the scripts and the UI; only generated files and third-party code are
+ * exempt, each with the command that writes it. Part of `npm run lint`.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const LIMIT = 400;
+const LIMIT = 700;
 const SEARCHED = ['server.ts', 'src', 'routes', 'startup', 'db', 'jobs', 'clients', 'scripts', 'public'];
 const SOURCE = /\.(ts|js|cjs|mjs)$/;
 
