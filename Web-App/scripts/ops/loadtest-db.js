@@ -21,10 +21,13 @@ const KINDS = {
 /** @typedef {{ name: string, password: string }} Role */
 /** @typedef {Record<keyof typeof KINDS, Role> & { read: string }} Roles */
 
-/** Named after the database, so two runs on one server do not meet; the passwords live for this run only.
+/** Named after the database, so two runs on one server do not meet; the hash keeps two long names apart that
+ * begin alike. The passwords live for this run only.
  * @param {string} url @returns {Roles} */
 function rolesFor(url) {
-  const stem = `loadtest_${decodeURIComponent(new URL(url).pathname.slice(1)).replace(/\W/g, '_')}`.slice(0, 40);
+  const name = decodeURIComponent(new URL(url).pathname.slice(1));
+  const hash = crypto.createHash('sha256').update(name).digest('hex').slice(0, 8);
+  const stem = `loadtest_${name.replace(/\W/g, '_').slice(0, 30)}_${hash}`;
   const entries = Object.keys(KINDS).map(k => [
     k,
     { name: `${stem}_${k}`, password: crypto.randomBytes(18).toString('hex') },
@@ -79,6 +82,8 @@ async function freshDatabase(url, roles, accessWith) {
   applyRoles(url, roles);
 }
 
+const LEFT_BEHIND = 'BrickInventory: left behind by a load test';
+
 /** The roles go with the run; the database and its rows stay, owned by the superuser again. A closed pool's
  * backends still drop their temporary tables for a moment: only then nothing depends on the roles any more.
  * @param {string} url @param {Roles} roles */
@@ -96,9 +101,31 @@ async function dropRoles(url, roles) {
       await new Promise(r => setTimeout(r, 100));
     }
     await c.query(`REASSIGN OWNED BY "${roles.own.name}" TO CURRENT_USER`);
-    for (const name of names) await c.query(`DROP OWNED BY "${name}"; DROP ROLE "${name}"`);
+    for (const name of names) {
+      await c.query(`DROP OWNED BY "${name}"`);
+      await dropRole(c, name);
+    }
+    const { rows } = await c.query(
+      `SELECT rolname AS name FROM pg_roles WHERE rolname LIKE 'loadtest\\_%' AND shobj_description(oid, 'pg_authid') = $1`,
+      [LEFT_BEHIND],
+    );
+    for (const { name } of rows) if (!names.includes(name)) await dropRole(c, name);
   } finally {
     await c.end();
+  }
+}
+
+/** Roles belong to the server: migrations running in another database meanwhile grant rights there to every role
+ * that looks like the application's. Such a role cannot go, and those rights are not this run's to take. It stays
+ * without a login and without the comment those migrations look for, until a later run finds it free.
+ * @param {import('pg').Client} c @param {string} name */
+async function dropRole(c, name) {
+  try {
+    await c.query(`DROP ROLE IF EXISTS "${name}"`);
+  } catch (e) {
+    // 2BP01: other objects depend on it.
+    if (/** @type {{ code?: string }} */ (e).code !== '2BP01') throw e;
+    await c.query(`ALTER ROLE "${name}" NOLOGIN PASSWORD NULL; COMMENT ON ROLE "${name}" IS '${LEFT_BEHIND}'`);
   }
 }
 
