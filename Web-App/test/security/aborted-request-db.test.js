@@ -7,6 +7,8 @@
  *   A  releaseOnClose() without the look at res.destroyed → red: all three “… is free again …” tests
  *   B  bookedUpload() without the comparison with the largest form → red: “an announcement no file can have …”
  *   C  openStream() with req.on('close', end) instead of releaseOnClose() → red: “the event stream …”
+ *   D  the clientLeft() branch removed from logRouteError() → red: “an upload the client breaks off …” (a warning)
+ *   E  the clientLeft() line removed from knownError() → red: the same (answered as a 500)
  */
 require('../helpers/system-frame');
 const test = require('node:test');
@@ -20,6 +22,8 @@ environment({ UPLOAD_QUOTA_MB: '3' });
 const { dataOrSkip } = require('../helpers/db');
 const { testServer } = require('../helpers/server');
 const { shareAccountSlots, closeAccountSlots } = _req('src/http/accountLimit.js');
+const { installLog } = _req('src/infra/log.js');
+const { handleRouteError } = _req('src/http/httpResponse.js');
 const { closeAllSse } = _req('src/http/sseRegistry.js');
 const db = testData();
 
@@ -161,6 +165,44 @@ test('a client that leaves early', { concurrency: 1, timeout: 60_000 }, async t 
     });
     await new Promise(done => setTimeout(done, 100));
     assert.equal(closeAllSse(), 0);
+  });
+
+  await t.test('an upload the client breaks off is noted as an abort, not as a server error', async () => {
+    /** @type {string[]} */
+    const notes = [];
+    /** @type {string[]} */
+    const problems = [];
+    const back = installLog({
+      out: (/** @type {unknown} */ row) => notes.push(String(row)),
+      err: (/** @type {unknown} */ row) => problems.push(String(row)),
+      now: () => 0,
+    });
+    try {
+      const r = open(srv, base, voucherPdf, { method: 'POST', bytes: MB });
+      await r.atServer;
+      await new Promise(done => setTimeout(done, 200)); // past the gates, multer is reading
+      await r.leave();
+      for (let i = 0; i < 100 && !notes.concat(problems).some(z => z.includes(voucherPdf)); i++)
+        await new Promise(done => setTimeout(done, 10));
+      assert.deepEqual(problems, []);
+      assert.match(notes.join('\n'), /\[route-abort\] POST \/api\/v2\/vouchers\/pdf the client left/);
+      // The status nobody reads any more: no server error either, while any other plain error stays one.
+      /** @type {number[]} */
+      const answered = [];
+      const res = {
+        headersSent: false,
+        status(/** @type {number} */ c) {
+          answered.push(c);
+          return res;
+        },
+        json: () => res,
+      };
+      handleRouteError(res, new Error('Request aborted'));
+      handleRouteError(res, new Error('Request aborted by the disk'));
+      assert.deepEqual(answered, [400, 500]);
+    } finally {
+      back();
+    }
   });
 
   await t.test('an announcement no file can have is refused before it is booked', async () => {

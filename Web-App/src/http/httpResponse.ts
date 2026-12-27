@@ -69,6 +69,14 @@ const PROMPTS: ReadonlySet<unknown> = new Set([
   'pdf_grant_required',
 ]);
 
+/** The client left before its body had arrived: a closed tab or a lost connection, nobody's mistake. The body
+ * parser marks it, multer only says it in a plain error's text (node_modules/multer/lib/make-middleware.js). */
+function clientLeft(error: unknown): boolean {
+  const e = error as { name?: unknown; type?: unknown; message?: unknown } | null | undefined;
+  if (e?.type === 'request.aborted') return true;
+  return e?.name === 'Error' && (e.message === 'Request aborted' || e.message === 'Request closed');
+}
+
 /** A 4xx is an answer, not a server error: with a stack every wrong input would fill the log
  * and hide the real errors. Only the path says which route it was: one place often serves several. */
 function logRouteError(code: number, e: Thrown | null | undefined, error: unknown, req?: ErrorSource): void {
@@ -76,7 +84,8 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   const where = req?.originalUrl || req?.url;
   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
-  if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+  if (clientLeft(error)) log.info('[route-abort] %sthe client left before the whole request had arrived', request);
+  else if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
   // The caller gets a 400, but the cause is a gap in the contract or a wrong statement: only the stack finds it.
   else if (missed) log.error('[route-contract-gap] %s%d:', request, code, missed);
   else if (PROMPTS.has(e?.code)) log.info('[route-prompt] %s%d: %s', request, code, e?.code);
@@ -169,10 +178,8 @@ function knownError<T>(e: T): T | Error {
     return fileError(kind, code);
   }
   if (m?.type === 'entity.too.large') return fileError('too_large', 'request_too_large');
-  if (
-    typeof m?.type === 'string' &&
-    /^(charset|encoding)\.unsupported$|^request\.aborted$|^entity\.verify\.failed$/.test(m.type)
-  )
+  if (clientLeft(e)) return fileError('invalid', 'request_unreadable');
+  if (typeof m?.type === 'string' && /^(charset|encoding)\.unsupported$|^entity\.verify\.failed$/.test(m.type))
     return fileError('invalid', 'request_unreadable');
   if (m?.name !== 'MulterError') return e;
   const tooLarge = m.code === 'LIMIT_FILE_SIZE';

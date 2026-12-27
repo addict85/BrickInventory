@@ -1,0 +1,17 @@
+Counter-check D of Web-App/test/security/aborted-request-db.test.js
+Breaks: an aborted upload is logged as a warning again
+Red: an upload the client breaks off
+
+diff --git a/Web-App/src/http/httpResponse.ts b/Web-App/src/http/httpResponse.ts
+index ec1f7b47..b89f7a56 100644
+--- a/Web-App/src/http/httpResponse.ts
++++ b/Web-App/src/http/httpResponse.ts
+@@ -84,7 +84,7 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
+   const where = req?.originalUrl || req?.url;
+   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
+   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
+-  if (clientLeft(error)) log.info('[route-abort] %sthe client left before the whole request had arrived', request);
++  if (false) log.info('[route-abort] %sthe client left before the whole request had arrived', request);
+   else if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+   // The caller gets a 400, but the cause is a gap in the contract or a wrong statement: only the stack finds it.
+   else if (missed) log.error('[route-contract-gap] %s%d:', request, code, missed);
