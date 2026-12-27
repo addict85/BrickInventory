@@ -654,6 +654,14 @@ fallback names and stay.
 From migration 0050 on; one line per change that requires something by hand or
 breaks own tools. Whatever is not listed here is done by `docker compose up -d`.
 
+<a id="app-zertifikate"></a>
+- **The published app is accepted without a setting (December 2026):** the certificates of the Google
+  Play app and of the former GitHub APK are built in; `PASSKEY_ANDROID_CERTIFICATES` now **adds** to them.
+  A line with just these two values can go. Without them no app could bind its access to the device, and
+  from 1 February 2027 every sign-in in the app would have ended after ten minutes; accesses that are
+  still unbound then sign in once more. `/.well-known/assetlinks.json` therefore answers on every server.
+  Whoever deliberately listed only an own build puts `only:` in front of the list; `only:` alone accepts
+  no app, as an empty value did before. The start warns if the list is empty while signatures are required.
 <a id="container-names"></a>
 - **Containers named service first (2.1.0, December 2026):** `app-brickinventory`, `db-brickinventory`,
   `jobs-brickinventory`, `caddy-brickinventory` and so on instead of `brickinventory-app`, …. `docker compose up -d`

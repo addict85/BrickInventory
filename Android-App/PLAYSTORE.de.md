@@ -51,8 +51,7 @@ Also:
    App/Spiel, kostenlos/kostenpflichtig.
 2. App-Signatur: Play App Signing mit dem von Google erzeugten Schlüssel (so eingerichtet am
    23.11.2026, SHA-256 `A9:AE:57:70:…:DD:0F`). Der Wert steht in
-   `tools/release-certificate.sha256` und muss auf jedem Server in
-   `PASSKEY_ANDROID_CERTIFICATES` stehen (`docs/ANDROID-RELEASE.md`, Umstellung Punkt 4).
+   `tools/release-certificate.sha256`, woraus ihn jeder Server eingebaut trägt.
    Früher aus GitHub installierte APKs tragen einen anderen Schlüssel und lassen sich nicht
    über Play aktualisieren: einmal deinstallieren und aus Play installieren.
 3. Ein mit deinem Upload-Schlüssel signiertes Bundle **von Hand** hochladen

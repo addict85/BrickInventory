@@ -509,8 +509,8 @@ betreibt, setzt beides ebenso.
   verlangt war. Verwalterrouten verlangen mit dem Token zusätzlich die
   Schrittfreigabe des Geräteschlüssels — `full-scope-token-db`.
 - Passkeys (WebAuthn) ohne Passwort und als zweiter Faktor; Challenge nur
-  einmal gültig, Zähler, Herkunft aus `APP_BASE_URL` oder einem in
-  `PASSKEY_ANDROID_CERTIFICATES` eingetragenen App-Zertifikat — beim Anmelden wie beim
+  einmal gültig, Zähler, Herkunft aus `APP_BASE_URL` oder einem
+  angenommenen App-Zertifikat (veröffentlichte App, `PASSKEY_ANDROID_CERTIFICATES`) — beim Anmelden wie beim
   Anlegen; die App legt Passkeys über den Credential Manager an, mit demselben Step-up wie
   der Browser: `src/factors/passkeys.ts` — `passkeys-db`. TOTP: `src/factors/secondFactor.ts` — `second-factor-db`.
 - „Nur Passkey“ je Konto (`users.passkey_only`, Migration 0164, Konto → Passkeys): Solange das
@@ -1205,9 +1205,15 @@ ohne Secrets und Cache, signiert nur vom Skript auf `main`, bescheinigt; ihr Zer
 `ANDROID_FOSS_CERT_SHA256` und gehört bei Betreibern mit Nutzern dieser Fassung in
 `PASSKEY_ANDROID_CERTIFICATES`. Google signiert die ausgelieferte App mit dem von Google erzeugten
 App-Signaturschlüssel (`A9:AE:57:70:…:DD:0F`); weder Inhaber noch GitHub halten ihn. Der Server
-nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat in
-`PASSKEY_ANDROID_CERTIFICATES` steht (Werte in `Android-App/tools/release-certificate.sha256`;
-der frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist). Das Bundle signiert die CI nur mit
+nimmt Passkeys und den Geräteschlüssel nur von Apps an, deren Zertifikat er kennt: Die
+veröffentlichten sind eingebaut (erzeugt aus `Android-App/tools/release-certificate.sha256`; der
+frühere eigene Schlüssel bleibt dort, bis keine GitHub-Fassung mehr im Einsatz ist),
+`PASSKEY_ANDROID_CERTIFICATES` ergänzt weitere, `only:` davor ersetzt die eingebauten. Damit
+antwortet `/.well-known/assetlinks.json` auf jedem Server und nennt die veröffentlichte App: Es
+erlaubt ihr, Passkeys für diesen Host nach einer Abfrage des Systems zu nutzen, gibt aber keinen
+Zugang. Wer den Server betreibt, vertraut bereits dem Code desselben Herausgebers; neu dazu kommt,
+dass Google den Signaturschlüssel der App hält. Ohne die Vorgabe bliebe jeder App-Zugang eines
+Betreibers, der die Variable nicht kannte, ungebunden. Das Bundle signiert die CI nur mit
 dem Upload-Schlüssel (docs/ANDROID-RELEASE.md Schritt 6). Die App installiert und prüft keine
 Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe „Bekannte Restrisiken“). Die
 GitHub-Release eines Etiketts trägt nur die freie Fassung; bescheinigt (Sigstore) werden das

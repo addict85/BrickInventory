@@ -15,14 +15,13 @@ import {
 } from './configEnvironment';
 import {
   LEGACY_CUTOFF,
-  androidCertificates,
+  acceptedApp,
   checkHstsPreload,
   dataKey,
   dayOrOff,
   factorDefault,
   httpAddress,
   legacyKeyUntil,
-  packageName,
   patchMonth,
   percent,
   proofAddress,
@@ -34,6 +33,7 @@ import {
 
 export { secretsFromFiles } from './configEnvironment';
 export {
+  appBindingHint,
   confirmedExceptions,
   databaseConnection,
   sessionSecretRule,
@@ -140,7 +140,8 @@ export interface AppConfig {
   contractSampleRate: number;
   /** SPKI SHA-256 (Base64) of the next TLS keys; the Android app accepts them silently once announced. */
   tlsNextSpki: string[];
-  /** SHA-256 of the app's signing certificates, 64 hex characters in upper case. */
+  /** SHA-256 of the signing certificates the server accepts an app by, 64 hex characters in upper case: the
+   * published app's plus PASSKEY_ANDROID_CERTIFICATES. */
   androidCertificates: string[];
   androidPackage: string;
   /** PEM instead of the Google roots; only in development and test (src/devices/attestation). */
@@ -278,8 +279,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     queryBudget: env.QUERY_BUDGET?.trim() === '1' || (nodeEnv === 'test' && env.QUERY_BUDGET?.trim() !== '0'),
     contractSampleRate: readVariable(env, 'CONTRACT_SAMPLE_PERCENT', percent, 1, f) / 100,
     tlsNextSpki: readVariable(env, 'TLS_NEXT_SPKI', spkiList, [], f),
-    androidCertificates: readVariable(env, 'PASSKEY_ANDROID_CERTIFICATES', androidCertificates, [], f),
-    androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
+    ...acceptedApp(env, f),
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
     requestProofRequiredFrom: readVariable(

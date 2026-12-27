@@ -44,7 +44,7 @@ badge follows it: only the newest web app release carries it, never an Android r
    updates to the free version (Android only accepts the same key).
 4. **Server for passkeys of the free version:** operators whose users use the free version
    also add its fingerprint to `PASSKEY_ANDROID_CERTIFICATES`
-   (`Web-App/.env.example`); the same list also binds the device key of the step check.
+   (`Web-App/.env.example`), which adds to the published app's built-in ones; the same list also binds the device key of the step check.
 
 ## Web app: publishing a version
 

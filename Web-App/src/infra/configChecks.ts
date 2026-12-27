@@ -137,6 +137,20 @@ function confirmedSwitches(env: NodeJS.ProcessEnv): Set<string> {
   );
 }
 
+/** Apps can deposit no request key at all, yet from the operator's day on every access needs one: each sign-in would
+ * end after ten minutes. A warning, not a ban: a server used in the browser alone may want exactly this. */
+export function appBindingHint(k: {
+  androidCertificates: readonly string[];
+  requestProofRequiredFrom: Date | null;
+}): string | null {
+  if (k.androidCertificates.length || !k.requestProofRequiredFrom) return null;
+  return (
+    '[start] the list of accepted app certificates is empty (PASSKEY_ANDROID_CERTIFICATES, PASSKEY_ANDROID_PACKAGE), ' +
+    `but app requests must be signed from ${k.requestProofRequiredFrom.toISOString().slice(0, 10)}: from then on every ` +
+    'app sign-in ends after ten minutes. Remove `only:` or name the certificate of your app (.env.example).'
+  );
+}
+
 interface ProtectionOff {
   /** The variable PROTECTION_OFF_CONFIRMED has to name. */
   name: string;

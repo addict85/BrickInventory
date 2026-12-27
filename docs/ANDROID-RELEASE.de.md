@@ -23,8 +23,8 @@ App-Signaturschlüssel (SHA-256 `A9:AE:57:70:…:DD:0F`, seit 23.11.2026). Der f
 Schlüssel (`A5:1F:F2:F4:…:AF:06`) trug nur die APKs von GitHub. Beide stehen in
 `Android-App/tools/release-certificate.sha256`; das Bundle darf keinen der beiden tragen. Der
 Server nimmt Passkeys und den Geräteschlüssel des Schrittschutzes nur von Apps an, deren
-Zertifikat in `PASSKEY_ANDROID_CERTIFICATES` steht: Dort gehören beide Werte hin, bis niemand
-mehr die GitHub-Fassung nutzt (Umstellung, Punkt 4).
+Zertifikat er kennt: Beide Werte sind aus dieser Datei in jeden Server eingebaut (`npm run lint`
+hält die erzeugte Kopie daran); `PASSKEY_ANDROID_CERTIFICATES` ergänzt weitere.
 
 ## Umstellung vom 17.12.2026 (einmal, für den Inhaber)
 
@@ -41,11 +41,10 @@ Was sich ändert und was dafür einmal zu tun ist. Alles Weitere steht in den Sc
 3. Die vier `UPLOAD_*`-Secrets in `release` (Schritt 6) mit dem Keystore des in der Play Console
    registrierten Upload-Schlüssels (`F6:F2:E3:8E:…:20:34`); fehlt dieser Keystore, in der Play
    Console *Zurücksetzung anfordern* und einen neuen registrieren.
-4. Auf jedem Server in `.env`:
-   `PASSKEY_ANDROID_CERTIFICATES=A51FF2F425D94B6F31A06B7805013CC801791B28E58404DC26C7C8298380AF06,A9AE57703D66CD7760F9691132FCE467FF5BB899B1B832E5463BD61CC0DDFD0F`
-   und den Dienst neu starten. Ohne den Play-Wert lehnt der Server Passkeys und den
-   Geräteschlüssel der Play-Fassung ab. Den ersten Wert streichen, sobald niemand mehr die
-   GitHub-Fassung nutzt.
+4. Auf den Servern nichts: Beide Zertifikate sind eingebaut. Eine Zeile
+   `PASSKEY_ANDROID_CERTIFICATES` mit diesen beiden Werten kann weg. Den ersten Wert aus
+   `release-certificate.sha256` streichen, sobald niemand mehr die GitHub-Fassung nutzt, danach
+   in `Web-App` `node scripts/generate/generate-app-certificates.js` ausführen.
 
 **Löschen (wird nicht mehr gelesen):**
 
@@ -269,9 +268,8 @@ ist es eine Wiederholung und er liefert nichts erneut ein.
    und APK prüfen* grün war); erst danach nimmt die API Bundles an. Paketname:
    `ch.brickinventoryapp`.
 6. App-Signatur: Play App Signing ist mit einem von Google erzeugten Schlüssel aktiv
-   (`A9:AE:57:70:…:DD:0F`). Dessen SHA-256 steht in `release-certificate.sha256` und gehört auf
-   jedem Server in `PASSKEY_ANDROID_CERTIFICATES` (Umstellung, Punkt 4), sonst nimmt der Server
-   Passkeys und den Geräteschlüssel der App nicht an. Den früheren eigenen Schlüssel offline
+   (`A9:AE:57:70:…:DD:0F`). Dessen SHA-256 steht in `release-certificate.sha256`, und
+   jeder Server trägt ihn von dort. Den früheren eigenen Schlüssel offline
    sichern (zwei Datenträger, getrennt); er wird nur noch gebraucht, falls je wieder eine
    GitHub-Fassung signiert werden müsste.
 
@@ -487,8 +485,9 @@ Daten des gebauten Commits, ohne Schlüssel:
   signiert wird nur genau dieses Bundle (bezeugt vom Job *Handover to signing*).
 - **Schlüsselrotation:** Der App-Signaturschlüssel liegt bei Play; eine Rotation geht über die
   Play Console (*App-Signaturschlüssel upgraden*) und braucht danach einen neuen Eintrag in
-  `tools/release-certificate.sha256` (die Markierung `# play` dorthin versetzen) sowie die neue Signatur in der Prüfung der Key Attestation
-  am Server.
+  `tools/release-certificate.sha256` (die Markierung `# play` dorthin versetzen) und `node scripts/generate/generate-app-certificates.js` in
+  `Web-App`. Zuerst die Web-App veröffentlichen: Ein Server ohne den neuen Wert nimmt weder die
+  Passkeys noch den Geräteschlüssel der neuen App an.
 
 **Restrisiko:** Der Upload-Schlüssel und das Play-Dienstkonto liegen als Environment-Secrets bei
 GitHub. Wer die Environment-Regeln ändern kann (Administrator) oder eine Freigabe erschleicht,

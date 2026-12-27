@@ -44,7 +44,7 @@ Marke „Latest“ folgt dem: Nur das neueste Release der Web-App trägt sie, ni
    keine Updates mehr liefern (Android nimmt nur denselben Schlüssel an).
 4. **Server für Passkeys der freien Fassung:** Betreiber, deren Nutzer die freie Fassung verwenden,
    tragen deren Fingerabdruck zusätzlich in `PASSKEY_ANDROID_CERTIFICATES` ein
-   (`Web-App/.env.example`); dieselbe Liste bindet auch den Geräteschlüssel der Schrittprüfung.
+   (`Web-App/.env.example`), was die eingebauten der veröffentlichten App ergänzt; dieselbe Liste bindet auch den Geräteschlüssel der Schrittprüfung.
 
 ## Web-App: eine Fassung veröffentlichen
 

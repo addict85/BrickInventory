@@ -651,6 +651,15 @@ Ausweichnamen und bleiben.
 Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
 eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 
+<a id="app-zertifikate"></a>
+- **Die veröffentlichte App gilt ohne Einstellung (Dezember 2026):** Die Zertifikate der App aus Google
+  Play und des früheren APK von GitHub sind eingebaut; `PASSKEY_ANDROID_CERTIFICATES` **ergänzt** sie nun.
+  Eine Zeile mit genau diesen beiden Werten kann weg. Ohne sie konnte keine App ihren Zugang ans Gerät
+  binden, und ab dem 1. Februar 2027 hätte jede Anmeldung in der App nach zehn Minuten geendet; Zugänge,
+  die dann noch ungebunden sind, melden sich einmal neu an. `/.well-known/assetlinks.json` antwortet damit
+  auf jedem Server. Wer bewusst nur einen eigenen Bau eingetragen hatte, setzt `only:` vor die Liste;
+  `only:` allein nimmt keine App an, wie bisher ein leerer Wert. Der Start warnt, wenn die Liste leer ist,
+  während Signaturen Pflicht sind.
 <a id="container-namen"></a>
 - **Container heissen Dienst zuerst (2.1.0, Dezember 2026):** `app-brickinventory`, `db-brickinventory`,
   `jobs-brickinventory`, `caddy-brickinventory` usw. statt `brickinventory-app`, …. `docker compose up -d` ersetzt
