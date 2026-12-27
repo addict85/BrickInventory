@@ -88,63 +88,68 @@ internal fun rememberBarcodeAnalyzer(
     ocrEnabled: Boolean,
     callbacks: ScanCallbacks,
 ): ImageAnalysis {
-    val readers = LocalFrameReaders.current
     val executor = remember { Executors.newSingleThreadExecutor() }
+    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
+    val analyzer = rememberFrameAnalyzer(frozen, ocrEnabled, callbacks)
+    // Setup including AF mode: ui/screens/CameraSetup.kt — the same settings as in SetupScreen, only
+    // with more resolution for small EAN bars and text recognition.
+    return remember(analyzer) { imageAnalyse(1920, 1080).also { it.setAnalyzer(executor, analyzer) } }
+}
+
+/** What happens to each camera frame, apart from CameraX and its thread. */
+@Composable
+internal fun rememberFrameAnalyzer(frozen: Boolean, ocrEnabled: Boolean, callbacks: ScanCallbacks): ImageAnalysis.Analyzer {
+    val readers = LocalFrameReaders.current
     val barcodeReader = remember(readers) { readers.codes(setOf(CodeFormat.EAN_13, CodeFormat.UPC_A)) }
     val textReader = remember(readers) { if (ocrEnabled) readers.text() else null }
     val decider = remember(textReader) { ScanDecider(textReader != null) }
 
-    // remember() has no cleanup hook: without this DisposableEffect the analysis thread and the readers
-    // (native resources in ML Kit) would leak on every visit to the scanner. The camera itself hangs on the
-    // lifecycleOwner and is released by CameraX.
+    // remember() has no cleanup hook: without this DisposableEffect the readers (native resources in ML Kit)
+    // would leak on every visit to the scanner. The camera itself hangs on the lifecycleOwner and is released by CameraX.
     DisposableEffect(barcodeReader, textReader) {
         onDispose {
             runCatching { barcodeReader.close() }
             runCatching { textReader?.close() }
-            executor.shutdown()
         }
     }
+    // The analyzer outlives recompositions: read through these, it sees that a hit has frozen the scanner. The first
+    // value alone kept barcode and text recognition running on every frame behind the dialog.
+    val isFrozen by rememberUpdatedState(frozen)
+    val current by rememberUpdatedState(callbacks)
     val report: (ScanDecider.Step, Boolean) -> Unit = { step, asText ->
         when (step) {
-            is ScanDecider.Step.Found -> if (asText) callbacks.onSetNumberFound(step.value) else callbacks.onBarcodeFound(step.value)
-            is ScanDecider.Step.Status -> callbacks.onStatus(if (step.confirming) ScanStatus.Confirming else ScanStatus.Aim)
+            is ScanDecider.Step.Found -> if (asText) current.onSetNumberFound(step.value) else current.onBarcodeFound(step.value)
+            is ScanDecider.Step.Status -> current.onStatus(if (step.confirming) ScanStatus.Confirming else ScanStatus.Aim)
             ScanDecider.Step.ReadText -> Unit
         }
     }
-    val imageAnalyzer = remember(barcodeReader, textReader) {
-        // Setup including AF mode: ui/screens/CameraSetup.kt — the same settings as in SetupScreen, only
-        // with more resolution for small EAN bars and text recognition.
-        imageAnalyse(1920, 1080)
-            .also { analysis ->
-                analysis.setAnalyzer(executor) { imageProxy ->
-                    if (frozen) {
-                        imageProxy.close()
-                        return@setAnalyzer
-                    }
-                    // Every exit closes the frame exactly once: barcode found or failed, no text
-                    // recognition, text recognition done. Text recognition runs on the same frame, so the
-                    // barcode result must not close it first.
-                    barcodeReader.read(imageProxy) { barcode ->
-                        val found = barcode.getOrElse {
-                            callbacks.onStatus(ScanStatus.Failed)
-                            imageProxy.close()
-                            return@read
-                        }
-                        val step = decider.onBarcode(found)
-                        if (step != ScanDecider.Step.ReadText || textReader == null) {
-                            report(step, false)
-                            imageProxy.close()
-                            return@read
-                        }
-                        textReader.read(imageProxy) { text ->
-                            text.onSuccess { report(decider.onText(setNumberCandidates(it.orEmpty()).firstOrNull()), true) }
-                                .onFailure { callbacks.onStatus(ScanStatus.Aim) }
-                            imageProxy.close()
-                        }
-                    }
+    return remember(barcodeReader, textReader) {
+        ImageAnalysis.Analyzer { imageProxy ->
+            if (isFrozen) {
+                imageProxy.close()
+                return@Analyzer
+            }
+            // Every exit closes the frame exactly once: barcode found or failed, no text
+            // recognition, text recognition done. Text recognition runs on the same frame, so the
+            // barcode result must not close it first.
+            barcodeReader.read(imageProxy) { barcode ->
+                val found = barcode.getOrElse {
+                    current.onStatus(ScanStatus.Failed)
+                    imageProxy.close()
+                    return@read
+                }
+                val step = decider.onBarcode(found)
+                if (step != ScanDecider.Step.ReadText || textReader == null) {
+                    report(step, false)
+                    imageProxy.close()
+                    return@read
+                }
+                textReader.read(imageProxy) { text ->
+                    text.onSuccess { report(decider.onText(setNumberCandidates(it.orEmpty()).firstOrNull()), true) }
+                        .onFailure { current.onStatus(ScanStatus.Aim) }
+                    imageProxy.close()
                 }
             }
+        }
     }
-
-    return imageAnalyzer
 }
