@@ -181,7 +181,9 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
       qrPairing: {
         qrPairingOfAccount: async () => waiting,
         countQrAttempt: async () => attempt,
-        markRejected: async () => void did.push('rejected'),
+        markRejected: async () => {
+          did.push('rejected');
+        },
         markConfirmed: async () => !!did.push('confirmed'),
       },
     });

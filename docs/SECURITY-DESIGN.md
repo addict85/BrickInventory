@@ -780,7 +780,8 @@ sets both the same way.
   submitted without a CORS preflight arrives as an empty body (400) —
   `form-body-ignored-db`.
 - Voucher PDF at most 2 MB, read and exported in a process of its own (`src/vouchers/pdfProcess.ts`: no
-  secrets, memory and time limit), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
+  secrets, memory and time limit; Node's permission model lets it read only `dist` and `node_modules`, no network
+  and no further process, so injected code cannot reach the data key the server's user may read), decompression limit in pdf-lib's decoder: `src/vouchers/pdfLimits.ts` —
   `voucher-pdf-bomb-db`.
 - Voucher PDFs encrypted; deleting an account removes uploads and
   vouchers: `src/vouchers/voucherFiles.ts` — `account-files-db`.

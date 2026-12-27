@@ -21,6 +21,8 @@
  *   J) limitDecoders() not called → red: “pdf-lib unpacks within the limit, whatever the filter or object”
  *   K) documentOf() without the replacement for an unreadable original → red: “a hostile original costs only itself”
  *   L) no memory limit in inPdfProcess() → red: “a document over its limits ends its process, not the server”
+ *   M) fork() without the permission flags (`...SANDBOX`) → red: “code in the PDF process reaches no file and no
+ *      network”
  *
  * Prerequisite for 7 and 8: test DB via TEST_DATABASE_URL. Without DB: skip,
  * unless REQUIRE_DB=1.
@@ -227,6 +229,30 @@ test('a document over its limits ends its process, not the server', async () => 
     all.map(r => r?.kind),
     ['read', 'read', 'read', 'read'],
   );
+});
+
+test('code in the PDF process reaches no file and no network', async () => {
+  const { inPdfProcess } = _req('src/vouchers/pdfProcess.js');
+  const secret = path.join(SANDBOX, 'data', 'data_key');
+  fs.writeFileSync(secret, 'geheim');
+  // Stands for a document that took over the parser: loaded into the child before its own code, it tries what
+  // injected code would try and reports in the child's place.
+  const probe = `
+    import fs from 'node:fs'; import net from 'node:net'; import { spawnSync } from 'node:child_process';
+    const tried = f => { try { return String(f()); } catch (e) { return e.code; } };
+    const denied = e => (process.send({ ok: true, result: { net: e.code,
+      read: tried(() => fs.readFileSync(${JSON.stringify(secret)}, 'utf8')),
+      write: tried(() => fs.writeFileSync(${JSON.stringify(`${secret}.new`)}, 'x')),
+      run: tried(() => spawnSync('id').status) } }, () => process.exit(0)), new Promise(() => {}));
+    try { await new Promise((_, no) => net.connect(9, '127.0.0.1').on('error', no)); } catch (e) { await denied(e); }`;
+  process.execArgv.push(`--import=data:text/javascript,${encodeURIComponent(probe)}`);
+  try {
+    const seen = await inPdfProcess({ kind: 'read', data: Buffer.from('%PDF-1.4\n%%EOF\n') });
+    const no = 'ERR_ACCESS_DENIED';
+    assert.deepEqual(seen, { net: no, read: no, write: no, run: no });
+  } finally {
+    process.execArgv.pop();
+  }
 });
 
 test('5. valid text operators are still read', async () => {
