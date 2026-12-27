@@ -22,7 +22,7 @@ The server follows [semantic versioning](https://semver.org/) since 1.0.0 (`vers
 
 | Component | Bug fixes | Security fixes |
 | --- | --- | --- |
-| Server / Docker images | latest minor release (`1.N.x`) | latest minor, and the previous minor (`1.(N-1).x`) for three months after the next minor is released |
+| Server / Docker images | newest minor release (today `2.2.x`) | newest minor, and the one before (today `2.1.x`) for three months after the next minor is released |
 | Android app | latest version on Google Play | latest version on Google Play |
 | Older major releases | none | none, once the next major has been out for three months |
 

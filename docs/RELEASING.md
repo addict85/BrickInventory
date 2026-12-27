@@ -16,6 +16,17 @@ A build of `main` still publishes `edge` and `sha-<commit>`; from now on `latest
 “newest release” (`Web-App/docs/ops/UPGRADE.md`, “`latest` is the newest release”). GitHub’s “Latest”
 badge follows it: only the newest web app release carries it, never an Android release.
 
+## Rhythm and pre-releases
+
+A guideline, not a promise to anyone:
+
+- **Collect changes.** At most one minor release every two weeks; what is merged waits under `[Unreleased]`. A patch
+  release at once only for a security problem, data loss or an app that no longer starts or signs in.
+- **Try it first.** The image `edge` is the newest `main`. Run it for a few days on a server of your own with a copy
+  of real data before you set the tag; that is the pre-release. The gate accepts only `vX.Y.Z`: tags such as
+  `v2.3.0-rc.1` are refused.
+- **Server before app.** Release the Android app when the server version it needs is out.
+
 ## One-time setup
 
 1. **Tag ruleset also for `v*`.** *Settings → Rules → Rulesets* → the ruleset of the tags
@@ -59,7 +70,9 @@ badge follows it: only the newest web app release carries it, never an Android r
 3. **Pull request** with both, merge into `main`. Wait until `CI` and then `Web-App`
    (`docker-publish.yml`) are green for this commit: a release builds nothing, it releases the already
    built, checked and signed image.
-4. **Set the tag** (signed, on the merge commit):
+4. **Set the tag** on the merge commit, signed if you have a signing key (`-s`; without one `git tag -a`). The
+   release does not depend on it: it trusts the tag ruleset and the signature of the image. The tags up to
+   `v2.2.0` are unsigned.
 
    ```sh
    git fetch origin && git tag -s vX.Y.Z -m "BrickInventory X.Y.Z" origin/main

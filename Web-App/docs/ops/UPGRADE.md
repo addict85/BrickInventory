@@ -16,7 +16,12 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; older states with
 
 ## Update
 
+`compose.yaml`, `Caddyfile` and the scripts come from the repository, the programs from the images. Both must be from
+the same release:
+
 ```bash
+sh scripts/ops/backup.sh           # a backup first
+git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z   # the release; .env, secrets/ and data/ stay
 sh scripts/ops/check-image.sh      # verifies the signature, enters BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE as digests
 docker compose up -d           # db-roles, migration, db-grants, then app and jobs
 ```
@@ -24,6 +29,10 @@ docker compose up -d           # db-roles, migration, db-grants, then app and jo
 **Always update server and Android app together**: the app only speaks
 `/api/v2` in the version of the same state. First the server, then the
 app right away.
+
+Whoever sets `BRICK_TAG` in `.env` gives it the same number (without `v`); the default `latest` is the newest release.
+If `git checkout` refuses because of changed files, keep your changes in `.env` or `compose.override.yaml` instead
+and undo them with `git checkout -- <file>`.
 
 An update is supported from every database from migration 0050 on. For older ones
 see [cut-off 0050](#stichtag-0050).
@@ -34,7 +43,7 @@ see [cut-off 0050](#stichtag-0050).
 | --- | --- | --- |
 | App, Caddy and PostgreSQL image as a signature-checked digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwords as Docker secrets | `./secrets/` (700, files 444) | [Secrets](#geheimnisse) |
-| Data key outside `data/` | `./keys/data-key` (folder: `DATA_KEY_DIR`) or secret `data_key` | [Data key](#datenschluessel-ort) |
+| Data key outside `data/` | secret `./secrets/data_key` (new installations); older ones keep `./keys/data-key`, named in `DATA_KEY_SECRET_FILE` | [Data key](#datenschluessel-ort) |
 | Five database roles: migration, runtime, jobs, system, web system | `postgres/app-role.sh` in the PostgreSQL image (services `db-roles`, `db-grants`) | [Roles](#eigene-datenbankrolle) |
 | Migrations only via the service `migration` | `compose.yaml` | [Migration role](#migrationsrolle) |
 | Certificate from an own CA restricted to `BRICK_HOST` or Let's Encrypt | `./caddy/ca/` or `BRICK_TLS=acme` | [CA](#ca-einrichten) |
@@ -174,9 +183,9 @@ for an older `./geheimnisse/` see [Operating names](#secrets-ordner).
 ### Data key
 
 The key of the encrypted values (API keys, SMTP password,
-vouchers, second factor, email addresses and names) lies in `./keys/data-key`; the folder is
-`DATA_KEY_DIR` in `.env` (default `./keys`). The service `keys` creates it
-at the first start, as long as `./data` is empty.
+vouchers, second factor, email addresses and names) lies in `./secrets/data_key` on a new installation
+([Docker secret](#datenschluessel-secret)). Installations from before that have it in `./keys/data-key`; the
+folder is `DATA_KEY_DIR` in `.env` (default `./keys`). The rest of this section is about them.
 
 If one still lies in `data/.datenschluessel` (in every backup of `data/`),
 the service `keys` copies it to `./keys/data-key`, and the start of `app`

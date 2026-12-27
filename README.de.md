@@ -18,13 +18,11 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 </div>
 
-> **Für Prüfende:** [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) führt durch Architektur,
-> die wichtigsten Sicherheitsentscheide mit Beleg (Datei, Zeile, Test), Leistungsbudgets, die
-> bewusst getragenen Restrisiken und alle Prüfbefehle. Dazu: Selbstbewertung nach
-> [OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.de.md), Protokoll für einen
-> [Usability-Test](docs/USABILITY-TEST.de.md) und die
-> [TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.de.md). Eine Demo mit
-> Beispieldaten startet mit `npm run demo` im Ordner `Web-App/`.
+Oberfläche und E-Mails gibt es auf Deutsch, Englisch, Französisch und Italienisch.
+
+**Mit KI gemacht:** Den grössten Teil von Code und Doku schreibt ein KI-Agent im Auftrag des Maintainers.
+Automatische Tests und Scans prüfen jede Änderung; jede Zeile gelesen hat niemand
+([was geprüft wird und was nicht](GOVERNANCE.md#ai-generated-code), englisch).
 
 ---
 
@@ -61,9 +59,8 @@ abgeleitet.</td>
 </tr>
 </table>
 
-> Das Set-Detail (05) erzeugt `npm run screenshots` aus einem Demo-Konto mit
-> erfundenen Sets; die Bilder 01–04 zeigen Set-Bilder und sind von Hand
-> aufgenommen, die Beträge unkenntlich gemacht. Die Bilder der App
+> Alle Bilder zeigen ein Demo-Konto mit erfundenen Sets, gezeichneten Bildern und erfundenen Beträgen.
+> Das Set-Detail (05) erzeugt `npm run screenshots`; 01–04 sind von Hand aufgenommen. Die Bilder der App
 > (`docs/screenshots/android/`, hell, dunkel und 200 % Schrift) erzeugt
 > `DocsPhotoTest` mit `-Pdocsphotos=true`.
 
@@ -94,7 +91,7 @@ Eine Demo mit Beispieldaten, nur auf dem eigenen Rechner, mit einem Befehl. Kein
 Zertifizierungsstelle, kein cosign, keine Geheimnisse:
 
 ```bash
-git clone https://github.com/addict85/BrickInventory.git
+git clone --depth 1 https://github.com/addict85/BrickInventory.git   # die ganze Geschichte hat über 500 MB
 cd BrickInventory/Web-App
 docker compose -f compose.demo.yaml up
 ```
@@ -117,7 +114,8 @@ Plattformen): [`Web-App/docs/ops/REQUIREMENTS.md`](Web-App/docs/ops/REQUIREMENTS
 Alles im Ordner `Web-App/`:
 
 ```bash
-git clone https://github.com/addict85/BrickInventory.git
+# die neuste Nummer unter https://github.com/addict85/BrickInventory/releases (v…, nicht android-v…)
+git clone --depth 1 --branch v2.2.0 https://github.com/addict85/BrickInventory.git
 cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
@@ -133,6 +131,10 @@ docker compose logs migration | grep "First administrator account"   # nennt die
 CA liegt unter `https://<BRICK_HOST>/ca.crt` (die Warnung einmal bestätigen); vor dem Installieren auf einem
 Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 
+- **API-Schlüssel, gleich nach der ersten Anmeldung:** Ohne sie bleiben Katalog, Setnamen, Bilder und
+  Marktpreise leer. Der Assistent fragt danach: **Rebrickable** (nötig: Katalog,
+  Sets, Teile, Bilder), **BrickLink** (Marktpreise) und **Brickset** (Anleitungen, Barcodes). Wo es sie gibt:
+  [`Web-App/README.de.md`](Web-App/README.de.md#api-keys-einrichten).
 - **Öffentlicher Name statt eigener CA:** `BRICK_TLS=acme` (und optional
   `ACME_EMAIL`) in `.env`; `scripts/ops/setup-ca.sh` entfällt, das Zertifikat
   kommt von Let's Encrypt.
@@ -141,10 +143,17 @@ Gerät den Fingerabdruck vergleichen, den `scripts/ops/setup-ca.sh` ausgibt.
 - **Das Image** zieht compose nur als Digest aus `BRICK_IMAGE`; das trägt
   `scripts/ops/check-image.sh` nach bestandener Signaturprüfung ein (cosign
   muss installiert sein).
-- **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal` in `.env`,
+- **Selbst bauen** statt ziehen: `BRICK_IMAGE=brickinventory:lokal`,
+  `CADDY_IMAGE=brickinventory-caddy:lokal` und `POSTGRES_IMAGE=brickinventory-postgres:lokal` in `.env`,
   dann `docker compose up -d --build`.
-- **Update:** `sh scripts/ops/check-image.sh && docker compose up -d`; vorher
-  `Web-App/docs/ops/UPGRADE.md` lesen.
+- **Update:** Die Dateien des Repositorys und die Images gehören zusammen, darum beides holen. Zuerst
+  [`UPGRADE.md`](Web-App/docs/ops/UPGRADE.de.md) lesen, dann in `Web-App/`:
+
+  ```bash
+  git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z   # die neuste Fassung
+  sh scripts/ops/check-image.sh && docker compose up -d
+  ```
+- **Wieder entfernen:** [`Web-App/docs/ops/UNINSTALL.de.md`](Web-App/docs/ops/UNINSTALL.de.md).
 
 Das Startpasswort des Kontos `admin` steht in `keys/start-password/admin.txt` (nur für den
 Dienst lesbar, ausserhalb der Sicherung von `data/`; das Protokoll des ersten Starts nennt die Datei) und muss bei der ersten
@@ -224,21 +233,20 @@ Die Bilder entstehen in den Robolectric-Tests (`PlayStorePhotoTest`); weitere li
 
 ### Installieren
 
-Zwei Wege, mit derselben App und demselben Server:
+Heute führt der Weg über Google Play. Eine freie Fassung ohne Google-Dienste ist **geplant**: Der Code baut sie,
+aber ein signiertes APK ist noch nicht veröffentlicht, und bei F-Droid ist sie nicht.
 
-| | Google Play | Freie Fassung (ohne Google-Dienste) |
+| | Google Play | Freie Fassung (geplant; heute selbst bauen) |
 | --- | --- | --- |
-| Bezug | <https://play.google.com/store/apps/details?id=ch.brickinventoryapp> | APK an jedem [Android-Release](https://github.com/addict85/BrickInventory/releases) (`BrickInventory-foss-<fassung>.apk`); F-Droid ist beantragt ([`docs/RELEASING.md`](docs/RELEASING.de.md)) |
-| Updates | über Play | über die Releases bzw. F-Droid |
+| Bezug | <https://play.google.com/store/apps/details?id=ch.brickinventoryapp> | `./gradlew -Pdistribution=foss assembleRelease` (unten); signiertes APK und F-Droid sind offen ([`docs/RELEASING.md`](docs/RELEASING.de.md)) |
+| Updates | über Play | neu bauen |
 | Barcode-Scan | ML Kit (Google-Play-Dienste) | ZXing |
 | Setnummer als Text lesen | ja | nein |
 | Passkeys | ab Android 11 | ab Android 14 (Anbieter des Systems) |
 
 Beide tragen verschiedene Schlüssel: Android nimmt die eine nicht als Update der anderen an. Wer
 wechselt, deinstalliert, installiert die andere und meldet sich neu an; die Sammlung liegt auf dem
-Server und bleibt. Das APK prüfen:
-`gh attestation verify BrickInventory-foss-<fassung>.apk --repo addict85/BrickInventory`
-(Fingerabdruck des Schlüssels im Release-Text). Wie es entsteht und wie man es nachbaut:
+Server und bleibt. Wie die freie Fassung entsteht und wie man sie vergleicht:
 [`docs/REPRODUCIBLE-BUILDS.md`](docs/REPRODUCIBLE-BUILDS.de.md).
 
 Selbst bauen:
@@ -250,14 +258,14 @@ cd Android-App
 ```
 
 Jedes Etikett `android-v…` auf `main` signiert das App-Bundle mit dem Upload-Schlüssel und
-liefert es in Play ein, baut aus demselben Commit die freie Fassung und hängt sie signiert und
-bescheinigt an das Release
+liefert es in Play ein. Sobald der Schlüssel der freien Fassung eingerichtet ist, signiert derselbe Lauf auch
+sie und hängt sie an das Release
 ([Android-Release](https://github.com/addict85/BrickInventory/actions/workflows/android-release.yml),
 [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.de.md)).
 
 Bis zum 17.12.2026 lag an jeder Release ein APK mit dem früheren eigenen Schlüssel; die Links
 `…/releases/latest/download/BrickInventory.apk` und `…/apk-neuste/…` liefern keine Fassung mehr.
-Eine so installierte App wechselt zu Play oder zur freien Fassung wie oben (deinstallieren, neu
+Eine so installierte App wechselt zu Play (deinstallieren, neu
 installieren, neu anmelden; `docs/ANDROID-RELEASE.md`, „Umstellung vom 17.12.2026“).
 
 ---
@@ -271,14 +279,12 @@ Android-App/   Kotlin + Jetpack Compose, Hilt, Retrofit, CameraX + ML Kit (play)
 
 | | Web-App | Android-App |
 | --- | --- | --- |
-| Sprache | TypeScript (~69 000 Zeilen im Server, mit Kommentaren) | Kotlin (838 Dateien unter `src/main`) |
-| Tests | 711 Testdateien | 578 Testdateien, ~2 650 Prüfungen (`@Test`) |
+| Sprache | TypeScript | Kotlin |
+| Tests | rund 900 Testdateien (Node, Browser, Datenbank) | rund 680 Testdateien (JUnit, Robolectric) |
 | Laufzeit | Node 26, PostgreSQL 18 | Android 11+ (API 30) |
 
-Zahlen Stand 20.12.2026 (`git ls-files` über `src/main` und `src/test`/`src/androidTest`
-bzw. `Web-App/test/**/*.test.js`).
-
-Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`);
+Die Begründung einer Änderung steht in ihrer Commit-Nachricht (`git log -p`,
+seit dem 23.12.2026 englisch, davor deutsch);
 was Betreiber beim Update tun, in
 [`Web-App/docs/ops/UPGRADE.md`](Web-App/docs/ops/UPGRADE.de.md), eine kurze Liste in
 [`Web-App/CHANGELOG.md`](Web-App/CHANGELOG.de.md). Die
@@ -325,7 +331,7 @@ betreiben; wer eine veränderte Fassung weitergibt oder als Dienst übers Netz a
 deren Quellcode unter derselben Lizenz offen. Eingebundene Schriften und Bibliotheken behalten
 ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`).
 
-Beiträge mit Sign-off nach dem Developer Certificate of Origin:
+Beiträge aus einem Fork tragen ein Sign-off nach dem Developer Certificate of Origin:
 [`CONTRIBUTING.md`](CONTRIBUTING.de.md). Sicherheitslücken bitte vertraulich melden:
 [`SECURITY.md`](SECURITY.de.md).
 
@@ -337,3 +343,13 @@ LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or en
 Set, part and price data come from Rebrickable, Brickset and BrickLink through each operator's own
 API keys; BrickInventory is not endorsed or certified by these providers. Terms, attribution and
 what the server fetches from lego.com: [`docs/THIRD-PARTY-DATA.md`](docs/THIRD-PARTY-DATA.md).
+
+---
+
+## Für Prüfende
+
+[`docs/REVIEW-STANDARD.de.md`](docs/REVIEW-STANDARD.de.md) sagt, wie geprüft und benotet wird, und führt die
+bisherigen Ergebnisse; [`docs/PRUEFUNG.md`](docs/PRUEFUNG.md) zeigt, wo was steht. Dazu: Selbstbewertung nach
+[OWASP ASVS 4.0.3 Stufe 2](docs/ASVS-L2.de.md), Ablauf für einen
+[Usability-Test](docs/USABILITY-TEST.de.md) und die
+[TalkBack-Checkliste der App](Android-App/docs/TALKBACK-CHECKLIST.de.md).

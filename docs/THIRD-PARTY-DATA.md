@@ -3,8 +3,12 @@
 Which outside services BrickInventory talks to, what it does with their data, and where their
 terms are. **This page is not legal advice.** The terms of each provider are theirs and change;
 the links below lead to them, and an operator who runs a server for others reads them
-before doing so. The links were collected without fetching the pages; check them against the
-providers' current sites (see [OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
+before doing so.
+
+**Unverified:** nobody has checked this project against the providers' terms yet. The last attempt (27 Dec 2026)
+could not open the pages of Rebrickable, BrickLink, Brickset, UPCitemdb and LEGO, so the links are untested and every
+"assessment" below is the project's own view, not a reading of the terms. The check is an open task for the
+maintainer ([OPEN-SOURCE-TODO.md](OPEN-SOURCE-TODO.md)).
 
 All outgoing requests go through one function (`Web-App/src/infra/fetch.ts`) and only to the hosts
 listed in `Web-App/src/infra/foreignAddresses.ts`; every redirect is checked against the same list.
@@ -45,8 +49,8 @@ barcode scanning and passkeys); it shows the data the server fetched.
   credentials; prices are stored as price history in the database. Item pages are linked, not
   copied.
 - **Attribution in the app:** named as a data source, with the sentence that the providers do not
-  endorse or certify BrickInventory. BrickLink's API terms ask for a specific notice; whether the
-  sentence in the UI matches their current wording is an open check for the maintainer.
+  endorse or certify BrickInventory. Whether BrickLink asks for a specific notice, and with which wording, is
+  unverified.
 
 ## Brickset
 

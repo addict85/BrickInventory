@@ -2,10 +2,34 @@
 
 *Deutsch · [English](USABILITY-TEST.md)*
 
+> **Noch keine Ergebnisse.** Dieser Test wurde noch mit niemandem gemacht. Bis dahin behauptet das Projekt keine Zahlen zur Bedienbarkeit.
+
 Ein moderierter Test mit 3–5 Personen, je 45–60 Minuten. Er prüft, ob Erstnutzende die Kernaufgaben
 der Web-App und der Android-App ohne Hilfe lösen, und liefert einen SUS-Wert als Vergleichszahl für
 spätere Runden. Barrierefreiheit der App prüft getrennt
 [`Android-App/docs/TALKBACK-CHECKLIST.md`](../Android-App/docs/TALKBACK-CHECKLIST.de.md).
+
+## Kurzfassung: 30 Minuten
+
+Genug, um die grossen Probleme zu finden, und um die Grenze aufzuheben, die der
+[Prüfstandard](REVIEW-STANDARD.de.md#note) einer Oberfläche setzt, die niemand ausprobiert hat. Eine Person schaut zu,
+eine bedient; drei Personen sind besser als eine.
+
+**Vorher (5 Min., einmal):** Demo starten wie unter „Aufbau“; eine CSV mit 10 Sets exportieren (`meine-sets.csv`);
+Beobachtungsbogen drucken; Browser als `leer` anmelden. Mailserver, Telefon und Aufnahme braucht es nicht.
+
+| Min. | Schritt |
+|---|---|
+| 0–3 | Begrüssung. „Wir testen die App, nicht dich. Bitte sag laut, was du denkst.“ Notieren: sammelt? schon so eine App benutzt? Keine Namen. |
+| 3–23 | Aufgaben 1 und 2 (Konto `leer`), dann als `demo` anmelden: 3, 4, 7. Jede Karte einmal vorlesen; je höchstens 4 Minuten, dann weiter. |
+| 23–27 | Die Person füllt die zehn SUS-Aussagen allein aus. |
+| 27–30 | Zwei Fragen: „Was war am schwierigsten?“ „Was hast du erwartet und nicht gefunden?“ |
+
+**Beim Zuschauen:** nicht helfen, nicht erklären, nicht verteidigen. Auf Fragen: „Was würdest du versuchen?“
+Notieren: der erste Klick, jeder Umweg und die Wörter der Person.
+
+**Danach (10 Min.):** Ergebnisvorlage unten ausfüllen und jedes Problem mit Schwere 3–4, oder das zweimal vorkam, als
+Issue erfassen. Dann den Hinweis oben auf dieser Seite durch Datum, Fassung und Zahl der Personen ersetzen.
 
 ## Ziele
 

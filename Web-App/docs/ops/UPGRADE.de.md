@@ -13,7 +13,12 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; ältere Stände mit
 
 ## Update
 
+`compose.yaml`, `Caddyfile` und die Skripte kommen aus dem Repository, die Programme aus den Images. Beides muss aus
+derselben Fassung stammen:
+
 ```bash
+sh scripts/ops/backup.sh           # zuerst eine Sicherung
+git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z   # die Fassung; .env, secrets/ und data/ bleiben
 sh scripts/ops/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE, CADDY_IMAGE und POSTGRES_IMAGE als Digest ein
 docker compose up -d           # db-roles, migration, db-grants, dann app und jobs
 ```
@@ -21,6 +26,10 @@ docker compose up -d           # db-roles, migration, db-grants, dann app und jo
 **Server und Android-App immer zusammen aktualisieren**: Die App spricht nur
 `/api/v2` in der Fassung desselben Stands. Zuerst den Server, dann gleich die
 App.
+
+Wer `BRICK_TAG` in `.env` setzt, trägt dieselbe Nummer ein (ohne `v`); die Vorgabe `latest` ist die neuste Fassung.
+Weigert sich `git checkout` wegen geänderter Dateien, gehören die Änderungen in `.env` oder `compose.override.yaml`;
+`git checkout -- <datei>` nimmt sie zurück.
 
 Unterstützt wird ein Update von jeder Datenbank ab Migration 0050. Älteres
 siehe [Stichtag 0050](#stichtag-0050).
@@ -31,7 +40,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | --- | --- | --- |
 | App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./secrets/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
-| Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
+| Datenschlüssel ausserhalb von `data/` | Secret `./secrets/data_key` (neue Installationen); ältere behalten `./keys/data-key`, genannt in `DATA_KEY_SECRET_FILE` | [Datenschlüssel](#datenschluessel-ort) |
 | Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-roles`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
@@ -171,9 +180,10 @@ ein älteres `./geheimnisse/` siehe [Betriebsnamen](#secrets-ordner).
 ### Datenschlüssel
 
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
-Gutscheine, zweiter Faktor, E-Mail-Adressen und Namen) liegt in `./keys/data-key`; der Ordner ist
-`DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `keys` legt ihn
-beim ersten Start an, solange `./data` leer ist.
+Gutscheine, zweiter Faktor, E-Mail-Adressen und Namen) liegt bei einer neuen Installation in
+`./secrets/data_key` ([Docker-Secret](#datenschluessel-secret)). Ältere Installationen haben ihn in
+`./keys/data-key`; der Ordner ist `DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Rest dieses Abschnitts
+betrifft sie.
 
 Liegt noch einer in `data/.datenschluessel` (in jeder Sicherung von `data/`),
 kopiert ihn der Dienst `keys` nach `./keys/data-key`, und der Start von `app`

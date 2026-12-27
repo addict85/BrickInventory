@@ -19,7 +19,7 @@ In the folder with `compose.yaml`, step by step:
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # name or IP address of the server
 echo UPSTREAM_PROXY=none >> .env         # or the address of a proxy in front (README, “Proxy in front of Caddy”)
-sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/; asks whether the data key should go there as a Docker secret (recommended, Enter = yes)
+sh scripts/ops/setup-secrets.sh      # session secret and DB passwords into ./secrets/, and the data key
 sudo sh scripts/ops/setup-ca.sh          # own CA that is valid only for BRICK_HOST (see below)
 sh scripts/ops/check-image.sh               # verify signature, image as digest in .env, pull (needs cosign)
 docker compose up -d
@@ -56,9 +56,8 @@ creates and why:
    first sign-in; the file disappears afterwards. The first start is done by the service `migration`; its log
    (`docker compose logs migration`) names only the path, not the password.
 
-**Update:** `sh scripts/ops/check-image.sh && docker compose up -d` (built yourself:
-`docker compose up -d --build`). Read `UPGRADE.md` first; its sections
-are in chronological order.
+**Update:** read [`UPGRADE.md`](docs/ops/UPGRADE.md#update) first; it fetches the files of the new release, then the
+images. **Remove everything:** [`UNINSTALL.md`](docs/ops/UNINSTALL.md).
 
 ### HTTPS with an own CA (Caddy)
 
@@ -174,8 +173,17 @@ no own CA and no `/ca.crt`; the certificate comes from the proxy.
 
 ### Without HTTPS (deliberate exception)
 
-Whoever wants to run without TLS (for instance to try it out on `localhost`) uncomments in
-`compose.yaml` the lines `ports:` of the service `app` and sets in `.env`
+Whoever wants to run without TLS (for instance to try it out on `localhost`) publishes the app's port in an own
+file `compose.override.yaml` next to `compose.yaml` (Compose reads both; the original stays unchanged):
+
+```yaml
+services:
+  app:
+    ports:
+      - "127.0.0.1:3000:3000"
+```
+
+and sets in `.env`
 `COOKIE_SECURE=0`, `PROTECTION_OFF_CONFIRMED=COOKIE_SECURE` and
 `APP_BASE_URL=http://…`. Without the confirmation production refuses to start;
 with it every start names the exception in the log (UPGRADE.md#schutz-aus).
@@ -187,10 +195,15 @@ gets 421 (UPGRADE.md#startpruefungen).
 
 ### Adjusting paths
 
-```yaml
-volumes:
-  - /mnt/data:/app/data   # own data path — also contains all images
+In `.env`; `compose.yaml` never has to be edited:
+
+```bash
+APP_DATA_DIR=/mnt/data          # own data path — also contains all images
+PG_DATA_DIR=/mnt/pgdata18       # database
 ```
+
+The other folders have variables too (`CADDY_DIR`, `SECRETS_DIR`, `DATA_KEY_DIR`; `.env.example`). Move existing
+files there before the next start.
 
 Images need **no separate volume**: they lie under `data/images/`
 (sets in `data/images/sets/`, parts in `data/images/parts/`, minifigures in
@@ -382,8 +395,8 @@ a plausibility check; a difference between the major versions only shows up
 in the CI. `.github/scripts/release-guard.js` keeps Dockerfile, CI, `.nvmrc` and
 `@types/node` on the same Node major version.
 
-**Version number.** `package.json` carries `0.0.0` and `"private": true`: the package is not
-published anywhere, and the version of a build does not come from there. At build time `scripts/version.js` takes
+**Version number.** `package.json` carries the version of the last release and `"private": true`: the
+package is not published anywhere, and the version of a build does not come from there. At build time `scripts/version.js` takes
 `APP_VERSION` (CI, build argument in the `Dockerfile`), otherwise `git describe`, and writes it to
 `dist/version.json`; the server reports that one.
 
@@ -567,10 +580,17 @@ the session or token of the account), to the schema only as `brickinventory_migr
 See `UPGRADE.md` for the changes compared to the previous version.
 
 ## Setting up API keys
-**BrickLink:** https://www.bricklink.com/v2/api/register_consumer.page  
-→ IP Address: `0.0.0.0`, IP Mask: `0.0.0.0`
+An administrator enters them in the setup wizard or under *More → Server administration*; they are stored encrypted.
 
-**Brickset:** https://brickset.com/tools/webservices/requestkey
+| Provider | What for | Where |
+| --- | --- | --- |
+| **Rebrickable** (needed) | catalogue, sets, parts, minifigures, images | <https://rebrickable.com/api/> (account, then settings → API) |
+| **BrickLink** (optional) | market prices | <https://www.bricklink.com/v2/api/register_consumer.page> |
+| **Brickset** (optional) | instructions, barcodes | <https://brickset.com/tools/webservices/requestkey> |
+
+BrickLink ties the token to an IP address. If your connection has a **fixed public address**, enter that with the mask
+`255.255.255.255`. Only with a changing address use `0.0.0.0` for both: the token then works from **any** address,
+so whoever gets hold of it can use your BrickLink access. Treat it like a password and delete it there when in doubt.
 
 ## CSV format
 ```csv

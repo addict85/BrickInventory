@@ -6,18 +6,16 @@ A rough plan, derived only from what the project has already announced in
 ones those files commit to; nothing here is a promise beyond them. Ideas and requests: open an
 issue (feature request template).
 
-## Now: the next release (1.x)
+## Now: 2.x
 
-Listed under "Nächste Fassung" in the changelog and partly merged on `main`:
+Current release: see [Releases](https://github.com/addict85/BrickInventory/releases). What is merged but not released
+stands under "Unreleased" in the [changelog](Web-App/CHANGELOG.md). Planned, without a date:
 
-- **Security:** sessions and second factor reachable from the web process only through database
-  functions, row security with `FORCE`, separate start bans (`DB_ALLOW_*`), signed app requests,
-  browser-minted tokens limited to 30 days, `REQUIRE_SECOND_FACTOR=all` as default, per-IP rate
-  limit in front of the sign-in paths, ZAP scan with sign-in.
-- **UI:** simpler user menu, "More → Account" groups household, shares and the Android app;
-  clearer empty states; undo instead of confirmation for restorable deletions in the app.
-- **Server:** bounded data export, upload quota from stored file sizes, start password outside
-  `data/`, Brickset key via POST.
+- **A free Android version:** the code builds it without Google libraries, but its signing key is not set up. Until
+  then no signed APK exists and F-Droid does not carry the app ([`docs/RELEASING.md`](docs/RELEASING.md)).
+- **Pictures of the English interface** for the English README.
+- **Tests with people:** a [usability test](docs/USABILITY-TEST.md) and a
+  [TalkBack walk-through](Android-App/docs/TALKBACK-CHECKLIST.md); both are prepared, neither has been done.
 
 ## Dated transitions already announced
 
@@ -25,7 +23,7 @@ Listed under "Nächste Fassung" in the changelog and partly merged on `main`:
 | --- | --- | --- |
 | January 2027 | Yearly cut-off of old migrations (`MINIMUM_VERSION`, new `db/base.sql`) | `Web-App/docs/ops/MIGRATIONS.md` |
 | 2027-02-01 | Every app access must sign its requests (`REQUEST_PROOF_REQUIRED_FROM`); unsigned older apps must pair again | `docs/REVIEW-GUIDE.md`, `.env.example` |
-| 2027-03-01 | Guest links with a plain token (`t=`) of older app versions stop opening; mass deletion from the app needs the step-up (`APP_DELETION_STEP_UP_FROM`) | `docs/REVIEW-GUIDE.md`, `src/infra/config.ts` |
+| 2027-03-01 | Guest links with a plain token (`t=`) of older app versions stop opening | `docs/REVIEW-GUIDE.md` |
 | 2027-06-30 | Fallback for the old start password location `data/` ends | `compat.json` (`start-password-in-data`) |
 | 2027-12-31 | Sunset of most compatibility paths in `compat.json` (v1 secrets, bcrypt hashes, old contract fields, old script paths …) | `compat.json` |
 | 2028-01-01 | German environment variable names and other German fallback names stop working | `UPGRADE.md#ausweichnamen`, `compat.json` |
@@ -70,4 +68,4 @@ These are known and documented; changing them is welcome but needs a design disc
 
 - A hosted service run by the project: BrickInventory is self-hosted.
 - 32-bit ARM (`armv7`) images: no `sharp` build for musl on armv7 (README, Raspberry Pi section).
-- Distribution of the Android app outside Google Play (no signed APKs; `docs/ANDROID-RELEASE.md`).
+- Signed APKs of the **Play** version outside Google Play (`docs/ANDROID-RELEASE.md`).
