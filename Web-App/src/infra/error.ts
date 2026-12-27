@@ -77,6 +77,15 @@ export function errorCode(e: unknown): string | undefined {
   return typeof c === 'string' || typeof c === 'number' ? String(c) : undefined;
 }
 
+/** No connection of the pool became free in time, or the database did not take one: nothing ran yet, and the
+ * same request succeeds once the others are through. pg-pool names it only by these texts. */
+export function noConnection(e: unknown): boolean {
+  const text = errorMessage(e);
+  return (
+    text === 'timeout exceeded when trying to connect' || text === 'Connection terminated due to connection timeout'
+  );
+}
+
 /** split() always delivers a first element; TypeScript does not know that. */
 export function textBefore(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';

@@ -133,19 +133,24 @@ function releaseOnce(
   };
 }
 
-/** Catalog pages per account: each holds up to two pool connections (count and rows side by side), and a
- * burst of hundreds from one tab left every other request waiting for the pool until it timed out. Extra
- * pages wait here without a connection; beyond the waiting room they get 429 like the budget. */
+/** Heavy reads per account: a catalog page holds up to two pool connections, a finance answer one for up to
+ * seconds, and a burst of them from one account left every other request waiting for the pool until it timed
+ * out. Extra ones wait here without a connection; beyond the waiting room they get 429 like the budget. */
 export const PAGE_QUEUE = { running: 2, waiting: 8 } as const;
 
+/** Each kind has its own places: a wall of catalog pages must not hold up the same account's finances, and
+ * the guests of a share must not hold up its owner. */
+export type HeavyRead = 'catalog' | 'finances' | 'guestFinances';
+
 type Queue = { running: number; waiting: (() => void)[] };
-const queues = () => processWide('pageQueue', () => new Map<number, Queue>());
+const queues = () => processWide('pageQueue', () => new Map<string, Queue>());
 
 /** @returns the release, or null if the account's waiting room is full. */
-export async function queueForPage(account: number): Promise<(() => void) | null> {
+export async function queueForPage(account: number, kind: HeavyRead = 'catalog'): Promise<(() => void) | null> {
   const all = queues();
-  const q = all.get(account) ?? { running: 0, waiting: [] };
-  all.set(account, q);
+  const key = `${kind}:${account}`;
+  const q = all.get(key) ?? { running: 0, waiting: [] };
+  all.set(key, q);
   if (q.running >= PAGE_QUEUE.running) {
     if (q.waiting.length >= PAGE_QUEUE.waiting) return null;
     await new Promise<void>(r => q.waiting.push(r));
@@ -157,7 +162,7 @@ export async function queueForPage(account: number): Promise<(() => void) | null
     // The slot passes straight to the next waiting page; the count only drops when nobody waits.
     const next = q.waiting.shift();
     if (next) next();
-    else if (--q.running === 0) all.delete(account);
+    else if (--q.running === 0) all.delete(key);
   };
 }
 

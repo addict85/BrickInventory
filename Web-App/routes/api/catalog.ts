@@ -19,7 +19,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'login' | 'acce
     return { years };
   });
 
-  router.endpoint('GET /api/v2/catalog/sets', pageQueue, async req => {
+  router.endpoint('GET /api/v2/catalog/sets', pageQueue('catalog'), async req => {
     const q = req.queryArgs;
     const page = Math.max(1, q.page ?? 1);
     const limit = Math.min(200, Math.max(1, q.page_size ?? q.limit ?? 60));

@@ -14,7 +14,7 @@ import {
   type ErrorKind,
   type ErrorCode,
 } from '../infra/errorTexts';
-import { errorMessage } from '../infra/error';
+import { errorMessage, noConnection } from '../infra/error';
 import { requestContext } from '../infra/accountContext';
 import { STATUS_THE_KIND, statusOf } from './errorKind';
 import { log } from '../infra/log';
@@ -28,6 +28,7 @@ function withRequestId<T extends object>(body: T): T & { request_id?: string } {
 
 export interface ErrorTarget {
   headersSent: boolean;
+  setHeader?(name: string, value: string): unknown;
   status(code: number): { json(body: unknown): unknown };
 }
 export interface ErrorSource {
@@ -82,6 +83,9 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
 
+/** As long as the pool waits for a connection itself; by then the calls in front are through. */
+const RETRY_NO_CONNECTION_S = 5;
+
 /** @param showInternals only development: there a 5xx carries the exception's text. */
 export function handleRouteError(
   res: ErrorTarget,
@@ -90,11 +94,13 @@ export function handleRouteError(
   req?: ErrorSource,
   showInternals = false,
 ): void {
-  const e = asUploadError(error) as Thrown | null | undefined;
+  const e = knownError(error) as Thrown | null | undefined;
   const code = status || statusOf(e);
   const isServerError = code >= 500;
   logRouteError(code, e, error, req);
   if (res.headersSent) return;
+  // Clients and proxies then ask again by themselves instead of showing a fault.
+  if (noConnection(error)) res.setHeader?.('Retry-After', String(RETRY_NO_CONNECTION_S));
   // Helpers throw the REASON (code); only here does it become a sentence in the
   // requester's language.
   if (typeof e?.code === 'string' && e.code in ERRORS) {
@@ -150,8 +156,9 @@ function missedByContract(error: unknown): string | null {
 }
 
 /** Without a status a file that is too large would look like a server error; here it
- * becomes 413 or 400 with a code. */
-function asUploadError<T>(e: T): T | Error {
+ * becomes 413 or 400 with a code, and an exhausted pool 503. */
+function knownError<T>(e: T): T | Error {
+  if (noConnection(e)) return fileError('unavailable', 'server_busy');
   const m = e as { name?: unknown; code?: unknown; type?: unknown } | null;
   // Errors of the body parser: its text names parser and character position.
   if (m?.type === 'entity.parse.failed') return fileError('invalid', 'request_json_invalid');

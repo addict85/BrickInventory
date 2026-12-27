@@ -1189,7 +1189,7 @@ Flow and API: `docs/sharing.md`. Code: `src/shares/`, migration `0156-shares.sql
 - Several web processes per database: the budget per account and PDF tickets count in
   PostgreSQL (`api_budget`, `pdf_tickets`, migration 0135), as do the sign-in and
   voucher brakes; the account gates count uploads, streams and exports across the processes with
-  advisory locks, only the queues for catalog pages and CDN images guard the individual process
+  advisory locks, only the queues for heavy reads (catalog pages, finances) and CDN images guard the individual process
   (UPGRADE.md#mehrere-web-prozesse) — `web-two-instances-db`, `account-slots-shared-db`.
 - Without `NODE_ENV` all production rules apply (start bans, superuser
   ban, hidden 5xx texts, secure cookie); only `development` and
