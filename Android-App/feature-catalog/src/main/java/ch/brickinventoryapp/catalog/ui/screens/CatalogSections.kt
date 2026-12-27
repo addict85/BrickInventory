@@ -29,6 +29,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.SortMenu
+import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.searchFieldWidth
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -92,13 +93,15 @@ internal fun CatalogFilterRow(
 internal fun CatalogSearchField(state: CatalogUiState, onQueryChange: (String) -> Unit, onSortChange: (CatalogSort) -> Unit) {
     // Search field — the same building block as in gallery, parts and minifigures
     // (TableRow.kt), so the clear button is named the same everywhere.
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    val field: @Composable (Modifier) -> Unit = { modifier ->
         SearchField(
             value = state.query,
             onValue = onQueryChange,
             placeholder = stringResource(R.string.catalog_search_placeholder),
-            modifier = Modifier.searchFieldWidth(this),
+            modifier = modifier,
         )
+    }
+    val sorting: @Composable () -> Unit = {
         SortMenu(
             options = CatalogSort.entries.map { it to it.label() },
             chosen = state.sort,
@@ -106,6 +109,18 @@ internal fun CatalogSearchField(state: CatalogUiState, onQueryChange: (String) -
             modifier = Modifier.padding(end = Spacing.edge),
             default = CatalogSort.DEFAULT,
         )
+    }
+    // At large font the button goes below the field, as in the gallery: beside it the placeholder broke over three lines.
+    if (largeFont()) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+            field(Modifier.fillMaxWidth())
+            sorting()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            field(Modifier.searchFieldWidth(this))
+            sorting()
+        }
     }
 }
 

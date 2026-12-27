@@ -50,8 +50,8 @@
     <string name="login_username_or_email_missing">Inserisci il tuo nome utente o la tua e-mail</string>
     <string name="login_password_missing">Inserisci la tua password</string>
     <string name="login_code_missing">Inserisci il codice della tua app di autenticazione</string>
-    <string name="login_code">Codice della tua app di autenticazione</string>
-    <string name="login_code_hint">Oppure uno dei tuoi codici di recupero</string>
+    <string name="login_code">Codice monouso</string>
+    <string name="login_code_hint">Dalla tua app di autenticazione, oppure un codice di recupero</string>
     <string name="login_refused">Nome utente, password o codice errati.</string>
     <string name="login_have_code">Ho un codice</string>
     <string name="login_passkey">Accedi con una passkey</string>

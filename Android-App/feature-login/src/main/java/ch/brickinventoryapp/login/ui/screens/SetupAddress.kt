@@ -3,6 +3,7 @@ package ch.brickinventoryapp.login.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,8 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.RequiredField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.checked
+import ch.brickinventoryapp.ui.components.secondaryButtonColors
+import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
@@ -54,7 +57,10 @@ internal class AddressInput(
     val atOnce: Boolean,
     val check: SetupCheck,
     val focus: FocusRequester,
-)
+) {
+    /** No usable address yet: scanning the QR code is the main action. */
+    val scanFirst: Boolean get() = url.isBlank() || error != null
+}
 
 /**
  * The address by hand. The shared card (AppCard) instead of one of its own: a surface with
@@ -102,17 +108,14 @@ internal fun AddressCard(
 }
 
 /**
- * „Weiter“. Filled: tonal, it sat almost invisible on the card (1.02:1). It stays tappable without a valid
- * address and then says at the field what is wrong; only a running check locks it.
+ * „Weiter“. Filled once an address stands there; before, the QR code is the recommended way and the one filled
+ * button (ScanChoice). Then outlined, not tonal: that sat almost invisible on the card (1.02:1). It stays tappable
+ * without a valid address and then says at the field what is wrong; only a running check locks it.
  */
 @Composable
 internal fun ContinueButton(input: AddressInput, save: () -> Unit) {
     val running = input.check == SetupCheck.Running
-    Button(
-        onClick = save,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        enabled = !running,
-    ) {
+    ChoiceButton(filled = !input.scanFirst, save, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !running) {
         if (running) {
             CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
             Spacer(Modifier.width(Spacing.small))
@@ -121,6 +124,20 @@ internal fun ContinueButton(input: AddressInput, save: () -> Unit) {
             Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
         }
     }
+}
+
+/** One of the two ways on this page. Only the recommended one is filled; the other keeps a border that stands out. */
+@Composable
+internal fun ChoiceButton(
+    filled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) = if (filled) {
+    Button(onClick, modifier, enabled, content = content)
+} else {
+    OutlinedButton(onClick, modifier, enabled, colors = secondaryButtonColors(), border = secondaryButtonRand(enabled), content = content)
 }
 
 /**

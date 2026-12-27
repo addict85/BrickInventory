@@ -50,8 +50,8 @@
     <string name="login_username_or_email_missing">Saisis ton nom d’utilisateur ou ton e-mail</string>
     <string name="login_password_missing">Saisis ton mot de passe</string>
     <string name="login_code_missing">Saisis le code de ton application d’authentification</string>
-    <string name="login_code">Code de ton application d’authentification</string>
-    <string name="login_code_hint">Ou l’un de tes codes de récupération</string>
+    <string name="login_code">Code à usage unique</string>
+    <string name="login_code_hint">Depuis ton application d’authentification, ou un code de récupération</string>
     <string name="login_refused">Nom d’utilisateur, mot de passe ou code incorrect.</string>
     <string name="login_have_code">J’ai un code</string>
     <string name="login_passkey">Se connecter avec une clé d’accès</string>
@@ -1046,7 +1046,7 @@
     <string name="app_lock_new_key">Une empreinte ou un visage a été ajouté depuis la dernière fois, ou le verrouillage est nouveau. Confirme une fois avec ton code, ton schéma ou ton mot de passe ; ensuite, ton empreinte fonctionne de nouveau.</string>
     <string name="app_lock_unlock">Déverrouiller</string>
     <string name="app_lock_strict">Verrouiller aussi les données</string>
-    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après votre empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
+    <string name="app_lock_strict_hint">Strict : les données sur ce téléphone ne s’ouvrent qu’après ton empreinte ou le verrouillage de l’écran, pas seulement l’affichage. L’envoi des modifications et le widget attendent le prochain déverrouillage.</string>
     <string name="app_pin_title">Code PIN de l’app</string>
     <string name="app_pin_hint">Pour les téléphones sans verrouillage d’écran : l’app et ses données sur ce téléphone ne s’ouvrent qu’avec ce code PIN. Après 10 essais erronés, les données du téléphone sont effacées et tu es déconnecté·e.</string>
     <string name="app_pin_new">Nouveau PIN (6 à 12 chiffres)</string>

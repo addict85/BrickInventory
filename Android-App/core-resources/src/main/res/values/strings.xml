@@ -56,8 +56,8 @@
     <string name="login_username_or_email_missing">Enter your user name or e-mail</string>
     <string name="login_password_missing">Enter your password</string>
     <string name="login_code_missing">Enter the code from your authenticator app</string>
-    <string name="login_code">Code from your authenticator app</string>
-    <string name="login_code_hint">Or one of your recovery codes</string>
+    <string name="login_code">One-time code</string>
+    <string name="login_code_hint">From your authenticator app, or a recovery code</string>
     <string name="login_refused">Wrong username, password or code.</string>
     <string name="login_have_code">I have a code</string>
     <string name="login_passkey">Sign in with a passkey</string>

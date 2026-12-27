@@ -129,7 +129,7 @@ public fun SetupScreen(
         pinned = { ContinueButton(input, ::save) },
     ) { wide ->
         if (!wide) Spacer(Modifier.height(Spacing.huge))
-        ScanChoice(main = url.isBlank() || error != null, scanInvalid = scanInvalid) {
+        ScanChoice(main = input.scanFirst, scanInvalid = scanInvalid) {
             scanInvalid = false
             showScanner = true
         }
@@ -169,8 +169,8 @@ private fun SharesEntry(open: (() -> Unit)?) {
  */
 @Composable
 private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) {
-    MainButton(
-        main = main,
+    ChoiceButton(
+        filled = main,
         onClick = onScan,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     ) {
@@ -236,16 +236,6 @@ private fun ColumnScope.SetupFooter(locks: AppLocks?) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
-    }
-}
-
-/** Filled as the main action, otherwise tonal: there is always only ONE filled action. */
-@Composable
-private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
-    if (main) {
-        Button(onClick = onClick, modifier = modifier, content = content)
-    } else {
-        FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
     }
 }
 

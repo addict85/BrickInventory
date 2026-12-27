@@ -35,8 +35,8 @@
     <string name="login_username_or_email_missing">Benutzername oder E-Mail eingeben</string>
     <string name="login_password_missing">Passwort eingeben</string>
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
-    <string name="login_code">Code aus der Authenticator-App</string>
-    <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
+    <string name="login_code">Einmalcode</string>
+    <string name="login_code_hint">Aus der Authenticator-App oder ein Code zur Wiederherstellung</string>
     <string name="login_refused">Benutzername, Passwort oder Code falsch.</string>
     <string name="login_have_code">Ich habe einen Code</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
