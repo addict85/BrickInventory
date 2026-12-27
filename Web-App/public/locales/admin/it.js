@@ -168,6 +168,8 @@ export default {
     'L’eccezione «non verificare il certificato» non esiste più. Per un certificato autofirmato inserisci qui il certificato (PEM) o la sua impronta SHA-256, altrimenti l’invio non riesce.',
   'settings.smtp.tls_fp': 'Impronta SHA-256 del certificato del server (facoltativa)',
   'settings.smtp.tls_ca': 'Certificato proprio o CA propria in PEM (per certificati autofirmati)',
+  'settings.smtp.from_unusable':
+    'Con questo mittente non parte nessuna e-mail. Inserisci un indirizzo, con o senza nome davanti: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Mittente (From)',
   'settings.smtp.test_to': 'Invia e-mail di prova a',
   'settings.smtp.test_to_ph': 'nome@example.org',

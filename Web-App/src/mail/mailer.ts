@@ -11,6 +11,7 @@ const setting = (k: MailContext, key: string) => k.settings.globalValue(key, '')
 export { MAIL_THEMES, mailTheme, emailTemplate } from './template';
 export {
   reportSmtpLegacySetting,
+  reportUnusableSender,
   linkForConsole,
   maskAddress,
   isSingleRecipient,

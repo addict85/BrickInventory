@@ -168,6 +168,8 @@ export default {
     'Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.',
   'settings.smtp.tls_fp': 'SHA-256-Fingerabdruck des Serverzertifikats (optional)',
   'settings.smtp.tls_ca': 'Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)',
+  'settings.smtp.from_unusable':
+    'Mit diesem Absender geht keine Mail hinaus. Bitte eine Adresse eintragen, mit oder ohne Namen davor: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Absender (Von)',
   'settings.smtp.test_to': 'Test-E-Mail senden an',
   'settings.smtp.test_to_ph': 'name@example.org',

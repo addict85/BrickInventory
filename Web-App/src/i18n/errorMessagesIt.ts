@@ -258,6 +258,8 @@ export const IT: Record<keyof typeof DE, string> = {
   theme_invalid: 'Tema non valido',
   daily_limit_area: 'Il limite giornaliero deve essere compreso tra 1 e 100000',
   unknown_task: 'Attività sconosciuta: {aufgabe}',
+  smtp_sender_invalid:
+    'Con questo mittente non parte nessuna e-mail. Inserisci un indirizzo, con o senza nome davanti: BrickInventory <noreply@example.org>',
   smtp_not_configured: 'SMTP non è configurato (manca l’host o il nome utente)',
   smtp_certificate:
     'Certificato del server di posta non confermato ({reason}). Inserisci il certificato (PEM) o la sua impronta SHA-256 in Impostazioni → E-mail.',

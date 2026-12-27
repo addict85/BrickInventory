@@ -254,6 +254,8 @@ export const EN: Record<keyof typeof DE, string> = {
   theme_invalid: 'Invalid theme',
   daily_limit_area: 'The daily limit must be between 1 and 100000',
   unknown_task: 'Unknown task: {aufgabe}',
+  smtp_sender_invalid:
+    'No mail goes out with this sender. Enter an address, with or without a name in front: BrickInventory <noreply@example.org>',
   smtp_not_configured: 'SMTP is not configured (host or username missing)',
   smtp_certificate:
     'Mail server certificate not confirmed ({reason}). Enter the certificate (PEM) or its SHA-256 fingerprint under Settings → Email.',

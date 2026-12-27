@@ -7,6 +7,7 @@
  * Counter-checks (19.12.2026, each alone, bundle rebuilt):
  *   A  in the smtp-test handler `d.mode === 'console'` swapped → red: “the mail test …”
  *   C  in registrationMailHint() `hint.hidden = !none` → `= true` → red: “registration says …”
+ *   K  the `smtp-from-unusable` line dropped from loadSmtpSettings() → red: “an unusable stored sender …”
  *
  * Counter-checks (19.12.2026, intended):
  *   B  saveSmtp() always answers “unchanged” → red: “a changed mail setting is saved first”
@@ -92,6 +93,25 @@ test('a changed mail setting is saved first; a refused save stops the test', asy
     assert.ok(await waitFor(() => posts(o.calls, '/v2/settings').length === 3));
     await new Promise(r => setTimeout(r, 50));
     assert.equal(posts(o.calls, '/v2/settings/smtp-test').length, 0, 'no test with unsaved values');
+  } finally {
+    o.w.close();
+  }
+});
+
+test('an unusable stored sender is named next to its field until a save replaces it', async () => {
+  const o = await settings({
+    '/v2/settings/raw': {
+      ...RAW,
+      settings: { ...RAW.settings, smtp_from: 'BrickInventory', smtp_from_unusable: '1' },
+    },
+  });
+  try {
+    const hint = o.d.getElementById('smtp-from-unusable');
+    assert.equal(hint.hidden, false);
+    assert.match(hint.textContent, /geht keine Mail hinaus/);
+    o.d.getElementById('smtp-from').value = 'bim@example.org';
+    o.d.getElementById('btn-sav-smtp').click();
+    assert.ok(await waitFor(() => hint.hidden), 'gone after the save');
   } finally {
     o.w.close();
   }

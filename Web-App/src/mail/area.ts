@@ -18,6 +18,7 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
     buildAlertMail: bound(k)(mailer.buildAlertMail),
     ...bindAll(k, mailer, ['mailReady', 'mailConfigured']),
     reportSmtpLegacySetting: bound(k)(mailer.reportSmtpLegacySetting),
+    reportUnusableSender: bound(k)(mailer.reportUnusableSender),
     mailUsernameTaken: bound(k)(mailer.sendUsernameTakenMail),
     mailEmailChanged: bound(k)(mailer.sendEmailChangedMail),
     mailHouseholdLinked: bound(k)(mailer.sendHouseholdLinkedMail),

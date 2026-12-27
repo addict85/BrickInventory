@@ -6,6 +6,7 @@ import tls from 'node:tls';
 import type { PeerCertificate } from 'node:tls';
 import type { MailContext } from './context';
 import addressparser from 'nodemailer/lib/addressparser';
+import { senderUsable } from '../infra/mailSender';
 import { emailValid } from '../infra/validate';
 import { errorMessage } from '../infra/error';
 import { resolveOn, mailServerAddress } from '../infra/targetAddress';
@@ -102,6 +103,16 @@ export async function reportSmtpLegacySetting(k: MailContext): Promise<boolean> 
   log.warn(
     '⚠️  [mailer] smtp_insecure_tls is no longer evaluated: the mail server certificate is now verified. ' +
       'For a self-signed certificate enter the certificate (PEM) or its SHA-256 fingerprint under Menu → Settings → Email.',
+  );
+  return true;
+}
+
+/** A sender stored before saving checked it: every mail fails, so the start says so and the settings page too. */
+export async function reportUnusableSender(k: MailContext): Promise<boolean> {
+  if (senderUsable(await setting(k, 'smtp_from'))) return false;
+  log.warn(
+    '⚠️  [mailer] No mail goes out: the stored sender is not usable. ' +
+      'Enter an address, with or without a name, under Menu → Settings → Email: BrickInventory <noreply@example.org>',
   );
   return true;
 }

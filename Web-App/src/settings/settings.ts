@@ -1,5 +1,6 @@
 import { encrypt, decrypt, rekey, context } from '../infra/secret';
 import { asLanguage, failDomain, fileError, type Language } from '../infra/errorTexts';
+import { senderUsable } from '../infra/mailSender';
 import { GLOBAL_RULES, DESIGNS, type GlobalKey } from '../contract/globalRules';
 import * as repo from './repository/values';
 import type { DbInterface } from '../../db/database';
@@ -173,15 +174,20 @@ export function listenForGlobalChanges(k: SettingsContext): () => void {
   return globalChange(k).connect(k.db.notification);
 }
 
+/** The value as text, or the reason its rule names. */
+export function checkedGlobalValue(key: string, value: unknown): string {
+  const r = ruleFor(key)?.safeParse(value);
+  if (r?.success) return r.data;
+  throw (
+    (r?.error.issues[0] as { params?: { error?: unknown } } | undefined)?.params?.error ??
+    fileError('invalid', 'value_invalid')
+  );
+}
+
 /** THE ONE write site; every key needs a rule in GLOBAL_RULES. */
 export async function setGlobalSetting(k: SettingsContext, key: string, value: unknown) {
-  const r = ruleFor(key)?.safeParse(value);
-  if (!r?.success)
-    throw (
-      (r?.error.issues[0] as { params?: { error?: unknown } } | undefined)?.params?.error ??
-      fileError('invalid', 'value_invalid')
-    );
-  await k.repository.writeGlobalValue(key, SECRET_KEYS.has(key) ? encrypt(r.data, globalContext(key)) : r.data);
+  const text = checkedGlobalValue(key, value);
+  await k.repository.writeGlobalValue(key, SECRET_KEYS.has(key) ? encrypt(text, globalContext(key)) : text);
   await notifyGlobalChange(k);
 }
 
@@ -265,6 +271,8 @@ function globalValuesForView(global: Record<string, unknown>, isAdmin: boolean) 
     if (!isAdmin && ADMIN_ONLY.test(k)) continue;
     out[k] = v;
   }
+  // A sender stored before saving checked it: the page says why no mail goes out.
+  if (isAdmin && !senderUsable(String(global.smtp_from ?? ''))) out.smtp_from_unusable = '1';
   return out;
 }
 

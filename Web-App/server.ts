@@ -120,6 +120,7 @@ function startChecks(k: ReturnType<typeof config>, web: boolean): void {
 async function startListeners(services: Services, web: boolean): Promise<void> {
   const hints: [string, () => Promise<unknown>][] = [
     ['start:smtp-legacy', () => services.mail.reportSmtpLegacySetting()],
+    ['start:smtp-sender', () => services.mail.reportUnusableSender()],
     ...services.account.addressHints(),
   ];
   if (web) for (const [where, hint] of hints) await hint().catch(logAndContinue(where));

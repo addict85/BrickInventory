@@ -168,6 +168,8 @@ export default {
     'The “do not verify certificate” exception no longer exists. For a self-signed certificate, enter the certificate (PEM) or its SHA-256 fingerprint here, otherwise sending fails.',
   'settings.smtp.tls_fp': 'SHA-256 fingerprint of the server certificate (optional)',
   'settings.smtp.tls_ca': 'Own certificate or own CA as PEM (for self-signed certificates)',
+  'settings.smtp.from_unusable':
+    'No mail goes out with this sender. Enter an address, with or without a name in front: BrickInventory <noreply@example.org>',
   'settings.smtp.from': 'Sender (From)',
   'settings.smtp.test_to': 'Send test email to',
   'settings.smtp.test_to_ph': 'name@example.org',

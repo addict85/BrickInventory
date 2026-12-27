@@ -1,6 +1,6 @@
 /** POST /settings without HTTP. Here instead of in src/settings, because mail, log
  * and Brickset queue are higher levels (scripts/checks/layers.js). */
-import { SECRET_KEYS, isMasked, isValidGlobalValue } from '../../settings';
+import { SECRET_KEYS, isMasked, checkedGlobalValue } from '../../settings';
 import { failDomain } from '../../infra/errorTexts';
 import { inSystemContext } from '../../infra/accountContext';
 import { GLOBAL_SETTINGS, ACCOUNT_SETTINGS } from '../../contract/settings';
@@ -72,8 +72,9 @@ async function writeGlobal(kx: ManagementContext, uid: number, e: SettingsInput)
 export async function saveSettings(kx: ManagementContext, e: SettingsInput, o: SaveSettingsOptions): Promise<void> {
   const global = o.admin && hasGlobalValues(e);
   if (global) {
-    if (GLOBAL_SETTINGS.some(k => e[k] !== undefined && !isValidGlobalValue(k, e[k])))
-      failDomain('invalid', 'value_invalid');
+    GLOBAL_SETTINGS.filter(key => e[key] !== undefined).forEach(key => {
+      checkedGlobalValue(key, e[key]);
+    });
     if (
       String(e.registration_enabled) === '1' &&
       (await kx.settings.globalValue('registration_enabled')) !== '1' &&

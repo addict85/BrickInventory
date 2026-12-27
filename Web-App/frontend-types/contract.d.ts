@@ -721,6 +721,7 @@ export type ErrorCode =
   | 'theme_invalid'
   | 'daily_limit_area'
   | 'unknown_task'
+  | 'smtp_sender_invalid'
   | 'smtp_not_configured'
   | 'smtp_certificate'
   | 'smtp_no_starttls'

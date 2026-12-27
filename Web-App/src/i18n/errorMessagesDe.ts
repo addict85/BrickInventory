@@ -257,6 +257,8 @@ export const DE = {
   theme_invalid: 'Ungültiges Design',
   daily_limit_area: 'Tageslimit muss zwischen 1 und 100000 liegen',
   unknown_task: 'Unbekannte Aufgabe: {aufgabe}',
+  smtp_sender_invalid:
+    'Mit diesem Absender geht keine Mail hinaus. Bitte eine Adresse eintragen, mit oder ohne Namen davor: BrickInventory <noreply@example.org>',
   smtp_not_configured: 'SMTP nicht konfiguriert (Host oder Benutzername fehlt)',
   smtp_certificate:
     'Zertifikat des Mailservers nicht bestätigt ({reason}). Unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen.',

@@ -10,6 +10,7 @@
  *      the administrators learn of it”
  *   C  (29.10.2026) smtp_* again in the key list of POST /import → red: “the import
  *      does not switch the mail server” (smtp_host was mail.angreifer.example afterwards)
+ *   D  senderUsable() dropped from the smtp_from rule → red: “a sender no mail would leave with …”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -91,6 +92,30 @@ test('sensitive settings with the login', { concurrency: 1 }, async t => {
     const r = await store({ smtp_host: 'mail.neu.example' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(await host(), 'mail.neu.example');
+  });
+
+  await t.test('a sender no mail would leave with is refused with the reason, a stored one is named', async () => {
+    const from = async () => (await db.get("SELECT value FROM global_settings WHERE key = 'smtp_from'"))?.value;
+    const good = ['BrickInventory <noreply@example.org>', 'a@example.org', '"b@example.org" <a@example.org>', ''];
+    for (const value of good) {
+      const r = await store({ smtp_from: value });
+      assert.equal(r.status, 200, `${value}: ${JSON.stringify(r.body)}`);
+      assert.equal(await from(), value);
+    }
+    for (const value of ['BrickInventory', '"a@example.org"', 'b@example.org <a@example.org>']) {
+      const r = await store({ smtp_from: value });
+      assert.deepEqual([r.status, r.body.code], [400, 'smtp_sender_invalid'], value);
+      assert.match(r.body.error, /No mail goes out with this sender/, value);
+      assert.equal(await from(), '', 'the stored one stays');
+    }
+    const { reportUnusableSender } = _req('src/mail/mailer.js');
+    const seen = async () =>
+      (await fetch(`${base}/api/v2/settings/raw`).then(r => r.json())).settings?.smtp_from_unusable;
+    assert.deepEqual([await reportUnusableSender(), await seen()], [false, undefined]);
+    // As saved before the check existed.
+    await db.run("UPDATE global_settings SET value = 'BrickInventory' WHERE key = 'smtp_from'");
+    assert.deepEqual([await reportUnusableSender(), await seen()], [true, '1']);
+    await db.run("DELETE FROM global_settings WHERE key = 'smtp_from'");
   });
 
   await t.test('the import does not switch the mail server', async () => {
