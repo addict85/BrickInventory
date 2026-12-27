@@ -131,6 +131,8 @@ Das sind keine Befunde, ausser der Grund gilt nicht mehr; dann sagen, warum.
 | Eigene Job-Warteschlange | dieselbe Transaktion wie die Daten | [ADR 0008](../Web-App/docs/adr/0008-own-job-queue.de.md) |
 | Kein Paging 3 in der App | Listen sortieren und filtern über lokale Daten | [CI.md](../Android-App/docs/CI.md) |
 | Kein Play Integrity | würde freie Android-Systeme aussperren | [Sicherheit](SICHERHEIT.md#bekannte-restrisiken) |
+| `core-data-remote` enthält auch die Geräteeinstellungen und den Vertrauensspeicher | das Paket `device` hängt nur in einer Richtung an einem einzigen Typ; ein eigenes Modul wäre das 29. und machte rund 24 interne Typen öffentlich | [MODULES.md](../Android-App/docs/MODULES.de.md) |
+| Eigene detekt-Regeln in der App | keine Standardregel deckt eine davon ganz ab; die nächsten brauchen Typauflösung, ohne die detekt hier läuft | [CI.md](../Android-App/docs/CI.de.md) |
 | Datenschlüssel auf demselben Rechner | schützt Sicherungen; ein zweiter Rechner ist für zu Hause zu viel | ebenda |
 | Ein Verwalter kann Konten zurücksetzen | ein Haushalt braucht einen Rückweg; angekündigt und protokolliert | ebenda |
 | Eine gestohlene Sitzung kann die Sammlung ändern | nur Dauerhaftes verlangt eine zweite Bestätigung | ebenda |

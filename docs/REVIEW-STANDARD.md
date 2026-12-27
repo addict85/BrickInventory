@@ -128,6 +128,8 @@ They are not findings, unless the reason no longer holds; then say why.
 | Own job queue | same transaction as the data | [ADR 0008](../Web-App/docs/adr/0008-own-job-queue.md) |
 | No Paging 3 in the app | lists sort and filter over local data | [CI.md](../Android-App/docs/CI.md) |
 | No Play Integrity | would lock out free Android systems | [security design](SECURITY-DESIGN.md#bekannte-restrisiken) |
+| `core-data-remote` holds the device settings and the trust store too | the `device` package depends one way on a single type; a module of its own would be the 29th and make about 24 internal types public | [MODULES.md](../Android-App/docs/MODULES.md) |
+| Own detekt rules in the app | no standard rule covers one of them fully; the closest need type resolution, which detekt runs without here | [CI.md](../Android-App/docs/CI.md) |
 | Data key on the same machine | protects backups; a second machine is too much for a home server | same |
 | An administrator can reset accounts | a household needs a way back; it is announced and logged | same |
 | A stolen session can edit the collection | only lasting changes need a second proof | same |
