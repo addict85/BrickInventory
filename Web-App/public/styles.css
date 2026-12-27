@@ -1127,9 +1127,10 @@ input.search-field{width:220px}
 /* beforeprint has drawn every row by then; the button would only print as a stray label. */
 @media print{.fin-more-rows{display:none}}
 /* Spacers of a windowed list hold the height of rows not drawn; scroll anchoring must pick a real row. */
-.win-spacer{overflow-anchor:none}
+/* The full width belongs to the spacer, not to a list of grids: in a single cell it would stretch the tiles
+   beside it, which are then measured as the row height, and the list grows without end. */
+.win-spacer{overflow-anchor:none;grid-column:1 / -1}
 tr.win-spacer > td{padding:0;border:0}
-.sgrid > .win-spacer,.parts-grid > .win-spacer,.parts-list > .win-spacer{grid-column:1 / -1}
 .hint-paragraph{font-size:var(--fs-2);color:var(--mut);margin:0 0 .5rem 0}
 .divider-top{border-top:1px solid var(--bdr);padding-top:1.1rem}
 /* Cards below each other do not touch. */

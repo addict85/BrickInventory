@@ -1,24 +1,16 @@
 // The minifigures tab: figures from sets and manually captured figures (helpers in manual-items.js).
 import { loadGuard } from '../../core/load-guard.js';
 import { subscribe } from '../../core/events.js';
-import { genuine, registerActions } from '../../core/registry.js';
-import { condBadges, ownerBadges, tileName, tileOpen } from '../../components/components.js';
-import { t, tText } from '../../../i18n.js';
+import { registerActions } from '../../core/registry.js';
+import { tText } from '../../../i18n.js';
 import { html } from '../../core/escaping.js';
 import { api } from '../../generic/api.js';
-import { imageTag, placeholderContent, imgUrl, thumbUrl } from '../../generic/images.js';
-import { reportHits, byId, TRASH_ICON_SVG, resetButton, ico, setHtml, atPhoneSwitch } from '../../generic/dom.js';
+import { reportHits, byId, resetButton, ico, setHtml, atPhoneSwitch } from '../../generic/dom.js';
 import { fmtN } from '../../generic/format.js';
 import { addScopeParam, scopeQuery } from '../../components/account-filter.js';
 import { accountCurrency } from '../../core/state.js';
 import { registerView } from '../../core/view-hooks.js';
-import {
-  deleteManualFig,
-  manualMinifigs,
-  manualTable,
-  setManualMinifigs,
-  tablesView,
-} from '../../components/manual-items.js';
+import { deleteManualFig, manualMinifigs, setManualMinifigs, tablesView } from '../../components/manual-items.js';
 import { manualQuery } from '../../components/manual-lists.js';
 import { figCard } from '../../components/fig-cards.js';
 import { windowRows } from '../../components/windowed-rows.js';
@@ -28,7 +20,9 @@ import { isGuest } from '../../core/share-mode.js';
 import { mountView } from '../../generic/templates.js';
 import minifigsTemplate from '../../../../views/minifigs/minifigs.html';
 import { frameEmpty, frameFailed, frameLoading } from '../../components/view-frame.js';
+import { drawManualList } from '../../components/manual-list-window.js';
 import { figRow } from './fig-row.js';
+import { manualFigTile } from './manual-fig-tile.js';
 
 mountView(minifigsTemplate);
 
@@ -292,51 +286,7 @@ function renderManualFigsTable() {
   if (!el) return;
   minifigsState.manualMinifigsEmpty = !manualMinifigs().length;
   reconcileMinifigsEmpty();
-  if (!manualMinifigs().length) {
-    el.replaceChildren();
-    return;
-  }
-  if (tablesView('figs-view')) {
-    setHtml(el, manualTable(manualMinifigs(), 'fig'));
-    if (typeof window.__bimLabelTables === 'function') window.__bimLabelTables(el.querySelector('table'));
-    return;
-  }
-  setHtml(
-    el,
-    html`<div class="man-grid">
-    ${manualMinifigs().map(f => {
-      const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
-      const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'minifig' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('minifig')}</span>`;
-      // The server's weighted purchase price; unit_price is only the last single value written.
-      const figPrice = f.avg_purchase_price ?? f.unit_price ?? f.purchase_price;
-      const priceStr = figPrice != null ? tText('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
-      const condBadge = condBadges(f);
-      const k = tileName();
-      const open = tileOpen({
-        click: 'openManDetail',
-        args: ['fig', f.fig_number, 0],
-        k,
-        label: f.fig_name || '—',
-        prefix: f.fig_number,
-        ...(isGuest() ? {} : { shortcut: 'Delete' }),
-      });
-      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-        ${img}
-        <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
-        <div class="man-tile-name">${open}</div>
-        <div class="tile-more"${k.part(0)}>
-        <div class="tag-row-center">
-          <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
-        </div>
-        <div class="price man-price">${priceStr}</div>
-        </div>
-        ${isGuest() ? '' : html`<div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tText('tile.delete_key')}" title="${t('figs.delete')}" aria-label="${tText('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>`}
-      </div>`;
-    })}
-  </div>`,
-  );
+  drawManualList(el, manualMinifigs(), { kind: 'fig', table: tablesView('figs-view'), tile: manualFigTile });
 }
 
 // A hidden tab only notes the change and loads afresh with its next opening.
