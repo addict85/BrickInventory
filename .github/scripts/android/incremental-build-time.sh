@@ -16,10 +16,10 @@ start=$(date +%s%N)
 ./gradlew --console=plain :app:assembleDebug | tee "$log"
 seconds=$(( ($(date +%s%N) - start) / 1000000000 ))
 
-grep -q 'Reusing configuration cache' "$log" || { echo "::error title=Konfigurations-Cache::second build did not reuse it"; exit 1; }
+grep -q 'Reusing configuration cache' "$log" || { echo "::error title=Configuration cache::second build did not reuse it"; exit 1; }
 # Which modules compiled Kotlin again: only core-ui should, a non-ABI change need not reach the others.
 # A note, not a failure: the time is the limit, this names the likely cause when it is exceeded.
 recompiled=$(grep -E '^> Task :[^:]+:compileDebugKotlin$' "$log" | grep -v ':core-ui:' || true)
 echo "Incremental build after a core-ui change: ${seconds} s (limit ${limit} s)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-[ -z "$recompiled" ] || echo "::warning title=Inkrementeller Build::compiled beyond core-ui: $(echo $recompiled)"
-[ "$seconds" -le "$limit" ] || { echo "::error title=Inkrementeller Build::${seconds} s over the limit of ${limit} s"; exit 1; }
+[ -z "$recompiled" ] || echo "::warning title=Incremental build::compiled beyond core-ui: $(echo $recompiled)"
+[ "$seconds" -le "$limit" ] || { echo "::error title=Incremental build::${seconds} s over the limit of ${limit} s"; exit 1; }

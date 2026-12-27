@@ -1,11 +1,11 @@
-name: Image-Updates
+name: Image updates
 
 # Dependabot's new base-image digests (postgres, caddy, node) go in by themselves once every check
 # on the PR is green and its commits are a day old; then CI and the image build start on main. The build keeps its docker-hub
 # approval. Reads no code of the PR: the script only calls the API (.github/scripts/image-update.js).
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] runs no PR code; merges only Dependabot's image PRs of this repository
-    workflows: [CI, Sicherheit]
+    workflows: [CI, Security]
     types: [completed]
   # Picks up what was still too young when its checks finished.
   schedule:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   merge:
-    name: Image-Update übernehmen
+    name: Take over the image update
     if: >-
       github.event_name == 'schedule' ||
       (github.event.workflow_run.event == 'pull_request' &&
@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false, sparse-checkout: .github/scripts }
-      - name: Mergen, CI und Image-Bau starten
+      - name: Merge, start CI and the image build
         env:
           GH_TOKEN: '${{ github.token }}'
           BRANCH: '${{ github.event.workflow_run.head_branch }}'

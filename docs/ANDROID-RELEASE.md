@@ -10,7 +10,7 @@ Several names stay German because the workflows read them: the environment `etik
 secrets `REGELN_LESETOKEN`, `ETIKETT_TOKEN`, `UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_PASSWORT`, the
 variable `ANDROID_UPLOAD_ZERT_SHA256`, the artefact `bundle-signiert` and job names such as
 *Bundle signieren* (sign bundle), *Bundle und APK prüfen* (check bundle and APK) and
-*Übergabe an das Signieren* (hand-over to signing).
+*Handover to signing*.
 
 **Distribution: Google Play and the free version.** Play signs the delivered app with the
 app signing key (Play App Signing); the CI signs the bundle **only** with the
@@ -83,7 +83,7 @@ cache on the device are lost.
 The app is signed and delivered only by `.github/workflows/android-release.yml`, and
 in the version that is on `main`. The run starts by itself as soon as the build run
 (`Android-App`) for a tag `android-v…` is green, or by hand under *Actions →
-Android-Release → Run workflow* (branch `main`, input: the tag). The tag only supplies
+Android release → Run workflow* (branch `main`, input: the tag). The tag only supplies
 data: the unsigned bundle (and the APK for checking) from its build run, checked against the
 checksums the build run measured. A tag with a modified workflow gets at no
 key.
@@ -187,7 +187,7 @@ versions of the app asked there; nobody should move the tag.
   attachment, but an entry should not be changeable silently after creation either.
 - Repository secrets with the names of the environment secrets: none (delete them if still present).
 
-### 4. Button “Android-Etikett setzen” (environment `etikett`)
+### 4. Button “Android: set tag” (environment `etikett`)
 
 Without a repository of its own, the workflow `android-tag.yml` sets the tag.
 It needs a personal token: tags set by the built-in `GITHUB_TOKEN`
@@ -286,7 +286,7 @@ testers): `Android-App/PLAYSTORE.md`.
 
 ### Course of a release
 
-In the browser: *Actions → Android-Etikett setzen → Run workflow* (branch `main`),
+In the browser: *Actions → Android: set tag → Run workflow* (branch `main`),
 enter the name, e.g. `android-v2026.12.17.1`. Then approve the jobs in `release`. Only
 set the tag, **do not create a release by hand**: the run creates the entry itself and
 aborts if a release of the tag carries an attachment.
@@ -300,7 +300,7 @@ git push origin android-v2026.12.17
 
 1. `Android-App` builds the tag (without secrets), signs the bundle as a trial with a
    throwaway key and checks bundle and APK.
-2. `Android-Release` starts from `main`, checks the tag, the commit on `main`, the rules of `main`,
+2. `Android release` starts from `main`, checks the tag, the commit on `main`, the rules of `main`,
    the tag ruleset, the gap check and the checksums of the hand-over.
 3. Approval in `release`: *Bundle signieren* (upload key), then without a key *Bundle
    und APK prüfen* and the provenance attestation.
@@ -309,7 +309,7 @@ git push origin android-v2026.12.17
 6. The owner promotes the version to production in the Play Console
    (`docs/SECURITY-DESIGN.md`, “Holding window in Play”).
 
-If `Android-Release` does not start by itself (for instance because the build run was restarted), trigger it
+If `Android release` does not start by itself (for instance because the build run was restarted), trigger it
 by hand with the tag. The artefact `apk-unsigniert` of the build run lasts one day; if it is
 gone, set a new tag.
 
@@ -431,7 +431,7 @@ classic PATs with `repo` scope.
 the message names the setting in each case:
 
 - **Tag:** `refs/tags/android-v…` exists, it points to the built commit, and
-  that commit is on `main`; the checksums are attested by the job *Übergabe an das Signieren*
+  that commit is on `main`; the checksums are attested by the job *Handover to signing*
   of the build run (without project code).
 - **Environment `release`:** at least one required reviewer, only the branch `main` and *Allow
   administrators to bypass* **off** (`can_admins_bypass: false`). *Prevent self-review* off
@@ -447,7 +447,7 @@ the message names the setting in each case:
   there.
 - **Security run green:** the job `Trivy (Android-Abhängigkeiten)` in `security.yml`
   must be green for exactly the commit of the tag (runs on every push to `main`).
-  If it has not finished yet, start `Android-Release` afterwards by hand with the tag.
+  If it has not finished yet, start `Android release` afterwards by hand with the tag.
   Exceptions only with a reason and a deadline in `.github/trivy-android.ignore`.
 
 Tags build without a Gradle cache from other runs and with an empty
@@ -487,7 +487,7 @@ data of the built commit, without keys:
   (`concurrency: android-release-newest`).
 - **Checksum of the build:** the build job measures the unsigned APK and bundle right after
   `assembleRelease bundleRelease`, before Lint and further Gradle runs execute project code;
-  only exactly this bundle is signed (attested by the job *Übergabe an das Signieren*).
+  only exactly this bundle is signed (attested by the job *Handover to signing*).
 - **Key rotation:** the app signing key lies with Play; a rotation goes through the
   Play Console (*Upgrade your app signing key*) and afterwards needs a new entry in
   `tools/release-certificate.sha256` (move the mark `# play` to it) as well as the new signature in the key attestation check

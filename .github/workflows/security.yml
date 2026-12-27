@@ -2,7 +2,7 @@
 # compose.yaml, the app's dependencies), OSV-Scanner over the lock files, a ZAP baseline and a signed-in ZAP API run against a
 # server started here and zizmor on the workflows. Each its own job: a finding in one should not hide the others.
 # Threat model: docs/SECURITY-DESIGN.md. `npm audit --omit=dev` runs in web-ci.yml.
-name: Sicherheit
+name: Security
 
 on:
   push:
@@ -47,7 +47,7 @@ jobs:
           build-mode: ${{ matrix.build }}
           config-file: ./.github/codeql/codeql-config.yml
       # Kotlin needs a real compile run in the Gradle process CodeQL records, not FROM-CACHE.
-      - name: App übersetzen
+      - name: Compile the app
         if: matrix.build == 'manual'
         working-directory: Android-App
         run: ./gradlew --no-daemon --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process assembleDebug
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Abhängigkeiten im Dateisystem
+      - name: Dependencies in the file system
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
@@ -73,7 +73,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-      - name: Image bauen
+      - name: Build the image
         run: docker build -t brickinventory:security Web-App
       - name: Image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Festgenagelte Images lesen und gegen die Tags halten
+      - name: Read the pinned images and compare them with the tags
         id: read
         env: { CHECK_TAGS: '1' }
         run: bash .github/scripts/compose-images.sh
@@ -114,7 +114,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false, sparse-checkout: .github }
-      - name: Bekannte Lücken
+      - name: Known vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -126,7 +126,7 @@ jobs:
           output: trivy-image.txt
           trivyignores: .github/trivy-operation.yaml
           exit-code: '1'
-      - name: Bericht
+      - name: Report
         if: always()
         env: { IMAGE: '${{ matrix.image }}' }
         run: bash .github/scripts/trivy-report.sh trivy-image.txt "$IMAGE"
@@ -139,9 +139,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Caddy bauen
+      - name: Build Caddy
         run: docker build -f Web-App/Dockerfile.caddy -t brickinventory-caddy:check Web-App
-      - name: Bekannte Lücken
+      - name: Known vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -171,10 +171,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/web-setup
-      - name: Bauen
+      - name: Build
         run: npm run build
       # The service container knows only the superuser; db-role-db.test.js checks the database role.
-      - name: Server starten
+      - name: Start the server
         env:
           NODE_ENV: production
           DB_ALLOW_SUPERUSER: '1'
@@ -206,7 +206,7 @@ jobs:
       # Signed in: a throwaway account's app token as Bearer header on every request, active rules
       # along docs/openapi-v2.json. .github/zap-api-rules.tsv names what is red and, with a reason,
       # what is known to be harmless here.
-      - name: ZAP-API mit Anmeldung
+      - name: ZAP API, signed in
         env:
           DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap
           DB_ALLOW_SUPERUSER: '1'
@@ -214,27 +214,27 @@ jobs:
         run: bash ../.github/scripts/zap-api-scan.sh
       # Signed in as in the browser: a throwaway account's session cookie on every request, spider and
       # passive rules over the pages the anonymous baseline never reaches.
-      - name: ZAP-Web mit Anmeldung
+      - name: ZAP web, signed in
         env:
           DATABASE_URL: postgres://zap:zap-run-only@localhost:5432/zap
           DB_ALLOW_SUPERUSER: '1'
           ZAP_IMAGE: zaproxy/zap-stable:2.17.0@sha256:030d3df57735dacbb83464854758e674dd9ad01d79d12a129a8e58b1fd384238
         run: bash ../.github/scripts/zap-session-scan.sh
-      - name: ZAP-Web-Bericht
+      - name: ZAP web report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zap-web-bericht
           path: ${{ runner.temp }}/zap-web
           if-no-files-found: ignore
-      - name: ZAP-API-Bericht
+      - name: ZAP API report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zap-api-bericht
           path: ${{ runner.temp }}/zap-api
           if-no-files-found: ignore
-      - name: Serverprotokoll bei Fehlschlag
+      - name: Server log on failure
         if: failure()
         run: tail -c 3000 "$RUNNER_TEMP/server.log" || true
 
@@ -250,13 +250,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: zizmor installieren
+      - name: Install zizmor
         run: |
           set -eu
           python3 -m venv "$RUNNER_TEMP/zizmor"
           echo 'zizmor==1.33.1 --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151' > "$RUNNER_TEMP/zizmor.txt"
           "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --require-hashes --only-binary :all: -r "$RUNNER_TEMP/zizmor.txt"
-      - name: Workflows prüfen
+      - name: Check the workflows
         run: >-
           "$RUNNER_TEMP/zizmor/bin/zizmor" --offline --format github --min-severity low
           --config .github/zizmor.yml .github/workflows .github/actions
@@ -274,14 +274,14 @@ jobs:
       - uses: ./.github/actions/android-setup
       # A lock file with a known vulnerable version (log4j-core 2.14.1, CVE-2021-44228) is prepared
       # as a counter-check that must be red: otherwise the check below could see nothing.
-      - name: Lockfiles schreiben
+      - name: Write the lock files
         run: |
           (cd Android-App && ./gradlew --no-daemon --no-configuration-cache --init-script tools/dependency-locking.init.gradle \
             lockDependencies --write-locks && ls */gradle.lockfile)
           mkdir -p "$RUNNER_TEMP/counter-check/module"
           printf '%s\n' 'org.apache.logging.log4j:log4j-core:2.14.1=releaseRuntimeClasspath' 'empty=' \
             > "$RUNNER_TEMP/counter-check/module/gradle.lockfile"
-      - name: Gegenprobe (muss rot sein)
+      - name: Counter-check (must be red)
         id: counter_check
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -292,11 +292,11 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-      - name: Gegenprobe war rot
+      - name: Counter-check was red
         env: { RESULT: '${{ steps.counter_check.outcome }}' }
         run: |
-          [ "$RESULT" = failure ] || { echo "::error title=Lückenprüfung blind::A lock file with log4j-core 2.14.1 stayed green ($RESULT); the check of the app dependencies sees nothing."; exit 1; }
-      - name: Bekannte Lücken
+          [ "$RESULT" = failure ] || { echo "::error title=Vulnerability check blind::A lock file with log4j-core 2.14.1 stayed green ($RESULT); the check of the app dependencies sees nothing."; exit 1; }
+      - name: Known vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
@@ -309,9 +309,9 @@ jobs:
           exit-code: '1'
           trivyignores: .github/trivy-android.ignore
           skip-setup-trivy: true
-      - name: Bericht
+      - name: Report
         if: always()
-        run: bash .github/scripts/trivy-report.sh trivy-android.txt Android-Abhängigkeiten
+        run: bash .github/scripts/trivy-report.sh trivy-android.txt 'Android dependencies'
 
   # A second vulnerability database beside Trivy (OSV: GitHub advisories for Maven and npm) over the
   # app's lock files, written as for Trivy, and Web-App/package-lock.json. The docker action sees only
@@ -324,7 +324,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - name: Lockfiles schreiben
+      - name: Write the lock files
         run: |
           (cd Android-App && ./gradlew --no-daemon --no-configuration-cache --init-script tools/dependency-locking.init.gradle \
             lockDependencies --write-locks && ls */gradle.lockfile)
@@ -333,7 +333,7 @@ jobs:
             > osv-counter-check/module/gradle.lockfile
       # Only the lock files: a recursive scan also reads gradle/verification-metadata.xml, which lists
       # every build tool (AGP, lint, detekt) with checksums, not what the app ships.
-      - name: Lockfiles auflisten
+      - name: List the lock files
         id: locks
         run: |
           {
@@ -344,7 +344,7 @@ jobs:
             echo '--lockfile=Web-App/package-lock.json'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
-      - name: Gegenprobe (muss rot sein)
+      - name: Counter-check (must be red)
         id: counter_check
         continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
@@ -352,11 +352,11 @@ jobs:
           scan-args: |-
             --output-file=osv-counter-check.txt
             --lockfile=osv-counter-check/module/gradle.lockfile
-      - name: Gegenprobe war rot
+      - name: Counter-check was red
         env: { RESULT: '${{ steps.counter_check.outcome }}' }
         run: |
           [ "$RESULT" = failure ] && grep -q 'log4j-core' osv-counter-check.txt || { echo "::error title=OSV blind::A lock file with log4j-core 2.14.1 stayed green or unnamed ($RESULT); OSV-Scanner sees nothing."; exit 1; }
-      - name: Bekannte Lücken
+      - name: Known vulnerabilities
         uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: ${{ steps.locks.outputs.args }}

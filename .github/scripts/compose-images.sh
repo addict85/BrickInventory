@@ -12,7 +12,7 @@ echo "images=$(jq -R . images.txt | jq -sc .)" >> "$GITHUB_OUTPUT"
 while read -r ref; do
   tag=${ref%@*}; pinned=${ref#*@}
   current=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest) || {
-    echo "::warning title=Digest unbekannt::$tag could not be queried."; continue; }
+    echo "::warning title=Digest unknown::$tag could not be queried."; continue; }
   if [ "$current" = "$pinned" ]; then echo "$tag: current"
-  else echo "::warning title=Digest veraltet::$tag is pinned at $pinned, the tag points to $current."; fi
+  else echo "::warning title=Digest outdated::$tag is pinned at $pinned, the tag points to $current."; fi
 done < images.txt

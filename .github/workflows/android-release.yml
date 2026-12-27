@@ -1,4 +1,4 @@
-name: Android-Release
+name: Android release
 
 # Signs the app bundle of a tag android-v… with the upload key and delivers it to Google Play. Beside it,
 # the free build of the same commit (distribution foss, without Google services) is built here, signed with
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Etikett android-v…, dessen grüner Baulauf signiert und in Google Play eingeliefert wird'
+        description: 'Tag android-v… whose green build run is signed and delivered to Google Play'
         type: string
         required: true
 
@@ -23,7 +23,7 @@ permissions:
 jobs:
   # No secrets; only .github/scripts at the workflow's own commit (main) is checked out.
   tag:
-    name: Etikett prüfen
+    name: Check the tag
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
@@ -44,13 +44,13 @@ jobs:
       sha256_aab: ${{ steps.sums.outputs.sha256_aab }}
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
-      - name: Prüfskripte holen
+      - name: Fetch the check scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github/scripts/release
           persist-credentials: false
-      - name: Etikett zeigt auf den gebauten Commit und liegt auf main
+      - name: Tag points to the built commit and lies on main
         id: tag
         env:
           INPUT: ${{ inputs.tag }}
@@ -58,13 +58,13 @@ jobs:
           RUN_COMMIT: ${{ github.event.workflow_run.head_sha }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: bash .github/scripts/release/tag-gate.sh
-      - name: main und Etiketten sind geschützt
+      - name: main and tags are protected
         env: { TAG: '${{ steps.tag.outputs.tag }}' }
         run: bash .github/scripts/release/repo-protected.sh
-      - name: Abhängigkeiten ohne bekannte Lücke
+      - name: Dependencies without a known vulnerability
         env: { COMMIT: '${{ steps.tag.outputs.commit }}' }
         run: bash .github/scripts/release/security-green.sh
-      - name: Prüfsummen aus der Übergabe
+      - name: Checksums from the handover
         id: sums
         env:
           RUN: ${{ steps.tag.outputs.run }}
@@ -112,24 +112,24 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Einlieferskripte holen
+      - name: Fetch the delivery scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github/scripts/release
           persist-credentials: false
-      - name: Signiertes Bundle holen
+      - name: Fetch the signed bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: bundle-signiert, path: '${{ runner.temp }}/signed' }
-      - name: Bundle gegen die Prüfsumme des Signierjobs
+      - name: Compare the bundle with the signing job's checksum
         env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
         run: bash .github/scripts/release/sums.sh "$AAB" "$RUNNER_TEMP/signed/bundle/release/app-release.aab"
       # Its own step, like the upload key: no other step sees this secret.
-      - name: Play-Schlüssel bereitstellen
+      - name: Provide the Play key
         id: play_key
         env: { ACCOUNT: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
         run: bash .github/scripts/release/play-key.sh
-      - name: In Google Play einliefern
+      - name: Deliver to Google Play
         id: play_upload
         env:
           PACKAGE: ch.brickinventoryapp
@@ -141,7 +141,7 @@ jobs:
           META="$RUNNER_TEMP/signed/apk/release/output-metadata.json"
           bash .github/scripts/release/play-upload.sh
       # play-upload.sh removes the key when it runs; a cancelled or skipped delivery leaves it here.
-      - name: Play-Schlüssel entfernen
+      - name: Remove the Play key
         id: play_key_cleanup
         if: always()
         run: rm -rf "$RUNNER_TEMP/play"
@@ -149,7 +149,7 @@ jobs:
   # The free build of the tagged commit, without secrets (docs/REPRODUCIBLE-BUILDS.md). An empty Gradle
   # home and no cache, as for the tag build in android.yml: what ships is built from verified bytes only.
   foss-build:
-    name: Freie Fassung bauen
+    name: Build the free version
     needs: tag
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -166,16 +166,16 @@ jobs:
         with: { ref: '${{ needs.tag.outputs.commit }}', fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with: { distribution: temurin, java-version: '21' }
-      - name: Gradle-Wrapper und kritische Bibliotheken prüfen
+      - name: Check the Gradle wrapper and critical libraries
         run: bash ../.github/scripts/android/build-checks.sh
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-disabled: true
-      - name: Freie Fassung bauen und Lizenzen prüfen
+      - name: Build the free version and check licences
         env: { GRADLE_USER_HOME: '${{ runner.temp }}/gradle-foss' }
         run: ./gradlew --no-daemon --no-build-cache -Pdistribution=foss :app:assembleRelease :app:licenseCheck
       # Right after the build: signing signs exactly these bytes.
-      - name: Prüfsumme des unsignierten APK
+      - name: Checksum of the unsigned APK
         id: sum
         run: echo "sha256_apk=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -190,7 +190,7 @@ jobs:
   # Its own key (FOSS_* in release), never the upload key; only the signing script at main, no project code.
   # Without any FOSS_* value it signs nothing and ends green: the free build is the maintainer's choice.
   foss-sign:
-    name: Freie Fassung signieren
+    name: Sign the free version
     needs: [tag, foss-build]
     environment: release
     runs-on: ubuntu-24.04
@@ -200,16 +200,16 @@ jobs:
     outputs:
       sha256_apk: ${{ steps.foss_sign.outputs.sum_apk }}
     steps:
-      - name: Signierskript holen
+      - name: Fetch the signing script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.workflow_sha }}
           sparse-checkout: .github/scripts/foss
           persist-credentials: false
-      - name: Unsigniertes APK holen
+      - name: Fetch the unsigned APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: apk-foss-unsigniert, path: '${{ runner.temp }}/foss-in' }
-      - name: Signieren
+      - name: Sign
         id: foss_sign
         env:
           IN_SUM: ${{ needs.foss-build.outputs.sha256_apk }}
@@ -219,7 +219,7 @@ jobs:
           FOSS_ALIAS: ${{ secrets.FOSS_KEY_ALIAS }}
           FOSS_PASS: ${{ secrets.FOSS_KEY_PASSWORD }}
         run: bash .github/scripts/foss/sign-apk.sh
-      - name: Signiertes APK übergeben
+      - name: Hand over the signed APK
         if: steps.foss_sign.outputs.sum_apk != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -256,17 +256,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Signiertes Bundle holen
+      - name: Fetch the signed bundle
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: bundle-signiert, path: Android-App/app/build/outputs }
-      - name: Bundle gegen die Prüfsumme des Signierjobs
+      - name: Compare the bundle with the signing job's checksum
         env: { AAB: '${{ needs.signing.outputs.sha256_aab }}' }
         run: bash ../.github/scripts/release/sums.sh "$AAB" app/build/outputs/bundle/release/app-release.aab
-      - name: Freie Fassung holen
+      - name: Fetch the free version
         if: needs.foss-sign.outputs.sha256_apk != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: apk-foss-signiert, path: '${{ runner.temp }}/foss' }
-      - name: Release-Eintrag mit der freien Fassung anlegen
+      - name: Create the release entry with the free version
         env:
           GH_TOKEN: ${{ github.token }}
           FOSS_DIR: ${{ runner.temp }}/foss

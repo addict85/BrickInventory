@@ -10,5 +10,5 @@ git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add Android-App/*/src/test/screenshots/*.png docs/screenshots/android/*.png
 if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
 git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
-git commit -m "Bildschirmfotos als Referenz eingecheckt (Lauf $GITHUB_RUN_ID)"
+git commit -m "Record the reference screenshots (run $GITHUB_RUN_ID)"
 git push origin "HEAD:$GITHUB_REF_NAME"

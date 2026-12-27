@@ -89,7 +89,7 @@ test('a half stored key stops the run', t => {
 test('a release without a free build carries no attachment and says so', t => {
   const r = publish(t, { sum: '' });
   assert.equal(r.status, 0, r.log);
-  assert.match(r.created, /Eine Fassung ohne Google-Dienste gibt es zu diesem Release nicht/);
+  assert.match(r.created, /This release has no version without Google services/);
   assert.doesNotMatch(r.created, /\.apk/);
   // The file also lists the former key; the notes name the one Play signs with.
   assert.ok(r.created.includes(`SHA-256: \`${'d'.repeat(64)}\``));

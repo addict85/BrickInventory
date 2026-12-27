@@ -15,4 +15,4 @@ if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
   exit 1
 fi
 echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
-echo "Freigegeben: $IMAGE@$DIGEST (sha-$SOURCE)" >> "$GITHUB_STEP_SUMMARY"
+echo "Promoted: $IMAGE@$DIGEST (sha-$SOURCE)" >> "$GITHUB_STEP_SUMMARY"

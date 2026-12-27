@@ -1,4 +1,4 @@
-name: Android-Baseline-Profil
+name: Android baseline profile
 
 # Nightly the Baseline Profile is recorded afresh on an emulator Gradle creates. It decides what the
 # release compiles ahead of time, so a new version only comes as a pull request a human reviews.
@@ -35,32 +35,32 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
       - uses: ./.github/actions/web-setup
-      - name: Testserver bauen
+      - name: Build the test server
         working-directory: Web-App
         run: npm run build
-      - name: Caddy bereitstellen
+      - name: Provide Caddy
         run: bash .github/scripts/caddy-bin.sh
-      - name: Testserver starten
+      - name: Start the test server
         working-directory: Web-App
         env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2 }
         run: bash ../.github/scripts/android/profile-server.sh
-      - name: KVM freigeben
+      - name: Enable KVM
         run: bash .github/scripts/android/kvm.sh
-      - name: Baseline Profile erzeugen
+      - name: Generate the baseline profile
         working-directory: Android-App
         run: bash ../.github/scripts/android/profile-generate.sh
-      - name: Testserver-Protokoll
+      - name: Test server log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
       # Into the log as well: artifacts are not readable everywhere the run is looked at.
-      - name: Generator-Fehler ins Protokoll
+      - name: Generator failures into the log
         if: failure()
         working-directory: Android-App/baselineprofile/build/outputs/androidTest-results
         run: |
           find . -name '*.xml' -exec grep -l '<failure' {} + | while read -r f; do sed -n '/<failure/,/<\/failure>/p' "$f" | head -n 80; done || true
           find . -name 'logcat-*.txt' -exec grep -hE 'TestRunner|AndroidRuntime|brickinventory|Benchmark|ProfileGenerator' {} + | tail -n 200 || true
       # The generator's reason (assertion, screenshot, logcat) is only in the device report.
-      - name: Gerätebericht bei Fehler
+      - name: Device report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -90,6 +90,6 @@ jobs:
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes a branch
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: baseline-profile, path: '${{ runner.temp }}/profile' }
-      - name: Zweig und Pull-Request anlegen
+      - name: Create branch and pull request
         env: { GH_TOKEN: '${{ github.token }}', PROFILE_DIR: '${{ runner.temp }}/profile' }
         run: bash .github/scripts/android/propose-profile.sh

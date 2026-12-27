@@ -1,4 +1,4 @@
-name: Android-Etikett setzen
+name: 'Android: set tag'
 
 # Sets a tag android-v… on the head of main; build and release follow on their own.
 # With a personal token instead of GITHUB_TOKEN: its tags start no build, and the tag
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Neues Etikett, z. B. android-v2026.11.12.1'
+        description: 'New tag, e.g. android-v2026.11.12.1'
         required: true
         type: string
 
@@ -19,13 +19,13 @@ concurrency:
 
 jobs:
   set-tag:
-    name: Etikett setzen
+    name: Set the tag
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: etikett
     steps:
-      - name: Etikett auf den Kopf von main setzen
+      - name: Set the tag on the head of main
         env:
           GH_TOKEN: ${{ secrets.ETIKETT_TOKEN }}
           TAG: ${{ inputs.tag }}
@@ -46,4 +46,4 @@ jobs:
             exit 1
           fi
           gh api -X POST "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT" >/dev/null
-          echo "::notice::$TAG points to $COMMIT. Android-App now builds the tag, then Android-Release waits for approval."
+          echo "::notice::$TAG points to $COMMIT. Android-App now builds the tag, then Android release waits for approval."

@@ -8,7 +8,7 @@ for attempt in 1 2; do
   npm audit --omit=dev --json --fetch-timeout=60000 > "$tmp/audit.json" 2> "$tmp/audit.err" || true
   node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).metadata.vulnerabilities' "$tmp/audit.json" 2>/dev/null && break
   [ "$attempt" = 1 ] || {
-    echo "::error title=npm audit ohne auswertbare Antwort::$(tail -c 1500 "$tmp/audit.err" | tr '\n' ' ')"
+    echo "::error title=npm audit without a usable answer::$(tail -c 1500 "$tmp/audit.err" | tr '\n' ' ')"
     exit 1
   }
 done
@@ -28,7 +28,7 @@ for (const [name, v] of Object.entries(runtime.vulnerabilities || {}))
   if (SEVERE.includes(v.severity))
     red.push(`${name} (${v.severity}) — ${(v.via || []).map(x => (typeof x === 'string' ? x : x.title)).join('; ')}`);
 const state = Object.entries(runtime.metadata.vulnerabilities).map(([k, n]) => `${k}=${n}`).join(' ');
-for (const r of red) console.log(`::error title=Schwachstelle::${r}`);
+for (const r of red) console.log(`::error title=Vulnerability::${r}`);
 console.log(red.length ? `::error title=npm audit::${red.length} findings — ${state}` : `::notice title=npm audit::none from "moderate" on — ${state}`);
 process.exit(red.length ? 1 : 0);
 EOF

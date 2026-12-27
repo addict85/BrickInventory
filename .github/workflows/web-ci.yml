@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
-      - name: Web-Pfade geändert?
+      - name: Web paths changed?
         id: paths
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -67,26 +67,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: PostgreSQL-Klient und age bereitstellen
+      - name: Provide the PostgreSQL client and age
         working-directory: ${{ github.workspace }}
         run: |
           bash .github/scripts/pg-client.sh
           command -v age || { sudo apt-get update -qq && sudo apt-get install -y -qq age; }
       - uses: ./.github/actions/web-setup
       # A tarball the registry did not sign is red.
-      - name: Signaturen der Pakete
+      - name: Package signatures
         run: npm audit signatures
-      - name: Typprüfung
+      - name: Type check
         run: npm run typecheck && npm run typecheck:frontend && npm run typecheck:tests
       # Biome with the rules in biome.json and biome/*.grit, formatting, layers and imports
       # (.dependency-cruiser.cjs), and the release properties of the workflows zizmor does not cover.
-      - name: Lint, Formatierung, Schichten, Release-Wächter
+      - name: Lint, formatting, layers, release guard
         run: npm run lint && npm run format:check && npm run deps && node ../.github/scripts/release-guard.js
       # Caddy's start script (shellcheck is on the runner image); -s sh: it runs under BusyBox sh.
       - name: shellcheck caddy-entrypoint.sh
         run: shellcheck -s sh caddy-entrypoint.sh
       # One command derives everything from the contract; a diff means a hand edit or a stale file.
-      - name: Vertrag erzeugt und eingecheckt
+      - name: Contract generated and committed
         run: |
           set -eu
           npm run contract
@@ -94,21 +94,21 @@ jobs:
           untracked=$(git ls-files --others --exclude-standard -- . ../shared ../Android-App/core-contract ../Android-App/core-data-remote/src/main/java/ch/brickinventoryapp/dataremote/api ../Android-App/core-model/src/main/java/ch/brickinventoryapp/model/api)
           [ -z "$untracked" ] || { echo "::error::generated but not checked in: $untracked"; exit 1; }
       # The colour and category vocabularies of both UIs come from shared/*-words.json.
-      - name: Erzeugte Farb- und Kategoriewörter aktuell
+      - name: Generated colour and category words are current
         run: node scripts/generate/generate-word-lists.js --check
       # The password minimum length of server, browser and app comes from shared/password-rule.json.
-      - name: Erzeugte Passwort-Mindestlänge aktuell
+      - name: Generated minimum password length is current
         run: node scripts/generate/generate-password-rule.js --check
       # The web root dist/public (pages, bundle, on-demand chunks) comes from this build; public/ stays source.
-      - name: Bauen
+      - name: Build
         run: |
           npm run build
           test -s dist/public/index.html && test -s dist/public/js/app.bundle.js && ls dist/public/js/chunks/*.js >/dev/null
           [ -z "$(git status --porcelain --ignored --untracked-files=all -- public)" ] || { git status --short --ignored -- public; echo "::error::the build wrote into public/"; exit 1; }
       # backup.sh against the real schema, restored, every table with the same row count.
-      - name: Sicherung und Wiederherstellung
+      - name: Backup and restore
         run: node scripts/test-run.js test/ops/backup-restore-db.test.js
-      - name: Sicherheitsprüfung der Abhängigkeiten
+      - name: Security check of the dependencies
         run: bash ../.github/scripts/npm-audit.sh
 
   # The suite in six shards (scripts/test-run.js --shard): one runner took 23–30 minutes. Files are
@@ -153,7 +153,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: PostgreSQL-Klient, Caddy und age bereitstellen
+      - name: Provide the PostgreSQL client, Caddy and age
         working-directory: ${{ github.workspace }}
         run: |
           bash .github/scripts/pg-client.sh
@@ -169,24 +169,24 @@ jobs:
           mkdir -p shard-result
           date +%s > "$RUNNER_TEMP/suite-start"
           npm test -- --coverage --shard "$SHARD/6" --summary shard-result/summary.json 2>&1 | tee "$RUNNER_TEMP/test.log"
-      - name: Laufzeit des Teils
+      - name: Duration of the shard
         if: always()
         run: |
           mkdir -p shard-result
           start=$(cat "$RUNNER_TEMP/suite-start" 2>/dev/null || date +%s)
           echo $(( $(date +%s) - start )) > shard-result/suite-seconds
-          echo "Suite (Teil $SHARD): $(cat shard-result/suite-seconds) s"
-      - name: Ergebnis des Teils ablegen
+          echo "Suite (shard $SHARD): $(cat shard-result/suite-seconds) s"
+      - name: Store the shard's result
         if: always()
         run: cp coverage/coverage-final.json shard-result/ || true
-      - name: Ergebnis hochladen
+      - name: Upload the result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-shard-${{ matrix.shard }}
           path: Web-App/shard-result/
           if-no-files-found: ignore
-      - name: Rote Tests auflisten
+      - name: List the red tests
         if: failure()
         run: bash ../.github/scripts/web-red-tests.sh "$RUNNER_TEMP/test.log"
 
@@ -220,9 +220,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/web-setup
-      - name: Bauen
+      - name: Build
         run: npm run build
-      - name: Latenzbudget
+      - name: Latency budget
         id: latency
         run: npm run loadtest -- --sets 5000 --parts-per-set 20 --latency
 
@@ -252,9 +252,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/web-setup
-      - name: Bauen
+      - name: Build
         run: npm run build
-      - name: Last mit 50 Nutzern
+      - name: Load with 50 users
         id: load
         run: npm run loadtest -- --concurrent
 
@@ -287,18 +287,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - name: Caddy bereitstellen
+      - name: Provide Caddy
         working-directory: ${{ github.workspace }}
         run: bash .github/scripts/caddy-bin.sh
       - uses: ./.github/actions/web-setup
-      - name: Bauen
+      - name: Build
         run: npm run build
       - name: Lighthouse
         id: lighthouse
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           bash ../.github/scripts/lighthouse.sh
-      - name: Lighthouse-Berichte
+      - name: Lighthouse reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -318,7 +318,7 @@ jobs:
       run:
         working-directory: Web-App
     steps:
-      - name: Prüfungen und alle Teile grün?
+      - name: Checks and all shards green?
         working-directory: ${{ github.workspace }}
         env:
           CHECKS: ${{ needs.checks.result }}
@@ -337,11 +337,11 @@ jobs:
         with:
           pattern: web-shard-*
           path: Web-App/shards
-      - name: Abschlusszeile aller Teile
+      - name: Summary line of all shards
         run: node scripts/test-run.js --aggregate shards
       # The shards run side by side: the suite takes as long as its slowest one. Over the limit, add a shard
       # (matrix and --shard) or speed up the slowest files (scripts/test-durations.json).
-      - name: Laufzeit der Suite
+      - name: Duration of the suite
         env:
           SUITE_LIMIT_S: '900'
         run: |
@@ -350,21 +350,21 @@ jobs:
             s=$(cat "$f"); echo "$f: $s s"
             [ "$s" -gt "$slowest" ] && slowest=$s
           done
-          echo "Suite: $slowest s (Grenze $SUITE_LIMIT_S s)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Suite: $slowest s (limit $SUITE_LIMIT_S s)" >> "$GITHUB_STEP_SUMMARY"
           [ "$slowest" -gt 0 ] || { echo "::error::no shard reported its seconds"; exit 1; }
           [ "$slowest" -le "$SUITE_LIMIT_S" ] || { echo "::error::the suite took $slowest s, limit $SUITE_LIMIT_S s"; exit 1; }
-      - name: Abdeckung
+      - name: Coverage
         run: node scripts/coverage.js merge shards && node scripts/coverage.js check
       # This run's seconds per file over the checked-in ones: replaces scripts/test-durations.json when
       # the shards drift apart (the closing line names the seconds per shard).
-      - name: Laufzeiten je Datei
+      - name: Durations per file
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-durations
           path: Web-App/shards/test-durations.json
           if-no-files-found: ignore
-      - name: Abdeckungsbericht
+      - name: Coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

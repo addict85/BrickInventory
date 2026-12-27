@@ -11,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       checksums:
-        description: 'Prüfsummen der Gradle-Abhängigkeiten neu erzeugen (verification-metadata.xml als Artefakt)'
+        description: 'Generate the checksums of the Gradle dependencies anew (verification-metadata.xml as artifact)'
         type: boolean
         default: false
       screenshots:
-        description: 'Bildschirmfotos neu aufnehmen und als Referenz einchecken (nicht auf main)'
+        description: 'Record the screenshots anew and commit them as reference (not on main)'
         type: boolean
         default: false
 
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - name: Inkrementeller Build nach Änderung in core-ui
+      - name: Incremental build after a change in core-ui
         id: incremental
         run: bash ../.github/scripts/android/incremental-build-time.sh 90
 
@@ -107,11 +107,11 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with: { distribution: temurin, java-version: '21' }
-      - name: Gradle-Wrapper und kritische Bibliotheken prüfen
+      - name: Check the Gradle wrapper and critical libraries
         run: bash ../.github/scripts/android/build-checks.sh
       # A tag builds what is shipped: Gradle takes transforms and compiled scripts from the user
       # home unchecked, so a tag starts with an empty one and reads no cache.
-      - name: Frisches Gradle-Verzeichnis für Etiketten
+      - name: Fresh Gradle directory for tags
         if: startsWith(github.ref, 'refs/tags/android-v')
         run: echo "GRADLE_USER_HOME=$RUNNER_TEMP/gradle-tag" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
@@ -125,37 +125,37 @@ jobs:
           key: robolectric-sdk36-${{ hashFiles('Android-App/gradle/libs.versions.toml') }}
           restore-keys: robolectric-
       # With checked-in reference images the run compares, otherwise it only records them.
-      - name: Unit-Tests
+      - name: Unit tests
         id: unit-tests
         run: >-
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/test.log"
           testDebugUnitTest :core-model:test :core-contract:test
           $([ -n "$(git ls-files '*/src/test/screenshots/*.png')" ] && echo verifyRoborazziDebug || echo recordRoborazziDebug)
       # Coverage, mutation tests (security, network, offline store, outbox, step guard, repositories, state), module edges, generated Room schema.
-      - name: Abdeckung, Mutationen, Modulkanten
+      - name: Coverage, mutations, module edges
         run: |
           ./gradlew --no-daemon koverXmlReportApp koverHtmlReportApp koverVerifyApp moduleEdgesCheck \
             :core-security:pitest :core-network:pitest :core-offline:pitest :core-data-sync:pitest :core-auth:pitest :core-data:pitest :core-data-remote:pitest \
             :core-state:pitest :core-data-collection:pitest :core-data-share:pitest :core-ui-state:pitest
           git diff --exit-code -- core-offline/schemas
-      - name: Fehlschlag beschreiben
+      - name: Describe the failure
         if: failure()
         run: bash ../.github/scripts/android/after-failure.sh "$RUNNER_TEMP/test.log"
       # --no-build-cache: R8's resource shrinking from the cache can drop texts the release needs.
-      - name: Release bauen
+      - name: Build the release
         id: build
         run: |
           set -o pipefail
           ./gradlew --no-daemon --no-build-cache assembleRelease bundleRelease 2>&1 | tee "$RUNNER_TEMP/build.log"
           test -f app/build/outputs/apk/release/BrickInventory.apk
       # Right after the build, before lint and further Gradle runs execute project code.
-      - name: Prüfsummen des unsignierten Ergebnisses
+      - name: Checksums of the unsigned result
         id: checksum
         run: |
           echo "sha256_apk=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "sha256_aab=$(sha256sum app/build/outputs/bundle/release/app-release.aab | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       # The newest size from main; a tag reads no cache (the bytes it ships are checked above).
-      - name: Referenzgrösse holen
+      - name: Fetch the reference size
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -163,7 +163,7 @@ jobs:
           key: bundle-size-${{ github.run_id }}
           restore-keys: bundle-size-
       # What an arm64 phone downloads from the bundle; more than 3 % above main is red.
-      - name: Download-Grösse arm64 prüfen
+      - name: Check the arm64 download size
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
         env:
           RECORD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('{0}/bundle-size/size.json', runner.temp) || '' }}
@@ -171,7 +171,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bundle-size"
           python3 ../.github/scripts/android/bundle-size.py app/build/outputs/bundle/release/app-release.aab \
             --reference "$RUNNER_TEMP/bundle-size/size.json" ${RECORD:+--record "$RECORD"}
-      - name: Referenzgrösse ablegen
+      - name: Store the reference size
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -179,18 +179,18 @@ jobs:
           key: bundle-size-${{ github.run_id }}
       # Lint fails on every finding (warningsAsErrors in app/build.gradle.kts); detekt likewise. licenseCheck: every
       # library may ship under the AGPL and the license screen's report is current (build-logic, Licenses.kt).
-      - name: Lint, detekt und Lizenzen
+      - name: Lint, detekt and licences
         run: ./gradlew --no-daemon --continue :app:lintRelease detekt :app:licenseCheck
       # Unstable parameters and composables that cannot skip, read from the Compose compiler's reports of the
       # feature modules; exceptions with their reason in config/compose-stability-exceptions.txt.
-      - name: Compose-Stabilität
+      - name: Compose stability
         run: ./gradlew --no-daemon -PcomposeCompilerReports=true composeStabilityCheck
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
-      - name: Sind die Abhängigkeiten auf der neuesten Fassung?
+      - name: Are the dependencies up to date?
         if: ${{ !cancelled() }}
         timeout-minutes: 6
         run: python3 tools/versions-check.py gradle/libs.versions.toml
-      - name: Berichte sichern
+      - name: Save the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -206,7 +206,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       # Handover to signing: the bundle is signed, the APK of the same build only checked, never published.
-      - name: Unsigniertes Ergebnis an den Signierjob übergeben
+      - name: Hand the unsigned result to the signing job
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -220,15 +220,15 @@ jobs:
   # Without project code: checks the artifact against the build job's checksums and writes them as
   # an annotation, which android-release.yml reads; a Gradle plugin cannot annotate a foreign job.
   handover:
-    name: Übergabe an das Signieren
+    name: Handover to signing
     needs: build
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
-      - name: Unsigniertes Ergebnis holen
+      - name: Fetch the unsigned result
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: apk-unsigniert, path: '${{ runner.temp }}/input' }
-      - name: Prüfsummen des Baujobs bezeugen
+      - name: Attest the build job's checksums
         env:
           APK_EXPECTED: ${{ needs.build.outputs.sha256_apk }}
           AAB_EXPECTED: ${{ needs.build.outputs.sha256_aab }}
@@ -239,7 +239,7 @@ jobs:
           done
           printf '%s  %s\n' "$APK_EXPECTED" "$RUNNER_TEMP/input/apk/release/app-release-unsigned.apk" \
             "$AAB_EXPECTED" "$RUNNER_TEMP/input/bundle/release/app-release.aab" | sha256sum -c -
-          echo "::notice title=Prüfsummen zum Signieren::apk=$APK_EXPECTED aab=$AAB_EXPECTED"
+          echo "::notice title=Checksums for signing::apk=$APK_EXPECTED aab=$AAB_EXPECTED"
 
   # Probe signature on the same route as the release, with a throwaway upload key (android-signing.yml).
   signing:
@@ -270,16 +270,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/web-setup
-      - name: Routen nehmen die erzeugten Typen, Schnittstelle, Release-Wege und Python-Prüfungen
+      - name: Routes use the generated types, interface, release paths and Python checks
         run: node --test ../Android-App/tools/contract/*.test.js ../Android-App/tools/*.test.js
       # A Kotlin change alone can stop a call; shared/api-usage.json and the routes' clients must follow.
-      - name: Routennutzung beider Apps aktuell
+      - name: Route usage of both apps is current
         run: node scripts/generate/contract-usage.js --check
-      - name: Erzeugte Design-Tokens aktuell
+      - name: Generated design tokens are current
         run: node scripts/generate/generate-design-tokens.js --check
-      - name: Erzeugte Farb- und Kategoriewörter aktuell
+      - name: Generated colour and category words are current
         run: node scripts/generate/generate-word-lists.js --check
-      - name: Erzeugte Passwort-Mindestlänge aktuell
+      - name: Generated minimum password length is current
         run: node scripts/generate/generate-password-rule.js --check
 
   # Hilt, Room with SQLCipher and the Keystore run only on Android: an emulator Gradle creates.
@@ -297,11 +297,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - name: KVM freigeben
+      - name: Enable KVM
         run: bash ../.github/scripts/android/kvm.sh
       # A job that hits its timeout is cancelled and keeps no log; a step timeout fails instead,
       # so the Gradle log and the device logcat (TestRunner names the hanging test) get uploaded.
-      - name: Gerätetests
+      - name: Device tests
         id: device-tests
         timeout-minutes: 25
         run: |
@@ -345,9 +345,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - name: KVM freigeben
+      - name: Enable KVM
         run: bash ../.github/scripts/android/kvm.sh
-      - name: Gerätetests
+      - name: Device tests
         timeout-minutes: 35
         env:
           API: ${{ matrix.api }}
@@ -387,7 +387,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
       # The same tasks as the build: only what resolves gets a checksum.
-      - name: Prüfsummen erzeugen
+      - name: Generate the checksums
         run: |
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
@@ -430,7 +430,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: verification-metadata, path: '${{ runner.temp }}/new' }
-      - name: Änderungen zusammenfassen
+      - name: Summarise the changes
         run: bash .github/scripts/android/checksums-summary.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -459,7 +459,7 @@ jobs:
         with: { name: checksums-summary, path: '${{ runner.temp }}/summary' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: gradle-lockfiles, path: '${{ runner.temp }}/locks' }
-      - name: Zweig und Pull-Request anlegen
+      - name: Create branch and pull request
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash .github/scripts/android/propose-checksums.sh
 
@@ -478,7 +478,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
-      - name: Bildschirmfotos aufnehmen
+      - name: Record the screenshots
         run: |
           rm -f */src/test/screenshots/*.png
           # The areas first: app's PreviewGoldensTest checks that their images exist.
@@ -486,7 +486,7 @@ jobs:
           ./gradlew --no-daemon :app:recordRoborazziDebug
           test "$(ls */src/test/screenshots/*.png 2>/dev/null | wc -l)" -gt 0
       # The README's app pictures: main screens light, dark and at 200 % font (DocsPhotoTest).
-      - name: Bilder für die Doku aufnehmen
+      - name: Record the pictures for the docs
         run: |
           rm -f ../docs/screenshots/android/*.png
           ./gradlew --no-daemon :app:testDebugUnitTest --tests '*DocsPhotoTest' -Pdocsphotos=true
@@ -509,9 +509,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes the references
-      - name: Alte Referenzen entfernen
+      - name: Remove the old references
         run: git rm -q --ignore-unmatch 'Android-App/*/src/test/screenshots/*.png' 'docs/screenshots/android/*.png'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: screenshots-reference, path: . }
-      - name: Einchecken
+      - name: Commit
         run: bash .github/scripts/android/commit-screenshots.sh

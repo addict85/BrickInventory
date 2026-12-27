@@ -113,7 +113,7 @@ hand: `./gradlew :app:licenseReport` and `./gradlew -Pdistribution=foss :app:lic
 F-Droid builds from the sources itself and publishes our signed APK if its build yields the same
 bytes (`docs/REPRODUCIBLE-BUILDS.md`). Inclusion, once:
 
-1. Publish a version with a free version (above) and start *Actions → Reproduzierbarkeit → Run
+1. Publish a version with a free version (above) and start *Actions → Reproducible builds → Run
    workflow* with the tag: the run must be green.
 2. Fork <https://gitlab.com/fdroid/fdroiddata>; copy `Android-App/fdroid/ch.brickinventoryapp.yml`
    to `metadata/` and fill it in: `VERSION` and `versionCode` from

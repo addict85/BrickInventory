@@ -12,7 +12,7 @@ case "$MODE" in
   *) echo "usage: compare-apks.sh unsigned|signed A B" >&2; exit 2 ;;
 esac
 if [ "$SAME" = yes ]; then
-  echo "Reproduziert ($MODE): $(basename "$A") = $(basename "$B"), $(sha256sum "$B" | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+  echo "Reproduced ($MODE): $(basename "$A") = $(basename "$B"), $(sha256sum "$B" | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
   exit 0
 fi
 echo "::error::$(basename "$A") and $(basename "$B") differ beyond the signature; diffoscope report in the artifact."

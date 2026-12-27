@@ -1,4 +1,4 @@
-name: Android-Benchmark
+name: Android benchmark
 
 # The Macrobenchmarks (cold and warm start, frames while scrolling the gallery, start, scrolling, reordering,
 # one change and memory with a stock of 20,000 parts) run on the same emulator and test server as the Baseline
@@ -48,26 +48,26 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/android-setup
       - uses: ./.github/actions/web-setup
-      - name: Testserver bauen
+      - name: Build the test server
         working-directory: Web-App
         run: npm run build
-      - name: Caddy bereitstellen
+      - name: Provide Caddy
         run: bash .github/scripts/caddy-bin.sh
-      - name: Testserver starten
+      - name: Start the test server
         working-directory: Web-App
         # The large stock lives on the throwaway server, never in an app build (LargeStockBenchmark).
         env: { DATABASE_URL: 'postgres://profile:profile@localhost:5432/profile', PROFILE_HOST: 10.0.2.2, PROFILE_PARTS: 20000 }
         run: bash ../.github/scripts/android/profile-server.sh
-      - name: KVM freigeben
+      - name: Enable KVM
         run: bash .github/scripts/android/kvm.sh
       # The newest history from main; a pull request reads it but never writes one.
-      - name: Referenzläufe holen
+      - name: Fetch the reference runs
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/benchmark-history
           key: benchmark-history-${{ github.run_id }}
           restore-keys: benchmark-history-
-      - name: Benchmarks messen und mit den Referenzläufen vergleichen
+      - name: Run the benchmarks and compare with the reference runs
         working-directory: Android-App
         env:
           BENCHMARK_HISTORY: ${{ runner.temp }}/benchmark-history/history.json
@@ -75,17 +75,17 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/benchmark-history"
           bash ../.github/scripts/android/benchmark-run.sh
-      - name: Referenzlauf ablegen
+      - name: Store the reference run
         if: github.event_name != 'pull_request'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/benchmark-history
           key: benchmark-history-${{ github.run_id }}
-      - name: Testserver-Protokoll
+      - name: Test server log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
       # The reasons stand in the log, not only in the artefact: a reader without artefact access sees them too.
-      - name: Fehlgeschlagene Benchmarks
+      - name: Failed benchmarks
         if: failure()
         working-directory: Android-App
         run: |

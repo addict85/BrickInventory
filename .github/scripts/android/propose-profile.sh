@@ -9,7 +9,7 @@ for f in "$PROFILE_DIR"/*; do
   install -m 644 "$f" "$TARGET/$(basename "$f")"
 done
 git add "$TARGET"
-printf '%s\n' "Baseline Profile aus Lauf $GITHUB_RUN_ID (Start, Anmeldung, Hauptreiter)." > "$RUNNER_TEMP/text.md"
-BRANCH="baseline-profile/$GITHUB_REF_NAME" TITLE="Baseline Profile erneuern (Lauf $GITHUB_RUN_ID)" \
-  MESSAGE="Baseline Profile neu aufgenommen (Lauf $GITHUB_RUN_ID)" BODY_FILE="$RUNNER_TEMP/text.md" FORCE=1 \
+printf '%s\n' "Baseline profile from run $GITHUB_RUN_ID." > "$RUNNER_TEMP/text.md"
+BRANCH="baseline-profile/$GITHUB_REF_NAME" TITLE="Renew the baseline profile (run $GITHUB_RUN_ID)" \
+  MESSAGE="Renew the baseline profile (run $GITHUB_RUN_ID)" BODY_FILE="$RUNNER_TEMP/text.md" FORCE=1 \
   bash "$(dirname "$0")/propose.sh"

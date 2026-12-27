@@ -17,6 +17,7 @@
  *   J  the `tagged.has(r.head_sha)` line removed → red „the security run of a tagged commit …“
  *   K  (21.12.2026) the `openHeads.has(r.head_sha)` line removed → red „an open pull request's head …“
  *   L  (22.12.2026) `|| r.conclusion === 'cancelled'` back in `noise` → red „a failed or cancelled run stays one day …“
+ *   M  the PR_MAX_AGE_MS line removed → red “a pull request's finished runs stay 90 days …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -50,7 +51,7 @@ const run = (
 test('only the newest successful run of a workflow stays, across branches and events', () => {
   const runs = [
     run(1, 10, 'main', '2026-11-29T06:00:00Z'),
-    run(2, 10, 'feature', '2026-11-29T07:00:00Z', 'completed', 'success', 'pull_request'),
+    run(2, 10, 'feature', '2026-11-29T07:00:00Z', 'completed', 'success', 'schedule'),
     run(3, 10, 'main', '2026-11-29T08:00:00Z'),
     run(4, 20, 'main', '2026-11-20T00:00:00Z'),
     run(5, 20, 'main', '2026-11-19T00:00:00Z', 'completed', 'skipped'),
@@ -150,5 +151,19 @@ test("an open pull request's head keeps its newest successful run per workflow a
     run(4, 10, 'feature', '2026-11-29T05:00:00Z', 'completed', 'success', 'push', 'old-head'),
   ];
   assert.deepEqual(deletableAt(runs, Date.parse('2026-11-29T12:00:00Z'), new Set(['head'])).sort(), [4]);
-  assert.deepEqual(deletable(runs).sort(), [1, 2, 4], 'without open pull requests only the newest stays');
+  assert.deepEqual(deletable(runs).sort(), [1, 4], 'without open pull requests only pull request runs stay');
+});
+
+test("a pull request's finished runs stay 90 days; cancelled and skipped ones do not", () => {
+  const pr = (/** @type {number} */ id, /** @type {string} */ day, conclusion = 'success') =>
+    run(id, 10, 'feature', `${day}T06:00:00Z`, 'completed', conclusion, 'pull_request');
+  const runs = [
+    run(1, 10, 'main', '2026-11-29T08:00:00Z'),
+    pr(2, '2026-09-01'),
+    pr(3, '2026-09-01', 'failure'),
+    pr(4, '2026-08-31'),
+    pr(5, '2026-11-20', 'cancelled'),
+    pr(6, '2026-11-29', 'skipped'),
+  ];
+  assert.deepEqual(deletable(runs).sort(), [4, 5, 6]);
 });

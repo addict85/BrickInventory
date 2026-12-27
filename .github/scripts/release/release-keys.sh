@@ -12,7 +12,7 @@ if [ "${REAL:-}" != true ]; then
   exit 0
 fi
 if [ -z "${UPLOAD_BASE64:-}" ] || [ -z "${UPLOAD_KS_PASS:-}" ] || [ -z "${UPLOAD_ALIAS:-}" ] || [ -z "${UPLOAD_PASS:-}" ]; then
-  echo "::error title=Upload-Schlüssel fehlt::UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORT, UPLOAD_KEY_ALIAS or UPLOAD_KEY_PASSWORT is missing in the environment release. The app bundle is signed only with the upload key (docs/ANDROID-RELEASE.md, step 6). Nothing is signed."
+  echo "::error title=Upload key is missing::UPLOAD_KEYSTORE_BASE64, UPLOAD_KEYSTORE_PASSWORT, UPLOAD_KEY_ALIAS or UPLOAD_KEY_PASSWORT is missing in the environment release. The app bundle is signed only with the upload key (docs/ANDROID-RELEASE.md, step 6). Nothing is signed."
   exit 1
 fi
 printf '%s' "$UPLOAD_BASE64" | base64 -d > "$S/upload.jks"

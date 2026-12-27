@@ -77,7 +77,7 @@ Zwischenspeicher auf dem Gerät.
 Signiert und eingeliefert wird die App nur von `.github/workflows/android-release.yml`, und
 zwar in der Fassung, die auf `main` liegt. Der Lauf startet von selbst, sobald der Baulauf
 (`Android-App`) zu einem Etikett `android-v…` grün ist, oder von Hand unter *Actions →
-Android-Release → Run workflow* (Zweig `main`, Eingabe: das Etikett). Das Etikett liefert nur
+Android release → Run workflow* (Zweig `main`, Eingabe: das Etikett). Das Etikett liefert nur
 Daten: das unsignierte Bundle (und das APK zur Prüfung) aus seinem Baulauf, geprüft gegen die
 Prüfsummen, die der Baulauf gemessen hat. Ein Etikett mit verändertem Workflow kommt an keinen
 Schlüssel heran.
@@ -104,7 +104,7 @@ sie unter *Settings → Environments* und stellt sie so ein:
 | --- | --- | --- | --- | --- |
 | `release` | `android-release.yml` (Bundle signieren, in Play einliefern, Release-Eintrag) | der Inhaber (`addict85`), später zusätzlich eine zweite Person mit *Prevent self-review* | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 | `docker-hub` | `docker-publish.yml` (Image und Caddy-Image) | der Inhaber | **Selected**, genau eine Regel: Zweig `main` | **aus** |
-| `etikett` | `android-tag.yml` (Knopf „Etikett setzen“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
+| `etikett` | `android-tag.yml` (Knopf „Set the tag“) | der Inhaber (empfohlen; der Knopf signiert nichts, setzt aber das Etikett, das einen Release anstösst) | **Selected**, genau eine Regel: Zweig `main` | **aus** |
 
 - **Keine Regel für Etiketten `android-v*`** in diesen Environments: Alle Jobs laufen von
   `main` aus (der Release startet als `workflow_run` auf `main`, das Etikett liefert nur
@@ -181,7 +181,7 @@ Fassungen der App fragten dort nach; das Etikett soll niemand umhängen.
   Anhang mehr, aber auch ein Eintrag soll sich nach dem Anlegen nicht still ändern lassen.
 - Repository-Secrets mit den Namen der Environment-Secrets: keine (löschen, falls noch vorhanden).
 
-### 4. Knopf „Android-Etikett setzen“ (Environment `etikett`)
+### 4. Knopf „Android: set tag“ (Environment `etikett`)
 
 Ohne eigenes Repository setzt der Workflow `android-tag.yml` das Etikett.
 Er braucht ein persönliches Token: Etiketten, die das eingebaute `GITHUB_TOKEN`
@@ -280,7 +280,7 @@ Testende): `Android-App/PLAYSTORE.md`.
 
 ### Ablauf eines Release
 
-Im Browser: *Actions → Android-Etikett setzen → Run workflow* (Zweig `main`),
+Im Browser: *Actions → Android: set tag → Run workflow* (Zweig `main`),
 Name eintragen, z. B. `android-v2026.12.17.1`. Danach die Jobs in `release` freigeben. Nur das
 Etikett setzen, **keine Release von Hand anlegen**: Der Lauf legt den Eintrag selbst an und
 bricht ab, wenn eine Release des Etiketts einen Anhang trägt.
@@ -294,7 +294,7 @@ git push origin android-v2026.12.17
 
 1. `Android-App` baut das Etikett (ohne Secrets), signiert das Bundle zur Probe mit einem
    Wegwerfschlüssel und prüft Bundle und APK.
-2. `Android-Release` startet aus `main`, prüft Etikett, Commit auf `main`, Regeln von `main`,
+2. `Android release` startet aus `main`, prüft Etikett, Commit auf `main`, Regeln von `main`,
    das Tag-Ruleset, die Lückenprüfung und die Prüfsummen der Übergabe.
 3. Freigabe in `release`: *Bundle signieren* (Upload-Schlüssel), danach ohne Schlüssel *Bundle
    und APK prüfen* und die Herkunftsbescheinigung.
@@ -303,7 +303,7 @@ git push origin android-v2026.12.17
 6. In die Produktion hebt der Inhaber die Fassung in der Play Console
    (`docs/SICHERHEIT.md`, „Haltefenster in Play“).
 
-Startet `Android-Release` nicht von selbst (etwa weil der Baulauf neu gestartet wurde), ihn von
+Startet `Android release` nicht von selbst (etwa weil der Baulauf neu gestartet wurde), ihn von
 Hand mit dem Etikett anstossen. Das Artefakt `apk-unsigniert` des Baulaufs hält einen Tag; ist es
 weg, ein neues Etikett setzen.
 
@@ -428,7 +428,7 @@ klassischer PATs mit `repo`-Scope.
 die Meldung nennt jeweils die Einstellung:
 
 - **Etikett:** Es gibt `refs/tags/android-v…`, es zeigt auf den gebauten Commit, und
-  dieser liegt auf `main`; die Prüfsummen bezeugt der Job *Übergabe an das Signieren*
+  dieser liegt auf `main`; die Prüfsummen bezeugt der Job *Handover to signing*
   des Baulaufs (ohne Projektcode).
 - **Environment `release`:** mindestens ein Pflichtprüfer, nur der Zweig `main` und *Allow
   administrators to bypass* **aus** (`can_admins_bypass: false`). *Prevent self-review* aus
@@ -444,7 +444,7 @@ die Meldung nennt jeweils die Einstellung:
   dort nicht.
 - **Sicherheitslauf grün:** Der Job `Trivy (Android-Abhängigkeiten)` in `security.yml`
   muss für genau den Commit des Etiketts grün sein (läuft bei jedem Push auf `main`).
-  Ist er noch nicht fertig, `Android-Release` danach von Hand mit dem Etikett starten.
+  Ist er noch nicht fertig, `Android release` danach von Hand mit dem Etikett starten.
   Ausnahmen nur mit Grund und Frist in `.github/trivy-android.ignore`.
 
 Etiketten bauen ohne Gradle-Cache aus anderen Läufen und mit leerem
@@ -484,7 +484,7 @@ Daten des gebauten Commits, ohne Schlüssel:
   (`concurrency: android-release-newest`).
 - **Prüfsumme des Baus:** Der Baujob misst das unsignierte APK und Bundle gleich nach
   `assembleRelease bundleRelease`, bevor Lint und weitere Gradle-Läufe Projektcode ausführen;
-  signiert wird nur genau dieses Bundle (bezeugt vom Job *Übergabe an das Signieren*).
+  signiert wird nur genau dieses Bundle (bezeugt vom Job *Handover to signing*).
 - **Schlüsselrotation:** Der App-Signaturschlüssel liegt bei Play; eine Rotation geht über die
   Play Console (*App-Signaturschlüssel upgraden*) und braucht danach einen neuen Eintrag in
   `tools/release-certificate.sha256` (die Markierung `# play` dorthin versetzen) sowie die neue Signatur in der Prüfung der Key Attestation

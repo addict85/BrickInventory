@@ -1,7 +1,7 @@
-name: Alte Läufe entfernen
+name: Remove old runs
 
 # Before every new run: per workflow the newest successful run stays (on main as well), a failed one
-# one day, a tag's build seven days; skipped and cancelled runs go at once. Running and waiting runs
+# one day, a tag's build seven days, a pull request's 90 days; skipped and cancelled runs go at once. Running and waiting runs
 # stay, and so do the real runs of the release and publish workflows (KEPT_WORKFLOWS in the script):
 # their logs are the evidence after an incident.
 on:
@@ -9,17 +9,17 @@ on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - Android-App
-      - Android-Baseline-Profil
-      - Android-Benchmark
-      - Android-Etikett setzen
-      - Android-Herkunft
-      - Android-Release
-      - Android-Signieren
+      - Android baseline profile
+      - Android benchmark
+      - 'Android: set tag'
+      - Android provenance
+      - Android release
+      - Android signing
       - CI
       - DCO
-      - Image-Updates
+      - Image updates
       - Scorecard
-      - Sicherheit
+      - Security
       - Web-App
     types: [requested]
   workflow_dispatch:
@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   remove:
-    name: Alte Läufe entfernen
+    name: Remove old runs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -43,6 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false, sparse-checkout: .github/scripts }
-      - name: Beendete Läufe löschen
+      - name: Delete finished runs
         env: { GH_TOKEN: '${{ github.token }}' }
         run: node .github/scripts/old-runs.js

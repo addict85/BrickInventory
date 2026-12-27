@@ -199,11 +199,11 @@ def main():
     open_items += lines("UNCLEAR (not measured):",
                         ["%s %s — %s" % (r, i, w) for r, i, w in unclear]) if unclear else []
     if open_items:
-        print("::warning title=Fassungen::" + "%0A".join(open_items))
+        print("::warning title=Versions::" + "%0A".join(open_items))
     else:
-        print("::notice title=Fassungen::Every measured version is the "
+        print("::notice title=Versions::Every measured version is the "
               "highest stable one.")
-    print("::notice title=Fassungen gemessen::current %d, behind %d, "
+    print("::notice title=Versions measured::current %d, behind %d, "
           "ahead %d, unclear %d"
           % (len(current), len(behind), len(ahead), len(unclear)))
 

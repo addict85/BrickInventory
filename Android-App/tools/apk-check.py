@@ -95,7 +95,7 @@ class Dex:
 
 
 def error(text: str) -> None:
-    print(f'::error title=APK-Pruefung::{text}')
+    print(f'::error title=APK check::{text}')
 
 
 def main() -> int:

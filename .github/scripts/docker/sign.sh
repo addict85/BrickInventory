@@ -4,5 +4,5 @@
 set -euo pipefail
 case "$DIGEST" in (sha256:*) ;; (*) echo "::error::No digest from the push ($DIGEST)"; exit 1 ;; esac
 cosign sign --yes --recursive "$IMAGE@$DIGEST"
-echo "Signiert: $IMAGE@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+echo "Signed: $IMAGE@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
 echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"

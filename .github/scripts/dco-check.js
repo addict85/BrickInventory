@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Developer Certificate of Origin (CONTRIBUTING.md): every commit of a pull request carries a
+// Developer Certificate of Origin (CONTRIBUTING.md): every commit of a fork's pull request carries a
 // `Signed-off-by:` line with its author's address. Bots that cannot sign (Dependabot, the Actions
 // token) are let through; merge commits only join signed commits. Reads git only, no token.
 // Call: node .github/scripts/dco-check.js <base-sha> <head-sha>

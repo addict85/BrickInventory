@@ -21,6 +21,6 @@ for rel in app/gradle-foss.lockfile app/src/play/assets/third_party_licenses.jso
 done
 git add Android-App/gradle/verification-metadata.xml Android-App/gradle/verification-keyring.* Android-App/*/gradle.lockfile
 head -c 60000 "$SUMMARY/checksums-summary.md" > "$RUNNER_TEMP/text.md"
-BRANCH="checksums/$GITHUB_RUN_ID" TITLE="Gradle-Prüfsummen erneuern (Lauf $GITHUB_RUN_ID)" \
-  MESSAGE="Gradle-Prüfsummen erneuert (Lauf $GITHUB_RUN_ID)" BODY_FILE="$RUNNER_TEMP/text.md" \
+BRANCH="checksums/$GITHUB_RUN_ID" TITLE="Renew the Gradle checksums (run $GITHUB_RUN_ID)" \
+  MESSAGE="Renew the Gradle checksums (run $GITHUB_RUN_ID)" BODY_FILE="$RUNNER_TEMP/text.md" \
   bash "$(dirname "$0")/propose.sh"
