@@ -39,10 +39,10 @@ export async function quantityMarketPrice(
   key: (string | number)[],
   wish: QuantityRequest,
   marketPrice: () => Promise<number | null>,
-  ab = new Degradations(),
+  degradations = new Degradations(),
 ): Promise<number | null> {
   const upfront = await k.manualQuantities.sumEntries(kind, uid, key);
-  return target(wish, upfront) > upfront ? ab.orElse('purchase-price', marketPrice, null) : null;
+  return target(wish, upfront) > upfront ? degradations.orElse('purchase-price', marketPrice, null) : null;
 }
 
 /** Computed within the inventory lock so that web and app do not overtake each other.

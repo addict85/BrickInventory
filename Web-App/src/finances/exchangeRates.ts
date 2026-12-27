@@ -15,11 +15,11 @@ import { log } from '../infra/log';
 const BLOCK = 5000;
 
 /** An existing day is overwritten: the ECB rarely corrects, but it does. */
-async function saveRates(kx: FinancesContext, rates: Rate[]): Promise<number> {
+async function saveRates(k: FinancesContext, rates: Rate[]): Promise<number> {
   let n = 0;
   for (let i = 0; i < rates.length; i += BLOCK) {
     const part = rates.slice(i, i + BLOCK);
-    const r = await kx.exchangeRates.writeRates(
+    const r = await k.exchangeRates.writeRates(
       part.map(k => k.day),
       part.map(k => k.currency),
       part.map(k => String(k.per_eur)),

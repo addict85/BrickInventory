@@ -21,27 +21,27 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Order price cache → BrickLink → history; if everything stays empty,
  * src/inventory/purchasePriceBackfill.ts fills it in later. */
-async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: string) {
+async function priceForNewEntry(k: SetsContext, userId: number, setNumber: string) {
   // Via the scope: with a bare ID the main account would not find the sub-account's set.
-  const scope = valueOr(await attempt('sets:purchase-price-view', sk.household.scopeIds(userId)), [userId]);
-  const cond = await sk.finances.setState(scope, setNumber);
+  const scope = valueOr(await attempt('sets:purchase-price-view', k.household.scopeIds(userId)), [userId]);
+  const cond = await k.finances.setState(scope, setNumber);
   // The ACCOUNT's currency: the price is looked up and stored in it.
-  const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
+  const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const cached = valueOr(
-    await attempt('set-service:cached', sk.finances.marketPriceFromCache(setNumber, currency, cond)),
+    await attempt('set-service:cached', k.finances.marketPriceFromCache(setNumber, currency, cond)),
     null,
   );
   let pp = cached?.market_price || null;
   if (!pp)
     pp = valueOr(
-      await attempt('set-service:current-market-price', sk.finances.currentMarketPrice(setNumber, userId, cond)),
+      await attempt('set-service:current-market-price', k.finances.currentMarketPrice(setNumber, userId, cond)),
       null,
     );
   if (!pp) {
     // The history fills the gap when cache and BrickLink quota come up empty during CSV import; otherwise
     // the acquisition would be created without a purchase price.
     const hist = valueOr(
-      await attempt('set-service:hist', sk.finances.marketPriceFromHistory(setNumber, currency, cond)),
+      await attempt('set-service:hist', k.finances.marketPriceFromHistory(setNumber, currency, cond)),
       null,
     );
     pp = hist?.market_price || null;
@@ -55,7 +55,7 @@ const NO_PRICE: PricePlan = { price: null, condition: 'N' };
 
 /** @param plan the price of an added purchase, fetched before the transaction: that is a network call */
 async function alignEntriesToQuantity(
-  sk: SetsContext,
+  k: SetsContext,
   userId: number,
   setNumber: string,
   newTotalQty: number,
@@ -63,16 +63,16 @@ async function alignEntriesToQuantity(
 ) {
   // No catch: with an empty list after a read error the adjustment would book the whole quantity anew.
   const rows: { id: number; quantity: number; created_at: Date }[] = await repo.setEntriesNewestFirst(
-    sk.db,
+    k.db,
     userId,
     setNumber,
   );
   const current = rows.reduce((sum: number, r: { quantity?: number | null }) => sum + (r.quantity || 0), 0);
   const delta = newTotalQty - current;
-  if (delta < 0) return dropNewest(sk, userId, rows, -delta);
+  if (delta < 0) return dropNewest(k, userId, rows, -delta);
   // Topping up or a new daily row is decided by addPurchaseOnDay(), so that the rule exists only once.
   if (delta > 0)
-    await bookEntry(sk, {
+    await bookEntry(k, {
       account: userId,
       setNumber,
       quantity: delta,
@@ -85,16 +85,16 @@ async function alignEntriesToQuantity(
 }
 
 /** Takes the surplus off the newest entries first; @returns what was taken, for the undo. */
-async function dropNewest(sk: SetsContext, userId: number, rows: { id: number; quantity: number }[], surplus: number) {
+async function dropNewest(k: SetsContext, userId: number, rows: { id: number; quantity: number }[], surplus: number) {
   let rest = surplus;
   const dropped: Record<string, unknown>[] = [];
   for (const r of rows) {
     if (rest === 0) break;
     const take = Math.min(r.quantity, rest);
-    const row = await repo.setEntryAsJson(sk.db, r.id);
+    const row = await repo.setEntryAsJson(k.db, r.id);
     if (row) dropped.push({ ...row, quantity: take });
-    if (take >= r.quantity) await sk.inventory.acquisition.remove('set', r.id, userId);
-    else await sk.inventory.acquisition.change('set', r.id, [userId], { quantity: r.quantity - take });
+    if (take >= r.quantity) await k.inventory.acquisition.remove('set', r.id, userId);
+    else await k.inventory.acquisition.change('set', r.id, [userId], { quantity: r.quantity - take });
     rest -= take;
   }
   return dropped;
@@ -118,12 +118,12 @@ type SetChange = Input<'PUT /api/v2/sets/:setNumber'>;
 /** Relative, so that two concurrent "+1" yield two instead of overwriting each other. In the household
  * every quantity belongs to one account; without a value to the own one. A foreign one only in the write scope. */
 async function changeSetQuantity(
-  sk: SetsContext,
+  k: SetsContext,
   uid: number,
   sn: string,
   body: SetChange,
   wids: number[],
-  ab: Degradations,
+  degradations: Degradations,
 ): Promise<{ trash: number | null; dropped: ReturnType<typeof droppedResponse> }> {
   let trash: number | null = null;
   let dropped: ReturnType<typeof droppedResponse> = [];
@@ -133,7 +133,7 @@ async function changeSetQuantity(
   const target = body.owner_user_id == null ? uid : Number(body.owner_user_id);
   if (!wids.includes(target)) failDomain('forbidden', 'no_write_access');
   const desiredTotal = delta === null ? inventoryQuantity(body.quantity) : null;
-  const readField = await sk.household.scopeIds(uid);
+  const readField = await k.household.scopeIds(uid);
   // The household is displayed, only the target account is changed.
   const ownTargetOf = async (s: SetsContext) => {
     const totalBefore = await repo.setQuantity(s.db, 'scope', readField, sn);
@@ -143,12 +143,12 @@ async function changeSetQuantity(
     return { ownBefore, ownTarget: Math.max(0, ownBefore + change) };
   };
   // The market price is fetched BEFORE the lock (network call); what counts is the calculation within the lock.
-  const upfront = await ownTargetOf(sk);
+  const upfront = await ownTargetOf(k);
   const plan: PricePlan =
     upfront.ownTarget > upfront.ownBefore
-      ? await ab.orElse('purchase-price', priceForNewEntry(sk, target, sn), NO_PRICE)
+      ? await degradations.orElse('purchase-price', priceForNewEntry(k, target, sn), NO_PRICE)
       : NO_PRICE;
-  await sk.transact(
+  await k.transact(
     async t => {
       const { ownBefore, ownTarget } = await ownTargetOf(t);
       if (ownTarget === ownBefore) return;
@@ -174,16 +174,16 @@ async function changeSetQuantity(
 /** Price and condition of the LAST acquisition, because the detail dialog edits exactly that one. A cleared
  * price becomes the market price in the condition the acquisition has afterwards; no catch, or a used set
  * would get the price of a new one after a read error. Both in one step: half an edit must not remain. */
-async function changeNewestPurchase(sk: SetsContext, ownerId: number, sn: string, body: SetChange) {
+async function changeNewestPurchase(k: SetsContext, ownerId: number, sn: string, body: SetChange) {
   // null means "not set", not 'N'.
   const condition = body.condition == null ? null : conditionOf(body.condition);
   let price = body.purchase_price;
   if (price === null) {
-    const priced = condition ?? (await repo.stateNewestSetEntry(sk.db, ownerId, sn))?.condition ?? null;
+    const priced = condition ?? (await repo.stateNewestSetEntry(k.db, ownerId, sn))?.condition ?? null;
     // Before the transaction: a network call.
-    price = await sk.finances.currentMarketPrice(sn, ownerId, priced);
+    price = await k.finances.currentMarketPrice(sn, ownerId, priced);
   }
-  await sk.transact(
+  await k.transact(
     async t => {
       if (price !== undefined) await t.inventory.setNewest('set', 'price', price, ownerId, [sn]);
       if (condition !== null) await t.inventory.setNewest('set', 'condition', condition, ownerId, [sn]);
@@ -196,11 +196,11 @@ async function changeNewestPurchase(sk: SetsContext, ownerId: number, sn: string
  * market price of the acquisition just added, so they are not; the response names them. */
 const NOT_WITH_QUANTITY = ['purchase_price', 'condition'] as const;
 
-export async function changeSet(sk: SetsContext, uid: number, sn: string, body: SetChange) {
+export async function changeSet(k: SetsContext, uid: number, sn: string, body: SetChange) {
   // WRITE scope instead of the own ID, otherwise a set of the sub-account would find no row.
-  const _wids = await sk.household.writeScope(uid);
+  const _wids = await k.household.writeScope(uid);
   // The OWN row wins, otherwise the table order would decide.
-  const existing = await repo.setRowInWriteScope(sk.db, _wids, sn, uid);
+  const existing = await repo.setRowInWriteScope(k.db, _wids, sn, uid);
   if (!existing) failDomain('not_found', 'set_not_found');
   // From here on the OWNER counts, otherwise acquisitions would arise in the wrong account.
   const ownerId = parseInt(String(existing.user_id), 10);
@@ -209,16 +209,16 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
     (body.quantity_delta !== undefined && body.quantity_delta !== null) ||
     (body.quantity !== undefined && body.quantity !== null);
   // A market price that did not come, or a quantity that could not be read back, is listed in `degraded`.
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const { trash, dropped } = hasQuantity
-    ? await changeSetQuantity(sk, uid, sn, body, _wids, ab)
+    ? await changeSetQuantity(k, uid, sn, body, _wids, degradations)
     : { trash: null, dropped: [] };
-  if (!hasQuantity) await changeNewestPurchase(sk, ownerId, sn, body);
+  if (!hasQuantity) await changeNewestPurchase(k, ownerId, sn, body);
   const ignored = hasQuantity ? NOT_WITH_QUANTITY.filter(field => body[field] != null) : [];
   // Writing is already done; if only reading back fails, the response says "unknown" instead of 0.
-  const after = await ab.orElse(
+  const after = await degradations.orElse(
     'quantity',
-    async () => (await repo.setQuantity(sk.db, 'scope', await sk.household.scopeIds(uid), sn)) ?? 0,
+    async () => (await repo.setQuantity(k.db, 'scope', await k.household.scopeIds(uid), sn)) ?? 0,
     null,
   );
   return {
@@ -226,16 +226,16 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
     ...(trash ? { trash } : {}),
     ...(dropped.length ? { dropped } : {}),
     ...(ignored.length ? { ignored } : {}),
-    ...ab.detail(),
+    ...degradations.detail(),
   };
 }
 
 /** The sets CSV in chunks, read through a cursor: the caller holds the transaction (the data export). */
-export async function* setsCsvChunks(sk: SetsContext, uid: number) {
-  const missing = await sk.inventory.missingParts.missingOfAccount(uid);
+export async function* setsCsvChunks(k: SetsContext, uid: number) {
+  const missing = await k.inventory.missingParts.missingOfAccount(uid);
   yield* csvChunks(
     ['set_number', 'quantity', 'purchase_price', 'condition', 'acquired_at', 'missing_parts'],
-    repo.setsCsvBatches(sk.db, uid),
+    repo.setsCsvBatches(k.db, uid),
     r => ({
       ...r,
       purchase_price: amountForCsv(r.purchase_price),
@@ -245,34 +245,34 @@ export async function* setsCsvChunks(sk: SetsContext, uid: number) {
 }
 
 /** The same file whole, for a single download. */
-export function setsAsCsv(sk: SetsContext, uid: number) {
-  return readTogether(sk, async t => csvText(setsCsvChunks(t, uid)));
+export function setsAsCsv(k: SetsContext, uid: number) {
+  return readTogether(k, async t => csvText(setsCsvChunks(t, uid)));
 }
 
-export async function rebrickableList(sk: SetsContext, uid: number) {
-  const sets = await detailRepo.setsWithQuantity(sk.db, uid);
+export async function rebrickableList(k: SetsContext, uid: number) {
+  const sets = await detailRepo.setsWithQuantity(k.db, uid);
   return sets.map(s => ({ 'Set Number': s.set_number, Quantity: s.quantity }));
 }
 
 /** An instruction is attached to the set via a foreign key. */
-export async function setBelongsAccount(sk: SetsContext, uid: number, sn: string): Promise<boolean> {
-  return !!(await detailRepo.setOfAccount(sk.db, uid, sn));
+export async function setBelongsAccount(k: SetsContext, uid: number, sn: string): Promise<boolean> {
+  return !!(await detailRepo.setOfAccount(k.db, uid, sn));
 }
 
 /** Hits all rows of the set in the write scope: whoever packs the box packs
  * it for everyone who looks into it. */
-export async function setLocationForSet(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
+export async function setLocationForSet(k: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
   const location = normalizeLocation(storage);
-  const n = await sk.storageLocations.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
+  const n = await k.storageLocations.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
   return { location, n };
 }
 
 /** The list can span several accounts, the default is always that of the
  * requester: an inherited star would be a statement about someone else's home. */
-export async function locationsWithDefault(sk: SetsContext, uid: number, owner: string | undefined) {
+export async function locationsWithDefault(k: SetsContext, uid: number, owner: string | undefined) {
   const [locations, preset] = await Promise.all([
-    sk.storageLocations.locationsFor(uid, owner),
-    sk.storageLocations.defaultOf(uid),
+    k.storageLocations.locationsFor(uid, owner),
+    k.storageLocations.defaultOf(uid),
   ]);
   return { locations, preset };
 }

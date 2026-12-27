@@ -311,17 +311,17 @@ async function tickPass(k: ImagesContext): Promise<StackResult> {
 }
 
 /** If the CDN throttles, the job goes back into the table until the end of the pause. */
-export async function processImageDemand(kx: ImagesContext, k: JobContext): Promise<void> {
-  await writeBuffer(kx);
+export async function processImageDemand(k: ImagesContext, job: JobContext): Promise<void> {
+  await writeBuffer(k);
   for (;;) {
-    if (k.ended) throw new JobInterrupted();
-    const e = await tickPass(kx);
+    if (job.ended) throw new JobInterrupted();
+    const e = await tickPass(k);
     if (e.total || e.setAside) log.info(`[image-queue] ${message(e)}`);
-    const pause = await kx.jobQueue.readPause('image_demand');
-    if (pause && new Date(pause.until_at).getTime() > kx.clock.now())
+    const pause = await k.jobQueue.readPause('image_demand');
+    if (pause && new Date(pause.until_at).getTime() > k.clock.now())
       throw new JobMove(new Date(pause.until_at), pause.reason ?? 'CDN throttles');
     if (!e.total) return;
-    if (!(await k.progress({ parts: messageParts(e) }))) return; // aborted
+    if (!(await job.progress({ parts: messageParts(e) }))) return; // aborted
     await wait(TICK_MS);
   }
 }

@@ -49,11 +49,11 @@ function countLevels(up: Resolution[]): Record<string, number> {
 
 /** The corrections after resolving, because they override it; before counting,
  * because the report would otherwise name numbers from before the correction. */
-async function resolveCompletely(kx: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
-  let up = await resolveLocally(kx, item, uid);
+async function resolveCompletely(k: WantedContext, item: WantedItem[], uid: number, opt: WantedOptions) {
+  let up = await resolveLocally(k, item, uid);
   let rebrickable: WantedReport['rebrickable'];
   if (opt.viaRebrickable) {
-    const r = await resolveViaRebrickable(kx, up, 250, opt.progress);
+    const r = await resolveViaRebrickable(k, up, 250, opt.progress);
     up = r.up;
     rebrickable = {
       asked: r.asked,
@@ -64,9 +64,9 @@ async function resolveCompletely(kx: WantedContext, item: WantedItem[], uid: num
   }
   let corrections: WantedReport['corrections'];
   if (opt.corrections?.length) {
-    const k = applyCorrections(up, opt.corrections);
-    up = await backfillColors(kx, k.up);
-    corrections = { applied: k.applied, rejected: k.rejected };
+    const corrected = applyCorrections(up, opt.corrections);
+    up = await backfillColors(k, corrected.up);
+    corrections = { applied: corrected.applied, rejected: corrected.rejected };
   }
   return { up, rebrickable, corrections };
 }

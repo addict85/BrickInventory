@@ -4,7 +4,7 @@
  * along with a quantity (older apps do) are named in the answer because they are not written.
  *
  * Counter-checks (each alone):
- *   A  changeNewestPurchase() writing over `sk` instead of `t` → red: “half an edit …” (price 50, condition N)
+ *   A  changeNewestPurchase() writing over `k` instead of `t` → red: “half an edit …” (price 50, condition N)
  *   B  the market price asked for the stored condition → red: “a cleared price …” (100 instead of 60)
  *   C  `ignored` left out of the answer → red: “with a quantity …”
  *

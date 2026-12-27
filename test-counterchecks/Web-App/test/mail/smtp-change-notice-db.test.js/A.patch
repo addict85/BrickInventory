@@ -5,11 +5,11 @@ Red: the hint travels through the previous mail server
 diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/management/setup/saveSettings.ts
 --- a/Web-App/src/management/setup/saveSettings.ts
 +++ b/Web-App/src/management/setup/saveSettings.ts
-@@ -109,7 +109,6 @@
-     kx.account.notifyAdminsInBackground(
-       'settings_changed',
-       { account: sensitive.join(', '), actor: o.name },
--      oldServer,
-     );
-   if (bricksetOld !== null) await bricksetLimitSet(kx, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
+@@ -106,6 +106,6 @@
+   await k.settings.notifyGlobalChange();
+   // A first mail server alone replaces nobody's way to be told.
+   if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
+-    k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
++    k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name });
+   if (bricksetOld !== null) await bricksetLimitSet(k, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
  }

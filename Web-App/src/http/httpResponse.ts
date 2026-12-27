@@ -200,8 +200,8 @@ export function pathSegments(req: { params: Record<string, string | string[] | u
 
 /** Express 5 also passes rejected promises here; a try/catch per route
  * is not needed. */
-export function errorResponse(k: Pick<AppConfig, 'operation'>) {
-  const showInternals = !k.operation;
+export function errorResponse(config: Pick<AppConfig, 'operation'>) {
+  const showInternals = !config.operation;
   return (e: unknown, req: Request, res: Response, _next: NextFunction): void =>
     handleRouteError(res, e, undefined, req, showInternals);
 }

@@ -78,9 +78,9 @@ export function reasonFor(k: ImagesContext, key: string): string {
 }
 
 // The way back out of the block.
-export async function forgetMissing(kx: ImagesContext, keys?: string[]): Promise<number> {
-  const r = keys?.length ? await kx.imageFailures.forgetFailures(keys) : await kx.imageFailures.forgetAllFailures();
-  const { front: _front, reasons: _reasons, writeTo: _writeTo } = state(kx);
+export async function forgetMissing(k: ImagesContext, keys?: string[]): Promise<number> {
+  const r = keys?.length ? await k.imageFailures.forgetFailures(keys) : await k.imageFailures.forgetAllFailures();
+  const { front: _front, reasons: _reasons, writeTo: _writeTo } = state(k);
   if (keys?.length)
     for (const k of keys) {
       _front.delete(k);
@@ -95,13 +95,13 @@ export async function forgetMissing(kx: ImagesContext, keys?: string[]): Promise
   return r?.changes || 0;
 }
 
-async function writeBuffer(kx: ImagesContext): Promise<void> {
-  const _writeTo = state(kx).writeTo;
+async function writeBuffer(k: ImagesContext): Promise<void> {
+  const _writeTo = state(k).writeTo;
   if (!_writeTo.size) return;
   const keys = [..._writeTo.keys()];
   const reasons = keys.map(k => _writeTo.get(k) || '');
   _writeTo.clear();
-  await kx.imageFailures.rememberFailures(keys, reasons).catch(() => {
+  await k.imageFailures.rememberFailures(keys, reasons).catch(() => {
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
       if (k) _writeTo.set(k, reasons[i] ?? '');

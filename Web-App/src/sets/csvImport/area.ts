@@ -8,8 +8,8 @@ export function createSetCsvImport(a: SetsDependencies, inspect?: Inspect<SetsCo
   return buildArea(
     a,
     () => ({}),
-    (sk: SetsContext) => ({
-      ...bindAll(sk, csvImport, [
+    (k: SetsContext) => ({
+      ...bindAll(k, csvImport, [
         'startSetCsvImport',
         'cancelSetCsvImport',
         'undoSetCsvImport',
@@ -17,8 +17,8 @@ export function createSetCsvImport(a: SetsDependencies, inspect?: Inspect<SetsCo
         'csvImportStatusForStream',
         'subscribeCsvImportStatus',
       ]),
-      runSetCsvImport: bound(sk)(csvImportRun.runSetCsvImport),
-      csvImportGivenUp: bound(sk)(csvImportRun.csvImportGivenUp),
+      runSetCsvImport: bound(k)(csvImportRun.runSetCsvImport),
+      csvImportGivenUp: bound(k)(csvImportRun.csvImportGivenUp),
     }),
     inspect,
   );

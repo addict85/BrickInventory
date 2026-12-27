@@ -13,8 +13,8 @@ const RESET = { reset: true, cursor: null, sets: [], removed: [] };
 
 /** The rows of the set list changed since [since], read through the list's own query; `removed` are the set
  * numbers that left it. */
-export function setsChangesQuery(sk: SetsContext, userIdChoice: Viewer | Scope, since: string | null | undefined) {
-  return readTogether(sk, async t => {
+export function setsChangesQuery(k: SetsContext, userIdChoice: Viewer | Scope, since: string | null | undefined) {
+  return readTogether(k, async t => {
     const uids = asIds(await t.household.scopeFrom(userIdChoice));
     const from = parsedChangesCursor(since, uids);
     if (from === null) return RESET;

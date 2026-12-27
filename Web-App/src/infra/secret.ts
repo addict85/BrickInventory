@@ -189,11 +189,11 @@ export function existingDataKey(): Buffer | null {
  * rewrites it (scripts/ops/rotate-data-key.sh). Missing file: no rotation. */
 export function oldKey(): Buffer | null {
   if (S.previous !== undefined) return S.previous;
-  const k = config();
-  const raw = k.dataKeyOld
-    ? Buffer.from(k.dataKeyOld, 'base64')
-    : k.dataKeyOldFile
-      ? readKeyOrRenamed(k.dataKeyOldFile)
+  const appConfig = config();
+  const raw = appConfig.dataKeyOld
+    ? Buffer.from(appConfig.dataKeyOld, 'base64')
+    : appConfig.dataKeyOldFile
+      ? readKeyOrRenamed(appConfig.dataKeyOldFile)
       : null;
   if (raw?.equals(dataKey())) {
     log.warn('⚠️ [secret] DATA_KEY_ALT is the same key as the current one — no rotation.');

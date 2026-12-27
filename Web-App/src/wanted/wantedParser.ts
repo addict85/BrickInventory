@@ -26,9 +26,9 @@ export interface WantedItem {
 
 /** Two searches for fixed text instead of `<name>([\s\S]*?)</name>`: with an open tag the lazy
  * pattern restarts at every match position — quadratic. */
-function between(text: string, name: string, ab: number): { content: string; end: number } | null {
+function between(text: string, name: string, from: number): { content: string; end: number } | null {
   const up = new RegExp(`<${name}>`, 'gi');
-  up.lastIndex = ab;
+  up.lastIndex = from;
   const a = up.exec(text);
   if (!a) return null;
   const to = new RegExp(`</${name}>`, 'gi');

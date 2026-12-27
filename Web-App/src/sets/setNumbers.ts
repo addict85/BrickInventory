@@ -41,9 +41,9 @@ export type BricksetSource = BricksetIdentity | null | (() => Promise<BricksetId
 type Knows = { state: 'known'; rb: RbSetRow | null } | { state: 'unknown' } | { state: 'disrupted' };
 
 /** The CSV first (free), then the API; without a key the answer is "disrupted", not "unknown". */
-async function rebrickableKnows(sk: SetsContext, sn: string): Promise<Knows> {
-  if (await sk.catalog.rebrickableListed(sn)) return { state: 'known', rb: null };
-  const sources = sk.externalSources.sources;
+async function rebrickableKnows(k: SetsContext, sn: string): Promise<Knows> {
+  if (await k.catalog.rebrickableListed(sn)) return { state: 'known', rb: null };
+  const sources = k.externalSources.sources;
   if (!(await sources.getRbKey())) return { state: 'disrupted' };
   const r = await attempt(`sets:rebrickable-number ${sn}`, sources.fetchSet(sn));
   if (!r.ok) return { state: 'disrupted' };
@@ -63,13 +63,13 @@ function plausible(hit: RbSetRow, bs: BricksetIdentity): boolean {
 }
 
 /** The first of Brickset's item numbers that Rebrickable lists. */
-async function knownItemNumber(sk: SetsContext, sn: string, bs: BricksetIdentity) {
+async function knownItemNumber(k: SetsContext, sn: string, bs: BricksetIdentity) {
   for (const item of bs.item_numbers ?? []) {
     const candidate = withVersion(item);
     if (candidate === sn) continue;
-    const k = await rebrickableKnows(sk, candidate);
-    if (k.state === 'disrupted') return 'disrupted' as const;
-    if (k.state === 'known') return { candidate, rb: k.rb };
+    const known = await rebrickableKnows(k, candidate);
+    if (known.state === 'disrupted') return 'disrupted' as const;
+    if (known.state === 'known') return { candidate, rb: known.rb };
   }
   return null;
 }
@@ -77,7 +77,7 @@ async function knownItemNumber(sk: SetsContext, sn: string, bs: BricksetIdentity
 /** Rebrickable's number for `raw`. Order (user decision): a number Rebrickable knows stays; then
  * the EU and the NA item number as `<n>-1`; then a search, only with exactly one plausible hit.
  * Otherwise the number stays as it is. */
-export async function rebrickableNumber(sk: SetsContext, raw: string, brickset: BricksetSource): Promise<Resolution> {
+export async function rebrickableNumber(k: SetsContext, raw: string, brickset: BricksetSource): Promise<Resolution> {
   const sn = withVersion(raw);
   let bs: BricksetIdentity | null = null;
   const kept = (disrupted: boolean, ambiguous = false): Resolution => ({
@@ -89,15 +89,15 @@ export async function rebrickableNumber(sk: SetsContext, raw: string, brickset: 
     rb: null,
     bs,
   });
-  const own = await rebrickableKnows(sk, sn);
+  const own = await rebrickableKnows(k, sn);
   if (own.state === 'known') return { ...kept(false), via: 'known', rb: own.rb };
   if (own.state === 'disrupted') return kept(true);
   bs = typeof brickset === 'function' ? await brickset() : brickset;
   if (!bs) return kept(false);
-  const byItem = await knownItemNumber(sk, sn, bs);
+  const byItem = await knownItemNumber(k, sn, bs);
   if (byItem === 'disrupted') return kept(true);
   if (byItem) return { ...kept(false), set_number: byItem.candidate, alias: sn, via: 'brickset_item', rb: byItem.rb };
-  const found = await sk.externalSources.sources.rebrickableJson(
+  const found = await k.externalSources.sources.rebrickableJson(
     `/lego/sets/?search=${encodeURIComponent(withoutVersion(sn))}&page_size=20`,
     rbPage(RbSet),
   );
@@ -114,13 +114,13 @@ export async function rebrickableNumber(sk: SetsContext, raw: string, brickset: 
 }
 
 /** The alias and Rebrickable's details under the new number; Brickset's image where Rebrickable has none. */
-export async function rememberResolution(sk: SetsContext, r: Resolution): Promise<void> {
+export async function rememberResolution(k: SetsContext, r: Resolution): Promise<void> {
   const bs = r.bs;
   if (!r.alias || r.via === 'known' || r.via === 'kept') return;
-  await repo.rememberAlias(sk.db, r.alias, r.set_number, r.via);
+  await repo.rememberAlias(k.db, r.alias, r.set_number, r.via);
   const rb = r.rb;
   if (rb)
-    await sk.catalog.rememberSetCatalog(
+    await k.catalog.rememberSetCatalog(
       r.set_number,
       rb.name ?? null,
       rb.year ?? null,
@@ -131,10 +131,10 @@ export async function rememberResolution(sk: SetsContext, r: Resolution): Promis
       null,
       Number(rb.theme_id) || null,
     );
-  if (bs?.image_url) await sk.catalog.imageWhereMissing(r.set_number, bs.image_url);
+  if (bs?.image_url) await k.catalog.imageWhereMissing(r.set_number, bs.image_url);
 }
 
 /** A number someone typed or scanned before: the set it was renumbered to. */
-export async function aliasTarget(sk: SetsContext, setNumber: string): Promise<string | null> {
-  return repo.aliasTarget(sk.db, withVersion(setNumber));
+export async function aliasTarget(k: SetsContext, setNumber: string): Promise<string | null> {
+  return repo.aliasTarget(k.db, withVersion(setNumber));
 }

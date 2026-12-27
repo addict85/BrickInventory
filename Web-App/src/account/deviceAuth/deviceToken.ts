@@ -263,25 +263,25 @@ export const SWAP_LOCK_S = 30;
 
 /** The old one then applies at most OVERLAP_MS. A second swap replaces the unused
  * successor only from the same network (otherwise a copy: the family ends) and only after SWAP_LOCK_S. */
-export async function rotateToken(kx: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
+export async function rotateToken(k: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
   const oldHash = tokenDigest(previous);
   const fresh = crypto.randomBytes(32).toString('hex');
   const newHash = tokenDigest(fresh);
   // The swap comes without a session: the old token is the only credential.
   const r = await inSystemContext('tokentausch', () =>
-    repo.swapToken(kx.db, {
+    repo.swapToken(k.db, {
       previous: oldHash,
       fresh: newHash,
-      idleDays: kx.config.tokenIdleDays,
+      idleDays: k.config.tokenIdleDays,
       area: ipArea(ip),
       overlapS: OVERLAP_MS / 1000,
       lockS: SWAP_LOCK_S,
     }),
   );
-  if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(kx);
+  if (r.outcome === 'swapped' || r.outcome === 'copy') emptyTokenCache(k);
   if (r.outcome === 'copy') {
     log.warn(`[tokens] second swap from another network — family of account ${r.user_id} locked`);
-    notifyInBackground(kx, Number(r.user_id), 'token_reused', r.label ?? undefined);
+    notifyInBackground(k, Number(r.user_id), 'token_reused', r.label ?? undefined);
   }
   if (r.outcome === 'running') failDomain('conflict', 'token_swap_running');
   if (r.outcome !== 'swapped') return null;

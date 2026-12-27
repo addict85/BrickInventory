@@ -26,7 +26,7 @@ export async function runJob(
   isEnded: () => boolean,
 ): Promise<void> {
   let payload: Payload<JobKind> | undefined;
-  const k = contextFor(d, a, ac, deadlineSec, isEnded);
+  const job = contextFor(d, a, ac, deadlineSec, isEnded);
   const release = holdLease(d, a, ac, deadlineSec);
   const start = process.hrtime.bigint();
   let result = 'ok';
@@ -35,7 +35,7 @@ export async function runJob(
     if (!b || a.attempts > a.max_attempts) throw new Error(b ? 'aborted without a report' : `no handler for ${a.type}`);
     const checked = d.checkPayload(a.type, a.payload);
     payload = checked;
-    await d.runAsJobAccount(a, () => b.run(checked, k, a));
+    await d.runAsJobAccount(a, () => b.run(checked, job, a));
     if (await d.done(a)) await followUpPlan(d, a);
   } catch (e) {
     result = e instanceof JobMove ? 'moved' : ac.signal.aborted ? 'interrupted' : 'error';

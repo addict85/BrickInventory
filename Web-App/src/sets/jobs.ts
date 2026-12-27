@@ -19,19 +19,19 @@ declare module '../jobQueue/jobs' {
   }
 }
 
-export function setsJobKinds(sk: SetsContext): JobKindRegistration[] {
+export function setsJobKinds(k: SetsContext): JobKindRegistration[] {
   return [
     jobKind({
       kind: 'rework',
       payload: ReworkPayload,
-      run: (n, l) => afterAcquisition.runFollowUpSteps(sk, n.set_number, n.user_id, n.kind ?? 'neu', l),
+      run: (n, l) => afterAcquisition.runFollowUpSteps(k, n.set_number, n.user_id, n.kind ?? 'neu', l),
     }),
     jobKind({
       kind: 'images',
       payload: ImagesPayload,
       run: async (n, l) => {
-        if (n.only_images) await sk.catalogSync.loadSetImages(n.set_number);
-        else await afterAcquisition.loadSetImages(sk, n.set_number, l);
+        if (n.only_images) await k.catalogSync.loadSetImages(n.set_number);
+        else await afterAcquisition.loadSetImages(k, n.set_number, l);
       },
     }),
   ];

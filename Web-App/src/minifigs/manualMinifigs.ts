@@ -176,7 +176,7 @@ async function writeManualMinifig(
   if (!existing) failDomain('not_found', 'minifig_not_manual');
 
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const key = [figNumber];
   const wish = quantityRequest(body);
   const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
@@ -187,7 +187,7 @@ async function writeManualMinifig(
         key,
         wish,
         () => k.finances.currentMinifigMarketPrice(figNumber, uid, existing.bl_fig_number, cond),
-        ab,
+        degradations,
       )
     : null;
   // Cleared means "no different number", not "never looked up".
@@ -219,7 +219,7 @@ async function writeManualMinifig(
       if (unit) await t.inventory.setNewest('fig', 'price', unit.unitPrice, uid, key);
       if (newCondition) await t.inventory.setNewest('fig', 'condition', newCondition, uid, key);
       const after = await t.manualMinifigs.minifigRowWithCondition(uid, figNumber);
-      return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+      return { ...out, version: after?.version ?? existing.version, ...degradations.detail() };
     },
     { locks, repeatAtConflict: true },
   );

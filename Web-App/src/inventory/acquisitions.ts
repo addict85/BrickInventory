@@ -151,12 +151,12 @@ export async function acquisitionsInAccountCurrency<T extends WithPrice>(
  * instead of failing on the unique index.
  * @returns true if something was changed */
 export async function setEstimatedPrice(
-  kx: InventoryContext,
+  k: InventoryContext,
   kind: AcquisitionKind,
   id: number,
   price: number,
 ): Promise<boolean> {
-  return kx.transact(
+  return k.transact(
     async t => {
       const row = await repo.lockEntry(t.db, kind, id);
       if (!row || row[priceColumn(kind)] != null) return false;

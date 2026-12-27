@@ -9,9 +9,9 @@ index 53e7a00e..05a109d4 100644
 @@ -296,7 +296,7 @@ export async function withSetAggregate<T extends object>(
  
  /** The set's detail, read over one connection like the lists. */
- export function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
--  return readTogether(sk, t => readSetIn(t, userIdChoice, setNumber));
-+  return readSetIn(sk, userIdChoice, setNumber);
+ export function readSet(k: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+-  return readTogether(k, t => readSetIn(t, userIdChoice, setNumber));
++  return readSetIn(k, userIdChoice, setNumber);
  }
  
- async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+ async function readSetIn(k: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {

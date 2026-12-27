@@ -27,11 +27,11 @@ export type AccountRenumberer = (
   to: string,
 ) => Promise<{ moved: number; kept: number }>;
 
-const above = (sk: SetsContext) =>
-  sk.compartments.slot('renumberAbove', () => ({ wanted: null as AccountRenumberer | null }));
+const above = (k: SetsContext) =>
+  k.compartments.slot('renumberAbove', () => ({ wanted: null as AccountRenumberer | null }));
 
-export function onAccountRenumbered(sk: SetsContext, fn: AccountRenumberer): void {
-  above(sk).wanted = fn;
+export function onAccountRenumbered(k: SetsContext, fn: AccountRenumberer): void {
+  above(k).wanted = fn;
 }
 
 type Tx = Parameters<Parameters<SetsContext['transact']>[0]>[0];
@@ -64,13 +64,13 @@ async function renumberAccount(
 
 /** In one transaction; nothing is deleted that is not merged into the target first. Every owner moves
  * its own rows; the merged set row goes last, once nothing points at it. */
-async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): Promise<number[]> {
+async function renumberSet(k: SetsContext, r: Resolution, o: RenumberOptions): Promise<number[]> {
   const from = r.alias;
   const to = r.set_number;
   if (!from || from === to) return [];
-  const wanted = above(sk).wanted;
+  const wanted = above(k).wanted;
   if (!wanted) throw new Error('renumbering without the wanted list: startup/wiring.ts registers it');
-  const moved = await sk.transact(async t => {
+  const moved = await k.transact(async t => {
     const accounts = o.accounts ?? (await repo.accountsWithNumber(t.db, t.readContract, from));
     for (const uid of [...accounts].sort((a, b) => a - b)) {
       for (const sn of [from, to].sort()) await lockSetForAdd(t.db, sn, uid);
@@ -95,24 +95,24 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
 
 /** A captured number Rebrickable does not list: Brickset's item numbers may name the set Rebrickable
  * lists. Only the capturing account moves; other accounts follow with their own capture or the repair. */
-export async function settleCapturedNumber(sk: SetsContext, raw: string, account: number): Promise<string> {
+export async function settleCapturedNumber(k: SetsContext, raw: string, account: number): Promise<string> {
   const sn = withVersion(raw);
-  if (await sk.catalog.rebrickableListed(sn)) return sn;
-  const r = await rebrickableNumber(sk, sn, () => sk.externalSources.sources.brickset.setDetails(sn));
+  if (await k.catalog.rebrickableListed(sn)) return sn;
+  const r = await rebrickableNumber(k, sn, () => k.externalSources.sources.brickset.setDetails(sn));
   if (r.set_number === sn) return sn;
-  await renumberSet(sk, r, { accounts: [account], rework: false });
+  await renumberSet(k, r, { accounts: [account], rework: false });
   return r.set_number;
 }
 
 const REPAIR_STATE = 'set_number_repair';
 
-async function repairNumber(sk: SetsContext, sn: string): Promise<'paused' | 'renumbered' | 'kept'> {
+async function repairNumber(k: SetsContext, sn: string): Promise<'paused' | 'renumbered' | 'kept'> {
   let quotaUsedUp = false;
   const brickset = async () => {
-    quotaUsedUp = !(await sk.externalSources.quotaFree('brickset')).allowed;
-    return quotaUsedUp ? null : sk.externalSources.sources.brickset.setDetails(sn);
+    quotaUsedUp = !(await k.externalSources.quotaFree('brickset')).allowed;
+    return quotaUsedUp ? null : k.externalSources.sources.brickset.setDetails(sn);
   };
-  const r = await rebrickableNumber(sk, sn, brickset);
+  const r = await rebrickableNumber(k, sn, brickset);
   if (r.disrupted || quotaUsedUp) {
     log.info(
       `[set-number] repair paused at ${sn}: ${quotaUsedUp ? 'Brickset daily quota used up' : 'Rebrickable did not answer'}`,
@@ -121,31 +121,31 @@ async function repairNumber(sk: SetsContext, sn: string): Promise<'paused' | 're
   }
   if (r.ambiguous) log.warn(`[set-number] repair skipped ${sn}: ambiguous at Rebrickable`);
   if (r.set_number === sn) return 'kept';
-  const accounts = await renumberSet(sk, r, { rework: true });
+  const accounts = await renumberSet(k, r, { rework: true });
   log.info(`[set-number] ${sn} → ${r.set_number} for ${accounts.length} account(s); ${sn} stays findable`);
   return 'renumbered';
 }
 
 /** One-time and idempotent: numbers already settled have an alias and are no longer held. Stops at the
  * Brickset quota or when Rebrickable is disrupted, and is marked done only after a complete pass. */
-export async function repairSetNumbers(sk: SetsContext): Promise<{ renumbered: number; complete: boolean }> {
-  if ((await sk.jobState.readState(REPAIR_STATE)) === 'done') return { renumbered: 0, complete: true };
+export async function repairSetNumbers(k: SetsContext): Promise<{ renumbered: number; complete: boolean }> {
+  if ((await k.jobState.readState(REPAIR_STATE)) === 'done') return { renumbered: 0, complete: true };
   // Without Rebrickable's CSV every number would look unlisted and cost an API call; the next start tries again.
-  if (!(await sk.catalog.csvLoaded())) return { renumbered: 0, complete: false };
+  if (!(await k.catalog.csvLoaded())) return { renumbered: 0, complete: false };
   // Without a Brickset key every number would count as checked; a key added later must still repair.
-  if (!(await sk.settings.globalValue('brickset_api_key'))) return { renumbered: 0, complete: false };
+  if (!(await k.settings.globalValue('brickset_api_key'))) return { renumbered: 0, complete: false };
   return inSystemContext('set-number repair', async () => {
     let renumbered = 0;
     let complete = true;
-    for (const sn of await repo.unlistedNumbers(sk.db, sk.readContract)) {
-      const step = await repairNumber(sk, sn);
+    for (const sn of await repo.unlistedNumbers(k.db, k.readContract)) {
+      const step = await repairNumber(k, sn);
       if (step === 'paused') {
         complete = false;
         break;
       }
       if (step === 'renumbered') renumbered++;
     }
-    if (complete) await sk.jobState.setState(REPAIR_STATE, 'done');
+    if (complete) await k.jobState.setState(REPAIR_STATE, 'done');
     return { renumbered, complete };
   });
 }

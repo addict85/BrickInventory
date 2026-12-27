@@ -92,12 +92,12 @@ export async function setCsvRows(text: string, currency?: string): Promise<{ row
   return { rows, skipped: parsed.skipped };
 }
 
-const presentNumbers = async (sk: SetsContext, userId: number) =>
-  (await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number);
+const presentNumbers = async (k: SetsContext, userId: number) =>
+  (await repo.setsWithQuantity(k.db, userId)).map(s => s.set_number);
 
 /** For existing sets the import increases the quantity, the single capture rejects it: the UI asks. */
-async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
-  const found = new Set(await presentNumbers(sk, userId));
+async function alreadyPresent(k: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
+  const found = new Set(await presentNumbers(k, userId));
   const hits = rows
     .filter(r => !r.error)
     .map(r => normalizeSetNumber(r.sn))
@@ -135,28 +135,28 @@ function previewOf(rows: ImportRow[], present: Set<string>, language: Language) 
 
 /** A running import of the same account is aborted; `checkOnly` only reads and previews. */
 export async function startSetCsvImport(
-  sk: SetsContext,
+  k: SetsContext,
   userId: number,
   text: string,
   checkOnly = false,
   language: Language = 'en',
 ) {
-  const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
+  const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const { rows, skipped } = await setCsvRows(text, currency);
-  const existing = await alreadyPresent(sk, userId, rows);
+  const existing = await alreadyPresent(k, userId, rows);
   if (checkOnly)
     return {
       total: rows.length,
       skipped,
       existing,
       started: false,
-      preview: previewOf(rows, new Set(await presentNumbers(sk, userId)), language),
+      preview: previewOf(rows, new Set(await presentNumbers(k, userId)), language),
     };
-  const running = await sk.jobTracking.jobGet(userId);
-  if (running && running.status === 'running') await sk.jobTracking.jobUpdate(userId, { status: 'cancelled' });
+  const running = await k.jobTracking.jobGet(userId);
+  if (running && running.status === 'running') await k.jobTracking.jobUpdate(userId, { status: 'cancelled' });
   const run = randomUUID();
-  await forgetJournal(sk.db, userId, { before: new Date(sk.clock.now() - UNDO_WINDOW_MS) });
-  await sk.jobTracking.jobSet(userId, {
+  await forgetJournal(k.db, userId, { before: new Date(k.clock.now() - UNDO_WINDOW_MS) });
+  await k.jobTracking.jobSet(userId, {
     status: 'running',
     total: rows.length,
     done: 0,
@@ -166,15 +166,15 @@ export async function startSetCsvImport(
     run_id: run,
   });
   try {
-    await sk.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
+    await k.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
   } catch (e) {
     await attempt(
       'csv-import:fehler vermerken',
-      sk.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
+      k.jobTracking.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );
     throw e;
   }
-  await sk.jobTracking.reportJobStatus(userId);
+  await k.jobTracking.reportJobStatus(userId);
   return { total: rows.length, skipped, existing, started: true };
 }
 
@@ -195,12 +195,12 @@ async function undoSet(t: SetsContext, userId: number, setNumber: string, rows: 
 }
 
 /** Takes back the account's last CSV import run within UNDO_WINDOW_MS. */
-export async function undoSetCsvImport(sk: SetsContext, userId: number) {
-  const state = await sk.jobTracking.jobGet(userId);
+export async function undoSetCsvImport(k: SetsContext, userId: number) {
+  const state = await k.jobTracking.jobGet(userId);
   if (!state?.run_id || state.status === 'running') failDomain('conflict', 'import_undo_unavailable');
   const run = state.run_id;
-  const since = new Date(sk.clock.now() - UNDO_WINDOW_MS);
-  return sk.transact(async t => {
+  const since = new Date(k.clock.now() - UNDO_WINDOW_MS);
+  return k.transact(async t => {
     const rows = await journalOfRun(t.db, userId, run, since);
     if (!rows.length) failDomain('conflict', 'import_undo_unavailable');
     const perSet = new Map<string, JournalRow[]>();

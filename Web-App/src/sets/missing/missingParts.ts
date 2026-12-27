@@ -14,8 +14,8 @@ type Rows = Awaited<ReturnType<SetsContext['inventory']['missingParts']['missing
 const MISSING_ROWS_MAX = 2500;
 
 /** Whose copy: the requester's own, else a sub-account's, by the rule every change to a set follows. */
-async function holderOf(sk: SetsContext, uid: number, sn: string): Promise<number | null> {
-  const row = await repo.setRowInWriteScope(sk.db, await sk.household.writeScope(uid), sn, uid);
+async function holderOf(k: SetsContext, uid: number, sn: string): Promise<number | null> {
+  const row = await repo.setRowInWriteScope(k.db, await k.household.writeScope(uid), sn, uid);
   return row ? Number(row.user_id) : null;
 }
 
@@ -55,13 +55,13 @@ const figCount = (r: { fig_number: string; quantity?: number | null }) => ({
 });
 
 /** How many of each a copy has, from the catalogs that feed the build list; where both know a row, the larger. */
-async function quantitiesInSet(sk: SetsContext, sn: string): Promise<Map<string, number>> {
-  const inventory = await sk.catalog.newestInventory(sn);
+async function quantitiesInSet(k: SetsContext, sn: string): Promise<Map<string, number>> {
+  const inventory = await k.catalog.newestInventory(sn);
   const sources = [
-    inventory ? (await inventoryPartsForSet(sk.db, inventory)).map(partCount) : [],
-    (await catalogPartsForSet(sk.db, sn)).filter(r => !r.is_spare).map(partCount),
-    inventory ? (await inventoryMinifigsForSet(sk.db, inventory)).map(figCount) : [],
-    (await sk.catalogSync.minifigsFromCatalog(sn)).map(figCount),
+    inventory ? (await inventoryPartsForSet(k.db, inventory)).map(partCount) : [],
+    (await catalogPartsForSet(k.db, sn)).filter(r => !r.is_spare).map(partCount),
+    inventory ? (await inventoryMinifigsForSet(k.db, inventory)).map(figCount) : [],
+    (await k.catalogSync.minifigsFromCatalog(sn)).map(figCount),
   ];
   const most = new Map<string, number>();
   for (const [key, n] of sources.flatMap(rows => [...summed(rows)])) most.set(key, Math.max(n, most.get(key) ?? 0));
@@ -70,25 +70,25 @@ async function quantitiesInSet(sk: SetsContext, sn: string): Promise<Map<string,
 
 /** Nobody lacks more than the set has: a client that counts wrongly would otherwise make an order list too
  * long. Cut and not refused, since a list waiting offline would be lost; a row no catalog knows stays. */
-export async function boundedMissing(sk: SetsContext, sn: string, rows: Rows): Promise<Rows> {
+export async function boundedMissing(k: SetsContext, sn: string, rows: Rows): Promise<Rows> {
   if (!rows.length) return rows;
-  const most = await quantitiesInSet(sk, sn);
+  const most = await quantitiesInSet(k, sn);
   return rows.map(r => ({ ...r, quantity: Math.min(r.quantity, most.get(rowKey(r)) || r.quantity) }));
 }
 
 /** A set nobody in the write scope holds is no error: the build list opens for it as well. */
-export async function readMissingParts(sk: SetsContext, uid: number, raw: string) {
+export async function readMissingParts(k: SetsContext, uid: number, raw: string) {
   const sn = withVersion(raw);
-  const owner = await holderOf(sk, uid, sn);
-  return answer(sn, owner !== null, owner === null ? [] : await sk.inventory.missingParts.missingRows(owner, sn));
+  const owner = await holderOf(k, uid, sn);
+  return answer(sn, owner !== null, owner === null ? [] : await k.inventory.missingParts.missingRows(owner, sn));
 }
 
-export async function writeMissingParts(sk: SetsContext, uid: number, raw: string, list: List) {
+export async function writeMissingParts(k: SetsContext, uid: number, raw: string, list: List) {
   const sn = withVersion(raw);
-  const owner = await holderOf(sk, uid, sn);
+  const owner = await holderOf(k, uid, sn);
   if (owner === null) failDomain('not_found', 'set_not_found');
-  const rows = await boundedMissing(sk, sn, missingRowsOf(list));
-  return sk.transact(
+  const rows = await boundedMissing(k, sn, missingRowsOf(list));
+  return k.transact(
     async t => {
       // The set may have moved or gone while this request waited for the lock.
       if (!(await t.inventory.missingParts.replaceMissing(owner, sn, rows))) failDomain('not_found', 'set_not_found');

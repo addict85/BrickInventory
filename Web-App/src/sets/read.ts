@@ -53,7 +53,7 @@ export const SET_UNPAGED_LIMIT = 5000;
 
 /** A value sort over the stored valuation: ORDER BY and keyset in SQL, the page's tiles come along. */
 async function valueSortedPage(
-  sk: SetsContext,
+  k: SetsContext,
   uids: number[],
   viewer: number,
   query: Query<'GET /api/v2/sets'>,
@@ -61,9 +61,9 @@ async function valueSortedPage(
   page: { cut: PageCut; paged: boolean; themes: boolean; keyset: KeysetRequest | null },
 ) {
   const filter = { search: query.search, theme: query.theme, storage: query.storage };
-  const valuation = await sk.finances.setValuation(viewer, uids);
-  if (!valuation.key) return valueSortedInMemory(sk, uids, filter, sort, page, valuation.tiles);
-  const listed = await repo.setList(sk.db, uids, {
+  const valuation = await k.finances.setValuation(viewer, uids);
+  if (!valuation.key) return valueSortedInMemory(k, uids, filter, sort, page, valuation.tiles);
+  const listed = await repo.setList(k.db, uids, {
     ...filter,
     page: page.cut,
     after: page.keyset?.after ?? null,
@@ -73,7 +73,7 @@ async function valueSortedPage(
   });
   const rows = listed.sets as ValuedRow[];
   const countRow =
-    !page.paged && rows.length >= page.cut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
+    !page.paged && rows.length >= page.cut.size ? await repo.setCount(k.db, uids, filter) : listed.countRow;
   const keys = new Map(rows.map(r => [r.set_number, repo.valueSortKey(r)]));
   return {
     sets: rows.map(
@@ -107,19 +107,19 @@ async function valueSortedPage(
 /** Where the valuation cannot be stored (a share's guest, another request building it): every filtered
  * set is valued in memory, the page is cut from that order and only its rows are read. */
 async function valueSortedInMemory(
-  sk: SetsContext,
+  k: SetsContext,
   uids: number[],
   filter: { search: unknown; theme: unknown; storage: unknown },
   sort: ValueSort,
   page: { cut: PageCut; themes: boolean; keyset: KeysetRequest | null },
   tiles: Map<string, TileValue>,
 ) {
-  const numbers = (await repo.filteredSetNumbers(sk.db, uids, filter)).map(r => r.set_number);
+  const numbers = (await repo.filteredSetNumbers(k.db, uids, filter)).map(r => r.set_number);
   const ordered = byValue(numbers, n => tiles.get(n) ?? NO_TILE, sort);
   const after = page.keyset?.after;
   const from = after ? ordered.indexOf(String(after[after.length - 1])) + 1 || ordered.length : page.cut.offset;
   const cut = ordered.slice(from, from + page.cut.size);
-  const listed = await repo.setList(sk.db, uids, { ...filter, only: cut, page: null, themes: page.themes });
+  const listed = await repo.setList(k.db, uids, { ...filter, only: cut, page: null, themes: page.themes });
   const rowOf = new Map(listed.sets.map(r => [r.set_number, r]));
   const tileOf = (n: string) => tiles.get(n) ?? NO_TILE;
   return {
@@ -136,7 +136,7 @@ async function valueSortedInMemory(
 
 /** The page of set rows with their tiles; with a keyset it continues after the cursor's row. */
 async function setPage(
-  sk: SetsContext,
+  k: SetsContext,
   uids: number[],
   viewer: number,
   query: Query<'GET /api/v2/sets'>,
@@ -147,9 +147,9 @@ async function setPage(
   const { search, theme, sort, page = 1 } = query;
   const valueSort = valueSortOf(sort);
   const themes = paged && parseInt(String(page), 10) <= 1 && !keyset?.after;
-  if (valueSort) return valueSortedPage(sk, uids, viewer, query, valueSort, { cut: pageCut, paged, themes, keyset });
+  if (valueSort) return valueSortedPage(k, uids, viewer, query, valueSort, { cut: pageCut, paged, themes, keyset });
   const filter = { search, theme, sort, storage: query.storage };
-  const listed = await repo.setList(sk.db, uids, {
+  const listed = await repo.setList(k.db, uids, {
     ...filter,
     page: pageCut,
     after: keyset?.after ?? null,
@@ -158,7 +158,7 @@ async function setPage(
   });
   // An unpaged list counts only when it reached the limit: then the total says what was cut.
   const countRow =
-    !paged && listed.sets.length >= pageCut.size ? await repo.setCount(sk.db, uids, filter) : listed.countRow;
+    !paged && listed.sets.length >= pageCut.size ? await repo.setCount(k.db, uids, filter) : listed.countRow;
   return { ...listed, countRow, tiles: null, keyOf: repo.setSortKey };
 }
 
@@ -189,7 +189,7 @@ function bySetNumber<R extends { set_number: string }>(rows: R[]): Map<string, R
 /** The listed rows as the response carries them: tiles, condition, instructions and owners. The list and its
  * changes (changes/) both answer through here, so a changed row equals the row of the list. */
 export async function setResponses(
-  sk: SetsContext,
+  k: SetsContext,
   uids: number[],
   viewer: number,
   sets: ListedRow[],
@@ -199,14 +199,14 @@ export async function setResponses(
   const pageSetNumbers = sets.map(r => r.set_number);
   const [sharedInstrs, userInstrs] = pageSetNumbers.length
     ? await Promise.all([
-        repo.sharedInstructions(sk.db, pageSetNumbers, uids),
-        repo.ownInstructions(sk.db, uids, pageSetNumbers),
+        repo.sharedInstructions(k.db, pageSetNumbers, uids),
+        repo.ownInstructions(k.db, uids, pageSetNumbers),
       ])
     : [[], []];
 
   const sharedBySet = bySetNumber(sharedInstrs);
   const ownBySet = bySetNumber(userInstrs);
-  const tiles = valued ?? (await sk.finances.setTiles(viewer, uids, pageSetNumbers));
+  const tiles = valued ?? (await k.finances.setTiles(viewer, uids, pageSetNumbers));
   await preloadImageLocals(sets.map(s => s.image_local));
   const mapped = sets.map(({ added_key: _key, owner_ids, ...s }) => ({
     ...s,
@@ -224,17 +224,17 @@ export async function setResponses(
   }));
 
   // One query for the whole page instead of one per row.
-  return sk.household.attachOwners(uids, mapped);
+  return k.household.attachOwners(uids, mapped);
 }
 
 /** Filtering and sorting on the server, so that they work together with page-wise
  * loading. Without page_size up to SET_UNPAGED_LIMIT — that is how older Android apps call. */
-export function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
-  return readTogether(sk, t => readSetsIn(t, userIdChoice, query));
+export function readSets(k: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'> = {}) {
+  return readTogether(k, t => readSetsIn(t, userIdChoice, query));
 }
 
-async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'>) {
-  const userId = await sk.household.scopeFrom(userIdChoice);
+async function readSetsIn(k: SetsContext, userIdChoice: Viewer | Scope, query: Query<'GET /api/v2/sets'>) {
+  const userId = await k.household.scopeFrom(userIdChoice);
   // asIds(), so that older callers with a bare ID keep working.
   const uids = asIds(userId);
   // The column list is in the repository; the response only carries what the
@@ -248,11 +248,11 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
   const viewer = viewerOf(userIdChoice, uids);
   const keyset = keysetOf(query);
   // Before the rows: what commits while they are read comes again with the first call for changes.
-  const changes = query.changes ? { changes_cursor: changesCursorOf(await changeHorizon(sk.db), uids) } : {};
-  const listedPage = await setPage(sk, uids, viewer, query, pageCut, !!size, keyset);
+  const changes = query.changes ? { changes_cursor: changesCursorOf(await changeHorizon(k.db), uids) } : {};
+  const listedPage = await setPage(k, uids, viewer, query, pageCut, !!size, keyset);
   const { sets, countRow, themeRows, tiles: valued } = listedPage;
 
-  const withOwners = await setResponses(sk, uids, viewer, sets, valued);
+  const withOwners = await setResponses(k, uids, viewer, sets, valued);
 
   // With a total count for infinite scroll; without pagination total is the length unless the limit cut it.
   const total = countRow ? countRow.c : (keyset?.knownTotal ?? withOwners.length);
@@ -266,14 +266,14 @@ async function readSetsIn(sk: SetsContext, userIdChoice: Viewer | Scope, query: 
 }
 
 // One used acquisition makes the set used; the rule lives only here.
-export async function conditionAggregate(sk: SetsContext, userId: Scope, setNumber: string) {
+export async function conditionAggregate(k: SetsContext, userId: Scope, setNumber: string) {
   const uids = asIds(userId);
-  const acq = await repo.setEntryMetrics(sk.db, uids, setNumber);
+  const acq = await repo.setEntryMetrics(k.db, uids, setNumber);
   const acqCount = acq?.acq_count ?? 0;
   const usedCount = acq?.used_count ?? 0;
   return {
     condition: conditionFromAcquisitions(acqCount, usedCount),
-    // The same fields as readSets(sk): the tile is updated after saving without
+    // The same fields as readSets(): the tile is updated after saving without
     // reloading and would otherwise lose the second badge.
     conditions: conditionsFromAcquisitions(acqCount, usedCount),
     acq_count: acqCount,
@@ -285,43 +285,38 @@ export async function conditionAggregate(sk: SetsContext, userId: Scope, setNumb
 }
 
 /** So that the write endpoints update the tile without reloading. */
-export async function withSetAggregate<T extends object>(
-  sk: SetsContext,
-  userId: Scope,
-  setNumber: string,
-  payload: T,
-) {
+export async function withSetAggregate<T extends object>(k: SetsContext, userId: Scope, setNumber: string, payload: T) {
   const uids = asIds(userId);
-  const agg = await attempt('sets-handler:zustandsAggregat', conditionAggregate(sk, uids, setNumber));
+  const agg = await attempt('sets-handler:zustandsAggregat', conditionAggregate(k, uids, setNumber));
   return agg.ok ? { ...payload, set: { set_number: setNumber, ...agg.value } } : payload;
 }
 
 /** The set's detail, read over one connection like the lists. */
-export function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
-  return readTogether(sk, t => readSetIn(t, userIdChoice, setNumber));
+export function readSet(k: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+  return readTogether(k, t => readSetIn(t, userIdChoice, setNumber));
 }
 
-async function readSetIn(sk: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
-  const userId = await sk.household.scopeFrom(userIdChoice);
+async function readSetIn(k: SetsContext, userIdChoice: Viewer | Scope, setNumber: string) {
+  const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
   const viewer = viewerOf(userIdChoice, uids);
   const [row, shared, uploaded, missing] = await Promise.all([
     // The own row wins for condition and purchase price; the QUANTITY is the sum
     // over the scope.
-    repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
-    sk.instructions.instructionsOfSet(setNumber),
-    repo.ownInstructionsForSet(sk.db, uids, setNumber),
+    repo.setDetailRow(k.db, uids, setNumber, uids[0]),
+    k.instructions.instructionsOfSet(setNumber),
+    repo.ownInstructionsForSet(k.db, uids, setNumber),
     // Over the whole household whatever the account filter says: the list behind the count opens like that.
-    sk.household.scopeIds(viewer).then(all => sk.inventory.missingParts.missingTotal(all, viewer, setNumber)),
+    k.household.scopeIds(viewer).then(all => k.inventory.missingParts.missingTotal(all, viewer, setNumber)),
   ]);
   if (!row) return null;
-  // The same fields as readSets(sk), so that a client can overwrite the tile with the
+  // The same fields as readSets(), so that a client can overwrite the tile with the
   // detail.
-  const agg = await conditionAggregate(sk, uids, setNumber);
-  const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
-  const bricklink = await sk.bricklink.resolveBlLink(setNumber);
+  const agg = await conditionAggregate(k, uids, setNumber);
+  const tile = (await k.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
+  const bricklink = await k.bricklink.resolveBlLink(setNumber);
   const { owner_ids, ...withoutIds } = row;
-  const [set] = await sk.household.attachOwners(uids, [
+  const [set] = await k.household.attachOwners(uids, [
     uids.length > 1 ? { ...withoutIds, owner_ids: owner_ids ?? [] } : withoutIds,
   ]);
   await preloadImageLocals([row.image_local]);

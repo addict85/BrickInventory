@@ -144,7 +144,7 @@ async function putPartsStorage(d: PartsDeps, req: ContractRequest<'PUT /api/v2/p
 }
 
 async function getPartsManual(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts/manual'>) {
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const { entries: parts, ...page } = await d.parts.readManualParts(
     viewOf(req),
     req.apiUser.user_id,
@@ -155,9 +155,9 @@ async function getPartsManual(d: PartsDeps, req: ContractRequest<'GET /api/v2/pa
       page: req.queryArgs.page,
       page_size: req.queryArgs.page_size,
     },
-    ab,
+    degradations,
   );
-  return { parts, ...page, ...ab.detail() };
+  return { parts, ...page, ...degradations.detail() };
 }
 
 async function getPartsColors(d: PartsDeps, req: ContractRequest<'GET /api/v2/parts/colors'>) {

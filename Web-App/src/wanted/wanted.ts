@@ -26,9 +26,9 @@ export async function pricesForBothConditions(k: WantedContext, uid: number, set
   const ttlHours = await k.settings.globalSetting('price_cache_ttl');
   const current: Record<string, { condition: string; avg_price: unknown; min_price: unknown; max_price: unknown }> = {};
   // "none" after a fetch failure is not "BrickLink knows none".
-  const ab = new Degradations();
+  const degradations = new Degradations();
   for (const c of ['N', 'U']) {
-    const pd = await ab.orElse(
+    const pd = await degradations.orElse(
       `marktpreis_${c}`,
       k.finances.fetchPrice(setNumber, c, guideType, currency, ttlHours),
       null,
@@ -37,7 +37,7 @@ export async function pricesForBothConditions(k: WantedContext, uid: number, set
     if (pd && !pd.is_fallback)
       current[c] = { condition: c, avg_price: pd.avg_price, min_price: pd.min_price, max_price: pd.max_price };
   }
-  return { currency, current, ...ab.detail() };
+  return { currency, current, ...degradations.detail() };
 }
 
 export interface WantedItem {

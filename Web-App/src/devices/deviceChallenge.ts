@@ -42,8 +42,8 @@ export function familyFrom(
 /** Only EC P-256 as SPKI (Base64), just as the keystore's PublicKey.getEncoded() delivers it. */
 export function readKey(b64: string): KeyObject | null {
   try {
-    const k = createPublicKey({ key: Buffer.from(b64, 'base64'), format: 'der', type: 'spki' });
-    return k.asymmetricKeyType === 'ec' && k.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? k : null;
+    const key = createPublicKey({ key: Buffer.from(b64, 'base64'), format: 'der', type: 'spki' });
+    return key.asymmetricKeyType === 'ec' && key.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? key : null;
   } catch {
     return null;
   }
@@ -117,26 +117,26 @@ export function unattestedKey(chain: readonly string[]): string | null {
 
 /** The chain checked against the roots and the revocation list; the key canonical as SPKI (Base64). */
 export async function attestedKey(
-  kx: DevicesContext,
+  k: DevicesContext,
   f: Family,
   chain: readonly string[],
   lockRequired: boolean,
 ): Promise<{ key: string; challenge: string }> {
-  const k = kx.config;
+  const config = k.config;
   const revoked = applicableList(
-    await kx.jobState.readState(REVOCATION_STATE),
-    k.attestationRevocationDays,
-    kx.clock.date(),
+    await k.jobState.readState(REVOCATION_STATE),
+    config.attestationRevocationDays,
+    k.clock.date(),
   );
   if (!revoked) attestationRejected(f, 'revocation_list_missing');
   const p = checkChain(chain, {
-    roots: roots(k.attestationRoots ?? ''),
-    pkg: k.androidPackage,
-    digests: k.androidCertificates,
+    roots: roots(config.attestationRoots ?? ''),
+    pkg: config.androidPackage,
+    digests: config.androidCertificates,
     revoked,
-    patchAtLeast: k.attestationPatchAtLeast,
+    patchAtLeast: config.attestationPatchAtLeast,
     lockRequired,
-    now: kx.clock.date(),
+    now: k.clock.date(),
   });
   if (!p.ok) attestationRejected(f, p.reason);
   const canonical = (p.public_key.export({ format: 'der', type: 'spki' }) as Buffer).toString('base64');
@@ -145,16 +145,16 @@ export async function attestedKey(
 }
 
 /** The chain must pass the check and carry a still-open nonce of this family. */
-export async function depositKey(kx: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
-  const { key: canonical, challenge } = await attestedKey(kx, f, chain, true);
-  const found = await kx.deviceKeys.familyKeyEntry(f);
+export async function depositKey(k: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
+  const { key: canonical, challenge } = await attestedKey(k, f, chain, true);
+  const found = await k.deviceKeys.familyKeyEntry(f);
   if (found?.attested) {
     if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
     return 'same';
   }
-  if (!(await kx.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
-  if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
-  if ((await kx.deviceKeys.familyKeyEntry(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
+  if (!(await k.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
+  if (await k.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
+  if ((await k.deviceKeys.familyKeyEntry(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
   return 'same';
 }
 
@@ -169,22 +169,22 @@ export async function newChallenge(k: DevicesContext, f: Family, action: StepAct
 
 /** The challenge is consumed afterwards, even with a wrong signature: guessing costs a new one per attempt. */
 export async function resolveOne(
-  kx: DevicesContext,
+  k: DevicesContext,
   f: Family,
   challenge: string,
   signatureB64: string,
 ): Promise<{ action: StepAction; validUntil: Date } | null> {
-  const action = (await kx.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
+  const action = (await k.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
   if (!action) return null;
-  const k = readKey((await kx.deviceKeys.familyKey(f, kx.config.deviceKeyLegacyUntil)) ?? '');
+  const key = readKey((await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil)) ?? '');
   let fits = false;
   try {
     fits =
-      !!k &&
+      !!key &&
       verify(
         'sha256',
         Buffer.from(message(action, challenge), 'utf8'),
-        { key: k, dsaEncoding: 'der' },
+        { key: key, dsaEncoding: 'der' },
         Buffer.from(signatureB64, 'base64'),
       );
   } catch {
@@ -193,7 +193,7 @@ export async function resolveOne(
   if (!fits) return null;
   return {
     action,
-    validUntil: await kx.deviceKeys.openApproval(f, action, APPROVAL_IDLE_S, APPROVAL_AT_MOST_S),
+    validUntil: await k.deviceKeys.openApproval(f, action, APPROVAL_IDLE_S, APPROVAL_AT_MOST_S),
   };
 }
 

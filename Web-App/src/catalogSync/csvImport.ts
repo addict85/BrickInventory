@@ -113,9 +113,9 @@ async function importWithSwap(db: Database, report: (m: Message) => void, s: Swa
 /** The import process's access, without the server's deadlines: swapping a large
  * catalog table takes longer than a request. Even without a system role, the system access is a
  * pool of its own without a pipeline, like this process's raw pool before. */
-export function createImportAccess(k: Readonly<AppConfig>): Database {
+export function createImportAccess(config: Readonly<AppConfig>): Database {
   return createDb({
-    ...dbConfigFromEnvironment(k),
+    ...dbConfigFromEnvironment(config),
     pool: { max: 2 },
     system: systemConnection() ?? databaseConnection(),
   });

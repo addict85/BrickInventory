@@ -8,23 +8,23 @@ export async function deleteSetRows(t: SetsContext, uids: number[], setNumber: s
 }
 
 /** By default in the whole write scope; an account selection narrows it, never widens it. */
-export async function deleteSetFor(sk: SetsContext, s: Viewer, setNumber: string) {
-  const writable = await sk.household.writeScope(s.user);
-  const chosen = s.accounts === undefined ? writable : await sk.household.scopeFrom(s);
+export async function deleteSetFor(k: SetsContext, s: Viewer, setNumber: string) {
+  const writable = await k.household.writeScope(s.user);
+  const chosen = s.accounts === undefined ? writable : await k.household.scopeFrom(s);
   return deleteSet(
-    sk,
+    k,
     chosen.filter(id => writable.includes(id)),
     setNumber,
   );
 }
 
 /** null: the set does not exist in scope; otherwise the new trash entries. */
-export async function deleteSet(sk: SetsContext, userId: Scope, setNumber: string): Promise<number[] | null> {
+export async function deleteSet(k: SetsContext, userId: Scope, setNumber: string): Promise<number[] | null> {
   const uids = asIds(userId);
   // Atomic: an aborted DELETE would otherwise leave parts and figures without a set in
   // the parts list and finance sums. Locked like every purchase: a second delete would otherwise copy the
   // set into the trash again, and a purchase booked meanwhile would be deleted without being in it.
-  return sk.transact(
+  return k.transact(
     async t => {
       const owner = await repo.lockedOwnersOfSet(t.db, uids, setNumber);
       if (!owner.length) return null;

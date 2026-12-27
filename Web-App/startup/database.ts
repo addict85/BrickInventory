@@ -205,18 +205,22 @@ export async function prepareDatabase(db: Database, d: Services, o: { jobs?: boo
       'the role for cross-account work is subject to row security: set PGSYSTEM_USER and ' +
         'PGSYSTEM_PASSWORD(_FILE) to the system role (postgres/app-role.sh, UPGRADE.md#systemrolle).',
     );
-  const k = config();
-  await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbAllowWebAccountAssert });
+  const appConfig = config();
+  await checkAccountProof(db, {
+    jobs: o.jobs !== false,
+    operation: appConfig.operation,
+    allowed: appConfig.dbAllowWebAccountAssert,
+  });
   await checkWebSignInTables(db, {
     jobs: o.jobs !== false,
-    operation: k.operation,
-    superuserAllowed: k.dbAllowSuperuser,
+    operation: appConfig.operation,
+    superuserAllowed: appConfig.dbAllowSuperuser,
   });
   await checkJobsSystemRole(db, {
     jobs: o.jobs !== false,
-    operation: k.operation,
-    allowed: k.dbAllowJobsSystemBypass,
-    superuserAllowed: k.dbAllowSuperuser,
+    operation: appConfig.operation,
+    allowed: appConfig.dbAllowJobsSystemBypass,
+    superuserAllowed: appConfig.dbAllowSuperuser,
   });
   if (o.jobs === false) await waitForLegacyData(d);
   else {

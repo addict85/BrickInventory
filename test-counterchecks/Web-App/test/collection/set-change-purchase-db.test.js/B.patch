@@ -9,8 +9,8 @@ diff --git a/Web-App/src/sets/service.ts b/Web-App/src/sets/service.ts
    const condition = body.condition == null ? null : conditionOf(body.condition);
    let price = body.purchase_price;
    if (price === null) {
--    const priced = condition ?? (await repo.stateNewestSetEntry(sk.db, ownerId, sn))?.condition ?? null;
-+    const priced = (await repo.stateNewestSetEntry(sk.db, ownerId, sn))?.condition ?? null;
+-    const priced = condition ?? (await repo.stateNewestSetEntry(k.db, ownerId, sn))?.condition ?? null;
++    const priced = (await repo.stateNewestSetEntry(k.db, ownerId, sn))?.condition ?? null;
      // Before the transaction: a network call.
-     price = await sk.finances.currentMarketPrice(sn, ownerId, priced);
+     price = await k.finances.currentMarketPrice(sn, ownerId, priced);
    }

@@ -21,17 +21,17 @@ const STEP_WORDS = {
 } as const;
 
 async function runFollowUpSteps(
-  sk: SetsContext,
+  k: SetsContext,
   captured: string,
   userId: number,
   requestedKind: ReworkKind,
   run?: JobRun,
 ): Promise<void> {
   // The CSV import leaves Brickset to its own follow-up (quota); the repair settles those numbers.
-  const setNumber = requestedKind === 'csv' ? captured : await settleCapturedNumber(sk, captured, userId);
+  const setNumber = requestedKind === 'csv' ? captured : await settleCapturedNumber(k, captured, userId);
   // Every kind: acquireSet() fetches nothing from the network, catalog and estimated price come from here.
   // If the catalog fails, the job tries again.
-  await enrichSet(sk, setNumber, userId, null, requestedKind !== 'csv');
+  await enrichSet(k, setNumber, userId, null, requestedKind !== 'csv');
   checkAbort(run);
   const kind = requestedKind === 'ergaenzen' ? 'neu' : requestedKind;
   // A failed step does not hold up the others, but it is recorded in the job's state.
@@ -41,30 +41,30 @@ async function runFollowUpSteps(
   };
   // The figures in every branch: the import keeps the storage location of existing
   // figures, and that way a second capture catches up on what failed the first time.
-  await importMinifigs(sk, setNumber, userId);
-  await importParts(sk, setNumber, userId);
+  await importMinifigs(k, setNumber, userId);
+  await importParts(k, setNumber, userId);
   checkAbort(run);
 
-  if (kind === 'zweit') await step('bl-numbers', () => sk.catalogSync.reloadBlNumbers(run));
+  if (kind === 'zweit') await step('bl-numbers', () => k.catalogSync.reloadBlNumbers(run));
   if (kind === 'neu') {
-    await step('price', () => sk.finances.fetchPriceForSet(setNumber, userId));
+    await step('price', () => k.finances.fetchPriceForSet(setNumber, userId));
     // Unreachable sources: the queue tries again later, and the detail can say so.
     await step('instructions', () =>
-      sk.instructions.loadSetInstructions(setNumber).catch(async (e: unknown) => {
-        await sk.instructions.enqueueInstruction(setNumber);
+      k.instructions.loadSetInstructions(setNumber).catch(async (e: unknown) => {
+        await k.instructions.enqueueInstruction(setNumber);
         throw e;
       }),
     );
   } else {
-    await step('instructions-queue', () => sk.instructions.enqueueInstruction(setNumber));
+    await step('instructions-queue', () => k.instructions.enqueueInstruction(setNumber));
   }
   checkAbort(run);
-  await step('enrich-parts', () => sk.catalogSync.enrichSetParts(setNumber));
-  await step('enrich-minifigs', () => sk.catalogSync.enrichSetMinifigs(setNumber));
+  await step('enrich-parts', () => k.catalogSync.enrichSetParts(setNumber));
+  await step('enrich-minifigs', () => k.catalogSync.enrichSetMinifigs(setNumber));
   // Brickset only fills gaps; the CSV import does not ask it when creating.
-  if (kind === 'csv') await step('brickset', () => sk.catalogSync.fillFromBrickset(setNumber));
+  if (kind === 'csv') await step('brickset', () => k.catalogSync.fillFromBrickset(setNumber));
   checkAbort(run);
-  await step('images', () => sk.catalogSync.loadSetImages(setNumber));
+  await step('images', () => k.catalogSync.loadSetImages(setNumber));
   if (missing.length) await run?.progress?.(progressWithout(missing));
 }
 

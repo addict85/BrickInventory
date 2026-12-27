@@ -215,7 +215,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
 
   // compat: db-superuser-allowed-all
   const allowAll = readVariable(env, 'DB_SUPERUSER_ALLOWED', flag, false, f);
-  const k: AppConfig = {
+  const config: AppConfig = {
     production: nodeEnv === 'production',
     nodeEnv,
     development,
@@ -296,15 +296,15 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };
-  checkHstsPreload(k, f);
+  checkHstsPreload(config, f);
   if (f.length) throw new ConfigError(f);
-  return k;
+  return config;
 }
 
 /** In production and behind Caddy (APP_BASE_URL https://). COOKIE_SECURE=0 is the deliberate
  * exception for an operation without TLS. */
-export function cookieSafe(k: AppConfig): boolean {
-  return k.cookieSecure ?? (k.operation || k.behindTls);
+export function cookieSafe(config: AppConfig): boolean {
+  return config.cookieSecure ?? (config.operation || config.behindTls);
 }
 
 const K = processWide('config', () => ({ v: null as Readonly<AppConfig> | null }));

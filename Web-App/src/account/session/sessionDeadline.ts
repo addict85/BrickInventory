@@ -4,14 +4,14 @@ import type { Clock } from '../../infra/clock';
 
 export const IDLE_DEFAULT_MIN = DEFAULT.sessionIdleMin;
 
-export const sessionIdleMs = (k: Pick<AppConfig, 'sessionIdleMin'>) => k.sessionIdleMin * 60_000;
+export const sessionIdleMs = (config: Pick<AppConfig, 'sessionIdleMin'>) => config.sessionIdleMin * 60_000;
 
 /** In seconds for the session store; computed once instead of in two places. */
-export const sessionIdleSec = (k: Pick<AppConfig, 'sessionIdleMin'>) => Math.round(sessionIdleMs(k) / 1000);
+export const sessionIdleSec = (config: Pick<AppConfig, 'sessionIdleMin'>) => Math.round(sessionIdleMs(config) / 1000);
 
 // The idle deadline slides: whoever works daily would otherwise stay
 // logged in forever. The maximum duration counts from login.
-const sessionMaxMs = (k: Pick<AppConfig, 'sessionMaxHours'>) => k.sessionMaxHours * 3_600_000;
+const sessionMaxMs = (config: Pick<AppConfig, 'sessionMaxHours'>) => config.sessionMaxHours * 3_600_000;
 
 export interface SessionDeadlines {
   maxMs: number;
@@ -21,11 +21,11 @@ export interface SessionDeadlines {
 
 /** Admins never longer than everyone else, even if someone sets the general deadlines shorter. */
 export const sessionDeadlines = (
-  k: Pick<AppConfig, 'sessionMaxHours' | 'sessionIdleMin' | 'sessionAdminMaxHours' | 'sessionAdminIdleMin'>,
+  config: Pick<AppConfig, 'sessionMaxHours' | 'sessionIdleMin' | 'sessionAdminMaxHours' | 'sessionAdminIdleMin'>,
 ): SessionDeadlines => ({
-  maxMs: sessionMaxMs(k),
-  adminMaxMs: Math.min(k.sessionAdminMaxHours, k.sessionMaxHours) * 3_600_000,
-  adminIdleMs: Math.min(k.sessionAdminIdleMin, k.sessionIdleMin) * 60_000,
+  maxMs: sessionMaxMs(config),
+  adminMaxMs: Math.min(config.sessionAdminMaxHours, config.sessionMaxHours) * 3_600_000,
+  adminIdleMs: Math.min(config.sessionAdminIdleMin, config.sessionIdleMin) * 60_000,
 });
 
 type SessionWithDeadline = {

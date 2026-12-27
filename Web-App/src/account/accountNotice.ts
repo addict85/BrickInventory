@@ -46,19 +46,19 @@ function reportAccountChange(
 }
 
 async function reportAccountChangeFor(
-  kx: AccountContext,
+  k: AccountContext,
   uid: number,
   kind: AccountNotice,
   details: Details,
   server?: MailServer,
 ): Promise<boolean> {
-  const mail = server ? kx.mail.throughServer(server) : kx.mail;
+  const mail = server ? k.mail.throughServer(server) : k.mail;
   if (!(await mail.mailConfigured())) return false;
-  const k = await kx.accounts.profileRow(uid);
-  if (!k?.email) return false;
-  const lang = await kx.settings.foreignAccountLanguage(uid);
-  const household = await kx.household.parentNamesOf(uid);
-  const r = await mail.mailAccountNotice(k.email, k.username, kind, {
+  const recipient = await k.accounts.profileRow(uid);
+  if (!recipient?.email) return false;
+  const lang = await k.settings.foreignAccountLanguage(uid);
+  const household = await k.household.parentNamesOf(uid);
+  const r = await mail.mailAccountNotice(recipient.email, recipient.username, kind, {
     lang,
     household,
     ...(details.name ? { passkey: details.name } : {}),
@@ -69,7 +69,7 @@ async function reportAccountChangeFor(
     resolved: details.resolved,
     cancelToken: details.cancelToken,
     loginApprovalToken: details.loginApprovalToken,
-    lockToken: LOCK_LINK.has(kind) ? lockToken(kx, uid) : undefined,
+    lockToken: LOCK_LINK.has(kind) ? lockToken(k, uid) : undefined,
     address: details.address,
   });
   return r.success;

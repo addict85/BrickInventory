@@ -174,21 +174,21 @@ async function requestKeyOf(k: DevicesContext, f: Family, chain: readonly string
 
 /** Like the step key: with a still-open nonce of this family, only right after the sign-in. */
 export async function depositRequestKey(
-  kx: DevicesContext,
+  k: DevicesContext,
   f: Family,
   chain: readonly string[],
 ): Promise<{ registration: Registration; attested: boolean }> {
-  const r = await requestKeyOf(kx, f, chain);
-  const found = await kx.requestKeys.familyRequestKey(f);
+  const r = await requestKeyOf(k, f, chain);
+  const found = await k.requestKeys.familyRequestKey(f);
   if (found) {
     if (found !== r.key) failDomain('conflict', 'device_key_exists');
     return { registration: 'same', attested: r.attested };
   }
   // Without an attestation there is no challenge to compare; the family's age alone limits the deposit.
-  if (r.attested && !(await kx.deviceKeys.takeNonce(f, r.challenge))) attestationRejected(f, 'challenge');
-  if (await kx.requestKeys.createRequestKey(f, r.key, r.attested, KEY_DEADLINE_S))
+  if (r.attested && !(await k.deviceKeys.takeNonce(f, r.challenge))) attestationRejected(f, 'challenge');
+  if (await k.requestKeys.createRequestKey(f, r.key, r.attested, KEY_DEADLINE_S))
     return { registration: 'new', attested: r.attested };
-  if ((await kx.requestKeys.familyRequestKey(f)) !== r.key) failDomain('forbidden', 'device_key_deadline');
+  if ((await k.requestKeys.familyRequestKey(f)) !== r.key) failDomain('forbidden', 'device_key_deadline');
   return { registration: 'same', attested: r.attested };
 }
 

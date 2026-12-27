@@ -77,14 +77,14 @@ export async function extendListJob<A extends JobKind>(
 
 /** Also counts as a sign of life. done and total are counts (contract
  * and app: integer); a fraction like 5.532 of 8 steps showed up as "5.532 / 8". */
-export async function setProgress(kx: JobsContext, a: Claim, f: Progress, deadlineSec: number): Promise<boolean> {
+export async function setProgress(k: JobsContext, a: Claim, f: Progress, deadlineSec: number): Promise<boolean> {
   const state: Progress = { ...f };
   for (const k of ['done', 'total'] as const) {
     const x = f[k];
     if (typeof x === 'number' && Number.isFinite(x)) state[k] = Math.floor(x);
   }
-  const row = await kx.jobs.writeProgress(a, state, deadlineSec);
-  await reportStatus(kx, row);
+  const row = await k.jobs.writeProgress(a, state, deadlineSec);
+  await reportStatus(k, row);
   return !!row;
 }
 

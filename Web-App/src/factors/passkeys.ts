@@ -181,12 +181,12 @@ export async function authenticationOptions(k: FactorsContext, purpose: 'login' 
  * of a found key would stand in for the person.
  * @param uid for the second factor, the account whose password already matched. */
 export async function verifyAuthentication(
-  kx: FactorsContext,
+  k: FactorsContext,
   raw: unknown,
   purpose: 'login' | 'second_factor',
   uid: number | null = null,
 ): Promise<number | null> {
-  const rp = relyingParty(kx.config.appBaseUrl);
+  const rp = relyingParty(k.config.appBaseUrl);
   const reply = asResponse<AuthenticationResponseJSON>(raw);
   if (!rp || !reply) return null;
   let challenge: string;
@@ -195,28 +195,30 @@ export async function verifyAuthentication(
   } catch (e) {
     return rejected(e);
   }
-  const until = signedDeadline(challenge, purpose, kx.clock.now());
+  const until = signedDeadline(challenge, purpose, k.clock.now());
   if (until === null) return null;
-  const k = await kx.passkeys.byCredentialId(reply.id, uid);
-  if (!k) return null;
+  const passkey = await k.passkeys.byCredentialId(reply.id, uid);
+  if (!passkey) return null;
   const v = await verifyAuthenticationResponse({
     // Browser or the enrolled app (its signing certificate), as when registering.
     response: reply,
     expectedChallenge: challenge,
-    expectedOrigin: [rp.origin, ...androidOrigins(kx.config)],
+    expectedOrigin: [rp.origin, ...androidOrigins(k.config)],
     expectedRPID: rp.rpID,
     credential: {
       id: reply.id,
-      publicKey: new Uint8Array(k.public_key),
-      counter: k.sign_count,
-      ...transports(k.transports),
+      publicKey: new Uint8Array(passkey.public_key),
+      counter: passkey.sign_count,
+      ...transports(passkey.transports),
     },
     requireUserVerification: true,
   }).catch(rejected);
   if (!v?.verified) return null;
   // Only recorded after a valid signature: a repeat of the same response finds it.
-  if (!(await kx.passkeys.markConsumed(hash(challenge), purpose, new Date(until)))) return null;
-  return (await kx.passkeys.advanceCounter(k.id, v.authenticationInfo.newCounter, k.sign_count)) ? k.user_id : null;
+  if (!(await k.passkeys.markConsumed(hash(challenge), purpose, new Date(until)))) return null;
+  return (await k.passkeys.advanceCounter(passkey.id, v.authenticationInfo.newCounter, passkey.sign_count))
+    ? passkey.user_id
+    : null;
 }
 
 export const accountPasskeys = (k: FactorsContext, uid: number) => k.passkeys.passkeysForAccount(uid);

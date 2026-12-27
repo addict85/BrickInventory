@@ -80,7 +80,7 @@ type RequestedAccount = string | number | null | undefined;
 /** The entry point: three acquisitions are three purchases; whoever wants everything selects all rows. Under the
  * lock of the source inventory, so that no second path books in between. */
 export async function moveSet(
-  sk: SetsContext,
+  k: SetsContext,
   uid: number,
   raw: string,
   fromValue: RequestedAccount,
@@ -89,11 +89,11 @@ export async function moveSet(
 ) {
   if (!acquisitions.length) failDomain('invalid', 'purchase_prices_required');
   const sn = withVersion(raw);
-  const fromId = await sk.household.writeTarget(uid, fromValue ?? uid);
-  const toId = await sk.household.writeTarget(uid, toValue);
+  const fromId = await k.household.writeTarget(uid, fromValue ?? uid);
+  const toId = await k.household.writeTarget(uid, toValue);
   if (fromId === toId) failDomain('invalid', 'source_equals_target');
   // Two moves in opposite directions lock the rows of both accounts in reverse order.
-  const r = await sk.transact(t => setEntriesReassign(t, sn, fromId, toId, acquisitions), {
+  const r = await k.transact(t => setEntriesReassign(t, sn, fromId, toId, acquisitions), {
     locks: [{ account: fromId, key: sn }],
     repeatAtConflict: true,
   });

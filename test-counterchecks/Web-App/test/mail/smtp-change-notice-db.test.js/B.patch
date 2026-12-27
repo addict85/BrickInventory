@@ -7,10 +7,10 @@ diff --git a/Web-App/src/management/setup/saveSettings.ts b/Web-App/src/manageme
 +++ b/Web-App/src/management/setup/saveSettings.ts
 @@ -105,7 +105,7 @@
    // Only after the COMMIT: a cache would otherwise still read the old value.
-   await kx.settings.notifyGlobalChange();
+   await k.settings.notifyGlobalChange();
    // A first mail server alone replaces nobody's way to be told.
 -  if (oldServer || sensitive.some(k => !k.startsWith('smtp_')))
 +  if (sensitive.length)
-     kx.account.notifyAdminsInBackground(
-       'settings_changed',
-       { account: sensitive.join(', '), actor: o.name },
+     k.account.notifyAdminsInBackground('settings_changed', { account: sensitive.join(', '), actor: o.name }, oldServer);
+   if (bricksetOld !== null) await bricksetLimitSet(k, bricksetOld, parseInt(String(e.api_limit_brickset), 10));
+ }

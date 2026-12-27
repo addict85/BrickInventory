@@ -388,13 +388,13 @@ function buildTop(db: Database, f: Foundation & Holdings & ReturnType<typeof bui
 /** Wired access; the first start creates the first account through the services built on it. */
 export function wireProcess(): { db: Database; services: Services } {
   const finished: { d: Services | null } = { d: null };
-  const k = config();
-  const db = createDb(dbConfigFromEnvironment(k), {
+  const appConfig = config();
+  const db = createDb(dbConfigFromEnvironment(appConfig), {
     firstStart: async () => {
       if (!finished.d) throw new Error('first start before the wiring');
       await finished.d.registration.createStartAdmin();
     },
   });
-  finished.d = buildServices(db, { config: k });
+  finished.d = buildServices(db, { config: appConfig });
   return { db, services: finished.d };
 }

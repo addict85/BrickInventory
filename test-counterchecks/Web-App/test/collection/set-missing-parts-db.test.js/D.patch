@@ -6,7 +6,7 @@ diff --git a/Web-App/src/sets/missing/missingParts.ts b/Web-App/src/sets/missing
 --- a/Web-App/src/sets/missing/missingParts.ts
 +++ b/Web-App/src/sets/missing/missingParts.ts
 @@ -91,7 +91,7 @@
-   return sk.transact(
+   return k.transact(
      async t => {
        // The set may have moved or gone while this request waited for the lock.
 -      if (!(await t.inventory.missingParts.replaceMissing(owner, sn, rows))) failDomain('not_found', 'set_not_found');

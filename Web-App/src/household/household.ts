@@ -195,9 +195,9 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   );
   reportHouseholdChange(k);
   // The link already exists; if only the name is missing, the response carries the ID and says so.
-  const ab = new Degradations();
-  const name = await ab.orElse('account-name', k.repository.accountName(mainId), null);
-  return { linked_to: { id: mainId, username: name || String(mainId) }, ...ab.detail() };
+  const degradations = new Degradations();
+  const name = await degradations.orElse('account-name', k.repository.accountName(mainId), null);
+  return { linked_to: { id: mainId, username: name || String(mainId) }, ...degradations.detail() };
 }
 
 /** Allowed from BOTH sides. Without `subUserId` and `mainUserId` the account
@@ -237,10 +237,10 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
   const id = parseInt(String(uid), 10);
   const h = await householdOf(k, id);
   const members = await householdMembers(k, id);
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const [parents, openInvites, currency, separated] = await Promise.all([
     k.repository.accountNames(h.parentIds, 'username'),
-    ab.orElse('invitations', k.repository.openInvitations(id), 0),
+    degradations.orElse('invitations', k.repository.openInvitations(id), 0),
     k.settings.userValue(id, 'currency', DEFAULT_CURRENCY),
     k.repository.separateChains(id),
   ]);
@@ -256,7 +256,7 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
     view: members,
     open_invites: openInvites,
     former_links: separated,
-    ...ab.detail(),
+    ...degradations.detail(),
   };
 }
 

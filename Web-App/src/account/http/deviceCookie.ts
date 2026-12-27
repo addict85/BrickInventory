@@ -15,13 +15,13 @@ const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const PURPOSE = 'device';
 const pending = new WeakMap<Response, string>();
 
-function deviceCookieName(k: Readonly<AppConfig>): string {
-  return cookieSafe(k) ? NAME_TLS : NAME_WITHOUT_TLS;
+function deviceCookieName(config: Readonly<AppConfig>): string {
+  return cookieSafe(config) ? NAME_TLS : NAME_WITHOUT_TLS;
 }
 
 /** Strict and httpOnly like the session cookie: no foreign page carries it, no script reads it. */
-function options(k: Readonly<AppConfig>): CookieOptions {
-  return { path: '/', httpOnly: true, sameSite: 'strict', secure: cookieSafe(k), maxAge: LIFETIME_MS };
+function options(config: Readonly<AppConfig>): CookieOptions {
+  return { path: '/', httpOnly: true, sameSite: 'strict', secure: cookieSafe(config), maxAge: LIFETIME_MS };
 }
 
 function fromHeader(header: string, name: string): string | null {
@@ -38,28 +38,28 @@ function fromHeader(header: string, name: string): string | null {
 }
 
 /** Only the secret the browser sent, without making one: the login's "known device" check. */
-export function sentDeviceSecret(req: Request, k: Readonly<AppConfig>): string | null {
-  return fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(k));
+export function sentDeviceSecret(req: Request, config: Readonly<AppConfig>): string | null {
+  return fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(config));
 }
 
 /** The secret the browser sent, or a new one. Set again at every sign-in: a browser in use keeps
  * its cookie past the 400 days and stays known. Not over http where it would need Secure, like the
  * session cookie: the browser would drop it. */
-export function deviceSecret(req: Request, k: Readonly<AppConfig>): string {
+export function deviceSecret(req: Request, config: Readonly<AppConfig>): string {
   const secret =
-    fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(k)) ?? randomBytes(32).toString('base64url');
-  if (req.res && !cookieStaysFrom(req, k)) pending.set(req.res, encryptCookie(secret, PURPOSE));
+    fromHeader(String(req.headers?.cookie ?? ''), deviceCookieName(config)) ?? randomBytes(32).toString('base64url');
+  if (req.res && !cookieStaysFrom(req, config)) pending.set(req.res, encryptCookie(secret, PURPOSE));
   return secret;
 }
 
 /** Mounted before the session middleware, so its hook runs after express-session's: the session
  * cookie stays the first Set-Cookie, which clients and tools that read only one still take. */
-export function deviceCookieWriter(k: Readonly<AppConfig>) {
+export function deviceCookieWriter(config: Readonly<AppConfig>) {
   return (_req: Request, res: Response, next: NextFunction): void => {
     const writeHead = res.writeHead;
     res.writeHead = function (this: Response, ...args: unknown[]) {
       const sealed = pending.get(res);
-      if (sealed) res.cookie(deviceCookieName(k), sealed, options(k));
+      if (sealed) res.cookie(deviceCookieName(config), sealed, options(config));
       return (writeHead as (...a: unknown[]) => Response).apply(this, args);
     } as Response['writeHead'];
     next();

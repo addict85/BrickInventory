@@ -199,7 +199,7 @@ async function writeManualPart(
   if (!existing) failDomain('not_found', 'part_not_manual');
 
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const key = [partNumber, colorId];
   const wish = quantityRequest(body);
   const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
@@ -210,7 +210,7 @@ async function writeManualPart(
         key,
         wish,
         () => k.finances.currentPartMarketPrice(partNumber, colorId, uid, cond),
-        ab,
+        degradations,
       )
     : null;
   // The rule lives in src/finances/priceRule.ts; only the lookup and table are here.
@@ -233,7 +233,7 @@ async function writeManualPart(
       if (unit) await t.inventory.setNewest('part', 'price', unit.unitPrice, uid, key);
       if (newCondition) await t.inventory.setNewest('part', 'condition', newCondition, uid, key);
       const after = await t.manualParts.manualPartWithCondition(uid, partNumber, colorId);
-      return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+      return { ...out, version: after?.version ?? existing.version, ...degradations.detail() };
     },
     { locks, repeatAtConflict: true },
   );

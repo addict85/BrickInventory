@@ -136,14 +136,14 @@ async function incomingPrice(
   kind: AcquisitionKind,
   at: { uid: number; id: number; keys: Keys },
   body: Change,
-  ab: Degradations,
+  degradations: Degradations,
 ): Promise<{ value: number | null; estimated: boolean }> {
   const { condition } = body;
   const p = moneyInput(body[priceColumn(kind)], priceColumn(kind));
   if (p !== null) return { value: p, estimated: false };
   const previous = condition ? null : ((await beforehand(k, kind, at.uid, at.id, at.keys))?.condition ?? null);
   const market = kinds(k)[kind].resolvePrice(at.uid, at.keys, String(condition || previous || '') || null);
-  return { value: await ab.orElse('market-price', market, null), estimated: true };
+  return { value: await degradations.orElse('market-price', market, null), estimated: true };
 }
 
 function newDateOf({ date }: Change): string | null {
@@ -225,13 +225,13 @@ export async function changeAcquisition(
   if (ownerReq !== undefined && ownerReq !== null && ownerReq !== '') return moveToOwner(k, kind, uid, id, keys, body);
 
   const at = { uid, id, keys };
-  const ab = new Degradations();
-  const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, ab) : undefined;
+  const degradations = new Degradations();
+  const price = rawPrice !== undefined ? await incomingPrice(k, kind, at, body, degradations) : undefined;
   const owner = (await beforehand(k, kind, uid, id, keys))?.user_id ?? uid;
   await k.transact(t => changeInTransaction(t, a, kind, at, body, price), {
     locks: [{ account: owner, key: inventoryKey(kind, keys) }],
   });
-  return response(k, kind, uid, keys, { ...ab.detail() });
+  return response(k, kind, uid, keys, { ...degradations.detail() });
 }
 
 /** If nothing is left afterwards, the holding row goes with it. */

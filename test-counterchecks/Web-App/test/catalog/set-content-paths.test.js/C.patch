@@ -9,7 +9,7 @@ diff --git a/Web-App/src/sets/content.ts b/Web-App/src/sets/content.ts
      if (rb.ok) parts = rb.value;
      else {
        // Nobody to ask: the parts stored when the set was imported still are its list.
--      parts = (await catalogForSet(sk, setNum)).filter(p => !p.is_spare);
+-      parts = (await catalogForSet(k, setNum)).filter(p => !p.is_spare);
 +      parts = [];
        source = 'db';
        if (!parts.length) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };

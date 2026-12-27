@@ -25,13 +25,13 @@ export interface Acquisition {
 
 /** Call in a transaction with its context (`t`). A booking of an import run is journalled, so that the
  * run can be taken back (undoSetCsvImport). */
-export async function bookEntry(sk: SetsContext, e: Acquisition, importRun?: { run: string; setCreated: boolean }) {
+export async function bookEntry(k: SetsContext, e: Acquisition, importRun?: { run: string; setCreated: boolean }) {
   const pp =
     e.purchasePrice !== null && e.purchasePrice !== undefined && !Number.isNaN(e.purchasePrice)
       ? e.purchasePrice
       : null;
   const cond = e.condition === 'N' || e.condition === 'U' ? e.condition : 'N';
-  const booked = await sk.inventory.bookDailyEntry('set', e.account, [e.setNumber], {
+  const booked = await k.inventory.bookDailyEntry('set', e.account, [e.setNumber], {
     quantity: e.quantity,
     price: pp,
     condition: cond,
@@ -40,7 +40,7 @@ export async function bookEntry(sk: SetsContext, e: Acquisition, importRun?: { r
     createdAt: e.recordedAt ?? null,
   });
   if (importRun && booked.id !== null)
-    await journalBooking(sk.db, e.account, importRun.run, {
+    await journalBooking(k.db, e.account, importRun.run, {
       setNumber: e.setNumber,
       acquisitionId: booked.id,
       quantity: Math.max(1, e.quantity),
@@ -57,20 +57,16 @@ export interface ExistingSet {
 
 /** In the SCOPE, not only in the own account: web app and app should treat the same
  * input the same way. No catch: null would otherwise mean "not there". */
-export async function findSetInScope(
-  sk: SetsContext,
-  viewerId: number,
-  setNumber: string,
-): Promise<ExistingSet | null> {
+export async function findSetInScope(k: SetsContext, viewerId: number, setNumber: string): Promise<ExistingSet | null> {
   const sn = normalizeSetNumber(setNumber);
-  const row = await repo.setInScope(sk.db, await sk.household.scopeIds(viewerId), sn, viewerId);
+  const row = await repo.setInScope(k.db, await k.household.scopeIds(viewerId), sn, viewerId);
   if (!row) return null;
   return { set_number: row.set_number, owner_user_id: row.user_id, is_self: row.user_id === viewerId };
 }
 
 /** For "does this already exist?": without a hit the number as it would be created. */
-export async function setPresent(sk: SetsContext, viewerId: number, setNumber: string) {
-  const hits = await findSetInScope(sk, viewerId, setNumber);
+export async function setPresent(k: SetsContext, viewerId: number, setNumber: string) {
+  const hits = await findSetInScope(k, viewerId, setNumber);
   return { exists: !!hits, ...(hits ?? { set_number: normalizeSetNumber(setNumber) }) };
 }
 
@@ -119,17 +115,17 @@ export type SetRecorded =
 
 /** THE one way to capture, without network and under the lock per set number: otherwise two
  * requests (even from two accounts in the household) would create the set twice. The job fetches the catalog. */
-export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorded> {
+export async function acquireSet(k: SetsContext, e: NewSet): Promise<SetRecorded> {
   const raw = String(e.setNumber ?? '').trim();
   if (!raw) failDomain('invalid', 'set_number_required');
   if (e.strict && !TYPED_NUMBER.test(raw)) failDomain('invalid', 'set_number_invalid');
   const typed = normalizeSetNumber(raw);
   if (!possibleSetNumber(typed)) failDomain('invalid', 'set_number_invalid');
   // A number that was renumbered to Rebrickable's (src/sets/renumber.ts) captures the set it became.
-  const sn = (await aliasTarget(sk, typed)) ?? typed;
-  const owner = await sk.household.writeTarget(e.requester, e.requestedOwner);
-  const condition = await sk.settings.conditionForPrice(e.condition ?? null, null, owner);
-  const location = await sk.storageLocations.locationForNewEntry(owner, e.storage ?? null);
+  const sn = (await aliasTarget(k, typed)) ?? typed;
+  const owner = await k.household.writeTarget(e.requester, e.requestedOwner);
+  const condition = await k.settings.conditionForPrice(e.condition ?? null, null, owner);
+  const location = await k.storageLocations.locationForNewEntry(owner, e.storage ?? null);
   const purchasePrice = e.purchasePrice ?? null;
   const acquisition = {
     account: owner,
@@ -141,7 +137,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
     recordedAt: e.recordedAt ?? null,
   };
 
-  return sk.transact(async t => {
+  return k.transact(async t => {
     await repo.lockSetForAdd(t.db, sn, owner);
     const step: Capture = { t, e, sn, owner, acquisition, location };
     if (e.ifPresent === 'aufstocken' && (await repo.setRowOfAccount(t.db, owner, sn))) return topUp(step);
@@ -209,7 +205,7 @@ export type Progress = (n: { step: string; set: string }) => void;
 
 /** Rebrickable, then Brickset for gaps, then the image. `disrupted`: Rebrickable
  * did not answer (unlike "does not know the number"). */
-async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, sendProgress: Progress | null) {
+async function fetchCatalog(k: SetsContext, sn: string, withBrickset: boolean, sendProgress: Progress | null) {
   let name: string | null = null,
     year: number | null = null,
     theme: string | null = null,
@@ -217,7 +213,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
     minifigs: number | null = null,
     imageUrl: string | null = null,
     themeId: number | null = null;
-  const rbResult = await attempt('set-service:setAngaben', sk.catalog.setInfo(sn));
+  const rbResult = await attempt('set-service:setAngaben', k.catalog.setInfo(sn));
   const rb = valueOr(rbResult, null);
   if (rb) {
     name = rb.name;
@@ -229,7 +225,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   }
   if (withBrickset) {
     const bs = valueOr(
-      await attempt('set-create:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
+      await attempt('set-create:brickset-info', k.externalSources.sources.brickset.setDetails(sn)),
       null,
     );
     if (bs) {
@@ -246,45 +242,45 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   imageUrl ??= rebrickableSetImage(sn);
   if (sendProgress) sendProgress({ step: 'image', set: sn });
   const deadline = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Image timeout')), 15000).unref());
-  const image = await attempt('set-create:load-image', Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]));
+  const image = await attempt('set-create:load-image', Promise.race([k.images.loadSetImage(imageUrl, sn), deadline]));
   const local = valueOr(image, null);
-  if (local) void attempt('set-create:preview', sk.images.createPreview(local));
+  if (local) void attempt('set-create:preview', k.images.createPreview(local));
   // No catch: the catalog is the only place with name, year and image.
-  await sk.catalog.rememberSetCatalog(sn, name, year, theme || null, pieces, minifigs, imageUrl, local, themeId);
+  await k.catalog.rememberSetCatalog(sn, name, year, theme || null, pieces, minifigs, imageUrl, local, themeId);
   return { name, disrupted: !rbResult.ok, image: !!local };
 }
 
-/** What acquireSet(sk) left open; idempotent, so that stream and job do not
+/** What acquireSet() left open; idempotent, so that stream and job do not
  * disturb each other. Throws as long as Rebrickable is disrupted: the job tries again later. */
 export async function enrichSet(
-  sk: SetsContext,
+  k: SetsContext,
   sn: string,
   account: number,
   sendProgress: Progress | null = null,
   withBrickset = true,
 ): Promise<{ name: string | null }> {
-  const state = await sk.catalog.catalogStatus(sn);
+  const state = await k.catalog.catalogStatus(sn);
   let name = state && !state.placeholder ? state.name : null;
   let catalogFailure: unknown = null;
   if (!state || state.placeholder || !state.image_local) {
     try {
-      const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
-      if (k.disrupted && !k.name) throw new Error(`catalog unreachable for ${sn}`);
-      name = k.name ?? name;
+      const known = await fetchCatalog(k, sn, withBrickset, sendProgress);
+      if (known.disrupted && !known.name) throw new Error(`catalog unreachable for ${sn}`);
+      name = known.name ?? name;
     } catch (e) {
       catalogFailure = e;
     }
   }
   // The price does not need the catalog: a known market price must not wait for
   // Rebrickable or the image, or the set stays "Kaufpreis unbekannt" while offline.
-  await fillEstimatedPrices(sk, sn, account);
+  await fillEstimatedPrices(k, sn, account);
   if (catalogFailure) throw catalogFailure;
   return { name };
 }
 
-async function fillEstimatedPrices(sk: SetsContext, sn: string, account: number) {
-  for (const row of await repo.entriesWithoutPriceForSet(sk.db, account, sn)) {
-    const price = await sk.finances.currentMarketPrice(sn, account, row.condition || null);
-    if (price) await sk.inventory.setEstimatedPrice('set', row.id, price);
+async function fillEstimatedPrices(k: SetsContext, sn: string, account: number) {
+  for (const row of await repo.entriesWithoutPriceForSet(k.db, account, sn)) {
+    const price = await k.finances.currentMarketPrice(sn, account, row.condition || null);
+    if (price) await k.inventory.setEstimatedPrice('set', row.id, price);
   }
 }

@@ -19,17 +19,17 @@ const NAME_TLS = '__Host-bim.share';
 const NAME_WITHOUT_TLS = 'bim.share';
 const PURPOSE = 'share-guest';
 
-export function guestCookieName(k: Readonly<AppConfig>): string {
-  return cookieSafe(k) ? NAME_TLS : NAME_WITHOUT_TLS;
+export function guestCookieName(config: Readonly<AppConfig>): string {
+  return cookieSafe(config) ? NAME_TLS : NAME_WITHOUT_TLS;
 }
 
 /** Strict and httpOnly like the session cookie; it ends with the share at the latest. */
-export function guestCookieOptions(k: Readonly<AppConfig>, until?: Date): CookieOptions {
+export function guestCookieOptions(config: Readonly<AppConfig>, until?: Date): CookieOptions {
   return {
     path: '/',
     httpOnly: true,
     sameSite: 'strict',
-    secure: cookieSafe(k),
+    secure: cookieSafe(config),
     ...(until ? { expires: until } : {}),
   };
 }
@@ -47,10 +47,10 @@ function fromCookie(header: string, name: string): string | null {
   return null;
 }
 
-export function guestCredential(req: Request, k: Readonly<AppConfig>): string | null {
+export function guestCredential(req: Request, config: Readonly<AppConfig>): string | null {
   const auth = String(req.headers.authorization ?? '');
   if (auth.startsWith('Share ')) return auth.slice(6).trim();
-  const sealed = fromCookie(String(req.headers.cookie ?? ''), guestCookieName(k));
+  const sealed = fromCookie(String(req.headers.cookie ?? ''), guestCookieName(config));
   return sealed === null ? null : decryptCookie(sealed, PURPOSE);
 }
 
@@ -70,12 +70,12 @@ function requestFacts(req: Request): GuestRequestFacts {
  * travel along, the source is replaced by the guest alone. */
 export function guestGuard(
   shares: Pick<SharesServices, 'guestSession' | 'guestBudget' | 'grantResponseImages'>,
-  k: Readonly<AppConfig>,
+  config: Readonly<AppConfig>,
   view?: ShareView,
   o: { ranged?: boolean; heavy?: boolean } = {},
 ) {
   return guard<GuestRequest>('guest', (req: Request, res: Response, next: NextFunction) => {
-    shares.guestSession(guestCredential(req, k), requestFacts(req)).then(async g => {
+    shares.guestSession(guestCredential(req, config), requestFacts(req)).then(async g => {
       if (view && !g.views.includes(view)) return next(new DomainError('forbidden', 'share_view_not_allowed'));
       // A PDF viewer reads a file in many Range requests; only the first fetch counts, or one large
       // instruction would use up the budget of every guest of the share. A file costs no query.
@@ -132,12 +132,12 @@ function inSequence(steps: Step[], req: Request, res: Response, next: NextFuncti
  * `proxy`: the image proxy, where a guest fetches only addresses its share's answers named (403). */
 export function loginOrGuest(
   shares: Pick<SharesServices, 'guestSession' | 'imageAllowedForGuest'>,
-  k: Readonly<AppConfig>,
+  config: Readonly<AppConfig>,
   login: Step[],
   o: { proxy?: boolean } = {},
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const secret = guestCredential(req, k);
+    const secret = guestCredential(req, config);
     if (!secret || req.session?.userId || String(req.headers.authorization ?? '').startsWith('Bearer ')) {
       inSequence(login, req, res, next);
       return;

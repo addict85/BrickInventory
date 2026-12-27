@@ -7,8 +7,8 @@ export function createSetChanges(a: SetsDependencies, inspect?: Inspect<SetsCont
   return buildArea(
     a,
     () => ({}),
-    (sk: SetsContext) => ({
-      readSetsChanges: bound(sk)(setsChangesQuery),
+    (k: SetsContext) => ({
+      readSetsChanges: bound(k)(setsChangesQuery),
     }),
     inspect,
   );

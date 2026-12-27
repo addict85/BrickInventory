@@ -6,7 +6,7 @@ import { tlsState } from '../src/infra/tlsRoot';
 import { errorText, responseLanguage } from '../src/infra/errorTexts';
 import type { AppConfig } from '../src/infra/config';
 
-export function buildCertificateRouter(k: Pick<AppConfig, 'caCertificate'>) {
+export function buildCertificateRouter(config: Pick<AppConfig, 'caCertificate'>) {
   const router = express.Router();
 
   router.get('/ca.crt', async (req, res) => {
@@ -15,7 +15,7 @@ export function buildCertificateRouter(k: Pick<AppConfig, 'caCertificate'>) {
         .status(403)
         .type('text/plain')
         .send(`${errorText('ca_https_only', responseLanguage(req))}\n`);
-    const state = await tlsState(k.caCertificate);
+    const state = await tlsState(config.caCertificate);
     if (!state)
       return res
         .status(404)

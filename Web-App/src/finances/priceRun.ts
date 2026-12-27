@@ -159,22 +159,28 @@ async function refreshSet(
 }
 
 /** 'sold' = prices actually achieved in the last six months; five sets in parallel. */
-async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: string[], st: RunState, k?: JobContext) {
-  const currency = await kx.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
-  const ttlHours = await kx.settings.globalSetting('price_cache_ttl');
+async function refreshAccount(
+  k: FinancesContext,
+  userId: number,
+  setNumbers: string[],
+  st: RunState,
+  job?: JobContext,
+) {
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
+  const ttlHours = await k.settings.globalSetting('price_cache_ttl');
   const valid = setNumbers.filter(sn => /^[a-zA-Z0-9]+-\d+$/.test(sn));
   // Three queries per account instead of per set.
-  const states = await statesPerSet(kx, userId, valid);
+  const states = await statesPerSet(k, userId, valid);
   const tasks = valid.map(sn => async () => {
     st.current++;
-    k?.signal.throwIfAborted();
+    job?.signal.throwIfAborted();
     if (st.limitReached || st.notReachable) {
       st.omitted++;
       return 'rate_limited';
     }
-    if (k && st.current % 10 === 1)
-      await k.progress({ done: st.current, total: st.total, text: `${sn} (${st.current}/${st.total})` });
-    return refreshSet(kx, sn, states.get(sn) ?? ['N'], currency, ttlHours, st);
+    if (job && st.current % 10 === 1)
+      await job.progress({ done: st.current, total: st.total, text: `${sn} (${st.current}/${st.total})` });
+    return refreshSet(k, sn, states.get(sn) ?? ['N'], currency, ttlHours, st);
   });
   await parallelLimit(tasks, 5);
 }
@@ -196,19 +202,19 @@ async function afterRun(k: FinancesContext, job?: JobContext) {
   if (missing.length) await job?.progress(progressWithout(missing));
 }
 
-async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {
+async function reportResult(k: FinancesContext, st: RunState, duration: number, job?: JobContext) {
   const reason = st.notReachable ? 'BrickLink not reachable' : 'the daily limit';
   report(
-    kx,
+    k,
     `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} left out because of ${reason}` : ''} — ${(duration / 1000).toFixed(1)}s`,
   );
-  await rememberStatus(kx, {
-    lastRun: kx.clock.date().toISOString(),
+  await rememberStatus(k, {
+    lastRun: k.clock.date().toISOString(),
     lastDuration: duration,
     lastUpdated: st.updated,
     lastErrors: st.errors,
   });
-  await k?.progress({
+  await job?.progress({
     done: st.total,
     total: st.total,
     text: `${st.updated} aktualisiert, ${st.errors} Fehler — ${(duration / 1000).toFixed(1)}s`,
@@ -217,33 +223,33 @@ async function reportResult(kx: FinancesContext, st: RunState, duration: number,
 }
 
 /** If another process holds the lock, the job is retried one minute later. */
-async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
-  if (!(await kx.settings.globalValue('bricklink_consumer_key', ''))) {
-    report(kx, 'BrickLink credentials not configured, skipping');
-    await rememberStatus(kx, {});
+async function runPriceRefresh(k: FinancesContext, job?: JobContext) {
+  if (!(await k.settings.globalValue('bricklink_consumer_key', ''))) {
+    report(k, 'BrickLink credentials not configured, skipping');
+    await rememberStatus(k, {});
     return;
   }
-  const releaseLock = await acquireRunLock(kx);
-  if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'already running in another process');
-  const t0 = kx.clock.now();
+  const releaseLock = await acquireRunLock(k);
+  if (!releaseLock) throw new JobMove(new Date(k.clock.now() + 60_000), 'already running in another process');
+  const t0 = k.clock.now();
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
-  await k?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
+  await job?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
-    const perAccount = await pricePlacesPerAccount(kx);
+    const perAccount = await pricePlacesPerAccount(k);
     st.total = [...perAccount.values()].reduce((n, l) => n + l.length, 0);
     if (!st.total) {
-      report(kx, 'No sets, nothing to do');
-      await rememberStatus(kx, { lastRun: kx.clock.date().toISOString() });
+      report(k, 'No sets, nothing to do');
+      await rememberStatus(k, { lastRun: k.clock.date().toISOString() });
       return;
     }
-    report(kx, `Starting: ${st.total} set-slots`);
-    await k?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
-    for (const [userId, setNumbers] of perAccount) await refreshAccount(kx, userId, setNumbers, st, k);
-    await reportResult(kx, st, kx.clock.now() - t0, k);
-    await afterRun(kx, k);
+    report(k, `Starting: ${st.total} set-slots`);
+    await job?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
+    for (const [userId, setNumbers] of perAccount) await refreshAccount(k, userId, setNumbers, st, job);
+    await reportResult(k, st, k.clock.now() - t0, job);
+    await afterRun(k, job);
   } catch (e) {
-    report(kx, `Fatal: ${errorMessage(e)}`);
-    await rememberStatus(kx, {});
+    report(k, `Fatal: ${errorMessage(e)}`);
+    await rememberStatus(k, {});
     throw e;
   } finally {
     await releaseLock(); // MUST stay here: otherwise a crashed run blocks the lock

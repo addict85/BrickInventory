@@ -45,11 +45,11 @@ function partsFilter(query: Record<string, unknown>): repo.PartsFilter {
 }
 
 // The local CSV catalog first (free), then the Rebrickable API (quota).
-async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degradations) {
+async function partsFallbackSource(k: PartsContext, set_number: string, degradations: Degradations) {
   // Rebrickable knows some sets only without the version suffix.
   const n = withVersion(set_number),
     previous = withoutVersion(n);
-  const invId = await ab.orElse('catalog-inventory', k.catalog.newestInventory(set_number), null);
+  const invId = await degradations.orElse('catalog-inventory', k.catalog.newestInventory(set_number), null);
   if (invId) {
     const csvParts = await k.partsList.inventoryAsParts(invId, set_number);
     if (csvParts.length > 0)
@@ -60,7 +60,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
         total: csvParts.length,
         source: 'csv_cache',
         page_size: csvParts.length,
-        ...ab.detail(),
+        ...degradations.detail(),
       };
   }
 
@@ -68,7 +68,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
   if (rbKey) {
     for (const sn of [n, previous]) {
-      const items = await ab.orElse('rebrickable-parts', k.catalog.allSetParts(sn), []);
+      const items = await degradations.orElse('rebrickable-parts', k.catalog.allSetParts(sn), []);
       if (!items?.length) continue;
       const rbParts = items
         .filter((it: RbSetPart) => !it.is_spare && it.part?.part_num)
@@ -93,7 +93,7 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
           total: rbParts.length,
           source: 'rebrickable',
           page_size: rbParts.length,
-          ...ab.detail(),
+          ...degradations.detail(),
         };
     }
   }
@@ -192,9 +192,9 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
     });
   // An empty list after the fallback source fails is not "the set has no parts".
   if (read.fallbackFor) {
-    const ab = new Degradations();
-    const fallback = await partsFallbackSource(k, read.fallbackFor, ab);
-    return fallback ?? { ...read.result, ...ab.detail() };
+    const degradations = new Degradations();
+    const fallback = await partsFallbackSource(k, read.fallbackFor, degradations);
+    return fallback ?? { ...read.result, ...degradations.detail() };
   }
   return read.result;
 }
@@ -299,14 +299,14 @@ export function manualPartsPage(
   userIdChoice: Viewer | Scope,
   viewerId: number,
   { page, page_size, ...filter }: ManualPartsRequest,
-  ab = new Degradations(),
+  degradations = new Degradations(),
 ) {
   return readTogether(k, async t => {
     const uids = asIds(await t.household.scopeFrom(userIdChoice));
     const size = page_size ? clampPageSize(page_size, 60) : MANUAL_UNPAGED_LIMIT;
     const no = page_size ? Math.max(1, page ?? 1) : 1;
     const offset = (no - 1) * size;
-    const entries = await enrichedManualParts(t, uids, viewerId, filter, { size, offset }, ab);
+    const entries = await enrichedManualParts(t, uids, viewerId, filter, { size, offset }, degradations);
     // A first page that is not full is the whole list and needs no count.
     const whole = offset === 0 && entries.length < size;
     const total = whole ? entries.length : await t.partsList.manualPartsCount(uids, filter);
@@ -330,13 +330,13 @@ async function enrichedManualParts(
   viewerId: number,
   filter: repo.ManualPartsFilter,
   page: { size: number; offset: number },
-  ab: Degradations,
+  degradations: Degradations,
 ) {
   const rows = await k.partsList.manualParts(uids, filter, page);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
   // prices the list stays usable; `ab` collects why for `degraded`.
-  const prices = await ab.orElse(
+  const prices = await degradations.orElse(
     'market-price',
     k.finances.marketPricesFromCacheForParts(withState, viewerId),
     new Map<string, number>(),

@@ -235,7 +235,7 @@ function buildAndRequire() {
  *  A test that loads such a module directly calls them with the context of this test file. */
 const _withContext = new Map();
 const CONTEXT_FN =
-  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+Context\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+Context\b/gm;
+  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*k: \w+Context\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+Context\b/gm;
 /** The names of the context services of a source, also passed-on ones (export { a as b } [from './x']).
  * @param {string} ts
  */

@@ -63,11 +63,11 @@ export async function quotaOverview(k: ExternalSourcesContext, apiName: ApiName)
 
 /** Does NOT count: the callers ask beforehand so that an exhausted quota
  * is reported as such instead of as a fetch error. */
-export async function quotaFree(kx: ExternalSourcesContext, apiName: ApiName) {
-  const s = await quotaOverview(kx, apiName);
+export async function quotaFree(k: ExternalSourcesContext, apiName: ApiName) {
+  const s = await quotaOverview(k, apiName);
   const account = currentAccount();
   if (!account || account.admin || s.remaining <= 0) return { allowed: s.remaining > 0, limit: s.limit };
-  const row = await kx.apiQuota.callsPerAccount(s.date, apiName, account.id, ALL_ACCOUNTS);
+  const row = await k.apiQuota.callsPerAccount(s.date, apiName, account.id, ALL_ACCOUNTS);
   const state = (k: number) => Number(row.find(r => Number(r.account_id) === k)?.count || 0);
   return {
     allowed: state(account.id) < limitPerAccount(s.limit) && state(ALL_ACCOUNTS) < limitAllAccounts(s.limit),

@@ -108,17 +108,20 @@ export function resendConfirmation(k: AccountContext, email: string): Promise<vo
 }
 
 /** At most one link per account and RESET_PAUSE_MIN: otherwise a stranger floods the mailbox. */
-export function resetLinkRequest(kx: AccountContext, email: string): Promise<void> {
+export function resetLinkRequest(k: AccountContext, email: string): Promise<void> {
   return withMinDuration(async () => {
-    const throttled = await targetThrottled(kx, 'forgot-ziel', email, 3, HOUR_MS);
-    const user = throttled ? null : await kx.accounts.activeAccountByEmail(email);
+    const throttled = await targetThrottled(k, 'forgot-ziel', email, 3, HOUR_MS);
+    const user = throttled ? null : await k.accounts.activeAccountByEmail(email);
     const token = crypto.randomBytes(32).toString('hex');
-    const k = kx.accounts;
-    if (!user || !(await k.setResetTokenIfAllowed(user.id, tokenDigest(token), RESET_VALID_MIN, RESET_PAUSE_MIN)))
+    const accounts = k.accounts;
+    if (
+      !user ||
+      !(await accounts.setResetTokenIfAllowed(user.id, tokenDigest(token), RESET_VALID_MIN, RESET_PAUSE_MIN))
+    )
       return;
-    mailLanguage(kx, user.id)
+    mailLanguage(k, user.id)
       // To the STORED address: the entered one also matches via LOWER() as a Unicode variant.
-      .then(lang => kx.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl(kx.config.appBaseUrl)!, lang))
+      .then(lang => k.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl(k.config.appBaseUrl)!, lang))
       .catch(logAndContinue('forgot-password:send-mail'));
   });
 }

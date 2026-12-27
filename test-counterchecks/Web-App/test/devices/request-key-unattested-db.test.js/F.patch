@@ -9,9 +9,9 @@ index 501eca28..2f9af5ca 100644
 @@ -146,7 +146,7 @@ export async function attestedKey(
  
  /** The chain must pass the check and carry a still-open nonce of this family. */
- export async function depositKey(kx: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
--  const { key: canonical, challenge } = await attestedKey(kx, f, chain, true);
-+  const { key: canonical, challenge } = kx.config.requestKeyWithoutAttestation ? { key: unattestedKey(chain) ?? '', challenge: '' } : await attestedKey(kx, f, chain, true);
-   const found = await kx.deviceKeys.familyKeyEntry(f);
+ export async function depositKey(k: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
+-  const { key: canonical, challenge } = await attestedKey(k, f, chain, true);
++  const { key: canonical, challenge } = k.config.requestKeyWithoutAttestation ? { key: unattestedKey(chain) ?? '', challenge: '' } : await attestedKey(k, f, chain, true);
+   const found = await k.deviceKeys.familyKeyEntry(f);
    if (found?.attested) {
      if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');

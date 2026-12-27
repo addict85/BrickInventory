@@ -20,26 +20,22 @@ function rememberLock(ip: string, now: number, waitMin: number): void {
   if (lockedUntil.size > 5000) for (const [k, until] of lockedUntil) if (until <= now) lockedUntil.delete(k);
 }
 
-export async function countFailedAttempt(
-  kx: AccountContext,
-  ip: string | null | undefined,
-  now: number,
-): Promise<void> {
+export async function countFailedAttempt(k: AccountContext, ip: string | null | undefined, now: number): Promise<void> {
   if (!ip) return;
-  const st = await countRequest(kx, BUCKET, ip, FAILED_ATTEMPT_WINDOW_MS);
+  const st = await countRequest(k, BUCKET, ip, FAILED_ATTEMPT_WINDOW_MS);
   if (st.count > FAILED_ATTEMPT_MAX) rememberLock(ip, now, st.waitMin);
 }
 
 /** The known lock first; otherwise the shared count, which another process may have pushed over the limit. */
 export async function tooManyFailedAttempts(
-  kx: AccountContext,
+  k: AccountContext,
   ip: string | null | undefined,
   now: number,
 ): Promise<boolean> {
   if (!ip) return false;
   const until = locked().get(throttleAddress(ip));
   if (until !== undefined && now < until) return true;
-  const st = await kx.throttle.counterState(`${BUCKET}|${throttleAddress(ip)}`, FAILED_ATTEMPT_WINDOW_MS / 60_000);
+  const st = await k.throttle.counterState(`${BUCKET}|${throttleAddress(ip)}`, FAILED_ATTEMPT_WINDOW_MS / 60_000);
   if (!st || st.count <= FAILED_ATTEMPT_MAX) return false;
   rememberLock(ip, now, st.waitMin);
   return true;

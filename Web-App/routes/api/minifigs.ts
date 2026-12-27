@@ -83,15 +83,15 @@ export function buildMinifigsRouter(d: MinifigsDeps) {
   router.endpoint('DELETE /api/v2/minifigs/:figNumber', req => deleteMinifigs(d, req));
 
   router.endpoint('GET /api/v2/minifigs/manual', async req => {
-    const ab = new Degradations();
+    const degradations = new Degradations();
     const all = await d.minifigs.readManualMinifigs(
       viewOf(req),
       req.apiUser.user_id,
       { search: req.queryArgs.search ?? '' },
-      ab,
+      degradations,
     );
     const { entries: figs, ...page } = pageByCursor(all, req.queryArgs, rowIdentity);
-    return { figs, ...page, ...ab.detail() };
+    return { figs, ...page, ...degradations.detail() };
   });
 
   /** The same grouping as the list, so metric and list agree. */

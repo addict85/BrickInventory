@@ -68,17 +68,17 @@ export async function lastBackupAt(file = BACKUP_MARKER): Promise<string | null>
 
 export async function cacheStats(k: ManagementContext) {
   const noQuota = { count: 0, limit: 0, remaining: 0 };
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const [stats, stale, rlBL, rlRB, rlBS] = await Promise.all([
-    ab.orElse(
+    degradations.orElse(
       'cache',
       Promise.all([k.bricklink.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
       { prices: 0, subsets: 0, catalog: 0 },
     ),
-    ab.orElse('stale-prices', k.management.stalePrices(), 0),
-    ab.orElse('quota-bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
-    ab.orElse('quota-rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
-    ab.orElse('quota-brickset', k.externalSources.quotaStatus('brickset'), noQuota),
+    degradations.orElse('stale-prices', k.management.stalePrices(), 0),
+    degradations.orElse('quota-bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
+    degradations.orElse('quota-rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
+    degradations.orElse('quota-brickset', k.externalSources.quotaStatus('brickset'), noQuota),
   ]);
   return {
     ...stats,
@@ -86,7 +86,7 @@ export async function cacheStats(k: ManagementContext) {
     rate_limits: { bricklink: rlBL, rebrickable: rlRB, brickset: rlBS },
     db_pool: k.db.getPoolStats(),
     last_backup_at: await lastBackupAt(),
-    ...ab.detail(),
+    ...degradations.detail(),
   };
 }
 
@@ -209,9 +209,9 @@ export async function rescheduleJobs(k: ManagementContext) {
 
 /** A set is finished with original AND preview; withdrawn negative results
  * are counted as well. */
-export async function queueCatalogImages(kx: ManagementContext, allAgain: boolean) {
-  const toForgotten = await (allAgain ? kx.management.setImageMisses() : kx.management.setImageMissesWithout404());
-  const discarded = toForgotten.length ? await kx.imageMisses.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
+export async function queueCatalogImages(k: ManagementContext, allAgain: boolean) {
+  const toForgotten = await (allAgain ? k.management.setImageMisses() : k.management.setImageMissesWithout404());
+  const discarded = toForgotten.length ? await k.imageMisses.forgetMissing(toForgotten.map(r => r.cache_key)) : 0;
   // What is already finished is not queued again.
   const present: Set<string> = new Set();
   try {
@@ -228,7 +228,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
     withoutMissingFile('management:read-previews')(e);
   }
 
-  const candidates = await kx.management.catalogImageCandidates();
+  const candidates = await k.management.catalogImageCandidates();
 
   // The same naming rule as downloadSetImage(), otherwise the comparison would find nothing.
   const fileName = (sn: string) => String(sn).replace(/[^a-z0-9-]/gi, '_');
@@ -242,10 +242,10 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
 
   let newEnqueued = 0;
   if (openUrls.length) {
-    newEnqueued = await kx.images.catalogImagesReserve(openUrls, openSets);
-    await kx.images.imageDemandKick();
+    newEnqueued = await k.images.catalogImagesReserve(openUrls, openSets);
+    await k.images.imageDemandKick();
   }
-  const open = await kx.management.openImageJobs();
+  const open = await k.management.openImageJobs();
   // "Hours or days?" is the first question; the rate comes from the job itself.
   const perMinute = requestsPerMinute();
   return {

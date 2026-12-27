@@ -5,10 +5,10 @@ import { usersTable } from '../../account/readPort';
 const TABLES = { set: 'sets', part: 'parts', fig: 'minifigs' } as const;
 export type StorageTable = keyof typeof TABLES;
 
-const CONDITION_SQL: Record<StorageTable, (ab: number) => string> = {
-  set: ab => `set_number = $${ab}`,
-  part: ab => `part_number = $${ab} AND color_id = $${ab + 1}`,
-  fig: ab => `fig_number = $${ab}`,
+const CONDITION_SQL: Record<StorageTable, (at: number) => string> = {
+  set: at => `set_number = $${at}`,
+  part: at => `part_number = $${at} AND color_id = $${at + 1}`,
+  fig: at => `fig_number = $${at}`,
 };
 
 /** By name in the stock of the OWN account: in the household the same name can

@@ -83,7 +83,7 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
   return app;
 }
 
-function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): void {
+function baselineProtection(app: express.Express, config: AppConfig, clock: Clock): void {
   // Before anything can read the body: the request proof names its digest (src/http/bodyDigest.ts).
   app.use(bodyDigestTap);
   // First of all: every response, even a 421 of the host filter, carries the identifier and is counted.
@@ -94,7 +94,7 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   });
   app.use(httpMetrics);
   // Before the host filter: a scraper asks by container name, which is no public host.
-  app.use(metricsEndpoint(k.metricsToken));
+  app.use(metricsEndpoint(config.metricsToken));
   app.use(
     compression({
       level: 6,
@@ -114,16 +114,16 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
   );
 
   // Hand-rolled instead of helmet: the CSP is tailored to the app anyway.
-  app.use(securityHeaders(k.hstsMaxAge, k.hstsIncludeSubdomains, k.hstsPreload, k.production));
+  app.use(securityHeaders(config.hstsMaxAge, config.hstsIncludeSubdomains, config.hstsPreload, config.production));
 
   app.use(rememberRequest);
 
   // Otherwise Express never believes X-Forwarded-Proto and sets no secure cookie (src/infra/proxyTrust.ts).
-  if (k.operation) {
-    app.set('trust proxy', proxyTrust(k.trustProxy, k.proxyNetworkConfirmed));
+  if (config.operation) {
+    app.set('trust proxy', proxyTrust(config.trustProxy, config.proxyNetworkConfirmed));
   }
   // Outside production too: it reports a discarded X-Forwarded-For.
-  app.locals.proxyHint = proxyHint(k.trustProxy, log.warn, clock.now, k.proxyNetworkConfirmed);
+  app.locals.proxyHint = proxyHint(config.trustProxy, log.warn, clock.now, config.proxyNetworkConfirmed);
   app.use(app.locals.proxyHint);
 
   // `//api/…` would otherwise fall through to the SPA catch-all and get index.html with 200.
@@ -137,10 +137,10 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
     next();
   });
 
-  app.use(onlyOwnHost(k));
+  app.use(onlyOwnHost(config));
   // Before the origin check: browsers send CSP reports without a reliable origin.
   app.use(buildCspReportRouter(clock));
-  app.use(onlyOwnOrigin(k));
+  app.use(onlyOwnOrigin(config));
   // no-store by default: responses carry accounts, vouchers and tokens. Pure reads of an account's data
   // overwrite it with `private, no-cache` and an ETag (src/http/cachePolicy.ts).
   app.use(
@@ -150,7 +150,7 @@ function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): v
       res.setHeader('X-Api-Version', String(API_VERSION));
       res.setHeader('X-Api-Min-App', String(API_MIN_APP));
       // The app trusts this only over a connection with the pinned key (NextLeafAnnouncement.kt).
-      if (k.tlsNextSpki.length) res.setHeader('X-Tls-Next-Spki', k.tlsNextSpki.join(','));
+      if (config.tlsNextSpki.length) res.setHeader('X-Tls-Next-Spki', config.tlsNextSpki.join(','));
       next();
     },
     checkAppVersion,
@@ -206,16 +206,16 @@ const securityHeaders =
     next();
   };
 
-export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, clock: Clock): RequestHandler {
+export function sessionInPostgres(pool: Pool, secret: string, config: AppConfig, clock: Clock): RequestHandler {
   // The row's expiry is the idle limit: pruning an untouched row ends the session.
-  const sessionStorage = new FunctionSessionStore(pool, sessionIdleSec(k), err => {
+  const sessionStorage = new FunctionSessionStore(pool, sessionIdleSec(config), err => {
     if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
       log.error('[session-store]', err.message);
     }
   });
 
   // One write per interval instead of per request keeps the idle deadline close enough.
-  touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)), clock);
+  touchThrottle(sessionStorage, touchMs(sessionIdleMs(config)), clock);
   // Outermost, so that the throttle's memory also only keys by the hash.
   hashSessionIds(sessionStorage);
 
@@ -224,19 +224,19 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     secret: secret,
     resave: false,
     saveUninitialized: false,
-    name: sessionCookieName(k),
+    name: sessionCookieName(config),
     // 'auto' only here: clearCookie() needs the boolean of sessionCookieOptions().
-    cookie: { ...sessionCookieOptions(k), secure: cookieSafe(k) ? true : 'auto' },
+    cookie: { ...sessionCookieOptions(config), secure: cookieSafe(config) ? true : 'auto' },
   });
 }
 
-function sessionRow(app: express.Express, store: RequestHandler, d: AccountEdge, k: AppConfig): void {
-  app.use(deviceCookieWriter(k));
+function sessionRow(app: express.Express, store: RequestHandler, d: AccountEdge, config: AppConfig): void {
+  app.use(deviceCookieWriter(config));
   app.use(store);
   // compat: session-legacy-names
   app.use(legacySessionNames());
   app.use(checkSessionVersion(d));
-  app.use(sessionMaxDuration(sessionDeadlines(k), d.account.clock));
+  app.use(sessionMaxDuration(sessionDeadlines(config), d.account.clock));
 }
 
 function filesAndImages(app: express.Express, d: Services, config: AppConfig): void {
@@ -262,10 +262,10 @@ export const ROUTERS = {
   auth: { mount: '/api/v2/auth', build: buildAuthRouter },
 } as const;
 
-function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
-  const check = checkContract(k);
+function apiRoutes(app: express.Express, d: Services, config: AppConfig): void {
+  const check = checkContract(config);
   if (check) app.use('/api/v2', check);
-  const tally = queryTally(k);
+  const tally = queryTally(config);
   if (tally) app.use('/api/v2', tally);
   // Express would match `/vouchers/1/plaintext/` while throttle, step guard and Caddy see another path.
   app.use('/api', (req, res, next) =>
@@ -289,7 +289,7 @@ function apiEntry(app: express.Express, d: Services): void {
   app.use('/api/v2', idempotency(d.idempotency));
 }
 
-function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig): void {
+function fallbacks(app: express.Express, profile: ProfileServices, config: AppConfig): void {
   // Before the SPA catch-all, any case: a typo in an API path must not get index.html with 200.
   app.use((req, res, next) => (/^\/api(\/|$)/i.test(req.path) ? unknownApiPath(req, res) : next()));
 
@@ -305,5 +305,5 @@ function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig)
   });
 
   // The one error path of all routers; they attach none of their own.
-  app.use(errorResponse(k));
+  app.use(errorResponse(config));
 }

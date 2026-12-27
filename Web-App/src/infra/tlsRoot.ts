@@ -55,10 +55,10 @@ export async function tlsState(path: string | null): Promise<TlsState | null> {
   }
 }
 
-export async function tlsInfo(k: Pick<AppConfig, 'caCertificate' | 'behindTls'>) {
-  const state = await tlsState(k.caCertificate);
+export async function tlsInfo(config: Pick<AppConfig, 'caCertificate' | 'behindTls'>) {
+  const state = await tlsState(config.caCertificate);
   return {
-    https: k.behindTls,
+    https: config.behindTls,
     ...(state
       ? {
           fp: state.fp,

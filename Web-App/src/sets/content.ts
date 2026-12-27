@@ -13,24 +13,24 @@ import { aliasTarget } from './setNumbers';
 import type { SetsContext } from './context';
 
 /** null without an entry. */
-export async function setInfo(sk: SetsContext, setNumber: string): Promise<SetMaster | null> {
-  return (await repo.setMaster(sk.db, withVersion(setNumber))) ?? null;
+export async function setInfo(k: SetsContext, setNumber: string): Promise<SetMaster | null> {
+  return (await repo.setMaster(k.db, withVersion(setNumber))) ?? null;
 }
 
 /** What the asking account may learn about a number: only the Rebrickable CSV is everyone's catalog. A
  * capture row (placeholder or fetched later) exists because some account recorded the set, so a foreign one
  * answers like a never captured number; otherwise it would reveal another account's acquisition. */
-export async function setInfoForAccount(sk: SetsContext, uid: number, setNumber: string) {
-  const n = (await aliasTarget(sk, setNumber)) ?? withVersion(setNumber);
-  const master = await setInfo(sk, n);
-  const foreign = !!(master?.placeholder || master?.captured) && !(await sk.images.setNumberInScope(uid, n));
+export async function setInfoForAccount(k: SetsContext, uid: number, setNumber: string) {
+  const n = (await aliasTarget(k, setNumber)) ?? withVersion(setNumber);
+  const master = await setInfo(k, n);
+  const foreign = !!(master?.placeholder || master?.captured) && !(await k.images.setNumberInScope(uid, n));
   if (!master || foreign) return { set_number: n, name: n, in_catalog: false as const };
   const { placeholder: _placeholder, captured: _captured, ...row } = master;
   return { set_number: n, ...row, name: row.name || n, in_catalog: true as const };
 }
 
-function catalogForSet(sk: SetsContext, setNumber: string): Promise<CatalogPart[]> {
-  return repo.catalogPartsForSet(sk.db, withVersion(setNumber));
+function catalogForSet(k: SetsContext, setNumber: string): Promise<CatalogPart[]> {
+  return repo.catalogPartsForSet(k.db, withVersion(setNumber));
 }
 
 /** Unpaged; the page fields are there because the app shares them with the inventory's parts list. */
@@ -39,10 +39,10 @@ const onePage = (n: number) => ({ total: n, page: 1, page_size: n });
 const SOURCE_DISRUPTED = 'quelle_gestoert';
 
 /** If Rebrickable is disrupted, the response says so; an empty list would mean "the set has no parts". */
-async function partsFromRebrickable(sk: SetsContext, n: string, bare: string) {
-  const fetched = await attempt('sets:all-parts-of-set', sk.catalog.allSetParts(n));
+async function partsFromRebrickable(k: SetsContext, n: string, bare: string) {
+  const fetched = await attempt('sets:all-parts-of-set', k.catalog.allSetParts(n));
   const rb =
-    fetched.ok && fetched.value ? fetched : await attempt('sets:all-parts-of-set', sk.catalog.allSetParts(bare));
+    fetched.ok && fetched.value ? fetched : await attempt('sets:all-parts-of-set', k.catalog.allSetParts(bare));
   if (!rb.ok) return rb;
   const parts: ListedPart[] = (rb.value || []).map((r: RbSetPart) => ({
     part_number: r.part.part_num,
@@ -102,22 +102,22 @@ function mergedRows(parts: ListedPart[], catalog: Map<string, CatalogPart>) {
   return rows;
 }
 
-async function partListForSet(sk: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
+async function partListForSet(k: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
   const n = withVersion(setNum),
     bare = withoutVersion(n);
-  const invId = await sk.catalog.newestInventory(setNum);
+  const invId = await k.catalog.newestInventory(setNum);
   let parts: ListedPart[] = [];
   let source = 'db';
   if (invId) {
-    parts = await repo.inventoryPartsForSet(sk.db, invId);
+    parts = await repo.inventoryPartsForSet(k.db, invId);
   }
   if (!parts.length) {
     source = 'api';
-    const rb = await partsFromRebrickable(sk, n, bare);
+    const rb = await partsFromRebrickable(k, n, bare);
     if (rb.ok) parts = rb.value;
     else {
       // Nobody to ask: the parts stored when the set was imported still are its list.
-      parts = (await catalogForSet(sk, setNum)).filter(p => !p.is_spare);
+      parts = (await catalogForSet(k, setNum)).filter(p => !p.is_spare);
       source = 'db';
       if (!parts.length) return { parts: [], source: SOURCE_DISRUPTED, error: rb.error.reason, ...onePage(0) };
     }
@@ -128,22 +128,22 @@ async function partListForSet(sk: SetsContext, setNum: string, enrich: (sn: stri
   const remember = (rows: CatalogPart[]) => {
     for (const r of rows) catalog.set(`${r.part_number}|${r.color_id}`, r);
   };
-  remember(await catalogForSet(sk, setNum));
+  remember(await catalogForSet(k, setNum));
   if (parts.some(p => !catalog.has(`${p.part_number}|${p.color_id}`))) {
     await attempt('sets:enrichSetParts', enrich(setNum));
-    remember(await catalogForSet(sk, setNum));
+    remember(await catalogForSet(k, setNum));
   }
 
   const rows = mergedRows(parts, catalog);
   await attempt(
     `sets:bilder einstellen ${setNum}`,
-    sk.jobQueue.enqueue('images', { set_number: setNum }, { key: `images:${n}`, maxAttempts: 3 }),
+    k.jobQueue.enqueue('images', { set_number: setNum }, { key: `images:${n}`, maxAttempts: 3 }),
   );
   return { parts: [...rows.values()], source, ...onePage(rows.size) };
 }
 
 /** Whatever did not come from the catalog is written in by a follow-up run. */
-export async function minifigListForSet(sk: SetsContext, setNum: string) {
+export async function minifigListForSet(k: SetsContext, setNum: string) {
   const n = withVersion(setNum),
     bare = withoutVersion(n);
   const output = (f: {
@@ -163,27 +163,27 @@ export async function minifigListForSet(sk: SetsContext, setNum: string) {
     owners: [] as { id: number; username: string }[],
   });
 
-  const catalog = await sk.catalogSync.minifigsFromCatalog(setNum);
+  const catalog = await k.catalogSync.minifigsFromCatalog(setNum);
   if (catalog.length) return { figs: catalog.map(output), source: 'catalog' };
 
   type Fig = { fig_number: string; fig_name: string | null; quantity: number; image_url: string | null };
   let figs: Fig[] = [];
-  const invId = await sk.catalog.newestInventory(setNum);
+  const invId = await k.catalog.newestInventory(setNum);
   if (invId) {
-    figs = await repo.inventoryMinifigsForSet(sk.db, invId);
+    figs = await repo.inventoryMinifigsForSet(k.db, invId);
   }
   if (!figs.length) {
-    const fetched = await attempt('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(n));
+    const fetched = await attempt('sets:getSetMinifigs', k.externalSources.sources.getSetMinifigs(n));
     const rb =
       fetched.ok && fetched.value
         ? fetched
-        : await attempt('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(bare));
+        : await attempt('sets:getSetMinifigs', k.externalSources.sources.getSetMinifigs(bare));
     if (!rb.ok) return { figs: [], source: SOURCE_DISRUPTED, error: rb.error.reason };
     figs = rb.value || [];
   }
   if (!figs.length) return { figs: [], source: 'not_found' };
   setImmediate(() => {
-    void attempt('sets:store-minifig-catalog', storeSetMinifigs(sk, n, figs));
+    void attempt('sets:store-minifig-catalog', storeSetMinifigs(k, n, figs));
   });
   return { figs: figs.map(output), source: 'csv_cache' };
 }
@@ -226,18 +226,18 @@ async function mapLimited<T, R>(items: T[], limit: number, f: (item: T) => Promi
 
 /** Only for sets in scope and throttled: every import can cost Rebrickable quota. */
 export async function importPartsForSet(
-  sk: SetsContext,
+  k: SetsContext,
   uid: number,
   sn: string,
 ): Promise<{ count: number; pieces: number }> {
-  const set = await findSetInScope(sk, uid, sn);
+  const set = await findSetInScope(k, uid, sn);
   if (!set) failDomain('not_found', 'set_not_found');
-  const tick = await sk.account.countRequest('parts-import', `account:${uid}`, 60 * 60 * 1000);
+  const tick = await k.account.countRequest('parts-import', `account:${uid}`, 60 * 60 * 1000);
   if (tick.count > 30) failDomain('too_many', 'too_many_requests', { minutes: tick.waitMin });
-  return importParts(sk, set.set_number, set.owner_user_id);
+  return importParts(k, set.set_number, set.owner_user_id);
 }
 
 /** The route does not know the parts' job path; without an inventory the job process enriches. */
-export function partListWithEnrichment(sk: SetsContext, setNum: string) {
-  return partListForSet(sk, setNum, sn => sk.catalogSync.enrichSetParts(sn));
+export function partListWithEnrichment(k: SetsContext, setNum: string) {
+  return partListForSet(k, setNum, sn => k.catalogSync.enrichSetParts(sn));
 }

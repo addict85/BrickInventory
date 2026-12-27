@@ -19,11 +19,11 @@ type Tile = Record<string, unknown>;
 // compat: contract-outdated-fields
 type Tiles = Record<string, Tile>;
 
-const count = (ab: Degradations, p: Promise<number>, location: string) => ab.orElse(location, p, 0);
+const count = (degradations: Degradations, p: Promise<number>, location: string) => degradations.orElse(location, p, 0);
 
 /** A JSON state from run_state; a damaged one counts as none. */
-async function readRunState<T>(k: ManagementContext, ab: Degradations, key: string): Promise<T | null> {
-  const raw = await ab.orElse(key, k.jobState.readState(key), null);
+async function readRunState<T>(k: ManagementContext, degradations: Degradations, key: string): Promise<T | null> {
+  const raw = await degradations.orElse(key, k.jobState.readState(key), null);
   try {
     return raw ? (JSON.parse(raw) as T) : null;
   } catch (e) {
@@ -46,8 +46,8 @@ function blIdsTile(previous: Tile, mapped: number, total: number): Tile | null {
 }
 
 /** Counted once: open, done and failed from the same query. */
-async function instructionJobs(k: ManagementContext, ab: Degradations) {
-  const row = await ab.orElse('instructions', k.jobQueue.countKind('instructions'), null);
+async function instructionJobs(k: ManagementContext, degradations: Degradations) {
+  const row = await degradations.orElse('instructions', k.jobQueue.countKind('instructions'), null);
   return { open: row ? row.pending + row.running : 0, done: row?.done ?? 0, error: row?.error ?? 0 };
 }
 
@@ -64,8 +64,8 @@ function instructionsTile(previous: Tile, a: { open: number; done: number; error
   };
 }
 
-async function bricksetTile(k: ManagementContext, ab: Degradations): Promise<Tile> {
-  const { waiting, due } = await ab.orElse('brickset', k.externalSources.brickset.numbers(), {
+async function bricksetTile(k: ManagementContext, degradations: Degradations): Promise<Tile> {
+  const { waiting, due } = await degradations.orElse('brickset', k.externalSources.brickset.numbers(), {
     waiting: 0,
     due: 0,
   });
@@ -99,8 +99,8 @@ const isFresh = (k: ManagementContext, time: unknown) =>
 /** Inventory, reloading and catalog in ONE tile, otherwise it would report "all cached"
  * while the background job is reloading. */
 /** Capped to the really open images: that heals an orphaned counter after a crash. */
-async function imagesInProgress(k: ManagementContext, ab: Degradations, open: number): Promise<number> {
-  const active = await ab.orElse('images', imgDlPending(k), 0);
+async function imagesInProgress(k: ManagementContext, degradations: Degradations, open: number): Promise<number> {
+  const active = await degradations.orElse('images', imgDlPending(k), 0);
   if (open === 0 && active > 0) {
     await imgDlReset(k);
     return 0;
@@ -108,10 +108,10 @@ async function imagesInProgress(k: ManagementContext, ab: Degradations, open: nu
   return Math.min(active, open);
 }
 
-async function redownloadState(k: ManagementContext, ab: Degradations) {
+async function redownloadState(k: ManagementContext, degradations: Degradations) {
   const reDl = await readRunState<{ running?: boolean; at?: number; phase?: string; done?: number; total?: number }>(
     k,
-    ab,
+    degradations,
     'imgredl_status',
   );
   const running = reDl?.running === true && (typeof reDl.at !== 'number' || isFresh(k, reDl.at));
@@ -165,21 +165,21 @@ function imageTileParts(c: ImageCounts): TextPart[] {
   return parts;
 }
 
-async function imageTile(k: ManagementContext, ab: Degradations): Promise<Tile> {
+async function imageTile(k: ManagementContext, degradations: Degradations): Promise<Tile> {
   const [openParts, finished, setMinifigs, inventoryMinifigs, openCatalog] = await Promise.all([
-    count(ab, k.management.partImagesOpen(), 'images'),
-    count(ab, k.management.partImagesDone(), 'images'),
-    count(ab, k.management.setMinifigImagesOpen(), 'images'),
+    count(degradations, k.management.partImagesOpen(), 'images'),
+    count(degradations, k.management.partImagesDone(), 'images'),
+    count(degradations, k.management.setMinifigImagesOpen(), 'images'),
     // Figures of the inventory are stored locally by the same run; they belong to the open set.
-    count(ab, k.management.holdingMinifigImagesOpen(), 'images'),
-    count(ab, k.management.catalogImagesOpen(), 'images'),
+    count(degradations, k.management.holdingMinifigImagesOpen(), 'images'),
+    count(degradations, k.management.catalogImagesOpen(), 'images'),
   ]);
   const open = openParts + setMinifigs + inventoryMinifigs;
-  const job = await ab.orElse('images', tile(k, 'imgDl'), null);
-  const active = await imagesInProgress(k, ab, open);
-  const { reDl, running: reDlRunning, sub: reDlSub } = await redownloadState(k, ab);
+  const job = await degradations.orElse('images', tile(k, 'imgDl'), null);
+  const active = await imagesInProgress(k, degradations, open);
+  const { reDl, running: reDlRunning, sub: reDlSub } = await redownloadState(k, degradations);
   // "running" means: has recently done something, according to the database.
-  const lastRun = await readRunState<{ zeit?: number }>(k, ab, 'imgqueue_last_run');
+  const lastRun = await readRunState<{ zeit?: number }>(k, degradations, 'imgqueue_last_run');
   const sinceRun = lastRun?.zeit ? k.clock.now() - lastRun.zeit : null;
   const jobRunning = isFresh(k, lastRun?.zeit);
   const counts = { open, finished, openCatalog, active, jobRunning, sinceRun };
@@ -266,20 +266,20 @@ async function schedules(
 /** Extended by numbers only the database knows; one function per tile. */
 export async function jobMonitor(k: ManagementContext) {
   const jobs: Tiles = await tiles(k); // from run_state: the job process writes, reading happens here
-  const ab = new Degradations();
+  const degradations = new Degradations();
   const [instructions, mapped, blTotal, rbParts, rbInventory, lastSync] = await Promise.all([
-    instructionJobs(k, ab),
-    count(ab, k.management.mappedParts(), 'bl_mapping'),
-    count(ab, k.management.bricklinkParts(), 'bl_mapping'),
-    count(ab, k.management.rbParts(), 'catalog'),
-    count(ab, k.management.rbInventoryParts(), 'catalog'),
+    instructionJobs(k, degradations),
+    count(degradations, k.management.mappedParts(), 'bl_mapping'),
+    count(degradations, k.management.bricklinkParts(), 'bl_mapping'),
+    count(degradations, k.management.rbParts(), 'catalog'),
+    count(degradations, k.management.rbInventoryParts(), 'catalog'),
     k.jobState.readState('rb_csv_last_sync'),
   ]);
   const blIds = blIdsTile(jobs.blIds ?? {}, mapped, blTotal);
   if (blIds) jobs.blIds = blIds;
   const instruction = instructionsTile(jobs.instrQueue ?? {}, instructions);
   if (instruction) jobs.instrQueue = instruction;
-  [jobs.bricksetRetry, jobs.imgDl] = await Promise.all([bricksetTile(k, ab), imageTile(k, ab)]);
+  [jobs.bricksetRetry, jobs.imgDl] = await Promise.all([bricksetTile(k, degradations), imageTile(k, degradations)]);
   jobs.pdfJobs = await pdfTile();
   return {
     jobs,
@@ -289,6 +289,6 @@ export async function jobMonitor(k: ManagementContext) {
       bl_mapping: { mapped: mapped, total: blTotal },
       csv_cache: { parts: rbParts, inventory_parts: rbInventory, last_sync: lastSync || null },
     },
-    ...ab.detail(),
+    ...degradations.detail(),
   };
 }
