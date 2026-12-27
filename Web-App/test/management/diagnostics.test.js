@@ -6,6 +6,7 @@
  * Counter-checks (19.12.2026, each alone, then reverted):
  *   A  imageProbe() without the host check → red “the image probe refuses …”
  *   B  imageKind() without the PNG case → red “every variant is reported …” (unknown)
+ *   C  the probe with a user agent of its own again (VARIANTS) → red “the probe sends the proxy’s headers …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,6 +22,8 @@ const dist = (/** @type {string} */ rel) => require(path.join(__dirname, '..', '
 const { imageProbe, priceProbe, imageDiagnostics } = dist('src/management/diagnostics.js');
 const { SET_IMAGES_DIR } = _req('src/infra/appPaths.js');
 const { proxyCachePathFor } = dist('src/images/images.js');
+const { recording } = require('../helpers/https-recording');
+const { buildSources } = dist('src/externalSources/sources.js');
 const { FetchError } = dist('src/infra/fetch.js');
 
 test.after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
@@ -88,6 +91,26 @@ test('every variant is reported with status, headers, errors and a broken stream
   });
   assert.deepEqual(r.cache, { original: null, thumb: null });
   assert.deepEqual(seen, ['referer']);
+});
+
+test('the probe sends the proxy’s headers, with the operator’s user agent when one is set', async () => {
+  const url = 'https://cdn.rebrickable.com/a.jpg';
+  /** @param {string | null} own */
+  const probed = async own => {
+    const sources = buildSources(
+      {},
+      () => true,
+      () => own,
+    );
+    const agents = async (/** @type {() => Promise<unknown>} */ fetches) =>
+      (await recording(fetches)).map(c => c.options.headers['User-Agent']);
+    const [proxy] = await agents(() => sources.openImage(url, { maxBytes: 1 }).catch(() => {}));
+    return { proxy, probes: await agents(() => imageProbe({ externalSources: { sources } }, url)) };
+  };
+  const plain = await probed(null);
+  assert.ok(plain.proxy);
+  assert.deepEqual(plain.probes, [plain.proxy, plain.proxy, undefined, plain.proxy]);
+  assert.deepEqual((await probed('Betreiber/1.0')).probes, Array(4).fill('Betreiber/1.0'));
 });
 
 test('the body check names gzip, HTML and unknown bytes, and a failed fetch', async () => {

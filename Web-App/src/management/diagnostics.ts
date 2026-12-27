@@ -12,17 +12,15 @@ import { Degradations } from '../infra/result';
 import { failDomain } from '../infra/errorTexts';
 import { type TextPart, textPart } from '../jobQueue';
 import { withoutBricklinkPrice } from '../catalog';
+import { IMAGE_HEADERS, IMAGE_HEADERS_WITHOUT_REFERER } from '../externalSources';
 import type { ManagementContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+/** The proxy's own headers: a probe with others would report on a request the proxy never sends.
+ * openImage() puts the operator's IMG_USER_AGENT into every variant, as it does for the proxy. */
 const VARIANTS = [
-  {
-    name: 'with_referer',
-    headers: { 'User-Agent': UA, Referer: 'https://rebrickable.com/', Accept: 'image/*,*/*;q=0.8' },
-  },
-  { name: 'without_referer', headers: { 'User-Agent': UA, Accept: 'image/*,*/*;q=0.8' } },
+  { name: 'with_referer', headers: IMAGE_HEADERS },
+  { name: 'without_referer', headers: IMAGE_HEADERS_WITHOUT_REFERER },
   { name: 'bare', headers: {} },
 ];
 
@@ -111,8 +109,7 @@ const fileSize = (file: string) =>
 /** Through the same chain as the proxy, but the first bytes come here as hex. */
 function firstBytes(k: ManagementContext, url: string) {
   return fetchWithoutRedirect(k, url, {
-    'User-Agent': UA,
-    Accept: 'image/*,*/*;q=0.8',
+    ...IMAGE_HEADERS_WITHOUT_REFERER,
     'Accept-Encoding': 'identity',
   }).then(
     async a => {
